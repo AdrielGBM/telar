@@ -346,7 +346,7 @@ fn state_attributes(role: Role, on: bool) -> (&'static str, Vec<(&'static str, S
         &[
             open(
                 1,
-                Semantics::of(role).in_state(false, Some(Toggle::from(on)), false),
+                Semantics::of(role).in_state(false, Some(Toggled::from(on)), false),
             ),
             DrawCommand::PopElement,
         ],
@@ -430,7 +430,7 @@ fn a_tree_row_writes_its_selection_its_openness_and_its_place() {
             position: NonZeroU32::new(2).unwrap(),
             size: NonZeroU32::new(4).unwrap(),
         }),
-        ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::On), false)
+        ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggled::On), false)
     };
     assert_eq!(
         attributes_of(branch),
@@ -443,7 +443,7 @@ fn a_tree_row_writes_its_selection_its_openness_and_its_place() {
             ("aria-setsize", "4".to_string()),
         ]
     );
-    let leaf = Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::Off), false);
+    let leaf = Semantics::of(Role::TreeItem).in_state(false, Some(Toggled::Off), false);
     assert_eq!(
         attributes_of(leaf),
         [
@@ -482,7 +482,7 @@ fn a_current_link_says_what_it_is_the_current_one_of() {
         Some("page")
     );
     assert_eq!(
-        current_attribute(link(Destination::anchor("web"), true)).as_deref(),
+        current_attribute(link(Destination::page_anchor("web"), true)).as_deref(),
         Some("location")
     );
     assert_eq!(
@@ -494,11 +494,11 @@ fn a_current_link_says_what_it_is_the_current_one_of() {
         Some("true")
     );
     assert_eq!(
-        current_attribute(link(Destination::anchor("web"), false)),
+        current_attribute(link(Destination::page_anchor("web"), false)),
         None
     );
     assert_eq!(
-        current_attribute(link(Destination::anchor("web"), true).in_state(false, None, true)),
+        current_attribute(link(Destination::page_anchor("web"), true).in_state(false, None, true)),
         None,
         "a disabled link is no `<a href>`, so it is the current one of nothing"
     );
@@ -967,7 +967,7 @@ fn a_grid_writes_its_roles_and_the_header_it_is_sorted_by() {
         (Some("columnheader".to_string()), None, None)
     );
     let row = Semantics {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..Semantics::of(Role::Row)
     };
     assert_eq!(
@@ -1032,7 +1032,7 @@ fn a_tree_grid_writes_its_role_and_rows_that_open() {
                 2,
                 Semantics {
                     expanded: Some(true),
-                    toggled: Some(Toggle::On),
+                    toggled: Some(Toggled::On),
                     position: Some(SetPosition {
                         level: NonZeroU32::new(2).unwrap(),
                         position: NonZeroU32::MIN,
@@ -1109,7 +1109,7 @@ fn children(node: &BoxNode) -> Vec<&BoxNode> {
 fn a_container_points_at_the_row_its_cursor_rests_on() {
     let tree = |cursor: u64, anchored: Option<&str>| {
         let mut row = Semantics::of(Role::TreeItem);
-        row.anchor = anchored.map(Into::into);
+        row.page_anchor = anchored.map(Into::into);
         describe_frame(
             &[
                 open(
@@ -1334,7 +1334,7 @@ fn described_alone(semantics: Semantics) -> BoxNode {
 #[test]
 fn a_mixed_state_is_written_as_mixed_where_its_role_can_say_it() {
     let mixed = |role: Role| {
-        described_alone(Semantics::of(role).in_state(false, Some(Toggle::Mixed), false))
+        described_alone(Semantics::of(role).in_state(false, Some(Toggled::Mixed), false))
     };
     assert_eq!(
         attribute(&mixed(Role::CheckBox), "aria-checked").as_deref(),
@@ -1354,15 +1354,15 @@ fn a_mixed_state_is_written_as_mixed_where_its_role_can_say_it() {
 #[test]
 fn a_selected_tree_row_writes_its_check_beside_its_selection() {
     let row = described_alone(Semantics {
-        checked: Some(Toggle::Mixed),
-        ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::On), false)
+        checked: Some(Toggled::Mixed),
+        ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggled::On), false)
     });
     assert_eq!(attribute(&row, "aria-selected").as_deref(), Some("true"));
     assert_eq!(attribute(&row, "aria-checked").as_deref(), Some("mixed"));
 
     let unticked = described_alone(Semantics {
-        checked: Some(Toggle::Off),
-        ..Semantics::of(Role::Option).in_state(false, Some(Toggle::Off), false)
+        checked: Some(Toggled::Off),
+        ..Semantics::of(Role::Option).in_state(false, Some(Toggled::Off), false)
     });
     assert_eq!(
         attribute(&unticked, "aria-selected").as_deref(),
@@ -1374,7 +1374,7 @@ fn a_selected_tree_row_writes_its_check_beside_its_selection() {
     );
 
     let plain =
-        described_alone(Semantics::of(Role::TreeItem).in_state(false, Some(Toggle::Off), false));
+        described_alone(Semantics::of(Role::TreeItem).in_state(false, Some(Toggled::Off), false));
     assert_eq!(attribute(&plain, "aria-checked"), None);
 }
 
@@ -1382,13 +1382,13 @@ fn a_selected_tree_row_writes_its_check_beside_its_selection() {
 #[test]
 fn a_check_apart_is_written_only_on_a_role_that_takes_one() {
     let switch = described_alone(Semantics {
-        checked: Some(Toggle::Off),
-        ..Semantics::of(Role::Switch).in_state(false, Some(Toggle::On), false)
+        checked: Some(Toggled::Off),
+        ..Semantics::of(Role::Switch).in_state(false, Some(Toggled::On), false)
     });
     assert_eq!(attribute(&switch, "aria-checked").as_deref(), Some("true"));
     let tab = described_alone(Semantics {
-        checked: Some(Toggle::On),
-        ..Semantics::of(Role::Tab).in_state(false, Some(Toggle::On), false)
+        checked: Some(Toggled::On),
+        ..Semantics::of(Role::Tab).in_state(false, Some(Toggled::On), false)
     });
     assert_eq!(attribute(&tab, "aria-checked"), None);
 }
@@ -1837,7 +1837,7 @@ fn roots(frame: &Frame) -> Vec<&BoxNode> {
 fn a_tab_names_the_panel_it_controls_and_radios_sit_in_their_group() {
     let tab = Semantics {
         controls: Some(ElementId(4)),
-        ..Semantics::of(Role::Tab).in_state(false, Some(Toggle::On), false)
+        ..Semantics::of(Role::Tab).in_state(false, Some(Toggled::On), false)
     };
     let mut panel = Semantics::of(Role::TabPanel);
     panel.label = Some("Pricing".into());
@@ -1851,7 +1851,7 @@ fn a_tab_names_the_panel_it_controls_and_radios_sit_in_their_group() {
             open(5, Semantics::of(Role::RadioGroup)),
             open(
                 6,
-                Semantics::of(Role::Radio).in_state(false, Some(Toggle::On), false),
+                Semantics::of(Role::Radio).in_state(false, Some(Toggled::On), false),
             ),
             DrawCommand::PopElement,
             DrawCommand::PopElement,
@@ -1896,12 +1896,12 @@ fn a_combobox_names_the_list_it_controls_and_points_into_it() {
             open(3, Semantics::of(Role::ListBox)),
             open(
                 4,
-                Semantics::of(Role::Option).in_state(false, Some(Toggle::On), false),
+                Semantics::of(Role::Option).in_state(false, Some(Toggled::On), false),
             ),
             DrawCommand::PopElement,
             open(
                 5,
-                Semantics::of(Role::Option).in_state(false, Some(Toggle::Off), false),
+                Semantics::of(Role::Option).in_state(false, Some(Toggled::Off), false),
             ),
             DrawCommand::PopElement,
             DrawCommand::PopElement,
@@ -1949,7 +1949,7 @@ fn a_combobox_names_the_list_it_controls_and_points_into_it() {
 #[test]
 fn a_controlled_box_before_its_control_or_with_an_anchor_is_named_too() {
     let mut list = Semantics::of(Role::Menu);
-    list.anchor = Some("choices".into());
+    list.page_anchor = Some("choices".into());
     let frame = describe_frame(
         &[
             open(3, list),

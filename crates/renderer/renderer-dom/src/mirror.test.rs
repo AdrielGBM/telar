@@ -8,7 +8,7 @@ use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
     AccessNode, ActionSupport, Delivery, Event, EventHandler, HeadingLevel, NumericValue, Platform,
-    Role, Toggle, Utterance, Value, WindowConfig,
+    Role, Toggled, Utterance, Value, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -98,7 +98,7 @@ fn settings() -> Vec<AccessNode> {
         },
         node(Role::Heading(HeadingLevel::Two), "Account", Some(0)),
         AccessNode {
-            toggled: Some(Toggle::On),
+            toggled: Some(Toggled::On),
             ..control(1, Role::CheckBox, "Remember me", Some(0))
         },
         AccessNode {
@@ -209,7 +209,7 @@ fn each_node_of_a_snapshot_says_its_role_name_value_and_state_on_its_element() {
     );
 
     let mut unticked = settings();
-    unticked[2].toggled = Some(Toggle::Off);
+    unticked[2].toggled = Some(Toggled::Off);
     mirror.show(&unticked);
     let again = named(&host, "Remember me");
     assert!(

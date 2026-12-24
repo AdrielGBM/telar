@@ -6,9 +6,9 @@ use super::*;
 struct Content {
     root: NodeId,
     bar_node: NodeId,
-    bar: RwSignal<Rect>,
-    label: RwSignal<Rect>,
-    tail: RwSignal<Rect>,
+    bar: ReadSignal<Rect>,
+    label: ReadSignal<Rect>,
+    tail: ReadSignal<Rect>,
 }
 
 /// A scroll's content, laid out on its own: a 100px header, then a sticky bar with a label, then 1000px more.
@@ -20,7 +20,7 @@ fn content() -> Content {
         &[label_node],
     )
     .unwrap();
-    let bar = track_layout(bar_node).unwrap();
+    let bar = layout_signal(bar_node).unwrap();
     let (header, _) = new_leaf(LayoutStyle::new().height(100.0)).unwrap();
     let (tail_node, tail) = new_leaf(LayoutStyle::new().height(1000.0)).unwrap();
     let root = new_container(
@@ -98,7 +98,7 @@ fn a_freed_root_forgets_its_view_and_its_anchors() {
 }
 
 /// A bar 100px down that sticks to the top while sticky, held in a 2000px tall column so it has somewhere to go.
-fn switchable(sticky: bool) -> (NodeId, NodeId, RwSignal<Rect>) {
+fn switchable(sticky: bool) -> (NodeId, NodeId, ReadSignal<Rect>) {
     reset_layout_runtime();
     let bar_node = new_container(
         LayoutStyle::new()
@@ -108,7 +108,7 @@ fn switchable(sticky: bool) -> (NodeId, NodeId, RwSignal<Rect>) {
         &[],
     )
     .unwrap();
-    let bar = track_layout(bar_node).unwrap();
+    let bar = layout_signal(bar_node).unwrap();
     let (header, _) = new_leaf(LayoutStyle::new().height(100.0)).unwrap();
     let (tail, _) = new_leaf(LayoutStyle::new().height(2000.0)).unwrap();
     let root = new_container(LayoutStyle::new().flex_column(), &[header, bar_node, tail]).unwrap();

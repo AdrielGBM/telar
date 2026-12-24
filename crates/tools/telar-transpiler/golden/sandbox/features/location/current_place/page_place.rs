@@ -16,7 +16,7 @@ pub fn page_place(props: PagePlaceProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let on_page = memo(|| {
-        use_anchor_at(48.0).map_or_else(
+        use_page_anchor_at(48.0).map_or_else(
             || "none: each section here scrolls itself".to_string(),
             |name| name.to_string(),
         )

@@ -46,7 +46,7 @@ pub use element::{
     Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, EdgeFade, Editing,
     Element, ElementId, FixedAt, Focusable, ForcedColors, HeadingLevel, LetterCase, Link, Modal,
     Picture, PictureFit, Role, ScrollMotion, ScrollSnap, ScrollTo, Semantics, SnapAlign,
-    SurfaceKey, TextKind, Toggle, ToggleKind, Utterance, Value, decimal_digit,
+    SurfaceKey, TextKind, ToggleKind, Toggled, Utterance, Value, decimal_digit,
 };
 pub use error::RendererError;
 pub use font_config::{

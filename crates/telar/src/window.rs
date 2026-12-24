@@ -1,6 +1,6 @@
 //! Window-management calls for UI code. A custom title bar's buttons call these directly — including from `.rsx` `on_press` handlers (`on_press(|| telar::window::close())`). Each enqueues a [`platform_core::WindowCommand`] that the runner applies to the OS window right after the current event is dispatched. On backends without a movable top-level window (layer-shell, headless) they are inert no-ops.
 
-use platform_core::{ResizeEdge, WindowCommand, push_window_command};
+use platform_core::{WindowCommand, WindowEdge, push_window_command};
 
 /// Begin an OS-driven interactive move. Call from a title-bar **pointer-press** handler so the platform can latch onto the drag while the button is held.
 pub fn drag() {
@@ -8,7 +8,7 @@ pub fn drag() {
 }
 
 /// Begin an OS-driven interactive resize pulling `edge`, for a window opened without decorations to be resized by handles of its own. Call from a pointer-press handler, as [`drag`].
-pub fn drag_resize(edge: ResizeEdge) {
+pub fn drag_resize(edge: WindowEdge) {
     push_window_command(WindowCommand::DragResize(edge));
 }
 

@@ -10,7 +10,7 @@ use crate::shared::popup;
 use crate::shared::rows::RowKey;
 use telar::{
     AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
-    NamedKey, NodeId, Rect, Side, focus, memo, track_layout, untrack,
+    NamedKey, NodeId, Rect, Side, focus, layout_signal, memo, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -71,7 +71,7 @@ pub(crate) fn is_context_menu_key(key: &Key) -> bool {
 /// Where the control the keyboard is on is drawn, in surface coordinates: what a menu asked for from the keyboard opens under.
 pub(crate) fn focused_rect() -> Option<Rect> {
     let node = focus::node_of(focus::current()?)?;
-    let laid = track_layout(node)?;
+    let laid = layout_signal(node)?;
     Some(telar::anchor_rect(node, &laid))
 }
 

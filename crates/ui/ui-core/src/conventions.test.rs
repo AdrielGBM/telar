@@ -5,7 +5,7 @@ use platform_core::{
 };
 
 use super::*;
-use crate::{Container, LayoutItem, SurfaceCanvas, SurfaceEnv, track_layout};
+use crate::{Container, LayoutItem, SurfaceCanvas, SurfaceEnv, layout_signal};
 
 fn cells() -> LayoutGrid {
     LayoutGrid::new(8.0, 16.0).expect("a positive, finite step")
@@ -33,7 +33,7 @@ fn canvas_on(grid: LayoutGrid) -> (SurfaceCanvas, layout_core::NodeId) {
 }
 
 fn laid_out_size(canvas: &SurfaceCanvas, node: layout_core::NodeId) -> (f32, f32) {
-    let rect = canvas.with_entered(|| track_layout(node).expect("a live node").peek());
+    let rect = canvas.with_entered(|| layout_signal(node).expect("a live node").peek());
     (rect.width, rect.height)
 }
 

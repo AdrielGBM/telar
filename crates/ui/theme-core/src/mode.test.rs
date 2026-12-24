@@ -70,7 +70,7 @@ fn re_registering_a_name_hands_out_the_same_mode() {
 fn follow_system_drives_mode_from_the_color_scheme() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     assert_eq!(
         active().as_deref(),
         Some("day"),
@@ -87,7 +87,7 @@ fn an_unknown_scheme_leaves_an_active_mode_alone() {
     reset();
     let (day, night) = day_and_night();
     set_mode(&register_mode("pastel", || {}));
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     assert_eq!(active().as_deref(), Some("pastel"));
     scheme(Some(ColorScheme::Dark));
     assert_eq!(active().as_deref(), Some("night"));
@@ -103,7 +103,7 @@ fn an_unknown_scheme_leaves_an_active_mode_alone() {
 fn a_manual_mode_wins_until_the_scheme_changes() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     set_mode(&register_mode("pastel", || {}));
     scheme(None);
     assert_eq!(active().as_deref(), Some("pastel"));
@@ -118,9 +118,9 @@ fn re_calling_follow_system_replaces_the_previous_follower() {
     let counter = old_pair.clone();
     let day = register_mode("day", || {});
     let night = register_mode("night", move || counter.set(counter.get() + 1));
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     let one_follower = reactive_core::live_effect_count();
-    follow_system(
+    follow_system_scheme(
         &register_mode("light", || {}),
         &register_mode("dark", || {}),
     );
@@ -138,7 +138,7 @@ fn re_calling_follow_system_replaces_the_previous_follower() {
 fn is_dark_false_for_unpaired_third_mode() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     set_mode(&register_mode("pastel", || {}));
     assert!(
         !is_dark(),
@@ -167,7 +167,7 @@ fn use_mode_is_reactive() {
 fn a_chosen_scheme_holds_whatever_the_system_does_until_the_app_changes_it() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     set_scheme_preference(SchemePreference::Dark);
     assert_eq!(active().as_deref(), Some("night"));
     assert!(is_dark());
@@ -250,7 +250,7 @@ impl ThemeTokens for Plain {}
 fn a_mode_outside_the_pair_is_dark_once_it_declares_so() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     let dusk = register_mode_theme("dusk", Plain);
     let contrast = register_mode("contrast", || {});
 
@@ -270,7 +270,7 @@ fn a_mode_outside_the_pair_is_dark_once_it_declares_so() {
 fn a_declared_scheme_beats_the_pair_and_survives_re_registration() {
     reset();
     let (day, night) = day_and_night();
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     set_mode_scheme(&night, ColorScheme::Light);
     set_mode(&night);
     assert!(!is_dark());
@@ -316,7 +316,7 @@ fn the_follow_system_pair_stands_for_its_schemes() {
     let paper = register_mode("paper", || {});
     let (day, night) = day_and_night();
     set_mode_scheme(&paper, ColorScheme::Light);
-    follow_system(&day, &night);
+    follow_system_scheme(&day, &night);
     assert_eq!(scheme_mode(ColorScheme::Light), Some(day));
     assert_eq!(scheme_mode(ColorScheme::Dark), Some(night));
 }

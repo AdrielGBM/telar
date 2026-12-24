@@ -61,7 +61,7 @@ fn node(role: Role, name: &str) -> AccessNode {
 #[test]
 fn a_transcript_reads_each_node_as_a_line() {
     let mut agree = node(Role::CheckBox, "I agree");
-    agree.toggled = Some(Toggle::Off);
+    agree.toggled = Some(Toggled::Off);
     let mut send = node(Role::Button, "Send");
     send.enabled = false;
     let nodes = [
@@ -97,7 +97,7 @@ fn the_focused_node_says_so_last() {
 fn a_state_is_read_in_the_words_of_its_role() {
     let toggled = |role: Role, name: &str, on: bool| {
         let mut node = node(role, name);
-        node.toggled = Some(Toggle::from(on));
+        node.toggled = Some(Toggled::from(on));
         node
     };
     let nodes = [
@@ -122,7 +122,7 @@ fn a_state_is_read_in_the_words_of_its_role() {
 fn a_tree_row_is_read_as_selected_and_open_or_shut() {
     let row = |name: &str, selected: bool, expanded: Option<bool>| {
         let mut node = node(Role::TreeItem, name);
-        node.toggled = Some(Toggle::from(selected));
+        node.toggled = Some(Toggled::from(selected));
         node.expanded = expanded;
         node
     };
@@ -140,15 +140,15 @@ fn a_tree_row_is_read_as_selected_and_open_or_shut() {
 /// A tree row with a check says whether it is ticked apart from whether it is the chosen one, so a selected row that is partly ticked is said as both.
 #[test]
 fn a_tree_row_is_read_as_checked_beside_selected() {
-    let row = |name: &str, selected: bool, checked: Toggle| AccessNode {
-        toggled: Some(Toggle::from(selected)),
+    let row = |name: &str, selected: bool, checked: Toggled| AccessNode {
+        toggled: Some(Toggled::from(selected)),
         checked: Some(checked),
         ..node(Role::TreeItem, name)
     };
     let nodes = [
-        row("src", true, Toggle::Mixed),
-        row("main.rs", false, Toggle::On),
-        row("lib.rs", false, Toggle::Off),
+        row("src", true, Toggled::Mixed),
+        row("main.rs", false, Toggled::On),
+        row("lib.rs", false, Toggled::Off),
     ];
     assert_eq!(
         transcript(&nodes),
@@ -160,12 +160,12 @@ fn a_tree_row_is_read_as_checked_beside_selected() {
 #[test]
 fn a_check_is_not_said_on_a_role_that_takes_none_apart() {
     let checkbox = AccessNode {
-        toggled: Some(Toggle::On),
-        checked: Some(Toggle::Off),
+        toggled: Some(Toggled::On),
+        checked: Some(Toggled::Off),
         ..node(Role::CheckBox, "Remember me")
     };
     let tab = AccessNode {
-        checked: Some(Toggle::On),
+        checked: Some(Toggled::On),
         ..node(Role::Tab, "General")
     };
     assert_eq!(
@@ -204,10 +204,10 @@ fn a_current_link_says_so() {
     page.focused = true;
     let nodes = [
         page,
-        link("Desktop", crate::Destination::anchor("desktop"), true),
+        link("Desktop", crate::Destination::page_anchor("desktop"), true),
         link(
             "Simulation",
-            crate::Destination::anchor("simulation"),
+            crate::Destination::page_anchor("simulation"),
             false,
         ),
         link(
@@ -266,9 +266,9 @@ fn a_list_of_several_choices_says_so() {
     let mut list = node(Role::ListBox, "Recipients");
     list.multiselectable = true;
     let mut ada = node(Role::Option, "Ada");
-    ada.toggled = Some(Toggle::On);
+    ada.toggled = Some(Toggled::On);
     let mut alan = node(Role::Option, "Alan");
-    alan.toggled = Some(Toggle::Off);
+    alan.toggled = Some(Toggled::Off);
     assert_eq!(
         transcript(&[list, ada, alan, node(Role::ListBox, "Sender")]),
         "Recipients, listbox, multiselectable\nAda, option, selected\nAlan, option\nSender, listbox"
@@ -350,7 +350,7 @@ fn every_heading_is_read_at_the_level_it_counts() {
 fn a_mixed_state_is_read_as_partial_where_its_role_can_be() {
     let mixed = |role: Role, name: &str| {
         let mut node = node(role, name);
-        node.toggled = Some(Toggle::Mixed);
+        node.toggled = Some(Toggled::Mixed);
         node
     };
     assert_eq!(
@@ -432,7 +432,7 @@ fn a_field_group_is_read_as_a_group_around_its_controls() {
     group.description = Some(String::from("Required. Choose at least one"));
     let mut logo = node(Role::CheckBox, "Logo");
     logo.parent = Some(0);
-    logo.toggled = Some(Toggle::Off);
+    logo.toggled = Some(Toggled::Off);
     assert_eq!(
         transcript(&[group, logo]),
         "Export, group, invalid, Required. Choose at least one\n  Logo, checkbox, not checked"
@@ -448,7 +448,7 @@ fn a_rule_is_read_as_a_separator() {
 #[test]
 fn a_node_is_expanded_however_its_role_carries_it() {
     let disclosure = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Role::Disclosure, "Fill")
     };
     let row = AccessNode {
@@ -456,7 +456,7 @@ fn a_node_is_expanded_however_its_role_carries_it() {
         ..node(Role::TreeItem, "Frame 1")
     };
     let switch = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Role::Switch, "Snapping")
     };
     assert_eq!(disclosure.is_expanded(), Some(true));
@@ -467,26 +467,26 @@ fn a_node_is_expanded_however_its_role_carries_it() {
 #[test]
 fn a_node_is_checked_however_its_role_carries_it() {
     let checkbox = AccessNode {
-        toggled: Some(Toggle::Mixed),
+        toggled: Some(Toggled::Mixed),
         ..node(Role::CheckBox, "Select all")
     };
     let row = AccessNode {
-        toggled: Some(Toggle::On),
-        checked: Some(Toggle::Off),
+        toggled: Some(Toggled::On),
+        checked: Some(Toggled::Off),
         ..node(Role::TreeItem, "Frame 1")
     };
     let pressed = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Role::Button, "Bold")
     };
     let tab = AccessNode {
-        checked: Some(Toggle::On),
+        checked: Some(Toggled::On),
         ..node(Role::Tab, "General")
     };
-    assert_eq!(checkbox.is_checked(), Some(Toggle::Mixed));
+    assert_eq!(checkbox.is_checked(), Some(Toggled::Mixed));
     assert_eq!(
         row.is_checked(),
-        Some(Toggle::Off),
+        Some(Toggled::Off),
         "a selected row is checked apart from being selected"
     );
     assert_eq!(

@@ -421,7 +421,7 @@ fn assert_laid_out_by_the_row_holding_it(described: Children) {
     let region = layout_reactive::children(host.layout_node())[0];
     let built: Vec<_> = layout_reactive::children(region)
         .into_iter()
-        .map(|item| crate::track_layout(item).unwrap().get())
+        .map(|item| crate::layout_signal(item).unwrap().get())
         .collect();
     assert_eq!(built.len(), 2);
     assert_eq!(built[0].y, built[1].y, "what it built stands on one line");

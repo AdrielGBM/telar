@@ -18,12 +18,14 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::annotation::Accessible;
 use crate::container::Container;
-use crate::context::{set_height_share, track_layout, use_laid_out_surface_size, use_surface_size};
+use crate::context::{
+    layout_signal, set_height_share, use_laid_out_surface_size, use_surface_size,
+};
 use crate::folds::{Change, Folds, Heights, Uniform};
 use crate::height_index::HeightIndex;
 use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{ClippedItem, LayoutItem};
-use crate::link::{AnchorRegistration, register_anchor};
+use crate::link::{PageAnchorRegistration, register_page_anchor};
 use crate::presence::Departure;
 use crate::reactive_list::{Churn, ReactiveList};
 use crate::scroll_area::ScrollViewport;
@@ -1073,7 +1075,7 @@ fn stacked() -> LayoutStyle {
 
 /// Keeps `origin` at where the list `node` starts in the scroll's content: a list drawn below a heading or anything else in the same scroll finds the rows on screen from its own top, not from the content's.
 fn follow_origin(origin: RwSignal<f32>, node: NodeId) {
-    let Some(rect) = track_layout(node) else {
+    let Some(rect) = layout_signal(node) else {
         return;
     };
     effect(move || {
@@ -1292,7 +1294,7 @@ impl VirtualRows {
         Name: Into<Arc<str>>,
     {
         let named: Rc<RefCell<HashMap<Arc<str>, u64>>> = Rc::default();
-        let held: Rc<RefCell<HashMap<Arc<str>, AnchorRegistration>>> = Rc::default();
+        let held: Rc<RefCell<HashMap<Arc<str>, PageAnchorRegistration>>> = Rc::default();
         {
             let (rows, named, held) = (Rc::clone(&self.0), Rc::clone(&named), Rc::clone(&held));
             effect(move || {
@@ -1320,7 +1322,7 @@ impl VirtualRows {
                             key.is_some_and(|key| rows.reveal_key_at_start(key))
                         }
                     };
-                    let registration = register_anchor(&name, reveal);
+                    let registration = register_page_anchor(&name, reveal);
                     held.borrow_mut().insert(name, registration);
                 }
             });
@@ -1450,7 +1452,7 @@ impl Rows {
 
     /// Measures the row built for `key` at `at` whenever layout places it.
     fn watch(self: &Rc<Self>, at: usize, key: u64, node: NodeId) {
-        let Some(rect) = track_layout(node) else {
+        let Some(rect) = layout_signal(node) else {
             return;
         };
         let rows = Rc::clone(self);

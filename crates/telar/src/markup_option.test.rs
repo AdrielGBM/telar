@@ -41,7 +41,7 @@ fn a_reading_prop_takes_anything_that_reads_or_an_option_of_its_reading() {
     }
     assert_eq!(reading("Find").as_deref(), Some("Find"));
     assert_eq!(
-        reading(Some("Find".into_reading())).as_deref(),
+        reading(Some("Find".into_reactive())).as_deref(),
         Some("Find")
     );
     assert_eq!(reading(None::<Reactive<String>>), None);

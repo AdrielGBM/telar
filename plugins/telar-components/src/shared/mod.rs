@@ -581,7 +581,7 @@ impl From<Mark> for IconContent {
     }
 }
 
-/// How large a [`icon_content`] is drawn.
+/// How large an [`icon_content`] is drawn.
 #[derive(Clone)]
 pub(crate) enum IconContentSize {
     /// As a control of this size draws one, at the theme's icon size for it.

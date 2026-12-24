@@ -56,7 +56,7 @@ it using the view: the part of the content the viewport shows, in the content's 
   from its last walk and, when the view changes, walks only their subtrees again (`LayoutEngine::walk_anchor`).
   The rest of the content does not move, so it is not visited.
 
-The moved rect is what a node's rect signal publishes (`track_layout`), so hit-testing, `visible_rect`,
+The moved rect is what a node's rect signal publishes (`layout_signal`), so hit-testing, `visible_rect`,
 anchored overlays and the paint of every backend all read the same position.
 
 ## Switching it by state

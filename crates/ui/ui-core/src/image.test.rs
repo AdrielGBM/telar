@@ -32,7 +32,7 @@ fn image_without_size_uses_intrinsic_size() {
     )
     .unwrap();
 
-    let rect = crate::context::track_layout(image.layout_node())
+    let rect = crate::context::layout_signal(image.layout_node())
         .expect("the image is laid out")
         .get();
     assert_eq!(rect.width, 40.0);
@@ -109,7 +109,7 @@ fn image_single_side_derives_aspect() {
     )
     .unwrap();
 
-    let rect = crate::context::track_layout(image.layout_node())
+    let rect = crate::context::layout_signal(image.layout_node())
         .expect("the image is laid out")
         .get();
     assert_eq!(rect.width, 100.0);

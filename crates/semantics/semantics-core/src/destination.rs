@@ -12,7 +12,7 @@ pub enum Destination {
     /// A place in this app, opened as a new entry of its history.
     Route(Location),
     /// A named anchor on the page being shown, revealed where it is.
-    Anchor(Arc<str>),
+    PageAnchor(Arc<str>),
     /// The place being shown, in the locale this names: a language switch that keeps the page and the anchor.
     Locale(LocaleTag),
     /// Something outside the app, opened with whatever the system opens it with.
@@ -21,8 +21,8 @@ pub enum Destination {
 
 impl Destination {
     /// An anchor destination named `name`.
-    pub fn anchor(name: impl Into<Arc<str>>) -> Self {
-        Self::Anchor(name.into())
+    pub fn page_anchor(name: impl Into<Arc<str>>) -> Self {
+        Self::PageAnchor(name.into())
     }
 
     /// An external destination at `uri`, refused unless it is a [`Uri`]. Whether the app goes there is the [`UriSchemes`](crate::UriSchemes) of the surface that shows or follows it to say.
@@ -34,7 +34,7 @@ impl Destination {
     pub fn current_kind(&self) -> CurrentKind {
         match self {
             Self::Route(_) => CurrentKind::Page,
-            Self::Anchor(_) => CurrentKind::Location,
+            Self::PageAnchor(_) => CurrentKind::Location,
             Self::Locale(_) | Self::External(_) => CurrentKind::Item,
         }
     }

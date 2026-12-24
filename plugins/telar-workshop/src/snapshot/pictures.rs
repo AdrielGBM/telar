@@ -7,8 +7,8 @@ use telar::preview::snapshot::SnapshotResult;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Container, Image, ImageData, ImageSource,
     JustifyContent, LayoutError, LayoutItem, LayoutStyle, ObjectFit, Raster, Rect, RectStyle, Role,
-    RwSignal, ShapeStyle, SizeDimension, StyledContainer, Text, box_item, children, effect, signal,
-    track_layout, use_theme_tokens,
+    RwSignal, ShapeStyle, SizeDimension, StyledContainer, Text, box_item, children, effect,
+    layout_signal, signal, use_theme_tokens,
 };
 use telar_components::{SliderProps, slider};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens, workbench_muted};
@@ -159,7 +159,7 @@ fn swiped(
     )?
     .styled_by(at_line);
     let pictures = area(vec![fitted(current)?, box_item(cut), box_item(divider)])?;
-    if let Some(tracked) = track_layout(pictures.layout_node()) {
+    if let Some(tracked) = layout_signal(pictures.layout_node()) {
         effect(move || {
             size.set_if_changed(tracked.get());
         });

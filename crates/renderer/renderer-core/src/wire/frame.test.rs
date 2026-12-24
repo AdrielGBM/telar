@@ -5,7 +5,7 @@ use std::sync::Arc;
 use geometry_core::{Point, Rect, Transform};
 use semantics_core::{
     Axis, ConsumedKeys, Destination, HasPopup, Link, Location, Modal, NumericValue, SetPosition,
-    SortDirection, Toggle, Uri, Value,
+    SortDirection, Toggled, Uri, Value,
 };
 
 use super::*;
@@ -105,7 +105,7 @@ fn spans() -> Arc<[Span]> {
                 .with_decoration_color(gradient()),
         )
         .linking_to(Destination::Route(route)),
-        Span::new(4..9, Declared::default()).linking_to(Destination::anchor("intro")),
+        Span::new(4..9, Declared::default()).linking_to(Destination::page_anchor("intro")),
         Span::new(9..12, Declared::default())
             .linking_to(Destination::Locale(semantics_core::locale_tag!("de"))),
         Span::new(12..14, Declared::default()).linking_to(Destination::External(
@@ -124,11 +124,11 @@ fn spans() -> Arc<[Span]> {
 fn semantics() -> Semantics {
     Semantics {
         role_description: None,
-        role: Role::Link(Link::to(Destination::anchor("settings"))),
+        role: Role::Link(Link::to(Destination::page_anchor("settings"))),
         label: Some("Settings".into()),
         description: Some("Where the app is set up".into()),
         focused: true,
-        toggled: Some(Toggle::Mixed),
+        toggled: Some(Toggled::Mixed),
         disabled: true,
         invalid: true,
         required: true,
@@ -142,14 +142,14 @@ fn semantics() -> Semantics {
         lang: Some(semantics_core::locale_tag!("es")),
         direction: Some(semantics_core::Direction::Ltr),
         hidden: true,
-        anchor: Some("top".into()),
+        page_anchor: Some("top".into()),
         value: Some(Value::Number {
             reading: NumericValue::new(-1.0..=2.5, 0.3).expect("a reading within its range"),
             text: Some("a third".into()),
         }),
         orientation: Some(Axis::Vertical),
         expanded: Some(true),
-        checked: Some(Toggle::On),
+        checked: Some(Toggled::On),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(4).unwrap(),

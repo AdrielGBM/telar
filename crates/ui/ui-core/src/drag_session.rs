@@ -20,7 +20,7 @@ use reactive_core::{
 use web_time::Instant;
 
 use crate::Axis;
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
 use crate::handler::Handler;
 use crate::inherit::direction_at;
@@ -177,7 +177,7 @@ impl<P> DropArea<P> {
             node,
             axis,
             layout: Rc::new(move || AreaLayout {
-                bounds: track_layout(node)
+                bounds: layout_signal(node)
                     .map(|rect| rect.peek())
                     .unwrap_or_default(),
                 items: Vec::new(),
@@ -547,7 +547,7 @@ impl<P: Clone + 'static> Session<P> {
             let now: Vec<(Rect, AreaLayout)> = areas
                 .iter()
                 .map(|(_, area)| {
-                    let laid = track_layout(area.node)
+                    let laid = layout_signal(area.node)
                         .map(|rect| rect.get())
                         .unwrap_or_default();
                     (laid, (area.layout)())
@@ -745,7 +745,7 @@ fn edge_speed(from_low: f32, from_high: f32, extent: f32, offset: f32, travel: T
 
 /// Where the item `from` reports a point `local` to it: in the space the item is laid out in, and on the surface.
 fn surface_point(from: NodeId, local: (f32, f32)) -> Option<((f32, f32), (f32, f32))> {
-    let laid = track_layout(from)?.peek();
+    let laid = layout_signal(from)?.peek();
     let point = (laid.x + local.0, laid.y + local.1);
     let at = match placed_in(from) {
         Some(parent) => to_surface(parent, point),

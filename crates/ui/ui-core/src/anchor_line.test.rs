@@ -35,7 +35,7 @@ fn page_of(items: Vec<Box<dyn LayoutItem>>) -> ScrollPage {
 }
 
 fn under_bar() -> Option<String> {
-    use_anchor_at(BAR).map(|name| name.to_string())
+    use_page_anchor_at(BAR).map(|name| name.to_string())
 }
 
 /// Three sections one after another: 0–500, 500–1500 and 1500–2000.
@@ -190,7 +190,11 @@ fn any_scroll_answers_for_the_places_in_it() {
     let inner_viewport = inner_viewport.expect("the content was built");
     let outside = block(10.0).page_anchor(|| "outside");
     let _page = page_of(vec![box_item(outside), box_item(inner)]);
-    let at = |line| inner_viewport.anchor_at(line).map(|name| name.to_string());
+    let at = |line| {
+        inner_viewport
+            .page_anchor_at(line)
+            .map(|name| name.to_string())
+    };
     assert_eq!(at(10.0).as_deref(), Some("first"));
     assert_eq!(
         at(250.0).as_deref(),

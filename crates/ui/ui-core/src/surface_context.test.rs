@@ -34,7 +34,7 @@ fn one_surfaces_parent_links_never_answer_for_another() {
 
 #[test]
 fn effect_reenters_its_surface_layout_world() {
-    use layout_reactive::{AvailableSpace, LayoutStyle, compute_layout, new_leaf, track_layout};
+    use layout_reactive::{AvailableSpace, LayoutStyle, compute_layout, layout_signal, new_leaf};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -74,11 +74,11 @@ fn effect_reenters_its_surface_layout_world() {
             AvailableSpace::Definite(100.0),
         )
         .unwrap();
-        assert_eq!(track_layout(a_node).unwrap().get().width, 10.0);
+        assert_eq!(layout_signal(a_node).unwrap().get().width, 10.0);
     });
     b.with_entered(|| {
         assert!(
-            track_layout(a_node).is_none(),
+            layout_signal(a_node).is_none(),
             "A's node must not exist in B's layout world"
         );
     });
@@ -87,7 +87,7 @@ fn effect_reenters_its_surface_layout_world() {
 // An effect belonging to no surface has the ambient world, and every effect of a single-window app is one: the runner builds no `Surface`. Left un-restored they ran against whichever surface was active.
 #[test]
 fn an_effect_owned_by_no_surface_reenters_the_ambient_world() {
-    use layout_reactive::{AvailableSpace, LayoutStyle, compute_layout, new_leaf, track_layout};
+    use layout_reactive::{AvailableSpace, LayoutStyle, compute_layout, layout_signal, new_leaf};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -110,7 +110,7 @@ fn an_effect_owned_by_no_surface_reenters_the_ambient_world() {
         read.get();
         seen_c
             .borrow_mut()
-            .push(track_layout(ambient_node).map(|rect| rect.get().width));
+            .push(layout_signal(ambient_node).map(|rect| rect.get().width));
     });
 
     seen.borrow_mut().clear();
@@ -605,7 +605,7 @@ fn dropping_a_surface_cancels_its_tasks_and_timers_and_leaves_anothers() {
 
 #[test]
 fn nested_surfaces_each_resolve_their_own_world_and_restore_the_one_around_them() {
-    use layout_reactive::{LayoutStyle, new_leaf, track_layout};
+    use layout_reactive::{LayoutStyle, layout_signal, new_leaf};
 
     let a = Surface::new();
     let b = Surface::new();
@@ -615,21 +615,21 @@ fn nested_surfaces_each_resolve_their_own_world_and_restore_the_one_around_them(
         b.with_entered(|| {
             assert_eq!(current_surface(), Some(b.handle()));
             assert!(
-                track_layout(in_a).is_none(),
+                layout_signal(in_a).is_none(),
                 "b's tree does not know a's node"
             );
         });
         assert_eq!(current_surface(), Some(a.handle()));
-        assert!(track_layout(in_a).is_some(), "a's tree is live again");
+        assert!(layout_signal(in_a).is_some(), "a's tree is live again");
     });
     assert!(current_surface().is_none());
-    assert!(track_layout(ambient).is_some());
+    assert!(layout_signal(ambient).is_some());
 }
 
 /// A panic inside a nested surface unwinds through its entry, and the outer surface's world is live again once the panic is caught: a build that failed inside a frame must not leave the next widget built in the frame's world.
 #[test]
 fn an_unwinding_entry_restores_the_surface_around_it() {
-    use layout_reactive::{LayoutStyle, new_leaf, track_layout};
+    use layout_reactive::{LayoutStyle, layout_signal, new_leaf};
 
     let outer = Surface::new();
     let inner = Surface::new();
@@ -640,7 +640,7 @@ fn an_unwinding_entry_restores_the_surface_around_it() {
         }));
         assert!(outcome.is_err());
         assert_eq!(current_surface(), Some(outer.handle()));
-        assert!(track_layout(in_outer).is_some());
+        assert!(layout_signal(in_outer).is_some());
     });
     assert!(current_surface().is_none());
 }
@@ -651,7 +651,7 @@ fn an_effect_that_drops_the_last_handle_to_its_surface_finishes_in_its_world() {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    use layout_reactive::{LayoutStyle, new_leaf, track_layout};
+    use layout_reactive::{LayoutStyle, layout_signal, new_leaf};
 
     let holder: Rc<RefCell<Option<Rc<Surface>>>> = Rc::new(RefCell::new(None));
     let surface = Surface::new();
@@ -667,7 +667,7 @@ fn an_effect_that_drops_the_last_handle_to_its_surface_finishes_in_its_world() {
                 return;
             }
             drop(holder.borrow_mut().take());
-            finished_inside.set(Some((current_surface(), track_layout(node).is_some())));
+            finished_inside.set(Some((current_surface(), layout_signal(node).is_some())));
         });
     });
     *holder.borrow_mut() = Some(surface);

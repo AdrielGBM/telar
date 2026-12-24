@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::previews::sample::expect_names;
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::{Play, PlayResult, Query, by_role};
-use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggle};
+use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggled};
 
 /// The layers of the file open in the editor, a frame's groups holding what is drawn in them.
 fn layers() -> Vec<TreeNode<&'static str>> {
@@ -291,15 +291,15 @@ tree_view items:(layers()) checked:(signal(HashSet::from(["logo"]))) on_checked_
 let row = |name| by_role(Role::TreeItem).named(name);
 canvas.expect_checked(row("Logo"), true)?;
 canvas.expect_checked(row("Navigation"), false)?;
-canvas.expect_checked(row("Header"), Toggle::Mixed)?;
-canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
+canvas.expect_checked(row("Header"), Toggled::Mixed)?;
+canvas.expect_checked(row("Frame 1"), Toggled::Mixed)?;
 canvas.expect_checked(row("Background"), false)?;
 canvas.click(row("Navigation"))?;
 canvas.expect_checked(row("Navigation"), false)?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_checked(row("Navigation"), true)?;
 canvas.expect_checked(row("Header"), true)?;
-canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
+canvas.expect_checked(row("Frame 1"), Toggled::Mixed)?;
 canvas.expect_action("on_checked_change", 1)?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.press(Key::Named(NamedKey::Space))?;
@@ -314,8 +314,8 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(row("Logo"))?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_checked(row("Logo"), true)?;
-canvas.expect_checked(row("Header"), Toggle::Mixed)?;
-canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
+canvas.expect_checked(row("Header"), Toggled::Mixed)?;
+canvas.expect_checked(row("Frame 1"), Toggled::Mixed)?;
 canvas.expect_action("on_checked_change", 4)?;
 canvas.expect_accessible()?;
 

@@ -6,7 +6,7 @@
 
 use telar::{
     AvailableSpace, Color, Container, LayoutItem, LayoutStyle, Text, TextStyle, box_item,
-    compute_layout, new_container, track_layout,
+    compute_layout, layout_signal, new_container,
 };
 
 const PAGE: f32 = 1200.0;
@@ -33,7 +33,7 @@ fn band(cap: Option<f32>) -> geometry_core::Rect {
         }
         let band = Container::new(style, vec![box_item(text)]).unwrap();
         let band_node = band.layout_node();
-        let rect = track_layout(band_node).unwrap();
+        let rect = layout_signal(band_node).unwrap();
         let page = new_container(LayoutStyle::new().flex_column(), &[band_node]).unwrap();
 
         compute_layout(

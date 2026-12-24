@@ -5,7 +5,7 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Color, Container, ControlSize, JustifyContent,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Props, RectStyle, ShapeStyle,
-    StyledContainer, box_item, effect, track_layout,
+    StyledContainer, box_item, effect, layout_signal,
 };
 
 use crate::TabsTokens;
@@ -46,7 +46,7 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
         children,
     } = props;
     let list = Container::new(LayoutStyle::row(), children.build()?)?;
-    let list_rect = track_layout(list.layout_node()).expect("a tab list is registered");
+    let list_rect = layout_signal(list.layout_node()).expect("a tab list is registered");
     let mut held = None;
     let scroll = LayoutScrollArea::new_with(
         LayoutStyle::row().flex_shrink(1.0).min_width(0.0),

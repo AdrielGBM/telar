@@ -19,7 +19,7 @@ const AT: (f32, f32) = (30.0, 50.0);
 struct Fake {
     nodes: Vec<AccessNode>,
     actions: RefCell<Vec<(AccessId, AccessAction)>>,
-    input: Cell<Option<TextInput>>,
+    input: Cell<Option<ImeTarget>>,
     focused: Cell<Option<u32>>,
     boxes: Vec<Rect>,
 }
@@ -36,7 +36,7 @@ impl ForeignSurface for Fake {
         self.focused.set(Some(0));
     }
 
-    fn text_input(&self) -> Option<TextInput> {
+    fn ime_target(&self) -> Option<ImeTarget> {
         self.input.get()
     }
 
@@ -326,7 +326,7 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
     .unwrap();
     let stop = boundary.focus_stop(node, || Transform::scale_around(2.0, 2.0, 0.0, 0.0));
     host.view();
-    fake.input.set(Some(TextInput {
+    fake.input.set(Some(ImeTarget {
         field: platform_core::AccessId::own(focus::FocusId(7)),
         caret: Rect::new(5.0, 4.0, 1.0, 10.0),
         secret: false,
@@ -335,12 +335,12 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
     }));
 
     assert_eq!(
-        crate::text_input(),
+        crate::peek_ime_target(),
         None,
         "the stop does not hold focus yet"
     );
     focus::request(stop.id());
-    let input = crate::text_input().expect("the caret of the field inside");
+    let input = crate::peek_ime_target().expect("the caret of the field inside");
     assert_eq!(
         input.field.id,
         focus::FocusId(7),

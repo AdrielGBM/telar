@@ -56,8 +56,8 @@ impl ReportsSurface for Field {
         self.actions.push((id, action));
     }
 
-    fn text_input(&self) -> Option<TextInput> {
-        self.focused.then_some(TextInput {
+    fn ime_target(&self) -> Option<ImeTarget> {
+        self.focused.then_some(ImeTarget {
             field: platform_core::AccessId::own(platform_core::FocusId(3)),
             caret: Rect::new(4.0, 2.0, 1.0, 16.0),
             secret: false,
@@ -163,7 +163,7 @@ fn tab() -> Event {
 fn the_host_reads_what_the_instance_reports_of_its_surface() {
     let (_library, field, surface) = loaded();
     assert!(!surface.holds_focus());
-    assert_eq!(surface.text_input(), None);
+    assert_eq!(surface.ime_target(), None);
 
     assert!(surface.arrive(false), "the field takes focus as it arrives");
     assert!(surface.holds_focus());
@@ -171,7 +171,7 @@ fn the_host_reads_what_the_instance_reports_of_its_surface() {
     assert_eq!(nodes.len(), 1);
     assert!(nodes[0].focused);
     assert_eq!(
-        surface.text_input().map(|input| input.caret),
+        surface.ime_target().map(|input| input.caret),
         Some(Rect::new(4.0, 2.0, 1.0, 16.0))
     );
 
@@ -205,7 +205,7 @@ fn a_forgotten_instance_reports_nothing_and_takes_nothing() {
         AccessAction::Increment,
     );
     assert!(surface.access_snapshot().is_empty());
-    assert_eq!(surface.text_input(), None);
+    assert_eq!(surface.ime_target(), None);
     let field = unsafe { field.get() };
     assert!(
         !field.focused && field.actions.is_empty(),
@@ -221,7 +221,7 @@ fn once_the_guest_panics_its_surface_reports_nothing_and_holds_no_focus() {
 
     assert!(surface.access_snapshot().is_empty());
     assert!(library.guest().has_stopped(), "precondition: it panicked");
-    assert_eq!(surface.text_input(), None);
+    assert_eq!(surface.ime_target(), None);
     assert!(!surface.holds_focus());
     assert!(
         unsafe { field.get() }.focused,

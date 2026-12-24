@@ -8,7 +8,7 @@ use telar::motion::{Animated, Easing, plays_instantly, tween};
 use telar::{
     AlignItems, Announcement, Chord, ChordModifiers, ConsumedKeys, GestureVelocity, Key, Memo,
     NamedKey, NodeId, Point, PreferenceStore, Rect, RwSignal, Size, chord_pressed, drag_start,
-    effect, memo, pointer_position, signal, track_layout, untrack, use_theme_tokens,
+    effect, layout_signal, memo, pointer_position, signal, untrack, use_theme_tokens,
 };
 
 use super::Model;
@@ -254,7 +254,7 @@ impl Place {
     ) -> Rc<Self> {
         let tokens = untrack(use_theme_tokens);
         let laid = move |node: RwSignal<Option<NodeId>>| {
-            node.get().and_then(track_layout).map(|rect| rect.get())
+            node.get().and_then(layout_signal).map(|rect| rect.get())
         };
         let badge_size = memo(move || laid(badge).map(|rect| Size::new(rect.width, rect.height)));
         let stand = memo(move || standing(model, model.corner.get(), laid(room), badge_size.get()));
@@ -309,7 +309,7 @@ impl Place {
     }
 
     fn laid(&self, node: RwSignal<Option<NodeId>>) -> Option<Rect> {
-        node.peek().and_then(track_layout).map(|rect| rect.peek())
+        node.peek().and_then(layout_signal).map(|rect| rect.peek())
     }
 
     /// Follows the pointer of the drag in progress across the surface, from where the stroke took hold of the badge.
@@ -409,7 +409,7 @@ fn standing(model: Model, chosen: Corner, room: Option<Rect>, badge: Option<Size
 fn follow_layout(badge: RwSignal<Option<NodeId>>, stand: Memo<Stand>, offset: Animated<Point>) {
     let last: Cell<Option<(Stand, Point)>> = Cell::new(None);
     effect(move || {
-        let Some(rect) = badge.get().and_then(track_layout).map(|rect| rect.get()) else {
+        let Some(rect) = badge.get().and_then(layout_signal).map(|rect| rect.get()) else {
             return;
         };
         let stand = stand.get();

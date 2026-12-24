@@ -9,10 +9,10 @@ use layout_core::{LayoutError, LayoutStyle, NodeId};
 use layout_reactive::NodeRecording;
 use motion_core::Curve;
 use platform_core::Event;
-use reactive_core::{OwnerId, RwSignal, current_owner, dispose_owner, owner_scope, untrack};
+use reactive_core::{OwnerId, ReadSignal, current_owner, dispose_owner, owner_scope, untrack};
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
-use crate::context::{new_container, record_nodes, track_layout};
+use crate::context::{layout_signal, new_container, record_nodes};
 use crate::disposal::retire;
 use crate::input_region::{InputHandle, Placement, gate_admits, withhold};
 use crate::layout_leaf::LayoutLeaf;
@@ -25,7 +25,7 @@ use crate::surface::apply_enter;
 #[derive(Clone)]
 pub(crate) struct Child {
     pub(crate) item: Rc<RefCell<Box<dyn LayoutItem>>>,
-    pub(crate) rect: Option<RwSignal<Rect>>,
+    pub(crate) rect: Option<ReadSignal<Rect>>,
     pub(crate) segment: Rc<Segment>,
     /// Copied at construction rather than read back through `item`. A widget's layout node never changes, and asking the widget for it would borrow a `RefCell` that is already held mutably whenever a reconcile runs from inside one of these children's own event handlers — a row deleting itself, a strip committing a reorder.
     node: layout_core::NodeId,
@@ -145,7 +145,7 @@ impl Child {
 /// Registers an already-built widget as a container child: tracks its layout rect and mounts its render segment. Used by reactive lists to fold a freshly-built item into the child set (the per-item half of [`register_container`]).
 pub(crate) fn make_child(widget: Box<dyn LayoutItem>) -> Child {
     let node = widget.layout_node();
-    let rect = track_layout(node);
+    let rect = layout_signal(node);
     let item = Rc::new(RefCell::new(widget));
     let segment = mount_item_segment(Rc::clone(&item));
     Child {
@@ -333,7 +333,7 @@ pub trait LayoutItem: Component {
 /// The clip may follow state ([`following`](Self::following)): read on every render, so it can change shape or stop cutting without the subtree being rebuilt.
 pub struct ClippedItem {
     inner: Box<dyn LayoutItem>,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     clip: Rc<dyn Fn() -> Option<Clip>>,
     _input: InputHandle,
 }
@@ -484,7 +484,7 @@ impl ClippedItem {
         clip: impl Fn() -> T + 'static,
     ) -> Self {
         let node = inner.layout_node();
-        let rect = track_layout(node).expect("clipped item's node not registered");
+        let rect = layout_signal(node).expect("clipped item's node not registered");
         let clip: Rc<dyn Fn() -> Option<Clip>> = Rc::new(move || clip().into_clip());
         let mut input = InputHandle::new();
         let stopping = Rc::clone(&clip);
@@ -634,10 +634,10 @@ pub fn box_item(item: impl LayoutItem + 'static) -> Box<dyn LayoutItem> {
 pub(crate) fn register_container(
     layout_style: LayoutStyle,
     children: Vec<Box<dyn LayoutItem>>,
-) -> Result<(NodeId, RwSignal<Rect>, TrackedChildren), LayoutError> {
+) -> Result<(NodeId, ReadSignal<Rect>, TrackedChildren), LayoutError> {
     let child_nodes = children.iter().map(|c| c.layout_node()).collect::<Vec<_>>();
     let node = new_container(layout_style, &child_nodes)?;
-    let rect = track_layout(node).expect("new_container always registers a signal");
+    let rect = layout_signal(node).expect("new_container always registers a signal");
     let children = children.into_iter().map(make_child).collect();
     Ok((node, rect, children))
 }

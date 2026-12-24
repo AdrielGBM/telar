@@ -2,7 +2,7 @@
 const BAR: f32 = 44.0;
 
 let view = use_scroll_viewport();
-let here = memo(move || view.as_ref().and_then(|view| view.anchor_at(BAR)));
+let here = memo(move || view.as_ref().and_then(|view| view.page_anchor_at(BAR)));
 let shown = memo(move || {
     here.get()
         .map_or_else(|| "nothing".to_string(), |name| name.to_string())

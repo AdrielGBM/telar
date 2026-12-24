@@ -98,7 +98,7 @@ fn choosing_a_section_in_the_contents_shows_its_page() {
     let after = read(&tree);
     assert_eq!(page_title(&after).as_deref(), Some("Boxes and borders"));
     let chosen = section_option(&after, "Boxes and borders").expect("still offered");
-    assert_eq!(chosen.toggled, Some(telar::Toggle::On));
+    assert_eq!(chosen.toggled, Some(telar::Toggled::On));
 }
 
 #[test]
@@ -308,7 +308,7 @@ fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
         "the page's heading is under the bar"
     );
 
-    assert!(telar::follow(&telar::page_anchor("place-usage")));
+    assert!(telar::follow_link(&telar::page_anchor("place-usage")));
     telar::relayout_if_dirty();
     assert_eq!(current_links(&tree), [telar::page_anchor("place-usage")]);
 }

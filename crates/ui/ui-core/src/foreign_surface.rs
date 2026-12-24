@@ -7,8 +7,8 @@ use std::rc::{Rc, Weak};
 use geometry_core::{Rect, Transform};
 use layout_core::NodeId;
 use platform_core::{
-    AccessAction, AccessAudit, AccessId, AccessNode, ConsumedKeys, Event, FocusId, SurfaceKey,
-    TextInput,
+    AccessAction, AccessAudit, AccessId, AccessNode, ConsumedKeys, Event, FocusId, ImeTarget,
+    SurfaceKey,
 };
 use renderer_core::{Color, DrawCommand, SurfaceLinks};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -25,8 +25,8 @@ pub trait ForeignSurface {
     /// Carries out a screen reader's `action` on the control `id` names in its [`access_snapshot`](Self::access_snapshot), as [`accessibility::perform_action`](crate::accessibility::perform_action) does for the surface entered.
     fn perform_access_action(&self, id: AccessId, action: AccessAction);
 
-    /// Where the field that holds its keyboard has its caret, or `None` while no field does, as [`text_input`](crate::text_input) reports it for the surface entered.
-    fn text_input(&self) -> Option<TextInput>;
+    /// Where the field that holds its keyboard has its caret, or `None` while no field does, as [`peek_ime_target`](crate::peek_ime_target) reports it for the surface entered.
+    fn ime_target(&self) -> Option<ImeTarget>;
 
     /// See [`focus::arrive`](crate::focus::arrive).
     fn arrive(&self, backwards: bool) -> bool;
@@ -243,8 +243,8 @@ impl Inside for Placed {
             .is_some_and(|source| source.holds_focus())
     }
 
-    fn text_input(&self) -> Option<(TextInput, Transform)> {
-        Some((self.source.upgrade()?.text_input()?, (self.placement)()))
+    fn ime_target(&self) -> Option<(ImeTarget, Transform)> {
+        Some((self.source.upgrade()?.ime_target()?, (self.placement)()))
     }
 }
 

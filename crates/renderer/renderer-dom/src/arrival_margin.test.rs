@@ -229,7 +229,7 @@ async fn the_document_scroller_is_padded_by_the_bar_fixed_over_the_page() {
 async fn an_anchor_telar_follows_lands_just_below_the_bar() {
     render();
     scroll_to(0.0).await;
-    assert!(ui_core::follow(&platform_core::page_anchor(TARGET)));
+    assert!(ui_core::follow_link(&platform_core::page_anchor(TARGET)));
     render();
     next_frames().await;
     let target = with_page(|page| page.target);

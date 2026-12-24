@@ -6,8 +6,8 @@ use telar::{
     AvailableSpace, BorderRadius, Children, Color, ColorScheme, ComponentList, Container,
     ControlSize, Declared, DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler,
     LayoutItem, LayoutStyle, Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta,
-    ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus, relayout_if_dirty,
-    track_layout,
+    ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus, layout_signal,
+    relayout_if_dirty,
 };
 
 use crate::CopyTokens;
@@ -332,7 +332,7 @@ impl Mounted {
     }
 
     fn height(&self) -> f32 {
-        track_layout(self.node).unwrap().get().height
+        layout_signal(self.node).unwrap().get().height
     }
 
     /// The rows a reader is told of, by what each says and where it stands among all of them.
@@ -888,7 +888,7 @@ fn a_growing_block_takes_the_room_its_parent_leaves() {
 fn the_block_is_padded_and_its_copy_button_sized_at_the_block_s_size() {
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
         let mounted = Mounted::new(source_props().line_numbers(false).size(size).build());
-        let frame = track_layout(mounted.node).unwrap().get();
+        let frame = layout_signal(mounted.node).unwrap().get();
         let mut line = None;
         telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
             if let DrawCommand::Text { rect, .. } = command

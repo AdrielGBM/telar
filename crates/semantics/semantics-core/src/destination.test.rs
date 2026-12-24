@@ -3,8 +3,8 @@ use super::*;
 #[test]
 fn constructors_build_each_kind() {
     assert_eq!(
-        Destination::anchor("contact"),
-        Destination::Anchor("contact".into())
+        Destination::page_anchor("contact"),
+        Destination::PageAnchor("contact".into())
     );
     assert_eq!(
         Destination::external("https://example.com").unwrap(),
@@ -35,7 +35,7 @@ fn a_current_link_is_the_current_one_of_what_its_destination_names() {
         CurrentKind::Page
     );
     assert_eq!(
-        Destination::anchor("contact").current_kind(),
+        Destination::page_anchor("contact").current_kind(),
         CurrentKind::Location
     );
     assert_eq!(

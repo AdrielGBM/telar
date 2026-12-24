@@ -95,14 +95,14 @@ facade to do so.
 
 | Preference | Follower | Behavior |
 | --- | --- | --- |
-| Color scheme | `follow_system(light, dark)` (theme) | Selects `light` or `dark` as the resolved scheme changes: the system's, or the person's choice (see [Choosing a scheme](#choosing-a-scheme)). Under `System`, an unknown scheme leaves an active mode alone and selects `light` only if no mode is active yet. A manual `set_mode` of another mode wins until the next change. |
+| Color scheme | `follow_system_scheme(light, dark)` (theme) | Selects `light` or `dark` as the resolved scheme changes: the system's, or the person's choice (see [Choosing a scheme](#choosing-a-scheme)). Under `System`, an unknown scheme leaves an active mode alone and selects `light` only if no mode is active yet. A manual `set_mode` of another mode wins until the next change. |
 | Reduced motion | the motion ticker, by default | Follows `use_reduced_motion()`: the system's preference, or the app's override (see [Choosing reduced motion](#choosing-reduced-motion)). Every animation jumps to its end; scroll momentum keeps moving. `motion::follow_reduced_motion(false)` opts out. See [animations.md](animations.md#d5-one-time-scale-and-reduced-motion-zeroes-it). |
 | Locales | `follow_system_locale(available, fallback)` | Sets the active locale to what `negotiate_locale(&use_preferred_locales(), available)` picks, or `fallback` where it picks none, again whenever the list changes. An empty list leaves an active locale alone. |
 | Locales, once | `follow_location_locale(available, base)` | For an app whose address carries its locale: the system's list is negotiated only when the address the app opens at names none and the person never chose one, and is not followed after. See [docs/location.md](location.md#the-locale-in-the-location). |
 | High contrast | the theme's tokens, always | Wherever `use_high_contrast()` is `Some(true)` (the system's preference, the app's override, or the surface's own; see [Choosing high contrast](#choosing-high-contrast)), `use_theme_tokens()` answers the high-contrast set derived from the theme, so every catalog component follows. An application that reads its own theme type's fields reads them as written; see [themes](themes.md#high-contrast). |
 | Text scale | the text cascade, always | Every size the cascade resolves is multiplied by it: the document's own, one a box declares, one a text's call authors, one a span names in pixels. A size in `em` follows the size it is of, and a fraction of the surface stays the surface's. A widget that sizes a box from the text around it (`measure`, a control's caption) grows with it. A style built whole in Rust (`TextStyle::new(13.0, …)`) is drawn at the size it names. |
 
-Each follower is opt-in except motion, contrast and the text scale: an application calls `follow_system` and
+Each follower is opt-in except motion, contrast and the text scale: an application calls `follow_system_scheme` and
 `follow_system_locale` once at start, in its setup. Setup runs before the first snapshot arrives, which is why
 these are followers rather than one-off reads: they settle as soon as it does, and the tree is built after that.
 

@@ -55,7 +55,7 @@ fn press(target: &mut dyn LayoutItem, x: f64, y: f64) -> EventResult {
 }
 
 fn drawn_y(transition: &LayoutTransition) -> f32 {
-    track_layout(transition.layout_node()).unwrap().peek().y + transition.child.matrix_now().f
+    layout_signal(transition.layout_node()).unwrap().peek().y + transition.child.matrix_now().f
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn a_node_pushed_down_by_a_growing_sibling_slides_there_and_takes_the_pointer_on
     .unwrap();
     relayout_if_dirty();
     assert_eq!(
-        track_layout(moving.layout_node()).unwrap().peek().y,
+        layout_signal(moving.layout_node()).unwrap().peek().y,
         30.0,
         "laid out below the grown sibling"
     );
@@ -141,7 +141,7 @@ fn a_node_moved_only_by_its_parent_is_left_to_the_parent() {
     )
     .unwrap();
     relayout_if_dirty();
-    assert_eq!(track_layout(inner.layout_node()).unwrap().peek().y, 30.0);
+    assert_eq!(layout_signal(inner.layout_node()).unwrap().peek().y, 30.0);
     assert_eq!(
         inner.child.matrix_now(),
         Transform::IDENTITY,
@@ -185,7 +185,7 @@ fn a_node_rejoining_a_parent_that_moved_while_it_was_out_slides_from_where_it_wa
     moving.child.set_out_of_flow(false);
     crate::context::set_children(holder, &[node]).unwrap();
     relayout_if_dirty();
-    assert_eq!(track_layout(node).unwrap().peek().y, 30.0);
+    assert_eq!(layout_signal(node).unwrap().peek().y, 30.0);
     assert_eq!(drawn_y(&moving), 10.0, "rejoined, still drawn where it was");
 
     let start = reactive_core::thread_clock_now();

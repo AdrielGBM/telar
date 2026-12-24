@@ -162,7 +162,7 @@ impl crate::guest::ReportsSurface for u32 {
 
     fn perform_access_action(&mut self, _: crate::AccessId, _: crate::AccessAction) {}
 
-    fn text_input(&self) -> Option<crate::TextInput> {
+    fn ime_target(&self) -> Option<crate::ImeTarget> {
         None
     }
 

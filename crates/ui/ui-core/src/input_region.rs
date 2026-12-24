@@ -369,7 +369,7 @@ fn sweep_link_reads() {
     let tracked: Vec<NodeId> = with_input_ref(|r| r.link_reads.keys().copied().collect());
     let freed: Vec<NodeId> = tracked
         .into_iter()
-        .filter(|&node| layout_reactive::track_layout(node).is_none())
+        .filter(|&node| layout_reactive::layout_signal(node).is_none())
         .collect();
     let owners: Vec<OwnerId> = with_input(|r| {
         let owners = freed
@@ -891,12 +891,12 @@ fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
 
 /// The bounds, in surface coordinates, of what of `node` is drawn once every scroll, transform and clip above it is applied, or `None` when none of it is.
 pub fn visible_rect(node: NodeId) -> Option<Rect> {
-    lift(node, layout_reactive::track_layout(node)?.peek(), false).map(|shape| shape.bounds())
+    lift(node, layout_reactive::layout_signal(node)?.peek(), false).map(|shape| shape.bounds())
 }
 
 /// `local`, a rect in `node`'s own coordinates, where the surface draws it: moved to where layout put the node, then through every scroll and transform above it.
 pub(crate) fn surface_rect(node: NodeId, local: Rect) -> Option<Rect> {
-    let laid = layout_reactive::track_layout(node)?.peek();
+    let laid = layout_reactive::layout_signal(node)?.peek();
     let rect = Rect::new(
         laid.x + local.x,
         laid.y + local.y,
@@ -962,7 +962,7 @@ impl Targets {
     ///
     /// What it wins need not be a rectangle. The rect told spans, on each axis, as far as the pointer keeps reaching the box along the line through the center of where it is laid out, out to the edge of its grown area, so a neighbor that takes only a corner of the area leaves the box told its full size. Only the boxes of its own layer compete with it: content an overlay or a fixed layer draws over it covers it rather than crowding it, since that content takes the pointer before the layer beneath is asked.
     pub(crate) fn hit_rect(&self, node: NodeId) -> Option<Rect> {
-        let laid = layout_reactive::track_layout(node)?.peek();
+        let laid = layout_reactive::layout_signal(node)?.peek();
         let visible = lift(node, laid, false)?.bounds();
         let by = reach(node, laid);
         let Some(area) = (grown(laid, by) != laid)
@@ -1091,7 +1091,7 @@ pub(crate) fn target_for(node: NodeId, laid: Rect, event: &Event) -> Rect {
 
 /// Whether `(x, y)`, on the surface, finds `node`: on the box where it is drawn, or in the area it is grown to where it wins the point.
 pub(crate) fn pointable(node: NodeId, x: f32, y: f32) -> bool {
-    let Some(laid) = layout_reactive::track_layout(node).map(|rect| rect.peek()) else {
+    let Some(laid) = layout_reactive::layout_signal(node).map(|rect| rect.peek()) else {
         return false;
     };
     drawn(node, laid).is_some_and(|shape| shape.contains(x, y))
@@ -1230,7 +1230,7 @@ impl Contest {
         let growers = nodes
             .into_iter()
             .filter_map(|node| {
-                let laid = layout_reactive::track_layout(node)?.peek();
+                let laid = layout_reactive::layout_signal(node)?.peek();
                 let area = target_area(node, laid);
                 if area == laid || !receives_input(node) || layer_of(node) != layer {
                     return None;

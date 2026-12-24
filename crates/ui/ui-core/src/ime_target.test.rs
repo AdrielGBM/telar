@@ -69,7 +69,7 @@ fn no_field_holding_the_keyboard_reports_nothing() {
     let root = Container::new(LayoutStyle::new().width(400.0), vec![Box::new(input)]).unwrap();
     lay_out(&root);
     root.view();
-    assert_eq!(text_input(), None);
+    assert_eq!(peek_ime_target(), None);
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn the_focused_field_reports_its_caret_where_the_surface_draws_it() {
     lay_out(&root);
     focus::request(id);
     root.view();
-    let reported = text_input().expect("a field holds the keyboard");
+    let reported = peek_ime_target().expect("a field holds the keyboard");
     assert_eq!(reported.caret.y, 30.0 + line_top());
     assert!(reported.caret.x > 0.0, "after the word: {reported:?}");
     assert!(!reported.secret);
@@ -93,7 +93,7 @@ fn the_focused_field_reports_its_caret_where_the_surface_draws_it() {
     focus::clear();
     root.view();
     assert_eq!(
-        text_input(),
+        peek_ime_target(),
         None,
         "a field that let the keyboard go says nothing"
     );
@@ -108,7 +108,7 @@ fn a_masked_field_asks_for_a_secret_entry() {
     lay_out(&root);
     focus::request(id);
     root.view();
-    assert!(text_input().expect("focused").secret);
+    assert!(peek_ime_target().expect("focused").secret);
 }
 
 #[test]
@@ -133,9 +133,9 @@ fn a_scroll_moves_the_reported_caret_without_the_field_drawing_again() {
     focus::request(id);
     scroll.view();
     let top = line_top();
-    assert_eq!(text_input().expect("focused").caret.y, 150.0 + top);
+    assert_eq!(peek_ime_target().expect("focused").caret.y, 150.0 + top);
     offset.1.set(100.0);
-    assert_eq!(text_input().expect("focused").caret.y, 50.0 + top);
+    assert_eq!(peek_ime_target().expect("focused").caret.y, 50.0 + top);
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn a_wrapped_area_reports_the_row_its_caret_is_on() {
     focus::request(id);
     root.view();
     let line = crate::text_metrics::line_box(&style());
-    let caret = text_input().expect("focused").caret;
+    let caret = peek_ime_target().expect("focused").caret;
     assert!(
         caret.y >= line,
         "the end of the text is below the first row: {caret:?}"
@@ -175,7 +175,7 @@ fn the_platform_is_told_the_kind_of_text_and_the_lines_a_field_takes() {
     lay_out(&input);
     focus::request(id);
     input.view();
-    let told = text_input().expect("focused");
+    let told = peek_ime_target().expect("focused");
     assert_eq!(
         (told.kind, told.secret, told.multiline),
         (TextKind::Phone, true, false)
@@ -200,7 +200,7 @@ fn the_platform_is_told_an_area_holds_several_lines() {
     lay_out(&area);
     focus::request(id);
     area.view();
-    let told = text_input().expect("focused");
+    let told = peek_ime_target().expect("focused");
     assert_eq!((told.kind, told.multiline), (TextKind::Text, true));
 }
 
@@ -212,9 +212,9 @@ fn the_reported_caret_follows_the_composition() {
     lay_out(&input);
     focus::request(id);
     input.view();
-    let before = text_input().expect("focused").caret.x;
+    let before = peek_ime_target().expect("focused").caret.x;
     input.on_event(&Event::Ime(Ime::preedit("かな", Some((6, 6)))));
     input.view();
-    let after = text_input().expect("focused").caret.x;
+    let after = peek_ime_target().expect("focused").caret.x;
     assert!(after > before, "{after} after {before}");
 }

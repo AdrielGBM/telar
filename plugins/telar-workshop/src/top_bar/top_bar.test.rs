@@ -1,8 +1,8 @@
 use telar::focus;
 use telar::testing::{Scoped, center, counted_press, mount, moved, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, PressCount, Rect, ResizeEdge,
-    Role, Size, WindowCommand, reset_layout_runtime, take_window_commands,
+    AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, PressCount, Rect, Role, Size,
+    WindowCommand, WindowEdge, reset_layout_runtime, take_window_commands,
 };
 use telar_devtools::workbench_scope;
 
@@ -308,7 +308,7 @@ fn the_borders_of_a_window_the_workshop_frames_resize_it() {
     workshop.send(press(1.0, HEIGHT as f64 / 2.0));
     assert_eq!(
         workshop.asked(),
-        [WindowCommand::DragResize(ResizeEdge::West)]
+        [WindowCommand::DragResize(WindowEdge::West)]
     );
     drop(workshop);
 

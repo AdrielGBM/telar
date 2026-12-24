@@ -74,7 +74,7 @@ where
     // The inputs of the prerendered page this surface takes over, until the first tree has been built from them.
     pub(super) hydration: Option<super::hydration::Hydration>,
     // What the window was last told about the field taking text, so it hears only a change.
-    pub(super) text_input: Option<platform_core::TextInput>,
+    pub(super) ime_target: Option<platform_core::ImeTarget>,
     // What the window was last told about Tab leaving the app, so it hears only a change.
     pub(super) tab_leaves: platform_core::TabLeaves,
     // What the window was last told the app and its overlay keep from the host, so it hears only a change.
@@ -174,7 +174,7 @@ where
         location: None,
         title: None,
         hydration: None,
-        text_input: None,
+        ime_target: None,
         tab_leaves: platform_core::TabLeaves::default(),
         kept_keys: platform_core::KeptKeys::default(),
         conventions: platform_core::SurfaceConventions::default(),
@@ -311,19 +311,19 @@ where
     }
 
     /// Tells the window where the field taking text has its caret now that a frame drew it, when that changed: an input method composes into the field only while the window knows of one.
-    fn report_text_input(&mut self, window: &W) {
-        let input = self.app.text_input();
-        if input == self.text_input {
+    fn report_ime_target(&mut self, window: &W) {
+        let input = self.app.ime_target();
+        if input == self.ime_target {
             return;
         }
         // A composition belongs to the field it began in: turning the input method off between two fields is what keeps it from carrying one into the next.
-        if let (Some(was), Some(now)) = (self.text_input, input)
+        if let (Some(was), Some(now)) = (self.ime_target, input)
             && was.field != now.field
         {
-            window.set_text_input(None);
+            window.set_ime_target(None);
         }
-        window.set_text_input(input);
-        self.text_input = input;
+        window.set_ime_target(input);
+        self.ime_target = input;
     }
 
     /// Tells the window which Tab would leave the app now that a frame settled, when that changed: a platform that decides about a Tab before the app hears it hands the key to its surroundings only for these.
@@ -349,9 +349,9 @@ where
     }
 
     /// Tells the window no field takes text, when it was last told one did: that field was the tree's, which is gone, and a composition begun in it must not carry into whatever the next tree focuses, even a field it reports the same way.
-    fn release_text_input(&mut self, window: &W) {
-        if self.text_input.take().is_some() {
-            window.set_text_input(None);
+    fn release_ime_target(&mut self, window: &W) {
+        if self.ime_target.take().is_some() {
+            window.set_ime_target(None);
         }
     }
 
@@ -408,7 +408,7 @@ where
         window.request_redraw();
     }
 
-    /// Writes a snapshot into the app's runtime, batched so the effects it drives — the theme's `follow_system` among them — re-render once across the hot-reload boundary.
+    /// Writes a snapshot into the app's runtime, batched so the effects it drives — the theme's `follow_system_scheme` among them — re-render once across the hot-reload boundary.
     fn apply_system_preferences(&mut self, preferences: SystemPreferences) {
         let app = &self.app;
         app.event_batch(|| app.set_system_preferences(&preferences));
@@ -457,7 +457,7 @@ where
     fn mount_tree(&mut self, window: &W) {
         // Dropped before the new one is built: an effect from the outgoing tree re-running mid-assembly would write into widgets nothing is drawing any more.
         self.tree = None;
-        self.release_text_input(window);
+        self.release_ime_target(window);
         let hydration = self.hydration.take();
         let (width, height) = match &hydration {
             Some(hydration) => {
@@ -685,7 +685,7 @@ where
         self.app = app;
         // Before anything runs in the new runtime, so a task or timer its restore or its first build starts already wakes the loop.
         self.install_task_waker();
-        // Preferences before the snapshot: the incoming `follow_system` re-drives the mode as its scheme goes from unknown to known, and a mode the user picked by hand must land after that to survive the reload.
+        // Preferences before the snapshot: the incoming `follow_system_scheme` re-drives the mode as its scheme goes from unknown to known, and a mode the user picked by hand must land after that to survive the reload.
         self.replay_system_preferences();
         self.replay_pointer_hover();
         if let Some(blob) = snapshot {
@@ -1293,7 +1293,7 @@ where
                 self.pacer.presentation_owed = false;
             }
         }
-        self.report_text_input(window);
+        self.report_ime_target(window);
         self.report_tab_leaves(window);
         self.report_kept_keys(window);
     }
@@ -1363,7 +1363,7 @@ where
         }
         // Before the platform first shows the window, so a tree that asked for no decorations is never seen with them.
         self.apply_window_commands(window);
-        self.text_input = None;
+        self.ime_target = None;
         self.tab_leaves = platform_core::TabLeaves::default();
         self.kept_keys = platform_core::KeptKeys::default();
         self.pacer.presentation_owed = true;

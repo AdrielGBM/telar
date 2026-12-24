@@ -65,7 +65,7 @@ either stops before compiling when the id does.
 
 ```rust
 fn main() {
-    telar::run_app_windowed(telar::AppConfig::default(), app::Root, telar::identity!());
+    telar::run_multi_window_app(telar::AppConfig::default(), app::Root, telar::identity!());
 }
 ```
 

@@ -6,9 +6,9 @@ use telar::preview::{Globals, Layout};
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
     JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, Reactive,
-    ReactiveList, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle, Size, SizeDimension,
-    StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect, memo, signal,
-    track_layout,
+    ReactiveList, ReadSignal, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle, Size,
+    SizeDimension, StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect,
+    layout_signal, memo, signal,
 };
 use telar_components::{
     ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
@@ -129,7 +129,7 @@ fn framed(
     )?
     .styled_by(box_style);
     let box_rect =
-        track_layout(viewport_box.layout_node()).expect("the viewport box is registered");
+        layout_signal(viewport_box.layout_node()).expect("the viewport box is registered");
 
     let resize = Resize {
         settings,
@@ -168,7 +168,7 @@ fn framed(
             .justify_content(JustifyContent::CENTER),
         children![column],
     )?;
-    let stage_rect = track_layout(stage.layout_node()).expect("the stage is registered");
+    let stage_rect = layout_signal(stage.layout_node()).expect("the stage is registered");
     follow_custom_room(settings, stage_rect, custom_room);
     let rulers = guides::rulers(
         settings,
@@ -194,7 +194,7 @@ fn framed(
 /// Keeps `custom_room` at the largest canvas the stage shows whole at the zoom the toolbar asks for, in the canvas's logical px, once the stage has been laid out. A custom size has no bezel, so it is measured inside a hairline frame.
 fn follow_custom_room(
     settings: RwSignal<CanvasSettings>,
-    stage: RwSignal<Rect>,
+    stage: ReadSignal<Rect>,
     custom_room: RwSignal<Option<Size>>,
 ) {
     let zoom = memo(move || settings.with(|settings| settings.zoom.fixed_scale().unwrap_or(1.0)));
@@ -209,7 +209,7 @@ fn follow_custom_room(
 fn follow_zoom(
     settings: RwSignal<CanvasSettings>,
     viewport: RwSignal<Option<Size>>,
-    stage: RwSignal<Rect>,
+    stage: ReadSignal<Rect>,
     device: Memo<bool>,
     scale: RwSignal<f32>,
     canvas: &Rc<NestedCanvas>,
@@ -310,7 +310,7 @@ impl SizeLabel {
 #[derive(Clone)]
 struct Resize {
     settings: RwSignal<CanvasSettings>,
-    viewport: RwSignal<Rect>,
+    viewport: ReadSignal<Rect>,
     room: RwSignal<Option<Size>>,
     scale: RwSignal<f32>,
 }

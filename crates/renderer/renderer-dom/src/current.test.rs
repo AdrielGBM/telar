@@ -1,4 +1,4 @@
-//! The place under a bar fixed over a page the document scrolls, and the bar's link to it marked current: the browser scrolls, the page hears where it went, `use_anchor_at` answers with the section under the bar, and the link to that section is the one with `aria-current`.
+//! The place under a bar fixed over a page the document scrolls, and the bar's link to it marked current: the browser scrolls, the page hears where it went, `use_page_anchor_at` answers with the section under the bar, and the link to that section is the one with `aria-current`.
 //!
 //! Needs a browser, so it runs under `wasm-bindgen-test` rather than `cargo test` — see the crate README.
 
@@ -15,7 +15,7 @@ use renderer_core::{Color, RectStyle, RenderBackend};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
     ComponentList, Container, FixedLayer, LayoutItem, NodeId, PageAnchor, ScrollPage,
-    StyledContainer, box_item, use_anchor_at,
+    StyledContainer, box_item, use_page_anchor_at,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -93,7 +93,7 @@ fn mount() {
     platform_core::set_event_sink(Arc::new(|event| REPORTED.lock().unwrap().push(event)));
 
     let section_height = (height * 1.5).round();
-    let under_bar = memo(|| use_anchor_at(BAR_HEIGHT));
+    let under_bar = memo(|| use_page_anchor_at(BAR_HEIGHT));
     let links: Vec<StyledContainer> = SECTIONS
         .into_iter()
         .map(|name| link(name, under_bar))

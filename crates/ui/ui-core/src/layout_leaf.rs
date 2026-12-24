@@ -2,7 +2,7 @@
 
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, MeasureInput, NodeId};
-use reactive_core::RwSignal;
+use reactive_core::ReadSignal;
 use renderer_core::{Role, Semantics};
 use ui_tree::RenderNode;
 
@@ -15,7 +15,7 @@ pub struct LayoutLeaf {
     /// The layout node the leaf registered.
     pub node: NodeId,
     /// The rect layout last gave the node, in logical pixels; reactive.
-    pub rect: RwSignal<Rect>,
+    pub rect: ReadSignal<Rect>,
 }
 
 impl LayoutLeaf {

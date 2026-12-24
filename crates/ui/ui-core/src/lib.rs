@@ -41,6 +41,7 @@ mod guest_surface;
 mod handler;
 mod height_index;
 mod image;
+mod ime_target;
 mod inherit;
 mod input;
 mod input_region;
@@ -106,7 +107,6 @@ mod text;
 mod text_edit;
 mod text_editor;
 mod text_fit;
-mod text_input;
 mod text_metrics;
 mod text_place;
 mod text_selection;
@@ -121,7 +121,7 @@ mod virtual_list;
 mod visual_lines;
 mod window_root;
 
-pub use anchor_line::use_anchor_at;
+pub use anchor_line::use_page_anchor_at;
 pub use annotation::{Accessible, Announcement};
 #[cfg(feature = "async-assets")]
 pub use async_asset::{
@@ -137,18 +137,17 @@ pub use children::{Children, Context, Membership, Template, use_context, use_mem
 pub use container::Container;
 pub use context::{
     NodeId, RelayoutHook, absolute_rect, compute_layout, current_direction, layout_grid,
-    live_node_count, mark_dirty, new_container, new_leaf, node_builder, on_relayout,
+    layout_signal, live_node_count, mark_dirty, new_container, new_leaf, node_builder, on_relayout,
     relayout_if_dirty, remove_node, reset_layout_runtime, set_children, set_direction, set_display,
     set_min_height, set_safe_area_insets, set_surface_maximized, set_surface_scale_factor,
-    set_surface_size, surface_size, track_layout, use_direction, use_safe_area_insets,
-    use_surface_height, use_surface_maximized, use_surface_scale_factor, use_surface_size,
-    use_surface_width,
+    set_surface_size, surface_size, use_direction, use_safe_area_insets, use_surface_height,
+    use_surface_maximized, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
 pub use conventions::{set_surface_conventions, surface_conventions};
 pub use cursor::requested_cursor;
 pub use dismiss::{
-    DismissRegistration, confirm_top, dismiss_depth, dismiss_top, register_transaction,
-    register_transaction_within, use_dismiss_depth,
+    DismissRegistration, confirm_top, dismiss_depth, dismiss_top, dismiss_with_transaction,
+    dismiss_with_transaction_within, use_dismiss_depth,
 };
 pub use disposal::OwnedBuild;
 pub use drag::{DragAxis, DragStart, drag_start, drag_travel};
@@ -164,6 +163,7 @@ pub use guest_surface::{GuestAudit, GuestSurface};
 pub use handler::{Handler, HandlerSignature, IntoHandler};
 pub use height_index::HeightIndex;
 pub use image::{Image, ImageSource};
+pub use ime_target::peek_ime_target;
 pub use inherit::{
     AuthoredText, Inherited, author, context, declare, direction_at, inherited_text_style,
     undeclare,
@@ -190,8 +190,8 @@ pub use layout_leaf::LayoutLeaf;
 pub use layout_transition::{LayoutTransition, animate_layout};
 pub use lazy::Lazy;
 pub use link::{
-    AnchorRegistration, activate_box, activate_run, follow, follow_beside, follow_pressed,
-    has_anchor, reader_moved, register_anchor, reveal_anchor,
+    PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
+    follow_pressed, has_page_anchor, reader_moved, register_page_anchor, reveal_page_anchor,
 };
 pub use look::Look;
 pub use markup::{
@@ -240,7 +240,7 @@ pub use styled_container::{
     IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,
     box_transform, place_item, style_follows,
 };
-pub use surface::{Edge, Scrim, SurfaceScaffold, SurfaceTransition};
+pub use surface::{ScaffoldPlace, Scrim, SurfaceScaffold, SurfaceTransition};
 pub use surface_canvas::{
     NestedCanvas, SurfaceCanvas, SurfaceEnv, composite_surface, follow_box_event,
 };
@@ -261,7 +261,6 @@ pub use text::{IntoRubyReading, Text, TextRun};
 pub use text_editor::{
     Caret, EnterKey, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline,
 };
-pub use text_input::text_input;
 pub use text_selection::Selectable;
 pub use theme_core::follow_theme;
 pub use theme_provider::{ScopeProvider, provide_theme};

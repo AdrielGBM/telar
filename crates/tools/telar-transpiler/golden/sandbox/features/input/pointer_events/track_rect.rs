@@ -44,7 +44,7 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     )?
                 };
                 let __built = StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.on_press({ let tab = tab.clone(); move |_| tab.set(0) }).cursor(Cursor::Pointer).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) });
-                let __rect = track_layout(__built.layout_node()).expect("a container registers its rect");
+                let __rect = layout_signal(__built.layout_node()).expect("a container registers its rect");
                 let first = first.clone();
                 effect(move || {
                     let __now = __rect.get();
@@ -66,7 +66,7 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     )?
                 };
                 let __built = StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?.on_press({ let tab = tab.clone(); move |_| tab.set(1) }).cursor(Cursor::Pointer).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) });
-                let __rect = track_layout(__built.layout_node()).expect("a container registers its rect");
+                let __rect = layout_signal(__built.layout_node()).expect("a container registers its rect");
                 let second = second.clone();
                 effect(move || {
                     let __now = __rect.get();

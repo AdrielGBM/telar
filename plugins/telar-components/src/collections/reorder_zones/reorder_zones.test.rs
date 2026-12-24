@@ -391,7 +391,7 @@ fn bin(
         )
         .unwrap();
         let node = bin.layout_node();
-        let rect = track_layout(node).unwrap();
+        let rect = layout_signal(node).unwrap();
         session.area(
             DropArea::new(
                 node,

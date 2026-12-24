@@ -6,11 +6,11 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::{RwSignal, effect, signal};
+use reactive_core::{ReadSignal, RwSignal, effect, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{
-    mark_dirty, new_container, record_nodes, set_children, set_display, track_layout,
+    layout_signal, mark_dirty, new_container, record_nodes, set_children, set_display,
 };
 use crate::layout_item::{Child, LayoutItem, TrackedChildren, build_owned, make_child};
 use crate::pointer::dispatch_container_event;
@@ -31,7 +31,7 @@ struct LazyState {
 /// It is deliberately *not* what a reactive `if $cond` does. That builds its branch whenever the condition turns true and disposes it when it turns false, so a repeatedly toggled panel is rebuilt every time and loses whatever state it held. This builds **once**, on the first `true`, and from then on only shows or hides the same subtree — so scroll position, form entry and in-flight work survive being closed and reopened. The cost is symmetric: a subtree shown once is held until the whole block is dropped.
 pub struct Lazy {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     state: Rc<RefCell<LazyState>>,
     visible: Rc<dyn Fn() -> bool>,
     /// Bumped when the subtree is finally built, so `view()` (which reads it) re-emits with real children.
@@ -46,7 +46,7 @@ impl Lazy {
         build: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
         let node = new_container(container_style, &[])?;
-        let rect = track_layout(node).expect("lazy container is registered");
+        let rect = layout_signal(node).expect("lazy container is registered");
         let state = Rc::new(RefCell::new(LazyState {
             node,
             children: Vec::new(),

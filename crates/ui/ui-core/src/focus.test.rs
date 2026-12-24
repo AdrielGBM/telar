@@ -395,7 +395,7 @@ fn a_disclosure_says_what_it_shows_as_its_own_state_and_a_button_as_expanded() {
     register_with_role(button, FocusKind::Widget, node, Role::Button);
     set_expanded(button, move || open.get());
 
-    assert_eq!(toggled_state(disclosure), Some(Toggle::On));
+    assert_eq!(toggled_state(disclosure), Some(Toggled::On));
     assert_eq!(expanded_state(disclosure), None);
     assert_eq!(
         toggled_state(button),
@@ -404,7 +404,7 @@ fn a_disclosure_says_what_it_shows_as_its_own_state_and_a_button_as_expanded() {
     );
     assert_eq!(expanded_state(button), Some(true));
     open.set(false);
-    assert_eq!(toggled_state(disclosure), Some(Toggle::Off));
+    assert_eq!(toggled_state(disclosure), Some(Toggled::Off));
     assert_eq!(expanded_state(button), Some(false));
 }
 

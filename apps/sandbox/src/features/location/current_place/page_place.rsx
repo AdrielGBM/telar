@@ -1,6 +1,6 @@
 [logic]
 let on_page = memo(|| {
-    use_anchor_at(48.0).map_or_else(
+    use_page_anchor_at(48.0).map_or_else(
         || "none: each section here scrolls itself".to_string(),
         |name| name.to_string(),
     )

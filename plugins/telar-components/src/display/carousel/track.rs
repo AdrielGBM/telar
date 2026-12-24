@@ -114,7 +114,7 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
     .drag_threshold(DRAG_THRESHOLD);
     let node = cell.layout_node();
     let view = carousel.view;
-    let rect = telar::track_layout(node).expect("a box is laid out once built");
+    let rect = telar::layout_signal(node).expect("a box is laid out once built");
     let axis = carousel.arrangement.axis;
     effect(move || {
         let rect = rect.get();

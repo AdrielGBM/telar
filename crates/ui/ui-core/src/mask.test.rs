@@ -4,7 +4,7 @@ use ui_tree::RenderNode;
 
 use super::*;
 use crate::canvas::Canvas;
-use crate::context::{compute_layout, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, reset_layout_runtime};
 use crate::layout_item::box_item;
 
 fn block(style: LayoutStyle) -> Canvas {
@@ -43,13 +43,13 @@ fn the_source_lies_over_the_content_and_the_two_are_one_mask() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let box_rect = track_layout(mask.layout_node()).unwrap().get();
+    let box_rect = layout_signal(mask.layout_node()).unwrap().get();
     assert_eq!(
         (box_rect.width, box_rect.height),
         (200.0, 100.0),
         "the content sizes the box"
     );
-    let over = track_layout(source_node).unwrap().get();
+    let over = layout_signal(source_node).unwrap().get();
     assert_eq!(
         (over.y, over.width),
         (40.0, 200.0),

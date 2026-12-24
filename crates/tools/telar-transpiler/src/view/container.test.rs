@@ -820,7 +820,7 @@ fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either()
     assert!(!uncontrolled.contains("held.set("), "{code}");
     for arm in [controlled, uncontrolled] {
         assert!(
-            arm.contains("track_layout(__built.layout_node())"),
+            arm.contains("layout_signal(__built.layout_node())"),
             "{code}"
         );
         assert!(arm.contains("box_item(__built)"), "{code}");
@@ -985,7 +985,7 @@ fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
     );
     assert_eq!(code.matches("let __built = ").count(), 1, "{code}");
     assert!(
-        code.contains("track_layout(__built.layout_node())"),
+        code.contains("layout_signal(__built.layout_node())"),
         "{code}"
     );
     assert!(code.contains("let __id = __built.focus_id();"), "{code}");

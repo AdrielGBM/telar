@@ -1,6 +1,6 @@
 use telar::{
     AvailableSpace, ComponentList, Declared, DrawCommand, NodeId, Paint, Rect, Role,
-    compute_layout, declare, new_container, reset_layout_runtime, track_layout,
+    compute_layout, declare, layout_signal, new_container, reset_layout_runtime,
 };
 use telar_dynamic::{AssetDecoder, SvgDecoder};
 
@@ -29,7 +29,7 @@ struct Laid {
 }
 
 fn lay_out(item: Box<dyn LayoutItem>, ink: Color) -> Laid {
-    let rect = track_layout(item.layout_node()).unwrap();
+    let rect = layout_signal(item.layout_node()).unwrap();
     let root: NodeId = new_container(
         LayoutStyle::new().flex_row().width(200.0).height(100.0),
         &[item.layout_node()],

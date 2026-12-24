@@ -6,7 +6,7 @@ use telar::{
     compute_layout, dispatch_overlays, markup, relayout_if_dirty,
 };
 
-use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, signal, track_layout};
+use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, layout_signal, signal};
 
 use crate::collections::list::list::{GroupProps, ItemProps, group, item};
 use crate::overlays::menu::context_menu::*;
@@ -218,7 +218,7 @@ fn builds_and_lays_out() {
     )
     .unwrap();
     let root_node = item.layout_node();
-    let root_rect = track_layout(root_node).unwrap();
+    let root_rect = layout_signal(root_node).unwrap();
     telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         root_node,
@@ -1674,7 +1674,7 @@ fn a_menu_opened_and_walked_with_the_pointer_shows_no_ring() {
         .into_iter()
         .find(|e| e.role == telar::focus::Role::MenuItem && e.expanded.is_some())
         .expect("theme row");
-    let laid = track_layout(row.node).unwrap();
+    let laid = layout_signal(row.node).unwrap();
     let r = telar::anchor_rect(row.node, &laid);
     route(
         &mut tree,

@@ -38,7 +38,7 @@ fn dismiss_fires_on_outside_press_only() {
     let fired = Rc::new(Cell::new(0u32));
     let f = fired.clone();
     let mut scaffold = SurfaceScaffold::new(
-        Edge::Top,
+        ScaffoldPlace::Top,
         AlignItems::CENTER,
         (20, 20, 20, 20),
         Some(Scrim::Theme),
@@ -65,7 +65,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
     let f = fired.clone();
     let (mut scaffold, built) = OwnedBuild::run(|| {
         SurfaceScaffold::new(
-            Edge::Top,
+            ScaffoldPlace::Top,
             AlignItems::CENTER,
             (20, 20, 20, 20),
             Some(Scrim::Theme),
@@ -106,7 +106,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
         .unwrap()
         .focus_when_built();
         SurfaceScaffold::new(
-            Edge::Top,
+            ScaffoldPlace::Top,
             AlignItems::CENTER,
             (20, 20, 20, 20),
             Some(Scrim::Theme),
@@ -134,7 +134,7 @@ fn cross_axis_margin_insets_the_panel_from_the_side_edges() {
     let fired = Rc::new(Cell::new(0u32));
     let f = fired.clone();
     let mut scaffold = SurfaceScaffold::new(
-        Edge::Top,
+        ScaffoldPlace::Top,
         AlignItems::START,
         (30, 10, 10, 10),
         Some(Scrim::Theme),
@@ -169,7 +169,7 @@ fn no_dismiss_when_not_configured() {
     let fired = Rc::new(Cell::new(0u32));
     let f = fired.clone();
     let mut scaffold = SurfaceScaffold::new(
-        Edge::Top,
+        ScaffoldPlace::Top,
         AlignItems::CENTER,
         (0, 0, 0, 0),
         Some(Scrim::Theme),
@@ -208,23 +208,29 @@ fn enter_transform_fade_is_opacity_only() {
 
 #[test]
 fn enter_transform_slide_offsets_from_edge_then_settles() {
-    let (m, o) = enter_transform(EnterMotion::Slide(Edge::Top), 0.0);
+    let (m, o) = enter_transform(EnterMotion::Slide(ScaffoldPlace::Top), 0.0);
     assert_eq!(o, 0.0);
     assert_eq!(m.f, -SLIDE_DISTANCE, "top slides down from above");
     assert_eq!(
-        enter_transform(EnterMotion::Slide(Edge::Top), 1.0),
+        enter_transform(EnterMotion::Slide(ScaffoldPlace::Top), 1.0),
         (Transform::IDENTITY, 1.0)
     );
     assert_eq!(
-        enter_transform(EnterMotion::Slide(Edge::Bottom), 0.0).0.f,
+        enter_transform(EnterMotion::Slide(ScaffoldPlace::Bottom), 0.0)
+            .0
+            .f,
         SLIDE_DISTANCE
     );
     assert_eq!(
-        enter_transform(EnterMotion::Slide(Edge::Left), 0.0).0.e,
+        enter_transform(EnterMotion::Slide(ScaffoldPlace::Left), 0.0)
+            .0
+            .e,
         -SLIDE_DISTANCE
     );
     assert_eq!(
-        enter_transform(EnterMotion::Slide(Edge::Right), 0.0).0.e,
+        enter_transform(EnterMotion::Slide(ScaffoldPlace::Right), 0.0)
+            .0
+            .e,
         SLIDE_DISTANCE
     );
 }

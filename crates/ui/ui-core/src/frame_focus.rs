@@ -5,7 +5,7 @@ use std::rc::{Rc, Weak};
 
 use geometry_core::Transform;
 use layout_core::NodeId;
-use platform_core::{Event, Key, NamedKey, Role, SurfaceKey, TextInput};
+use platform_core::{Event, ImeTarget, Key, NamedKey, Role, SurfaceKey};
 use reactive_core::{OwnerId, dispose_owner, effect, root_scope};
 
 use crate::focus::{self, FocusId, FocusKind, Keyboard, Travel};
@@ -23,7 +23,7 @@ pub(crate) trait Inside: Keyboard {
     fn holds_focus(&self) -> bool;
 
     /// The caret inside, in the drawn surface's coordinates, and how those map into the stop's box.
-    fn text_input(&self) -> Option<(TextInput, Transform)>;
+    fn ime_target(&self) -> Option<(ImeTarget, Transform)>;
 }
 
 /// Where a key, or the input method's text, goes from a frame's focus stop.
@@ -80,11 +80,11 @@ impl FrameFocus {
         let inside = Rc::new(inside);
         focus::delegate_keyboard(id, inside.clone());
         let inside: Rc<dyn Inside> = inside;
-        focus::provide_text_input(id, {
+        focus::provide_ime_target(id, {
             let inside = Rc::clone(&inside);
             move || {
-                let (input, placement) = inside.text_input()?;
-                nested_text_input(surface, node, placement, input)
+                let (input, placement) = inside.ime_target()?;
+                nested_ime_target(surface, node, placement, input)
             }
         });
         let scope = root_scope();
@@ -183,18 +183,18 @@ fn follow_outer_focus(id: FocusId, inside: Rc<dyn Inside>) {
 }
 
 /// `inside`, the caret of a field in a surface drawn in the box at `node` through `placement`, as the surface around shows it.
-fn nested_text_input(
+fn nested_ime_target(
     surface: SurfaceKey,
     node: NodeId,
     placement: Transform,
-    inside: TextInput,
-) -> Option<TextInput> {
-    let input = TextInput {
+    inside: ImeTarget,
+) -> Option<ImeTarget> {
+    let input = ImeTarget {
         field: crate::accessibility::qualify(surface, inside.field)?,
         caret: renderer_core::transform_clip_rect(placement, inside.caret),
         ..inside
     };
-    crate::text_input::placed(node, input)
+    crate::ime_target::placed(node, input)
 }
 
 #[cfg(test)]

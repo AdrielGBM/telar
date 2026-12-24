@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use renderer_core::{
-    Color, DrawCommand, Element, ElementId, RenderBackend, Role, Semantics, TextStyle, Toggle,
+    Color, DrawCommand, Element, ElementId, RenderBackend, Role, Semantics, TextStyle, Toggled,
     Utterance, Value,
 };
 use telar_renderer_dom::DomRenderer;
@@ -206,7 +206,7 @@ fn an_annotation_withdrawn_is_an_attribute_removed() {
 #[wasm_bindgen_test]
 fn an_anchor_is_the_elements_id() {
     let place = rendered(&[
-        open(40, Semantics::group().with_anchor("simulacion")),
+        open(40, Semantics::group().with_page_anchor("simulacion")),
         DrawCommand::PopElement,
     ]);
     assert_eq!(attribute(&place, "id").as_deref(), Some("simulacion"));
@@ -232,7 +232,7 @@ fn a_state_follows_the_role_it_belongs_to() {
         [
             open(
                 50,
-                Semantics::of(role).in_state(false, Some(Toggle::from(on)), false),
+                Semantics::of(role).in_state(false, Some(Toggled::from(on)), false),
             ),
             text("x"),
             DrawCommand::PopElement,
@@ -406,7 +406,7 @@ fn a_mixed_checkbox_is_checked_mixed() {
             1,
             Semantics::of(Role::CheckBox)
                 .with_label("Select all")
-                .in_state(false, Some(Toggle::Mixed), false),
+                .in_state(false, Some(Toggled::Mixed), false),
         ),
         DrawCommand::PopElement,
     ]);

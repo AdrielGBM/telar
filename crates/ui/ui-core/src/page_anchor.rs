@@ -7,12 +7,12 @@ use std::sync::Arc;
 use layout_core::NodeId;
 
 use crate::anchor_line::{PlaceRegistration, name_place};
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::layout_item::LayoutItem;
-use crate::link::{AnchorRegistration, anchor_renamed, register_anchor};
+use crate::link::{PageAnchorRegistration, page_anchor_renamed, register_page_anchor};
 use crate::scroll_viewports::scroll_viewports_of;
 
-/// Names a box as a place on the page, for [`anchor`](platform_core::anchor) links to reach. Every widget with a layout node takes it.
+/// Names a box as a place on the page, for [`page_anchor`](platform_core::page_anchor) links to reach. Every widget with a layout node takes it.
 pub trait PageAnchor: LayoutItem + Sized {
     /// Makes this box the anchor `name`: a link to it reveals it at the top of every scroll it sits in, and adds an entry to the history the way a same-page link on the web does. Re-read when what `name` reads changes, so a name built from the locale follows it, and the history follows the rename: an address naming the anchor by its old name names it by the new one.
     ///
@@ -22,7 +22,7 @@ pub trait PageAnchor: LayoutItem + Sized {
     fn page_anchor<S: Into<Arc<str>>>(self, name: impl Fn() -> S + 'static) -> Self {
         let node = self.layout_node();
         let current: Rc<RefCell<Option<Arc<str>>>> = Rc::default();
-        let registration: Rc<RefCell<Option<AnchorRegistration>>> = Rc::default();
+        let registration: Rc<RefCell<Option<PageAnchorRegistration>>> = Rc::default();
         let place: Rc<RefCell<Option<PlaceRegistration>>> = Rc::default();
         let annotation = crate::annotation::slot(node);
         {
@@ -36,20 +36,21 @@ pub trait PageAnchor: LayoutItem + Sized {
                 }
                 registration.borrow_mut().take();
                 let mut next = annotation.peek();
-                next.anchor = Some(name.clone());
+                next.page_anchor = Some(name.clone());
                 annotation.set(next);
-                *registration.borrow_mut() = Some(register_anchor(&name, move || reveal(node)));
+                *registration.borrow_mut() =
+                    Some(register_page_anchor(&name, move || reveal(node)));
                 *place.borrow_mut() = Some(name_place(node, name.clone()));
                 *current.borrow_mut() = Some(name.clone());
                 if let Some(previous) = previous {
-                    anchor_renamed(&previous, &name);
+                    page_anchor_renamed(&previous, &name);
                 }
             });
         }
         {
             let registration = registration.clone();
             reactive_core::effect(move || {
-                if let Some(rect) = track_layout(node) {
+                if let Some(rect) = layout_signal(node) {
                     rect.get();
                 }
                 if let Some(registration) = registration.borrow().as_ref() {

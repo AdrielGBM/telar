@@ -15,7 +15,7 @@ use telar::preview::PreviewEntry;
 use telar::{
     AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, MarkupCall,
     Memo, Press, Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect,
-    markup, memo, signal, track_layout,
+    layout_signal, markup, memo, signal,
 };
 use telar_components::{
     ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,
@@ -120,7 +120,7 @@ fn end(
     folded: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let spacer = Container::new(LayoutStyle::new().flex_grow(1.0).min_width(0.0), Vec::new())?;
-    let spare = track_layout(spacer.layout_node()).expect("the spacer is laid out");
+    let spare = layout_signal(spacer.layout_node()).expect("the spacer is laid out");
     let measured = room.spare;
     effect(move || {
         measured.set_if_changed(spare.get().width);
@@ -265,7 +265,7 @@ fn tools(
                     LayoutStyle::row().flex_shrink(0.0),
                     vec![spread_tools(&state, tab)?],
                 )?;
-                let laid = track_layout(spread.layout_node()).expect("the tools are laid out");
+                let laid = layout_signal(spread.layout_node()).expect("the tools are laid out");
                 effect(move || {
                     let width = laid.get().width;
                     if widths.with(|widths| widths.get(&tab) != Some(&width)) {

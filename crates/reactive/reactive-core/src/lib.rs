@@ -27,7 +27,7 @@ pub use clock::{
 pub use effect::{effect, reads_state, untrack};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;
-pub use reactive::{IntoReading, Reactive};
+pub use reactive::{IntoReactive, Reactive};
 pub use reactive_local::{
     SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
 };

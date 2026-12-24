@@ -9,13 +9,13 @@ use layout_core::{
 };
 use motion_core::{Animated, Easing, tween};
 use platform_core::{Event, Key, NamedKey, PointerButton};
-use reactive_core::RwSignal;
+use reactive_core::ReadSignal;
 use renderer_core::{Color, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
-use crate::context::{compute_layout, mark_dirty, new_container, track_layout};
+use crate::context::{compute_layout, layout_signal, mark_dirty, new_container};
 use crate::input_region::{Answering, InputHandle, Placement};
 use crate::layout_item::LayoutItem;
 
@@ -40,9 +40,9 @@ impl Scrim {
 
 /// Which side of the viewport a [`SurfaceScaffold`] pins its panel to, and the direction it slides in from.
 ///
-/// [`Center`](Edge::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command menu wants.
+/// [`Center`](ScaffoldPlace::Center) is not an edge: it means the panel is centered on both axes and arrives by fading rather than sliding, which is what a launcher or a command menu wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Edge {
+pub enum ScaffoldPlace {
     /// The panel is pinned to the top edge and slides down from it.
     Top,
     /// The panel is pinned to the bottom edge and slides up from it.
@@ -60,7 +60,7 @@ const SLIDE_DISTANCE: f32 = 24.0;
 
 #[derive(Clone, Copy)]
 pub(crate) enum EnterMotion {
-    Slide(Edge),
+    Slide(ScaffoldPlace),
     Fade,
 }
 
@@ -75,13 +75,13 @@ pub(crate) fn enter_transform(motion: EnterMotion, progress: f32) -> (Transform,
 }
 
 /// A translation `distance` px off `edge`, toward the outside of the viewport.
-pub(crate) fn slide_matrix(edge: Edge, distance: f32) -> Transform {
+pub(crate) fn slide_matrix(edge: ScaffoldPlace, distance: f32) -> Transform {
     let (dx, dy) = match edge {
-        Edge::Top => (0.0, -distance),
-        Edge::Bottom => (0.0, distance),
-        Edge::Left => (-distance, 0.0),
-        Edge::Right => (distance, 0.0),
-        Edge::Center => (0.0, 0.0),
+        ScaffoldPlace::Top => (0.0, -distance),
+        ScaffoldPlace::Bottom => (0.0, distance),
+        ScaffoldPlace::Left => (-distance, 0.0),
+        ScaffoldPlace::Right => (distance, 0.0),
+        ScaffoldPlace::Center => (0.0, 0.0),
     };
     Transform::translate(dx, dy)
 }
@@ -137,12 +137,12 @@ impl SurfaceTransition {
 /// Like other full-surface roots it (re)computes its own layout on `WindowResized`; the runner synthesizes an initial one on resume, so the scaffold is laid out before its first frame.
 pub struct SurfaceScaffold {
     root: NodeId,
-    panel_rect: Option<RwSignal<Rect>>,
-    root_rect: Option<RwSignal<Rect>>,
+    panel_rect: Option<ReadSignal<Rect>>,
+    root_rect: Option<ReadSignal<Rect>>,
     content: Box<dyn LayoutItem>,
     scrim: Option<Scrim>,
     dismiss: Option<Handler>,
-    edge: Edge,
+    edge: ScaffoldPlace,
     transition: Option<SurfaceTransition>,
     input: InputHandle,
 }
@@ -150,7 +150,7 @@ pub struct SurfaceScaffold {
 impl SurfaceScaffold {
     /// `margin` is `(top, right, bottom, left)` and becomes padding on all four sides, so the panel floats off every viewport edge rather than only the one it is pinned to. `scrim` paints behind the panel when set (see [`Scrim`]); `dismiss` fires on a press outside it, and `None` means outside presses fall through.
     pub fn new(
-        edge: Edge,
+        edge: ScaffoldPlace,
         align: AlignItems,
         margin: (i32, i32, i32, i32),
         scrim: Option<Scrim>,
@@ -167,33 +167,33 @@ impl SurfaceScaffold {
             .padding_bottom(mb as f32)
             .padding_left(ml as f32);
         let style = match edge {
-            Edge::Top => base
+            ScaffoldPlace::Top => base
                 .flex_column()
                 .justify_content(JustifyContent::START)
                 .align_items(align),
-            Edge::Bottom => base
+            ScaffoldPlace::Bottom => base
                 .flex_column()
                 .justify_content(JustifyContent::END)
                 .align_items(align),
-            Edge::Left => base
+            ScaffoldPlace::Left => base
                 .flex_row()
                 .justify_content(JustifyContent::START)
                 .align_items(align),
-            Edge::Right => base
+            ScaffoldPlace::Right => base
                 .flex_row()
                 .justify_content(JustifyContent::END)
                 .align_items(align),
-            Edge::Center => base
+            ScaffoldPlace::Center => base
                 .flex_column()
                 .justify_content(JustifyContent::CENTER)
                 .align_items(AlignItems::CENTER),
         };
         let root = new_container(style, &[panel_node])?;
-        let panel_rect = track_layout(panel_node);
-        let root_rect = track_layout(root);
+        let panel_rect = layout_signal(panel_node);
+        let root_rect = layout_signal(root);
         let mut input = InputHandle::new();
         if let (Some(_), Some(rect)) = (&dismiss, root_rect) {
-            input.answer(root, rect.read_only(), Answering::Watches);
+            input.answer(root, rect, Answering::Watches);
         }
         Ok(Self {
             root,

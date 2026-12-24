@@ -369,7 +369,7 @@ pub fn lay_out_row(node: NodeId, width: f32, height: f32) -> Rect {
 
 fn lay_out_in(root_style: LayoutStyle, node: NodeId, width: f32, height: f32) -> Rect {
     ui_core::set_surface_size(geometry_core::Size::new(width, height));
-    let rect = crate::track_layout(node).expect("the node is in the layout tree");
+    let rect = crate::layout_signal(node).expect("the node is in the layout tree");
     let root = reactive_core::with_owner(ui_core::node_builder(node), || {
         let (root, build) = OwnedBuild::run(|| {
             crate::new_container(root_style, &[node]).expect("the root container is created")

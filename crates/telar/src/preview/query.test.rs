@@ -50,7 +50,7 @@ fn a_role_query_names_the_whole_name_ignoring_the_space_around_it() {
 #[test]
 fn a_link_query_finds_a_link_wherever_it_goes() {
     let query = by_role(Role::Link(crate::Link::default())).named("About");
-    let to_about = crate::Link::to(crate::Destination::anchor("about"));
+    let to_about = crate::Link::to(crate::Destination::page_anchor("about"));
     assert!(query.matches(&node(Role::Link(to_about), "About")));
     assert!(!query.matches(&node(Role::Button, "About")));
 }

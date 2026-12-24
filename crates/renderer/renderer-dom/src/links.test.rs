@@ -494,7 +494,7 @@ async fn a_plain_click_on_a_link_the_page_would_follow_in_place_is_the_app_s() {
     next_frames().await;
     assert_eq!(
         followed(),
-        vec![(MAIL, FollowedBy::App(platform_core::Opening::InPlace))]
+        vec![(MAIL, FollowedBy::App(platform_core::LinkOpening::InPlace))]
     );
 }
 
@@ -596,7 +596,7 @@ async fn no_activation_of_a_link_on_a_surface_that_keeps_its_links_is_left_to_th
     assert!(click(&run, &web_sys::MouseEventInit::new()));
     assert!(middle_click(&run, &web_sys::MouseEventInit::new()));
     next_frames().await;
-    use platform_core::Opening::{Beside, InPlace};
+    use platform_core::LinkOpening::{Beside, InPlace};
     let (in_place, beside) = (FollowedBy::App(InPlace), FollowedBy::App(Beside));
     assert_eq!(
         followed(),

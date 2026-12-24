@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use telar::testing::named;
 use telar::{
-    AvailableSpace, ComponentList, Container, LayoutItem, LayoutStyle, NamedKey, Toggle, box_item,
+    AvailableSpace, ComponentList, Container, LayoutItem, LayoutStyle, NamedKey, Toggled, box_item,
     compute_layout,
     focus::{self, Role},
     signal,
@@ -119,11 +119,11 @@ fn a_checked_box_is_announced_as_checked() {
     .unwrap();
     let _tree = mount(vec![item]);
 
-    assert_eq!(focus::exposed()[0].toggled, Some(Toggle::On));
+    assert_eq!(focus::exposed()[0].toggled, Some(Toggled::On));
     checked.set(false);
     assert_eq!(
         focus::exposed()[0].toggled,
-        Some(Toggle::Off),
+        Some(Toggled::Off),
         "and follows it without the widget being rebuilt"
     );
 }

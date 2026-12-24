@@ -9,11 +9,11 @@ use std::rc::Rc;
 use geometry_core::{BorderRadius, Rect};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, AccessId, ConsumedKeys, Event, Ime, Key, KeyboardConvention, ModifiersState,
-    NamedKey, PointerButton, PointerSource, PressCount, TextDeletion, TextInput, TextSelection,
-    TextWay, Value, keyboard_convention,
+    AccessAction, AccessId, ConsumedKeys, Event, Ime, ImeTarget, Key, KeyboardConvention,
+    ModifiersState, NamedKey, PointerButton, PointerSource, PressCount, TextDeletion,
+    TextSelection, TextWay, Value, keyboard_convention,
 };
-use reactive_core::{Binding, RwSignal, effect, signal, untrack};
+use reactive_core::{Binding, ReadSignal, RwSignal, effect, signal, untrack};
 use renderer_core::{
     Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
     TextKind, TextStyle, TextWrap,
@@ -315,7 +315,7 @@ pub(crate) struct Editor {
     pub(crate) leaf: LayoutLeaf,
     pub(crate) blink: Blink,
     pub(crate) composition: Composition,
-    drawn_caret: Rc<Cell<Option<TextInput>>>,
+    drawn_caret: Rc<Cell<Option<ImeTarget>>>,
     presses: PressRun,
     drag: Option<Drag>,
     pub(crate) on_submit: Option<Handler>,
@@ -464,13 +464,13 @@ impl Editor {
         }
         let blink = Blink::new();
         let watching = blink.clone();
-        let drawn_caret: Rc<Cell<Option<TextInput>>> = Rc::default();
-        focus::provide_text_input(id, {
+        let drawn_caret: Rc<Cell<Option<ImeTarget>>> = Rc::default();
+        focus::provide_ime_target(id, {
             let drawn_caret = Rc::clone(&drawn_caret);
-            move || crate::text_input::placed(node, drawn_caret.get()?)
+            move || crate::ime_target::placed(node, drawn_caret.get()?)
         });
         let mut input = InputHandle::new();
-        input.answer(node, rect.read_only(), Answering::Operated);
+        input.answer(node, rect, Answering::Operated);
         let settled = value.clone();
         effect(move || {
             let focused = focus::is_focused(id);
@@ -1385,7 +1385,7 @@ impl Editor {
             None => (caret, self.affinity.get()),
         };
         let caret_rect = placed.caret_rect(caret_at, affinity);
-        self.drawn_caret.set(Some(TextInput {
+        self.drawn_caret.set(Some(ImeTarget {
             field: AccessId::own(self.id),
             caret: caret_rect,
             secret: self.mask().is_some(),
@@ -1693,7 +1693,7 @@ fn remeasure(
     shape: &Rc<Shape>,
     style: &Rc<dyn Fn() -> TextStyle>,
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     value: Binding<String>,
     caret: RwSignal<usize>,
     composition: Composition,

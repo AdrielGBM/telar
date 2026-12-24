@@ -6,9 +6,8 @@ use telar::{
     Delivery, DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive,
     RectStyle, SurfaceAmendment, Tone, Variant, compute_layout,
     focus::Role,
-    new_container,
+    layout_signal, new_container,
     testing::{Scoped, scoped},
-    track_layout,
 };
 
 use crate::shared;
@@ -69,7 +68,7 @@ fn tap_fires_on_press() {
     )
     .unwrap();
     let node = btn.layout_node();
-    let rect = track_layout(node).unwrap();
+    let rect = layout_signal(node).unwrap();
     compute_layout(
         node,
         AvailableSpace::Definite(200.0),
@@ -118,7 +117,7 @@ fn switching_theme_re_spaces_the_button() {
     // Measured with an empty label, so the width is the padding alone: what a font system makes of the text is a different question from whether the box followed the theme.
     let btn = button(ButtonProps::props().label("").build()).unwrap();
     let node = btn.layout_node();
-    let rect = track_layout(node).unwrap();
+    let rect = layout_signal(node).unwrap();
     compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
     assert_eq!(
         rect.get().width,
@@ -153,7 +152,7 @@ fn the_size_scales_the_padding_through_the_button_s_own_proportions() {
         set_theme(Plain);
         let laid = scoped(|| {
             let btn = button(ButtonProps::props().label("").size(size).build()).unwrap();
-            let rect = track_layout(btn.layout_node()).unwrap();
+            let rect = layout_signal(btn.layout_node()).unwrap();
             (btn, rect)
         });
         let (btn, rect) = &*laid;
@@ -178,7 +177,7 @@ fn a_button_stands_at_its_size_s_height() {
         crate::test_support::fresh_layout_runtime();
         let laid = scoped(|| {
             let btn = button(ButtonProps::props().label("Save").size(size).build()).unwrap();
-            let rect = track_layout(btn.layout_node()).unwrap();
+            let rect = layout_signal(btn.layout_node()).unwrap();
             (btn, rect)
         });
         let (btn, rect) = &*laid;
@@ -226,9 +225,9 @@ fn a_button_under_a_provider_paints_with_that_theme() {
         || button(ButtonProps::props().label("A").build()),
     )
     .unwrap();
-    let themed_rect = track_layout(themed.layout_node()).unwrap();
+    let themed_rect = layout_signal(themed.layout_node()).unwrap();
     let plain = button(ButtonProps::props().label("A").build()).unwrap();
-    let plain_rect = track_layout(plain.layout_node()).unwrap();
+    let plain_rect = layout_signal(plain.layout_node()).unwrap();
     let row = telar::Container::new(
         LayoutStyle::new().flex_row().align_items(AlignItems::START),
         vec![Box::new(themed), plain],
@@ -893,12 +892,12 @@ fn selected_makes_a_toggle_button_that_a_press_flips() {
             .on_toggle(move |on| sink.set(Some(on)))
             .build(),
     );
-    assert_eq!(exposed_button().toggled, Some(telar::Toggle::Off));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggled::Off));
     telar::focus::focus_next();
     tree.on_event(&enter());
     assert!(snapping.get());
     assert_eq!(told.get(), Some(true));
-    assert_eq!(exposed_button().toggled, Some(telar::Toggle::On));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggled::On));
 }
 
 /// An `on_toggle` alone makes a toggle that keeps its own state, starting off.
@@ -912,11 +911,11 @@ fn on_toggle_alone_makes_a_toggle_that_keeps_its_own_state() {
             .on_toggle(move |on| sink.set(Some(on)))
             .build(),
     );
-    assert_eq!(exposed_button().toggled, Some(telar::Toggle::Off));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggled::Off));
     telar::focus::focus_next();
     tree.on_event(&enter());
     assert_eq!(told.get(), Some(true));
-    assert_eq!(exposed_button().toggled, Some(telar::Toggle::On));
+    assert_eq!(exposed_button().toggled, Some(telar::Toggled::On));
 }
 
 #[test]

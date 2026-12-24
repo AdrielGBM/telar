@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use telar::{
     AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, Handler,
-    LayoutError, LayoutItem, Memo, NodeId, Rect, StyledContainer, track_layout,
+    LayoutError, LayoutItem, Memo, NodeId, Rect, StyledContainer, layout_signal,
 };
 
 use super::tree_view::{Flat, Row, TreeNode};
@@ -202,7 +202,7 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
     }
 
     fn register(self: Rc<Self>, list: NodeId) {
-        let Some(laid) = track_layout(list) else {
+        let Some(laid) = layout_signal(list) else {
             return;
         };
         let accepts = {

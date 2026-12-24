@@ -3,13 +3,13 @@
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{Event, PointerButton};
-use reactive_core::RwSignal;
+use reactive_core::{ReadSignal, RwSignal};
 use renderer_core::Declared;
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
 use crate::child_host::{ChildSlot, DynHost};
-use crate::context::{new_container, track_layout};
+use crate::context::{layout_signal, new_container};
 use crate::input_region::{self, Answering, InputHandle, InputMode};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
@@ -18,7 +18,7 @@ use crate::press::{Press, PressGesture};
 /// The plain flex box: children, an optional tap gesture, and nothing painted.
 pub struct Container {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     // Empty when `dyn_host` is set: a container holding a reactive fragment routes every child through the host so they interleave in the layout node.
     children: TrackedChildren,
     dyn_host: Option<DynHost>,
@@ -55,7 +55,7 @@ impl Container {
         slots: Vec<ChildSlot>,
     ) -> Result<Self, LayoutError> {
         let node = new_container(layout_style, &[])?;
-        let rect = track_layout(node).expect("new_container always registers a signal");
+        let rect = layout_signal(node).expect("new_container always registers a signal");
         let dyn_host = DynHost::build(node, slots)?;
         Ok(Container {
             node,
@@ -139,8 +139,7 @@ impl Container {
             InputMode::Transparent,
             "an input_transparent box cannot answer the pointer: its handlers claim its rect"
         );
-        self.input
-            .answer(self.node, self.rect.read_only(), Answering::Operated);
+        self.input.answer(self.node, self.rect, Answering::Operated);
     }
 
     /// Lets the pointer through this box to what is beneath it while its children still draw and answer for themselves — see [`StyledContainer::input_transparent`](crate::StyledContainer::input_transparent), which is the same thing on a box that also paints.
@@ -151,7 +150,7 @@ impl Container {
         );
         self.input_mode = InputMode::Transparent;
         self.input
-            .declare(self.node, self.rect.read_only(), InputMode::Transparent);
+            .declare(self.node, self.rect, InputMode::Transparent);
         self
     }
 

@@ -11,7 +11,7 @@ use reactive_core::{OwnerId, dispose_owner, owner_scope};
 use crate::{
     AccessNode, BuildFailure, Color, Direction, Event, EventResult, IntoDestination, Key,
     LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount, Size,
-    Text, TextStyle, Toggle, Value, focus, motion, testing,
+    Text, TextStyle, Toggled, Value, focus, motion, testing,
 };
 
 use super::a11y::{self, Severity};
@@ -798,7 +798,7 @@ impl Play {
     }
 
     /// That the node `query` matches is in `expected` — on, off or mixed, where on is checked, pressed, selected or expanded as its role says. A `bool` says on or off.
-    pub fn expect_toggled(&mut self, query: Query, expected: impl Into<Toggle>) -> PlayResult {
+    pub fn expect_toggled(&mut self, query: Query, expected: impl Into<Toggled>) -> PlayResult {
         let expected = expected.into();
         let outcome = self.find(&query).and_then(|node| match node.toggled {
             Some(state) if state == expected => Ok(()),
@@ -834,7 +834,7 @@ impl Play {
     }
 
     /// That the node `query` matches is checked, not checked or partially checked, however its role carries the check: a checkbox's own state, or the check a tree row carries beside being selected. A `bool` says checked or not checked.
-    pub fn expect_checked(&mut self, query: Query, expected: impl Into<Toggle>) -> PlayResult {
+    pub fn expect_checked(&mut self, query: Query, expected: impl Into<Toggled>) -> PlayResult {
         let expected = expected.into();
         let outcome = self.find(&query).and_then(|node| match node.is_checked() {
             Some(state) if state == expected => Ok(()),
@@ -1246,19 +1246,19 @@ fn describe(node: &AccessNode) -> String {
     format!("{} {:?}", node.role.as_str(), node.name)
 }
 
-fn toggle_word(state: Toggle) -> &'static str {
+fn toggle_word(state: Toggled) -> &'static str {
     match state {
-        Toggle::Off => "off",
-        Toggle::On => "on",
-        Toggle::Mixed => "mixed",
+        Toggled::Off => "off",
+        Toggled::On => "on",
+        Toggled::Mixed => "mixed",
     }
 }
 
-fn check_word(state: Toggle) -> &'static str {
+fn check_word(state: Toggled) -> &'static str {
     match state {
-        Toggle::On => "checked",
-        Toggle::Off => "not checked",
-        Toggle::Mixed => "partially checked",
+        Toggled::On => "checked",
+        Toggled::Off => "not checked",
+        Toggled::Mixed => "partially checked",
     }
 }
 

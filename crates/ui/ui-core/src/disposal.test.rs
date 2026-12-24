@@ -113,7 +113,7 @@ fn an_owned_build_freed_after_a_reset_frees_nothing_of_the_next_tree() {
 
     assert_eq!(live_node_count(), nodes, "the stale build freed no node");
     assert!(
-        layout_reactive::track_layout(crate::LayoutItem::layout_node(&kept)).is_some(),
+        layout_reactive::layout_signal(crate::LayoutItem::layout_node(&kept)).is_some(),
         "the next tree's node is still registered"
     );
     drop(fresh);

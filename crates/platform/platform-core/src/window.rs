@@ -109,7 +109,7 @@ pub enum Cursor {
 
 /// The edge or corner of a window an interactive resize pulls, for a window drawn without decorations to be resized by handles of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ResizeEdge {
+pub enum WindowEdge {
     /// The top edge.
     North,
     /// The bottom edge.
@@ -128,7 +128,7 @@ pub enum ResizeEdge {
     SouthWest,
 }
 
-impl ResizeEdge {
+impl WindowEdge {
     /// Every edge and corner, in declaration order.
     pub const ALL: [Self; 8] = [
         Self::North,
@@ -282,7 +282,7 @@ pub trait Window {
     /// Begins an OS-driven interactive move (drag the window by a custom title bar). Must be called while the pointer button that started the drag is still pressed. No-op on backends without a movable top-level window (layer-shell surfaces, headless).
     fn drag_window(&self) {}
     /// Begins an OS-driven interactive resize pulling `edge`, for a window drawn without decorations to be resized by handles of its own. Must be called while the pointer button that started the drag is still pressed. No-op where unsupported.
-    fn drag_resize_window(&self, _edge: ResizeEdge) {}
+    fn drag_resize_window(&self, _edge: WindowEdge) {}
     /// Shows (`true`) or hides (`false`) the title bar and borders the window system draws around the window. No-op where unsupported.
     fn set_decorations(&self, _decorated: bool) {}
     /// Minimizes (`true`) or restores (`false`) the window. No-op where unsupported.
@@ -300,7 +300,7 @@ pub trait Window {
     /// Sets the pointer shape over this window. No-op where unsupported (headless).
     fn set_cursor(&self, _cursor: Cursor) {}
     /// Tells the window that a field holds the keyboard and where its caret is, so an input method composes into it and opens its candidates beside the caret; `None` when no field does, which leaves every key a plain key. Called when the answer changes. No-op where the platform composes text itself (a terminal) or finds the caret elsewhere (a document, which reads it off the field's element).
-    fn set_text_input(&self, _input: Option<crate::TextInput>) {}
+    fn set_ime_target(&self, _input: Option<crate::ImeTarget>) {}
     /// Tells the window which of Tab and Shift+Tab would leave the application now, called when the answer changes. A window whose platform decides about a Tab before the application has seen it needs this to hand the key to whatever lies around; the default does nothing.
     fn set_tab_leaves(&self, _leaves: crate::TabLeaves) {}
     /// Tells the window which keys and chords the application keeps from its host now, called when the answer changes: what the focused control keeps and what its shortcut tables answer wherever focus is. A window whose platform decides whether to keep a key from its host before the application has seen it keeps the shortcuts' wherever focus is, and the focused control's where it cannot ask that control itself; the default does nothing.

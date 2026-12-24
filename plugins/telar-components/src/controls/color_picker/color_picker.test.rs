@@ -312,7 +312,7 @@ fn a_swatch_picks_its_color_and_the_swatches_follow_the_value() {
     let mut mounted = Mounted::new(Color::rgb(0.2, 0.2, 0.2), true);
     assert_eq!(
         mounted.node(Role::Button, "Blue").unwrap().toggled,
-        Some(telar::Toggle::Off)
+        Some(telar::Toggled::Off)
     );
     let blue = mounted.rect(Role::Button, "Blue");
     mounted.click(blue.x + blue.width / 2.0, blue.y + blue.height / 2.0);
@@ -322,7 +322,7 @@ fn a_swatch_picks_its_color_and_the_swatches_follow_the_value() {
     mounted.settle();
     assert_eq!(
         mounted.node(Role::Button, "Red").unwrap().toggled,
-        Some(telar::Toggle::On)
+        Some(telar::Toggled::On)
     );
 }
 

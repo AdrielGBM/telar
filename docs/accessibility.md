@@ -214,7 +214,7 @@ says what it means, the way AccessKit models it:
 | `button` | pressed: a toggle button, such as bold in a toolbar |
 | `tab`, `option` | selected |
 
-What it reads is a `bool` or a `Toggle`: `Off`, `On`, or `Mixed` for a checkbox standing for a set of which some are
+What it reads is a `bool` or a `Toggled`: `Off`, `On`, or `Mixed` for a checkbox standing for a set of which some are
 ticked, or a toggle button whose selection is partly bold. Only checked and pressed can be mixed; a tab or an option
 that reads `Mixed` is said as not selected.
 

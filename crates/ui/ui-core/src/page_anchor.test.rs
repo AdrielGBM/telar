@@ -10,7 +10,7 @@ use crate::canvas::Canvas;
 use crate::container::Container;
 use crate::context::reset_layout_runtime;
 use crate::layout_item::box_item;
-use crate::link::{follow, reader_moved};
+use crate::link::{follow_link, reader_moved};
 use crate::scroll_page::ScrollPage;
 
 fn at(path: &str) -> Location {
@@ -46,10 +46,13 @@ fn a_link_to_an_anchor_brings_it_to_the_top_and_adds_an_entry() {
     reset_layout_runtime();
     receive_location_history(vec![at("/es")]);
     let page = page_with(|| "contact".into());
-    assert!(follow(&page_anchor("contact")));
+    assert!(follow_link(&page_anchor("contact")));
     assert_eq!(offset(&page), (0.0, 1000.0));
     assert_eq!(location_history(), [at("/es"), at("/es#contact")]);
-    assert!(!follow(&page_anchor("nowhere")), "no box answers to it");
+    assert!(
+        !follow_link(&page_anchor("nowhere")),
+        "no box answers to it"
+    );
 }
 
 #[test]
@@ -78,13 +81,13 @@ fn an_anchor_name_follows_what_it_reads_and_reaches_the_element() {
     let name = signal(String::from("simulacion"));
     let target = block(10.0).page_anchor(move || name.get());
     let node = target.layout_node();
-    let anchor_of = || crate::annotation::peek(node).and_then(|a| a.anchor);
+    let anchor_of = || crate::annotation::peek(node).and_then(|a| a.page_anchor);
     assert_eq!(anchor_of().as_deref(), Some("simulacion"));
-    assert!(crate::link::has_anchor("simulacion"));
+    assert!(crate::link::has_page_anchor("simulacion"));
     name.set(String::from("simulation"));
     assert_eq!(anchor_of().as_deref(), Some("simulation"));
-    assert!(!crate::link::has_anchor("simulacion"));
-    assert!(crate::link::has_anchor("simulation"));
+    assert!(!crate::link::has_page_anchor("simulacion"));
+    assert!(crate::link::has_page_anchor("simulation"));
     drop(target);
 }
 
@@ -127,7 +130,7 @@ fn an_anchor_near_the_end_of_a_short_page_leaves_the_view_at_the_end() {
     .unwrap();
     let mut page = ScrollPage::new(Box::new(column)).unwrap();
     page.relayout(400.0, 300.0);
-    assert!(follow(&page_anchor("end")));
+    assert!(follow_link(&page_anchor("end")));
     let furthest = page
         .viewport()
         .max_offset_y()
@@ -146,7 +149,7 @@ fn an_anchor_registered_after_the_address_named_it_is_arrived_at() {
     receive_location_history(vec![at("/#late")]);
     let revealed = std::rc::Rc::new(std::cell::Cell::new(0));
     let sink = revealed.clone();
-    let registration = crate::link::register_anchor("late", move || {
+    let registration = crate::link::register_page_anchor("late", move || {
         sink.set(sink.get() + 1);
         true
     });

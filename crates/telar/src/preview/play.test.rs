@@ -394,7 +394,7 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
 }
 
 fn ticked_rows(_: &PreviewCtx) -> Built {
-    let ticked = signal(Toggle::Mixed);
+    let ticked = signal(Toggled::Mixed);
     let row = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -403,7 +403,7 @@ fn ticked_rows(_: &PreviewCtx) -> Built {
     .stop(Role::TreeItem)
     .toggled(|| true)
     .checked(move || ticked.get())
-    .on_press(move |_| ticked.set(Toggle::On));
+    .on_press(move |_| ticked.set(Toggled::On));
     let all = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -429,7 +429,7 @@ fn a_play_reads_the_check_a_row_carries_beside_its_selection() {
     let mut play = Play::mount(&entry(ticked_rows)).unwrap();
     let row = by_role(Role::TreeItem).named("src");
     play.expect_toggled(row.clone(), true).unwrap();
-    play.expect_checked(row.clone(), Toggle::Mixed).unwrap();
+    play.expect_checked(row.clone(), Toggled::Mixed).unwrap();
     let error = play.expect_checked(row.clone(), true).unwrap_err();
     assert!(error.message.contains("partially checked"), "{error}");
     play.click(row.clone()).unwrap();

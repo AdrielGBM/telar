@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use layout_core::NodeId;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Toggle, Value};
+use platform_core::{Toggled, Value};
 use renderer_core::{RectStyle, TextStyle};
 
 use super::*;
@@ -159,7 +159,7 @@ fn a_control_that_carries_a_state_reports_it() {
 
     let nodes = snapshot(&[]);
     let tab = nodes.iter().find(|n| n.id.is_some()).expect("exposed");
-    assert_eq!(tab.toggled, Some(Toggle::On));
+    assert_eq!(tab.toggled, Some(Toggled::On));
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn a_tree_row_reports_its_check_beside_its_selection() {
     .unwrap()
     .stop(Role::TreeItem)
     .toggled(|| true)
-    .checked(|| Toggle::Mixed);
+    .checked(|| Toggled::Mixed);
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
     compute_layout(
         root.layout_node(),
@@ -185,9 +185,9 @@ fn a_tree_row_reports_its_check_beside_its_selection() {
 
     let nodes = snapshot(&[]);
     let row = nodes.iter().find(|n| n.id.is_some()).expect("exposed");
-    assert_eq!(row.toggled, Some(Toggle::On));
-    assert_eq!(row.checked, Some(Toggle::Mixed));
-    assert_eq!(row.is_checked(), Some(Toggle::Mixed));
+    assert_eq!(row.toggled, Some(Toggled::On));
+    assert_eq!(row.checked, Some(Toggled::Mixed));
+    assert_eq!(row.is_checked(), Some(Toggled::Mixed));
 }
 
 /// The reading order a reader walks is the order things sit on screen, not the order they were built — which is what tab order is, and stays.

@@ -10,7 +10,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{
     ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyboardConvention,
-    ModifiersState, NamedKey, TabLeaves, Toggle, Value, keyboard_convention,
+    ModifiersState, NamedKey, TabLeaves, Toggled, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, memo, signal};
 use renderer_core::Focusable;
@@ -121,7 +121,7 @@ struct Entry {
     /// For a scroll area, whether its content can scroll now: it is a stop only then, and only while no stop inside it is reachable. See [`register_scroller`].
     scrolls: Option<Rc<dyn Fn() -> bool>>,
     /// A checked state, for the controls that have one. A closure and not a flag, for the same reason "reachable" is one: a checkbox toggles without being rebuilt, and a reader asking a moment later has to get the answer that is true then.
-    toggled: Option<Rc<dyn Fn() -> Toggle>>,
+    toggled: Option<Rc<dyn Fn() -> Toggled>>,
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: Help,
     orientation: Option<Axis>,
@@ -133,8 +133,8 @@ struct Entry {
     declared: Option<DeclaredKeys>,
     /// What answers for this entry's keyboard while it holds focus. See [`delegate_keyboard`].
     keyboard: Option<Rc<dyn Keyboard>>,
-    /// Where a widget that takes text has its caret, for the input method composing into it. See [`crate::text_input`].
-    text_input: Option<TextInputSource>,
+    /// Where a widget that takes text has its caret, for the input method composing into it. See [`crate::peek_ime_target`].
+    ime_target: Option<ImeTargetSource>,
     /// Where the caret and the selection of a field are, in the characters it shows. See [`set_text_selection`].
     text_selection: Option<Rc<dyn Fn() -> TextSelection>>,
     /// Where the lines of a field's text begin as it is laid out. See [`set_line_starts`].
@@ -189,7 +189,7 @@ impl<F: Fn() + 'static> From<F> for ReachedBy {
     }
 }
 
-pub(crate) type TextInputSource = Rc<dyn Fn() -> Option<platform_core::TextInput>>;
+pub(crate) type ImeTargetSource = Rc<dyn Fn() -> Option<platform_core::ImeTarget>>;
 
 /// What a reader's [`AccessAction`] asks of a control, and an activation key its own key handler left alone asks too. See [`perform`].
 pub use platform_core::{AccessAction, TextSelection};
@@ -465,7 +465,7 @@ fn sweep_within() {
     let asked: Vec<NodeId> = with_focus_ref(|s| s.within.keys().copied().collect());
     let freed: Vec<NodeId> = asked
         .into_iter()
-        .filter(|&node| layout_reactive::track_layout(node).is_none())
+        .filter(|&node| layout_reactive::layout_signal(node).is_none())
         .collect();
     let owners: Vec<reactive_core::OwnerId> = with_focus(|s| {
         s.inside.retain(|node| !freed.contains(node));
@@ -745,7 +745,7 @@ fn reveal_focused(id: FocusId) {
     reactive_core::untrack(|| {
         let mut item = node;
         for viewport in crate::scroll_viewports_of(node) {
-            let Some(placed) = layout_reactive::track_layout(item).map(|rect| rect.peek()) else {
+            let Some(placed) = layout_reactive::layout_signal(item).map(|rect| rect.peek()) else {
                 return;
             };
             if placed.width <= 0.0 && placed.height <= 0.0 {
@@ -881,7 +881,7 @@ fn guard_focus() {
             with_focus_ref(|s| s.reach).get();
             let id = focused_signal().get()?;
             let node = node_of(id)?;
-            if let Some(rect) = layout_reactive::track_layout(node) {
+            if let Some(rect) = layout_reactive::layout_signal(node) {
                 rect.get();
             }
             (!crate::input_region::receives_input(node)).then_some(id)
@@ -1155,7 +1155,7 @@ fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role,
                         described_by: None,
                         declared: None,
                         keyboard: None,
-                        text_input: None,
+                        ime_target: None,
                         text_selection: None,
                         line_starts: None,
                     },
@@ -1426,24 +1426,24 @@ pub(crate) fn delegate_keyboard(id: FocusId, keyboard: Rc<dyn Keyboard>) {
     });
 }
 
-/// Says where the caret of the widget `id` names is, as `source` answers when it is asked: what [`crate::text_input`] reports while `id` holds focus.
-pub(crate) fn provide_text_input(
+/// Says where the caret of the widget `id` names is, as `source` answers when it is asked: what [`crate::peek_ime_target`] reports while `id` holds focus.
+pub(crate) fn provide_ime_target(
     id: FocusId,
-    source: impl Fn() -> Option<platform_core::TextInput> + 'static,
+    source: impl Fn() -> Option<platform_core::ImeTarget> + 'static,
 ) {
-    let source: TextInputSource = Rc::new(source);
+    let source: ImeTargetSource = Rc::new(source);
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
-            entry.text_input = Some(source);
+            entry.ime_target = Some(source);
         }
     });
 }
 
-/// What the focused widget said about its caret through [`provide_text_input`], read without subscribing.
-pub(crate) fn focused_text_input() -> Option<TextInputSource> {
+/// What the focused widget said about its caret through [`provide_ime_target`], read without subscribing.
+pub(crate) fn focused_ime_target() -> Option<ImeTargetSource> {
     with_focus_ref(|s| {
         let id = s.focused.peek()?;
-        s.entry(id).and_then(|e| e.text_input.clone())
+        s.entry(id).and_then(|e| e.ime_target.clone())
     })
 }
 
@@ -1930,8 +1930,8 @@ fn scroll_stop(id: FocusId, track: bool) -> bool {
 /// Declares that `id` carries an on/off state, and how to read it now. What the state is — checked, pressed, selected, expanded — is its role's [`Role::toggle_kind`].
 ///
 /// Separate from registering the control because the two are known at different moments: a box declares what it *is* as it is built, and what it is *bound to* when the caller hands it a signal.
-pub fn set_toggled<S: Into<Toggle>>(id: FocusId, state: impl Fn() -> S + 'static) {
-    let state: Rc<dyn Fn() -> Toggle> = Rc::new(move || state().into());
+pub fn set_toggled<S: Into<Toggled>>(id: FocusId, state: impl Fn() -> S + 'static) {
+    let state: Rc<dyn Fn() -> Toggled> = Rc::new(move || state().into());
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.toggled = Some(state);
@@ -2107,7 +2107,7 @@ pub fn set_orientation(id: FocusId, orientation: Axis) {
 #[derive(Clone, Default)]
 struct Outline {
     expanded: Option<Rc<dyn Fn() -> bool>>,
-    checked: Option<Rc<dyn Fn() -> Toggle>>,
+    checked: Option<Rc<dyn Fn() -> Toggled>>,
     has_popup: Option<HasPopup>,
     shortcut: Option<Rc<dyn Fn() -> Option<Chord>>>,
     position: Option<SetPosition>,
@@ -2124,7 +2124,7 @@ pub fn set_expanded(id: FocusId, state: impl Fn() -> bool + 'static) {
         if let Some(entry) = s.entry_mut(id) {
             match entry.role.toggle_kind() {
                 Some(platform_core::ToggleKind::Expanded) => {
-                    entry.toggled = Some(Rc::new(move || Toggle::from(state())));
+                    entry.toggled = Some(Rc::new(move || Toggled::from(state())));
                 }
                 _ => entry.outline.expanded = Some(state),
             }
@@ -2133,8 +2133,8 @@ pub fn set_expanded(id: FocusId, state: impl Fn() -> bool + 'static) {
 }
 
 /// Declares that `id` carries a check apart from its own on/off state, and how to read whether it is ticked, unticked or partly ticked now: a tree row that is selected and, at once, checked. Said only on a role that [`checks_apart`](Role::checks_apart); a checkbox's own check is [`set_toggled`]'s to say.
-pub fn set_checked<S: Into<Toggle>>(id: FocusId, state: impl Fn() -> S + 'static) {
-    let state: Rc<dyn Fn() -> Toggle> = Rc::new(move || state().into());
+pub fn set_checked<S: Into<Toggled>>(id: FocusId, state: impl Fn() -> S + 'static) {
+    let state: Rc<dyn Fn() -> Toggled> = Rc::new(move || state().into());
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.outline.checked = Some(state);
@@ -2242,7 +2242,7 @@ pub struct Exposed {
     /// Available to be activated. `false` is *announced*, not hidden — see [`ScopeReason`].
     pub enabled: bool,
     /// Its on/off state, for the controls that carry one: checked, pressed, selected or expanded as its role says.
-    pub toggled: Option<Toggle>,
+    pub toggled: Option<Toggled>,
     /// Its value, for the controls that carry one.
     pub value: Option<Value>,
     /// What it says after its name, role and state, as help rather than identity. See [`set_description`].
@@ -2260,7 +2260,7 @@ pub struct Exposed {
     /// Whether a tree row with rows under it shows them; `None` for a leaf and for every other control.
     pub expanded: Option<bool>,
     /// Whether a row that is chosen or not is also ticked, unticked or partly ticked; `None` for a control without such a check. See [`set_checked`].
-    pub checked: Option<Toggle>,
+    pub checked: Option<Toggled>,
     /// What it opens; `None` for a control that opens nothing.
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command, in `aria-keyshortcuts` syntax; `None` where it declared none or what it declared names no chord.
@@ -2287,7 +2287,7 @@ pub fn exposed() -> Vec<Exposed> {
             FocusId,
             Option<NodeId>,
             Role,
-            Option<Rc<dyn Fn() -> Toggle>>,
+            Option<Rc<dyn Fn() -> Toggled>>,
             Option<Rc<dyn Fn() -> Option<Value>>>,
             Help,
             Option<Axis>,
@@ -3035,7 +3035,7 @@ mod order_tests;
 /// The checked state `id` declared, read now.
 ///
 /// `None` both for a control that carries no such state and for one nothing has registered. Reading it here rather than through [`exposed`] is what lets a widget put its own state on the box it draws: the reading happens inside `view()`, so the box re-emits when the state changes, which a snapshot taken afterwards could never do.
-pub fn toggled_state(id: FocusId) -> Option<Toggle> {
+pub fn toggled_state(id: FocusId) -> Option<Toggled> {
     let read = with_focus(|s| s.entry(id).and_then(|e| e.toggled.clone()))?;
     Some(read())
 }
@@ -3077,7 +3077,7 @@ pub fn expanded_state(id: FocusId) -> Option<bool> {
 }
 
 /// Whether `id` is ticked, unticked or partly ticked apart from its own on/off state, read now; `None` for a control that carries no such check. Read inside `view()` for the same reason as [`toggled_state`].
-pub fn checked_state(id: FocusId) -> Option<Toggle> {
+pub fn checked_state(id: FocusId) -> Option<Toggled> {
     let read = with_focus(|s| s.entry(id).and_then(|e| e.outline.checked.clone()))?;
     Some(read())
 }

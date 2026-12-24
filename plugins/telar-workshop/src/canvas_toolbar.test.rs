@@ -445,7 +445,7 @@ fn reduced_motion_is_switched_for_the_whole_application() {
         workshop
             .control(Role::MenuItemCheckBox, "Reduce motion")
             .toggled,
-        Some(telar::Toggle::On),
+        Some(telar::Toggled::On),
         "the row is announced as on, under the name it had while off"
     );
     workshop.key(NamedKey::Escape);
@@ -536,7 +536,7 @@ fn the_grid_lines_the_canvas_every_eight_of_its_px() {
     workshop.click(Role::Button, "Grid");
     assert_eq!(
         workshop.control(Role::Button, "Grid").toggled,
-        Some(telar::Toggle::On)
+        Some(telar::Toggled::On)
     );
     assert_eq!(
         hairlines(&workshop, canvas) - before,

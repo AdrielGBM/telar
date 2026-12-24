@@ -249,7 +249,7 @@ pub fn push_location(location: Location) -> bool {
     };
     let page = location.clone().without_fragment();
     if current_page().as_ref() == Some(&page) {
-        push_anchor(&anchor);
+        push_page_anchor(&anchor);
         return true;
     }
     with_hub(|hub| hub.arriving = Some(location));
@@ -337,7 +337,7 @@ fn current_page() -> Option<Location> {
 /// Adds an entry naming the anchor `name` on the page being shown, and reveals it. Following the same anchor twice adds it once.
 ///
 /// What following a link to an anchor does: the reader's place before it becomes an entry back returns to, and the address names where they went, as a same-page link does on the web.
-pub fn push_anchor(name: &str) {
+pub fn push_page_anchor(name: &str) {
     let page = current_page().unwrap_or_default();
     let entry = with_hub(|hub| hub.in_locale(page.with_fragment(name)));
     let mut history = location_history();
@@ -349,7 +349,7 @@ pub fn push_anchor(name: &str) {
 }
 
 /// The anchor `from` is now called `to` — a name that follows the locale, after a language switch — so every entry naming it names it by its new name, and the platform's entry is rewritten to match. What `page_anchor:` reports when the name it reads changes.
-pub fn rename_anchor(from: &str, to: &str) {
+pub fn rename_page_anchor(from: &str, to: &str) {
     if from == to {
         return;
     }
@@ -373,7 +373,7 @@ pub fn rename_anchor(from: &str, to: &str) {
 }
 
 /// Makes `revealer` what reveals an anchor the history arrives at, and hands it the one the app was opened at if nothing could reveal that yet. Installed by the tree's anchor registry.
-pub fn set_anchor_revealer(revealer: impl Fn(&str) + 'static) {
+pub fn set_page_anchor_revealer(revealer: impl Fn(&str) + 'static) {
     let pending = with_hub(|hub| {
         hub.revealer = Some(Rc::new(revealer));
         hub.unrevealed.take()

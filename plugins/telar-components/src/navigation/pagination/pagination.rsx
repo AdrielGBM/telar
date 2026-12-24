@@ -8,7 +8,7 @@ use crate::navigation::pagination::pagination_control::{
 use crate::shared::{self, Mark};
 use crate::strings;
 use telar::focus::{self, FocusId};
-use telar::{Binding, ControlSize, Handler, LinkTarget, Opening, Press};
+use telar::{Binding, ControlSize, Handler, LinkOpening, LinkTarget, Press};
 
 /// Where the link of a page goes, from the page's number counted from 1: the route that shows that page.
 pub type PageTarget = Rc<dyn Fn(usize) -> LinkTarget>;
@@ -112,7 +112,7 @@ let slots = {
 let go: Rc<dyn Fn(usize, Press)> = {
     let (value, on_change) = (value.clone(), props.on_change.clone());
     Rc::new(move |page: usize, press: Press| {
-        if press.opens == Some(Opening::Beside) || page == value.peek() {
+        if press.opens == Some(LinkOpening::Beside) || page == value.peek() {
             return;
         }
         value.set(page);

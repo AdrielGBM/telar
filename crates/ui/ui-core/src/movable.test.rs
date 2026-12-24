@@ -12,8 +12,8 @@ use ui_tree::{ComponentList, SegmentRoot};
 use super::*;
 use crate::container::Container;
 use crate::context::{
-    compute_layout, live_node_count, relayout_if_dirty, remove_node, reset_layout_runtime,
-    set_surface_size, track_layout,
+    compute_layout, layout_signal, live_node_count, relayout_if_dirty, remove_node,
+    reset_layout_runtime, set_surface_size,
 };
 use crate::fixed_layer::FixedLayer;
 use crate::focus::{FocusId, Role};
@@ -121,7 +121,7 @@ fn lay_out(node: NodeId) {
 }
 
 fn rect(node: NodeId) -> Rect {
-    track_layout(node).expect("the node is alive").get()
+    layout_signal(node).expect("the node is alive").get()
 }
 
 fn click(tree: &ComponentList, at: Rect) {
@@ -306,7 +306,7 @@ fn the_newest_live_outlet_shows_the_subtree_and_the_one_before_takes_it_back() {
 
     assert_eq!(layout_reactive::parent(content), Some(first_node));
     assert!(
-        track_layout(second_node).is_none(),
+        layout_signal(second_node).is_none(),
         "the newer outlet is gone"
     );
     let drawn = root.commands().clone();
@@ -340,7 +340,7 @@ fn an_outlet_disposed_first_leaves_the_subtree_parked_rather_than_freed() {
     drop(holder);
 
     assert!(
-        track_layout(content).is_some(),
+        layout_signal(content).is_some(),
         "freeing the outlet did not free what it showed"
     );
     assert!(!movable.is_shown());
@@ -409,7 +409,7 @@ fn dropping_the_last_handle_frees_the_subtree_and_empties_its_outlet() {
     drop(movable);
 
     assert!(
-        track_layout(content).is_none(),
+        layout_signal(content).is_none(),
         "the subtree's nodes are freed"
     );
     assert_eq!(
@@ -443,7 +443,7 @@ fn the_scope_it_was_made_in_frees_it_even_while_a_handle_and_an_outlet_remain() 
 
     dispose_owner(scope);
 
-    assert!(track_layout(content).is_none());
+    assert!(layout_signal(content).is_none());
     assert!(
         !presses.is_alive(),
         "what the build made went with its scope"
@@ -491,7 +491,7 @@ fn a_subtree_made_in_a_row_taken_out_stays_in_place_through_the_row_s_cleanups()
 
     let (content, hung) = seen.get().expect("the row was built");
     assert_eq!(hung, Some(true), "still shown as the row's cleanup ran");
-    assert!(track_layout(content).is_none(), "and freed once it had");
+    assert!(layout_signal(content).is_none(), "and freed once it had");
 }
 
 #[test]
@@ -693,7 +693,10 @@ fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_fr
         Some(1),
         "its state outlived the drop until it returned"
     );
-    assert!(track_layout(content).is_none(), "and was freed once it had");
+    assert!(
+        layout_signal(content).is_none(),
+        "and was freed once it had"
+    );
 }
 
 #[test]
@@ -715,7 +718,7 @@ fn a_handle_outliving_its_surface_touches_no_other_tree_when_it_drops() {
         drop(movable);
 
         assert!(
-            namesakes.iter().all(|&node| track_layout(node).is_some()),
+            namesakes.iter().all(|&node| layout_signal(node).is_some()),
             "the nodes another surface minted under the same ids are left alone"
         );
     })

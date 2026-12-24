@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use platform_core::guest::{CallOutcome, Entries, Handle, LentBytes};
-use platform_core::{AccessAction, AccessAudit, AccessNode, ConsumedKeys, Event, TextInput};
+use platform_core::{AccessAction, AccessAudit, AccessNode, ConsumedKeys, Event, ImeTarget};
 use renderer_core::Color;
 use services_core::guest::{GuestLibrary, UpperTable};
 use wire_core::encode;
@@ -88,9 +88,9 @@ impl<E: Entries<Upper = UpperTable>> ForeignSurface for GuestSurface<E> {
         });
     }
 
-    fn text_input(&self) -> Option<TextInput> {
+    fn ime_target(&self) -> Option<ImeTarget> {
         self.read(|entries, surface, input| unsafe {
-            (entries.report().text_input)(surface, input)
+            (entries.report().ime_target)(surface, input)
         })
     }
 

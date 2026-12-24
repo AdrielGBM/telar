@@ -79,18 +79,18 @@ impl PlatformWindow for WinitWindow {
         let _ = self.window.drag_window();
     }
 
-    fn drag_resize_window(&self, edge: platform_core::ResizeEdge) {
-        use platform_core::ResizeEdge;
+    fn drag_resize_window(&self, edge: platform_core::WindowEdge) {
+        use platform_core::WindowEdge;
         use winit::window::ResizeDirection;
         let _ = self.window.drag_resize_window(match edge {
-            ResizeEdge::North => ResizeDirection::North,
-            ResizeEdge::South => ResizeDirection::South,
-            ResizeEdge::East => ResizeDirection::East,
-            ResizeEdge::West => ResizeDirection::West,
-            ResizeEdge::NorthEast => ResizeDirection::NorthEast,
-            ResizeEdge::NorthWest => ResizeDirection::NorthWest,
-            ResizeEdge::SouthEast => ResizeDirection::SouthEast,
-            ResizeEdge::SouthWest => ResizeDirection::SouthWest,
+            WindowEdge::North => ResizeDirection::North,
+            WindowEdge::South => ResizeDirection::South,
+            WindowEdge::East => ResizeDirection::East,
+            WindowEdge::West => ResizeDirection::West,
+            WindowEdge::NorthEast => ResizeDirection::NorthEast,
+            WindowEdge::NorthWest => ResizeDirection::NorthWest,
+            WindowEdge::SouthEast => ResizeDirection::SouthEast,
+            WindowEdge::SouthWest => ResizeDirection::SouthWest,
         });
     }
 
@@ -119,7 +119,7 @@ impl PlatformWindow for WinitWindow {
     }
 
     /// The purpose goes first because Wayland reads it when the input method is enabled, and the area last because it is dropped while none is.
-    fn set_text_input(&self, input: Option<platform_core::TextInput>) {
+    fn set_ime_target(&self, input: Option<platform_core::ImeTarget>) {
         use winit::dpi::{LogicalPosition, LogicalSize};
         use winit::window::ImePurpose;
         let Some(input) = input else {

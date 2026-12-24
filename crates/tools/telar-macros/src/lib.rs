@@ -358,7 +358,7 @@ pub fn t(input: TokenStream) -> TokenStream {
 /// What an entry point written by hand passes to the runner, so its windows belong to the application its package installs:
 ///
 /// ```ignore
-/// telar::run_app_windowed(config, app, telar::identity!());
+/// telar::run_multi_window_app(config, app, telar::identity!());
 /// ```
 ///
 /// [`app!`] passes it by itself. A library is no application, and calling this in one is an error.

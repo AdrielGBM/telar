@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 use geometry_core::{Rect, Size, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use layout_reactive::RelayoutHook;
-use platform_core::{ConsumedKeys, Event, PointerButton, SurfaceKey, TextInput, WindowCommand};
+use platform_core::{ConsumedKeys, Event, ImeTarget, PointerButton, SurfaceKey, WindowCommand};
 use reactive_core::{OwnerId, dispose_owner, effect, owner_scope};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -190,9 +190,9 @@ impl Inside for Weak<NestedCanvas> {
         self.upgrade().is_some_and(|canvas| canvas.holds_focus())
     }
 
-    fn text_input(&self) -> Option<(TextInput, Transform)> {
+    fn ime_target(&self) -> Option<(ImeTarget, Transform)> {
         let canvas = self.upgrade()?;
-        Some((canvas.text_input()?, zoom(canvas.scale_now())))
+        Some((canvas.ime_target()?, zoom(canvas.scale_now())))
     }
 }
 

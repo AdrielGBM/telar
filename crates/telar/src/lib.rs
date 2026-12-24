@@ -223,8 +223,8 @@ pub use platform_core::{
     DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event,
     FocusBoundary, FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError,
     KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue, NumericValueError,
-    OutgoingDrag, Representation, ResizeEdge, ScrollDelta, SortDirection, SurfaceConventions,
-    TAP_SLOP, Toggle, Value, WindowCommand, WindowConfig, WindowPosition, consumes,
+    OutgoingDrag, Representation, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP,
+    Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
     keyboard_convention, push_window_command, take_window_commands,
 };
 // The seam for an application rendering its own GPU content: it borrows the device Telar draws with, and re-exports the `wgpu` both sides must agree on. Two `wgpu` versions in one binary are two incompatible `Device` types, and the error names neither crate.
@@ -236,9 +236,9 @@ pub use texture_ui::{TextureUi, TextureUiError};
 // Backend-author API: an out-of-tree `Platform` implements these and drives a full app through `run_with_platform` without depending on `platform-core` directly.
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    Delivery, EventHandler, Ime, KeyPairing, ModifiersState, MultiSurfacePlatform, Platform,
-    PlatformError, PointerButton, PointerHover, PointerSource, PressCount, SurfaceId, TextDeletion,
-    TextInput, TextWay, Window,
+    Delivery, EventHandler, Ime, ImeTarget, KeyPairing, ModifiersState, MultiSurfacePlatform,
+    Platform, PlatformError, PointerButton, PointerHover, PointerSource, PressCount, SurfaceId,
+    TextDeletion, TextWay, Window,
 };
 #[cfg(all(
     feature = "runtime",
@@ -249,7 +249,7 @@ pub use platform_core::{
 pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
-    Answer, Binding, Emitter, IntoReading, Memo, OwnerCell, OwnerGuard, OwnerId, Reactive,
+    Answer, Binding, Emitter, IntoReactive, Memo, OwnerCell, OwnerGuard, OwnerId, Reactive,
     ReadSignal, RwSignal, Source, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind,
     TaskOrigin, TaskRegistration, Timer, Transaction, TransactionError, advance_clock,
     after_settle, batch, cancel_task, clock_now, current_owner, derive, derive_pair, detached,
@@ -360,14 +360,15 @@ pub use platform_core::{
     ArgumentLocation, FixedLocation, HistoryFollower, HistoryFollowerId, HistorySink, HistoryStep,
     HistoryUpdate, Location, LocationFormat, LocationSource, follow_location_history, history_back,
     is_following_location_history, location_format, location_history, location_locale,
-    location_locales, location_pages, pages_of, push_anchor, push_location,
+    location_locales, location_pages, pages_of, push_location, push_page_anchor,
     receive_location_history, replace_location, report_location_history, rewrite_location_history,
     unfollow_location_history,
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination, Opening,
-    Route, RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale, page_anchor,
+    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination,
+    LinkOpening, Route, RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale,
+    page_anchor,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -391,20 +392,13 @@ pub use theme_core::{
     CONTRAST_PAIRS, ColorToken, ContrastLevel, ContrastPair, ContrastShortfall, ContrastUse,
     ControlSize, LoadingMotion, ModeId, ResolvedScheme, SchemePreference, ScopedTheme, Theme,
     ThemeExtensions, ThemeTokens, Tone, UnknownMode, Variant, active_mode, contrast_shortfalls,
-    follow_system, is_dark, nearest_theme, register_mode, register_mode_theme, registered_modes,
-    scheme_mode, scheme_preference, set_mode, set_mode_scheme, set_scheme_preference, set_theme,
-    use_mode, use_resolved_scheme, use_scheme_preference, use_theme, use_theme_extension,
-    use_theme_tokens,
+    follow_system_scheme, is_dark, nearest_theme, register_mode, register_mode_theme,
+    registered_modes, scheme_mode, scheme_preference, set_mode, set_mode_scheme,
+    set_scheme_preference, set_theme, use_mode, use_resolved_scheme, use_scheme_preference,
+    use_theme, use_theme_extension, use_theme_tokens,
 };
 #[cfg(feature = "svg")]
 pub use ui_core::Svg;
-#[cfg(feature = "runtime")]
-pub use ui_core::{
-    AnchorRegistration, PageAnchor, ScrollLinked, ViewRange, enclosing_scroll_viewport, follow,
-    has_anchor, range_progress, register_anchor, reveal_anchor, scroll_progress,
-    scroll_progress_along, scroll_takes_stroke, scroll_viewports_of, use_anchor_at,
-    use_primary_scroll, use_scroll_viewport,
-};
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     Breakpoints, breakpoint, layout_grid, set_safe_area_insets, set_surface_conventions,
@@ -416,6 +410,13 @@ pub use ui_core::{
 pub use ui_core::{
     FollowedLink, LinkCatcher, LinkFollowing, NestedCanvas, SurfaceCanvas, SurfaceEnv,
     SurfaceFrame, composite_surface,
+};
+#[cfg(feature = "runtime")]
+pub use ui_core::{
+    PageAnchor, PageAnchorRegistration, ScrollLinked, ViewRange, enclosing_scroll_viewport,
+    follow_link, has_page_anchor, range_progress, register_page_anchor, reveal_page_anchor,
+    scroll_progress, scroll_progress_along, scroll_takes_stroke, scroll_viewports_of,
+    use_page_anchor_at, use_primary_scroll, use_scroll_viewport,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{SurfaceAmendment, SurfaceStyle, amend_surface};
@@ -439,35 +440,35 @@ pub use ui_core::{
     AuthoredText, Axis, BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children,
     ChildrenSink, Clip, ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container,
     Context, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart,
-    DropArea, DropAreaId, DropPlace, DropTarget, Edge, EnterKey, ErrorBoundary, EventResult,
-    FINE_STEP, FixedLayer, FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature,
-    HeightIndex, Identified, Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip,
-    IntoHandler, IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading,
-    IntoToggled, ItemCursor, Joined, KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem,
-    LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look,
-    LoopAlone, LoopBeside, MIN_TARGET, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow,
-    MarkupNode, MarkupPositional, MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional,
-    Mask, MemberId, Members, Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName,
-    OverlayOpen, PasteAnswer, PasteRequest, Path, PlacedIn, PointerButtons, Presence, Press,
-    PressAway, ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup,
-    RowGroup, RowItem, RowWindow, RunMotion, ScopeProvider, Scrim, ScrollPage, ScrollViewport,
+    DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FINE_STEP,
+    FixedLayer, FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, HeightIndex,
+    Identified, Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler,
+    IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled,
+    ItemCursor, Joined, KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf,
+    LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look, LoopAlone,
+    LoopBeside, MIN_TARGET, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode,
+    MarkupPositional, MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId,
+    Members, Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen,
+    PasteAnswer, PasteRequest, Path, PlacedIn, PointerButtons, Presence, Press, PressAway,
+    ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowGroup, RowItem,
+    RowWindow, RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport,
     ScrollbarStyle, Scrub, Selectable, Side, Snap, SnapAlign, SnapFling, SnapRest, StyledContainer,
     SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun,
     TransformOrigin, Transition, Underline, Unscrolled, VirtualList, VirtualRows, WindowRoot,
     WindowedBy, absolute_rect, anchor_rect, animate_layout, apply_move, box_item, box_transform,
     box_transform_about, branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top,
     control_height, current_direction, declare, direction_at, dismiss_depth, dismiss_top,
-    drag_start, drag_travel, exits_in_flight, focus, focus_ring, follow_theme, fragment,
-    fragment_branches, fragment_keyed, fragment_positional, inherited_text_style, insertion_index,
-    interactive_rects, is_hidden, item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid,
-    key_pressed, line_box, logical_border_radius, logical_border_widths, logical_insets,
-    mark_dirty, markup, modifiers, new_container, new_leaf, observe_keyboard, observe_pointer,
-    on_relayout, open_overlay, overlaid_boxes, overlay_state, place_item, pointer_buttons,
-    pointer_hover, pointer_position, provide_theme, register_transaction,
-    register_transaction_within, relayout_if_dirty, remove_node, requested_cursor, set_children,
-    set_direction, set_display, set_min_height, set_pointer_hover, shortcut_key, shortcut_keys,
-    single_line_box, snap_landing, step_factor, style_follows, track_hidden, track_inside,
-    track_layout, transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth,
+    dismiss_with_transaction, dismiss_with_transaction_within, drag_start, drag_travel,
+    exits_in_flight, focus, focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed,
+    fragment_positional, inherited_text_style, insertion_index, interactive_rects, is_hidden,
+    item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
+    line_box, logical_border_radius, logical_border_widths, logical_insets, mark_dirty, markup,
+    modifiers, new_container, new_leaf, observe_keyboard, observe_pointer, on_relayout,
+    open_overlay, overlaid_boxes, overlay_state, place_item, pointer_buttons, pointer_hover,
+    pointer_position, provide_theme, relayout_if_dirty, remove_node, requested_cursor,
+    set_children, set_direction, set_display, set_min_height, set_pointer_hover, shortcut_key,
+    shortcut_keys, single_line_box, snap_landing, step_factor, style_follows, track_hidden,
+    track_inside, transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth,
     use_membership, use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect,
     visible_window,
 };
@@ -556,7 +557,7 @@ pub use runner::{SurfaceWindow, run_with_platform_and_renderer};
     not(target_os = "android"),
     not(target_arch = "wasm32")
 ))]
-pub use runner::{open_window, run_app_windowed, run_desktop_app_with_name};
+pub use runner::{open_window, run_desktop_app_with_name, run_multi_window_app};
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use runner::{run_android_app_with_devtools, run_android_app_with_name};
 // The frontend an app actually starts on. Not gated on `desktop`: choosing between the frontends a build has is the whole point of it, and a terminal-only build has no window to open.

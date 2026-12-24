@@ -1212,7 +1212,7 @@ fn a_frame_in_the_dark_mode_paints_dark_defaults_inside_a_light_window() {
     reset_layout_runtime();
     let light_mode = theme_core::register_mode("light", || {});
     let dark_mode = theme_core::register_mode("dark", || {});
-    theme_core::follow_system(&light_mode, &dark_mode);
+    theme_core::follow_system_scheme(&light_mode, &dark_mode);
     theme_core::set_scheme_preference(theme_core::SchemePreference::Light);
     let ink = |tokens: &dyn theme_core::ThemeTokens| tokens.ink();
     let canvas =
@@ -1682,7 +1682,7 @@ fn a_field_inside_the_frame_composes_where_the_window_shows_it() {
     );
     window.click(FRAME.x + 90.0, FRAME.y + 10.0);
     window.frame();
-    let caret = crate::text_input()
+    let caret = crate::peek_ime_target()
         .expect("the window hears the field inside the frame")
         .caret;
     assert!(

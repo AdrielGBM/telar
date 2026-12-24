@@ -7,7 +7,7 @@ use std::rc::Rc;
 use geometry_core::BorderRadius;
 use layout_core::NodeId;
 use layout_reactive::{track_children, track_display_none, track_parent};
-use platform_core::{Axis, Toggle};
+use platform_core::{Axis, Toggled};
 use reactive_core::{Memo, RwSignal, effect, memo};
 use renderer_core::RectStyle;
 use services_core::{AsMembership, Provided};
@@ -137,7 +137,7 @@ impl SurfaceProbe {
         self.id
             .get()
             .and_then(focus::toggled_state)
-            .is_some_and(|toggle| toggle == Toggle::On)
+            .is_some_and(|toggle| toggle == Toggled::On)
     }
 
     fn under_cursor(&self) -> bool {

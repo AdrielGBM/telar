@@ -13,7 +13,7 @@ fn scheme(color_scheme: ColorScheme) {
 fn an_unregistered_theme_still_follows_the_mode() {
     let light = crate::register_mode("light", || {});
     let dark = crate::register_mode("dark", || {});
-    crate::follow_system(&light, &dark);
+    crate::follow_system_scheme(&light, &dark);
 
     scheme(ColorScheme::Light);
     let light_ink = use_theme_tokens().ink();
@@ -347,7 +347,7 @@ fn a_surface_in_the_dark_mode_resolves_dark_defaults_inside_a_light_app() {
 
     let light = crate::register_mode("light", || {});
     let dark = crate::register_mode("dark", || {});
-    crate::follow_system(&light, &dark);
+    crate::follow_system_scheme(&light, &dark);
     scheme(ColorScheme::Light);
 
     let canvas = crate::ModeContext::new();
@@ -461,7 +461,7 @@ fn a_scoped_theme_for_a_mode_holds_the_theme_it_was_registered_with() {
 fn a_dark_mode_outside_the_pair_resolves_the_dark_defaults() {
     let light = crate::register_mode("light", || {});
     let dark = crate::register_mode("dark", || {});
-    crate::follow_system(&light, &dark);
+    crate::follow_system_scheme(&light, &dark);
     scheme(ColorScheme::Light);
     let dusk = crate::register_mode_theme("dusk", Blue);
     crate::set_mode_scheme(&dusk, ColorScheme::Dark);

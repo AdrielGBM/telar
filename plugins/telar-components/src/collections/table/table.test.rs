@@ -498,7 +498,7 @@ fn the_arrows_walk_a_cursor_from_cell_to_cell_and_enter_chooses_its_row() {
     let chosen: Vec<bool> = mounted
         .of_role(Role::Row)
         .into_iter()
-        .map(|row| row.toggled == Some(telar::Toggle::On))
+        .map(|row| row.toggled == Some(telar::Toggled::On))
         .collect();
     assert_eq!(
         chosen,
@@ -726,7 +726,7 @@ impl Grid {
         self.read()
             .into_iter()
             .filter(|node| node.role == Role::Row)
-            .map(|node| node.toggled == Some(telar::Toggle::On))
+            .map(|node| node.toggled == Some(telar::Toggled::On))
             .collect()
     }
 }
@@ -1426,7 +1426,7 @@ fn narrowing_a_wrapping_column_runs_its_cells_onto_more_lines() {
     let chosen = grid
         .read()
         .into_iter()
-        .filter(|node| node.role == Role::Row && node.toggled == Some(telar::Toggle::On))
+        .filter(|node| node.role == Role::Row && node.toggled == Some(telar::Toggled::On))
         .count();
     assert!(
         chosen > 1,

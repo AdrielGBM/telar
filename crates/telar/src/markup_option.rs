@@ -2,11 +2,11 @@
 
 use crate::PropNumber;
 #[cfg(feature = "runtime")]
-use crate::{IntoReading, Reactive};
+use crate::{IntoReactive, Reactive};
 
 /// How a prop's own setter takes a value, which decides what else it takes as one: the derive names it, so a value that suits two of them is never ambiguous.
 pub mod prop_kind {
-    /// A `Reactive<T>` prop: anything that reads as a `T` ([`IntoReading`](crate::IntoReading)).
+    /// A `Reactive<T>` prop: anything that reads as a `T` ([`IntoReactive`](crate::IntoReactive)).
     pub struct Reading;
     /// An `#[props(into)]` prop: anything `Into` what it holds.
     pub struct Converted;
@@ -41,9 +41,9 @@ impl<T, Kind> PropOption<T, Kind, prop_shape::Optional> for Option<T> {
 }
 
 #[cfg(feature = "runtime")]
-impl<T, V: IntoReading<T>> PropOption<Reactive<T>, prop_kind::Reading, prop_shape::Given> for V {
+impl<T, V: IntoReactive<T>> PropOption<Reactive<T>, prop_kind::Reading, prop_shape::Given> for V {
     fn into_option(self) -> Option<Reactive<T>> {
-        Some(self.into_reading())
+        Some(self.into_reactive())
     }
 }
 

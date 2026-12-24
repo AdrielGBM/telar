@@ -2,7 +2,7 @@
 use crate::LabelPlacement;
 use crate::shared;
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, Key, NamedKey, Role, Toggle};
+use telar::{ControlSize, Key, NamedKey, Role, Toggled};
 
 const LAYERS: [&str; 3] = ["Frame 1", "Logo", "Background"];
 
@@ -65,10 +65,10 @@ checkbox label:"Export all layers" indeterminate:true on_toggle:(|_| {})
 
 [play]
 let all = by_role(Role::CheckBox).named("Export all layers");
-canvas.expect_toggled(all.clone(), Toggle::Mixed)?;
+canvas.expect_toggled(all.clone(), Toggled::Mixed)?;
 canvas.click(all.clone())?;
 canvas.expect_action("on_toggle", 1)?;
-canvas.expect_toggled(all, Toggle::Mixed)?;
+canvas.expect_toggled(all, Toggled::Mixed)?;
 
 [preview "Selecting layers" args(layers:signal([true, false, false])) tags:[stateful] matrix:themes]
 col gap:(shared::gap_sm(ControlSize::Regular))
@@ -86,19 +86,19 @@ let frame = by_role(Role::CheckBox).named("Select Frame 1");
 let logo = by_role(Role::CheckBox).named("Select Logo");
 let background = by_role(Role::CheckBox).named("Select Background");
 canvas.expect_no_text("Select all")?;
-canvas.expect_toggled(all.clone(), Toggle::Mixed)?;
+canvas.expect_toggled(all.clone(), Toggled::Mixed)?;
 canvas.expect_toggled(frame.clone(), true)?;
 canvas.click(all.clone())?;
 canvas.expect_toggled(all.clone(), true)?;
 canvas.expect_toggled(logo.clone(), true)?;
 canvas.expect_toggled(background.clone(), true)?;
 canvas.click(logo.clone())?;
-canvas.expect_toggled(all.clone(), Toggle::Mixed)?;
+canvas.expect_toggled(all.clone(), Toggled::Mixed)?;
 canvas.click(logo.clone())?;
 canvas.expect_toggled(all.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_toggled(logo.clone(), false)?;
-canvas.expect_toggled(all.clone(), Toggle::Mixed)?;
+canvas.expect_toggled(all.clone(), Toggled::Mixed)?;
 canvas.tab_back()?;
 canvas.tab_back()?;
 canvas.expect_focused(all.clone())?;
@@ -110,7 +110,7 @@ canvas.expect_toggled(all.clone(), false)?;
 canvas.expect_toggled(frame.clone(), false)?;
 canvas.expect_toggled(background.clone(), false)?;
 canvas.click(background.clone())?;
-canvas.expect_toggled(all.clone(), Toggle::Mixed)?;
+canvas.expect_toggled(all.clone(), Toggled::Mixed)?;
 canvas.click(frame)?;
 canvas.click(logo)?;
 canvas.expect_toggled(all, true)?;

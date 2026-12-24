@@ -10,7 +10,7 @@ use geometry_core::{Insets, Rect, Size, Transform};
 use i18n_core::{Direction, LocaleTag};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::{
-    AccessNode, ConsumedKeys, Event, FocusBoundary, SurfaceConventions, TextInput, UriSchemes,
+    AccessNode, ConsumedKeys, Event, FocusBoundary, ImeTarget, SurfaceConventions, UriSchemes,
     WindowCommand,
 };
 use reactive_core::{RwSignal, in_surface_world, root_scope, signal};
@@ -431,9 +431,9 @@ impl SurfaceCanvas {
         })
     }
 
-    /// Where the field that holds this surface's keyboard has its caret, in its own coordinates. See [`text_input`](crate::text_input).
-    pub fn text_input(&self) -> Option<TextInput> {
-        self.with_entered(crate::text_input)
+    /// Where the field that holds this surface's keyboard has its caret, in its own coordinates. See [`peek_ime_target`](crate::peek_ime_target).
+    pub fn ime_target(&self) -> Option<ImeTarget> {
+        self.with_entered(crate::peek_ime_target)
     }
 
     /// Clears focus inside, as the stop around losing it does.

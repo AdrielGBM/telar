@@ -49,7 +49,7 @@ fn reconcile_reuses_nodes_on_reorder_and_remove() {
 
 #[test]
 fn added_item_gets_laid_out_after_relayout() {
-    use crate::context::{compute_layout, relayout_if_dirty, track_layout};
+    use crate::context::{compute_layout, layout_signal, relayout_if_dirty};
     use layout_core::AvailableSpace;
 
     reset_layout_runtime();
@@ -64,7 +64,7 @@ fn added_item_gets_laid_out_after_relayout() {
     )
     .unwrap();
     assert!(
-        track_layout(list.state.borrow().children[0].node())
+        layout_signal(list.state.borrow().children[0].node())
             .unwrap()
             .get()
             .height
@@ -79,7 +79,7 @@ fn added_item_gets_laid_out_after_relayout() {
 
     let n2 = list.state.borrow().children[2].node();
     assert!(
-        track_layout(n2).unwrap().get().height > 0.0,
+        layout_signal(n2).unwrap().get().height > 0.0,
         "the newly added item must be laid out after relayout_if_dirty"
     );
 }
@@ -124,8 +124,8 @@ fn with_gap_spaces_items_in_layout() {
     .unwrap();
 
     let st = list.state.borrow();
-    let y0 = track_layout(st.children[0].node()).unwrap().get().y;
-    let y1 = track_layout(st.children[1].node()).unwrap().get().y;
+    let y0 = layout_signal(st.children[0].node()).unwrap().get().y;
+    let y1 = layout_signal(st.children[1].node()).unwrap().get().y;
     assert_eq!(
         y1 - y0,
         18.0,
@@ -616,7 +616,10 @@ fn a_swapping_list_plays_the_exit_of_the_row_it_shows_as_what_holds_it_leaves() 
     );
     play(midway, EXIT_MS);
     assert_eq!(crate::presence::exits_in_flight().get(), 0);
-    assert!(track_layout(rows[0]).is_none(), "and goes once it has left");
+    assert!(
+        layout_signal(rows[0]).is_none(),
+        "and goes once it has left"
+    );
 }
 
 /// A departed key's value handle goes with its row: a keyed list churning distinct keys for weeks holds only what is on screen.
@@ -676,7 +679,7 @@ fn laid_out_height(node: NodeId) -> f32 {
     use crate::context::compute_layout;
     use layout_core::AvailableSpace;
     compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
-    track_layout(node).unwrap().get().height
+    layout_signal(node).unwrap().get().height
 }
 
 /// Outside a batch a row build's write flushes on the spot, and the effect it wakes may change the list being built. The runner's open batch hides this in production; a harness building without one hit it.
@@ -934,7 +937,7 @@ mod layout_animation {
     }
 
     fn laid_out_y(child: &Child) -> f32 {
-        track_layout(child.node()).unwrap().peek().y
+        layout_signal(child.node()).unwrap().peek().y
     }
 
     fn drawn_y(child: &Child) -> f32 {
@@ -1070,7 +1073,7 @@ mod layout_animation {
         let items = signal(vec![1u32, 2, 3]);
         let list = faded_list(items).animate_layout(slide());
         lay_out(&list);
-        let height = || track_layout(list.layout_node()).unwrap().peek().height;
+        let height = || layout_signal(list.layout_node()).unwrap().peek().height;
         assert_eq!(height(), 30.0);
 
         items.set(vec![1, 3]);

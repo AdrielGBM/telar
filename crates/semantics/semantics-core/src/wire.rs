@@ -13,7 +13,7 @@ use crate::{
     Autofill, Characters, ConsumedKeys, CurrentKind, Destination, Direction, ElementId, Focusable,
     ForcedColors, HasPopup, HeadingLevel, LetterCase, Link, LocaleTag, Location, Modal,
     NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey, TextKind,
-    Toggle, Uri, UriSchemes, Utterance, Value,
+    Toggled, Uri, UriSchemes, Utterance, Value,
 };
 
 wire_enum!(Role {
@@ -87,7 +87,7 @@ wire_enum!(HeadingLevel {
     Five = 5,
     Six = 6,
 });
-wire_enum!(Toggle {
+wire_enum!(Toggled {
     Off = 0,
     On = 1,
     Mixed = 2
@@ -325,7 +325,7 @@ impl Wire for ConsumedKeys {
 }
 
 const ROUTE: u8 = 0;
-const ANCHOR: u8 = 1;
+const PAGE_ANCHOR: u8 = 1;
 const LOCALE: u8 = 2;
 const EXTERNAL: u8 = 3;
 
@@ -333,7 +333,7 @@ const EXTERNAL: u8 = 3;
 pub const LINK_SHAPE: u64 = {
     let hash = fold(shape_named("link"), &[ROUTE]);
     let hash = fold_shape(hash, Location::SHAPE);
-    let hash = fold(hash, &[ANCHOR]);
+    let hash = fold(hash, &[PAGE_ANCHOR]);
     let hash = fold_shape(hash, <std::sync::Arc<str>>::SHAPE);
     let hash = fold(hash, &[LOCALE]);
     let hash = fold_shape(hash, LocaleTag::SHAPE);
@@ -353,8 +353,8 @@ pub fn put_link(w: &mut Writer, link: Option<&Destination>) {
             w.u8(ROUTE);
             location.put(w);
         }
-        Destination::Anchor(name) => {
-            w.u8(ANCHOR);
+        Destination::PageAnchor(name) => {
+            w.u8(PAGE_ANCHOR);
             name.put(w);
         }
         Destination::Locale(locale) => {
@@ -375,7 +375,7 @@ pub fn take_link(r: &mut Reader<'_>) -> Result<Option<Destination>, WireError> {
     }
     Ok(match r.u8()? {
         ROUTE => Some(Destination::Route(Wire::take(r)?)),
-        ANCHOR => Some(Destination::Anchor(Wire::take(r)?)),
+        PAGE_ANCHOR => Some(Destination::PageAnchor(Wire::take(r)?)),
         LOCALE => Some(Destination::Locale(Wire::take(r)?)),
         EXTERNAL => Some(Destination::External(Wire::take(r)?)),
         tag => {
@@ -460,7 +460,7 @@ wire_struct!(Semantics {
     lang,
     direction,
     hidden,
-    anchor,
+    page_anchor,
     value,
     orientation,
     expanded,

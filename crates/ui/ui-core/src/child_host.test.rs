@@ -1,6 +1,6 @@
 use super::*;
 use crate::container::Container;
-use crate::context::{compute_layout, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, reset_layout_runtime};
 use layout_core::{AvailableSpace, LayoutStyle};
 use reactive_core::signal;
 use ui_tree::Component;
@@ -112,7 +112,7 @@ fn fragment_items_flow_in_host_direction_between_statics() {
 
     let frag = built.borrow().clone();
     assert_eq!(frag.len(), 3);
-    let x = |node: NodeId| track_layout(node).unwrap().get().x;
+    let x = |node: NodeId| layout_signal(node).unwrap().get().x;
     // static0 → frag[0..3] → static1, strictly left-to-right: horizontal and interleaved.
     let xs = [x(s0), x(frag[0]), x(frag[1]), x(frag[2]), x(s1)];
     for pair in xs.windows(2) {
@@ -121,7 +121,7 @@ fn fragment_items_flow_in_host_direction_between_statics() {
             "children must advance along the row (got x sequence {xs:?})"
         );
     }
-    let y = |node: NodeId| track_layout(node).unwrap().get().y;
+    let y = |node: NodeId| layout_signal(node).unwrap().get().y;
     assert!(
         (y(frag[0]) - y(s0)).abs() < 0.01 && (y(s1) - y(frag[2])).abs() < 0.01,
         "the fragment's items must sit between the statics that bracket them"
@@ -271,7 +271,7 @@ fn stretch_row_of_fragment_chips_fills_the_zone_height() {
     let chips = built.borrow().clone();
     assert_eq!(chips.len(), 3, "three chips built");
     for node in chips {
-        let h = track_layout(node).unwrap().get().height;
+        let h = layout_signal(node).unwrap().get().height;
         assert!(
             (h - 34.0).abs() < 0.01,
             "each chip must stretch to the 34px zone height, got {h} (content height ~13 means a \
@@ -311,7 +311,7 @@ fn fragment_gap_spaces_items_along_the_row() {
 
     let frag = built.borrow().clone();
     assert_eq!(frag.len(), 3);
-    let x = |node: NodeId| track_layout(node).unwrap().get().x;
+    let x = |node: NodeId| layout_signal(node).unwrap().get().x;
     assert!(x(frag[0]).abs() < 0.01, "first item flush: {}", x(frag[0]));
     assert!(
         (x(frag[1]) - 18.0).abs() < 0.01,
@@ -360,7 +360,7 @@ fn fragment_gap_reorder_moves_gap_off_the_new_first_item() {
         let b = built.borrow();
         (b[0], b[2])
     };
-    let x = |node: NodeId| track_layout(node).unwrap().get().x;
+    let x = |node: NodeId| layout_signal(node).unwrap().get().x;
     assert!(x(n1).abs() < 0.01, "key1 first, flush: {}", x(n1));
     assert!((x(n3) - 36.0).abs() < 0.01, "key3 last, at 36: {}", x(n3));
 
@@ -411,7 +411,7 @@ fn a_disposed_fragment_row_frees_every_node_beneath_it() {
 
 fn laid_out_width(node: NodeId) -> f32 {
     compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
-    track_layout(node).unwrap().get().width
+    layout_signal(node).unwrap().get().width
 }
 
 #[test]
@@ -677,7 +677,7 @@ fn a_branch_of_several_children_lays_them_out_as_the_hosts_own() {
     let xs: Vec<f32> = built
         .borrow()
         .iter()
-        .map(|&node| track_layout(node).unwrap().get().x)
+        .map(|&node| layout_signal(node).unwrap().get().x)
         .collect();
     assert_eq!(xs, vec![0.0, 15.0], "spaced by the host's gap");
 

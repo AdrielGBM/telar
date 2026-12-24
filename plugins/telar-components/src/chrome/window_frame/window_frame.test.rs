@@ -4,7 +4,7 @@ use std::rc::Rc;
 use telar::testing::{Scoped, center, moved, press, release, route};
 use telar::{
     AvailableSpace, Children, Color, ComponentList, ControlSize, Handler, LayoutItem, LayoutStyle,
-    Rect, RectStyle, Role, RwSignal, ShapeStyle, Size, SizeDimension, StyledContainer,
+    ReadSignal, Rect, RectStyle, Role, RwSignal, ShapeStyle, Size, SizeDimension, StyledContainer,
     WindowCommand, box_item, compute_layout,
 };
 
@@ -162,11 +162,11 @@ fn a_window_s_own_frame_is_resized_by_the_window_system_from_its_edges() {
 }
 
 /// An empty box laid out as `style`, built where the frame places it, that records where it was laid out in `rect`.
-fn recording(rect: &Rc<Cell<Option<RwSignal<Rect>>>>, style: fn() -> LayoutStyle) -> Children {
+fn recording(rect: &Rc<Cell<Option<ReadSignal<Rect>>>>, style: fn() -> LayoutStyle) -> Children {
     let rect = rect.clone();
     Children::one(move || {
         let item = StyledContainer::new(style(), |_r| RectStyle::default(), vec![])?;
-        rect.set(telar::track_layout(item.layout_node()));
+        rect.set(telar::layout_signal(item.layout_node()));
         Ok(box_item(item))
     })
 }
@@ -202,7 +202,7 @@ fn a_leading_item_and_a_zero_body_pad_reshape_the_frame_without_replacing_it() {
         });
         (
             body_rect.get().expect("the body was built").get(),
-            leading_rect.get().map(|r: RwSignal<Rect>| r.get()),
+            leading_rect.get().map(|r: ReadSignal<Rect>| r.get()),
         )
     };
 

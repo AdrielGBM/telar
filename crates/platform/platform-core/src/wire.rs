@@ -20,11 +20,11 @@ use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, AppId, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon,
     DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId,
-    FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
-    LocalDate, LocationFormat, MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag,
-    PointerButton, PointerHover, PointerSource, PressCount, Representation, ResizeEdge,
-    ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextInput, TextScale,
-    TextSelection, TextWay, WindowCommand, WindowConfig, WindowPosition,
+    FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime, ImeTarget, Key,
+    KeyboardConvention, LinkOpening, LocalDate, LocationFormat, MimeType, ModifiersState, NamedKey,
+    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, Representation,
+    ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale, TextSelection,
+    TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -114,7 +114,7 @@ wire_enum!(PointerSource {
     Mouse = 0,
     Touch { id } = 1
 });
-wire_enum!(Opening {
+wire_enum!(LinkOpening {
     InPlace = 0,
     Beside = 1
 });
@@ -335,7 +335,7 @@ wire_enum!(Cursor {
     NotAllowed = 13,
     Wait = 14,
 });
-wire_enum!(ResizeEdge {
+wire_enum!(WindowEdge {
     North = 0,
     South = 1,
     East = 2,
@@ -405,7 +405,7 @@ wire_struct!(WindowConfig {
     is_always_on_top,
 });
 
-wire_struct!(TextInput {
+wire_struct!(ImeTarget {
     field,
     caret,
     secret,

@@ -6,7 +6,7 @@ use reactive_core::{RwSignal, effect};
 
 use crate::{
     AlignItems, BuildFailure, Color, Container, JustifyContent, LayoutError, LayoutItem,
-    LayoutStyle, RectStyle, ShapeStyle, SizeDimension, StyledContainer, box_item, track_layout,
+    LayoutStyle, RectStyle, ShapeStyle, SizeDimension, StyledContainer, box_item, layout_signal,
     use_theme_tokens,
 };
 
@@ -105,7 +105,7 @@ pub fn page(
 }
 
 fn follow_height(placed: &Container, measured: RwSignal<f32>) {
-    let Some(rect) = track_layout(placed.layout_node()) else {
+    let Some(rect) = layout_signal(placed.layout_node()) else {
         return;
     };
     effect(move || {

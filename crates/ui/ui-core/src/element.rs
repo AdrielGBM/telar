@@ -147,7 +147,7 @@ fn element_of(node: NodeId, semantics: Semantics) -> Element {
         .map(|css| css.into_string())
         .unwrap_or_default();
     // Read, not peeked: a box that moves has to re-emit, because where it is is part of what a document needs.
-    let rect = layout_reactive::track_layout(node)
+    let rect = layout_reactive::layout_signal(node)
         .map(|rect| rect.get())
         .unwrap_or_default();
     let annotation = crate::annotation::of(node);

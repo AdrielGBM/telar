@@ -74,13 +74,13 @@ owner it was made under.
 | `WindowCommand::Navigate(HistoryUpdate)` | A move the app made, queued from widget code and applied by the runner to the source. |
 | `EventHandler::on_back` | The user pressed back (Android back, a mouse's back button, a `BrowserBack` key). `false` hands the gesture back to the platform. |
 | `push_location`, `replace_location`, `history_back`, `location_history` | App-side entry points that go through the following navigator, or move the history directly when none follows it. |
-| `push_anchor`, `pages_of` | Add an entry naming an anchor on the current page and reveal it; the pages a history shows. |
-| `set_anchor_revealer` | What reveals an anchor the history arrives at; installed by the tree's anchor registry, which is handed the one the app opened at once it exists. |
+| `push_page_anchor`, `pages_of` | Add an entry naming an anchor on the current page and reveal it; the pages a history shows. |
+| `set_page_anchor_revealer` | What reveals an anchor the history arrives at; installed by the tree's anchor registry, which is handed the one the app opened at once it exists. |
 | `navigate_back()` | Back as the user means it: close the top dialog or drawer, otherwise step the history back. |
 | `follow_location_locale(available, base)` | Opts the app into carrying its locale in its address; see below. |
 | `location_locale`, `location_locales` | The locale the address is written in, and the ones it can carry. |
 | `bind_location_locale`, `LocaleFollower`, `set_location_locale` | The `platform-core` side of that binding, which `follow_location_locale` installs. |
-| `rename_anchor` | An anchor took a new name (one that follows the locale); the history names it by the new one. `page_anchor:` reports it. |
+| `rename_page_anchor` | An anchor took a new name (one that follows the locale); the history names it by the new one. `page_anchor:` reports it. |
 
 ## The locale in the location
 

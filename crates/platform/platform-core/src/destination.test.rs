@@ -34,7 +34,7 @@ fn a_typed_route_a_location_and_a_destination_all_name_one() {
     );
     assert_eq!(
         page_anchor("contact").into_destination(),
-        Some(Destination::anchor("contact"))
+        Some(Destination::page_anchor("contact"))
     );
 }
 
@@ -130,8 +130,8 @@ fn a_press_opens_beside_with_ctrl_cmd_or_shift_held_or_by_the_middle_button() {
     };
     let plain = ModifiersState::default();
     assert_eq!(
-        Opening::pressed(plain, PointerButton::Primary),
-        Opening::InPlace
+        LinkOpening::pressed(plain, PointerButton::Primary),
+        LinkOpening::InPlace
     );
     for modifiers in [
         held(true, false, false, false),
@@ -139,17 +139,17 @@ fn a_press_opens_beside_with_ctrl_cmd_or_shift_held_or_by_the_middle_button() {
         held(false, false, true, false),
     ] {
         assert_eq!(
-            Opening::pressed(modifiers, PointerButton::Primary),
-            Opening::Beside
+            LinkOpening::pressed(modifiers, PointerButton::Primary),
+            LinkOpening::Beside
         );
     }
     assert_eq!(
-        Opening::pressed(plain, PointerButton::Auxiliary),
-        Opening::Beside
+        LinkOpening::pressed(plain, PointerButton::Auxiliary),
+        LinkOpening::Beside
     );
     assert_eq!(
-        Opening::pressed(held(false, false, false, true), PointerButton::Primary),
-        Opening::InPlace,
+        LinkOpening::pressed(held(false, false, false, true), PointerButton::Primary),
+        LinkOpening::InPlace,
         "Alt asks for nothing beside"
     );
 }

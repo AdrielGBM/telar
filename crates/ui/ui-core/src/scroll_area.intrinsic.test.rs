@@ -5,7 +5,7 @@ use ui_tree::RenderNode;
 use super::*;
 use crate::Container;
 use crate::canvas::Canvas;
-use crate::context::{compute_layout, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, reset_layout_runtime};
 
 const CONTENT_WIDTH: f32 = 240.0;
 const CONTENT_HEIGHT: f32 = 90.0;
@@ -47,7 +47,7 @@ fn lay_out(
     .unwrap();
     Laid {
         viewport: viewport.get(),
-        content: track_layout(content_node).unwrap().get(),
+        content: layout_signal(content_node).unwrap().get(),
         offset: (scroll_x.get(), scroll_y.get()),
     }
 }

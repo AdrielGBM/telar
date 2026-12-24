@@ -16,13 +16,13 @@ use accesskit::{
     Action, ActionData, ActionRequest, Affine, AriaCurrent, HasPopup as AkHasPopup, Invalid,
     Live as AkLive, Node, NodeId, Orientation as AkOrientation, Rect as AkRect, Role as AkRole,
     SortDirection as AkSortDirection, TextDirection, TextPosition,
-    TextSelection as AkTextSelection, Toggled, TreeId, TreeInfo, TreeUpdate,
+    TextSelection as AkTextSelection, Toggled as AkToggled, TreeId, TreeInfo, TreeUpdate,
 };
 use geometry_core::Size;
 use platform_core::{
     AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, Direction, HasPopup,
-    Live, LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, Toggle,
-    ToggleKind, Utterance, Value, Window,
+    Live, LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, ToggleKind,
+    Toggled, Utterance, Value, Window,
 };
 
 /// The window itself, which every other node hangs from. A fixed id because there is exactly one and the platform needs to name it before any of its children exist.
@@ -431,8 +431,8 @@ fn set_value(ak: &mut Node, value: &Value) {
 }
 
 /// The on/off state, in the property AccessKit reads it from for this role: `toggled` is checked on a checkbox or switch and pressed on a button, while a tab is selected and a disclosure expanded.
-fn set_toggle_state(ak: &mut Node, role: &Role, state: Toggle) {
-    let on = state == Toggle::On;
+fn set_toggle_state(ak: &mut Node, role: &Role, state: Toggled) {
+    let on = state == Toggled::On;
     match role.toggle_kind() {
         Some(ToggleKind::Checked | ToggleKind::Pressed) => ak.set_toggled(toggled(state)),
         Some(ToggleKind::Selected) => ak.set_selected(on),
@@ -442,11 +442,11 @@ fn set_toggle_state(ak: &mut Node, role: &Role, state: Toggle) {
 }
 
 /// A state in AccessKit's `toggled`, which carries a check or a press and is the only one of its properties that can be mixed.
-fn toggled(state: Toggle) -> Toggled {
+fn toggled(state: Toggled) -> AkToggled {
     match state {
-        Toggle::Off => Toggled::False,
-        Toggle::On => Toggled::True,
-        Toggle::Mixed => Toggled::Mixed,
+        Toggled::Off => AkToggled::False,
+        Toggled::On => AkToggled::True,
+        Toggled::Mixed => AkToggled::Mixed,
     }
 }
 

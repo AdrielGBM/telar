@@ -35,7 +35,7 @@ impl ReportsSurface for Blank {
     ) {
     }
 
-    fn text_input(&self) -> Option<platform_core::TextInput> {
+    fn ime_target(&self) -> Option<platform_core::ImeTarget> {
         None
     }
 

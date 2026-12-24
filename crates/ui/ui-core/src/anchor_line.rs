@@ -8,7 +8,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use reactive_core::{RwSignal, signal};
 
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::{scroll_viewports_of, use_primary_scroll};
 
@@ -73,18 +73,18 @@ impl Drop for PlaceRegistration {
     }
 }
 
-/// The anchor whose box spans the line `line` px below the top edge of the primary scroll's view, read reactively: [`ScrollViewport::anchor_at`] on the page that holds the primary scroll, or `None` while none does.
+/// The anchor whose box spans the line `line` px below the top edge of the primary scroll's view, read reactively: [`ScrollViewport::page_anchor_at`] on the page that holds the primary scroll, or `None` while none does.
 ///
 /// A bar fixed over the page reads it with the bar's own height, to know which section is under it, from anywhere on the surface: whoever reads it runs again as the page scrolls, as places come and go, as their boxes move and when a page takes the primary scroll or lets it go, so a `memo` over it changes only when the place does.
-pub fn use_anchor_at(line: f32) -> Option<Arc<str>> {
-    use_primary_scroll()?.anchor_at(line)
+pub fn use_page_anchor_at(line: f32) -> Option<Arc<str>> {
+    use_primary_scroll()?.page_anchor_at(line)
 }
 
 impl ScrollViewport {
     /// The anchor whose box spans the line `line` px below the top edge of this viewport's view, read reactively: the name `page_anchor:` gave it, or `None` while no place in this scroll spans the line.
     ///
     /// A box spans the line from its top edge to just above its bottom edge, so of two sections that meet at the line the one below it is the one under it. Where several places span it, the one whose top the reader passed last wins, and of two whose tops are level the shorter: the innermost of nested places. A place inside a scroll area nested in this one counts only where that area shows it, and a place outside this scroll, in a layer fixed over it or an overlay, never does.
-    pub fn anchor_at(&self, line: f32) -> Option<Arc<str>> {
+    pub fn page_anchor_at(&self, line: f32) -> Option<Arc<str>> {
         let named = with_places_ref(|places| places.named);
         let at = self.offset().1.get() + line;
         named
@@ -100,7 +100,7 @@ impl ScrollViewport {
 
     /// Where `node` runs from top to bottom in this viewport's content, cut to what every scroll area between them shows of it. `None` while it is not laid out, while those areas show none of it, or when it is not in this scroll at all.
     fn span_of(&self, node: NodeId) -> Option<(f32, f32)> {
-        let rect = track_layout(node)?.get();
+        let rect = layout_signal(node)?.get();
         let (mut top, mut bottom) = (rect.y, rect.y + rect.height);
         for viewport in scroll_viewports_of(node) {
             if viewport.area() == self.area() {
@@ -120,7 +120,7 @@ impl ScrollViewport {
     /// The anchors whose boxes show in this viewport's view, read reactively: the names `page_anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction it reads. The view is the part of it the [arrival margin](Self::arrival_margin) leaves, since what a bar is drawn over is not seen; a box shows while any of it is there, and a place inside a scroll area nested in this one shows only where that area shows it.
     ///
     /// What a conversation reads to mark the turns the reader has seen, or a gallery the picture in view. It costs nothing until something reads it, and whoever does runs again as the view scrolls, as places come and go and as their boxes move.
-    pub fn anchors_in_view(&self) -> Vec<Arc<str>> {
+    pub fn page_anchors_in_view(&self) -> Vec<Arc<str>> {
         let named = with_places_ref(|places| places.named);
         let (x, y) = (self.offset().0.get(), self.offset().1.get());
         let rect = self.rect().get();
@@ -144,7 +144,7 @@ impl ScrollViewport {
 
     /// Where `node` is in this viewport's content, cut to what every scroll area between them shows of it. `None` while it is not laid out, while those areas show none of it, or when it is not in this scroll at all.
     fn shown_of(&self, node: NodeId) -> Option<Rect> {
-        let mut shown = track_layout(node)?.get();
+        let mut shown = layout_signal(node)?.get();
         for viewport in scroll_viewports_of(node) {
             if viewport.area() == self.area() {
                 return Some(shown);

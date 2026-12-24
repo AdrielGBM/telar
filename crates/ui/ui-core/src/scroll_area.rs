@@ -18,7 +18,7 @@ use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ScrollTo, ShapeSty
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, focus_ring};
 use crate::impl_leaf_widget;
@@ -601,7 +601,7 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
 }
 
 pub(crate) struct ScrollCore {
-    content_rect_signal: RwSignal<Rect>,
+    content_rect_signal: ReadSignal<Rect>,
     scroll_x: RwSignal<f32>,
     scroll_y: RwSignal<f32>,
     // Shared between event dispatch (borrow_mut) and the content segment (borrow). The content is its own segment, so a scroll tick rewrites the transform without re-flattening it.
@@ -683,7 +683,7 @@ struct MouseDrag {
 impl ScrollCore {
     /// Adopts externally-created scroll offset signals, so a caller can hand those same signals to the content it builds (see [`LayoutScrollArea::new_with`]). Fresh signals give an independent scroll.
     fn with_offsets(
-        content_rect_signal: RwSignal<Rect>,
+        content_rect_signal: ReadSignal<Rect>,
         content: Box<dyn LayoutItem>,
         (scroll_x, scroll_y): (RwSignal<f32>, RwSignal<f32>),
         commanded: Commanded,
@@ -1240,14 +1240,14 @@ struct ScrollArea {
 impl ScrollArea {
     fn new(viewport: impl Fn() -> Rect + 'static, content: Box<dyn LayoutItem>) -> Self {
         let node = content.layout_node();
-        let content_rect_signal = track_layout(node).expect("content node not registered in ctx");
+        let content_rect_signal = layout_signal(node).expect("content node not registered in ctx");
         let offsets = (signal(0.0), signal(0.0));
         let commanded = Commanded::default();
         let snap = crate::scroll_snap::ScrollSnap::new(
             node,
             offsets,
             commanded.clone(),
-            content_rect_signal.read_only(),
+            content_rect_signal,
             signal(Insets::default()),
         );
         Self {
@@ -1359,7 +1359,7 @@ impl ScrollViewport {
     ///
     /// Returns the offset asked for, or `None` when `item` has not been laid out. `peek`s for the same reason as [`reveal`](Self::reveal).
     pub fn reveal_at_start(&self, item: NodeId) -> Option<(f32, f32)> {
-        let item = track_layout(item)?.get();
+        let item = layout_signal(item)?.get();
         let viewport = self.rect.get();
         if viewport.height <= 0.0 {
             return None;
@@ -1385,7 +1385,7 @@ impl ScrollViewport {
     ///
     /// Returns the offset asked for, or `None` when `item` has not been laid out. `peek`s for the same reason as [`reveal`](Self::reveal).
     pub fn reveal_at_center(&self, item: NodeId) -> Option<(f32, f32)> {
-        let item = track_layout(item)?.get();
+        let item = layout_signal(item)?.get();
         let viewport = self.rect.get();
         if viewport.height <= 0.0 {
             return None;
@@ -1478,7 +1478,7 @@ impl ScrollViewport {
     ///
     /// This is what keyboard navigation needs and what a scroll offset alone cannot express: moving a selection down a list should follow it, without yanking the view when the item was on screen all along. `item` must be a node inside this scroll's content, so its tracked rect shares the content-local space the offset indexes into.
     pub fn reveal(&self, item: NodeId, margin: f32) {
-        let Some(item_rect) = track_layout(item) else {
+        let Some(item_rect) = layout_signal(item) else {
             return;
         };
         self.reveal_rect(item_rect.get(), margin);
@@ -1695,14 +1695,14 @@ impl LayoutScrollArea {
             leaf.node,
             (scroll_x, scroll_y),
             commanded.clone(),
-            leaf.rect.read_only(),
+            leaf.rect,
             arrival,
         );
         let handed = ScrollViewport {
             area: leaf.node,
             offset_x: scroll_x.read_only(),
             offset_y: scroll_y.read_only(),
-            rect: leaf.rect.read_only(),
+            rect: leaf.rect,
             set_x: scroll_x,
             set_y: scroll_y,
             commanded: commanded.clone(),
@@ -1721,9 +1721,9 @@ impl LayoutScrollArea {
         // What the content inherits now runs on through the area to what is around it.
         crate::inherit::restructured();
         let content_rect_signal =
-            track_layout(content_node).expect("content node not registered in ctx");
-        handed.content.set(Some(content_rect_signal.read_only()));
-        snap.hold_content(content_rect_signal.read_only());
+            layout_signal(content_node).expect("content node not registered in ctx");
+        handed.content.set(Some(content_rect_signal));
+        snap.hold_content(content_rect_signal);
         place.hold_content(content_node);
         let relayout = {
             let viewport = handed.clone();
@@ -1800,7 +1800,7 @@ impl LayoutScrollArea {
         });
 
         let mut input = InputHandle::new();
-        input.answer(leaf.node, leaf.rect.read_only(), Answering::Watches);
+        input.answer(leaf.node, leaf.rect, Answering::Watches);
         input.link(content_node, leaf.node, false);
         input.place(
             content_node,
@@ -2103,17 +2103,17 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Where the view opens, the first time its content is laid out: at the start, at the end, or with the place an `page_anchor:` names at its top. A scroll reopened at a place it [kept](Self::new_kept) opens where the reader left it instead. See [`OpenAt`](crate::OpenAt).
+    /// Where the view opens, the first time its content is laid out: at the start, at the end, or with the place a `page_anchor:` names at its top. A scroll reopened at a place it [kept](Self::new_kept) opens where the reader left it instead. See [`OpenAt`](crate::OpenAt).
     pub fn open_at(self, at: crate::OpenAt) -> Self {
         self.viewport.place().open_at(at);
         self
     }
 
-    /// Keeps `shown` at the anchors whose boxes show in the view, in the order a reader comes to them. See [`ScrollViewport::anchors_in_view`].
+    /// Keeps `shown` at the anchors whose boxes show in the view, in the order a reader comes to them. See [`ScrollViewport::page_anchors_in_view`].
     pub fn in_view(self, shown: RwSignal<Vec<Arc<str>>>) -> Self {
         let viewport = self.viewport.clone();
         effect(move || {
-            let now = viewport.anchors_in_view();
+            let now = viewport.page_anchors_in_view();
             reactive_core::untrack(|| shown.set_if_changed(now));
         });
         self
@@ -2135,7 +2135,7 @@ impl LayoutScrollArea {
                 .into_iter()
                 .filter(|node| !layout_reactive::track_display_none(*node))
                 .step_by(laid_out.every.get().get())
-                .filter_map(|node| Some((node, track_layout(node)?.get())))
+                .filter_map(|node| Some((node, layout_signal(node)?.get())))
                 .filter(|(_, rect)| match snap.axis {
                     crate::Axis::Horizontal => rect.width > 0.0,
                     crate::Axis::Vertical => rect.height > 0.0,

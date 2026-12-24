@@ -1,5 +1,5 @@
 use platform_core::guest::{LentBytes, ReportsSurface};
-use platform_core::{AccessAction, AccessNode, ConsumedKeys, Event, TextInput};
+use platform_core::{AccessAction, AccessNode, ConsumedKeys, Event, ImeTarget};
 use renderer_core::wire::{DrawList, Pixels};
 use services_core::guest::LentFrames;
 use ui_core::EventResult;
@@ -103,8 +103,8 @@ impl ReportsSurface for HotTree {
         self.on_event(&Event::AccessAction { id, action });
     }
 
-    fn text_input(&self) -> Option<TextInput> {
-        ui_core::text_input()
+    fn ime_target(&self) -> Option<ImeTarget> {
+        ui_core::peek_ime_target()
     }
 
     fn arrive(&mut self, backwards: bool) -> bool {

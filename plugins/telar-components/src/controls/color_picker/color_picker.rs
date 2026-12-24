@@ -509,7 +509,7 @@ fn area(
     )?;
     // The whitening layer lies over the whole area and exists before it, so its laid rect is what the thumb is placed in and a drag is measured against.
     let area_rect =
-        telar::track_layout(whiten.layout_node()).expect("the layer's node is registered");
+        telar::layout_signal(whiten.layout_node()).expect("the layer's node is registered");
     let whiten = axis_control(whiten, Axis::Saturation, picker, &group);
     let darken = StyledContainer::new(
         LayoutStyle::new().absolute_fill(),

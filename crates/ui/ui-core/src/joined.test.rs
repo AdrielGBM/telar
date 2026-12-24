@@ -1,7 +1,7 @@
 use geometry_core::{BorderRadius, Rect};
 use i18n_core::Direction;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Axis, Event, PointerSource, Toggle};
+use platform_core::{Axis, Event, PointerSource, Toggled};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Border, Color, DrawCommand, Paint, RectStyle, ShapeStyle};
 use ui_tree::ComponentList;
@@ -413,8 +413,8 @@ fn a_control_turned_on_is_drawn_over_its_neighbors() {
         let toggle = surface(ONE, FRAME)
             .stop(Role::Button)
             .toggled(move || match on.get() {
-                true => Toggle::On,
-                false => Toggle::Off,
+                true => Toggled::On,
+                false => Toggled::Off,
             });
         joined(
             Axis::Horizontal,
@@ -468,8 +468,8 @@ fn a_document_stacks_the_control_drawn_over_its_neighbors_above_them() {
             .stop(Role::Button)
             .a11y_label(|| "Bold".to_string())
             .toggled(move || match on.get() {
-                true => Toggle::On,
-                false => Toggle::Off,
+                true => Toggled::On,
+                false => Toggled::Off,
             });
         joined(
             Axis::Horizontal,

@@ -342,7 +342,7 @@ fn a_current_link_says_what_it_is_the_current_one_of() {
     let page = || platform_core::Location::root().segment("web").into();
     assert_eq!(published(page(), true), Some(AriaCurrent::Page));
     assert_eq!(
-        published(platform_core::Destination::anchor("web"), true),
+        published(platform_core::Destination::page_anchor("web"), true),
         Some(AriaCurrent::Location)
     );
     assert_eq!(
@@ -359,7 +359,7 @@ fn a_current_link_says_what_it_is_the_current_one_of() {
 #[test]
 fn a_state_lands_where_its_role_is_read_from() {
     let toggled = |role: Role, on: bool| AccessNode {
-        toggled: Some(Toggle::from(on)),
+        toggled: Some(Toggled::from(on)),
         ..node(Some(1), role, "Control")
     };
     let published = |node: AccessNode| {
@@ -370,13 +370,13 @@ fn a_state_lands_where_its_role_is_read_from() {
 
     let switch = published(toggled(Role::Switch, true));
     assert_eq!(switch.role(), AkRole::Switch);
-    assert_eq!(switch.toggled(), Some(Toggled::True));
+    assert_eq!(switch.toggled(), Some(AkToggled::True));
 
     let pressed = published(toggled(Role::Button, false));
     assert_eq!(pressed.role(), AkRole::Button);
     assert_eq!(
         pressed.toggled(),
-        Some(Toggled::False),
+        Some(AkToggled::False),
         "a button with a state is a toggle button"
     );
 
@@ -390,10 +390,10 @@ fn a_state_lands_where_its_role_is_read_from() {
 
     let ticked = published(toggled(Role::MenuItemCheckBox, true));
     assert_eq!(ticked.role(), AkRole::MenuItemCheckBox);
-    assert_eq!(ticked.toggled(), Some(Toggled::True));
+    assert_eq!(ticked.toggled(), Some(AkToggled::True));
     let choice = published(toggled(Role::MenuItemRadio, false));
     assert_eq!(choice.role(), AkRole::MenuItemRadio);
-    assert_eq!(choice.toggled(), Some(Toggled::False));
+    assert_eq!(choice.toggled(), Some(AkToggled::False));
 
     let slider = published(toggled(Role::Slider, true));
     assert_eq!(
@@ -408,7 +408,7 @@ fn a_state_lands_where_its_role_is_read_from() {
 #[test]
 fn a_tree_row_says_it_is_chosen_open_and_where_it_sits() {
     let row = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         expanded: Some(true),
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::new(2).unwrap(),
@@ -426,7 +426,7 @@ fn a_tree_row_says_it_is_chosen_open_and_where_it_sits() {
     assert_eq!(ak.position_in_set(), Some(2));
 
     let leaf = AccessNode {
-        toggled: Some(Toggle::Off),
+        toggled: Some(Toggled::Off),
         ..node(Some(5), Role::TreeItem, "Primary")
     };
     let update = tree_update(&[leaf], window("Explorer"), None);
@@ -439,18 +439,18 @@ fn a_tree_row_says_it_is_chosen_open_and_where_it_sits() {
 #[test]
 fn a_tree_row_publishes_its_check_beside_its_selection() {
     let row = AccessNode {
-        toggled: Some(Toggle::On),
-        checked: Some(Toggle::Mixed),
+        toggled: Some(Toggled::On),
+        checked: Some(Toggled::Mixed),
         ..node(Some(4), Role::TreeItem, "src")
     };
     let plain = AccessNode {
-        toggled: Some(Toggle::Off),
+        toggled: Some(Toggled::Off),
         ..node(Some(5), Role::TreeItem, "README.md")
     };
     let update = tree_update(&[row, plain], window("Explorer"), None);
     let checked = &update.nodes[0].1;
     assert_eq!(checked.is_selected(), Some(true));
-    assert_eq!(checked.toggled(), Some(Toggled::Mixed));
+    assert_eq!(checked.toggled(), Some(AkToggled::Mixed));
     let plain = &update.nodes[1].1;
     assert_eq!(plain.is_selected(), Some(false));
     assert_eq!(plain.toggled(), None);
@@ -460,19 +460,19 @@ fn a_tree_row_publishes_its_check_beside_its_selection() {
 #[test]
 fn a_check_apart_is_published_only_on_a_role_that_takes_one() {
     let switch = published_alone(AccessNode {
-        toggled: Some(Toggle::On),
-        checked: Some(Toggle::Off),
+        toggled: Some(Toggled::On),
+        checked: Some(Toggled::Off),
         ..node(Some(1), Role::Switch, "Snapping")
     });
-    assert_eq!(switch.toggled(), Some(Toggled::True));
+    assert_eq!(switch.toggled(), Some(AkToggled::True));
     let bold = published_alone(AccessNode {
-        toggled: Some(Toggle::Off),
-        checked: Some(Toggle::On),
+        toggled: Some(Toggled::Off),
+        checked: Some(Toggled::On),
         ..node(Some(2), Role::Button, "Bold")
     });
-    assert_eq!(bold.toggled(), Some(Toggled::False));
+    assert_eq!(bold.toggled(), Some(AkToggled::False));
     let tab = published_alone(AccessNode {
-        checked: Some(Toggle::On),
+        checked: Some(Toggled::On),
         ..node(Some(3), Role::Tab, "General")
     });
     assert_eq!(tab.toggled(), None);
@@ -529,7 +529,7 @@ fn an_open_combobox_names_the_list_it_controls() {
     };
     let list = node(Some(7), Role::ListBox, "Size");
     let row = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Some(8), Role::Option, "Large")
     };
     let update = tree_update(&[combobox.clone(), list, row], window("Form"), None);
@@ -554,7 +554,7 @@ fn an_open_combobox_names_the_list_it_controls() {
 #[test]
 fn a_chosen_tab_names_the_panel_it_controls() {
     let tab = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         controls: Some(own(9)),
         ..node(Some(4), Role::Tab, "Pricing")
     };
@@ -570,7 +570,7 @@ fn a_radio_group_is_published_around_its_radios() {
     let group = node(None, Role::RadioGroup, "Size");
     let radio = AccessNode {
         parent: Some(0),
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Some(5), Role::Radio, "Large")
     };
     let update = tree_update(&[group, radio], window("Form"), None);
@@ -616,7 +616,7 @@ mod from_a_screen {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use accesskit::{Action, AriaCurrent, Node, Role as AkRole, Toggled};
+    use accesskit::{Action, AriaCurrent, Node, Role as AkRole, Toggled as AkToggled};
     use geometry_core::Size;
     use layout_core::{LayoutError, LayoutStyle};
     use platform_core::{
@@ -627,7 +627,7 @@ mod from_a_screen {
     use ui_core::{
         Accessible, ComponentList, Container, FixedLayer, Input, LayoutItem, Lines, PageAnchor,
         ScrollPage, ScrollViewport, StyledContainer, Text, TextRun, WindowRoot, box_item, focus,
-        use_anchor_at,
+        use_page_anchor_at,
     };
 
     use super::*;
@@ -871,7 +871,7 @@ mod from_a_screen {
         }
         assert_eq!(
             control(&update, "Send me the newsletter").toggled(),
-            Some(Toggled::False)
+            Some(AkToggled::False)
         );
     }
 
@@ -982,22 +982,22 @@ mod from_a_screen {
         let update = published(&tree);
         assert_eq!(
             control(&update, "Reduce motion").toggled(),
-            Some(Toggled::True)
+            Some(AkToggled::True)
         );
-        assert_eq!(control(&update, "Bold").toggled(), Some(Toggled::False));
+        assert_eq!(control(&update, "Bold").toggled(), Some(AkToggled::False));
 
         focus_on(&tree, "Reduce motion");
         tree.on_event(&key(NamedKey::Space));
         assert_eq!(
             control(&published(&tree), "Reduce motion").toggled(),
-            Some(Toggled::False)
+            Some(AkToggled::False)
         );
 
         focus_on(&tree, "Bold");
         tree.on_event(&key(NamedKey::Enter));
         assert_eq!(
             control(&published(&tree), "Bold").toggled(),
-            Some(Toggled::True),
+            Some(AkToggled::True),
             "a toggle button is pressed by Enter and stays pressed"
         );
         focus::clear();
@@ -1012,7 +1012,7 @@ mod from_a_screen {
         )
         .expect("a link builds")
         .to(move || page_anchor(section))
-        .current(move || use_anchor_at(BAR).as_deref() == Some(section))
+        .current(move || use_page_anchor_at(BAR).as_deref() == Some(section))
     }
 
     const BAR: f32 = 48.0;
@@ -1220,16 +1220,16 @@ fn published_alone(node: AccessNode) -> Node {
 #[test]
 fn a_mixed_state_is_published_as_mixed_where_its_role_can_say_it() {
     let mixed = |role: Role| AccessNode {
-        toggled: Some(Toggle::Mixed),
+        toggled: Some(Toggled::Mixed),
         ..node(Some(1), role, "Control")
     };
     assert_eq!(
         published_alone(mixed(Role::CheckBox)).toggled(),
-        Some(Toggled::Mixed)
+        Some(AkToggled::Mixed)
     );
     assert_eq!(
         published_alone(mixed(Role::Button)).toggled(),
-        Some(Toggled::Mixed)
+        Some(AkToggled::Mixed)
     );
     assert_eq!(
         published_alone(mixed(Role::Option)).is_selected(),
@@ -1308,7 +1308,7 @@ fn a_grid_says_its_rows_its_cells_and_how_it_is_sorted() {
     };
     let unsorted = node(Some(3), Role::ColumnHeader, "Size");
     let row = AccessNode {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         ..node(Some(4), Role::Row, "")
     };
     let nodes = [

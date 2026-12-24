@@ -95,7 +95,7 @@ fn a_maxwidth_box_measures_its_content_at_the_capped_width() {
     let box_node =
         new_container(LayoutStyle::new().flex_column().max_width(400.0), &[text]).unwrap();
     let root = new_container(LayoutStyle::new().flex_column(), &[box_node]).unwrap();
-    let box_rect = track_layout(box_node).unwrap();
+    let box_rect = layout_signal(box_node).unwrap();
 
     compute_layout(
         root,
@@ -149,8 +149,8 @@ fn maxwidth_box_reserves_height_for_wrapped_content() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let box_rect = track_layout(boxed).unwrap().get();
-    let row_rect = track_layout(row).unwrap().get();
+    let box_rect = layout_signal(boxed).unwrap().get();
+    let row_rect = layout_signal(row).unwrap().get();
     assert!(
         (box_rect.width - 500.0).abs() < 1.0,
         "box not capped: {box_rect:?}"
@@ -188,8 +188,8 @@ fn wrapped_flex_row_reserves_height_for_all_lines() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let row_rect = track_layout(row).unwrap().get();
-    let marker_rect = track_layout(marker).unwrap().get();
+    let row_rect = layout_signal(row).unwrap().get();
+    let marker_rect = layout_signal(marker).unwrap().get();
     assert!(
         row_rect.height >= 220.0,
         "wrapped row height {} should cover 2 lines (~224)",
@@ -229,8 +229,8 @@ fn wrapped_content_sized_cards_reserve_height() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let row_rect = track_layout(row).unwrap().get();
-    let marker_rect = track_layout(marker).unwrap().get();
+    let row_rect = layout_signal(row).unwrap().get();
+    let marker_rect = layout_signal(marker).unwrap().get();
     assert!(
         row_rect.height >= 220.0,
         "wrapped content-sized row height {} should cover 2 lines (~224)",
@@ -279,11 +279,11 @@ fn maxwidth_box_stable_across_recompute() {
 
     let space = (AvailableSpace::Definite(900.0), AvailableSpace::MaxContent);
     compute_layout(page, space.0, space.1).unwrap();
-    let first = track_layout(boxed).unwrap().get();
+    let first = layout_signal(boxed).unwrap().get();
 
     mark_dirty(page).unwrap();
     compute_layout(page, space.0, space.1).unwrap();
-    let second = track_layout(boxed).unwrap().get();
+    let second = layout_signal(boxed).unwrap().get();
 
     assert!(
         (second.width - 500.0).abs() < 1.0,
@@ -413,7 +413,7 @@ fn auto_root_fills_definite_width() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let w = track_layout(page).unwrap().get().width;
+    let w = layout_signal(page).unwrap().get().width;
     assert!(
         (w - 1000.0).abs() < 1.0,
         "auto root did not fill width: {w}"
@@ -491,7 +491,7 @@ fn auto_root_with_max_width_fills_capped() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let w = track_layout(page).unwrap().get().width;
+    let w = layout_signal(page).unwrap().get().width;
     assert!((w - 600.0).abs() < 1.0, "capped fill failed: {w}");
     compute_layout(
         page,
@@ -499,7 +499,7 @@ fn auto_root_with_max_width_fills_capped() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let w = track_layout(page).unwrap().get().width;
+    let w = layout_signal(page).unwrap().get().width;
     assert!((w - 400.0).abs() < 1.0, "sub-cap fill failed: {w}");
 }
 
@@ -522,8 +522,8 @@ fn centered_capped_column_tracks_width() {
         &[inner],
     )
     .unwrap();
-    let inner_rect = track_layout(inner).unwrap();
-    let outer_rect = track_layout(outer).unwrap();
+    let inner_rect = layout_signal(inner).unwrap();
+    let outer_rect = layout_signal(outer).unwrap();
     compute_layout(
         outer,
         AvailableSpace::Definite(1400.0),
@@ -767,7 +767,7 @@ fn removing_a_node_frees_everything_beneath_it() {
     remove_node(root);
 
     assert_eq!(live_node_count(), baseline);
-    assert!(track_layout(a).is_none(), "its rect signal went with it");
+    assert!(layout_signal(a).is_none(), "its rect signal went with it");
     assert_eq!(parent(a), None, "and so did its parent link");
     remove_node(a);
 }
@@ -787,7 +787,7 @@ fn a_dropped_recording_frees_what_it_recorded_and_a_kept_one_does_not() {
     drop(recording);
 
     assert_eq!(live_node_count(), baseline + 1);
-    assert!(track_layout(survivor).is_some());
+    assert!(layout_signal(survivor).is_some());
 }
 
 /// A build that writes a signal flushes effects elsewhere, and what those create is theirs, not the build's to free.
@@ -807,8 +807,8 @@ fn a_recording_frees_only_what_its_owner_built() {
     drop(recording);
     drop(building);
 
-    assert!(track_layout(mine).is_none());
-    assert!(track_layout(theirs).is_some());
+    assert!(layout_signal(mine).is_none());
+    assert!(layout_signal(theirs).is_some());
     assert_eq!(live_node_count(), baseline + 1);
 }
 
@@ -871,11 +871,11 @@ fn a_kept_inner_recording_hands_its_nodes_only_to_an_enclosing_recording_that_ow
     drop(building);
 
     assert!(
-        track_layout(mine).is_none(),
+        layout_signal(mine).is_none(),
         "a kept row of the failed build goes with it"
     );
     assert!(
-        track_layout(theirs).is_some(),
+        layout_signal(theirs).is_some(),
         "a row another list kept stays"
     );
     assert_eq!(live_node_count(), baseline + 1);
@@ -917,14 +917,14 @@ fn a_recording_never_frees_a_node_built_on_another_surface() {
         let (a_failed, _) = new_leaf(LayoutStyle::new()).unwrap();
         drop(recording);
 
-        assert!(track_layout(a_survivor).is_some());
-        assert!(track_layout(a_failed).is_none());
+        assert!(layout_signal(a_survivor).is_some());
+        assert!(layout_signal(a_failed).is_none());
         assert_eq!(live_node_count(), 1);
         (b_loose, b_kept)
     });
     enter_surface(Some(b), || {
-        assert!(track_layout(b_loose).is_some());
-        assert!(track_layout(b_kept).is_some());
+        assert!(layout_signal(b_loose).is_some());
+        assert!(layout_signal(b_kept).is_some());
         assert_eq!(live_node_count(), 2);
     });
 }
@@ -942,8 +942,8 @@ fn a_sub_root_under_a_fixed_size_parent_is_laid_out_as_asked() {
         &[content],
     )
     .unwrap();
-    let frame_rect = track_layout(frame).unwrap();
-    let content_rect = track_layout(content).unwrap();
+    let frame_rect = layout_signal(frame).unwrap();
+    let content_rect = layout_signal(content).unwrap();
 
     compute_layout(
         content,
@@ -1103,7 +1103,7 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_whatever_size_the_page_is(
 
     relayout_if_dirty();
     assert_eq!(
-        track_layout(layer).unwrap().get(),
+        layout_signal(layer).unwrap().get(),
         Rect::new(0.0, 0.0, 800.0, 600.0)
     );
     assert_eq!(
@@ -1125,7 +1125,7 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_whatever_size_the_page_is(
 
     remove_node(layer);
     relayout_if_dirty();
-    assert!(track_layout(bar).is_none(), "freed with its root");
+    assert!(layout_signal(bar).is_none(), "freed with its root");
 }
 
 /// A root standing against the surface is laid out in the direction of the box it was declared in, and follows that box when its direction changes.
@@ -1182,8 +1182,8 @@ fn a_root_held_by_a_node_is_freed_with_it_and_stops_being_laid_out() {
     remove_node(viewport);
     relayout_if_dirty();
 
-    assert!(track_layout(content).is_none(), "freed with its holder");
-    assert!(track_layout(row).is_none(), "with everything beneath it");
+    assert!(layout_signal(content).is_none(), "freed with its holder");
+    assert!(layout_signal(row).is_none(), "with everything beneath it");
     assert_eq!(layout_passes(), passes, "and no relayout reaches it again");
 }
 
@@ -1331,7 +1331,7 @@ fn a_detached_subtree_outlives_the_parent_it_left_and_can_hang_from_another() {
 
     remove_node(old);
     assert!(
-        track_layout(leaf).is_some(),
+        layout_signal(leaf).is_some(),
         "freeing the parent it left does not free the subtree"
     );
 
@@ -1344,7 +1344,7 @@ fn a_detached_subtree_outlives_the_parent_it_left_and_can_hang_from_another() {
     .unwrap();
     assert_eq!(parent(moved), Some(new));
     assert_eq!(
-        track_layout(moved).unwrap().get().x,
+        layout_signal(moved).unwrap().get().x,
         5.0,
         "laid out where it hangs now"
     );
@@ -1587,10 +1587,10 @@ fn what_a_pass_adds_to_the_tree_is_placed_before_the_relayout_returns() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    let rows: Rc<std::cell::RefCell<Vec<(NodeId, RwSignal<Rect>)>>> =
+    let rows: Rc<std::cell::RefCell<Vec<(NodeId, ReadSignal<Rect>)>>> =
         Rc::new(std::cell::RefCell::new(vec![(first, first_rect)]));
     let filled = Rc::clone(&rows);
-    let list_rect = track_layout(list).unwrap();
+    let list_rect = layout_signal(list).unwrap();
     reactive_core::effect(move || {
         let bottom = {
             let rect = list_rect.get();
@@ -1645,7 +1645,7 @@ fn heard<T: 'static>(read: impl Fn() -> T + 'static) -> Rc<std::cell::RefCell<Ve
 fn a_size_that_changes_by_less_than_a_pixel_reaches_whoever_reads_it_unrounded() {
     reset_layout_runtime();
     let (_, _, leaf) = after_a_spacer(20.0, 50.1);
-    let rect = track_layout(leaf).unwrap();
+    let rect = layout_signal(leaf).unwrap();
     let widths = heard(move || unrounded_width(leaf));
     let heights = heard(move || unrounded_height(leaf));
     let rects = heard(move || rect.get());
@@ -1667,7 +1667,7 @@ fn a_node_that_only_moves_wakes_no_reader_of_its_unrounded_size() {
     set_layout_style(spacer, LayoutStyle::new().width(30.0).height(10.0)).unwrap();
     relayout_if_dirty();
 
-    assert_eq!(track_layout(leaf).unwrap().peek().x, 30.0);
+    assert_eq!(layout_signal(leaf).unwrap().peek().x, 30.0);
     assert_eq!(*widths.borrow(), [Some(50.1)]);
 }
 
@@ -1675,7 +1675,7 @@ fn a_node_that_only_moves_wakes_no_reader_of_its_unrounded_size() {
 fn an_unrounded_size_is_published_in_the_same_batch_as_the_rect() {
     reset_layout_runtime();
     let (_, _, leaf) = after_a_spacer(20.0, 50.0);
-    let rect = track_layout(leaf).unwrap();
+    let rect = layout_signal(leaf).unwrap();
     let both = heard(move || (rect.get().width, unrounded_width(leaf)));
 
     set_layout_style(leaf, LayoutStyle::new().width(80.25).height(10.0)).unwrap();
@@ -1731,5 +1731,5 @@ fn what_moved_beside_a_leaf_measured_again_is_published_too() {
     )
     .unwrap();
     assert_eq!(rect.peek().width, 40.0);
-    assert_eq!(track_layout(beside).unwrap().peek().width, 30.0);
+    assert_eq!(layout_signal(beside).unwrap().peek().width, 30.0);
 }

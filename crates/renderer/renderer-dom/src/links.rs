@@ -1,6 +1,6 @@
 //! A document's links activated the way a browser activates them, and reported to the app: every activation is the app's to run, and every one but what only the browser can do for a link that leaves the app is the app's to follow.
 
-use platform_core::{FollowedBy, ModifiersState, Opening, PointerButton, PressCount};
+use platform_core::{FollowedBy, LinkOpening, ModifiersState, PointerButton, PressCount};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
@@ -12,7 +12,7 @@ const ACTIVATIONS: [&str; 2] = ["click", "auxclick"];
 
 /// Listens for activations of the app's `<a>` elements.
 ///
-/// The `<a>` is the link: the browser activates it on a click, on Enter and for a screen reader, offers it in its context menu, and opens it in a new tab or window on a modified or middle click. Each activation is reported as [`Event::BoxActivated`](platform_core::Event::BoxActivated), or for the run of a paragraph [`Event::RunActivated`](platform_core::Event::RunActivated), so the app runs what the box does when pressed, and is taken back — its default prevented — to be followed by the app as the activation asked ([`Opening::pressed`]) and as the link's surface follows links.
+/// The `<a>` is the link: the browser activates it on a click, on Enter and for a screen reader, offers it in its context menu, and opens it in a new tab or window on a modified or middle click. Each activation is reported as [`Event::BoxActivated`](platform_core::Event::BoxActivated), or for the run of a paragraph [`Event::RunActivated`](platform_core::Event::RunActivated), so the app runs what the box does when pressed, and is taken back — its default prevented — to be followed by the app as the activation asked ([`LinkOpening::pressed`]) and as the link's surface follows links.
 ///
 /// One case is left to the browser to follow, and reported as followed by it ([`FollowedBy::Surface`]): on a surface whose links go out, an activation the browser opens beside the page — a modified or middle click, or a web page outside the app, which its `<a>` opens in a new tab. A tab opened from a script is always brought to the front, never opened behind the page or in a window of its own, and some browsers refuse one opened after the click is over, which is when the app follows. On a surface that keeps its links (`data-telar-caught`) nothing is left to the browser.
 pub(crate) fn follow_links(host: &web_sys::HtmlElement) -> Option<LinkFollower> {
@@ -65,9 +65,9 @@ fn activation(
         is_alt: click.alt_key(),
         is_meta: click.meta_key(),
     };
-    let opening = Opening::pressed(modifiers, button);
+    let opening = LinkOpening::pressed(modifiers, button);
     let caught = anchor.has_attribute(CAUGHT_ATTRIBUTE);
-    let opens_beside = opening == Opening::Beside || anchor.get_attribute("target").is_some();
+    let opens_beside = opening == LinkOpening::Beside || anchor.get_attribute("target").is_some();
     let followed_by = if opens_beside && !caught {
         FollowedBy::Surface
     } else {

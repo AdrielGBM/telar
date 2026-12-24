@@ -11,14 +11,14 @@ use crate::{
 
 /// How a link was asked to go where it points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Opening {
-    /// In place of what is shown: a plain press or Enter, or `follow`.
+pub enum LinkOpening {
+    /// In place of what is shown: a plain press or Enter, or `follow_link`.
     InPlace,
-    /// In a view beside this one: a press with Ctrl, Cmd or Shift held or by the middle button, or `follow_beside`.
+    /// In a view beside this one: a press with Ctrl, Cmd or Shift held or by the middle button, or `follow_link_beside`.
     Beside,
 }
 
-impl Opening {
+impl LinkOpening {
     /// How a press by `button` with `modifiers` held asks a link to open, as a web page reads it: beside with Ctrl, Cmd or Shift or by the middle button, in place otherwise. Enter is a press by the primary button.
     pub fn pressed(modifiers: ModifiersState, button: PointerButton) -> Self {
         let beside = modifiers.is_ctrl
@@ -33,7 +33,7 @@ impl Opening {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FollowedBy {
     /// The app, opening it as the activation asked: the surface kept the activation from going anywhere.
-    App(Opening),
+    App(LinkOpening),
     /// The surface, which already went there: a browser opening the link beside the page.
     Surface,
 }
@@ -84,7 +84,7 @@ impl<D: IntoDestination> IntoDestination for Result<D, UriError> {
 
 /// A link to the anchor `name` on the page being shown.
 pub fn page_anchor(name: &str) -> Destination {
-    Destination::anchor(name)
+    Destination::page_anchor(name)
 }
 
 /// A link to the place being shown, in `locale`: a language switch that keeps the page and the anchor. Written as that place's address in `locale`, so a page's `<a href>` opens it there before any code runs. Only an app whose address carries its locale can go there; elsewhere it is the place being shown, and following it goes nowhere.
@@ -114,7 +114,7 @@ pub fn address_of(destination: &Destination) -> String {
         Destination::Route(location) => {
             location_format().format(&in_location_locale(location.clone()))
         }
-        Destination::Anchor(name) => {
+        Destination::PageAnchor(name) => {
             let current = in_location_locale(location_history().pop().unwrap_or_default());
             location_format().format(&current.with_fragment(name.to_string()))
         }

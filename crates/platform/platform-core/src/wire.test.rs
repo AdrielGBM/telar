@@ -10,12 +10,12 @@ use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination,
     DragActions, DragData, DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId,
-    Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key,
-    KeyboardConvention, Link, LocalDate, Location, MimeType, ModifiersState, NamedKey,
-    NumericValue, Opening, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
-    ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences,
-    TextDeletion, TextInput, TextKind, TextScale, TextSelection, TextWay, Toggle, Value,
-    WindowCommand, WindowConfig, WindowPosition,
+    Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime,
+    ImeTarget, Key, KeyboardConvention, Link, LinkOpening, LocalDate, Location, MimeType,
+    ModifiersState, NamedKey, NumericValue, OutgoingDrag, PointerButton, PointerHover,
+    PointerSource, PressCount, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey,
+    SystemPreferences, TextDeletion, TextKind, TextScale, TextSelection, TextWay, Toggled, Value,
+    WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -166,7 +166,7 @@ fn every_event() -> Vec<Event> {
         Event::FocusLeftBoxes,
         Event::BoxActivated {
             box_id: ElementId(4),
-            followed_by: FollowedBy::App(Opening::InPlace),
+            followed_by: FollowedBy::App(LinkOpening::InPlace),
             count: Some(PressCount::THREE),
         },
         Event::RunActivated {
@@ -368,7 +368,7 @@ fn every_window_command() -> Vec<WindowCommand> {
         }),
         WindowCommand::ShowDragIcon(false),
     ]);
-    commands.extend(ResizeEdge::ALL.map(WindowCommand::DragResize));
+    commands.extend(WindowEdge::ALL.map(WindowCommand::DragResize));
     commands
 }
 
@@ -413,7 +413,7 @@ fn a_window_config_round_trips_in_every_shape() {
 
 #[test]
 fn the_field_taking_text_and_the_keyboard_convention_round_trip() {
-    round_trip(TextInput {
+    round_trip(ImeTarget {
         field: AccessId {
             surface: NonZeroU64::new(9).map(SurfaceKey),
             id: FocusId(77),
@@ -423,14 +423,14 @@ fn the_field_taking_text_and_the_keyboard_convention_round_trip() {
         kind: TextKind::Email,
         multiline: false,
     });
-    round_trip(Some(TextInput {
+    round_trip(Some(ImeTarget {
         field: AccessId::own(FocusId(1)),
         caret: Rect::new(0.0, 0.0, 0.0, 0.0),
         secret: false,
         kind: TextKind::Number,
         multiline: true,
     }));
-    round_trip(None::<TextInput>);
+    round_trip(None::<ImeTarget>);
     round_trip(KeyboardConvention::Mac);
     round_trip(KeyboardConvention::Pc);
 }
@@ -453,7 +453,7 @@ fn node() -> AccessNode {
         rect: Rect::new(1.0, 2.0, 3.0, 4.0),
         focused: true,
         enabled: false,
-        toggled: Some(Toggle::Mixed),
+        toggled: Some(Toggled::Mixed),
         value: Some(Value::Number {
             reading: NumericValue::new(0.0..=10.0, 5.0).expect("a reading within its range"),
             text: Some("cinco".into()),
@@ -467,7 +467,7 @@ fn node() -> AccessNode {
         direction: Some(semantics_core::Direction::Rtl),
         orientation: Some(Axis::Horizontal),
         expanded: Some(false),
-        checked: Some(Toggle::On),
+        checked: Some(Toggled::On),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::MIN,
@@ -538,7 +538,7 @@ fn audit() -> AccessAudit {
             },
             node(),
             AccessNode {
-                role: Role::Link(Link::to(Destination::anchor("intro"))),
+                role: Role::Link(Link::to(Destination::page_anchor("intro"))),
                 current: Some(CurrentKind::Location),
                 ..node()
             },
@@ -658,14 +658,14 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
     put_each(
         &mut bytes,
         [
-            ResizeEdge::North,
-            ResizeEdge::South,
-            ResizeEdge::East,
-            ResizeEdge::West,
-            ResizeEdge::NorthEast,
-            ResizeEdge::NorthWest,
-            ResizeEdge::SouthEast,
-            ResizeEdge::SouthWest,
+            WindowEdge::North,
+            WindowEdge::South,
+            WindowEdge::East,
+            WindowEdge::West,
+            WindowEdge::NorthEast,
+            WindowEdge::NorthWest,
+            WindowEdge::SouthEast,
+            WindowEdge::SouthWest,
         ],
     );
     put_each(
@@ -712,7 +712,7 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
     put_each(
         &mut bytes,
         [
-            Some(TextInput {
+            Some(ImeTarget {
                 field: AccessId {
                     surface: NonZeroU64::new(9).map(SurfaceKey),
                     id: FocusId(77),

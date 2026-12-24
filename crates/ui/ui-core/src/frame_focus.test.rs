@@ -16,7 +16,7 @@ const FIRST: SurfaceKey = SurfaceKey(NonZeroU64::new(1).unwrap());
 const SECOND: SurfaceKey = SurfaceKey(NonZeroU64::new(2).unwrap());
 
 /// A drawn surface with no keyboard of its own, whose field's caret is what the closure says.
-struct Caret(Box<dyn Fn() -> Option<(TextInput, Transform)>>);
+struct Caret(Box<dyn Fn() -> Option<(ImeTarget, Transform)>>);
 
 impl Keyboard for Caret {
     fn text_entry_focused(&self) -> Option<bool> {
@@ -45,13 +45,13 @@ impl Inside for Caret {
         false
     }
 
-    fn text_input(&self) -> Option<(TextInput, Transform)> {
+    fn ime_target(&self) -> Option<(ImeTarget, Transform)> {
         (self.0)()
     }
 }
 
-fn input(field: u64, caret: Rect) -> TextInput {
-    TextInput {
+fn input(field: u64, caret: Rect) -> ImeTarget {
+    ImeTarget {
         field: AccessId::own(FocusId(field)),
         caret,
         secret: true,
@@ -101,8 +101,8 @@ fn the_stop_reports_the_drawn_surfaces_caret_where_the_surface_around_shows_it()
 
     assert!(stop.holds_keys());
     assert_eq!(
-        crate::text_input(),
-        Some(TextInput {
+        crate::peek_ime_target(),
+        Some(ImeTarget {
             field: AccessId {
                 surface: Some(FIRST),
                 id: FocusId(7)
@@ -134,9 +134,9 @@ fn the_same_field_inside_two_frames_is_two_fields_here() {
         })),
     );
     focus::request(first.id());
-    let one = crate::text_input().unwrap().field;
+    let one = crate::peek_ime_target().unwrap().field;
     focus::request(second.id());
-    let other = crate::text_input().unwrap().field;
+    let other = crate::peek_ime_target().unwrap().field;
     assert_ne!(one, other);
 }
 
@@ -158,14 +158,14 @@ fn a_dropped_stop_leaves_the_tab_order_and_gives_up_focus() {
     let id = stop.id();
     assert!(focus::exposed().iter().any(|exposed| exposed.id == id));
     focus::request(id);
-    assert_eq!(crate::text_input(), None);
+    assert_eq!(crate::peek_ime_target(), None);
     assert_eq!(asked.get(), 1);
 
     drop(stop);
     assert_eq!(focus::current(), None);
     assert!(focus::exposed().iter().all(|exposed| exposed.id != id));
     focus::request(id);
-    assert_eq!(crate::text_input(), None);
+    assert_eq!(crate::peek_ime_target(), None);
     assert_eq!(asked.get(), 1, "the caret is no longer asked for");
 }
 

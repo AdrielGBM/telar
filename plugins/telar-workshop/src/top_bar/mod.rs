@@ -6,12 +6,12 @@ telar::rsx_modules!();
 
 use std::rc::Rc;
 
-use telar::ControlSize;
 use telar::{
     AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NodeId,
     Reactive, ReactiveList, Rect, RectStyle, Role, RwSignal, StyledContainer, Text, TextWrap,
-    box_item, children, memo, on_cleanup, signal, style_follows, track_layout,
+    box_item, children, layout_signal, memo, on_cleanup, signal, style_follows,
 };
+use telar::{ControlSize, ReadSignal};
 use telar_components::metrics::{control_height, control_pad_x};
 use telar_components::{ButtonProps, WindowControlsProps, window_controls};
 use telar_devtools::WORKBENCH_GRID;
@@ -60,7 +60,7 @@ pub(crate) fn top_bar(
     let placement = FindPlacement::follow();
     let start = start(state)?;
     let end = end(state, keymap, &project, placement, frame)?;
-    let laid_out = signal(None::<RwSignal<Rect>>);
+    let laid_out = signal(None::<ReadSignal<Rect>>);
     let centered = centering(start.layout_node(), end.layout_node(), laid_out);
     let bar = StyledContainer::new(
         LayoutStyle::row()
@@ -77,7 +77,7 @@ pub(crate) fn top_bar(
         ],
     )?
     .role(Role::Banner);
-    laid_out.set(track_layout(bar.layout_node()));
+    laid_out.set(layout_signal(bar.layout_node()));
     Ok(box_item(match frame {
         Frame::Own => {
             telar::window::set_decorations(false);
@@ -90,9 +90,9 @@ pub(crate) fn top_bar(
 }
 
 /// Whether the bar centers the command menu's field on itself: only while the wider of its two groups still fits in an even share of what the field leaves.
-fn centering(start: NodeId, end: NodeId, bar: RwSignal<Option<RwSignal<Rect>>>) -> Memo<bool> {
-    let start = track_layout(start).expect("the start group is laid out");
-    let end = track_layout(end).expect("the end group is laid out");
+fn centering(start: NodeId, end: NodeId, bar: RwSignal<Option<ReadSignal<Rect>>>) -> Memo<bool> {
+    let start = layout_signal(start).expect("the start group is laid out");
+    let end = layout_signal(end).expect("the end group is laid out");
     memo(move || {
         let Some(bar) = bar.get() else {
             return true;

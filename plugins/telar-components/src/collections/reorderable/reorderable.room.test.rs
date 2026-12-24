@@ -4,7 +4,7 @@ use std::rc::Rc;
 use telar::testing::{Scoped, hold, key_with, lay_out, moved, press, release, route};
 use telar::{
     Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, MarkupCall,
-    MarkupEach, NamedKey, Rect, RwSignal, box_item, markup, signal, track_layout,
+    MarkupEach, NamedKey, ReadSignal, Rect, RwSignal, box_item, layout_signal, markup, signal,
 };
 
 use super::*;
@@ -18,7 +18,7 @@ struct List {
     tree: ComponentList,
     items: RwSignal<Vec<char>>,
     moves: Rc<RefCell<Vec<(usize, usize)>>>,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     axis: Axis,
     wrap: bool,
     direction: Direction,
@@ -69,7 +69,7 @@ fn letters_in(
                 .build(),
         )
         .unwrap();
-        let rect = track_layout(widget.layout_node()).unwrap();
+        let rect = layout_signal(widget.layout_node()).unwrap();
         let (slot, _) = swatch_slot();
         let held = match wrap {
             true => LayoutStyle::new().width(PER_LINE as f32 * (slot.width + GAP) - GAP),

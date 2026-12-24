@@ -90,7 +90,7 @@ impl Transcript {
     /// The rows shown, by name, top to bottom.
     fn shown(&self) -> Vec<String> {
         self.viewport
-            .anchors_in_view()
+            .page_anchors_in_view()
             .iter()
             .map(|name| name.to_string())
             .collect()

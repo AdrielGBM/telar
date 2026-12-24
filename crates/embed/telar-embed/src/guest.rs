@@ -5,8 +5,8 @@ use platform_core::guest::{
     guest_entry, host_epoch,
 };
 use platform_core::{
-    AccessAction, AccessNode, ConsumedKeys, Event, PointerHover, SurfaceConventions,
-    SystemPreferences, TextInput, UriSchemes,
+    AccessAction, AccessNode, ConsumedKeys, Event, ImeTarget, PointerHover, SurfaceConventions,
+    SystemPreferences, UriSchemes,
 };
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
@@ -306,8 +306,8 @@ impl ReportsSurface for GuestInstance {
         self.instance.canvas.perform_access_action(id, action);
     }
 
-    fn text_input(&self) -> Option<TextInput> {
-        self.instance.canvas.text_input()
+    fn ime_target(&self) -> Option<ImeTarget> {
+        self.instance.canvas.ime_target()
     }
 
     fn arrive(&mut self, backwards: bool) -> bool {

@@ -11,9 +11,9 @@ use telar::{
     Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified, JustifyContent, Key,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, Props, Reactive,
     Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
-    Toggle, Tone, Transform, box_item, detached, direction_at, effect,
+    Toggled, Tone, Transform, box_item, detached, direction_at, effect,
     focus::{self, ReachedBy, Role, SetPosition},
-    memo, owner_in_force, owner_is_alive, signal, spawn_task, track_layout, with_owner,
+    layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_task, with_owner,
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
@@ -622,7 +622,7 @@ fn push_level<K: RowKey>(
 }
 
 /// What every node's checkbox reads, worked out once per change to the tree or the checked set: a leaf's from the set, a branch's from what it holds.
-pub(super) struct CheckStates<K>(Rc<HashMap<K, Toggle>>);
+pub(super) struct CheckStates<K>(Rc<HashMap<K, Toggled>>);
 
 impl<K> Clone for CheckStates<K> {
     fn clone(&self) -> Self {
@@ -645,8 +645,8 @@ impl<K: RowKey> CheckStates<K> {
         Self(Rc::new(states))
     }
 
-    pub(super) fn get(&self, id: &K) -> Toggle {
-        self.0.get(id).copied().unwrap_or(Toggle::Off)
+    pub(super) fn get(&self, id: &K) -> Toggled {
+        self.0.get(id).copied().unwrap_or(Toggled::Off)
     }
 }
 
@@ -654,19 +654,19 @@ impl<K: RowKey> CheckStates<K> {
 fn check_state<K: RowKey>(
     node: &TreeNode<K>,
     checked: &HashSet<K>,
-    states: &mut HashMap<K, Toggle>,
-) -> Toggle {
+    states: &mut HashMap<K, Toggled>,
+) -> Toggled {
     let children = node.child_nodes();
     let state = if children.is_empty() {
-        Toggle::from(checked.contains(&node.id))
+        Toggled::from(checked.contains(&node.id))
     } else {
         let mut held = children
             .iter()
             .map(|child| check_state(child, checked, states));
-        let first = held.next().unwrap_or(Toggle::Off);
+        let first = held.next().unwrap_or(Toggled::Off);
         held.fold(first, |all, next| match all == next {
             true => all,
-            false => Toggle::Mixed,
+            false => Toggled::Mixed,
         })
     };
     states.insert(node.id.clone(), state);
@@ -744,7 +744,7 @@ impl<K: RowKey> Tree<K> {
         self.loading.with(|loading| loading.contains(id))
     }
 
-    fn check_of(&self, id: &K) -> Option<Toggle> {
+    fn check_of(&self, id: &K) -> Option<Toggled> {
         let checks = self.checks.as_ref()?;
         Some(checks.states.with(|states| states.get(id)))
     }
@@ -884,7 +884,7 @@ impl<K: RowKey> Tree<K> {
             return;
         }
         let on =
-            telar::untrack(|| checks.states.with(|states| states.get(&row.node.id))) != Toggle::On;
+            telar::untrack(|| checks.states.with(|states| states.get(&row.node.id))) != Toggled::On;
         let mut within = Vec::new();
         subtree_ids(&row.node, &mut within);
         let mut above = Vec::new();
@@ -903,8 +903,8 @@ impl<K: RowKey> Tree<K> {
             for branch in above {
                 let mut states = HashMap::new();
                 match check_state(branch, set, &mut states) {
-                    Toggle::On => set.insert(branch.id.clone()),
-                    Toggle::Off | Toggle::Mixed => set.remove(&branch.id),
+                    Toggled::On => set.insert(branch.id.clone()),
+                    Toggled::Off | Toggled::Mixed => set.remove(&branch.id),
                 };
             }
         });
@@ -945,7 +945,7 @@ impl<K: RowKey> Tree<K> {
 
     fn row_rect(&self, id: &K) -> Option<Rect> {
         let node = focus::node_of(self.state.built().get(&RowCell::content(id.clone()))?)?;
-        let laid = telar::track_layout(node)?;
+        let laid = telar::layout_signal(node)?;
         Some(telar::anchor_rect(node, &laid))
     }
 
@@ -1288,7 +1288,7 @@ fn tree_item<K: RowKey>(
     let built = match &tree.checks {
         Some(_) => {
             let (tree, id) = (tree.clone(), id.clone());
-            built.checked(move || tree.check_of(&id).unwrap_or(Toggle::Off))
+            built.checked(move || tree.check_of(&id).unwrap_or(Toggled::Off))
         }
         None => built,
     };
@@ -1582,7 +1582,7 @@ fn check_box<K: RowKey>(
     let size = tree.state.places().size();
     let state = {
         let (tree, id) = (tree.clone(), row.node.id.clone());
-        move || tree.check_of(&id).unwrap_or(Toggle::Off)
+        move || tree.check_of(&id).unwrap_or(Toggled::Off)
     };
     let drawn = checkbox_box(
         CheckboxBoxProps::props()
@@ -1669,7 +1669,7 @@ fn drop_line<K: RowKey>(
     tree: &Rc<Tree<K>>,
     list: telar::NodeId,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let laid = track_layout(list).ok_or_else(|| {
+    let laid = layout_signal(list).ok_or_else(|| {
         LayoutError::Engine("tree view: its rows' layout node is not in the live tree".into())
     })?;
     let gap: Rc<dyn Fn() -> Option<usize>> = {

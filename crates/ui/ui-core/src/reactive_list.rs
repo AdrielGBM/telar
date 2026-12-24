@@ -13,7 +13,7 @@ use platform_core::Event;
 use reactive_core::{ReadSignal, RwSignal, effect, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{new_container, set_children, track_layout};
+use crate::context::{layout_signal, new_container, set_children};
 use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, TrackedChildren, dispose_child};
 use crate::pointer::dispatch_container_event;
@@ -45,7 +45,7 @@ struct ListState {
 /// A reactive list: `for item in $items key id` (or, keyless, `for item in $items`) in `.rsx`. Re-runs its source reactively and reconciles the item widgets — a row whose key persists keeps its node and widget, new keys are built, gone ones are disposed, and the layout children are reordered — instead of rebuilding the whole block on every change. [`new`](Self::new) and [`with_style`](Self::with_style) key each row on its item and hand the builder an owned copy; [`keyed`](Self::keyed) and [`positional`](Self::positional) hand it a live handle on the item, keyed on an identity or on the row's index.
 pub struct ReactiveList {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     state: Rc<RefCell<ListState>>,
     // Bumped on every reconcile, so `view()` re-emits the new child group.
     version: RwSignal<u64>,
@@ -245,7 +245,7 @@ impl ReactiveList {
         Removed: Fn(u64) -> bool + 'static,
     {
         let node = new_container(container_style, &[])?;
-        let rect = track_layout(node).expect("list container is registered");
+        let rect = layout_signal(node).expect("list container is registered");
         let state = Rc::new(RefCell::new(ListState {
             node,
             children: Vec::new(),

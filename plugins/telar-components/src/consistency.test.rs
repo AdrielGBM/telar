@@ -3,13 +3,13 @@
 use telar::testing::{Scoped, center, moved, route, scoped};
 use telar::{
     AvailableSpace, BorderRadius, Children, ComponentList, DrawCommand, LayoutError, LayoutItem,
-    LayoutStyle, Rect, RwSignal, ThemeTokens, compute_layout, focus::Role, relayout_if_dirty,
-    set_theme, track_layout,
+    LayoutStyle, Rect, ThemeTokens, compute_layout, focus::Role, layout_signal, relayout_if_dirty,
+    set_theme,
 };
 
 use crate::metrics;
 use crate::test_support::{drawn, fresh_layout_runtime};
-use telar::ControlSize;
+use telar::{ControlSize, ReadSignal};
 
 /// One control in the row: how to build it, and where its principal surface is drawn.
 struct Probe {
@@ -203,12 +203,12 @@ struct Measured {
 fn in_a_row(
     size: ControlSize,
     build: fn(ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError>,
-) -> Scoped<(RwSignal<Rect>, ComponentList)> {
+) -> Scoped<(ReadSignal<Rect>, ComponentList)> {
     fresh_layout_runtime();
     set_theme(Distinct);
     scoped(|| {
         let control = build(size).expect("the control builds");
-        let rect = track_layout(control.layout_node()).expect("the control has a node");
+        let rect = layout_signal(control.layout_node()).expect("the control has a node");
         let row = telar::Container::new(
             LayoutStyle::new()
                 .flex_row()
@@ -628,7 +628,7 @@ fn every_row_of_every_list_is_the_one_row_height_at_every_size() {
             set_theme(Distinct);
             let mut built = scoped(|| {
                 let item = (probe.build)(size).expect("the rows build");
-                let own = track_layout(item.layout_node()).expect("the rows have a node");
+                let own = layout_signal(item.layout_node()).expect("the rows have a node");
                 (own, mounted(Box::new(item)))
             });
             let (own, tree) = &mut *built;

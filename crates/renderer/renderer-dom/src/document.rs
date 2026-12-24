@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt, Focusable,
-    ForcedColors, ImageData, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle, Toggle,
-    ToggleKind, Utterance, Value,
+    ForcedColors, ImageData, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle, ToggleKind,
+    Toggled, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -279,7 +279,7 @@ pub(crate) struct Described {
     /// How urgently a reader announces a change inside the box, as its role says.
     pub live: Option<&'static str>,
     /// A control's on/off state and what its role makes it, which decides the attribute that carries it.
-    pub toggled: Option<(ToggleKind, Toggle)>,
+    pub toggled: Option<(ToggleKind, Toggled)>,
     /// What a box marked current is the current one of.
     pub current: Option<CurrentKind>,
     pub value: Option<NumericValue>,
@@ -289,7 +289,7 @@ pub(crate) struct Described {
     /// Whether a tree row with rows under it shows them, beside the selection its `toggled` carries.
     pub expanded: Option<bool>,
     /// Whether a row that is chosen or not is also ticked, beside the selection its `toggled` carries, on a role that takes such a check.
-    pub checked: Option<Toggle>,
+    pub checked: Option<Toggled>,
     /// What the box opens, beside whether it is open now.
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command as the box, in `aria-keyshortcuts` syntax.
@@ -484,8 +484,8 @@ impl Described {
         Some(
             match (kind, state) {
                 (ToggleKind::Checked | ToggleKind::Pressed, state) => mixable_state(state),
-                (_, Toggle::On) => "true",
-                (_, Toggle::Off | Toggle::Mixed) => "false",
+                (_, Toggled::On) => "true",
+                (_, Toggled::Off | Toggled::Mixed) => "false",
             }
             .to_string(),
         )
@@ -499,11 +499,11 @@ impl Described {
 }
 
 /// The value of a state attribute that can be partly on, as a check or a press can.
-fn mixable_state(state: Toggle) -> &'static str {
+fn mixable_state(state: Toggled) -> &'static str {
     match state {
-        Toggle::On => "true",
-        Toggle::Off => "false",
-        Toggle::Mixed => "mixed",
+        Toggled::On => "true",
+        Toggled::Off => "false",
+        Toggled::Mixed => "mixed",
     }
 }
 
@@ -2066,7 +2066,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         wheel_scrolls_sideways: element.wheel_scrolls_sideways && element.scrolls,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
-        anchor: semantics.anchor.as_deref().map(str::to_string),
+        anchor: semantics.page_anchor.as_deref().map(str::to_string),
         hidden,
         decoration,
         inert: false,

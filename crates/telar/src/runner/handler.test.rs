@@ -2361,13 +2361,13 @@ fn the_window_is_told_where_the_focused_field_has_its_caret() {
     handler.new_events();
     assert!(handler.on_resume(&window));
     run_a_pass(&mut handler, &window);
-    let input = window.text_input().expect("the focused field was reported");
+    let input = window.ime_target().expect("the focused field was reported");
     assert!(input.caret.x > 0.0 && input.caret.height > 0.0, "{input:?}");
     assert!(!input.secret);
 
     ui_core::focus::clear();
     run_a_pass(&mut handler, &window);
-    assert_eq!(window.text_input(), None, "no field takes text any more");
+    assert_eq!(window.ime_target(), None, "no field takes text any more");
 }
 
 /// A field that goes with its tree takes the input method with it, even when the next tree focuses one the window would hear about in the same words: a composition never carries from one tree into the next, as across a hot reload.
@@ -2387,15 +2387,15 @@ fn a_tree_that_goes_takes_the_input_method_from_its_field() {
     assert!(handler.on_resume(&window));
     run_a_pass(&mut handler, &window);
     assert!(
-        window.text_input().is_some(),
+        window.ime_target().is_some(),
         "precondition: a field takes text"
     );
 
     handler.remount(&window);
-    assert_eq!(window.text_input(), None, "told as the tree goes");
+    assert_eq!(window.ime_target(), None, "told as the tree goes");
     run_a_pass(&mut handler, &window);
     assert!(
-        window.text_input().is_some(),
+        window.ime_target().is_some(),
         "and told of the next tree's field once a frame draws it"
     );
 }

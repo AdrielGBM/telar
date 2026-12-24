@@ -5,8 +5,8 @@ use std::rc::Rc;
 use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
     Movable, NodeId, PointerButton, PressAway, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
-    Side, StyledContainer, Transition, box_item, box_transform, effect, memo, signal, track_layout,
-    untrack, use_context, use_surface_width, use_theme_tokens,
+    Side, StyledContainer, Transition, box_item, box_transform, effect, layout_signal, memo,
+    signal, untrack, use_context, use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
@@ -232,7 +232,7 @@ fn sheet_form(
     .presence(shared::motion::crossing(pinned.side()))
     .maybe_on_arrived(on_arrived);
     pinned.panel().set(Some(held.layout_node()));
-    let laid = track_layout(held.layout_node()).expect("a sheet's panel is laid out");
+    let laid = layout_signal(held.layout_node()).expect("a sheet's panel is laid out");
     let whole = pinned.whole();
     effect(move || {
         let height = laid.get().height;

@@ -320,22 +320,26 @@ fn fill_puts_children_under_the_node_it_names_wherever_it_is() {
 fn a_branch_reads_checked_from_what_it_holds() {
     let states = CheckStates::of(&catalog(), &set(&["button/primary", "about"]));
     let state = |id: &str| states.get(&Arc::from(id));
-    assert_eq!(state("button/primary"), Toggle::On);
-    assert_eq!(state("button/ghost"), Toggle::Off);
-    assert_eq!(state("button"), Toggle::Mixed);
-    assert_eq!(state("inputs"), Toggle::Mixed, "mixed below is mixed above");
-    assert_eq!(state("layout"), Toggle::Off);
-    assert_eq!(state("about"), Toggle::On);
+    assert_eq!(state("button/primary"), Toggled::On);
+    assert_eq!(state("button/ghost"), Toggled::Off);
+    assert_eq!(state("button"), Toggled::Mixed);
+    assert_eq!(
+        state("inputs"),
+        Toggled::Mixed,
+        "mixed below is mixed above"
+    );
+    assert_eq!(state("layout"), Toggled::Off);
+    assert_eq!(state("about"), Toggled::On);
 
     let states = CheckStates::of(&catalog(), &set(&["button/primary", "button/ghost"]));
-    assert_eq!(states.get(&Arc::from("button")), Toggle::On);
+    assert_eq!(states.get(&Arc::from("button")), Toggled::On);
     let states = CheckStates::of(
         &[node("empty", "Empty").with_children([])],
         &set(&["empty"]),
     );
     assert_eq!(
         states.get(&Arc::from("empty")),
-        Toggle::On,
+        Toggled::On,
         "a branch holding nothing reads its own place in the set"
     );
 }
@@ -352,8 +356,8 @@ fn checking_a_branch_checks_everything_under_it_and_the_branches_above_follow() 
         ["button", "button/ghost", "button/primary"],
         "a mixed branch is checked, and what it holds with it"
     );
-    assert_eq!(tree.row("Button").checked, Some(Toggle::On));
-    assert_eq!(tree.row("Inputs").checked, Some(Toggle::Mixed));
+    assert_eq!(tree.row("Button").checked, Some(Toggled::On));
+    assert_eq!(tree.row("Inputs").checked, Some(Toggled::Mixed));
     assert_eq!(tree.selected(), None, "Space checks rather than chooses");
 
     tree.keys(&[
@@ -605,7 +609,7 @@ fn on_check_hears_the_rows_the_person_checks_and_draws_checks_of_its_own() {
     tree.expanded.set(set(&["inputs", "button"]));
     assert_eq!(
         tree.row("Button").checked,
-        Some(Toggle::Off),
+        Some(Toggled::Off),
         "handed only on_checked_change, the tree draws its checkboxes"
     );
     tree.key(NamedKey::ArrowDown);
@@ -616,7 +620,7 @@ fn on_check_hears_the_rows_the_person_checks_and_draws_checks_of_its_own() {
         [vec!["button", "button/ghost", "button/primary"], vec![]],
         "each change told as the whole set checked after it"
     );
-    assert_eq!(tree.row("Button").checked, Some(Toggle::Off));
+    assert_eq!(tree.row("Button").checked, Some(Toggled::Off));
 }
 
 #[test]
@@ -1195,7 +1199,7 @@ fn children_loaded_under_a_checked_branch_come_checked() {
         sorted(&loading.checked.get()),
         ["later", "later/a", "later/b"]
     );
-    assert_eq!(loading.tree.row("A").checked, Some(Toggle::On));
+    assert_eq!(loading.tree.row("A").checked, Some(Toggled::On));
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1575,7 +1579,7 @@ fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
     assert!(
         tree.rows()
             .iter()
-            .all(|row| row.toggled != Some(telar::Toggle::On))
+            .all(|row| row.toggled != Some(telar::Toggled::On))
     );
     assert_eq!(
         heard.borrow().len(),
@@ -1804,7 +1808,7 @@ fn each_control_of_a_node_s_action_is_a_cell_the_arrows_reach() {
         .into_iter()
         .find(|node| node.role == Role::Switch && node.name == "Hide Layout")
         .expect("Layout's switch");
-    assert_eq!(hide.toggled, Some(telar::Toggle::On), "Space flipped it");
+    assert_eq!(hide.toggled, Some(telar::Toggled::On), "Space flipped it");
     assert_eq!(mounted.selected(), None);
     mounted.key(NamedKey::ArrowLeft);
     assert_eq!(

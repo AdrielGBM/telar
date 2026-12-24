@@ -87,7 +87,10 @@ fn links_are_written_in_the_locale_the_app_is_in() {
         address_of(&Destination::Route(Location::from_segments(["projects"]))),
         "/en/projects"
     );
-    assert_eq!(address_of(&Destination::anchor("contact")), "/en/#contact");
+    assert_eq!(
+        address_of(&Destination::page_anchor("contact")),
+        "/en/#contact"
+    );
     assert_eq!(
         address_of(&Destination::Route(
             Location::from_segments(["projects"]).with_locale(crate::locale_tag!("es"))
@@ -145,6 +148,6 @@ fn a_renamed_anchor_takes_the_address_with_it() {
     receive_location_history(vec![at("/es/"), at("/es/#simulacion")]);
     take_window_commands();
     i18n_core::set_locale(crate::locale_tag!("en"));
-    platform_core::rename_anchor("simulacion", "simulation");
+    platform_core::rename_page_anchor("simulacion", "simulation");
     assert_eq!(location_history(), [at("/en/"), at("/en/#simulation")]);
 }

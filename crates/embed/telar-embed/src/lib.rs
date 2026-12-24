@@ -238,7 +238,7 @@ impl EmbedInstance {
         self.canvas.take_window_commands()
     }
 
-    /// Write the user's system preferences into the guest's own copy of the store, which its views, its theme's `follow_system` and its motion engine read.
+    /// Write the user's system preferences into the guest's own copy of the store, which its views, its theme's `follow_system_scheme` and its motion engine read.
     pub fn set_system_preferences(&self, preferences: &SystemPreferences) {
         self.canvas.with_entered(|| {
             preferences_core::set_system_preferences(preferences.clone());

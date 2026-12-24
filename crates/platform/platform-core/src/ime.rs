@@ -9,7 +9,7 @@ use crate::AccessId;
 
 /// Where the field that holds the keyboard takes text, for the input method composing into it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TextInput {
+pub struct ImeTarget {
     /// Which field it is, opaque and stable while the field holds the keyboard: a composition belongs to the field it began in, and a change here is the keyboard moving to another field rather than a caret moving.
     pub field: AccessId,
     /// The caret, in the surface's logical coordinates: where an input method opens its candidate window.
@@ -106,5 +106,5 @@ pub enum TextDeletion {
 }
 
 #[cfg(test)]
-#[path = "text_input.test.rs"]
+#[path = "ime.test.rs"]
 mod tests;

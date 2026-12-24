@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use layout_core::NodeId;
 use platform_core::{
-    Destination, FollowedBy, ModifiersState, Opening, PointerButton, PressCount, RouteAddress,
+    Destination, FollowedBy, LinkOpening, ModifiersState, PointerButton, PressCount, RouteAddress,
 };
 use reactive_core::{SurfaceHandle, current_surface};
 use rustc_hash::FxHashMap;
@@ -33,22 +33,22 @@ reactive_core::dropless_thread_local! {
 /// Goes where `destination` points, in place: pushes the route, reveals the anchor, switches the locale or opens the URI. `false` when nothing went anywhere — a route with no page, an anchor no box answers to, a locale the address does not carry, a URI whose scheme the active surface's [`UriSchemes`](platform_core::UriSchemes) refuse or nothing opened.
 ///
 /// On a surface that [catches](LinkFollowing::Caught) its links, the link is handed to the catcher instead and nothing leaves the surface; see [`LinkFollowing`].
-pub fn follow(destination: &Destination) -> bool {
-    go(destination, Opening::InPlace)
+pub fn follow_link(destination: &Destination) -> bool {
+    go(destination, LinkOpening::InPlace)
 }
 
 /// Goes where `destination` points in a view beside this one where the target has one — a new browser tab for a route — and in place where it does not.
 ///
-/// On a surface that [catches](LinkFollowing::Caught) its links, the link is handed to the catcher as one asked to open [beside](Opening::Beside) instead.
-pub fn follow_beside(destination: &Destination) -> bool {
-    go(destination, Opening::Beside)
+/// On a surface that [catches](LinkFollowing::Caught) its links, the link is handed to the catcher as one asked to open [beside](LinkOpening::Beside) instead.
+pub fn follow_link_beside(destination: &Destination) -> bool {
+    go(destination, LinkOpening::Beside)
 }
 
-/// Goes where `destination` points as `opening` asks: [`follow`] or [`follow_beside`].
-pub(crate) fn go(destination: &Destination, opening: Opening) -> bool {
+/// Goes where `destination` points as `opening` asks: [`follow_link`] or [`follow_link_beside`].
+pub(crate) fn go(destination: &Destination, opening: LinkOpening) -> bool {
     match (surface_links(), opening) {
-        (LinkFollowing::Out, Opening::InPlace) => leave(destination),
-        (LinkFollowing::Out, Opening::Beside) => leave_beside(destination),
+        (LinkFollowing::Out, LinkOpening::InPlace) => leave(destination),
+        (LinkFollowing::Out, LinkOpening::Beside) => leave_beside(destination),
         (LinkFollowing::Caught(catcher), opening) => {
             if admitted(Some(destination.clone())).is_none() {
                 return false;
@@ -57,7 +57,7 @@ pub(crate) fn go(destination: &Destination, opening: Opening) -> bool {
                 destination: destination.clone(),
                 opening,
             });
-            if let Destination::Anchor(name) = destination {
+            if let Destination::PageAnchor(name) = destination {
                 arrive(name, Reach::Surface(current_surface()));
             }
             true
@@ -68,11 +68,11 @@ pub(crate) fn go(destination: &Destination, opening: Opening) -> bool {
 fn leave(destination: &Destination) -> bool {
     match destination {
         Destination::Route(location) => platform_core::push_location(location.clone()),
-        Destination::Anchor(name) => {
-            if !has_anchor(name) {
+        Destination::PageAnchor(name) => {
+            if !has_page_anchor(name) {
                 return false;
             }
-            platform_core::push_anchor(name);
+            platform_core::push_page_anchor(name);
             true
         }
         Destination::Locale(locale) => {
@@ -114,20 +114,23 @@ fn leave_beside(destination: &Destination) -> bool {
     leave(destination)
 }
 
-/// Follows `destination` the way a press by `button` with `modifiers` held asks to ([`Opening::pressed`]): Ctrl, Cmd or Shift, or the middle button, ask for a view beside this one, as they do on a web page.
+/// Follows `destination` the way a press by `button` with `modifiers` held asks to ([`LinkOpening::pressed`]): Ctrl, Cmd or Shift, or the middle button, ask for a view beside this one, as they do on a web page.
 pub fn follow_pressed(
     destination: &Destination,
     modifiers: ModifiersState,
     button: PointerButton,
 ) -> bool {
-    go(destination, Opening::pressed(modifiers, button))
+    go(destination, LinkOpening::pressed(modifiers, button))
 }
 
 /// Makes `name` an anchor a link can reveal, until the returned registration drops. A later registration of the same name replaces an earlier one, and says so: two places answering to one name is a mistake a link cannot show.
 ///
-/// `reveal` scrolls the place into view and reports whether it could, which it cannot before the place is laid out. An address that named the anchor before it was registered is arrived at once the registration settles, and again on every [`AnchorRegistration::moved`], until the reader moves the page: what `page_anchor:` registers for its box, and what a list that builds only the rows on screen registers for each row it names ([`VirtualRows::page_anchors`](crate::VirtualRows::page_anchors)).
+/// `reveal` scrolls the place into view and reports whether it could, which it cannot before the place is laid out. An address that named the anchor before it was registered is arrived at once the registration settles, and again on every [`PageAnchorRegistration::moved`], until the reader moves the page: what `page_anchor:` registers for its box, and what a list that builds only the rows on screen registers for each row it names ([`VirtualRows::page_anchors`](crate::VirtualRows::page_anchors)).
 #[must_use = "the anchor is withdrawn when the registration drops"]
-pub fn register_anchor(name: &str, reveal: impl Fn() -> bool + 'static) -> AnchorRegistration {
+pub fn register_page_anchor(
+    name: &str,
+    reveal: impl Fn() -> bool + 'static,
+) -> PageAnchorRegistration {
     install_revealer();
     let name: Arc<str> = name.into();
     let reveal: Reveal = Rc::new(reveal);
@@ -141,11 +144,11 @@ pub fn register_anchor(name: &str, reveal: impl Fn() -> bool + 'static) -> Ancho
     }
     let arrived = name.clone();
     reactive_core::after_settle(move || reveal_if_arriving(&arrived));
-    AnchorRegistration { name, reveal }
+    PageAnchorRegistration { name, reveal }
 }
 
 /// Reveals the anchor named `name`, reporting whether one was registered under it.
-pub fn reveal_anchor(name: &str) -> bool {
+pub fn reveal_page_anchor(name: &str) -> bool {
     reveal_within(name, Reach::AnySurface)
 }
 
@@ -182,7 +185,7 @@ struct Arrival {
 }
 
 /// Whether a box answers to the anchor `name` right now.
-pub fn has_anchor(name: &str) -> bool {
+pub fn has_page_anchor(name: &str) -> bool {
     ANCHORS.with(|anchors| anchors.borrow().contains_key(name))
 }
 
@@ -190,7 +193,7 @@ fn install_revealer() {
     if REVEALER_INSTALLED.replace(true) {
         return;
     }
-    platform_core::set_anchor_revealer(reveal_when_ready);
+    platform_core::set_page_anchor_revealer(reveal_when_ready);
 }
 
 /// Reveals `name` now, and again whenever its box moves, until the reader moves the page themselves.
@@ -225,7 +228,7 @@ fn reveal_if_arriving(name: &str) {
 }
 
 /// The anchor `from` took the name `to`: an arrival still pulling the page toward it keeps doing so, and the history names it by its new name.
-pub(crate) fn anchor_renamed(from: &str, to: &str) {
+pub(crate) fn page_anchor_renamed(from: &str, to: &str) {
     PENDING.with(|pending| {
         if let Some(arrival) = pending
             .borrow_mut()
@@ -235,7 +238,7 @@ pub(crate) fn anchor_renamed(from: &str, to: &str) {
             arrival.name = to.into();
         }
     });
-    platform_core::rename_anchor(from, to);
+    platform_core::rename_page_anchor(from, to);
 }
 
 /// The reader pressed, scrolled or typed: wherever the page is now is theirs, and an anchor still being arrived at stops pulling it back.
@@ -243,20 +246,20 @@ pub fn reader_moved() {
     PENDING.with(|pending| pending.borrow_mut().take());
 }
 
-/// Keeps an anchor registered; see [`register_anchor`].
-pub struct AnchorRegistration {
+/// Keeps an anchor registered; see [`register_page_anchor`].
+pub struct PageAnchorRegistration {
     name: Arc<str>,
     reveal: Reveal,
 }
 
-impl AnchorRegistration {
+impl PageAnchorRegistration {
     /// The place this anchor names moved, or can be revealed now where it could not before: revealed again while it is the one being arrived at, so an arrival keeps up with a page that is still being laid out.
     pub fn moved(&self) {
         reveal_if_arriving(&self.name);
     }
 }
 
-impl Drop for AnchorRegistration {
+impl Drop for PageAnchorRegistration {
     fn drop(&mut self) {
         ANCHORS.with(|anchors| {
             let mut anchors = anchors.borrow_mut();

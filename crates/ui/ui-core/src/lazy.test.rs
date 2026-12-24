@@ -102,7 +102,7 @@ fn a_hidden_block_takes_no_space() {
     )
     .unwrap();
     assert!(
-        track_layout(node).unwrap().get().height > 0.0,
+        layout_signal(node).unwrap().get().height > 0.0,
         "a hidden block still reserves its own height"
     );
 
@@ -113,7 +113,7 @@ fn a_hidden_block_takes_no_space() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    assert_eq!(track_layout(node).unwrap().get().height, 0.0);
+    assert_eq!(layout_signal(node).unwrap().get().height, 0.0);
 }
 
 #[test]

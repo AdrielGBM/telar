@@ -3,7 +3,7 @@ use std::rc::Rc;
 use telar::testing::{Scoped, press, scoped};
 use telar::{
     AvailableSpace, ComponentList, Delivery, DrawCommand, Event, Key, ModifiersState, NamedKey,
-    compute_layout, new_container, track_layout,
+    compute_layout, layout_signal, new_container,
 };
 
 use crate::controls::text_input::text_input::*;
@@ -35,7 +35,7 @@ fn lay_out_field(props: TextInputProps) -> (Scoped<ComponentList>, telar::Rect) 
             AvailableSpace::Definite(200.0),
         )
         .unwrap();
-        rect = Some(track_layout(field.layout_node()).unwrap().get());
+        rect = Some(layout_signal(field.layout_node()).unwrap().get());
         ComponentList::new(field)
     });
     (tree, rect.expect("the field is laid out as it is built"))
@@ -79,7 +79,7 @@ fn a_field_takes_the_size_the_region_around_it_declared() {
         .expect("the field drew its value");
     assert_eq!(size, 11.0);
 
-    let height = track_layout(box_node).unwrap().get().height;
+    let height = layout_signal(box_node).unwrap().get().height;
     assert_eq!(
         height,
         shared::control_height(telar::ControlSize::Regular),
@@ -294,8 +294,8 @@ fn the_input_is_as_tall_as_the_box_so_the_whole_field_is_the_target() {
         .into_iter()
         .find(|e| e.role == telar::focus::Role::TextInput)
         .expect("the field exposes its input");
-    let target = track_layout(input.node).unwrap().get();
-    let boxed = track_layout(field.layout_node()).unwrap().get();
+    let target = layout_signal(input.node).unwrap().get();
+    let boxed = layout_signal(field.layout_node()).unwrap().get();
     assert!(
         target.height >= shared::MIN_TARGET,
         "the input is a full-size target: {target:?}"
@@ -419,7 +419,7 @@ fn the_default_width_follows_the_size() {
         let laid = scoped(|| {
             let field =
                 text_input(TextInputProps::props().label("Name").size(size).build()).unwrap();
-            let rect = track_layout(field.layout_node()).unwrap();
+            let rect = layout_signal(field.layout_node()).unwrap();
             let root = new_container(
                 LayoutStyle::new().flex_column().width(800.0).height(200.0),
                 &[field.layout_node()],

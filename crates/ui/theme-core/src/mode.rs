@@ -125,7 +125,7 @@ fn forget_mode_theme(id: &ModeId) {
     }
 }
 
-/// Declares the color scheme a mode is in, so [`is_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
+/// Declares the color scheme a mode is in, so [`is_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system_scheme`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
 pub fn set_mode_scheme(id: &ModeId, scheme: ColorScheme) {
     MODE_SCHEMES.with(|schemes| {
         if schemes.peek_with(|schemes| schemes.get(id) != Some(&scheme)) {
@@ -141,7 +141,7 @@ pub fn registered_modes() -> Vec<ModeId> {
     MODES.with(|modes| modes.borrow().iter().map(|(id, _)| id.clone()).collect())
 }
 
-/// The mode that stands for `scheme`: the [`follow_system`] pair's when one is designated, else the first registered mode, in registration order, that declared `scheme` with [`set_mode_scheme`]. `None` where no mode does. Reactive in the schemes modes declare; the pair and the registrations are made while the application sets up, as [`registered_modes`] says.
+/// The mode that stands for `scheme`: the [`follow_system_scheme`] pair's when one is designated, else the first registered mode, in registration order, that declared `scheme` with [`set_mode_scheme`]. `None` where no mode does. Reactive in the schemes modes declare; the pair and the registrations are made while the application sets up, as [`registered_modes`] says.
 pub fn scheme_mode(scheme: ColorScheme) -> Option<ModeId> {
     let paired = SCHEME_PAIR.with(|pair| {
         pair.borrow().as_ref().map(|(light, dark)| match scheme {
@@ -217,13 +217,13 @@ pub fn active_mode() -> Option<ModeId> {
 }
 
 reactive_core::dropless_thread_local! {
-    // The (light, dark) mode pair, so is_dark can tell which registered mode is the dark one without the app hardcoding it. None until follow_system designates it.
+    // The (light, dark) mode pair, so is_dark can tell which registered mode is the dark one without the app hardcoding it. None until follow_system_scheme designates it.
     static SCHEME_PAIR: released Option<(ModeId, ModeId)> = const { None };
 }
 
-/// Reactive: `true` when the mode in force on the active surface is dark: the scheme it declared with [`set_mode_scheme`], else whether it is the designated dark mode of the [`follow_system`] pair. `false` when it is light, undeclared outside the pair, or no mode is active. Backs [`ThemeTokens`](crate::ThemeTokens)'s mode-following `ink`/`surface` defaults.
+/// Reactive: `true` when the mode in force on the active surface is dark: the scheme it declared with [`set_mode_scheme`], else whether it is the designated dark mode of the [`follow_system_scheme`] pair. `false` when it is light, undeclared outside the pair, or no mode is active. Backs [`ThemeTokens`](crate::ThemeTokens)'s mode-following `ink`/`surface` defaults.
 ///
-/// Under [`follow_system`] that is the resolved scheme, preference included (see [`use_resolved_scheme`]).
+/// Under [`follow_system_scheme`] that is the resolved scheme, preference included (see [`use_resolved_scheme`]).
 pub fn is_dark() -> bool {
     let Some(active) = use_mode() else {
         return false;
@@ -327,7 +327,7 @@ impl ResolvedScheme {
 /// Drives the active mode from the resolved scheme ([`use_resolved_scheme`]) — light → `light`, dark → `dark` — updating live as the system's scheme or the [`SchemePreference`] changes. Also designates the pair so `is_dark` stays consistent. Re-calling replaces the previous follower.
 ///
 /// Under `System`, an unknown scheme is not a vote for light: it leaves an active mode alone, and selects `light` only when no mode is active yet. A manual [`set_mode`] of another mode still wins until the next change re-drives it; a person choosing light or dark is [`set_scheme_preference`], which holds.
-pub fn follow_system(light: &ModeId, dark: &ModeId) {
+pub fn follow_system_scheme(light: &ModeId, dark: &ModeId) {
     let light = light.clone();
     let dark = dark.clone();
     SCHEME_PAIR.with(|pair| *pair.borrow_mut() = Some((light.clone(), dark.clone())));

@@ -120,7 +120,7 @@ async fn the_address_prefix_and_the_active_locale_follow_each_other() {
         "a link is written in the locale the app is in"
     );
 
-    platform_core::rename_anchor("simulacion", "simulation");
+    platform_core::rename_page_anchor("simulacion", "simulation");
     carry_out(&mut source);
     assert_eq!(
         path_now(),

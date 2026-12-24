@@ -53,7 +53,7 @@ let read = memo(|| use_primary_scroll().map_or(0.0, |page| page.progress(Axis::V
 
 ## The place under a line
 
-`use_anchor_at(line)` is the anchor whose box spans the line `line` px below the top edge of the primary
+`use_page_anchor_at(line)` is the anchor whose box spans the line `line` px below the top edge of the primary
 scroll's view: the name `page_anchor:` gave it, or `None` while no page holds the primary scroll or no place on it
 spans the line. A bar fixed over the page reads it with its own height to know which section is under it, to
 mark the link to that section current (see [docs/links.md](links.md#the-current-link)) and to take that
@@ -61,7 +61,7 @@ section's look:
 
 ```rsx
 [logic]
-let here = memo(|| use_anchor_at(48.0));
+let here = memo(|| use_page_anchor_at(48.0));
 let act = memo(move || act_of(here.get().as_deref()));
 
 [view]
@@ -80,7 +80,7 @@ layer
   place inside a scroll area of its own counts only where that area shows it; a place outside the page's
   scroll, in a layer or an overlay, never does. Only where a box runs top to bottom counts: the line
   crosses the whole width of the view.
-- **Any scroll.** `ScrollViewport::anchor_at(line)` asks the same of any scroll: a sticky bar inside a
+- **Any scroll.** `ScrollViewport::page_anchor_at(line)` asks the same of any scroll: a sticky bar inside a
   scroll area reads its own area with `use_scroll_viewport()`, as the sandbox's *Current place* section does.
 - **Every target alike.** It is worked out from Telar's layout and the scroll's offset, as `scroll_progress`
   is: on web-dom the offset is the document's scroll, which the page hears as `Event::BoxScrolled` one frame
@@ -118,7 +118,7 @@ let top = page.viewport().arrival_margin().top;                          // read
 - **Kept to the page.** A page kept clear of a notch (`keep_to_safe_area`) already starts below part of a bar
   that spans the notch too, so the margin is only the part of the bar over the page itself.
 - **The place under the bar.** An anchor followed lands with its top edge on the bar's bottom edge, so
-  `use_anchor_at` read with the bar's height answers with that anchor, not with the section that ends there
+  `use_page_anchor_at` read with the bar's height answers with that anchor, not with the section that ends there
   (see [the place under a line](#the-place-under-a-line)).
 
 What respects it:
@@ -277,7 +277,7 @@ In a view: `scroll follow_end following:live open_at:end`.
 ## Opening at a place
 
 `open_at` says where the view opens, once, the first time its content is laid out: `OpenAt::Start` (the
-default), `OpenAt::End`, or `OpenAt::Anchor(name)` (`OpenAt::from("turn-12")`), the place an `page_anchor:`
+default), `OpenAt::End`, or `OpenAt::PageAnchor(name)` (`OpenAt::from("turn-12")`), the place a `page_anchor:`
 names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a
 conversation. When what runs from that place to the end fits in the view, it opens at the end instead; when
 no place in the scroll has the name, at the start. A scroll that opens at its end and follows it is
@@ -290,7 +290,7 @@ either way.
 
 ## What is in view
 
-`ScrollViewport::anchors_in_view()` is the anchors whose boxes show in the view, read reactively: the names
+`ScrollViewport::page_anchors_in_view()` is the anchors whose boxes show in the view, read reactively: the names
 `page_anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction
 it reads. The view is the part the arrival margin leaves, since what a bar is drawn over is not seen; a box
 shows while any of it is there, and a place inside a scroll nested in this one shows only where that scroll

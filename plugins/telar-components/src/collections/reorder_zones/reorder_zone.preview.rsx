@@ -6,7 +6,7 @@ use telar::preview::{Play, PlayError, PlayResult, Query, by_role, by_text};
 use telar::{
     AreaLayout, Axis, DragSession, DropArea, DropPlace, HeadingLevel, Key, LayoutError,
     LayoutItem, LayoutStyle, Link, Memo, NamedKey, Props, Reactive, RectStyle, Role, RwSignal,
-    StyledContainer, Text, VirtualRows, box_item, effect, page_anchor, signal, track_layout,
+    StyledContainer, Text, VirtualRows, box_item, effect, layout_signal, page_anchor, signal,
 };
 
 /// Drags what `from` finds to the point `down` of the way down what `to` finds, as a hand carries a row onto another.
@@ -102,7 +102,7 @@ fn bin(props: BinProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         vec![box_item(count)],
     )?;
     let node = bin.layout_node();
-    let rect = track_layout(node)
+    let rect = layout_signal(node)
         .ok_or_else(|| LayoutError::Engine("the bin is not in the live tree".into()))?;
     session.area(
         DropArea::new(

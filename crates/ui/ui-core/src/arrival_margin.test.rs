@@ -7,13 +7,13 @@ use reactive_core::signal;
 use ui_tree::RenderNode;
 
 use super::*;
-use crate::anchor_line::use_anchor_at;
+use crate::anchor_line::use_page_anchor_at;
 use crate::canvas::Canvas;
 use crate::container::Container;
 use crate::context::{relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::fixed_layer::FixedLayer;
 use crate::layout_item::{LayoutItem, box_item};
-use crate::link::reveal_anchor;
+use crate::link::reveal_page_anchor;
 use crate::page_anchor::PageAnchor;
 use crate::scroll_page::ScrollPage;
 
@@ -152,22 +152,22 @@ fn a_page_takes_its_arrival_margin_from_the_bars_fixed_over_it() {
 #[test]
 fn an_anchor_arrived_at_under_the_bar_starts_just_below_it() {
     let Built { page, .. } = page_under_bars();
-    assert!(reveal_anchor("target"));
+    assert!(reveal_page_anchor("target"));
     assert_eq!(page.viewport().peek_offset(), (0.0, 952.0));
 }
 
 #[test]
 fn the_anchor_arrived_at_is_the_place_under_a_line_level_with_the_bar() {
     let Built { page, .. } = page_under_bars();
-    assert!(reveal_anchor("target"));
+    assert!(reveal_page_anchor("target"));
     let bar = page.viewport().arrival_margin().top;
     assert_eq!(bar, 48.0);
     assert_eq!(
-        use_anchor_at(bar).as_deref(),
+        use_page_anchor_at(bar).as_deref(),
         Some("target"),
         "`before` ends where `target` starts, level with the line"
     );
-    assert_eq!(use_anchor_at(bar - 1.0).as_deref(), Some("before"));
+    assert_eq!(use_page_anchor_at(bar - 1.0).as_deref(), Some("before"));
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn a_declared_margin_takes_the_place_of_the_derived_one() {
         Insets::default(),
         "and follows what it reads"
     );
-    assert!(reveal_anchor("target"));
+    assert!(reveal_page_anchor("target"));
     assert_eq!(page.viewport().peek_offset(), (0.0, 1000.0));
 }
 

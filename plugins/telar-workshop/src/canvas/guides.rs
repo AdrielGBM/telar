@@ -4,9 +4,9 @@ use std::cell::OnceCell;
 use std::rc::{Rc, Weak};
 
 use telar::{
-    Canvas, Color, Container, LayoutError, LayoutItem, LayoutStyle, NestedCanvas, Rect, RectStyle,
-    RenderNode, RwSignal, ShapeStyle, TextStyle, TextWrap, Transform, box_item, children,
-    use_theme_tokens,
+    Canvas, Color, Container, LayoutError, LayoutItem, LayoutStyle, NestedCanvas, ReadSignal, Rect,
+    RectStyle, RenderNode, RwSignal, ShapeStyle, TextStyle, TextWrap, Transform, box_item,
+    children, use_theme_tokens,
 };
 use telar_devtools::use_workbench_tokens;
 
@@ -132,8 +132,8 @@ pub(super) fn grid(
 
 /// Where a ruler measures from: the box of the frame a canvas sits `edge` px inside, and the stage the rulers line.
 pub(super) struct Measured<E> {
-    pub(super) frame: RwSignal<Rect>,
-    pub(super) stage: RwSignal<Rect>,
+    pub(super) frame: ReadSignal<Rect>,
+    pub(super) stage: ReadSignal<Rect>,
     pub(super) edge: E,
 }
 

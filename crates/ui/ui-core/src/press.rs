@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Destination, Event, FollowedBy, Opening, PointerButton, PointerSource, PressCount,
-    TAP_SLOP,
+    Delivery, Destination, Event, FollowedBy, LinkOpening, PointerButton, PointerSource,
+    PressCount, TAP_SLOP,
 };
 use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
@@ -110,7 +110,7 @@ impl LongPress {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Press {
     /// How the box's link opens once `on_press` has run: in place of what is shown, or beside it. `None` where the box is no link, or its link points nowhere now.
-    pub opens: Option<Opening>,
+    pub opens: Option<LinkOpening>,
     /// Which press of a run on the box it is, as a click event counts them: [`PressCount::ONE`] for a press on its own, [`PressCount::TWO`] for the second of a double press, each on the box. A handler whose second press does something in place of what the first did reads it here, where [`on_double_press`](crate::StyledContainer::on_double_press) runs as well as `on_press`. `None` where no pointer pressed the box: a key, a reader, a label passing its own press on, or the app activated it.
     pub count: Option<PressCount>,
 }
@@ -139,7 +139,7 @@ impl Primary {
         if let Some(on_press) = &on_press {
             let opens = match followed_by {
                 FollowedBy::App(_) => destination.as_ref().map(|(_, opening)| *opening),
-                FollowedBy::Surface => follow.is_some().then_some(Opening::Beside),
+                FollowedBy::Surface => follow.is_some().then_some(LinkOpening::Beside),
             };
             on_press.run(Press { opens, count });
         }
@@ -178,7 +178,7 @@ impl PressGesture {
     pub(crate) fn activation(&self) -> impl Fn() -> bool + 'static {
         let primary = Rc::clone(&self.primary);
         move || {
-            let opening = Opening::pressed(crate::modifiers(), PointerButton::Primary);
+            let opening = LinkOpening::pressed(crate::modifiers(), PointerButton::Primary);
             primary.fire(FollowedBy::App(opening), None)
         }
     }
@@ -392,7 +392,7 @@ impl PressGesture {
                     None => false,
                 };
                 if let Some(button) = armed_button.filter(|_| activates && !element_answers) {
-                    let opening = Opening::pressed(crate::modifiers(), button);
+                    let opening = LinkOpening::pressed(crate::modifiers(), button);
                     self.primary.fire(FollowedBy::App(opening), armed_count);
                 }
                 if let (Some(on_double_press), Some(count)) = (&self.on_double_press, armed_count)

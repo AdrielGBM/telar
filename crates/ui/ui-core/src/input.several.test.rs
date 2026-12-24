@@ -1,7 +1,7 @@
 use super::*;
 use crate::OwnedBuild;
 use crate::context::{
-    compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
+    compute_layout, layout_signal, new_container, relayout_if_dirty, reset_layout_runtime,
 };
 use crate::focus::FocusId;
 use crate::layout_item::LayoutItem;
@@ -253,7 +253,7 @@ impl Laid {
             AvailableSpace::MaxContent,
         )
         .unwrap();
-        track_layout(self.area.layout_node()).unwrap().get().height
+        layout_signal(self.area.layout_node()).unwrap().get().height
     }
 }
 
@@ -958,7 +958,7 @@ fn a_composition_that_runs_past_the_edge_wraps_and_grows_the_area() {
         caret.y >= line_h(),
         "the caret is on the second row: {caret:?}"
     );
-    let reported = crate::text_input().expect("the area holds the keyboard");
+    let reported = crate::peek_ime_target().expect("the area holds the keyboard");
     let at = wrapping.area.editor.leaf.rect.get();
     assert_eq!(
         reported.caret,

@@ -2,7 +2,7 @@
 
 use geometry_core::{Insets, Rect, Size};
 
-use crate::context::{track_layout, use_surface_size};
+use crate::context::{layout_signal, use_surface_size};
 use crate::input_region::track_hidden;
 use crate::scroll_viewports::fixed_layer_boxes;
 
@@ -15,7 +15,7 @@ pub(crate) fn covered_by_layers() -> (f32, f32) {
     let boxes: Vec<Rect> = fixed_layer_boxes()
         .into_iter()
         .filter(|&node| !track_hidden(node))
-        .filter_map(|node| Some(track_layout(node)?.get()))
+        .filter_map(|node| Some(layout_signal(node)?.get()))
         .collect();
     covered_edges(surface, &boxes)
 }

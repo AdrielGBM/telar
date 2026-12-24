@@ -4,7 +4,7 @@ use std::rc::Rc;
 use reactive_core::effect;
 
 use super::*;
-use crate::{FollowedLink, Opening};
+use crate::{FollowedLink, LinkOpening};
 
 fn args(text: &str) -> Vec<String> {
     vec![text.to_string()]
@@ -204,12 +204,12 @@ fn a_followed_link_is_listed_by_where_it_went_and_whether_it_was_asked_beside() 
     let log = ActionLog::new();
     let beside = FollowedLink {
         destination: crate::page_anchor("pricing"),
-        opening: Opening::Beside,
+        opening: LinkOpening::Beside,
     };
     log.log("on_press", Vec::new());
     log.log_followed(FollowedLink {
         destination: crate::Destination::Route(crate::Location::root().segment("guide")),
-        opening: Opening::InPlace,
+        opening: LinkOpening::InPlace,
     });
     log.log_followed(beside.clone());
 

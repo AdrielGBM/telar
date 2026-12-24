@@ -158,7 +158,7 @@ fn page() -> Vec<DrawCommand> {
         ),
         boxed(
             2,
-            Semantics::of(Role::Heading(HeadingLevel::One)).with_anchor("inicio"),
+            Semantics::of(Role::Heading(HeadingLevel::One)).with_page_anchor("inicio"),
             "",
             Rect::new(0.0, 0.0, 640.0, 40.0),
         ),

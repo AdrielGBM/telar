@@ -227,7 +227,7 @@ impl ForeignSurface for Silent {
         _action: platform_core::AccessAction,
     ) {
     }
-    fn text_input(&self) -> Option<platform_core::TextInput> {
+    fn ime_target(&self) -> Option<platform_core::ImeTarget> {
         None
     }
     fn arrive(&self, _backwards: bool) -> bool {

@@ -6,7 +6,7 @@ use std::fmt::{self, Debug};
 
 use reactive_core::{RwSignal, signal};
 
-use crate::{Destination, FollowedLink, Handler, LinkCatcher, LocationFormat, Opening};
+use crate::{Destination, FollowedLink, Handler, LinkCatcher, LinkOpening, LocationFormat};
 
 use super::__probe;
 
@@ -41,7 +41,7 @@ impl ActionCall {
     /// The link `link` followed on the canvas, numbered `seq`.
     fn followed(seq: u64, link: FollowedLink) -> Self {
         let mut args = vec![written_address(&link.destination)];
-        if link.opening == Opening::Beside {
+        if link.opening == LinkOpening::Beside {
             args.push(String::from("beside"));
         }
         Self {
@@ -57,7 +57,7 @@ impl ActionCall {
 pub(super) fn written_address(destination: &Destination) -> String {
     match destination {
         Destination::Route(location) => LocationFormat::root().format(location),
-        Destination::Anchor(name) => format!("#{name}"),
+        Destination::PageAnchor(name) => format!("#{name}"),
         Destination::Locale(locale) => format!("language {locale}"),
         Destination::External(uri) => uri.to_string(),
     }

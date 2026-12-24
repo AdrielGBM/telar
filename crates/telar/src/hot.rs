@@ -337,8 +337,8 @@ impl crate::app_runtime::AppRuntime for HotApp {
     }
 
     // The field and its caret live in the dylib's focus and layout registries, which the tree that fills the window reports, in the window's coordinates.
-    fn text_input(&self) -> Option<platform_core::TextInput> {
-        self.image.painted.borrow().upgrade()?.text_input()
+    fn ime_target(&self) -> Option<platform_core::ImeTarget> {
+        self.image.painted.borrow().upgrade()?.ime_target()
     }
 
     // The dylib reads its own copy of the store; the host's copy is kept too, for the devtools that live on this side.

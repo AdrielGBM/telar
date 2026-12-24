@@ -162,7 +162,7 @@ mod transactions {
         let commits = Rc::new(RefCell::new(Vec::new()));
         let sink = commits.clone();
         let tx = Transaction::new(value).on_commit(move |b, a| sink.borrow_mut().push((*b, *a)));
-        register_transaction(open, tx);
+        dismiss_with_transaction(open, tx);
         Popover {
             open,
             value,
@@ -303,7 +303,7 @@ mod transactions {
         let tx = Transaction::new(value).on_commit(move |_, _| sink.set(sink.get() + 1));
         let scope = owner_scope();
         let open = signal(true);
-        register_transaction(open, tx);
+        dismiss_with_transaction(open, tx);
         let owner = scope.id();
         drop(scope);
 

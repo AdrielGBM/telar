@@ -1,4 +1,4 @@
-use telar::{AvailableSpace, LayoutItem, compute_layout, track_layout};
+use telar::{AvailableSpace, LayoutItem, compute_layout, layout_signal};
 
 fn page_rect_at(window_width: f32) -> (f32, f32) {
     telar::set_theme(crate::theme::LandingTheme::light());
@@ -13,7 +13,7 @@ fn page_rect_at(window_width: f32) -> (f32, f32) {
         AvailableSpace::MaxContent,
     )
     .expect("layout");
-    let r = track_layout(node).expect("tracked").get();
+    let r = layout_signal(node).expect("tracked").get();
     (r.width, r.height)
 }
 
@@ -64,8 +64,8 @@ fn content_right_edge(cmds: &[telar::DrawCommand]) -> f32 {
 #[test]
 fn real_feature_cards_do_not_overflow_row() {
     use telar::{
-        AvailableSpace, LayoutItem, LayoutStyle, compute_layout, new_container, new_leaf,
-        track_layout,
+        AvailableSpace, LayoutItem, LayoutStyle, compute_layout, layout_signal, new_container,
+        new_leaf,
     };
     telar::set_theme(crate::theme::LandingTheme::light());
     telar::reset_layout_runtime();
@@ -113,17 +113,17 @@ fn real_feature_cards_do_not_overflow_row() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let row_rect = track_layout(row).unwrap().get();
+    let row_rect = layout_signal(row).unwrap().get();
     let row_bottom = row_rect.y + row_rect.height;
     for (i, node) in card_nodes.iter().enumerate() {
-        let cr = track_layout(*node).unwrap().get();
+        let cr = layout_signal(*node).unwrap().get();
         assert!(
             cr.y + cr.height <= row_bottom + 0.5,
             "card {i} overflows row: card_bottom={} row_bottom={row_bottom}",
             cr.y + cr.height
         );
     }
-    let marker_rect = track_layout(marker).unwrap().get();
+    let marker_rect = layout_signal(marker).unwrap().get();
     assert!(
         marker_rect.y >= row_bottom - 0.5,
         "marker overlaps row: marker.y={} row_bottom={row_bottom}",
@@ -146,7 +146,7 @@ fn content_bottom_edge(cmds: &[telar::DrawCommand]) -> f32 {
 
 #[test]
 fn drawn_content_stays_within_page_height() {
-    use telar::{App, AvailableSpace, LayoutItem, compute_layout, track_layout};
+    use telar::{App, AvailableSpace, LayoutItem, compute_layout, layout_signal};
     let bottom = {
         telar::set_theme(crate::theme::LandingTheme::light());
         let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), 1000, 800);
@@ -164,7 +164,7 @@ fn drawn_content_stays_within_page_height() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let page_h = track_layout(node).unwrap().get().height;
+    let page_h = layout_signal(node).unwrap().get().height;
     println!(
         "page_height={page_h} drawn_bottom={bottom} overflow={}",
         bottom - page_h

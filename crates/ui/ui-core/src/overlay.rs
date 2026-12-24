@@ -7,12 +7,12 @@ use geometry_core::{Rect, Size};
 use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::RwSignal;
+use reactive_core::{ReadSignal, RwSignal};
 use ui_tree::{
     Component, EventResult, OverlaySink, RenderNode, register_overlay, unregister_overlay,
 };
 
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::dismiss::{DismissRegistration, Heard};
 use crate::focus::Walked;
 use crate::handler::Handler;
@@ -23,7 +23,7 @@ use crate::input_region::{
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
 use crate::presence::Departure;
-use crate::surface::Edge;
+use crate::surface::ScaffoldPlace;
 use crate::surface_context::HomeSurface;
 
 /// Which side of the thing it belongs to a panel opens on, written the way the line reads: [`Start`](Self::Start) and [`End`](Self::End) are the left and the right in a left-to-right surface and the other way round in a right-to-left one.
@@ -55,12 +55,12 @@ impl Side {
     }
 
     /// The edge this side is in a box written `direction`: its start is the left one left to right and the right one right to left.
-    pub fn edge(self, direction: Direction) -> Edge {
+    pub fn edge(self, direction: Direction) -> ScaffoldPlace {
         match self {
-            Self::Above => Edge::Top,
-            Self::Below => Edge::Bottom,
-            Self::Start | Self::End if self.after(direction) => Edge::Right,
-            Self::Start | Self::End => Edge::Left,
+            Self::Above => ScaffoldPlace::Top,
+            Self::Below => ScaffoldPlace::Bottom,
+            Self::Start | Self::End if self.after(direction) => ScaffoldPlace::Right,
+            Self::Start | Self::End => ScaffoldPlace::Left,
         }
     }
 }
@@ -68,13 +68,13 @@ impl Side {
 /// The world-vs-local anchor fallback shared by the anchored menu/select/tooltip panels.
 ///
 /// Uses the trigger's *on-screen* rect, not its laid-out one: a trigger inside a scrolled viewport is drawn somewhere other than where it was laid out, and a panel placed at the laid-out spot lands off by the scroll offset.
-pub fn anchor_rect(node: NodeId, fallback: &RwSignal<Rect>) -> Rect {
+pub fn anchor_rect(node: NodeId, fallback: &ReadSignal<Rect>) -> Rect {
     visible_rect(node).unwrap_or_else(|| fallback.peek())
 }
 
 /// Where `node` is drawn now, read reactively so whatever is placed by it follows it; `None` while it is not laid out.
 fn laid_out(node: NodeId) -> Option<Rect> {
-    let laid = track_layout(node)?;
+    let laid = layout_signal(node)?;
     laid.get();
     Some(anchor_rect(node, &laid))
 }
@@ -219,13 +219,17 @@ impl Anchoring {
     }
 
     /// The side of a panel [`place`](Self::place) set at `placed` that faces the anchor: its top for a panel that opened below it, its left for one that opened to its right.
-    pub fn facing(&self, placed: Rect) -> Edge {
+    pub fn facing(&self, placed: Rect) -> ScaffoldPlace {
         let (anchor, panel) = (self.anchor, placed);
         match self.side.vertical() {
-            true if panel.y + panel.height / 2.0 >= anchor.y + anchor.height / 2.0 => Edge::Top,
-            true => Edge::Bottom,
-            false if panel.x + panel.width / 2.0 >= anchor.x + anchor.width / 2.0 => Edge::Left,
-            false => Edge::Right,
+            true if panel.y + panel.height / 2.0 >= anchor.y + anchor.height / 2.0 => {
+                ScaffoldPlace::Top
+            }
+            true => ScaffoldPlace::Bottom,
+            false if panel.x + panel.width / 2.0 >= anchor.x + anchor.width / 2.0 => {
+                ScaffoldPlace::Left
+            }
+            false => ScaffoldPlace::Right,
         }
     }
 
@@ -392,7 +396,7 @@ enum Holds {
 
 /// The overlay's hook into priority pointer routing. Shares the same `Rc<RefCell>` child handles as the `Overlay` widget (`Child` is a cheap clonable handle), so a pointer event dispatched through the sink reaches the very same content the widget renders. `content_rect` is the content container's layout rect, used as the hit-test barrier (a full-viewport scrim blocks everything; an anchored panel only itself).
 struct OverlaySinkImpl {
-    content_rect: RwSignal<Rect>,
+    content_rect: ReadSignal<Rect>,
     children: RefCell<TrackedChildren>,
     holds: Holds,
     content: NodeId,
@@ -840,7 +844,7 @@ impl Overlay {
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
         let focus_scope = crate::focus::register_layer(content, move || !leaving(), walked);
         if modal {
-            input.answer(content, content_rect.read_only(), Answering::Watches);
+            input.answer(content, content_rect, Answering::Watches);
         }
 
         let back = Rc::new(Cell::new(back));

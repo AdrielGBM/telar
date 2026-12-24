@@ -264,7 +264,7 @@ fn a_link_goes_to_a_scheme_only_on_a_surface_whose_app_allows_it() {
             element_of(&link, true).semantics.role,
             Role::Link(Link::default())
         );
-        assert!(!follow(&destination));
+        assert!(!follow_link(&destination));
     });
     assert!(!opened.uris.lock().unwrap().iter().any(|uri| uri == address));
     allowing.with_entered(|| {
@@ -305,9 +305,9 @@ fn a_modified_press_opens_a_route_beside_where_the_target_can() {
 #[test]
 fn an_anchor_is_revealed_only_while_something_answers_to_it() {
     let revealed = Rc::new(Cell::new(0));
-    assert!(!reveal_anchor("contact"), "no box answers to it yet");
+    assert!(!reveal_page_anchor("contact"), "no box answers to it yet");
     let sink = revealed.clone();
-    let registration = register_anchor("contact", move || {
+    let registration = register_page_anchor("contact", move || {
         sink.set(sink.get() + 1);
         true
     });
@@ -315,7 +315,7 @@ fn an_anchor_is_revealed_only_while_something_answers_to_it() {
     tap(&mut link, Delivery::Direct);
     assert_eq!(revealed.get(), 1);
     drop(registration);
-    assert!(!follow(&page_anchor("contact")));
+    assert!(!follow_link(&page_anchor("contact")));
     assert_eq!(revealed.get(), 1);
 }
 
@@ -347,7 +347,7 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
     assert_eq!(location_history(), vec![Location::root()]);
     assert!(activate_box(
         renderer_core::ElementId(link.layout_node().into()),
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
         None,
     ));
     ui_tree::set_element_capture(was);
@@ -362,7 +362,7 @@ fn a_box_that_is_gone_has_no_link_to_activate() {
     drop(link);
     assert!(!activate_box(
         id,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
         None,
     ));
 }
@@ -383,7 +383,7 @@ impl platform_core::LocaleFollower for Shown {
 fn a_locale_link_switches_the_place_shown_and_goes_nowhere_without_one() {
     receive_location_history(vec![Location::from_segments(["doc"]).with_fragment("team")]);
     assert!(
-        !follow(&platform_core::in_locale(i18n_core::locale_tag!("en"))),
+        !follow_link(&platform_core::in_locale(i18n_core::locale_tag!("en"))),
         "an address that carries no locale has nowhere to switch"
     );
     let shown = Rc::new(Shown(Cell::new(0)));
@@ -391,9 +391,9 @@ fn a_locale_link_switches_the_place_shown_and_goes_nowhere_without_one() {
         vec![i18n_core::locale_tag!("es"), i18n_core::locale_tag!("en")],
         shown.clone(),
     );
-    assert!(follow(&platform_core::in_locale(i18n_core::locale_tag!(
-        "en"
-    ))));
+    assert!(follow_link(&platform_core::in_locale(
+        i18n_core::locale_tag!("en")
+    )));
     assert_eq!(
         location_history(),
         [Location::from_segments(["doc"])
@@ -453,7 +453,7 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
         assert!(
             activate_box(
                 id,
-                platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+                platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
                 None,
             ),
             "the box here still links where it did"
@@ -463,7 +463,7 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
             assert!(
                 !activate_box(
                     id,
-                    platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+                    platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
                     None,
                 ),
                 "and the one that left took its link along"
@@ -489,7 +489,7 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
     assert!(
         activate_box(
             stale_id,
-            platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+            platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
             None,
         ),
         "the new box still links where it did"
@@ -497,7 +497,7 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
     drop(fresh);
     assert!(!activate_box(
         stale_id,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
         None,
     ));
 }
@@ -520,7 +520,7 @@ fn runs_outliving_a_layout_reset_leave_the_new_trees_runs_alone() {
         activate_run(
             renderer_core::ElementId(7),
             0,
-            platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+            platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace)
         ),
         "the new text's runs are still there"
     );
@@ -528,7 +528,7 @@ fn runs_outliving_a_layout_reset_leave_the_new_trees_runs_alone() {
     assert!(!activate_run(
         renderer_core::ElementId(7),
         0,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace)
     ));
 }
 
@@ -587,7 +587,7 @@ fn tap_canvas(canvas: &crate::SurfaceCanvas) {
 fn in_place(destination: Destination) -> crate::FollowedLink {
     crate::FollowedLink {
         destination,
-        opening: platform_core::Opening::InPlace,
+        opening: platform_core::LinkOpening::InPlace,
     }
 }
 
@@ -641,21 +641,19 @@ fn a_modified_press_on_a_canvas_that_catches_its_links_is_caught_as_asked_beside
         ctrl,
         platform_core::PointerButton::Primary
     )));
-    assert!(
-        canvas.with_entered(|| follow_beside(
-            &external("https://example.com/caught-beside").unwrap()
-        ))
-    );
+    assert!(canvas.with_entered(|| follow_link_beside(
+        &external("https://example.com/caught-beside").unwrap()
+    )));
     assert_eq!(
         *caught.borrow(),
         [
             crate::FollowedLink {
                 destination: route,
-                opening: platform_core::Opening::Beside,
+                opening: platform_core::LinkOpening::Beside,
             },
             crate::FollowedLink {
                 destination: external("https://example.com/caught-beside").unwrap(),
-                opening: platform_core::Opening::Beside,
+                opening: platform_core::LinkOpening::Beside,
             },
         ]
     );
@@ -685,19 +683,19 @@ fn a_canvas_that_catches_its_links_reveals_only_an_anchor_of_its_own_and_adds_no
     let revealed_outside = Rc::new(Cell::new(0));
     let sink = revealed_here.clone();
     let _here = canvas.with_entered(|| {
-        register_anchor("canvas-intro", move || {
+        register_page_anchor("canvas-intro", move || {
             sink.set(sink.get() + 1);
             true
         })
     });
     let sink = revealed_outside.clone();
-    let outside = register_anchor("page-intro", move || {
+    let outside = register_page_anchor("page-intro", move || {
         sink.set(sink.get() + 1);
         true
     });
 
     tap_canvas(&canvas);
-    assert!(canvas.with_entered(|| follow(&page_anchor("page-intro"))));
+    assert!(canvas.with_entered(|| follow_link(&page_anchor("page-intro"))));
     outside.moved();
 
     assert_eq!(revealed_here.get(), 1);
@@ -722,7 +720,7 @@ fn a_canvas_that_catches_its_links_still_goes_nowhere_its_schemes_refuse() {
     let refused = external("telar-refused-app://settings").unwrap();
     let canvas = canvas_linking_to(&env, refused.clone());
     tap_canvas(&canvas);
-    assert!(!canvas.with_entered(|| follow(&refused)));
+    assert!(!canvas.with_entered(|| follow_link(&refused)));
     assert!(caught.borrow().is_empty());
 }
 
@@ -744,7 +742,7 @@ fn an_anchor_followed_on_a_canvas_that_catches_its_links_keeps_up_with_its_place
     let revealed = Rc::new(Cell::new(0));
     let sink = revealed.clone();
     let registration = canvas.with_entered(|| {
-        register_anchor("canvas-section", move || {
+        register_page_anchor("canvas-section", move || {
             sink.set(sink.get() + 1);
             true
         })
@@ -793,8 +791,8 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
         .expect("the canvas registered its link");
     let box_id = renderer_core::ElementId(link.into());
     for opening in [
-        platform_core::Opening::Beside,
-        platform_core::Opening::InPlace,
+        platform_core::LinkOpening::Beside,
+        platform_core::LinkOpening::InPlace,
     ] {
         assert_eq!(
             canvas.dispatch_box_event(&Event::BoxActivated {
@@ -810,7 +808,7 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
         [
             crate::FollowedLink {
                 destination: route.clone(),
-                opening: platform_core::Opening::Beside,
+                opening: platform_core::LinkOpening::Beside,
             },
             in_place(route),
         ]
@@ -922,7 +920,7 @@ impl PressedLink {
 }
 
 const IN_PLACE: platform_core::FollowedBy =
-    platform_core::FollowedBy::App(platform_core::Opening::InPlace);
+    platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace);
 
 fn in_document<R>(run: impl FnOnce() -> R) -> R {
     let was = ui_tree::set_element_capture(true);
@@ -991,9 +989,9 @@ fn a_link_s_on_press_is_told_whether_the_link_then_opens_in_place_or_beside() {
     assert_eq!(
         opens,
         [
-            Some(platform_core::Opening::InPlace),
-            Some(platform_core::Opening::Beside),
-            Some(platform_core::Opening::Beside),
+            Some(platform_core::LinkOpening::InPlace),
+            Some(platform_core::LinkOpening::Beside),
+            Some(platform_core::LinkOpening::Beside),
         ]
     );
 }
@@ -1038,7 +1036,7 @@ fn a_link_s_on_press_is_told_which_press_of_a_run_it_is() {
 fn a_press_on_a_box_that_is_no_link_is_told_it_opens_nothing() {
     reset_layout_runtime();
     focus::clear();
-    let opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>> = Rc::default();
+    let opens: Rc<RefCell<Vec<Option<platform_core::LinkOpening>>>> = Rc::default();
     let heard = opens.clone();
     let (mut pressed, _built) = OwnedBuild::run(|| {
         StyledContainer::new(

@@ -94,7 +94,7 @@ fn a_remounted_tree_fills_the_surface_with_its_overlay_and_leaves_no_node_of_the
     resize(&mut second);
     let content = content.get().expect("the overlay was built");
     assert_eq!(
-        ui_core::track_layout(content).map(|rect| rect.peek()),
+        ui_core::layout_signal(content).map(|rect| rect.peek()),
         Some(geometry_core::Rect::new(0.0, 0.0, 400.0, 300.0)),
         "the overlay fills the surface the new tree is drawn on"
     );

@@ -3,7 +3,7 @@ use renderer_core::{DrawCommand, FontAsset, TextStyle};
 
 use super::*;
 use crate::context::{
-    compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
+    compute_layout, layout_signal, new_container, relayout_if_dirty, reset_layout_runtime,
 };
 use crate::{Component, LayoutItem, RenderNode, Surface, Text};
 
@@ -47,7 +47,7 @@ impl Laid {
 
     fn width(&self) -> f32 {
         relayout_if_dirty();
-        track_layout(self.node).unwrap().get().width
+        layout_signal(self.node).unwrap().get().width
     }
 
     fn family(&self) -> FontFamily {

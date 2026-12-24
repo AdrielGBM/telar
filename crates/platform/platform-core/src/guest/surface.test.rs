@@ -58,8 +58,8 @@ impl ReportsSurface for Field {
         self.actions.push((id, action));
     }
 
-    fn text_input(&self) -> Option<TextInput> {
-        self.focused.then_some(TextInput {
+    fn ime_target(&self) -> Option<ImeTarget> {
+        self.focused.then_some(ImeTarget {
             field: AccessId::own(FocusId(7)),
             caret: Rect::new(3.0, 2.0, 1.0, 10.0),
             secret: false,
@@ -146,7 +146,7 @@ fn every_answer_crosses_as_what_the_surface_said() {
     unsafe {
         assert!(!asks(|holds| (SERVED.holds_focus)(surface, holds)));
         assert_eq!(
-            reads::<Option<TextInput>>(|input| (SERVED.text_input)(surface, input)),
+            reads::<Option<ImeTarget>>(|input| (SERVED.ime_target)(surface, input)),
             None
         );
         assert!(asks(|took| (SERVED.arrive)(surface, false, took)));
@@ -168,7 +168,7 @@ fn every_answer_crosses_as_what_the_surface_said() {
         assert_eq!(nodes.len(), 1);
         assert!(nodes[0].focused);
         assert_eq!(
-            reads::<Option<TextInput>>(|input| (SERVED.text_input)(surface, input))
+            reads::<Option<ImeTarget>>(|input| (SERVED.ime_target)(surface, input))
                 .map(|input| input.caret),
             Some(Rect::new(3.0, 2.0, 1.0, 10.0))
         );

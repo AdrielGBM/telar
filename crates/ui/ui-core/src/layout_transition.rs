@@ -10,7 +10,7 @@ use platform_core::Event;
 use reactive_core::{effect, on_cleanup};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{remove_node, track_layout};
+use crate::context::{layout_signal, remove_node};
 use crate::input_region::{InputHandle, Placement};
 use crate::layout_item::{Child, LayoutItem, make_child};
 
@@ -93,13 +93,13 @@ fn offset_now(offset: Animated<Point>) -> Point {
 
 /// Where `node` sits inside its layout parent, and which parent that is — `left`, the one it was taken out of, while it hangs from none. `None` until it has been laid out with an area, since a node with none is drawn nowhere and has nowhere to slide from.
 fn position_in_parent(node: NodeId, left: Option<NodeId>) -> Option<(Option<NodeId>, Point)> {
-    let rect = track_layout(node)?.try_get()?;
+    let rect = layout_signal(node)?.try_get()?;
     if rect.width <= 0.0 && rect.height <= 0.0 {
         return None;
     }
     let parent = layout_reactive::parent(node).or(left);
     let origin = parent
-        .and_then(track_layout)
+        .and_then(layout_signal)
         .and_then(|rect| rect.try_get())
         .map_or(Point::zero(), |rect| Point::new(rect.x, rect.y));
     Some((parent, Point::new(rect.x - origin.x, rect.y - origin.y)))

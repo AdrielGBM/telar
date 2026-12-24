@@ -9,12 +9,13 @@ use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
 use reactive_core::{
-    OwnerId, PanicCatch, PanicPayload, RwSignal, SurfaceHandle, current_owner, current_surface,
-    dispose_owner, enter_surface, owner_scope, set_panic_catch, signal, with_owner,
+    OwnerId, PanicCatch, PanicPayload, ReadSignal, RwSignal, SurfaceHandle, current_owner,
+    current_surface, dispose_owner, enter_surface, owner_scope, set_panic_catch, signal,
+    with_owner,
 };
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{new_container, record_nodes, set_children, track_layout};
+use crate::context::{layout_signal, new_container, record_nodes, set_children};
 use crate::layout_item::{Child, LayoutItem, dispose_child, make_child};
 use crate::pointer::dispatch_container_event;
 
@@ -51,7 +52,7 @@ struct BoundaryState {
 /// Builds a subtree in its own reactive scope and mounts `fallback` in its place when the subtree fails: an `Err` from the build, or a panic during the build or out of any later effect, timer or background task's callback it owns; nested boundaries catch at the innermost, and disposal waits for an event dispatch already in progress.
 pub struct ErrorBoundary {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     state: Rc<RefCell<BoundaryState>>,
     version: RwSignal<u64>,
 }
@@ -80,7 +81,7 @@ impl ErrorBoundary {
         fallback: impl FnOnce(BuildFailure) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
         let node = new_container(style, &[])?;
-        let rect = track_layout(node).expect("boundary container is registered");
+        let rect = layout_signal(node).expect("boundary container is registered");
         let version = signal(0u64);
         let state = Rc::new(RefCell::new(BoundaryState {
             node,

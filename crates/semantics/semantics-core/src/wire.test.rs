@@ -90,9 +90,9 @@ fn every_reading_value_round_trips() {
     round_trip(CurrentKind::Page);
     round_trip(CurrentKind::Location);
     round_trip(CurrentKind::Item);
-    round_trip(Toggle::Off);
-    round_trip(Toggle::On);
-    round_trip(Toggle::Mixed);
+    round_trip(Toggled::Off);
+    round_trip(Toggled::On);
+    round_trip(Toggled::Mixed);
     round_trip(Value::Text(Arc::from("ada@example.com")));
     round_trip(Value::Number {
         reading: NumericValue::new(1.0..=3.0, 2.0).expect("a reading within its range"),
@@ -143,7 +143,7 @@ fn every_kind_of_link_round_trips() {
     for link in [
         None,
         Some(Destination::Route(Location::from_segments(["a", "b"]))),
-        Some(Destination::anchor("settings")),
+        Some(Destination::page_anchor("settings")),
         Some(Destination::Locale(crate::locale_tag!("de"))),
         Some(Destination::external("https://example.com/a?b=c").unwrap()),
     ] {
@@ -208,7 +208,7 @@ fn every_field_set() -> Semantics {
         label: Some(Arc::from("Title")),
         description: Some(Arc::from("The page's own title")),
         focused: true,
-        toggled: Some(Toggle::Mixed),
+        toggled: Some(Toggled::Mixed),
         disabled: true,
         invalid: true,
         required: true,
@@ -222,14 +222,14 @@ fn every_field_set() -> Semantics {
         lang: Some(crate::locale_tag!("en")),
         direction: Some(crate::Direction::Rtl),
         hidden: true,
-        anchor: Some(Arc::from("here")),
+        page_anchor: Some(Arc::from("here")),
         value: Some(Value::Number {
             reading: NumericValue::new(0.0..=2.0, 1.0).expect("a reading within its range"),
             text: Some(Arc::from("Half")),
         }),
         orientation: Some(Axis::Vertical),
         expanded: Some(true),
-        checked: Some(Toggle::Off),
+        checked: Some(Toggled::Off),
         position: Some(SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(2).unwrap(),
@@ -261,7 +261,7 @@ fn semantics_round_trip_with_every_field_set_and_with_none() {
 fn a_link_round_trips_with_where_it_goes_and_whether_it_is_current() {
     for current in [false, true] {
         round_trip(Semantics {
-            role: Role::Link(Link::to(Destination::anchor("top"))),
+            role: Role::Link(Link::to(Destination::page_anchor("top"))),
             current,
             ..every_field_set()
         });
@@ -288,7 +288,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         Role::Drawing,
         Role::Dialog,
         Role::Button,
-        Role::Link(Link::to(Destination::anchor("settings"))),
+        Role::Link(Link::to(Destination::page_anchor("settings"))),
         Role::CheckBox,
         Role::Radio,
         Role::Switch,
@@ -339,7 +339,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
     for value in [CurrentKind::Page, CurrentKind::Location, CurrentKind::Item] {
         bytes.extend(encode(&value));
     }
-    for value in [Toggle::Off, Toggle::On, Toggle::Mixed] {
+    for value in [Toggled::Off, Toggled::On, Toggled::Mixed] {
         bytes.extend(encode(&value));
     }
     bytes.extend(encode(&Value::Text(Arc::from("ada@example.com"))));
@@ -400,7 +400,7 @@ fn the_bytes_of_every_kind_of_link_are_pinned_to_the_wire_version() {
     for link in [
         None,
         Some(Destination::Route(Location::from_segments(["a", "b"]))),
-        Some(Destination::anchor("settings")),
+        Some(Destination::page_anchor("settings")),
         Some(Destination::Locale(crate::locale_tag!("de"))),
         Some(Destination::external("https://example.com/a?b=c").unwrap()),
     ] {

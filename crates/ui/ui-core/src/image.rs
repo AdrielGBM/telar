@@ -7,7 +7,7 @@ use std::sync::Arc;
 use geometry_core::{ObjectFit, Rect};
 use layout_core::{AlignItems, JustifyContent, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::Event;
-use reactive_core::{IntoReading, Reactive};
+use reactive_core::{IntoReactive, Reactive};
 use renderer_core::{
     BorderRadius, DrawCommand, ImageData, ImageFill, ImageSlice, Picture, PictureFit, Raster,
     RectStyle, ShapeStyle, TextWrap,
@@ -68,23 +68,23 @@ impl From<crate::AssetState<Arc<ImageData>>> for ImageSource {
 }
 
 /// A decoded picture handed to a prop that follows where a picture stands is that picture, ready.
-impl IntoReading<ImageSource> for Arc<ImageData> {
-    fn into_reading(self) -> Reactive<ImageSource> {
+impl IntoReactive<ImageSource> for Arc<ImageData> {
+    fn into_reactive(self) -> Reactive<ImageSource> {
         Reactive::Const(ImageSource::Ready(self))
     }
 }
 
 /// A decoded picture handed to a prop that follows where a picture stands is that picture, ready.
-impl IntoReading<ImageSource> for ImageData {
-    fn into_reading(self) -> Reactive<ImageSource> {
+impl IntoReactive<ImageSource> for ImageData {
+    fn into_reactive(self) -> Reactive<ImageSource> {
         Reactive::Const(ImageSource::from(self))
     }
 }
 
 /// An asset loader's state handed to a prop that follows where a picture stands is where its load stands.
 #[cfg(feature = "async-assets")]
-impl IntoReading<ImageSource> for crate::AssetState<Arc<ImageData>> {
-    fn into_reading(self) -> Reactive<ImageSource> {
+impl IntoReactive<ImageSource> for crate::AssetState<Arc<ImageData>> {
+    fn into_reactive(self) -> Reactive<ImageSource> {
         Reactive::Const(ImageSource::from(self))
     }
 }

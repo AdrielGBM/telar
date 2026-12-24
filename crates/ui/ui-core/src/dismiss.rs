@@ -296,23 +296,23 @@ fn shown_depth(hidden: impl Fn(NodeId) -> bool, holds_within: impl Fn(NodeId) ->
 }
 
 /// Puts an overlay that edits a value on the dismiss stack with the one commit convention every popover shares: opening begins `transaction`, Escape/Back reverts and closes, and every other way of closing (Enter, an outside click, a Done button) closes and commits; joining a `transaction` already open elsewhere instead leaves closing to decide nothing. Call it under the owner the overlay lives in, in place of [`DismissRegistration`].
-pub fn register_transaction<T: Clone + PartialEq + 'static>(
+pub fn dismiss_with_transaction<T: Clone + PartialEq + 'static>(
     open: RwSignal<bool>,
     transaction: Transaction<T>,
 ) {
-    register_transaction_in(None, open, transaction)
+    dismiss_with_transaction_in(None, open, transaction)
 }
 
-/// [`register_transaction`] for an overlay declared in the box `within`; see [`DismissRegistration::within`].
-pub fn register_transaction_within<T: Clone + PartialEq + 'static>(
+/// [`dismiss_with_transaction`] for an overlay declared in the box `within`; see [`DismissRegistration::within`].
+pub fn dismiss_with_transaction_within<T: Clone + PartialEq + 'static>(
     within: NodeId,
     open: RwSignal<bool>,
     transaction: Transaction<T>,
 ) {
-    register_transaction_in(Some(within), open, transaction)
+    dismiss_with_transaction_in(Some(within), open, transaction)
 }
 
-fn register_transaction_in<T: Clone + PartialEq + 'static>(
+fn dismiss_with_transaction_in<T: Clone + PartialEq + 'static>(
     within: Option<NodeId>,
     open: RwSignal<bool>,
     transaction: Transaction<T>,

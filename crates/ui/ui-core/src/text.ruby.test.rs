@@ -1,6 +1,6 @@
 use super::*;
 use crate::OwnedBuild;
-use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, relayout_if_dirty, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 use layout_core::AvailableSpace;
 use reactive_core::signal;
@@ -14,7 +14,7 @@ fn laid_height(text: &Text) -> f32 {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    track_layout(node).unwrap().get().height
+    layout_signal(node).unwrap().get().height
 }
 
 fn paragraph(reading: Option<&'static str>) -> Text {
@@ -57,7 +57,7 @@ fn the_box_grows_when_a_reading_appears() {
     shown.set(Some("bs".to_string()));
     relayout_if_dirty();
     let node = text.layout_node();
-    assert!(track_layout(node).unwrap().get().height > hidden);
+    assert!(layout_signal(node).unwrap().get().height > hidden);
 }
 
 #[test]

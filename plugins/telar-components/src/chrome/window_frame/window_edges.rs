@@ -2,8 +2,8 @@
 
 use crate::shared::resize::CORNER_REACH;
 use telar::{
-    Container, Direction, LayoutError, LayoutItem, LayoutStyle, Reactive, RectStyle, ResizeEdge,
-    StyledContainer, box_item, current_direction,
+    Container, Direction, LayoutError, LayoutItem, LayoutStyle, Reactive, RectStyle,
+    StyledContainer, WindowEdge, box_item, current_direction,
 };
 
 /// How far in from the window's border an edge handle reaches.
@@ -13,7 +13,7 @@ const REACH: f32 = 4.0;
 ///
 /// For a window opened without decorations, which the window system then gives no border to resize it by. Place it last among the children of the window's root, so it lies over everything the root holds; outside the handles the pointer reaches whatever is under them.
 pub fn window_edges() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let handles = ResizeEdge::ALL
+    let handles = WindowEdge::ALL
         .into_iter()
         .map(handle)
         .collect::<Result<Vec<_>, _>>()?;
@@ -21,7 +21,7 @@ pub fn window_edges() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(layer))
 }
 
-fn handle(edge: ResizeEdge) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn handle(edge: WindowEdge) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let handle = StyledContainer::new(placed(edge), |_| RectStyle::default(), Vec::new())?
         .cursor(Reactive::of(move || {
             as_drawn(edge, current_direction()).cursor()
@@ -31,44 +31,44 @@ fn handle(edge: ResizeEdge) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// Where the handle for `edge` sits, with west and east written as the start and end of a left-to-right line; [`as_drawn`] says which edge it is under the direction actually laid out.
-fn placed(edge: ResizeEdge) -> LayoutStyle {
+fn placed(edge: WindowEdge) -> LayoutStyle {
     let style = LayoutStyle::new().absolute();
     let style = match edge {
-        ResizeEdge::North | ResizeEdge::NorthWest | ResizeEdge::NorthEast => style.inset_top(0.0),
-        ResizeEdge::South | ResizeEdge::SouthWest | ResizeEdge::SouthEast => {
+        WindowEdge::North | WindowEdge::NorthWest | WindowEdge::NorthEast => style.inset_top(0.0),
+        WindowEdge::South | WindowEdge::SouthWest | WindowEdge::SouthEast => {
             style.inset_bottom(0.0)
         }
-        ResizeEdge::West | ResizeEdge::East => {
+        WindowEdge::West | WindowEdge::East => {
             style.inset_top(CORNER_REACH).inset_bottom(CORNER_REACH)
         }
     };
     let style = match edge {
-        ResizeEdge::West | ResizeEdge::NorthWest | ResizeEdge::SouthWest => style.inset_start(0.0),
-        ResizeEdge::East | ResizeEdge::NorthEast | ResizeEdge::SouthEast => style.inset_end(0.0),
-        ResizeEdge::North | ResizeEdge::South => {
+        WindowEdge::West | WindowEdge::NorthWest | WindowEdge::SouthWest => style.inset_start(0.0),
+        WindowEdge::East | WindowEdge::NorthEast | WindowEdge::SouthEast => style.inset_end(0.0),
+        WindowEdge::North | WindowEdge::South => {
             style.inset_start(CORNER_REACH).inset_end(CORNER_REACH)
         }
     };
     match edge {
-        ResizeEdge::North | ResizeEdge::South => style.height(REACH),
-        ResizeEdge::West | ResizeEdge::East => style.width(REACH),
+        WindowEdge::North | WindowEdge::South => style.height(REACH),
+        WindowEdge::West | WindowEdge::East => style.width(REACH),
         _ => style.width(CORNER_REACH).height(CORNER_REACH),
     }
 }
 
 /// The edge of the window the handle [`placed`] for `edge` lies on when the line runs `direction`.
-fn as_drawn(edge: ResizeEdge, direction: Direction) -> ResizeEdge {
+fn as_drawn(edge: WindowEdge, direction: Direction) -> WindowEdge {
     if direction != Direction::Rtl {
         return edge;
     }
     match edge {
-        ResizeEdge::West => ResizeEdge::East,
-        ResizeEdge::East => ResizeEdge::West,
-        ResizeEdge::NorthWest => ResizeEdge::NorthEast,
-        ResizeEdge::NorthEast => ResizeEdge::NorthWest,
-        ResizeEdge::SouthWest => ResizeEdge::SouthEast,
-        ResizeEdge::SouthEast => ResizeEdge::SouthWest,
-        ResizeEdge::North | ResizeEdge::South => edge,
+        WindowEdge::West => WindowEdge::East,
+        WindowEdge::East => WindowEdge::West,
+        WindowEdge::NorthWest => WindowEdge::NorthEast,
+        WindowEdge::NorthEast => WindowEdge::NorthWest,
+        WindowEdge::SouthWest => WindowEdge::SouthEast,
+        WindowEdge::SouthEast => WindowEdge::SouthWest,
+        WindowEdge::North | WindowEdge::South => edge,
     }
 }
 

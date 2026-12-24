@@ -9,7 +9,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use reactive_core::{RwSignal, signal};
 
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::scroll_area::{ScrollViewport, Travel};
 
 /// Where a scroll's view opens: once, the first time its content is laid out. A scroll reopened at a place [kept](crate::LayoutScrollArea::new_kept) across a rebuild opens where the reader left it instead.
@@ -21,24 +21,24 @@ pub enum OpenAt {
     /// At the end of the content down the view, where a log or a conversation has its latest line.
     End,
     /// With the place `page_anchor:` names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a conversation. At the end when what runs from it to the end fits in the view, and at the start when no place in the scroll has that name.
-    Anchor(Arc<str>),
+    PageAnchor(Arc<str>),
 }
 
 impl From<&str> for OpenAt {
     fn from(name: &str) -> Self {
-        Self::Anchor(name.into())
+        Self::PageAnchor(name.into())
     }
 }
 
 impl From<String> for OpenAt {
     fn from(name: String) -> Self {
-        Self::Anchor(name.into())
+        Self::PageAnchor(name.into())
     }
 }
 
 impl From<Arc<str>> for OpenAt {
     fn from(name: Arc<str>) -> Self {
-        Self::Anchor(name)
+        Self::PageAnchor(name)
     }
 }
 
@@ -147,7 +147,7 @@ impl ScrollPlace {
         let mut across = None;
         let found = first_starting_in(content, view, &mut across).or(across);
         let anchor = found.and_then(|node| {
-            let rect = track_layout(node)?.peek();
+            let rect = layout_signal(node)?.peek();
             Some(Anchor { node, top: rect.y })
         });
         self.anchor.set(anchor);
@@ -164,7 +164,7 @@ impl ScrollPlace {
         if layout_reactive::is_hidden(anchor.node) || down.along(y) <= 0.0 {
             return None;
         }
-        let moved = track_layout(anchor.node)?.peek().y - anchor.top;
+        let moved = layout_signal(anchor.node)?.peek().y - anchor.top;
         (moved.abs() > f32::EPSILON).then(|| down.clamp(y + moved))
     }
 }
@@ -175,7 +175,7 @@ fn first_starting_in(node: NodeId, view: Rect, across: &mut Option<NodeId>) -> O
         if layout_reactive::is_display_none(child) || layout_reactive::is_sticky(child) {
             continue;
         }
-        let Some(rect) = track_layout(child).map(|rect| rect.peek()) else {
+        let Some(rect) = layout_signal(child).map(|rect| rect.peek()) else {
             continue;
         };
         let shows = rect.width > 0.0
@@ -256,7 +256,7 @@ fn open(viewport: &ScrollViewport, at: OpenAt) {
     match at {
         OpenAt::Start => {}
         OpenAt::End => viewport.scroll_to_end(),
-        OpenAt::Anchor(name) => {
+        OpenAt::PageAnchor(name) => {
             if let Some(item) = crate::anchor_line::place_in(viewport, &name) {
                 viewport.reveal_at_start(item);
             }

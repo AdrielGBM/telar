@@ -19,7 +19,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let view = use_scroll_viewport();
-    let here = memo(move || view.as_ref().and_then(|view| view.anchor_at(BAR)));
+    let here = memo(move || view.as_ref().and_then(|view| view.page_anchor_at(BAR)));
     let shown = memo(move || {
         here.get()
             .map_or_else(|| "nothing".to_string(), |name| name.to_string())

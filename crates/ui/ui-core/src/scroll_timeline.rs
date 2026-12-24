@@ -7,7 +7,7 @@ use layout_core::NodeId;
 use reactive_core::{ReadSignal, RwSignal, effect, signal};
 
 use crate::Axis;
-use crate::context::track_layout;
+use crate::context::layout_signal;
 use crate::layout_item::LayoutItem;
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::enclosing_scroll_viewport;
@@ -72,7 +72,7 @@ pub fn scroll_progress_along(node: NodeId, range: ViewRange, axis: Axis) -> Read
 
 fn follow_progress(node: NodeId, range: ViewRange, axis: Axis, into: RwSignal<f32>) {
     effect(move || {
-        let Some(rect) = track_layout(node) else {
+        let Some(rect) = layout_signal(node) else {
             return;
         };
         let item = rect.get();

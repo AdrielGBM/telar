@@ -3,7 +3,7 @@ use reactive_core::signal;
 use renderer_core::{Color, DrawCommand, FontFit, TextCase, TextLength, TextStyle};
 use ui_tree::{Component, RenderNode};
 
-use crate::context::{compute_layout, new_container, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, new_container, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 use crate::text::Text;
 
@@ -72,7 +72,7 @@ fn a_fitted_line_comes_to_its_share_of_the_box_holding_it_and_follows_it() {
             (style.letter_spacing + 0.04 * style.font_size).abs() < 1.0e-3,
             "tracking in em scales with the fitted size"
         );
-        let rect = track_layout(text.layout_node()).unwrap().get();
+        let rect = layout_signal(text.layout_node()).unwrap().get();
         assert!(
             close(rect.height, 0.84 * style.font_size),
             "the box is measured at the size the line is drawn at: {rect:?} at {}",
@@ -91,7 +91,7 @@ fn a_fitted_line_in_a_row_is_its_share_of_the_row_not_of_itself() {
     )
     .unwrap();
     lay_out(root, 600.0);
-    let rect = track_layout(text.layout_node()).unwrap().get();
+    let rect = layout_signal(text.layout_node()).unwrap().get();
     assert!(close(rect.width, 300.0), "{rect:?}");
 }
 
@@ -104,7 +104,7 @@ fn a_maximum_height_holds_a_wide_line_down() {
     let style = drawn_style(&text.view()).expect("a text draws text");
     assert!(close(style.font_size, 100.0), "{}", style.font_size);
     assert!(close(
-        track_layout(text.layout_node()).unwrap().get().height,
+        layout_signal(text.layout_node()).unwrap().get().height,
         84.0
     ));
 }
@@ -155,7 +155,7 @@ fn a_fitted_line_never_wraps() {
     assert_eq!(style.text_wrap, renderer_core::TextWrap::NoWrap);
     let line = crate::text_metrics::line_box(&style);
     assert!(
-        track_layout(text.layout_node()).unwrap().get().height <= line + 0.5,
+        layout_signal(text.layout_node()).unwrap().get().height <= line + 0.5,
         "a line fitted to the whole width must not break onto a second"
     );
 }

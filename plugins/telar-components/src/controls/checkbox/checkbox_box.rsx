@@ -3,7 +3,7 @@ use crate::controls::checkbox::checkbox::CheckboxTokens;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, FittedMarkProps, Mark, Wash, fitted_mark};
-use telar::{ControlSize, Look, Toggle, Tone, Variant, use_membership};
+use telar::{ControlSize, Look, Toggled, Tone, Variant, use_membership};
 
 /// The box a [`checkbox`](crate::checkbox) draws, and a [`tree_view`](crate::tree_view)'s row while it carries a check: off, the surface in the theme's control frame; on, filled in its tone and marked with a check, and mixed, filled the same and marked with a dash, each mark in an ink worked out to read on that fill.
 ///
@@ -11,7 +11,7 @@ use telar::{ControlSize, Look, Toggle, Tone, Variant, use_membership};
 pub(crate) struct Props {
     /// Whether it is off, on, or on for only some of what it stands for.
     #[props(into)]
-    pub state: Reactive<Toggle>,
+    pub state: Reactive<Toggled>,
     /// What the filled box's color says, from which its fill and the ink of its mark are worked out.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
@@ -74,7 +74,7 @@ let size = props.size;
 let look = ToneLook::shown(props.tone.clone(), Variant::Solid);
 let lit = {
     let state = props.state.clone();
-    move || state.get() != Toggle::Off
+    move || state.get() != Toggled::Off
 };
 let tokens = memo(CheckboxTokens::current);
 let framed = use_membership::<FramedContext>();
@@ -85,7 +85,7 @@ row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:
         color:(mark_ink(&look, $text.ink, lit(), $props.disabled))
         stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
     // The mark is always laid out and only inked while lit, so toggling never reflows.
-    if $props.state == Toggle::Mixed
+    if $props.state == Toggled::Mixed
         fitted_mark name:Mark::Dash width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
     else
         fitted_mark name:Mark::Check width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))

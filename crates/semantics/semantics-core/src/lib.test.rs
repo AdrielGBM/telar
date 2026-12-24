@@ -146,14 +146,14 @@ fn a_chosen_row_carries_a_check_apart_from_its_selection() {
         assert!(!role.checks_apart(), "{role:?} takes no check");
     }
     let row = Semantics {
-        toggled: Some(Toggle::On),
-        checked: Some(Toggle::Mixed),
+        toggled: Some(Toggled::On),
+        checked: Some(Toggled::Mixed),
         ..Semantics::of(Role::TreeItem)
     };
     assert_ne!(
         row,
         Semantics {
-            checked: Some(Toggle::On),
+            checked: Some(Toggled::On),
             ..row.clone()
         },
         "ticking a row is a change a target has to act on"
@@ -188,7 +188,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
         direction_from_text: false,
         hidden: false,
         decorative: false,
-        anchor: Some("logo".into()),
+        page_anchor: Some("logo".into()),
         modal: None,
         forced_colors: Default::default(),
         utterance: None,
@@ -197,7 +197,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     assert_eq!(said.role, Role::Drawing, "the role is still the widget's");
     assert_eq!(said.label.as_deref(), Some("Company logo"));
     assert_eq!(said.lang, Some(crate::locale_tag!("es")));
-    assert_eq!(said.anchor.as_deref(), Some("logo"));
+    assert_eq!(said.page_anchor.as_deref(), Some("logo"));
     assert!(!said.hidden);
 }
 
@@ -258,7 +258,7 @@ fn a_direction_is_an_annotation_a_reader_is_told() {
 
 #[test]
 fn a_link_is_current_as_its_destination_says_and_only_with_somewhere_to_go() {
-    let link = Semantics::of(Role::Link(Link::to(Destination::anchor("web"))));
+    let link = Semantics::of(Role::Link(Link::to(Destination::page_anchor("web"))));
     assert_eq!(link.current_kind(), None, "not marked");
     assert_eq!(
         Semantics {
@@ -327,10 +327,10 @@ fn a_group_of_a_grid_s_rows_is_a_rowgroup() {
 
 #[test]
 fn only_a_link_carries_a_destination() {
-    let link = Role::Link(Link::to(Destination::anchor("web")));
+    let link = Role::Link(Link::to(Destination::page_anchor("web")));
     assert_eq!(
         link.link().and_then(|link| link.destination.clone()),
-        Some(Destination::anchor("web"))
+        Some(Destination::page_anchor("web"))
     );
     for role in [Role::Button, Role::Group, Role::Navigation, Role::Tab] {
         assert_eq!(role.link(), None, "{role:?}");
@@ -339,7 +339,7 @@ fn only_a_link_carries_a_destination() {
 
 #[test]
 fn a_link_is_the_same_role_wherever_it_goes() {
-    let to_web = Role::Link(Link::to(Destination::anchor("web")));
+    let to_web = Role::Link(Link::to(Destination::page_anchor("web")));
     assert!(to_web.is_same_role(&Role::Link(Link::default())));
     assert!(!to_web.is_same_role(&Role::Button));
     assert!(
@@ -351,7 +351,7 @@ fn a_link_is_the_same_role_wherever_it_goes() {
 #[test]
 fn a_tree_row_carries_its_openness_and_its_place_beside_its_selection() {
     let row = Semantics {
-        toggled: Some(Toggle::On),
+        toggled: Some(Toggled::On),
         expanded: Some(false),
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
@@ -642,12 +642,12 @@ fn a_live_region_says_how_urgently_it_is_announced_through_its_role() {
 
 #[test]
 fn a_flag_is_an_on_or_off_toggle_and_mixed_is_a_state_of_its_own() {
-    assert_eq!(Toggle::from(true), Toggle::On);
-    assert_eq!(Toggle::from(false), Toggle::Off);
+    assert_eq!(Toggled::from(true), Toggled::On);
+    assert_eq!(Toggled::from(false), Toggled::Off);
     let checkbox =
-        |state: Toggle| Semantics::of(Role::CheckBox).in_state(false, Some(state), false);
-    assert_ne!(checkbox(Toggle::Mixed), checkbox(Toggle::On));
-    assert_ne!(checkbox(Toggle::Mixed), checkbox(Toggle::Off));
+        |state: Toggled| Semantics::of(Role::CheckBox).in_state(false, Some(state), false);
+    assert_ne!(checkbox(Toggled::Mixed), checkbox(Toggled::On));
+    assert_ne!(checkbox(Toggled::Mixed), checkbox(Toggled::Off));
 }
 
 #[test]

@@ -489,7 +489,7 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
     lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
     let tree = ComponentList::new(menu);
     settle(&tree);
-    let toggled = |role: Role| -> Vec<Option<telar::Toggle>> {
+    let toggled = |role: Role| -> Vec<Option<telar::Toggled>> {
         focus::exposed()
             .into_iter()
             .filter(|exposed| exposed.role == role)
@@ -498,11 +498,11 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
     };
     assert_eq!(
         toggled(Role::MenuItemCheckBox),
-        vec![Some(telar::Toggle::On)]
+        vec![Some(telar::Toggled::On)]
     );
     assert_eq!(
         toggled(Role::MenuItemRadio),
-        vec![Some(telar::Toggle::Off), Some(telar::Toggle::On)]
+        vec![Some(telar::Toggled::Off), Some(telar::Toggled::On)]
     );
 }
 
@@ -1279,7 +1279,7 @@ fn a_switch_row_draws_its_switch_at_the_end_and_names_it_once() {
         .filter(|exposed| exposed.role == Role::MenuItemCheckBox)
         .collect();
     assert_eq!(checkboxes.len(), 1);
-    assert_eq!(checkboxes[0].toggled, Some(telar::Toggle::Off));
+    assert_eq!(checkboxes[0].toggled, Some(telar::Toggled::Off));
     assert!(
         focus::exposed()
             .iter()
@@ -1318,7 +1318,7 @@ fn a_switch_row_toggles_without_closing_the_panel() {
         .into_iter()
         .find(|exposed| exposed.role == Role::MenuItemCheckBox)
         .expect("the row is exposed");
-    assert_eq!(checkbox.toggled, Some(telar::Toggle::On));
+    assert_eq!(checkbox.toggled, Some(telar::Toggled::On));
 
     route(&mut tree, &named(NamedKey::Escape));
     assert_eq!(*said.borrow(), vec!["cerrar"], "Escape still closes it");
@@ -1360,7 +1360,7 @@ fn unbound_switches(count: usize) -> Scoped<ComponentList> {
 fn rows_on() -> usize {
     focus::exposed()
         .iter()
-        .filter(|exposed| exposed.toggled == Some(telar::Toggle::On))
+        .filter(|exposed| exposed.toggled == Some(telar::Toggled::On))
         .count()
 }
 

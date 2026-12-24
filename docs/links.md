@@ -88,7 +88,7 @@ on a surface whose app allows it.
 
 | Item | What it is |
 | --- | --- |
-| `Destination` | `Route(Location)`, `Anchor(name)`, `Locale(tag)` (the place being shown, in another language) or `External(Uri)`. Lives in `semantics-core`, beside `Location`, because a renderer and a platform both read it. |
+| `Destination` | `Route(Location)`, `PageAnchor(name)`, `Locale(tag)` (the place being shown, in another language) or `External(Uri)`. Lives in `semantics-core`, beside `Location`, because a renderer and a platform both read it. |
 | `Role::Link(Link)` | A box that is a link carries where it goes in its role: `Link::destination` (`None` while it has nowhere to go). Nothing but a link can carry a destination; whether a box is the current one of its set is `Semantics::current`, which any box carries. |
 | `Uri`, `UriError` | An external address that names no scheme any app is refused, and why text is not one. |
 | `UriSchemes` | The [schemes an app goes to](#which-uris-open), as a value: `AppConfig::uri_schemes`, `SurfaceEnv::uri_schemes`, `set_surface_uri_schemes` and `surface_uri_schemes` for a surface, and the second argument of `open_uri`. |
@@ -97,11 +97,11 @@ on a surface whose app allows it.
 | `IntoDestination` | What `to` accepts: a `Destination`, a `Location`, or any `Route`, and an `Option` of one or the `Result` of `external`. `Route` lives in `platform-core` and is re-exported by `telar` (and by the `telar-navigate` plugin, as the same item), so this works without a navigator. |
 | `page_anchor`, `in_locale`, `external` | The constructors `.rsx` names. `in_locale(locale_tag!("en"))` is a language switch that keeps the page and the anchor; see [docs/location.md](location.md#the-locale-in-the-location). |
 | `address_of` | A destination as the text a target writes where an address goes: a route in the app's `location_format()` and in the locale its address carries (`/en/projects`), an anchor as the current location with that fragment, an external URI as itself. |
-| `follow`, `follow_beside`, `follow_pressed` | Going there from app code: push the route, reveal the anchor, open the URI, or, on a surface that [catches its links](#a-surface-that-keeps-its-links), hand the link to its catcher. `follow_pressed` reads Ctrl, Cmd or Shift, or the middle button, as a request for a view beside this one (`Opening::pressed`). |
+| `follow_link`, `follow_link_beside`, `follow_pressed` | Going there from app code: push the route, reveal the anchor, open the URI, or, on a surface that [catches its links](#a-surface-that-keeps-its-links), hand the link to its catcher. `follow_pressed` reads Ctrl, Cmd or Shift, or the middle button, as a request for a view beside this one (`LinkOpening::pressed`). |
 | `LinkFollowing`, `LinkCatcher`, `FollowedLink`, `Opening` | Where the links followed on a surface go, as `SurfaceEnv::links` states it: `Out` of the surface, or `Caught` by a `LinkCatcher`, handed each `FollowedLink` (its `Destination` and whether it was asked to open `InPlace` or `Beside`). A surface's frame says which (`DrawCommand::PushSurface`'s `links`), for a document to know which links it may leave to the browser. |
 | `open_uri`, `UriOpener`, `set_uri_opener` | The `services-core` service that hands a `&Uri` to the system once the `UriSchemes` it is given allow it. Every runner installs its platform's; headless installs none, and a test installs its own. |
 | `page_anchor:`, `PageAnchor::page_anchor` on a box, `VirtualRows::page_anchors` on the rows of a long list | Names a place on the page; see [Anchors](#anchors). |
-| `register_anchor`, `AnchorRegistration::moved`, `reveal_anchor`, `has_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
+| `register_page_anchor`, `PageAnchorRegistration::moved`, `reveal_page_anchor`, `has_page_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
 | `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it which press of a run the browser counted, and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
@@ -122,7 +122,7 @@ Where a followed link goes is the surface's to say, as its URI schemes are. A wi
 names nothing else, follow links out (`LinkFollowing::Out`): the route is pushed onto the app's history, the locale
 switched, the URI handed to the system. A canvas that shows something on its own states
 `SurfaceEnv::links: LinkFollowing::Caught(catcher)`, and every link followed on it, by a tap, Enter, assistive
-activation or `follow`, `follow_beside` and `follow_pressed` called while it is the active surface, is handed to the
+activation or `follow_link`, `follow_link_beside` and `follow_pressed` called while it is the active surface, is handed to the
 catcher instead, with whether it was asked to open beside. Nothing leaves the surface: no history entry, no locale
 switch, no `open_uri` and no `open_beside`. An anchor a box on the same surface answers to is still revealed there,
 and kept up with as its place moves, as an address's anchor is; one on another surface is left alone. A URI its
@@ -196,18 +196,18 @@ link or an address naming it brings the row to the top of the view, below a head
 arrival margin, then the view to the top of every scroll around it, and keeps it there while the rows around it
 are measured, until the reader presses, scrolls or types. The names are read again when what they read changes,
 so a row that leaves the list takes its anchor with it. Call it where the list is built: the anchors are withdrawn
-with the owner that made them. `use_anchor_at` reads the boxes that are places, so a list says which of its rows is
+with the owner that made them. `use_page_anchor_at` reads the boxes that are places, so a list says which of its rows is
 under a line from its own handle (`rows.row_at(offset)`), built or not.
 
-Every anchor is a `register_anchor` registration underneath: one made after the address named it is arrived at
-once it settles, and `AnchorRegistration::moved` reveals it again while the arrival lasts, which is what `page_anchor:`
+Every anchor is a `register_page_anchor` registration underneath: one made after the address named it is arrived at
+once it settles, and `PageAnchorRegistration::moved` reveals it again while the arrival lasts, which is what `page_anchor:`
 calls when its box moves and the rows' anchors call when a row is measured.
 
 ## The current link
 
 ```rsx
 [logic]
-let here = memo(|| use_anchor_at(48.0));
+let here = memo(|| use_page_anchor_at(48.0));
 
 [view]
 box to:page_anchor("web") current:($here.as_deref() == Some("web"))
@@ -222,7 +222,7 @@ nothing. In Rust it is `StyledContainer::current(|| …)`. A box that is no link
 plainly the current one of its set (`aria-current="true"`), as the chosen row of a `list` in a menu's trigger
 is. A `span` takes no `current:`: a link the reader is shown as current belongs on a box.
 
-The place under a bar comes from `use_anchor_at(line)`, which reads the anchor spanning a line of the primary
+The place under a bar comes from `use_page_anchor_at(line)`, which reads the anchor spanning a line of the primary
 scroll's view (see [docs/primary-scroll.md](primary-scroll.md#the-place-under-a-line)); a link to a route
 compares its route with the location being shown.
 
@@ -285,8 +285,8 @@ reached the app through the document says so (`Delivery::Document` on `Event::Po
 report each activation instead: a `click` (the primary button, Enter, a reader) and an `auxclick` (the
 middle button) on an `<a>` are reported as `Event::BoxActivated`, or `Event::RunActivated` for a link inside a
 paragraph, and the app activates the box as any other activation does: its `on_press` once, then its destination,
-followed as the link's surface follows links through the same `follow` every target goes through (pushed, revealed,
-opened by the system, or handed to a catcher), opening as the activation asked (`Opening::pressed` of the click's
+followed as the link's surface follows links through the same `follow_link` every target goes through (pushed, revealed,
+opened by the system, or handed to a catcher), opening as the activation asked (`LinkOpening::pressed` of the click's
 modifiers and button). The report says who follows it (`FollowedBy`): the app, with the activation's default
 prevented, or the browser, which already went there. Input that reaches the app without passing through the document
 says that instead (`Delivery::Direct`): a preview's play dispatches its taps and keys straight into the canvas, where

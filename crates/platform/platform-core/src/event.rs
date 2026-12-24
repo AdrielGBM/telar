@@ -248,7 +248,7 @@ pub enum Event {
         /// The modifiers held when the key came up.
         modifiers: ModifiersState,
     },
-    /// An input method composing into the field that holds the keyboard. Only a window told about a field through [`Window::set_text_input`](crate::Window::set_text_input) reports these.
+    /// An input method composing into the field that holds the keyboard. Only a window told about a field through [`Window::set_ime_target`](crate::Window::set_ime_target) reports these.
     Ime(crate::Ime),
     /// The platform moved the caret or the selection of the field that holds the keyboard by itself: a screen reader, or a selection handle, moved it in the element a document types into. The field takes it as it takes a reader's [`AccessAction::SetSelection`](crate::AccessAction::SetSelection).
     SelectionMoved {

@@ -1370,7 +1370,7 @@ fn an_attribute_a_tag_does_not_take_is_named() {
     );
 }
 
-/// The idiom `track_layout` is used for in Rust, reachable from the view: read where a node ended up so a sibling can be drawn from it. With a transform transition it is the whole of a sliding indicator, which is why the two landed together.
+/// The idiom `layout_signal` is used for in Rust, reachable from the view: read where a node ended up so a sibling can be drawn from it. With a transform transition it is the whole of a sliding indicator, which is why the two landed together.
 ///
 /// **The copy is guarded**, and that is the difference between a rect somebody can build on and one nothing can afford to read: the layout runs on every frame something moves and a signal notifies on every write, so an unguarded mirror wakes each of its readers whether or not the rectangle moved.
 #[test]
@@ -1379,7 +1379,7 @@ fn track_rect_mirrors_a_node_into_a_signal_and_keeps_the_effect() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("track_layout(__built.layout_node())"),
+        code.contains("layout_signal(__built.layout_node())"),
         "the node's own rect signal is the source:\n{code}"
     );
     assert!(

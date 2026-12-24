@@ -4,8 +4,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
-    Children, ControlSize, Handler, LinkTarget, MemberId, Members, Membership, Memo, NodeId,
-    Opening, Press, Reactive, Rect, RwSignal, inherited_text_style, measure_text, memo, signal,
+    Children, ControlSize, Handler, LinkOpening, LinkTarget, MemberId, Members, Membership, Memo,
+    NodeId, Press, Reactive, Rect, RwSignal, inherited_text_style, measure_text, memo, signal,
     untrack,
 };
 
@@ -51,12 +51,12 @@ impl Crumb {
         let destination = self.to.as_ref().and_then(LinkTarget::read);
         if let Some(on_press) = &self.on_press {
             on_press.run(Press {
-                opens: destination.is_some().then_some(Opening::InPlace),
+                opens: destination.is_some().then_some(LinkOpening::InPlace),
                 count: None,
             });
         }
         if let Some(destination) = destination {
-            telar::follow(&destination);
+            telar::follow_link(&destination);
         }
     }
 }

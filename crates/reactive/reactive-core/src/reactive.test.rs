@@ -4,7 +4,7 @@ use crate::{memo, reset_runtime, signal};
 #[test]
 fn a_constant_reads_as_itself() {
     reset_runtime();
-    let tint: Reactive<u32> = 7u32.into_reading();
+    let tint: Reactive<u32> = 7u32.into_reactive();
     assert_eq!(tint.get(), 7);
 }
 
@@ -12,7 +12,7 @@ fn a_constant_reads_as_itself() {
 fn a_signal_is_re_read_rather_than_frozen() {
     reset_runtime();
     let count = signal(1i32);
-    let reading: Reactive<i32> = count.into_reading();
+    let reading: Reactive<i32> = count.into_reactive();
     assert_eq!(reading.get(), 1);
     count.set(9);
     assert_eq!(reading.get(), 9, "the prop froze at construction");
@@ -24,7 +24,7 @@ fn a_derivation_over_two_signals_is_a_reading_too() {
     reset_runtime();
     let (width, height) = (signal(3i32), signal(4i32));
     let area = memo(move || width.get() * height.get());
-    let reading: Reactive<i32> = area.into_reading();
+    let reading: Reactive<i32> = area.into_reactive();
     assert_eq!(reading.get(), 12);
     width.set(5);
     assert_eq!(reading.get(), 20);
@@ -43,36 +43,36 @@ fn a_closure_needs_the_named_constructor() {
 #[test]
 fn a_literal_reads_as_an_owned_string() {
     reset_runtime();
-    let label: Reactive<String> = "Save".into_reading();
+    let label: Reactive<String> = "Save".into_reactive();
     assert_eq!(label.get(), "Save");
 }
 
 #[test]
 fn one_message_or_none_reads_as_a_list_of_messages() {
     reset_runtime();
-    let written: Reactive<Vec<String>> = "Choose a layer".into_reading();
+    let written: Reactive<Vec<String>> = "Choose a layer".into_reactive();
     assert_eq!(written.get(), ["Choose a layer"]);
-    let formatted: Reactive<Vec<String>> = format!("{} layers are locked", 2).into_reading();
+    let formatted: Reactive<Vec<String>> = format!("{} layers are locked", 2).into_reactive();
     assert_eq!(formatted.get(), ["2 layers are locked"]);
-    let none: Reactive<Vec<String>> = None::<String>.into_reading();
+    let none: Reactive<Vec<String>> = None::<String>.into_reactive();
     assert!(none.get().is_empty());
-    let several: Reactive<Vec<String>> = vec![String::from("A"), String::from("B")].into_reading();
+    let several: Reactive<Vec<String>> = vec![String::from("A"), String::from("B")].into_reactive();
     assert_eq!(several.get(), ["A", "B"]);
 }
 
 #[test]
 fn words_written_together_read_as_a_list_of_them() {
     reset_runtime();
-    let words: Reactive<Vec<String>> = ["theme", "appearance"].into_reading();
+    let words: Reactive<Vec<String>> = ["theme", "appearance"].into_reactive();
     assert_eq!(words.get(), ["theme", "appearance"]);
 }
 
 #[test]
 fn written_words_are_there_for_text_that_may_be_absent() {
     reset_runtime();
-    let written: Reactive<Option<String>> = "Snaps to the grid".into_reading();
+    let written: Reactive<Option<String>> = "Snaps to the grid".into_reactive();
     assert_eq!(written.get().as_deref(), Some("Snaps to the grid"));
-    let formatted: Reactive<Option<String>> = format!("{} layers", 3).into_reading();
+    let formatted: Reactive<Option<String>> = format!("{} layers", 3).into_reactive();
     assert_eq!(formatted.get().as_deref(), Some("3 layers"));
 }
 

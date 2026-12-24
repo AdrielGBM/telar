@@ -3,7 +3,7 @@
 //! They belong to the theme's vocabulary because a tone is the theme's token of its intent and a size is read off the theme's spacing unit and icon size. Each value has one word, which a `.rsx` writes bare (`size:small`, `variant:ghost`, `tone:danger`) and which is its text form as a preview arg; the facade's `kw` module names them.
 
 use geometry_core::Color;
-use reactive_core::{IntoReading, Reactive};
+use reactive_core::{IntoReactive, Reactive};
 
 use crate::use_theme_tokens;
 
@@ -109,8 +109,8 @@ impl From<Color> for Tone {
 }
 
 /// A color handed to a `tone` prop is the tone of that color, and one worked out from the theme or a signal is followed as it changes.
-impl IntoReading<Tone> for Color {
-    fn into_reading(self) -> Reactive<Tone> {
+impl IntoReactive<Tone> for Color {
+    fn into_reactive(self) -> Reactive<Tone> {
         Reactive::Const(Tone::Color(self))
     }
 }

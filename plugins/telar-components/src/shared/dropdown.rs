@@ -5,10 +5,10 @@ use std::rc::Rc;
 use telar::{
     Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Container,
     Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
-    Overlay, Press, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, Tone, box_item, children, effect,
+    Overlay, Press, PressAway, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal,
+    ShapeStyle, StyledContainer, Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
-    memo, signal, track_layout, untrack,
+    layout_signal, memo, signal, untrack,
 };
 
 use crate::collections::list::list::ListTokens;
@@ -73,7 +73,7 @@ pub(crate) fn while_open(
 }
 
 /// The width a panel opens at: its own, widened to its trigger's — a narrower list would read as a different control — but only ever widened, so a trigger narrowed by the room it has still opens a list its rows fit.
-pub(crate) fn panel_width(own: f32, trigger: NodeId, laid: &RwSignal<Rect>) -> f32 {
+pub(crate) fn panel_width(own: f32, trigger: NodeId, laid: &ReadSignal<Rect>) -> f32 {
     telar::anchor_rect(trigger, laid).width.max(own)
 }
 
@@ -208,16 +208,16 @@ pub(crate) struct Opening {
 
 /// The box a list drops from, as [`Anchor::set`] names it.
 #[derive(Clone, Default)]
-pub(crate) struct Anchor(Rc<Cell<Option<(NodeId, RwSignal<Rect>)>>>);
+pub(crate) struct Anchor(Rc<Cell<Option<(NodeId, ReadSignal<Rect>)>>>);
 
 impl Anchor {
     /// Names the box the list drops from and is as wide as: the frame round the trigger.
     pub(crate) fn set(&self, node: NodeId) {
-        let laid = track_layout(node).expect("the anchor is a laid-out node");
+        let laid = layout_signal(node).expect("the anchor is a laid-out node");
         self.0.set(Some((node, laid)));
     }
 
-    fn get(&self) -> (NodeId, RwSignal<Rect>) {
+    fn get(&self) -> (NodeId, ReadSignal<Rect>) {
         self.0.get().expect("a list opens once its anchor is built")
     }
 }

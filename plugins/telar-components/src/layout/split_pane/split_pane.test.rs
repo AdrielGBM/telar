@@ -7,8 +7,8 @@ use telar::{
 };
 
 use telar::{
-    Accessible, BorderRadius, Children, Direction, LayoutStyle, Rect, RectStyle, Role, RwSignal,
-    ShapeStyle, StyledContainer, SurfaceAmendment, box_item, signal,
+    Accessible, BorderRadius, Children, Direction, LayoutStyle, ReadSignal, Rect, RectStyle, Role,
+    RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, box_item, signal,
 };
 
 use crate::layout::split_pane::split_pane::{
@@ -47,7 +47,7 @@ fn panes() -> [Children; 2] {
 
 struct Split {
     item: Box<dyn LayoutItem>,
-    root: RwSignal<Rect>,
+    root: ReadSignal<Rect>,
     direction: Axis,
     bar: f32,
 }
@@ -78,7 +78,7 @@ impl Split {
             })
             .unwrap();
             let node = item.layout_node();
-            let root = telar::track_layout(node).unwrap();
+            let root = telar::layout_signal(node).unwrap();
             telar::testing::lay_out(node, WIDTH, HEIGHT);
             hold(Self {
                 item,
@@ -687,7 +687,7 @@ fn splitter_rect() -> Rect {
         .find(|e| e.role == Role::Splitter)
         .expect("the splitter is exposed")
         .node;
-    telar::track_layout(node).unwrap().get()
+    telar::layout_signal(node).unwrap().get()
 }
 
 /// Just inside the far edge of the grab strip, measured from the middle of the gap: over a pane, not over the gap.
@@ -707,7 +707,7 @@ fn sized(direction: Axis, size: RwSignal<f32>) -> SplitPaneProps {
 struct Heard {
     presses: Cell<u32>,
     wheels: Cell<u32>,
-    laid: Cell<Option<RwSignal<Rect>>>,
+    laid: Cell<Option<ReadSignal<Rect>>>,
 }
 
 fn heard() -> [Rc<Heard>; 2] {
@@ -740,7 +740,7 @@ fn filled(heard: &[Rc<Heard>; 2], pressed: bool) -> [Children; 2] {
                 }
                 false => fill,
             };
-            pane.laid.set(telar::track_layout(fill.layout_node()));
+            pane.laid.set(telar::layout_signal(fill.layout_node()));
             Ok(box_item(fill))
         })
     })

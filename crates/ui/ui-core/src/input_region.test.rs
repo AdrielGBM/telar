@@ -111,7 +111,7 @@ fn claimed(x: f32, y: f32) -> bool {
 
 /// Where a node can be pointed at, as the bounds around its drawn shape so a test can name one rect.
 fn pointable_rect(node: NodeId) -> Option<Rect> {
-    drawn(node, layout_reactive::track_layout(node)?.peek()).map(|shape| shape.bounds())
+    drawn(node, layout_reactive::layout_signal(node)?.peek()).map(|shape| shape.bounds())
 }
 
 fn pane_style() -> LayoutStyle {
@@ -1076,8 +1076,10 @@ fn beside(trigger: layout_core::NodeId, content: StyledContainer) -> StyledConta
 fn an_anchored_panel_claims_and_takes_the_pointer_where_it_is_drawn() {
     reset_layout_runtime();
     let (taps, on_tap) = counter();
-    let (trigger, laid) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
-    laid.set(Rect::new(100.0, 100.0, 50.0, 20.0));
+    let trigger_box = boxed(placed(100.0, 100.0, 20.0), vec![]);
+    let trigger = trigger_box.layout_node();
+    let page = Container::new(full(), vec![Box::new(trigger_box)]).unwrap();
+    lay_out(&page);
     let button = beside(
         trigger,
         boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(move |_| on_tap()),

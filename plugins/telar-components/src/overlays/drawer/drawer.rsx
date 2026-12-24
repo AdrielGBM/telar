@@ -11,10 +11,10 @@ use crate::shared::scrim::{Clear, Room};
 use crate::shared::trigger::TriggerContext;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key,
-    Landing, Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point, PressAway, Side,
-    Size, batch, current_direction, direction_at, drag_start, focus::Step, pointer_position,
-    scroll_takes_stroke, snap_landing, untrack, use_theme_tokens,
+    Axis, BorderRadius, Color, ControlSize, GestureVelocity, JustifyContent, Key, Landing,
+    Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point, PressAway, ScaffoldPlace,
+    Side, Size, batch, current_direction, direction_at, drag_start, focus::Step,
+    pointer_position, scroll_takes_stroke, snap_landing, untrack, use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -57,16 +57,16 @@ impl DrawerTokens {
 }
 
 /// `radius` on the two corners away from `edge`, the one the panel is pinned to.
-fn inner_corners(edge: Edge, radius: f32) -> BorderRadius {
-    let corner = |touching: [Edge; 2]| match touching.contains(&edge) {
+fn inner_corners(edge: ScaffoldPlace, radius: f32) -> BorderRadius {
+    let corner = |touching: [ScaffoldPlace; 2]| match touching.contains(&edge) {
         true => 0.0,
         false => radius,
     };
     BorderRadius {
-        top_left: corner([Edge::Top, Edge::Left]),
-        top_right: corner([Edge::Top, Edge::Right]),
-        bottom_right: corner([Edge::Bottom, Edge::Right]),
-        bottom_left: corner([Edge::Bottom, Edge::Left]),
+        top_left: corner([ScaffoldPlace::Top, ScaffoldPlace::Left]),
+        top_right: corner([ScaffoldPlace::Top, ScaffoldPlace::Right]),
+        bottom_right: corner([ScaffoldPlace::Bottom, ScaffoldPlace::Right]),
+        bottom_left: corner([ScaffoldPlace::Bottom, ScaffoldPlace::Left]),
     }
 }
 
@@ -165,7 +165,7 @@ pub(crate) struct Swipe {
 
 impl Swipe {
     /// The edge of the window the panel is pinned to, its side read in the direction of the place the drawer is declared, which the panel inherits; read reactively.
-    fn edge(&self) -> Edge {
+    fn edge(&self) -> ScaffoldPlace {
         let direction = self
             .panel
             .get()
@@ -174,13 +174,13 @@ impl Swipe {
     }
 
     fn across(&self) -> bool {
-        matches!(self.edge(), Edge::Left | Edge::Right)
+        matches!(self.edge(), ScaffoldPlace::Left | ScaffoldPlace::Right)
     }
 
     /// The sign of a move toward the edge, on the surface's x or y.
     fn outward(&self) -> f32 {
         match self.edge() {
-            Edge::Right | Edge::Bottom => 1.0,
+            ScaffoldPlace::Right | ScaffoldPlace::Bottom => 1.0,
             _ => -1.0,
         }
     }
@@ -456,9 +456,9 @@ impl Swipe {
             return false;
         };
         let (more, less) = match self.edge() {
-            Edge::Bottom => (NamedKey::ArrowUp, NamedKey::ArrowDown),
-            Edge::Top => (NamedKey::ArrowDown, NamedKey::ArrowUp),
-            Edge::Left => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+            ScaffoldPlace::Bottom => (NamedKey::ArrowUp, NamedKey::ArrowDown),
+            ScaffoldPlace::Top => (NamedKey::ArrowDown, NamedKey::ArrowUp),
+            ScaffoldPlace::Left => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
             _ => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
         };
         match named {

@@ -10,7 +10,7 @@ use telar::{
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, PressAway,
     Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
-    memo, signal, track_layout,
+    layout_signal, memo, signal,
 };
 
 /// The box a panel's paint is painted on now, which the strips at the ends of its list lay that paint over.
@@ -194,7 +194,7 @@ pub(crate) fn popup(
         let painted = Rc::clone(&painted);
         Rc::new(move || {
             let node = painted.get().and_then(|painted| painted())?;
-            track_layout(node).map(|rect| fill(rect.get()))
+            layout_signal(node).map(|rect| fill(rect.get()))
         })
     };
     let top = edge(&view, End::Top, size, Rc::clone(&strips))?;

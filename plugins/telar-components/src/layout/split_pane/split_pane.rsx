@@ -60,10 +60,10 @@ pub struct SplitRegion {
 
 impl SplitRegion {
     /// A region of `role` that a reader finds under `label`.
-    pub fn new(role: Role, label: impl telar::IntoReading<String>) -> Self {
+    pub fn new(role: Role, label: impl telar::IntoReactive<String>) -> Self {
         Self {
             role,
-            label: label.into_reading(),
+            label: label.into_reactive(),
         }
     }
 }

@@ -60,7 +60,7 @@ fn heard(tree: &ComponentList) -> bool {
         .any(|node| node.role == Role::Group)
 }
 
-/// Opening, it takes a growing share of its height, so what follows it moves down partway before it settles under it.
+/// LinkOpening, it takes a growing share of its height, so what follows it moves down partway before it settles under it.
 #[test]
 fn an_opening_collapsible_moves_what_follows_along() {
     let open = signal(false);

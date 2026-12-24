@@ -13,14 +13,14 @@ pub(crate) mod states;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::preview::host::mount_preview;
 use telar::preview::{CaughtFailures, PreviewCtx, PreviewEntry};
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Container, LayoutError, LayoutItem,
     LayoutStyle, ReactiveList, Rect, RectStyle, Role, RwSignal, ShapeStyle, SizeDimension,
-    StyledContainer, Text, TextWrap, box_item, children, effect, memo, modifiers, on_cleanup,
-    signal, track_layout,
+    StyledContainer, Text, TextWrap, box_item, children, effect, layout_signal, memo, modifiers,
+    on_cleanup, signal,
 };
+use telar::{ReadSignal, preview::host::mount_preview};
 use telar_components::{ContextMenuProps, context_menu};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens, workbench_fill};
 
@@ -151,7 +151,7 @@ fn header(
     .role(Role::Status)
     .a11y_label(move || name.clone());
     let tools = Rc::clone(tools);
-    let laid = signal(None::<RwSignal<Rect>>);
+    let laid = signal(None::<ReadSignal<Rect>>);
     let spread = signal(0.0_f32);
     // Against the width the tools took the last time they were spread out, so folding them cannot change the answer that folded them.
     let folded = memo(move || {
@@ -186,7 +186,7 @@ fn header(
         },
         vec![box_item(title), box_item(controls)],
     )?;
-    laid.set(track_layout(header.layout_node()));
+    laid.set(layout_signal(header.layout_node()));
     Ok(box_item(header))
 }
 
@@ -204,7 +204,7 @@ fn spread_out(
     items.push(tools.toolbar()?);
     items.push(more(tools, false)?);
     let row = Container::new(tools_row(), items)?;
-    let laid = track_layout(row.layout_node()).expect("the tools are laid out");
+    let laid = layout_signal(row.layout_node()).expect("the tools are laid out");
     effect(move || {
         spread.set_if_changed(laid.get().width);
     });

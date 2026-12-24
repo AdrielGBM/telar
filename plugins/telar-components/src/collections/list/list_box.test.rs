@@ -1296,7 +1296,7 @@ fn a_list_in_a_trigger_whose_rows_hold_an_action_is_a_grid_whose_cells_open_the_
     );
     assert_eq!(
         switcher.node(Role::Row, "Brand refresh").toggled,
-        Some(telar::Toggle::On)
+        Some(telar::Toggled::On)
     );
 }
 
@@ -1812,7 +1812,7 @@ fn a_disabled_row_s_action_is_reached_and_its_content_is_not() {
         .into_iter()
         .find(|node| node.role == Role::CheckBox && node.name == "Pin Fonts")
         .expect("Fonts' checkbox");
-    assert_eq!(pin.toggled, Some(telar::Toggle::On), "Space ticked it");
+    assert_eq!(pin.toggled, Some(telar::Toggled::On), "Space ticked it");
     assert!(mounted.chosen().is_empty());
 }
 
@@ -2359,6 +2359,6 @@ fn a_filter_tag_in_an_action_is_a_cell_of_the_grid() {
         .into_iter()
         .find(|node| node.role == Role::Button && node.name == "Pinned")
         .expect("the filter");
-    assert_eq!(pinned.toggled, Some(telar::Toggle::On));
+    assert_eq!(pinned.toggled, Some(telar::Toggled::On));
     assert!(mounted.chosen().is_empty());
 }

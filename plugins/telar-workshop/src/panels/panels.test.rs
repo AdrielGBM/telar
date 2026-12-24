@@ -252,7 +252,7 @@ impl Workshop {
     }
 
     fn shows_tab(&self, name: &str) -> bool {
-        self.control(Role::Tab, name).toggled == Some(telar::Toggle::On)
+        self.control(Role::Tab, name).toggled == Some(telar::Toggled::On)
     }
 }
 
@@ -468,14 +468,14 @@ fn an_optional_arg_is_set_by_its_control_and_unset_by_its_switch() {
     let mut workshop = Workshop::open(entries(), BADGE);
     assert_eq!(
         workshop.control(Role::Switch, "Unset note").toggled,
-        Some(telar::Toggle::On)
+        Some(telar::Toggled::On)
     );
     workshop.click(Role::TextInput, "note");
     workshop.type_text("hi");
     assert!(workshop.draws("note=Some(\"hi\")"));
     assert_eq!(
         workshop.control(Role::Switch, "Unset note").toggled,
-        Some(telar::Toggle::Off)
+        Some(telar::Toggled::Off)
     );
     workshop.click(Role::Switch, "Unset note");
     assert!(workshop.draws("note=None"));
@@ -527,7 +527,7 @@ fn reset_all_puts_every_arg_back() {
     assert!(!workshop.draws("Reset all"));
     assert_eq!(
         workshop.control(Role::Switch, "on").toggled,
-        Some(telar::Toggle::Off)
+        Some(telar::Toggled::Off)
     );
 }
 
@@ -542,7 +542,7 @@ fn edited_args_survive_a_hot_reload() {
     assert!(workshop.draws("on=true"));
     assert_eq!(
         workshop.control(Role::Switch, "on").toggled,
-        Some(telar::Toggle::On)
+        Some(telar::Toggled::On)
     );
     workshop.control(Role::Button, "Reset on");
 }

@@ -9,17 +9,17 @@ use geometry_core::{BorderRadius, Insets, Point, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, Toggle,
+    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, Toggled,
     Value, WindowCommand,
 };
-use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
+use reactive_core::{IntoReactive, Reactive, ReadSignal, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
 use crate::child_host::{ChildSlot, DynHost};
-use crate::context::{new_container, track_layout};
+use crate::context::{layout_signal, new_container};
 use crate::cursor::{self, CursorClaim};
 use crate::drag::DragGesture;
 use crate::focus::{self, FocusId};
@@ -128,13 +128,13 @@ pub trait IntoToggled {
 
 impl IntoToggled for RwSignal<bool> {
     fn into_toggled(self) -> Option<Reactive<bool>> {
-        Some(self.into_reading())
+        Some(self.into_reactive())
     }
 }
 
 impl IntoToggled for reactive_core::Binding<bool> {
     fn into_toggled(self) -> Option<Reactive<bool>> {
-        Some(self.into_reading())
+        Some(self.into_reactive())
     }
 }
 
@@ -150,7 +150,7 @@ impl<T: IntoToggled> IntoToggled for Option<T> {
     }
 }
 
-/// Where a link goes, re-read whenever what it reads changes: anything [`StyledContainer::to`] takes — a typed route, a [`Location`](platform_core::Location), an [`anchor`](platform_core::anchor) or an [`external`](platform_core::external) address — or an `Option` of one, `None` being nowhere to go right now. What a component takes for its destination and hands a box's `to:`.
+/// Where a link goes, re-read whenever what it reads changes: anything [`StyledContainer::to`] takes — a typed route, a [`Location`](platform_core::Location), a [`page_anchor`](platform_core::page_anchor) or an [`external`](platform_core::external) address — or an `Option` of one, `None` being nowhere to go right now. What a component takes for its destination and hands a box's `to:`.
 #[derive(Clone)]
 pub struct LinkTarget(Rc<dyn Fn() -> Option<Destination>>);
 
@@ -390,7 +390,7 @@ struct Focusable {
 /// The painted box every interactive widget is built on: state styles, gestures, focus and transforms.
 pub struct StyledContainer {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     style: Rc<dyn Fn(Rect) -> RectStyle>,
     state: StateStyle,
     // A closure, so `view()` and the pointer path both re-read it. `None` skips the call on pointer moves.
@@ -497,7 +497,7 @@ impl StyledContainer {
     /// Everything a fresh box holds before any builder touches it; the two constructors differ only in where their children live.
     fn assemble(
         node: NodeId,
-        rect: RwSignal<Rect>,
+        rect: ReadSignal<Rect>,
         style: Rc<dyn Fn(Rect) -> RectStyle>,
         children: TrackedChildren,
         dyn_host: Option<DynHost>,
@@ -558,7 +558,7 @@ impl StyledContainer {
         slots: Vec<ChildSlot>,
     ) -> Result<Self, LayoutError> {
         let node = new_container(layout_style, &[])?;
-        let rect = track_layout(node).expect("new_container always registers a signal");
+        let rect = layout_signal(node).expect("new_container always registers a signal");
         let dyn_host = DynHost::build(node, slots)?;
         Ok(Self::assemble(
             node,
@@ -1124,7 +1124,7 @@ impl StyledContainer {
         self
     }
 
-    /// Makes the box a link to what `destination` reads: a typed route, a [`Location`](platform_core::Location), an [`anchor`](platform_core::anchor) or an [`external`](platform_core::external) URI — or an `Option` of one, which lets a route or an external URI built from a runtime value fall through to "nowhere yet". Re-read whenever what it read changes.
+    /// Makes the box a link to what `destination` reads: a typed route, a [`Location`](platform_core::Location), a [`page_anchor`](platform_core::page_anchor) or an [`external`](platform_core::external) URI — or an `Option` of one, which lets a route or an external URI built from a runtime value fall through to "nowhere yet". Re-read whenever what it read changes.
     ///
     /// A link is a control: it joins the tab order with the `link` role, follows its destination on a tap and on Enter (not Space, which scrolls the page a link sits on), and is announced with where it goes. Ctrl, Cmd or Shift on the press, or a press by the middle button, ask for a view beside this one, which only a browser has. An [`on_press`](Self::on_press) on the same box runs once on every activation, before the link is followed to where it pointed as it was activated, so a handler that moves the destination sends this activation nowhere new.
     ///
@@ -1171,7 +1171,7 @@ impl StyledContainer {
         }
     }
 
-    /// Marks the box as the current one of its set while `current` reads true: for a link, the page being shown or the place on the page the reader is at, as its destination says, and nothing while its destination reads `None`; for any other box, plainly the current one of its set, as the chosen one of buttons that each open the same menu. Re-read whenever what it read changes, so a link can follow [`use_anchor_at`](crate::use_anchor_at) or the location.
+    /// Marks the box as the current one of its set while `current` reads true: for a link, the page being shown or the place on the page the reader is at, as its destination says, and nothing while its destination reads `None`; for any other box, plainly the current one of its set, as the chosen one of buttons that each open the same menu. Re-read whenever what it read changes, so a link can follow [`use_page_anchor_at`](crate::use_page_anchor_at) or the location.
     pub fn current(mut self, current: impl Fn() -> bool + 'static) -> Self {
         self.current = Some(Rc::new(current));
         self
@@ -1326,7 +1326,7 @@ impl StyledContainer {
     /// Declares that this control carries an on/off state, and how to read it: checked on a checkbox, radio or switch, pressed on a button (a toggle button), selected on a tab and expanded on a disclosure, as [`Role::toggle_kind`](renderer_core::Role::toggle_kind) says.
     ///
     /// Takes effect once the box is a control, written before or after [`stop`](Self::stop), and only for the roles that have one; any other role ignores it. Without it a reader announces "checkbox" and stops — and a default of "unticked" would be worse, since it would be confidently wrong for half of them.
-    pub fn toggled<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
+    pub fn toggled<S: Into<Toggled>>(self, state: impl Fn() -> S + 'static) -> Self {
         self.once_registered(move |id| focus::set_toggled(id, state))
     }
 
@@ -1409,7 +1409,7 @@ impl StyledContainer {
     }
 
     /// Declares that this control carries a check apart from its own on/off state, and how to read whether it is ticked, unticked or partly ticked: a tree row that is selected and, at once, checked, as a row with a checkbox drawn in it is. A row without a check leaves it out, and a checkbox says its own with [`toggled`](Self::toggled). See [`focus::set_checked`].
-    pub fn checked<S: Into<Toggle>>(self, state: impl Fn() -> S + 'static) -> Self {
+    pub fn checked<S: Into<Toggled>>(self, state: impl Fn() -> S + 'static) -> Self {
         self.once_registered(move |id| focus::set_checked(id, state))
     }
 
@@ -1591,8 +1591,8 @@ impl StyledContainer {
     }
 
     /// Requests `cursor` from the platform while the pointer is over this box, or while a drag that started on it runs; nested boxes resolve innermost first, a dragged box winning over any hovered one, and leaving a box hands the shape back to the one it sits in.
-    pub fn cursor(mut self, cursor: impl IntoReading<Cursor>) -> Self {
-        let cursor = cursor.into_reading();
+    pub fn cursor(mut self, cursor: impl IntoReactive<Cursor>) -> Self {
+        let cursor = cursor.into_reactive();
         let claim = CursorClaim::new(Cursor::Default);
         let id = claim.id();
         match cursor {
@@ -1653,8 +1653,8 @@ impl StyledContainer {
     /// **A grown area gives way to every box that takes the point with its own laid-out rect.** A point inside the laid-out rect of a box a person operates, or of an `input_opaque` one, is that box's, in the order boxes are stacked; only a point in no such rect falls to the grown areas that hold it, and the box drawn nearest the point wins, the topmost first where two are as near. A grown area still takes a point inside the boxes this one is drawn in, as it is drawn in front of them, and inside a box that only watches the pointer, as a hover, the wheel or a scroll area does. There a press, a drag, the hover and the cursor are this box's. The wheel is the exception: it hit-tests laid-out boxes alone, so the pane an outset lies over still scrolls under it. A viewport around the box clips the outset as it clips the box, and a box that takes no input grows nothing.
     ///
     /// The grown area is also what a reader and a target-size check are told the box's rect is, and it joins the input region of a surface that carves one, so all three agree on where the box can be pointed at. Re-read on every event and query, so a theme that changes the size of the bar changes the outset with it.
-    pub fn hit_outset(mut self, outset: impl IntoReading<Insets>) -> Self {
-        let outset: Rc<dyn Fn() -> Insets> = match outset.into_reading() {
+    pub fn hit_outset(mut self, outset: impl IntoReactive<Insets>) -> Self {
+        let outset: Rc<dyn Fn() -> Insets> = match outset.into_reactive() {
             Reactive::Const(by) => Rc::new(move || by),
             Reactive::Read(read) => read,
         };
@@ -1678,8 +1678,7 @@ impl StyledContainer {
             "an input_transparent box cannot answer the pointer: its handlers claim its rect"
         );
         self.input = mode;
-        self.registration
-            .declare(self.node, self.rect.read_only(), mode);
+        self.registration.declare(self.node, self.rect, mode);
         self
     }
 
@@ -1945,8 +1944,7 @@ impl StyledContainer {
             InputMode::Transparent,
             "an input_transparent box cannot answer the pointer: its handlers claim its rect"
         );
-        self.registration
-            .answer(self.node, self.rect.read_only(), answering);
+        self.registration.answer(self.node, self.rect, answering);
     }
 
     /// Fire `f(true)` when the mouse enters the box and `f(false)` when it leaves (mouse only). Independent of `hover_style`: a box can observe hover without swapping its paint.

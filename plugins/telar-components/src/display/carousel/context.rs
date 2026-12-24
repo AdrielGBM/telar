@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use telar::{
     Announcement, Axis, Binding, Handler, MemberId, Members, Membership, Memo, NodeId, RwSignal,
-    SnapAlign, Timer, batch, effect, memo, run_after, signal, track_layout, untrack,
+    SnapAlign, Timer, batch, effect, layout_signal, memo, run_after, signal, untrack,
     use_reduced_motion, use_surface_width, use_theme_tokens,
 };
 
@@ -468,7 +468,7 @@ impl Carousel {
         self.in_view()
             .into_iter()
             .filter_map(|index| self.members.get(*drawn.get(index)?)?.get())
-            .filter_map(|node| Some(track_layout(node)?.get().height))
+            .filter_map(|node| Some(layout_signal(node)?.get().height))
             .reduce(f32::max)
     }
 

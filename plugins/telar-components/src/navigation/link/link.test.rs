@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, center, lay_out, named, press, release, route};
 use telar::{
-    AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Opening, Press, Role,
+    AccessNode, ComponentList, DrawCommand, Link, LinkOpening, LinkTarget, Location, Press, Role,
     external, focus, page_anchor, relayout_if_dirty, signal,
 };
 
@@ -136,7 +136,7 @@ fn a_press_runs_its_handler_told_the_link_opens_in_place_and_the_keyboard_reache
     let at = center(the_link(&tree).rect);
     route(&mut tree, &press(at.0, at.1));
     route(&mut tree, &release(at.0, at.1));
-    assert_eq!(*pressed.borrow(), [Some(Opening::InPlace)]);
+    assert_eq!(*pressed.borrow(), [Some(LinkOpening::InPlace)]);
 
     focus::clear();
     focus::focus_next();
@@ -148,7 +148,7 @@ fn a_press_runs_its_handler_told_the_link_opens_in_place_and_the_keyboard_reache
     route(&mut tree, &named(telar::NamedKey::Enter));
     assert_eq!(
         *pressed.borrow(),
-        [Some(Opening::InPlace), Some(Opening::InPlace)],
+        [Some(LinkOpening::InPlace), Some(LinkOpening::InPlace)],
         "and Enter presses it"
     );
 }

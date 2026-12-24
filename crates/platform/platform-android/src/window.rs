@@ -76,13 +76,13 @@ impl Window for AndroidWindow {
     }
 
     /// winit shows the soft keyboard for a field and hides it when no field takes text; the activity is told first what the field takes, so the keyboard it shows is the one for it.
-    fn set_text_input(&self, input: Option<platform_core::TextInput>) {
+    fn set_ime_target(&self, input: Option<platform_core::ImeTarget>) {
         if let Some(input) = &input {
             let (kind, action) = editor_info(input);
             self.app
                 .set_ime_editor_info(kind, action, ImeOptions::empty());
         }
-        self.surface.set_text_input(input);
+        self.surface.set_ime_target(input);
     }
 
     fn set_title(&self, title: &str) {
@@ -93,7 +93,7 @@ impl Window for AndroidWindow {
 }
 
 /// The input type and the Enter key's action Android's keyboard reads for `input`: the keyboard of its kind, a password keyboard while it is secret, and an Enter that breaks the line in a field of several, the field's own control sending it.
-fn editor_info(input: &platform_core::TextInput) -> (InputType, TextInputAction) {
+fn editor_info(input: &platform_core::ImeTarget) -> (InputType, TextInputAction) {
     use platform_core::TextKind;
     let number = InputType::TYPE_CLASS_NUMBER;
     let text = InputType::TYPE_CLASS_TEXT;

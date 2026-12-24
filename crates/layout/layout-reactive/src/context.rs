@@ -9,7 +9,7 @@ use layout_core::{
     AvailableSpace, Displaced, LayoutEngine, LayoutError, LayoutStyle, MeasureFn, NodeId,
     StickyAnchor,
 };
-use reactive_core::{OwnerId, RwSignal, SurfaceHandle, batch, signal};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, SurfaceHandle, batch, signal};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 reactive_core::surface_local! {
@@ -50,7 +50,7 @@ pub fn layout_generation() -> u64 {
 }
 
 /// Creates a leaf node and returns it with the signal its laid-out rect is published through.
-pub fn new_leaf(style: LayoutStyle) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
+pub fn new_leaf(style: LayoutStyle) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
     let created = with_runtime(|rt| rt.new_leaf(style))?;
     note_created(created.0);
     Ok(created)
@@ -62,7 +62,7 @@ pub fn new_leaf(style: LayoutStyle) -> Result<(NodeId, RwSignal<Rect>), LayoutEr
 pub fn new_measured_leaf(
     style: LayoutStyle,
     mut measure: MeasureFn,
-) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
+) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
     let owner = reactive_core::current_owner();
     let measure: MeasureFn =
         Box::new(move |input| reactive_core::with_owner(owner, || measure(input)));
@@ -75,7 +75,7 @@ pub fn new_measured_leaf(
 pub fn new_drawn_leaf(
     style: LayoutStyle,
     measure: MeasureFn,
-) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
+) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
     let created = new_measured_leaf(style, measure)?;
     with_runtime(|rt| rt.drawn_leaves.insert(created.0));
     Ok(created)
@@ -511,11 +511,11 @@ impl<'a> Placed<'a> {
 }
 
 /// The signal a node's laid-out rect is published through, or `None` if the node is gone.
-pub fn track_layout(node: NodeId) -> Option<RwSignal<Rect>> {
-    with_runtime(|rt| rt.track_layout(node))
+pub fn layout_signal(node: NodeId) -> Option<ReadSignal<Rect>> {
+    with_runtime(|rt| rt.layout_signal(node))
 }
 
-/// The node's WINDOW-absolute rect (top-left from the top-level walk, size from its layout), or `None` if it has not been laid out under a window root yet. Unlike `track_layout`, this is correct even for a node in a sub-root computed separately (whose rect signal is root-local) — use it to anchor a hoisted overlay to a trigger, since the overlay hoists out of ancestor transforms and needs absolute coordinates.
+/// The node's WINDOW-absolute rect (top-left from the top-level walk, size from its layout), or `None` if it has not been laid out under a window root yet. Unlike `layout_signal`, this is correct even for a node in a sub-root computed separately (whose rect signal is root-local) — use it to anchor a hoisted overlay to a trigger, since the overlay hoists out of ancestor transforms and needs absolute coordinates.
 ///
 /// This is the trigger's *laid-out* position. Scrolling moves content by a render transform, not by relaying it out, so a node inside a scrolled viewport appears somewhere else on screen — `ui_core::visible_rect` applies the offsets on top of this, which is what an anchored overlay wants.
 pub fn absolute_rect(node: NodeId) -> Option<Rect> {
@@ -1057,17 +1057,17 @@ impl LayoutRuntime {
     }
 
     /// The signals a node is made with, under the owner making it, so they are freed with what built the node: its rect, and the generation its display is tracked by.
-    fn register(&mut self, node: NodeId) -> RwSignal<Rect> {
+    fn register(&mut self, node: NodeId) -> ReadSignal<Rect> {
         let rect = signal(Rect::default());
         self.registry.insert(node, rect);
         self.display_reads.insert(node, signal(0u64));
-        rect
+        rect.read_only()
     }
 
     pub(crate) fn new_leaf(
         &mut self,
         style: LayoutStyle,
-    ) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
+    ) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
         let node = self.engine.new_leaf(style)?;
         Ok((node, self.register(node)))
     }
@@ -1076,7 +1076,7 @@ impl LayoutRuntime {
         &mut self,
         style: LayoutStyle,
         measure: MeasureFn,
-    ) -> Result<(NodeId, RwSignal<Rect>), LayoutError> {
+    ) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
         let node = self.engine.new_measured_leaf(style, measure)?;
         Ok((node, self.register(node)))
     }
@@ -1255,8 +1255,8 @@ impl LayoutRuntime {
         ancestors(node).any(|at| at == ancestor)
     }
 
-    pub(crate) fn track_layout(&self, node: NodeId) -> Option<RwSignal<Rect>> {
-        self.registry.get(&node).cloned()
+    pub(crate) fn layout_signal(&self, node: NodeId) -> Option<ReadSignal<Rect>> {
+        self.registry.get(&node).map(RwSignal::read_only)
     }
 
     fn set_children(&mut self, parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
@@ -1427,7 +1427,7 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
     }
     if drawn {
         // What it measured to, or the share of its height it is laid out at, is laid out, not declared: either moves its rect and no style.
-        let _ = track_layout(node).map(|rect| rect.get());
+        let _ = layout_signal(node).map(|rect| rect.get());
     }
     Some(css)
 }

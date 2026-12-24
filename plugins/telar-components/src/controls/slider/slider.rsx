@@ -123,8 +123,8 @@ impl SliderMark {
     }
 
     /// This mark, with `label` written beside the track where it stands: under a horizontal slider, after a vertical one.
-    pub fn labeled(mut self, label: impl telar::IntoReading<String>) -> Self {
-        self.label = Some(label.into_reading());
+    pub fn labeled(mut self, label: impl telar::IntoReactive<String>) -> Self {
+        self.label = Some(label.into_reactive());
         self
     }
 
@@ -745,7 +745,7 @@ let lane = StyledContainer::new(
     vec![track, box_item(thumbs_box)],
 )?;
 let lane_node = lane.layout_node();
-let lane_rect = telar::track_layout(lane_node).expect("the lane is registered");
+let lane_rect = telar::layout_signal(lane_node).expect("the lane is registered");
 let grabbed: Rc<Cell<Option<usize>>> = Rc::default();
 let lane = lane
     .following_text(around)

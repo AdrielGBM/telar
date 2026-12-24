@@ -1,6 +1,6 @@
 use telar::testing::{Scoped, center, named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, NamedKey, Toggle, compute_layout, relayout_if_dirty, signal,
+    AvailableSpace, ComponentList, NamedKey, Toggled, compute_layout, relayout_if_dirty, signal,
 };
 
 use super::*;
@@ -332,7 +332,7 @@ fn enter_and_space_on_an_open_select_confirm_the_highlighted_row() {
 #[test]
 fn a_select_s_rows_are_options_that_say_which_one_is_chosen() {
     let (mut tree, picked) = opened(3, 0.0);
-    let selection = || -> Vec<Option<Toggle>> {
+    let selection = || -> Vec<Option<Toggled>> {
         telar::focus::exposed()
             .into_iter()
             .filter(|exposed| exposed.role == Role::Option)
@@ -341,7 +341,7 @@ fn a_select_s_rows_are_options_that_say_which_one_is_chosen() {
     };
     assert_eq!(
         selection(),
-        [Some(Toggle::On), Some(Toggle::Off), Some(Toggle::Off)]
+        [Some(Toggled::On), Some(Toggled::Off), Some(Toggled::Off)]
     );
     assert!(
         telar::focus::exposed()
@@ -354,7 +354,7 @@ fn a_select_s_rows_are_options_that_say_which_one_is_chosen() {
     settle(&tree);
     assert_eq!(
         selection(),
-        [Some(Toggle::On), Some(Toggle::Off), Some(Toggle::Off)],
+        [Some(Toggled::On), Some(Toggled::Off), Some(Toggled::Off)],
         "moving the cursor chooses nothing"
     );
 
@@ -365,7 +365,7 @@ fn a_select_s_rows_are_options_that_say_which_one_is_chosen() {
     settle(&tree);
     assert_eq!(
         selection(),
-        [Some(Toggle::Off), Some(Toggle::On), Some(Toggle::Off)]
+        [Some(Toggled::Off), Some(Toggled::On), Some(Toggled::Off)]
     );
 }
 

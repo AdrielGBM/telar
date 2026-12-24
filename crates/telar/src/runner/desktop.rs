@@ -96,13 +96,13 @@ impl SurfaceControl for WinitSurfaceControl {
     }
 }
 
-/// Opens a **full `App`** in its own top-level window on the already-running single-thread multi-surface runner — the app is moved in (so it may be `!Send`, e.g. hold `Rc` state), keeps the one shared reactive runtime, and gets its own `Surface` world and `on_frame` driven. It hosts a real `App`, so a caller can move a live sub-app (a detached tab, with its state and background work) into a window. Returns a token; dropping it, or the window's own close, tears the window down. Only meaningful while [`run_app_windowed`] is running.
+/// Opens a **full `App`** in its own top-level window on the already-running single-thread multi-surface runner — the app is moved in (so it may be `!Send`, e.g. hold `Rc` state), keeps the one shared reactive runtime, and gets its own `Surface` world and `on_frame` driven. It hosts a real `App`, so a caller can move a live sub-app (a detached tab, with its state and background work) into a window. Returns a token; dropping it, or the window's own close, tears the window down. Only meaningful while [`run_multi_window_app`] is running.
 ///
-/// `config` is the window's, as [`run_app_windowed`] takes one: the app's own [`App::window_config`] wins over its window, whose title falls back to the running app's name, and its faces and family are what the window sets text in. The window is the running app's, so it goes by that app's id unless it names one, keeps its directories and preferences, and is put on the conventions of the surface that opens it, which the same platform shows.
+/// `config` is the window's, as [`run_multi_window_app`] takes one: the app's own [`App::window_config`] wins over its window, whose title falls back to the running app's name, and its faces and family are what the window sets text in. The window is the running app's, so it goes by that app's id unless it names one, keeps its directories and preferences, and is put on the conventions of the surface that opens it, which the same platform shows.
 ///
 /// # Panics
 ///
-/// When no runner has installed the app's name, which [`run_app_windowed`] does before it opens its first window.
+/// When no runner has installed the app's name, which [`run_multi_window_app`] does before it opens its first window.
 pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
     let app_name = services_core::app_paths::name()
         .expect("open_window opens a window of a running app, so its runner has named it");
@@ -122,7 +122,7 @@ pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
 }
 
 /// Runs one app in a native window (like [`run_app_with_name`](crate::run_app_with_name)) but under the single-thread multi-surface runner — so the app can call [`open_window`] to move a live sub-app into a further top-level window that shares its one reactive runtime (e.g. a detached tab). The app may be `!Send`.
-pub fn run_app_windowed<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
+pub fn run_multi_window_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
     let platform = start_desktop();
     let window = super::resolved_window(config.window.clone(), app.window_config(), &identity);
     let config = AppConfig { window, ..config };

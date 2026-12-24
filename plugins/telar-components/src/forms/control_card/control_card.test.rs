@@ -1,6 +1,6 @@
 use telar::testing::{press, release};
 use telar::{
-    AccessNode, Children, ComponentList, DrawCommand, Rect, Role, RwSignal, Toggle, signal,
+    AccessNode, Children, ComponentList, DrawCommand, Rect, Role, RwSignal, Toggled, signal,
 };
 
 use crate::{
@@ -94,7 +94,7 @@ fn a_press_anywhere_on_the_card_chooses_its_radio() {
     tree.on_event(&press(x, y));
     tree.on_event(&release(x, y));
     assert_eq!(chosen.get(), Some(1));
-    assert_eq!(radio_named(&read(&tree), "SVG").toggled, Some(Toggle::On));
+    assert_eq!(radio_named(&read(&tree), "SVG").toggled, Some(Toggled::On));
 }
 
 #[test]

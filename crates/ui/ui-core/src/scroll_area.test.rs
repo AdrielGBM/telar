@@ -10,7 +10,7 @@ use super::*;
 use crate::Container;
 use crate::OwnedBuild;
 use crate::canvas::Canvas;
-use crate::context::{compute_layout, new_container, track_layout};
+use crate::context::{compute_layout, layout_signal, new_container};
 use crate::layout_item::LayoutItem;
 use crate::layout_leaf::LayoutLeaf;
 
@@ -34,7 +34,7 @@ fn scroll_area_lays_out_its_content() {
         AvailableSpace::Definite(160.0),
     )
     .unwrap();
-    let content_rect = track_layout(content_node).unwrap().get();
+    let content_rect = layout_signal(content_node).unwrap().get();
     assert_eq!((content_rect.width, content_rect.height), (400.0, 1000.0));
 }
 
@@ -76,7 +76,7 @@ fn freeing_the_viewport_frees_its_content() {
     crate::context::relayout_if_dirty();
 
     assert!(
-        track_layout(content_node).is_none(),
+        layout_signal(content_node).is_none(),
         "the content goes with the viewport that shows it"
     );
     assert_eq!(
@@ -422,7 +422,7 @@ fn make_scroll_area_small() -> (ScrollArea, OwnedBuild) {
 #[test]
 fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
     use crate::container::Container;
-    use crate::context::track_layout;
+    use crate::context::layout_signal;
     use crate::styled_container::StyledContainer;
     use platform_core::PointerButton;
     use reactive_core::{OpenBatch, signal};
@@ -458,7 +458,7 @@ fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let br = track_layout(btn_node).unwrap().get();
+    let br = layout_signal(btn_node).unwrap().get();
 
     let mut tree = crate::ComponentList::new(sa);
     let _ = tree.commands();
@@ -502,7 +502,7 @@ fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
 #[test]
 fn scroll_gesture_over_button_does_not_click() {
     use crate::container::Container;
-    use crate::context::track_layout;
+    use crate::context::layout_signal;
     use crate::styled_container::StyledContainer;
     use platform_core::PointerButton;
     use reactive_core::signal;
@@ -531,7 +531,7 @@ fn scroll_gesture_over_button_does_not_click() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let br = track_layout(btn_node).unwrap().get();
+    let br = layout_signal(btn_node).unwrap().get();
     let (cx, cy) = (
         (br.x + br.width / 2.0) as f64,
         (br.y + br.height / 2.0) as f64,
@@ -604,7 +604,7 @@ fn taps_after_a_scroll_of(travel: f32) -> i32 {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let rect = track_layout(pressable_node).unwrap().get();
+    let rect = layout_signal(pressable_node).unwrap().get();
     let (x, y) = (
         f64::from(rect.x + rect.width / 2.0),
         f64::from(rect.y + rect.height / 2.0),
@@ -1274,7 +1274,7 @@ fn scroll_area_laid_out_in_bounded_flex(row: bool, style: LayoutStyle) -> Rect {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    track_layout(scroll_node).unwrap().get()
+    layout_signal(scroll_node).unwrap().get()
 }
 
 #[test]

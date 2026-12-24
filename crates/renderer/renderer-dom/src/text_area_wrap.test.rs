@@ -123,7 +123,7 @@ fn the_browser_breaks_a_wrapped_text_area_where_its_caret_does() {
         .collect();
     assert!(starts.len() >= 3, "{starts:?}");
     let line = ui_core::line_box(&style());
-    let area_height = ui_core::track_layout(area_node)
+    let area_height = ui_core::layout_signal(area_node)
         .expect("the area is laid out")
         .get()
         .height;

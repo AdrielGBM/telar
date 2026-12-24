@@ -10,7 +10,7 @@ use semantics_core::{Direction, LocaleTag, SurfaceKey};
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
     Axis, CurrentKind, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
-    Positioning, Role, SetPosition, SortDirection, Toggle, ToggleKind, Utterance, Value,
+    Positioning, Role, SetPosition, SortDirection, ToggleKind, Toggled, Utterance, Value,
 };
 
 /// An opaque focus identity, one per focusable widget, as the surface that registered the widget numbers it.
@@ -77,8 +77,8 @@ pub struct AccessNode {
     pub focused: bool,
     /// `false` announces "unavailable"; a control that is genuinely not there is absent instead.
     pub enabled: bool,
-    /// The on/off state a control that carries one is in — on, off or mixed — read through its role's [`Role::toggle_kind`]: checked, pressed, selected or expanded. `None` for the roles that have no such state — and never a default of [`Toggle::Off`] for the ones that do, which would announce every checkbox as unticked.
-    pub toggled: Option<Toggle>,
+    /// The on/off state a control that carries one is in — on, off or mixed — read through its role's [`Role::toggle_kind`]: checked, pressed, selected or expanded. `None` for the roles that have no such state — and never a default of [`Toggled::Off`] for the ones that do, which would announce every checkbox as unticked.
+    pub toggled: Option<Toggled>,
     /// What the control shows as its value: where a slider stands and between which bounds, what a field holds, the choice a select has made.
     ///
     /// Without it a slider announces "Volume, slider" and stops — the reader can say what the control is and not what it says, which is the one thing a value control exists to report. `None` for a node that carries none.
@@ -102,7 +102,7 @@ pub struct AccessNode {
     /// Whether a tree row with rows under it shows them. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
     /// Whether a row that is chosen or not also carries a check, ticked, unticked or partly ticked: a tree row selected and checked at once. Said only on a role that [`checks_apart`](Role::checks_apart); `None` for a row without a check and for every other role.
-    pub checked: Option<Toggle>,
+    pub checked: Option<Toggled>,
     /// The level, and the place among its siblings, of an item a reader cannot count for itself: a row of a virtualized tree.
     pub position: Option<SetPosition>,
     /// The [`id`](Self::id) of the node in this snapshot that the keyboard's cursor rests on while this one keeps focus: the row of a tree, the item of a toolbar. A reader announces it as though it held focus itself.
@@ -135,13 +135,13 @@ impl AccessNode {
     /// Whether the node is expanded, however its role carries it: the `expanded` of a tree row or of what opens a popup, or the on/off state of a role whose state is expanded, a disclosure. `None` for a node that neither expands nor collapses.
     pub fn is_expanded(&self) -> Option<bool> {
         match self.role.toggle_kind() {
-            Some(ToggleKind::Expanded) => self.toggled.map(|state| state == Toggle::On),
+            Some(ToggleKind::Expanded) => self.toggled.map(|state| state == Toggled::On),
             _ => self.expanded,
         }
     }
 
     /// Whether the node is checked, however its role carries it: the on/off state of a role whose state is a check, a checkbox, or the [`checked`](Self::checked) a tree row or an option carries apart from being chosen. `None` for a node that carries no check.
-    pub fn is_checked(&self) -> Option<Toggle> {
+    pub fn is_checked(&self) -> Option<Toggled> {
         match self.role.toggle_kind() {
             Some(ToggleKind::Checked) => self.toggled,
             _ => self.checked.filter(|_| self.role.checks_apart()),
@@ -352,25 +352,25 @@ fn value_words(value: &Value) -> String {
 }
 
 /// The words a reader says for a role's on/off state, or `None` where it says nothing: an unselected tab is every tab but one, and announcing each of them is noise.
-fn toggle_words(role: &Role, state: Toggle) -> Option<&'static str> {
+fn toggle_words(role: &Role, state: Toggled) -> Option<&'static str> {
     Some(match (role.toggle_kind()?, state) {
         (ToggleKind::Checked, state) => check_words(state),
-        (ToggleKind::Pressed, Toggle::On) => "pressed",
-        (ToggleKind::Pressed, Toggle::Off) => "not pressed",
-        (ToggleKind::Pressed, Toggle::Mixed) => "partially pressed",
-        (ToggleKind::Selected, Toggle::On) => "selected",
-        (ToggleKind::Selected, Toggle::Off | Toggle::Mixed) => return None,
-        (ToggleKind::Expanded, Toggle::On) => "expanded",
-        (ToggleKind::Expanded, Toggle::Off | Toggle::Mixed) => "collapsed",
+        (ToggleKind::Pressed, Toggled::On) => "pressed",
+        (ToggleKind::Pressed, Toggled::Off) => "not pressed",
+        (ToggleKind::Pressed, Toggled::Mixed) => "partially pressed",
+        (ToggleKind::Selected, Toggled::On) => "selected",
+        (ToggleKind::Selected, Toggled::Off | Toggled::Mixed) => return None,
+        (ToggleKind::Expanded, Toggled::On) => "expanded",
+        (ToggleKind::Expanded, Toggled::Off | Toggled::Mixed) => "collapsed",
     })
 }
 
 /// The words a reader says for a check, whether a checkbox's own state or one a tree row carries beside being chosen.
-fn check_words(state: Toggle) -> &'static str {
+fn check_words(state: Toggled) -> &'static str {
     match state {
-        Toggle::On => "checked",
-        Toggle::Off => "not checked",
-        Toggle::Mixed => "partially checked",
+        Toggled::On => "checked",
+        Toggled::Off => "not checked",
+        Toggled::Mixed => "partially checked",
     }
 }
 

@@ -9,7 +9,7 @@ Besides roles, it defines `ConsumedKeys`, the keys a focused box or an app's sho
 paging, Home/End, the function keys and the printable characters, alone or in chords), with each role's default in `Role::consumed_keys`. `Semantics::focusable` carries the
 set and whether the box is a Tab stop right now. See [docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
 
-A control's on/off state is one `Toggle` (`Off`, `On`, `Mixed`), `Semantics::toggled`, read through its role:
+A control's on/off state is one `Toggled` (`Off`, `On`, `Mixed`), `Semantics::toggled`, read through its role:
 `Role::toggle_kind` says whether it is checked (checkbox, radio, switch), pressed (a button, which makes it a toggle
 button), selected (a tab) or expanded (a disclosure). Its value is a `Value`, a number with optional words or a
 text; `description`, `invalid`, `required` and `readonly` say the rest of what a field is. A live region's urgency,

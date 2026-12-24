@@ -61,7 +61,7 @@ fn a_themed_box() -> LocalTree {
 fn following_the_system() {
     let day = telar::register_mode("day", || telar::set_theme(Day));
     let night = telar::register_mode("night", || telar::set_theme(Night));
-    telar::follow_system(&day, &night);
+    telar::follow_system_scheme(&day, &night);
 }
 
 #[test]

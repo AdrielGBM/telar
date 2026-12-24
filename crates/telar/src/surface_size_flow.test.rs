@@ -7,8 +7,8 @@ use std::sync::Arc;
 use platform_headless::HeadlessPlatform;
 use telar::{
     App, AppConfig, AppPathsProvider, Color, Container, LayoutItem, LayoutStyle, NoPaths,
-    RectStyle, Rectangle, Size, SizeDimension, breakpoint, effect, reset_layout_runtime,
-    run_with_platform, surface_size, track_layout,
+    RectStyle, Rectangle, Size, SizeDimension, breakpoint, effect, layout_signal,
+    reset_layout_runtime, run_with_platform, surface_size,
 };
 
 #[derive(Default)]
@@ -35,7 +35,7 @@ impl App for Responsive {
         let node = half.layout_node();
         let observed = self.0.clone();
         effect(move || {
-            let width = track_layout(node).map_or(0.0, |rect| rect.get().width);
+            let width = layout_signal(node).map_or(0.0, |rect| rect.get().width);
             let mut widths = observed.half_widths.borrow_mut();
             if widths.last() != Some(&width) {
                 widths.push(width);

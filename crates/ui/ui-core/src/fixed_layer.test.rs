@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, LayoutStyle, NodeId, SizeDimension};
-use platform_core::{Delivery, PointerButton, PointerSource, Toggle};
+use platform_core::{Delivery, PointerButton, PointerSource, Toggled};
 use renderer_core::{DrawCommand, ElementId};
 use ui_tree::SegmentRoot;
 
@@ -11,7 +11,7 @@ use super::*;
 use crate::canvas::Canvas;
 use crate::container::Container;
 use crate::context::{
-    compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size, track_layout,
+    compute_layout, layout_signal, relayout_if_dirty, reset_layout_runtime, set_surface_size,
 };
 use crate::{ScrollPage, StyledContainer, dispatch_overlays, focus, visible_rect};
 
@@ -87,14 +87,14 @@ fn a_layer_built_before_any_root_stands_against_the_surface_from_the_first_frame
 
     relayout_if_dirty();
     assert_eq!(
-        track_layout(bar_node).unwrap().get(),
+        layout_signal(bar_node).unwrap().get(),
         Rect::new(0.0, 0.0, 800.0, 48.0)
     );
 
     set_surface_size(Size::new(1000.0, 600.0));
     relayout_if_dirty();
     assert_eq!(
-        track_layout(bar_node).unwrap().get().width,
+        layout_signal(bar_node).unwrap().get().width,
         1000.0,
         "a resized surface lays the layer out again"
     );
@@ -125,7 +125,7 @@ fn where_it_is_declared_it_takes_no_room_and_adds_no_gap() {
         AvailableSpace::Definite(SURFACE.height),
     )
     .unwrap();
-    assert_eq!(track_layout(after_node).unwrap().get().y, 110.0);
+    assert_eq!(layout_signal(after_node).unwrap().get().y, 110.0);
 }
 
 /// What a toaster is: a layer padded away from the surface's edges, its padding following state.
@@ -159,8 +159,8 @@ fn a_layer_styled_by_state_still_takes_no_room_where_it_is_declared() {
     padding.set(24.0);
     relayout_if_dirty();
     assert_eq!(
-        track_layout(filler_node).unwrap().get().height,
-        track_layout(column_node).unwrap().get().height,
+        layout_signal(filler_node).unwrap().get().height,
+        layout_signal(column_node).unwrap().get().height,
         "the filler reaches the bottom of the column"
     );
 }
@@ -172,7 +172,7 @@ fn the_page_scrolling_under_it_never_moves_it() {
     relayout_if_dirty();
     assert_eq!(page.viewport().peek_offset(), (0.0, 500.0));
     assert_eq!(
-        track_layout(bar).unwrap().get(),
+        layout_signal(bar).unwrap().get(),
         Rect::new(0.0, 0.0, 800.0, 48.0)
     );
     assert_eq!(
@@ -364,7 +364,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
         .find(|exposed| exposed.id == landed)
         .expect("the switch is exposed");
     assert_eq!(switch.role, focus::Role::Switch);
-    assert_eq!(switch.toggled, Some(Toggle::On));
+    assert_eq!(switch.toggled, Some(Toggled::On));
 }
 
 /// A box in a layer scaled from its start grows where its origin says, in the surface's coordinates the layer lays it out in, however far the page under it has scrolled; the layer takes the pointer over what it draws, not over the box it laid out.
@@ -404,7 +404,7 @@ fn a_box_in_a_layer_scaled_from_its_start_takes_the_pointer_where_it_is_drawn() 
     page.viewport().scroll_to(0.0, 500.0);
     relayout_if_dirty();
     assert_eq!(
-        track_layout(badge_node).unwrap().get(),
+        layout_signal(badge_node).unwrap().get(),
         Rect::new(0.0, 0.0, 100.0, 48.0)
     );
 
@@ -481,12 +481,12 @@ fn dropping_the_layer_leaves_its_root_for_the_node_that_holds_it() {
 
     drop(layer);
     assert!(
-        track_layout(bar_node).is_some(),
+        layout_signal(bar_node).is_some(),
         "the root outlives the widget until its owner is disposed"
     );
 
     crate::context::remove_node(place);
-    assert!(track_layout(bar_node).is_none(), "freed with its place");
+    assert!(layout_signal(bar_node).is_none(), "freed with its place");
     assert_eq!(crate::context::live_node_count(), baseline);
 }
 

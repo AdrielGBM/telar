@@ -110,7 +110,7 @@ pub use android::{run_android_app_with_devtools, run_android_app_with_name};
     not(target_arch = "wasm32")
 ))]
 pub use desktop::{
-    open_window, run_app_windowed, run_desktop_app_with_devtools, run_desktop_app_with_name,
+    open_window, run_desktop_app_with_devtools, run_desktop_app_with_name, run_multi_window_app,
 };
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub(crate) use entry::{

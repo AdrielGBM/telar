@@ -30,7 +30,7 @@ fn window() -> Box<dyn LayoutItem> {
     root
 }
 
-fn resized_by(x: f32, y: f32) -> Vec<ResizeEdge> {
+fn resized_by(x: f32, y: f32) -> Vec<WindowEdge> {
     crate::test_support::fresh_layout_runtime();
     let mut window = telar::testing::scoped(window);
     take_window_commands();
@@ -49,15 +49,15 @@ fn a_press_on_each_border_pulls_that_edge_of_the_window() {
     let (right, bottom) = (WIDTH - 1.0, HEIGHT - 1.0);
     let (middle_x, middle_y) = (WIDTH / 2.0, HEIGHT / 2.0);
     for (x, y, edge) in [
-        (middle_x, 1.0, ResizeEdge::North),
-        (middle_x, bottom, ResizeEdge::South),
-        (1.0, middle_y, ResizeEdge::West),
-        (right, middle_y, ResizeEdge::East),
-        (1.0, 1.0, ResizeEdge::NorthWest),
-        (right, 1.0, ResizeEdge::NorthEast),
-        (1.0, bottom, ResizeEdge::SouthWest),
-        (right, bottom, ResizeEdge::SouthEast),
-        (CORNER_REACH - 1.0, 1.0, ResizeEdge::NorthWest),
+        (middle_x, 1.0, WindowEdge::North),
+        (middle_x, bottom, WindowEdge::South),
+        (1.0, middle_y, WindowEdge::West),
+        (right, middle_y, WindowEdge::East),
+        (1.0, 1.0, WindowEdge::NorthWest),
+        (right, 1.0, WindowEdge::NorthEast),
+        (1.0, bottom, WindowEdge::SouthWest),
+        (right, bottom, WindowEdge::SouthEast),
+        (CORNER_REACH - 1.0, 1.0, WindowEdge::NorthWest),
     ] {
         assert_eq!(resized_by(x, y), vec![edge], "a press at ({x}, {y})");
     }
@@ -70,23 +70,23 @@ fn a_press_inside_the_border_resizes_nothing() {
     assert!(resized_by(past_the_handle, HEIGHT / 2.0).is_empty());
     assert_eq!(
         resized_by(past_the_handle - 2.0, HEIGHT / 2.0),
-        vec![ResizeEdge::West],
+        vec![WindowEdge::West],
         "a handle is found across the minimum target"
     );
 }
 
 #[test]
 fn a_right_to_left_line_puts_the_start_handles_on_the_east_edge() {
-    assert_eq!(as_drawn(ResizeEdge::West, Direction::Rtl), ResizeEdge::East);
+    assert_eq!(as_drawn(WindowEdge::West, Direction::Rtl), WindowEdge::East);
     assert_eq!(
-        as_drawn(ResizeEdge::SouthEast, Direction::Rtl),
-        ResizeEdge::SouthWest
+        as_drawn(WindowEdge::SouthEast, Direction::Rtl),
+        WindowEdge::SouthWest
     );
     assert_eq!(
-        as_drawn(ResizeEdge::North, Direction::Rtl),
-        ResizeEdge::North
+        as_drawn(WindowEdge::North, Direction::Rtl),
+        WindowEdge::North
     );
-    for edge in ResizeEdge::ALL {
+    for edge in WindowEdge::ALL {
         assert_eq!(as_drawn(edge, Direction::Ltr), edge);
     }
 }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::OwnedBuild;
 use crate::context::{
-    compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
+    compute_layout, layout_signal, new_container, relayout_if_dirty, reset_layout_runtime,
 };
 use crate::layout_item::LayoutItem;
 use layout_core::AvailableSpace;
@@ -30,7 +30,7 @@ fn auto_text_height_grows_when_narrower() {
             AvailableSpace::MaxContent,
         )
         .unwrap();
-        track_layout(node).unwrap().get().height
+        layout_signal(node).unwrap().get().height
     };
     let narrow = height_at(200.0);
     let wide = height_at(800.0);
@@ -82,7 +82,7 @@ fn laid_in_box(content: &'static str, width: f32, height: f32, style: TextStyle)
         AvailableSpace::Definite(height),
     )
     .unwrap();
-    let leaf = track_layout(text.layout_node()).unwrap().get().height;
+    let leaf = layout_signal(text.layout_node()).unwrap().get().height;
     (
         drawn_line(&text.view()).expect("a text leaf draws text"),
         leaf,
@@ -117,7 +117,7 @@ fn a_row_of_labels_shares_one_baseline_whatever_letters_they_have() {
         .iter()
         .zip(&nodes)
         .map(|(label, node)| {
-            track_layout(*node).unwrap().get().y
+            layout_signal(*node).unwrap().get().y
                 + drawn_line(&label.view()).expect("a label draws").y
         })
         .collect();
@@ -421,7 +421,7 @@ fn text_measured_in_a_fallback_is_measured_again_when_its_face_arrives() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    let fallback = track_layout(node).unwrap().get().width;
+    let fallback = layout_signal(node).unwrap().get().width;
 
     renderer_text::fonts::add_faces(vec![
         renderer_core::FontAsset::embedded(include_bytes!(
@@ -430,7 +430,7 @@ fn text_measured_in_a_fallback_is_measured_again_when_its_face_arrives() {
         .named("Telar Late Arrival"),
     ]);
     relayout_if_dirty();
-    let arrived = track_layout(node).unwrap().get().width;
+    let arrived = layout_signal(node).unwrap().get().width;
     assert_ne!(
         arrived, fallback,
         "the text must be measured again in the face that arrived"
@@ -489,7 +489,7 @@ fn a_restyled_text_is_measured_again() {
     let width = || {
         relayout_if_dirty();
         compute_layout(root, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
-        track_layout(text.layout_node()).unwrap().get().width
+        layout_signal(text.layout_node()).unwrap().get().width
     };
     let small = width();
     size.set(48.0);
@@ -571,7 +571,7 @@ fn team_link() -> (Text, (f64, f64), (f64, f64)) {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let rect = track_layout(text.layout_node()).unwrap().get();
+    let rect = layout_signal(text.layout_node()).unwrap().get();
     let style = TextStyle::new(16.0, Color::BLACK);
     let before = crate::text_metrics::measure_text("Meet the ", None, 600.0, &style).0;
     let y = (rect.y + rect.height / 2.0) as f64;
@@ -622,7 +622,7 @@ fn a_tap_on_a_link_run_follows_it() {
     assert!(crate::link::activate_run(
         renderer_core::ElementId(text.layout_node().into()),
         0,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace)
     ));
 }
 
@@ -667,7 +667,7 @@ fn a_size_relative_to_the_surface_follows_it() {
     let width = || {
         relayout_if_dirty();
         compute_layout(root, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
-        track_layout(text.layout_node()).unwrap().get().width
+        layout_signal(text.layout_node()).unwrap().get().width
     };
     let wide = width();
     crate::context::set_surface_size(geometry_core::Size::new(500.0, 600.0));
@@ -725,7 +725,7 @@ fn a_covered_link_run_takes_no_shape_and_follows_nothing() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    let rect = track_layout(text.layout_node()).unwrap().get();
+    let rect = layout_signal(text.layout_node()).unwrap().get();
     let style = TextStyle::new(16.0, Color::BLACK);
     let before = crate::text_metrics::measure_text("Meet the ", None, 600.0, &style).0;
     let (x, y) = (
@@ -830,7 +830,7 @@ fn spans_scanned_from_an_inheriting_paragraph_follow_both() {
     let width = || {
         relayout_if_dirty();
         compute_layout(root, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
-        track_layout(text.layout_node()).unwrap().get().width
+        layout_signal(text.layout_node()).unwrap().get().width
     };
     let one = width();
     content.set("one two two".to_string());
@@ -1077,8 +1077,8 @@ fn a_text_keeps_the_alignment_written_on_it() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    let centered = track_layout(nodes[0]).unwrap().get();
-    let stretched = track_layout(nodes[1]).unwrap().get();
+    let centered = layout_signal(nodes[0]).unwrap().get();
+    let stretched = layout_signal(nodes[1]).unwrap().get();
     assert_eq!((centered.y, centered.height), (40.0, 20.0));
     assert_eq!((stretched.y, stretched.height), (0.0, 100.0));
 }

@@ -11,11 +11,11 @@ use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
     LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint, Press, Props,
-    Reactive, ReactiveList, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side,
-    StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface, box_item,
-    effect,
+    Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle,
+    Side, StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface,
+    box_item, effect,
     focus::{self, FocusId, Role},
-    memo, on_cleanup, owner_in_force, signal, track_layout, untrack, with_owner,
+    layout_signal, memo, on_cleanup, owner_in_force, signal, untrack, with_owner,
 };
 
 use crate::collections::list::list::{
@@ -150,7 +150,7 @@ struct Panel<K: RowKey> {
 #[derive(Clone)]
 struct Host {
     panel: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     view: ScrollViewport,
 }
 
@@ -362,7 +362,7 @@ fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'sta
 impl<K: RowKey> Panel<K> {
     /// Records where the panel stands once it is built.
     fn stand(&self, panel: NodeId, view: ScrollViewport) {
-        let rect = track_layout(panel).expect("a panel is registered");
+        let rect = layout_signal(panel).expect("a panel is registered");
         self.host.replace(Some(Host { panel, rect, view }));
     }
 }
@@ -1198,7 +1198,7 @@ impl<K: RowKey> Menu<K> {
     fn beside(&self, parent: &Panel<K>, branch: &RowId<K>, size: ControlSize) -> Placed {
         let row = untrack(|| self.state.built().get(branch))
             .and_then(focus::node_of)
-            .and_then(|node| Some((node, track_layout(node)?)));
+            .and_then(|node| Some((node, layout_signal(node)?)));
         let host = parent.host.borrow().clone();
         let config = self.config.clone();
         let padding = memo(move || MenuTokens::current().pad(size));

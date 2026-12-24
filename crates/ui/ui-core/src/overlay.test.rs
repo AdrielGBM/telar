@@ -491,8 +491,16 @@ fn anchored_content_tracks_trigger() {
     use crate::StyledContainer;
 
     reset_layout_runtime();
-    let (node, trigger) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
-    trigger.set(Rect::new(50.0, 20.0, 80.0, 30.0));
+    let placed = |x: f32, y: f32| {
+        LayoutStyle::new()
+            .absolute()
+            .inset_start(x)
+            .inset_top(y)
+            .width(80.0)
+            .height(30.0)
+    };
+    let trigger = Container::new(placed(50.0, 20.0), vec![]).unwrap();
+    let node = trigger.layout_node();
     let panel = StyledContainer::new(
         LayoutStyle::new().width(120.0).height(60.0),
         |_r| renderer_core::RectStyle::default(),
@@ -506,7 +514,7 @@ fn anchored_content_tracks_trigger() {
     .unwrap();
     let root = Container::new(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        vec![Box::new(overlay)],
+        vec![Box::new(trigger), Box::new(overlay)],
     )
     .unwrap();
     lay_out_window(root.layout_node());
@@ -517,7 +525,8 @@ fn anchored_content_tracks_trigger() {
     };
 
     assert_eq!(drawn(), Rect::new(50.0, 50.0 + GAP, 120.0, 60.0));
-    trigger.set(Rect::new(200.0, 100.0, 80.0, 30.0));
+    crate::context::set_layout_style(node, placed(200.0, 100.0)).unwrap();
+    crate::relayout_if_dirty();
     assert_eq!(drawn(), Rect::new(200.0, 130.0 + GAP, 120.0, 60.0));
 }
 
@@ -599,7 +608,7 @@ fn a_modal_open_from_the_start_covers_the_window_above_the_tree() {
 
 #[test]
 fn dropping_a_hoisted_overlay_leaves_its_content_for_the_placeholder_that_holds_it() {
-    use crate::context::{live_node_count, relayout_if_dirty, remove_node, track_layout};
+    use crate::context::{layout_signal, live_node_count, relayout_if_dirty, remove_node};
 
     reset_layout_runtime();
     crate::set_surface_size(geometry_core::Size::new(400.0, 400.0));
@@ -612,13 +621,13 @@ fn dropping_a_hoisted_overlay_leaves_its_content_for_the_placeholder_that_holds_
 
     drop(overlay);
     assert!(
-        track_layout(content).is_some(),
+        layout_signal(content).is_some(),
         "the content outlives the widget until its owner is disposed"
     );
 
     remove_node(placeholder);
     assert!(
-        track_layout(content).is_none(),
+        layout_signal(content).is_none(),
         "freed with its placeholder"
     );
     assert_eq!(live_node_count(), baseline);

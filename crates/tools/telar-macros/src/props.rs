@@ -178,12 +178,12 @@ impl Prop {
         };
         if let Some(read) = reactive_inner(param_ty) {
             return (
-                quote! { impl ::telar::IntoReading<#read> },
+                quote! { impl ::telar::IntoReactive<#read> },
                 match inner.is_some() {
                     true => quote! {
-                        ::core::option::Option::Some(::telar::IntoReading::into_reading(value))
+                        ::core::option::Option::Some(::telar::IntoReactive::into_reactive(value))
                     },
-                    false => quote! { ::telar::IntoReading::into_reading(value) },
+                    false => quote! { ::telar::IntoReactive::into_reactive(value) },
                 },
             );
         }
@@ -330,7 +330,7 @@ impl Prop {
         }
     }
 
-    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReading`](telar::IntoReading)), as a color does as a `Tone`; any other takes the value worked out once, a `some` or callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
+    /// `__follow_<name>`: what a `.rsx` call hands a worked-out value to, as a closure, so the prop's type decides what becomes of it. A `Reactive<T>` prop follows what the value read ([`Reactive::follow`](telar::Reactive::follow)), the value being anything that reads as a `T` ([`IntoReactive`](telar::IntoReactive)), as a color does as a `Tone`; any other takes the value worked out once, a `some` or callback prop anything `__forward_<name>` takes, and panics if working it out read state, since it would never hear that state change: the one case only the run can see. `returns` is what the prop's own setter returns.
     fn follow_setter(&self, props: &Ident, returns: &TokenStream2) -> TokenStream2 {
         let name = &self.name;
         let follow = format_ident!("__follow_{}", name.unraw());
@@ -341,7 +341,7 @@ impl Prop {
         if let Some(inner) = reactive_inner(&target) {
             return quote! {
                 #[doc(hidden)]
-                pub fn #follow<V: ::telar::IntoReading<#inner>>(
+                pub fn #follow<V: ::telar::IntoReactive<#inner>>(
                     self,
                     read: impl Fn() -> V + 'static,
                 ) -> #returns {

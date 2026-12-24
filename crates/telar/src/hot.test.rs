@@ -227,7 +227,7 @@ fn what_a_guest_lends_reads_back_as_what_it_spelled() {
     };
     let mut app = HotApp::start(entries, None);
     assert!(app.window_config().is_none());
-    assert_eq!(app.text_input(), None);
+    assert_eq!(app.ime_target(), None);
     assert_eq!(app.drain_window_commands(), Vec::new());
     let tree = app.mount();
     let mut nodes = Vec::new();

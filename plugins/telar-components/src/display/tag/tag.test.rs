@@ -6,9 +6,9 @@ use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role, by_text};
 use telar::{
     Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, Delivery,
     DrawCommand, Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
-    PointerSource, Rect, RectStyle, Role, SurfaceAmendment, Toggle, compute_layout, new_container,
+    PointerSource, Rect, RectStyle, Role, SurfaceAmendment, Toggled, compute_layout, layout_signal,
+    new_container,
     testing::{Scoped, scoped},
-    track_layout,
 };
 
 use crate::shared;
@@ -37,7 +37,7 @@ fn mounted(props: TagProps) -> (Scoped<ComponentList>, Rect) {
     let mut rect = None;
     let tree = scoped(|| {
         let tag = tag(props).unwrap();
-        let tracked = track_layout(tag.layout_node()).unwrap();
+        let tracked = layout_signal(tag.layout_node()).unwrap();
         compute_layout(
             tag.layout_node(),
             AvailableSpace::MaxContent,
@@ -123,7 +123,7 @@ fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) ->
     Play::mount(&entry).unwrap_or_else(|error| panic!("the tag mounts: {error}"))
 }
 
-fn buttons(play: &Play) -> Vec<(String, Option<Toggle>)> {
+fn buttons(play: &Play) -> Vec<(String, Option<Toggled>)> {
     play.snapshot()
         .into_iter()
         .filter(|node| node.role == Role::Button)
@@ -396,7 +396,7 @@ fn tapping_the_action_runs_it() {
         .action(acting("Remove Logo", move || sink.set(true)))
         .build())
     .unwrap();
-    let rect = track_layout(tag.layout_node()).unwrap();
+    let rect = layout_signal(tag.layout_node()).unwrap();
     in_a_row_node(tag.layout_node());
     let r = rect.get();
     let (x, y) = (
@@ -454,7 +454,7 @@ fn a_tag_with_none_of_the_behaviors_is_text_and_no_tab_stop() {
 fn selected_alone_makes_a_filter_bound_to_it() {
     let mut play = played(bound);
     let images = || by_role(Role::Button).named("Images");
-    assert_eq!(buttons(&play), [("Images".to_string(), Some(Toggle::Off))]);
+    assert_eq!(buttons(&play), [("Images".to_string(), Some(Toggled::Off))]);
     play.click(images()).unwrap();
     play.expect_toggled(images(), true).unwrap();
     assert!(play_signal(&play), "the press flips the bound state");
@@ -471,7 +471,7 @@ fn selected_alone_makes_a_filter_bound_to_it() {
 fn on_toggle_alone_makes_a_filter_that_keeps_its_own_state() {
     let mut play = played(uncontrolled);
     let images = || by_role(Role::Button).named("Images");
-    assert_eq!(buttons(&play), [("Images".to_string(), Some(Toggle::Off))]);
+    assert_eq!(buttons(&play), [("Images".to_string(), Some(Toggled::Off))]);
     play.click(images()).unwrap();
     play.expect_toggled(images(), true).unwrap();
     play.expect_focused(images()).unwrap();
@@ -511,7 +511,7 @@ fn a_filter_with_an_action_is_a_toggle_with_the_action_beside_it() {
     assert_eq!(
         buttons(&play),
         [
-            ("Images".to_string(), Some(Toggle::On)),
+            ("Images".to_string(), Some(Toggled::On)),
             ("Remove Images".to_string(), None),
         ]
     );
@@ -677,7 +677,7 @@ fn ink_and_grounds(props: TagProps) -> (Color, Vec<Color>) {
     fresh_layout_runtime();
     let mut laid = scoped(|| {
         let item = tag(props).unwrap();
-        let rect = track_layout(item.layout_node()).unwrap();
+        let rect = layout_signal(item.layout_node()).unwrap();
         in_a_row_node(item.layout_node());
         (ComponentList::new(item), rect)
     });
@@ -725,7 +725,7 @@ fn a_static_tag_never_reacts_to_the_pointer() {
         fresh_layout_runtime();
         let mut laid = scoped(|| {
             let item = tag(TagProps::props().label("Beta").variant(variant).build()).unwrap();
-            let rect = track_layout(item.layout_node()).unwrap();
+            let rect = layout_signal(item.layout_node()).unwrap();
             in_a_row_node(item.layout_node());
             (ComponentList::new(item), rect)
         });
@@ -1093,7 +1093,7 @@ fn in_a_menu_s_trigger_a_tag_is_a_button_that_opens_a_menu() {
     assert_eq!(said.has_popup, Some(telar::HasPopup::Menu));
     assert_eq!(said.expanded, Some(false));
     assert!(said.enabled);
-    let body = track_layout(said.node).unwrap().get();
+    let body = layout_signal(said.node).unwrap().get();
     assert_eq!(body.height, shared::MIN_TARGET, "a pressable small tag");
 }
 

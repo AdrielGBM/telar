@@ -88,7 +88,7 @@ fn a_hot_guest_with_an_allocator_of_its_own_runs_reloads_and_unloads() {
             "and moves the guest's focus"
         );
         let input = app
-            .text_input()
+            .ime_target()
             .expect("the window hears where the guest's field has its caret");
         assert!(input.caret.height > 0.0, "{input:?}");
         let audit = telar::inspect::audit(&tree.frame(), None);
@@ -110,7 +110,7 @@ fn a_hot_guest_with_an_allocator_of_its_own_runs_reloads_and_unloads() {
             report.ends_with("RUNTIME is already borrowed by the press handler"),
             "{report}"
         );
-        assert_eq!(app.text_input(), None, "a guest that panicked has no caret");
+        assert_eq!(app.ime_target(), None, "a guest that panicked has no caret");
         drop(tree);
         drop(app);
     }
@@ -258,7 +258,7 @@ fn an_embedded_guests_surface_is_read_acted_on_and_typed_into_where_the_host_dra
     focus::focus_next();
     assert!(focus::is_focused(stop));
     frame();
-    let caret = ui_core::text_input()
+    let caret = ui_core::peek_ime_target()
         .expect("Tab hands the guest's field the caret, which the host's input method hears")
         .caret;
     assert!(
@@ -303,7 +303,7 @@ fn an_embedded_guests_surface_is_read_acted_on_and_typed_into_where_the_host_dra
     embed.on_event(&pressed(PointerButton::Primary));
     assert!(embed.stopped().is_some(), "precondition: it panicked");
     assert!(embed.focus_stop_id().is_none(), "its stop is withdrawn");
-    assert_eq!(ui_core::text_input(), None);
+    assert_eq!(ui_core::peek_ime_target(), None);
     assert!(
         telar::inspect::snapshot(&frame())
             .iter()

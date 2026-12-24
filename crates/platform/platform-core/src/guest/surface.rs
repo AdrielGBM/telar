@@ -5,7 +5,7 @@ use super::lent::{Handle, LentBytes};
 use super::outcome::{CallOutcome, guest_entry};
 use geometry_core::Rect;
 
-use crate::{AccessAction, AccessId, AccessNode, ConsumedKeys, Event, TextInput};
+use crate::{AccessAction, AccessId, AccessNode, ConsumedKeys, Event, ImeTarget};
 
 /// The guest's side of a surface its host draws as a foreign one, each answer in the surface's own coordinates and ids. The host keeps one focus stop for the surface, so exactly one side has a focus owner: focus arrives from the host, moves inside on Tab, leaves on Tab past either end, and is cleared when the stop loses it.
 pub trait ReportsSurface: 'static {
@@ -16,7 +16,7 @@ pub trait ReportsSurface: 'static {
     fn perform_access_action(&mut self, id: AccessId, action: AccessAction);
 
     /// The field that holds the keyboard and where its caret is, or `None` when no field does.
-    fn text_input(&self) -> Option<TextInput>;
+    fn ime_target(&self) -> Option<ImeTarget>;
 
     /// Hands focus to the first focusable, or the last when `backwards`, unless one holds it; answers whether one does.
     fn arrive(&mut self, backwards: bool) -> bool;
@@ -86,7 +86,7 @@ macro_rules! surface_report {
 surface_report! {
     access_snapshot: fn(*mut LentBytes<Vec<AccessNode>>);
     access_action: fn(u64, LentBytes<AccessAction>);
-    text_input: fn(*mut LentBytes<Option<TextInput>>);
+    ime_target: fn(*mut LentBytes<Option<ImeTarget>>);
     arrive: fn(bool, *mut bool);
     tab: fn(LentBytes<Event>, *mut bool);
     blur: fn();
@@ -126,12 +126,12 @@ unsafe extern "C" fn access_action<T: ReportsSurface>(
     })
 }
 
-unsafe extern "C" fn text_input<T: ReportsSurface>(
+unsafe extern "C" fn ime_target<T: ReportsSurface>(
     surface: Handle<T>,
-    input: *mut LentBytes<Option<TextInput>>,
+    input: *mut LentBytes<Option<ImeTarget>>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let caret = unsafe { surface.get() }.text_input();
+        let caret = unsafe { surface.get() }.ime_target();
         unsafe { input.write(LentBytes::answer(&caret)) };
     })
 }

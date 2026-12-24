@@ -10,7 +10,7 @@ use crate::{Memo, ReadSignal, RwSignal};
 ///
 /// **Reading, never writing.** A prop the widget writes back — a checkbox's `checked`, a field's `value` — stays `RwSignal<T>`, because there is nothing for a reading closure to write to. That distinction is the component's own declaration, which is the point: the caller writes the handle either way and the compiler decides what it meant.
 ///
-/// **What converts into one is [`IntoReading`].** A value, a signal, a memo, another `Reactive`, and whatever a type says stands for one; a closure is the one case it cannot hold, since a closure type could be any of those too, and it gets [`Reactive::of`].
+/// **What converts into one is [`IntoReactive`].** A value, a signal, a memo, another `Reactive`, and whatever a type says stands for one; a closure is the one case it cannot hold, since a closure type could be any of those too, and it gets [`Reactive::of`].
 ///
 /// **A constant is held as itself, not as a closure returning it.** Most props are given a literal, and boxing one would put an allocation and a virtual call on every `gap:8` in the corpus for a value that cannot change. The enum is what lets a prop be uniformly readable without charging for it.
 pub enum Reactive<T> {
@@ -28,11 +28,11 @@ impl<T> Reactive<T> {
 }
 
 impl<T: Clone + 'static> Reactive<T> {
-    /// What `read` yields, followed only when working it out read state: a constant when it read none, so a value that cannot change is held as itself. What `read` returns is anything that reads as a `T` ([`IntoReading`]), so a reading built to be kept (`Reactive::of(…)`, a signal) arrives as it was made.
-    pub fn follow<U: IntoReading<T>>(read: impl Fn() -> U + 'static) -> Self {
+    /// What `read` yields, followed only when working it out read state: a constant when it read none, so a value that cannot change is held as itself. What `read` returns is anything that reads as a `T` ([`IntoReactive`]), so a reading built to be kept (`Reactive::of(…)`, a signal) arrives as it was made.
+    pub fn follow<U: IntoReactive<T>>(read: impl Fn() -> U + 'static) -> Self {
         match crate::reads_state(&read) {
-            (first, false) => first.into_reading(),
-            (_, true) => Self::of(move || read().into_reading().get()),
+            (first, false) => first.into_reactive(),
+            (_, true) => Self::of(move || read().into_reactive().get()),
         }
     }
 }
@@ -65,92 +65,92 @@ impl<T: Default> Default for Reactive<T> {
 /// What reads as a `T`: the value itself, a reading of one ([`Reactive`], a signal, a memo), or a value its type says stands for one, as a color stands for a tone. What a `Reactive<T>` prop takes, so a caller hands it whichever it has.
 ///
 /// A trait of its own rather than `Into<Reactive<T>>`, because a type that stands for a `T` (a color for a tone) cannot say so through `From`: neither `From` nor `Reactive` is its crate's to implement.
-pub trait IntoReading<T> {
+pub trait IntoReactive<T> {
     /// Converts into a [`Reactive`] that yields this value or follows this source.
-    fn into_reading(self) -> Reactive<T>;
+    fn into_reactive(self) -> Reactive<T>;
 }
 
-impl<T> IntoReading<T> for T {
-    fn into_reading(self) -> Reactive<T> {
+impl<T> IntoReactive<T> for T {
+    fn into_reactive(self) -> Reactive<T> {
         Reactive::Const(self)
     }
 }
 
-impl<T> IntoReading<T> for Reactive<T> {
-    fn into_reading(self) -> Reactive<T> {
+impl<T> IntoReactive<T> for Reactive<T> {
+    fn into_reactive(self) -> Reactive<T> {
         self
     }
 }
 
-impl<T: Clone + 'static> IntoReading<T> for RwSignal<T> {
-    fn into_reading(self) -> Reactive<T> {
+impl<T: Clone + 'static> IntoReactive<T> for RwSignal<T> {
+    fn into_reactive(self) -> Reactive<T> {
         Reactive::of(move || self.get())
     }
 }
 
-impl<T: Clone + 'static> IntoReading<T> for ReadSignal<T> {
-    fn into_reading(self) -> Reactive<T> {
+impl<T: Clone + 'static> IntoReactive<T> for ReadSignal<T> {
+    fn into_reactive(self) -> Reactive<T> {
         Reactive::of(move || self.get())
     }
 }
 
-impl<T: Clone + 'static> IntoReading<T> for Memo<T> {
-    fn into_reading(self) -> Reactive<T> {
+impl<T: Clone + 'static> IntoReactive<T> for Memo<T> {
+    fn into_reactive(self) -> Reactive<T> {
         Reactive::of(move || self.get())
     }
 }
 
-impl<T: Clone + 'static> IntoReading<T> for crate::Binding<T> {
-    fn into_reading(self) -> Reactive<T> {
+impl<T: Clone + 'static> IntoReactive<T> for crate::Binding<T> {
+    fn into_reactive(self) -> Reactive<T> {
         Reactive::of(move || self.get())
     }
 }
 
 /// The literal a call site actually writes. Without it every `label:"Save"` would need a `.to_string()`.
-impl IntoReading<String> for &'static str {
-    fn into_reading(self) -> Reactive<String> {
+impl IntoReactive<String> for &'static str {
+    fn into_reactive(self) -> Reactive<String> {
         Reactive::Const(self.to_string())
     }
 }
 
 /// Words written for text that may be absent, as a field's description is: written, they are there. Without it `description:"…"` would need a `Some(….into())`.
-impl IntoReading<Option<String>> for &'static str {
-    fn into_reading(self) -> Reactive<Option<String>> {
+impl IntoReactive<Option<String>> for &'static str {
+    fn into_reactive(self) -> Reactive<Option<String>> {
         Reactive::Const(Some(self.to_string()))
     }
 }
 
 /// The text a call site formats for text that may be absent: `description:"{count} layers"` is there as it reads.
-impl IntoReading<Option<String>> for String {
-    fn into_reading(self) -> Reactive<Option<String>> {
+impl IntoReactive<Option<String>> for String {
+    fn into_reactive(self) -> Reactive<Option<String>> {
         Reactive::Const(Some(self))
     }
 }
 
 /// One message written where several may be said, as a field's errors are: `error:"Choose a layer"` is a list of that one.
-impl IntoReading<Vec<String>> for &'static str {
-    fn into_reading(self) -> Reactive<Vec<String>> {
+impl IntoReactive<Vec<String>> for &'static str {
+    fn into_reactive(self) -> Reactive<Vec<String>> {
         Reactive::Const(vec![self.to_string()])
     }
 }
 
 /// One formatted message where several may be said: `error:"{count} layers are locked"` is a list of that one.
-impl IntoReading<Vec<String>> for String {
-    fn into_reading(self) -> Reactive<Vec<String>> {
+impl IntoReactive<Vec<String>> for String {
+    fn into_reactive(self) -> Reactive<Vec<String>> {
         Reactive::Const(vec![self])
     }
 }
 
 /// Words written where several are taken, as a row's keywords are: `keywords:(["theme", "appearance"])` is a list of those two.
-impl<const N: usize> IntoReading<Vec<String>> for [&'static str; N] {
-    fn into_reading(self) -> Reactive<Vec<String>> {
+impl<const N: usize> IntoReactive<Vec<String>> for [&'static str; N] {
+    fn into_reactive(self) -> Reactive<Vec<String>> {
         Reactive::Const(self.map(str::to_owned).into())
     }
 }
 
 /// A message that may be absent where several may be said: `None` is no message, and `Some` a list of one, so a check that finds one thing wrong at most hands over what it found.
-impl IntoReading<Vec<String>> for Option<String> {
-    fn into_reading(self) -> Reactive<Vec<String>> {
+impl IntoReactive<Vec<String>> for Option<String> {
+    fn into_reactive(self) -> Reactive<Vec<String>> {
         Reactive::Const(self.into_iter().collect())
     }
 }

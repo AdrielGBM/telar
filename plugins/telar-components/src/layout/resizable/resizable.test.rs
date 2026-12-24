@@ -53,13 +53,13 @@ fn splitter(orientation: Axis) -> focus::Exposed {
 }
 
 fn width_handle() -> Rect {
-    telar::track_layout(splitter(Axis::Vertical).node)
+    telar::layout_signal(splitter(Axis::Vertical).node)
         .unwrap()
         .get()
 }
 
 fn height_handle() -> Rect {
-    telar::track_layout(splitter(Axis::Horizontal).node)
+    telar::layout_signal(splitter(Axis::Horizontal).node)
         .unwrap()
         .get()
 }

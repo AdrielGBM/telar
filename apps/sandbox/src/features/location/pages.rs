@@ -28,9 +28,9 @@ pub const CURRENT_PLACE: Page = Page {
     intro: "Which place is under a line across a scroll's view: the anchor whose box spans that distance from the view's top edge, worked out from layout and the scroll's offset on every target.",
     concepts: concepts![
         location/current_place/place_under_bar(PlaceUnderBarProps) "The place under a bar" =>
-            "use_scroll_viewport().anchor_at(44.0) names the place under a bar 44 tall; marking the link to it current: tells a reader which place they are reading.";
+            "use_scroll_viewport().page_anchor_at(44.0) names the place under a bar 44 tall; marking the link to it current: tells a reader which place they are reading.";
         location/current_place/page_place(PagePlaceProps) "The page's own scroll" =>
-            "use_anchor_at reads the same from anywhere on the surface, against the page's primary scroll; the guide scrolls each section itself, so here there is none.";
+            "use_page_anchor_at reads the same from anywhere on the surface, against the page's primary scroll; the guide scrolls each section itself, so here there is none.";
     ],
 };
 

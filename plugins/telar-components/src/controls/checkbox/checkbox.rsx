@@ -8,7 +8,7 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::shared::field_member::FieldMember;
-use telar::{Binding, ControlSize, Handler, Toggle, Tone, use_membership};
+use telar::{Binding, ControlSize, Handler, Toggled, Tone, use_membership};
 
 /// A checkbox's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -85,8 +85,8 @@ let lit = {
 let state = {
     let (selected, indeterminate) = (selected.clone(), props.indeterminate.clone());
     move || match indeterminate.get() {
-        true => Toggle::Mixed,
-        false => Toggle::from(selected.get()),
+        true => Toggled::Mixed,
+        false => Toggled::from(selected.get()),
     }
 };
 let press = {

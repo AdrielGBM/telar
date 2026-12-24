@@ -25,6 +25,7 @@ pub mod event_sink;
 pub mod focus_boundary;
 pub mod guest;
 pub mod history;
+pub mod ime;
 pub mod key_pairing;
 pub mod local_date;
 #[cfg(feature = "local-day")]
@@ -37,7 +38,6 @@ pub mod primary_scroll;
 pub mod route;
 pub mod surface_conventions;
 pub mod system_preferences;
-pub mod text_input;
 pub mod window;
 pub mod window_command;
 mod wire;
@@ -46,7 +46,7 @@ pub use access_audit::{AccessAudit, AccessRule, AccessSeverity, AccessViolation}
 pub use accessibility::{
     AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, FocusId, HasPopup,
     HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError, Positioning, Role,
-    SetPosition, SortDirection, TextSelection, Toggle, ToggleKind, Utterance, Value,
+    SetPosition, SortDirection, TextSelection, ToggleKind, Toggled, Utterance, Value,
 };
 pub use app_ctx::{AppCtx, RedrawWaker};
 pub use app_id::{AppId, AppIdError};
@@ -60,7 +60,7 @@ pub use consumed_keys::{
     press_keys,
 };
 pub use destination::{
-    DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, Opening,
+    DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, LinkOpening,
     RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale, page_anchor,
 };
 pub use dom_code::unmodified_key_of_code;
@@ -78,10 +78,12 @@ pub use focus_boundary::{FocusBoundary, TabLeaves};
 pub use history::{
     HistoryFollower, HistoryFollowerId, LocaleFollower, bind_location_locale,
     follow_location_history, history_back, is_following_location_history, location_history,
-    location_locale, location_locales, location_pages, pages_of, push_anchor, push_location,
-    receive_location_history, rename_anchor, replace_location, report_location_history,
-    rewrite_location_history, set_anchor_revealer, set_location_locale, unfollow_location_history,
+    location_locale, location_locales, location_pages, pages_of, push_location, push_page_anchor,
+    receive_location_history, rename_page_anchor, replace_location, report_location_history,
+    rewrite_location_history, set_location_locale, set_page_anchor_revealer,
+    unfollow_location_history,
 };
+pub use ime::{Ime, ImeTarget, TextDeletion, TextWay};
 pub use key_pairing::KeyPairing;
 pub use local_date::LocalDate;
 #[cfg(feature = "local-day")]
@@ -107,10 +109,9 @@ pub use system_preferences::{
     ColorScheme, SystemPreferences, TextScale, UnknownColorScheme, locales_from_env,
     platform_locales, posix_locale_to_bcp47, system_locales_from_env,
 };
-pub use text_input::{Ime, TextDeletion, TextInput, TextWay};
 pub use window::{
-    Cursor, EventHandler, FullscreenMode, MultiSurfacePlatform, Platform, ResizeEdge, SurfaceId,
-    UnknownWindowOption, Window, WindowConfig, WindowPosition, window_waker,
+    Cursor, EventHandler, FullscreenMode, MultiSurfacePlatform, Platform, SurfaceId,
+    UnknownWindowOption, Window, WindowConfig, WindowEdge, WindowPosition, window_waker,
 };
 pub use window_command::{
     WindowCommand, WindowCommandContext, push_window_command, take_window_commands,

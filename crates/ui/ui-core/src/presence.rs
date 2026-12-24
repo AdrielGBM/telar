@@ -17,14 +17,14 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
 use crate::context::{
-    mark_dirty, new_container, set_children, set_display, set_layout_style, track_layout,
+    layout_signal, mark_dirty, new_container, set_children, set_display, set_layout_style,
 };
 use crate::input_region::InputHandle;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child};
 use crate::overlay::Side;
 use crate::pointer::dispatch_container_event;
 use crate::serial::Serial;
-use crate::surface::{Edge, slide_matrix};
+use crate::surface::{ScaffoldPlace, slide_matrix};
 
 reactive_core::surface_local! {
     /// Per surface, because what a host waits on before unmapping is its own window's exits.
@@ -59,7 +59,7 @@ pub struct Transition {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Travel {
     Still,
-    Slide(Edge, f32),
+    Slide(ScaffoldPlace, f32),
     Emerge(f32),
     Cross(Side),
     Zoom(f32),
@@ -73,7 +73,7 @@ impl Transition {
     }
 
     /// Fades while traveling `distance` px in from `edge`, and back out toward it.
-    pub fn slide(edge: Edge, distance: f32, tween: Tween) -> Self {
+    pub fn slide(edge: ScaffoldPlace, distance: f32, tween: Tween) -> Self {
         Self::playing(Travel::Slide(edge, distance), tween)
     }
 
@@ -155,11 +155,11 @@ impl Transition {
 }
 
 /// How far a box crosses to stand wholly past `edge` of where it rests.
-fn extent_toward(edge: Edge, rect: Rect) -> f32 {
+fn extent_toward(edge: ScaffoldPlace, rect: Rect) -> f32 {
     match edge {
-        Edge::Top | Edge::Bottom => rect.height,
-        Edge::Left | Edge::Right => rect.width,
-        Edge::Center => 0.0,
+        ScaffoldPlace::Top | ScaffoldPlace::Bottom => rect.height,
+        ScaffoldPlace::Left | ScaffoldPlace::Right => rect.width,
+        ScaffoldPlace::Center => 0.0,
     }
 }
 
@@ -177,7 +177,7 @@ pub(crate) struct Stance {
     /// Its laid-out rect, where its own transform moves it.
     pub(crate) rect: Rect,
     /// The side of it that faces the target it is set beside, when it is set beside one.
-    pub(crate) facing: Option<Edge>,
+    pub(crate) facing: Option<ScaffoldPlace>,
     /// The way the box reads, which the start and the end of a side it crosses from are read in.
     pub(crate) direction: i18n_core::Direction,
 }
@@ -642,7 +642,7 @@ struct PresenceState {
 /// A child mounted while `visible` holds and, where the boxes it is built of declare an exit with [`StyledContainer::presence`](crate::StyledContainer::presence), for as long as those exits take after, then removed — `SurfaceTransition`'s enter and leave, for a node inside a tree rather than a whole surface. From the moment it starts leaving the child takes no input and is told to no reader, so what is under it answers at once; shown again mid-exit it turns back from where it had got to, as the same node with the same state.
 pub struct Presence {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     state: Rc<RefCell<PresenceState>>,
     version: RwSignal<u64>,
 }
@@ -663,7 +663,7 @@ impl Presence {
         child: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
         let node = new_container(style, &[])?;
-        let rect = track_layout(node).expect("presence container is registered");
+        let rect = layout_signal(node).expect("presence container is registered");
         let state = Rc::new(RefCell::new(PresenceState { node, child: None }));
         let version = signal(0u64);
         let mounted = signal(0u64);

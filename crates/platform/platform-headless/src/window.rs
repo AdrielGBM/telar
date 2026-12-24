@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use platform_core::{Cursor, DropAnswer, OutgoingDrag, SurfaceId, TextInput, Window};
+use platform_core::{Cursor, DropAnswer, ImeTarget, OutgoingDrag, SurfaceId, Window};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
@@ -31,7 +31,7 @@ struct Inner {
     titles: Mutex<Option<TitleSink>>,
     maximized: AtomicBool,
     decorated: AtomicBool,
-    text_input: Mutex<Option<TextInput>>,
+    ime_target: Mutex<Option<ImeTarget>>,
     seat: Mutex<Option<(HeadlessSeat, SurfaceId)>>,
     clock: Mutex<HeadlessClock>,
     wake: Mutex<Arc<Wake>>,
@@ -79,7 +79,7 @@ impl HeadlessWindow {
                 titles: Mutex::new(None),
                 maximized: AtomicBool::new(false),
                 decorated: AtomicBool::new(true),
-                text_input: Mutex::new(None),
+                ime_target: Mutex::new(None),
                 seat: Mutex::new(None),
                 clock: Mutex::new(HeadlessClock::new()),
                 wake: Mutex::default(),
@@ -108,9 +108,9 @@ impl HeadlessWindow {
         self.inner.decorated.load(Ordering::Relaxed)
     }
 
-    /// The field an input method would compose into, as [`Window::set_text_input`] last said: where its caret is, or `None` for no field.
-    pub fn text_input(&self) -> Option<TextInput> {
-        *lock(&self.inner.text_input)
+    /// The field an input method would compose into, as [`Window::set_ime_target`] last said: where its caret is, or `None` for no field.
+    pub fn ime_target(&self) -> Option<ImeTarget> {
+        *lock(&self.inner.ime_target)
     }
 
     /// The time this window reads as [`Window::now`]: its own, starting when it was made, until [`run_on`](Self::run_on) puts it on a run's.
@@ -206,8 +206,8 @@ impl Window for HeadlessWindow {
     fn set_decorations(&self, decorated: bool) {
         self.inner.decorated.store(decorated, Ordering::Relaxed);
     }
-    fn set_text_input(&self, input: Option<TextInput>) {
-        *lock(&self.inner.text_input) = input;
+    fn set_ime_target(&self, input: Option<ImeTarget>) {
+        *lock(&self.inner.ime_target) = input;
     }
     fn is_offscreen(&self) -> bool {
         true

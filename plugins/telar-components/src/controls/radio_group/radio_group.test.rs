@@ -4,7 +4,7 @@ use std::rc::Rc;
 use telar::testing::{center, named, press, release};
 use telar::{
     AccessNode, BorderRadius, Children, ComponentList, ConsumedKeys, ControlSize, LayoutItem,
-    NamedKey, Reactive, RectStyle, Role, RwSignal, Toggle, signal,
+    NamedKey, Reactive, RectStyle, Role, RwSignal, Toggled, signal,
 };
 
 use crate::{RadioGroupProps, RadioProps, RadioTokens, radio, radio_group};
@@ -104,8 +104,8 @@ fn the_group_is_a_named_radio_group_holding_its_radios() {
     for name in SIZES {
         assert_eq!(radio_named(&nodes, name).parent, Some(set), "{name}");
     }
-    assert_eq!(radio_named(&nodes, "Medium").toggled, Some(Toggle::On));
-    assert_eq!(radio_named(&nodes, "Small").toggled, Some(Toggle::Off));
+    assert_eq!(radio_named(&nodes, "Medium").toggled, Some(Toggled::On));
+    assert_eq!(radio_named(&nodes, "Small").toggled, Some(Toggled::Off));
 }
 
 #[test]
@@ -221,13 +221,13 @@ fn a_radio_standing_alone_is_chosen_once_pressed() {
     let mut tree = ComponentList::new(item);
     assert_eq!(
         radio_named(&read(&tree), "Remember me").toggled,
-        Some(Toggle::Off)
+        Some(Toggled::Off)
     );
     tap(&mut tree, "Remember me");
     tap(&mut tree, "Remember me");
     assert_eq!(
         radio_named(&read(&tree), "Remember me").toggled,
-        Some(Toggle::On)
+        Some(Toggled::On)
     );
 }
 

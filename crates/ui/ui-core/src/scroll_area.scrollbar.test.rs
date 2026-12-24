@@ -365,7 +365,7 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
 /// A reserving area 400 wide and 300 tall over a column of `rows` rows 40 tall, laid out until it settles, with the column's box.
 fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>, OwnedBuild) {
     use crate::Container;
-    use crate::context::{relayout_if_dirty, track_layout};
+    use crate::context::{layout_signal, relayout_if_dirty};
     reset_layout_runtime();
     let ((sa, column_box), built) = OwnedBuild::run(|| {
         let rows = (0..rows)
@@ -376,7 +376,7 @@ fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>, OwnedBuild) {
             })
             .collect();
         let column = Container::new(LayoutStyle::column(), rows).unwrap();
-        let column_box = track_layout(column.layout_node()).unwrap();
+        let column_box = layout_signal(column.layout_node()).unwrap();
         let sa = LayoutScrollArea::new(
             LayoutStyle::new().width(400.0).height(300.0),
             Box::new(column),
@@ -392,7 +392,7 @@ fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>, OwnedBuild) {
     )
     .unwrap();
     relayout_if_dirty();
-    (sa, column_box.read_only(), built)
+    (sa, column_box, built)
 }
 
 fn reserving_bars_drawn(sa: &LayoutScrollArea) -> bool {

@@ -155,7 +155,7 @@ fn without_a_follower_requests_move_the_history_itself() {
 fn revealed() -> Rc<RefCell<Vec<String>>> {
     let revealed = Rc::new(RefCell::new(Vec::new()));
     let sink = revealed.clone();
-    set_anchor_revealer(move |anchor| sink.borrow_mut().push(anchor.to_owned()));
+    set_page_anchor_revealer(move |anchor| sink.borrow_mut().push(anchor.to_owned()));
     revealed
 }
 
@@ -166,7 +166,7 @@ fn a_followed_anchor_is_an_entry_of_its_own_on_the_same_page() {
     let id = follow_location_history(recorder.clone());
     receive_location_history(vec![at("/"), at("/a")]);
     navigations();
-    push_anchor("contact");
+    push_page_anchor("contact");
     assert_eq!(location_history(), [at("/"), at("/a"), at("/a#contact")]);
     assert_eq!(
         navigations(),
@@ -175,7 +175,7 @@ fn a_followed_anchor_is_an_entry_of_its_own_on_the_same_page() {
             history: vec![at("/"), at("/a"), at("/a#contact")],
         }]
     );
-    push_anchor("contact");
+    push_page_anchor("contact");
     assert!(
         navigations().is_empty(),
         "the same anchor twice is one entry"
@@ -383,7 +383,7 @@ fn a_locale_bound_after_the_history_opened_settles_on_what_it_shows() {
 fn a_renamed_anchor_is_renamed_in_every_entry_naming_it() {
     receive_location_history(vec![at("/a#simulacion"), at("/b")]);
     navigations();
-    rename_anchor("simulacion", "simulation");
+    rename_page_anchor("simulacion", "simulation");
     assert_eq!(location_history(), [at("/a#simulation"), at("/b")]);
     assert_eq!(
         navigations(),
@@ -392,6 +392,6 @@ fn a_renamed_anchor_is_renamed_in_every_entry_naming_it() {
             history: vec![at("/a#simulation"), at("/b")],
         }]
     );
-    rename_anchor("elsewhere", "anywhere");
+    rename_page_anchor("elsewhere", "anywhere");
     assert!(navigations().is_empty());
 }

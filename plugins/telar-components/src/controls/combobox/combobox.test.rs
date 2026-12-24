@@ -5,7 +5,7 @@ use telar::focus::Role;
 use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
     AccessNode, AvailableSpace, ComponentList, Container, Key, LayoutItem, LayoutStyle,
-    ModifiersState, NamedKey, RwSignal, Toggle, compute_layout, inspect, signal,
+    ModifiersState, NamedKey, RwSignal, Toggled, compute_layout, inspect, signal,
 };
 
 use crate::test_support::{drawn, fresh_layout_runtime, options};
@@ -207,7 +207,7 @@ fn the_list_opens_whole_on_a_press_with_the_choice_held_under_the_cursor() {
     assert_eq!(pointed(&tree).as_deref(), Some("Harbor Grotesk"));
     let chosen: Vec<String> = read(&tree)
         .into_iter()
-        .filter(|node| node.role == Role::Option && node.toggled == Some(Toggle::On))
+        .filter(|node| node.role == Role::Option && node.toggled == Some(Toggled::On))
         .map(|node| node.name)
         .collect();
     assert_eq!(chosen, ["Harbor Grotesk"]);

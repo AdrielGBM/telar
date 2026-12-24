@@ -5,7 +5,7 @@
 use std::fmt;
 use std::rc::Rc;
 
-use platform_core::{Destination, Opening};
+use platform_core::{Destination, LinkOpening};
 use renderer_core::SurfaceLinks;
 
 /// What following a link on a surface does.
@@ -63,7 +63,7 @@ pub struct FollowedLink {
     /// Where the link pointed.
     pub destination: Destination,
     /// How the link was asked to open.
-    pub opening: Opening,
+    pub opening: LinkOpening,
 }
 
 reactive_core::surface_local! {

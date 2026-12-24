@@ -67,7 +67,7 @@ fn run_on(platform: HeadlessPlatform) -> Recorder {
     };
     let day = telar::register_mode("day", || {});
     let night = telar::register_mode("night", || {});
-    telar::follow_system(&day, &night);
+    telar::follow_system_scheme(&day, &night);
     run_with_platform::<_, _, ()>(
         platform,
         AppConfig::default(),

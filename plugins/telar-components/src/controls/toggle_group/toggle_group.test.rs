@@ -1,7 +1,7 @@
 use telar::testing::{Scoped, named, press, release};
 use telar::{
     AccessNode, AvailableSpace, Color, ComponentList, Container, DrawCommand, NamedKey, RectStyle,
-    ShapeStyle, StyledContainer, Toggle, compute_layout, focus, signal,
+    ShapeStyle, StyledContainer, Toggled, compute_layout, focus, signal,
 };
 
 use std::cell::RefCell;
@@ -75,7 +75,7 @@ fn option(tree: &ComponentList, name: &str) -> AccessNode {
 fn pressed(tree: &ComponentList) -> Vec<String> {
     nodes(tree)
         .into_iter()
-        .filter(|node| node.role == Role::Button && node.toggled == Some(Toggle::On))
+        .filter(|node| node.role == Role::Button && node.toggled == Some(Toggled::On))
         .map(|node| node.name)
         .collect()
 }
@@ -212,9 +212,9 @@ fn the_group_is_one_tab_stop_named_by_its_label_holding_buttons_heard_pressed_or
     assert_eq!(
         items,
         vec![
-            (true, Some(Toggle::Off)),
-            (true, Some(Toggle::On)),
-            (true, Some(Toggle::Off)),
+            (true, Some(Toggled::Off)),
+            (true, Some(Toggled::On)),
+            (true, Some(Toggled::Off)),
         ]
     );
 }

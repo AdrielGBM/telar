@@ -10,11 +10,11 @@ use telar::{
     Chord, ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem,
     DragSession, DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem,
     LayoutStyle, Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RowItem, RowWindow, RwSignal, ShapeStyle, StyledContainer,
-    Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed, direction_at,
-    effect,
+    ReactiveList, ReadSignal, Rect, RectStyle, RowItem, RowWindow, RwSignal, ShapeStyle,
+    StyledContainer, Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed,
+    direction_at, effect,
     focus::{self, FocusId, Role, SetPosition},
-    memo, on_cleanup, signal, track_layout, untrack,
+    layout_signal, memo, on_cleanup, signal, untrack,
 };
 
 use crate::collections::list::list::ListTokens;
@@ -88,7 +88,7 @@ struct FrozenZone {
 }
 
 /// The box each built item was laid out in, by the hash of its key.
-type Boxes = Rc<RefCell<HashMap<u64, RwSignal<Rect>>>>;
+type Boxes = Rc<RefCell<HashMap<u64, ReadSignal<Rect>>>>;
 
 /// Where a container's items stand.
 enum Extent {
@@ -97,7 +97,7 @@ enum Extent {
     /// Only the items the scroll shows are built, and every item stands where `rows` places it, across the box `list` the rows are laid out in.
     Rows {
         rows: VirtualRows,
-        list: RwSignal<Rect>,
+        list: ReadSignal<Rect>,
     },
 }
 
@@ -127,7 +127,7 @@ fn hashed<K: std::hash::Hash>(key: &K) -> u64 {
 struct Zone {
     area: Cell<Option<DropAreaId>>,
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     extent: Extent,
     /// The key of every item, hashed, in order, read without tracking.
     keys: Rc<dyn Fn() -> Vec<u64>>,
@@ -354,7 +354,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                     },
                     item(key)?,
                 )?;
-                let rect = track_layout(built.layout_node()).ok_or_else(|| {
+                let rect = layout_signal(built.layout_node()).ok_or_else(|| {
                     LayoutError::Engine(
                         "reorder zone: an item's layout node is not in the live tree".into(),
                     )
@@ -441,7 +441,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             |laid: &Laid<K>| laid.clone(),
             build,
         )?;
-        let list_rect = track_layout(list.layout_node()).ok_or_else(|| {
+        let list_rect = layout_signal(list.layout_node()).ok_or_else(|| {
             LayoutError::Engine("reorder zone: its list is not in the live tree".into())
         })?;
         self.container(
@@ -490,7 +490,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             container = container.a11y_label(move || label.get());
         }
         let node = container.layout_node();
-        let rect = track_layout(node).ok_or_else(|| {
+        let rect = layout_signal(node).ok_or_else(|| {
             LayoutError::Engine("reorder zone: its layout node is not in the live tree".into())
         })?;
         let zone = Rc::new(Zone {

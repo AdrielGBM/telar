@@ -554,7 +554,7 @@ pub enum ToggleKind {
 
 /// The on/off state a control is in, read through its role's [`Role::toggle_kind`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Toggle {
+pub enum Toggled {
     /// Not on.
     Off,
     /// On.
@@ -563,7 +563,7 @@ pub enum Toggle {
     Mixed,
 }
 
-impl From<bool> for Toggle {
+impl From<bool> for Toggled {
     fn from(on: bool) -> Self {
         if on { Self::On } else { Self::Off }
     }
@@ -655,8 +655,8 @@ pub struct Semantics {
     ///
     /// A target that draws its own focus ring does not need telling; one that hands the box to a document does, because the document has a focus of its own and the two must be the same box.
     pub focused: bool,
-    /// The on/off state a control that carries one is in — on, off or mixed; what that state is — checked, pressed, selected, expanded — is its role's [`Role::toggle_kind`]. `None` for the roles that have no such state — never a default of [`Toggle::Off`] for the ones that do, which announces every checkbox as unticked.
-    pub toggled: Option<Toggle>,
+    /// The on/off state a control that carries one is in — on, off or mixed; what that state is — checked, pressed, selected, expanded — is its role's [`Role::toggle_kind`]. `None` for the roles that have no such state — never a default of [`Toggled::Off`] for the ones that do, which announces every checkbox as unticked.
+    pub toggled: Option<Toggled>,
     /// Whether the box is present but not operable. Announced rather than hidden: a control that is genuinely not there is absent instead.
     pub disabled: bool,
     /// Whether what a field holds fails its checks, so a reader says so before the person moves on.
@@ -677,8 +677,8 @@ pub struct Semantics {
     pub direction: Option<Direction>,
     /// Whether assistive technology skips the box and everything under it. Still drawn and still operable by pointer: this is what a reader is told, not what is on screen.
     pub hidden: bool,
-    /// The name a [`Destination::Anchor`] reaches this box by: a place on the page.
-    pub anchor: Option<Arc<str>>,
+    /// The name a [`Destination::PageAnchor`] reaches this box by: a place on the page.
+    pub page_anchor: Option<Arc<str>>,
     /// What a control shows as its value: where a slider stands, what a field holds, the choice a select has made. `None` for a box that carries none.
     pub value: Option<Value>,
     /// The axis a splitter, slider or other oriented control runs along. `None` where the role has no axis or none was declared.
@@ -686,7 +686,7 @@ pub struct Semantics {
     /// Whether a row that has rows under it shows them; apart from [`toggled`](Self::toggled) because a tree row is selected and expanded at once. `None` for a leaf and for every role that does not expand this way.
     pub expanded: Option<bool>,
     /// Whether a row that is chosen or not also carries a check, and whether it is ticked, unticked or partly ticked; apart from [`toggled`](Self::toggled) because a tree row is selected and checked at once. Said only on a role that [`checks_apart`](Role::checks_apart); `None` for a row without a check and for every other role.
-    pub checked: Option<Toggle>,
+    pub checked: Option<Toggled>,
     /// Where an item sits in its hierarchy and among its siblings. `None` where a reader can count that for itself.
     pub position: Option<SetPosition>,
     /// The box under this one, that the keyboard's cursor rests on while focus stays here: the row of a tree, the item of a toolbar. `None` where there is no cursor, or its box is not built.
@@ -732,8 +732,8 @@ pub struct Annotation {
     pub hidden: bool,
     /// Skipped by readers while it goes by no `label`: artwork that only decorates until whoever places it says what it means.
     pub decorative: bool,
-    /// The name a [`Destination::Anchor`] reaches the box by.
-    pub anchor: Option<Arc<str>>,
+    /// The name a [`Destination::PageAnchor`] reaches the box by.
+    pub page_anchor: Option<Arc<str>>,
     /// Said by the overlay the box is the top of rather than by the application: the box is a modal layer.
     pub modal: Option<Modal>,
     /// Said of a box that is color content, whatever the widget that made it is.
@@ -753,7 +753,7 @@ impl Annotation {
             && !self.direction_from_text
             && !self.hidden
             && !self.decorative
-            && self.anchor.is_none()
+            && self.page_anchor.is_none()
             && self.modal.is_none()
             && self.forced_colors == ForcedColors::Adjust
             && self.utterance.is_none()
@@ -834,9 +834,9 @@ impl Semantics {
         self
     }
 
-    /// Sets the name a [`Destination::Anchor`] reaches the box by.
-    pub fn with_anchor(mut self, anchor: impl Into<Arc<str>>) -> Self {
-        self.anchor = Some(anchor.into());
+    /// Sets the name a [`Destination::PageAnchor`] reaches the box by.
+    pub fn with_page_anchor(mut self, anchor: impl Into<Arc<str>>) -> Self {
+        self.page_anchor = Some(anchor.into());
         self
     }
 
@@ -858,8 +858,8 @@ impl Semantics {
             self.direction = annotation.direction;
         }
         self.hidden |= annotation.hides();
-        if let Some(anchor) = &annotation.anchor {
-            self.anchor = Some(anchor.clone());
+        if let Some(anchor) = &annotation.page_anchor {
+            self.page_anchor = Some(anchor.clone());
         }
         if annotation.modal.is_some() {
             self.modal = annotation.modal;
@@ -883,7 +883,7 @@ impl Semantics {
     }
 
     /// The state a control is in, as the thing operating it reports it.
-    pub fn in_state(mut self, focused: bool, toggled: Option<Toggle>, disabled: bool) -> Self {
+    pub fn in_state(mut self, focused: bool, toggled: Option<Toggled>, disabled: bool) -> Self {
         self.focused = focused;
         self.toggled = toggled;
         self.disabled = disabled;

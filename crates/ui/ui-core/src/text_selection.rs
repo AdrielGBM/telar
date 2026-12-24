@@ -10,7 +10,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{Key, ModifiersState, NamedKey, TextWay, keyboard_convention};
-use reactive_core::{RwSignal, signal};
+use reactive_core::{ReadSignal, RwSignal, signal};
 use renderer_core::{Span, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
@@ -94,7 +94,7 @@ pub(crate) fn answers_long_press(node: NodeId) {
 /// A text leaf as the selection reads it: what it says, where it is laid out, and what of it is selected now.
 pub(crate) struct Paragraph {
     node: NodeId,
-    rect: RwSignal<Rect>,
+    rect: ReadSignal<Rect>,
     content: Rc<dyn Fn() -> String>,
     spans: Option<Rc<dyn Fn() -> Vec<Span>>>,
     style: Rc<dyn Fn() -> TextStyle>,
@@ -106,7 +106,7 @@ impl Paragraph {
     /// The paragraph a text leaf on `node`, laid out at `rect`, draws: `content` with `spans` over it in `style`.
     pub(crate) fn new(
         node: NodeId,
-        rect: RwSignal<Rect>,
+        rect: ReadSignal<Rect>,
         content: Rc<dyn Fn() -> String>,
         spans: Option<Rc<dyn Fn() -> Vec<Span>>>,
         style: Rc<dyn Fn() -> TextStyle>,

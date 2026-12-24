@@ -164,7 +164,7 @@ fn container_layout_node_is_valid() {
 
 #[test]
 fn a_click_that_rerenders_the_widget_it_landed_on_does_not_panic() {
-    use crate::context::track_layout;
+    use crate::context::layout_signal;
     use crate::styled_container::StyledContainer;
     use platform_core::PointerButton;
     use reactive_core::{OpenBatch, signal};
@@ -199,7 +199,7 @@ fn a_click_that_rerenders_the_widget_it_landed_on_does_not_panic() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    let br = track_layout(btn_node).unwrap().get();
+    let br = layout_signal(btn_node).unwrap().get();
 
     let mut tree = crate::ComponentList::new(root);
     let _ = tree.commands();

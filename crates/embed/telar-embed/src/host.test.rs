@@ -270,7 +270,8 @@ fn the_guests_caret_is_placed_where_the_host_draws_it() {
     let host = Host::new();
     host.tab_in();
     host.frame();
-    let input = ui_core::text_input().expect("the host's input method hears the guest's field");
+    let input =
+        ui_core::peek_ime_target().expect("the host's input method hears the guest's field");
     assert!(
         AT.contains(input.caret.x, input.caret.y) && input.caret.x > AT.x,
         "on the guest's field, after its text: {input:?}"
@@ -350,7 +351,7 @@ fn a_guest_that_panics_takes_its_caret_its_stop_and_its_controls_with_it() {
     host.tab_in();
     host.frame();
     assert!(
-        ui_core::text_input().is_some(),
+        ui_core::peek_ime_target().is_some(),
         "precondition: its field has the caret"
     );
 
@@ -362,7 +363,7 @@ fn a_guest_that_panics_takes_its_caret_its_stop_and_its_controls_with_it() {
         count: None,
     });
     assert!(host.embed.stopped().is_some(), "precondition: it panicked");
-    assert_eq!(ui_core::text_input(), None);
+    assert_eq!(ui_core::peek_ime_target(), None);
     assert!(
         host.embed.focus_stop_id().is_none(),
         "its stop is withdrawn"
@@ -403,7 +404,7 @@ fn a_released_guest_leaves_no_stop_no_caret_and_nothing_to_read() {
     let Host { embed, stop, .. } = host;
     drop(embed);
 
-    assert_eq!(ui_core::text_input(), None);
+    assert_eq!(ui_core::peek_ime_target(), None);
     assert!(focus::exposed().iter().all(|exposed| exposed.id != stop));
     assert!(
         snapshot(&frame)

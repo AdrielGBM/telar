@@ -44,8 +44,8 @@ mod measured {
     use crate::canvas::Canvas;
     use crate::container::Container;
     use crate::context::{
-        compute_layout, relayout_if_dirty, reset_layout_runtime, set_layout_style,
-        set_surface_size, track_layout,
+        compute_layout, layout_signal, relayout_if_dirty, reset_layout_runtime, set_layout_style,
+        set_surface_size,
     };
     use crate::layout_item::box_item;
     use crate::scroll_area::LayoutScrollArea;
@@ -221,7 +221,7 @@ mod measured {
                 .borrow()
                 .get(&at)
                 .unwrap_or_else(|| panic!("row {at} is built"));
-            track_layout(node).expect("a built row is tracked").get()
+            layout_signal(node).expect("a built row is tracked").get()
         }
 
         fn on_screen(&self, at: usize) -> f32 {
@@ -689,7 +689,7 @@ mod measured {
      {
         platform_core::receive_location_history(vec![at("/#row-500")]);
         let list = Mounted::anchored(numbered(taller_after(300, 30.0, 20.0)), 20.0);
-        assert!(crate::link::has_anchor("row-500"));
+        assert!(crate::link::has_page_anchor("row-500"));
         assert!(
             list.built().contains(&500),
             "the row the address names is built: {:?}",
@@ -707,7 +707,9 @@ mod measured {
     fn a_link_to_a_row_anchor_brings_the_row_to_the_top_and_the_reader_moving_ends_the_arrival() {
         platform_core::receive_location_history(vec![at("/")]);
         let list = Mounted::anchored(numbered(std::iter::repeat_n(20.0, 1000)), 20.0);
-        assert!(crate::link::follow(&platform_core::page_anchor("row-700")));
+        assert!(crate::link::follow_link(&platform_core::page_anchor(
+            "row-700"
+        )));
         list.settle();
         assert_eq!(list.on_screen(700), 0.0);
         assert_eq!(
@@ -727,11 +729,11 @@ mod measured {
     fn a_row_anchor_leaves_with_its_row() {
         platform_core::receive_location_history(vec![at("/")]);
         let list = Mounted::anchored(numbered(std::iter::repeat_n(20.0, 1000)), 20.0);
-        assert!(crate::link::has_anchor("row-900"));
+        assert!(crate::link::has_page_anchor("row-900"));
         list.items.update(|items| items.truncate(800));
         list.settle();
-        assert!(!crate::link::has_anchor("row-900"));
-        assert!(crate::link::has_anchor("row-700"));
+        assert!(!crate::link::has_page_anchor("row-900"));
+        assert!(crate::link::has_page_anchor("row-700"));
     }
 }
 
@@ -746,7 +748,7 @@ mod fixed {
 
     use super::super::*;
     use crate::canvas::Canvas;
-    use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, track_layout};
+    use crate::context::{compute_layout, layout_signal, relayout_if_dirty, reset_layout_runtime};
     use crate::layout_item::box_item;
     use crate::scroll_area::LayoutScrollArea;
 
@@ -803,7 +805,7 @@ mod fixed {
             (8..18).collect::<Vec<_>>(),
             "visible_window(200, 100, 20, 1000, 2)"
         );
-        let content = track_layout(content.expect("the list was built"))
+        let content = layout_signal(content.expect("the list was built"))
             .unwrap()
             .get();
         assert_eq!(

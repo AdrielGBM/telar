@@ -378,7 +378,7 @@ fn the_strip_is_the_width_it_was_wherever_the_drop_is_heading() {
     fresh_layout_runtime();
     let (widget, _items, _moves) = strip();
     let node = widget.layout_node();
-    let strip_rect = telar::track_layout(node).unwrap();
+    let strip_rect = telar::layout_signal(node).unwrap();
     let mut tree = telar::ComponentList::new(widget);
     lay_out_row(node, 400.0, 40.0);
     let resting = strip_rect.get().width;

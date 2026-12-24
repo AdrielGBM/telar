@@ -1213,7 +1213,7 @@ fn the_reported_caret_is_the_drawn_one_in_a_right_to_left_surface() {
     crate::context::set_direction(i18n_core::Direction::Rtl);
     let (input, _built) = aligned_input("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", TextAlign::Start);
     let drawn = caret_of(&input).0;
-    let reported = crate::text_input().expect("the field holds the keyboard");
+    let reported = crate::peek_ime_target().expect("the field holds the keyboard");
     crate::context::set_direction(i18n_core::Direction::Ltr);
     assert_eq!(reported.caret, drawn);
     assert!(drawn.x > 100.0, "the line starts at the right: {drawn:?}");

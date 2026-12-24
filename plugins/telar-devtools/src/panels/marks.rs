@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use telar::{
     Accessible, Border, BorderRadius, Canvas, Container, Insets, LayoutError, LayoutItem,
-    LayoutStyle, Rect, RectStyle, RenderNode, RwSignal, ShapeStyle, TextStyle, TextWrap, Transform,
-    box_item, children, track_layout, transform_clip_rect, use_theme_tokens,
+    LayoutStyle, ReadSignal, Rect, RectStyle, RenderNode, ShapeStyle, TextStyle, TextWrap,
+    Transform, box_item, children, layout_signal, transform_clip_rect, use_theme_tokens,
 };
 
 use super::accessibility::chosen_rect;
@@ -34,7 +34,7 @@ pub fn inspection_marks(
     /// What the marks are drawn over.
     inspection: Inspection,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let placed_at: Rc<OnceCell<RwSignal<Rect>>> = Rc::default();
+    let placed_at: Rc<OnceCell<ReadSignal<Rect>>> = Rc::default();
     let origin = Rc::clone(&placed_at);
     let canvas = Canvas::new(LayoutStyle::new().absolute_fill(), move |area| {
         let offset = origin.get().map(|rect| rect.get()).unwrap_or_default();
@@ -48,7 +48,7 @@ pub fn inspection_marks(
         }
         RenderNode::clip(area, BorderRadius::zero(), marks)
     })?;
-    if let Some(rect) = track_layout(canvas.layout_node()) {
+    if let Some(rect) = layout_signal(canvas.layout_node()) {
         let _ = placed_at.set(rect);
     }
     let layer = Container::new(

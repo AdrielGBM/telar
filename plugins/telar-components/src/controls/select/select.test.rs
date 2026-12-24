@@ -5,8 +5,8 @@ use telar::focus::{Exposed, Role};
 use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
     AccessNode, AvailableSpace, ComponentList, Container, ControlSize, Key, LayoutItem,
-    LayoutStyle, MarkupCall, MarkupEach, ModifiersState, NamedKey, Toggle, compute_layout, inspect,
-    markup, relayout_if_dirty, signal, track_layout,
+    LayoutStyle, MarkupCall, MarkupEach, ModifiersState, NamedKey, Toggled, compute_layout,
+    inspect, layout_signal, markup, relayout_if_dirty, signal,
 };
 
 use crate::test_support::{drawn, fresh_layout_runtime, options};
@@ -279,14 +279,14 @@ fn a_group_heading_is_no_choice_and_names_a_group_around_the_choices_under_it() 
     tap(&mut tree, drawn(Role::Option)[2]);
     assert_eq!(value.get(), Some(Size::Large));
     tap(&mut tree, drawn(Role::ComboBox)[0]);
-    let chosen: Vec<Option<Toggle>> = telar::focus::exposed()
+    let chosen: Vec<Option<Toggled>> = telar::focus::exposed()
         .into_iter()
         .filter(|exposed| exposed.role == Role::Option)
         .map(|exposed| exposed.toggled)
         .collect();
     assert_eq!(
         chosen,
-        [Some(Toggle::Off), Some(Toggle::Off), Some(Toggle::On)]
+        [Some(Toggled::Off), Some(Toggled::Off), Some(Toggled::On)]
     );
 }
 
@@ -655,7 +655,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
             .build(),
     )
     .unwrap();
-    let field_rect = track_layout(item.layout_node()).unwrap();
+    let field_rect = layout_signal(item.layout_node()).unwrap();
     let row = telar::new_container(
         LayoutStyle::new()
             .flex_row()
@@ -701,8 +701,8 @@ fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
     };
     let (short, long) = (grown(0), grown(2));
     let (short_rect, long_rect) = (
-        track_layout(short.layout_node()).unwrap(),
-        track_layout(long.layout_node()).unwrap(),
+        layout_signal(short.layout_node()).unwrap(),
+        layout_signal(long.layout_node()).unwrap(),
     );
     telar::new_container(
         LayoutStyle::new().flex_row().width(400.0),
@@ -737,7 +737,7 @@ fn a_select_placed_across_a_row_widens_its_frame() {
         .unwrap(),
         |style| style.width(telar::SizeDimension::Percent(1.0)),
     );
-    let field_rect = track_layout(item.layout_node()).unwrap();
+    let field_rect = layout_signal(item.layout_node()).unwrap();
     let row = telar::new_container(
         LayoutStyle::new().flex_row().width(300.0),
         &[item.layout_node()],
@@ -769,7 +769,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
             .build(),
     )
     .unwrap();
-    let field_rect = track_layout(item.layout_node()).unwrap();
+    let field_rect = layout_signal(item.layout_node()).unwrap();
     let hugging =
         telar::new_container(LayoutStyle::new().flex_row(), &[item.layout_node()]).unwrap();
     let row = telar::new_container(

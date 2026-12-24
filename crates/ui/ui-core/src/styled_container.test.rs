@@ -55,7 +55,7 @@ fn box_transform_translate_offsets_origin() {
     );
 }
 use crate::container::Container;
-use crate::context::{compute_layout, track_layout};
+use crate::context::{compute_layout, layout_signal};
 
 /// The three halves a control is made of, asserted together because that is the whole reason they are one call: Tab reaches it, Enter fires it, and it says what it is. Nine catalog components had none of the three while compiling and looking correct, which is what a split API buys you.
 #[test]
@@ -846,7 +846,7 @@ fn a_theme_button_click_that_repaints_the_tree_does_not_panic() {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    let br = track_layout(btn_node).unwrap().get();
+    let br = layout_signal(btn_node).unwrap().get();
 
     let mut tree = crate::ComponentList::new(card);
     let _ = tree.commands();
@@ -1332,7 +1332,7 @@ fn inner_button_press_wins_over_box() {
     )
     .unwrap();
 
-    let br = track_layout(btn_node).unwrap().get();
+    let br = layout_signal(btn_node).unwrap().get();
     let (cx, cy) = (
         (br.x + br.width / 2.0) as f64,
         (br.y + br.height / 2.0) as f64,
@@ -1524,7 +1524,7 @@ fn a_style_effect_that_reads_the_rect_its_own_layout_pass_just_wrote_settles_ins
     )
     .unwrap();
     let node = card.layout_node();
-    let seen = track_layout(node).expect("the container registers a rect signal");
+    let seen = layout_signal(node).expect("the container registers a rect signal");
     let settled = seen;
     let runs = Rc::new(Cell::new(0u32));
     let counted = runs.clone();
@@ -2669,7 +2669,7 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
 
     let said = semantics_of(&row);
     assert_eq!(said.role, focus::Role::TreeItem);
-    assert_eq!(said.toggled, Some(Toggle::On));
+    assert_eq!(said.toggled, Some(Toggled::On));
     assert_eq!(said.expanded, Some(false));
     assert_eq!(said.position, Some(place));
     assert_eq!(said.focusable.map(|f| f.tab_stop), Some(false));
@@ -2688,7 +2688,7 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
 #[test]
 fn a_tree_row_says_its_check_beside_its_selection() {
     focus::clear();
-    let ticked = reactive_core::signal(Toggle::Mixed);
+    let ticked = reactive_core::signal(Toggled::Mixed);
     let (mut row, built) = laid_out_box(|card| {
         card.presented(focus::Role::TreeItem, || {})
             .toggled(|| true)
@@ -2697,15 +2697,15 @@ fn a_tree_row_says_its_check_beside_its_selection() {
     settle(&mut row);
 
     let said = semantics_of(&row);
-    assert_eq!(said.toggled, Some(Toggle::On));
-    assert_eq!(said.checked, Some(Toggle::Mixed));
-    ticked.set(Toggle::Off);
-    assert_eq!(semantics_of(&row).checked, Some(Toggle::Off));
+    assert_eq!(said.toggled, Some(Toggled::On));
+    assert_eq!(said.checked, Some(Toggled::Mixed));
+    ticked.set(Toggled::Off);
+    assert_eq!(semantics_of(&row).checked, Some(Toggled::Off));
     let exposed = focus::exposed();
     assert_eq!(exposed.len(), 1);
-    assert_eq!(exposed[0].toggled, Some(Toggle::On));
-    assert_eq!(exposed[0].checked, Some(Toggle::Off));
-    assert_eq!(focus::checked_state(exposed[0].id), Some(Toggle::Off));
+    assert_eq!(exposed[0].toggled, Some(Toggled::On));
+    assert_eq!(exposed[0].checked, Some(Toggled::Off));
+    assert_eq!(focus::checked_state(exposed[0].id), Some(Toggled::Off));
 
     drop(built);
     focus::clear();
@@ -3171,7 +3171,7 @@ fn width_in_a_row(node: layout_core::NodeId) -> f32 {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
-    crate::context::track_layout(node).unwrap().get().width
+    crate::context::layout_signal(node).unwrap().get().width
 }
 
 #[test]
@@ -3243,9 +3243,9 @@ fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
     let (mut toggle, _built) =
         laid_out_box(|card| card.stop(focus::Role::Button).maybe_toggled(Some(on)));
     settle(&mut toggle);
-    assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::Off));
+    assert_eq!(semantics_of(&toggle).toggled, Some(Toggled::Off));
     on.set(true);
-    assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::On));
+    assert_eq!(semantics_of(&toggle).toggled, Some(Toggled::On));
 }
 
 /// A role handed as an `Option` only describes the box, whatever the role, and `None` leaves it with no role: making a box a Tab stop is [`StyledContainer::stop`]'s, said where it is meant.

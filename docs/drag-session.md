@@ -32,7 +32,7 @@ let row = session.item(
 
 // An area: a box whose items run along an axis, with the app's accept and drop.
 let section_node = header.layout_node();
-let laid = telar::track_layout(section_node).unwrap();
+let laid = telar::layout_signal(section_node).unwrap();
 session.area(
     DropArea::new(
         section_node,

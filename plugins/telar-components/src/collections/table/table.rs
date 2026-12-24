@@ -8,11 +8,11 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys, Container,
     Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle,
-    RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign,
-    TextWrap, Tone, box_item, children, direction_at,
+    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, ReadSignal, Rect,
+    RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text,
+    TextAlign, TextWrap, Tone, box_item, children, direction_at,
     focus::{self, Role, SetPosition},
-    memo, signal, track_layout, untrack,
+    layout_signal, memo, signal, untrack,
 };
 
 use crate::EmptyContent;
@@ -423,7 +423,7 @@ impl<K: RowKey> Table<K> {
             .built()
             .get(at)
             .and_then(focus::node_of)
-            .and_then(track_layout)
+            .and_then(layout_signal)
         else {
             return;
         };
@@ -770,7 +770,7 @@ fn header_cell<K: RowKey>(
         }
         None => read_cell(table, index, true, Role::ColumnHeader, content)?,
     };
-    laid.set(track_layout(cell.layout_node()));
+    laid.set(layout_signal(cell.layout_node()));
     let name = column.label.clone();
     let cell = cell.a11y_label(move || name.get());
     let cell = match column.sortable {
@@ -825,7 +825,7 @@ fn sort_button<K: RowKey>(
 fn column_resizer<K: RowKey>(
     table: &Rc<Table<K>>,
     index: usize,
-    laid: RwSignal<Option<RwSignal<Rect>>>,
+    laid: RwSignal<Option<ReadSignal<Rect>>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
     let id = column.id.clone();

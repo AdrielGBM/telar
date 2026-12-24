@@ -73,11 +73,11 @@ fn tap(tree: &mut ComponentList, at: Rect) {
 /// Whether the panel reaches the edge of the window it is pinned to on `side` in a box reading `direction`.
 fn reaches_its_edge(panel: Rect, side: Side, direction: Direction) -> bool {
     match side.edge(direction) {
-        telar::Edge::Top => panel.y == 0.0,
-        telar::Edge::Bottom => panel.y + panel.height == HEIGHT,
-        telar::Edge::Left => panel.x == 0.0,
-        telar::Edge::Right => panel.x + panel.width == WIDTH,
-        telar::Edge::Center => unreachable!("a side is an edge"),
+        telar::ScaffoldPlace::Top => panel.y == 0.0,
+        telar::ScaffoldPlace::Bottom => panel.y + panel.height == HEIGHT,
+        telar::ScaffoldPlace::Left => panel.x == 0.0,
+        telar::ScaffoldPlace::Right => panel.x + panel.width == WIDTH,
+        telar::ScaffoldPlace::Center => unreachable!("a side is an edge"),
     }
 }
 

@@ -4,7 +4,7 @@ use ui_tree::RenderNode;
 
 use super::*;
 use crate::canvas::Canvas;
-use crate::context::{compute_layout, reset_layout_runtime, track_layout};
+use crate::context::{compute_layout, layout_signal, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 
 fn block(style: LayoutStyle) -> Canvas {
@@ -43,7 +43,7 @@ fn page() -> (LayoutScrollArea, NodeId) {
 fn a_sticky_box_rests_in_the_flow_until_the_viewport_reaches_it() {
     let (scroll, bar) = page();
     scroll.core.scroll_y.set(60.0);
-    assert_eq!(track_layout(bar).unwrap().get().y, 100.0);
+    assert_eq!(layout_signal(bar).unwrap().get().y, 100.0);
 }
 
 #[test]
@@ -51,13 +51,13 @@ fn scrolling_past_a_sticky_box_keeps_it_at_the_viewports_edge() {
     let (scroll, bar) = page();
     scroll.core.scroll_y.set(500.0);
     assert_eq!(
-        track_layout(bar).unwrap().get(),
+        layout_signal(bar).unwrap().get(),
         Rect::new(0.0, 500.0, 300.0, 40.0),
         "the rect every backend draws from is the stuck one"
     );
     scroll.core.scroll_y.set(0.0);
     assert_eq!(
-        track_layout(bar).unwrap().get().y,
+        layout_signal(bar).unwrap().get().y,
         100.0,
         "and it comes back"
     );

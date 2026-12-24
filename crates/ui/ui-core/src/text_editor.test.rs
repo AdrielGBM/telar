@@ -546,7 +546,7 @@ fn a_composition_after_accented_rows_is_marked_under_its_letters_on_its_own_row(
     let caret = caret_of(&area.editor);
     assert!(agrees(caret.x, x1), "{caret:?}");
     assert_eq!(caret.y, 2.0 * line_h());
-    let reported = crate::text_input().expect("the area holds the keyboard");
+    let reported = crate::peek_ime_target().expect("the area holds the keyboard");
     let at = area.editor.leaf.rect.get();
     assert_eq!(
         reported.caret,

@@ -28,7 +28,7 @@ impl Room {
         let kept = Clear::kept(self.0.get());
         self.0
             .get()
-            .and_then(telar::track_layout)
+            .and_then(telar::layout_signal)
             .map(|rect| rect.get())
             .filter(|rect| rect.width > 0.0 && rect.height > 0.0)
             .map(|rect| {
