@@ -1294,7 +1294,7 @@ fn told_the_document(props: TextInputProps) -> (telar::TextKind, telar::Autofill
     (editing.kind(), editing.autofill())
 }
 
-/// Each kind of text asks for its keyboard and lets the platform offer what fills it, except in a password, which is filled by no address book.
+/// Each kind of text asks for its keyboard and lets the platform offer the person's own value of it, a password the one they sign in with.
 #[test]
 fn a_field_asks_for_the_keyboard_and_suggestions_of_its_kind_of_text() {
     use telar::{Autofill, TextKind};
@@ -1317,8 +1317,51 @@ fn a_field_asks_for_the_keyboard_and_suggestions_of_its_kind_of_text() {
     }
     assert_eq!(
         told_the_document(field().text_kind(TextKind::Email).masked(true).build()),
-        (TextKind::Email, Autofill::Off)
+        (TextKind::Email, Autofill::CurrentPassword)
     );
+}
+
+/// A password being chosen lets a password manager offer to make one up, and a field asking for someone else's address offers nothing of the person's, whatever its kind.
+#[test]
+fn a_field_offers_a_new_password_or_nothing_where_its_caller_says() {
+    use telar::{Autofill, TextKind};
+    let field = || TextInputProps::props().label("Contact").label_hidden(true);
+    assert_eq!(
+        told_the_document(
+            field()
+                .masked(true)
+                .autofill(TextAutofill::NewPassword)
+                .build()
+        ),
+        (TextKind::Text, Autofill::NewPassword)
+    );
+    for kind in [TextKind::Email, TextKind::Url, TextKind::Phone] {
+        assert_eq!(
+            told_the_document(field().text_kind(kind).autofill(TextAutofill::Off).build()),
+            (kind, Autofill::Off)
+        );
+    }
+    assert_eq!(
+        told_the_document(field().masked(true).autofill(TextAutofill::Off).build()),
+        (TextKind::Text, Autofill::Off)
+    );
+}
+
+/// A new password is a password's, so a field that is not masked asking for one is refused when it is built.
+#[test]
+fn a_new_password_on_an_unmasked_input_is_an_error() {
+    crate::test_support::fresh_layout_runtime();
+    let built = scoped(|| {
+        text_input(
+            TextInputProps::props()
+                .label("Email")
+                .text_kind(telar::TextKind::Email)
+                .autofill(TextAutofill::NewPassword)
+                .build(),
+        )
+        .map(|_| ())
+    });
+    assert!(built.is_err());
 }
 
 /// A password is one line, so a masked area is refused when it is built.

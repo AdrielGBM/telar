@@ -771,6 +771,8 @@ fn each_kind_of_text_asks_for_its_keyboard_and_each_autofill_for_its_suggestions
         (Autofill::Email, "email"),
         (Autofill::Url, "url"),
         (Autofill::Phone, "tel"),
+        (Autofill::CurrentPassword, "current-password"),
+        (Autofill::NewPassword, "new-password"),
     ] {
         let _page = focused_field(field_holding("").autofill(autofill));
         assert_eq!(

@@ -113,7 +113,9 @@ wire_enum!(Autofill {
     OneTimeCode = 1,
     Email = 2,
     Url = 3,
-    Phone = 4
+    Phone = 4,
+    CurrentPassword = 5,
+    NewPassword = 6
 });
 wire_enum!(TextKind {
     Text = 0,

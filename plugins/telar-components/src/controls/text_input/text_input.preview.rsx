@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::shown_chord;
 use crate::strings;
-use crate::{LabelPlacement, Mark};
+use crate::{LabelPlacement, Mark, TextAutofill};
 use telar::preview::by_role;
 use telar::{AnchorAlign, EnterKey, Key, KeySequence, NamedKey, NodeId, Role, TextKind};
 use telar_i18n::{Clock, Date, Iso, Length, Time, format_date};
@@ -67,7 +67,7 @@ fn note_error(note: &str) -> Option<String> {
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
 [preview "Default" args(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false counter:false disabled:false width:300 on_submit:(|| {})
+text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
 let input = by_role(Role::TextInput).named("Text input");

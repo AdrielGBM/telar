@@ -96,6 +96,10 @@ pub enum Autofill {
     Url,
     /// The person's own phone number.
     Phone,
+    /// The password the person signs in with, which a password manager fills.
+    CurrentPassword,
+    /// A password the person is choosing, signing up or changing theirs, which a password manager offers to make up and keeps.
+    NewPassword,
 }
 
 /// The case a text field keeps letters in: a letter typed, pasted, composed or assigned in another is turned into it before it goes in, so the field holds what it shows.

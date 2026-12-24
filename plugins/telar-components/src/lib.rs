@@ -293,7 +293,7 @@ pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{
-    InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
+    InputKeyHandler, InputPasteHandler, TextAutofill, TextInputProps, TextInputTokens, text_input,
 };
 pub use controls::time_input::time_input::{TimeInputProps, time_input};
 pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};

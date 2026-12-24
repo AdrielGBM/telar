@@ -413,6 +413,8 @@ impl TextEntry {
                 Some(Autofill::Email) => "email",
                 Some(Autofill::Url) => "url",
                 Some(Autofill::Phone) => "tel",
+                Some(Autofill::CurrentPassword) => "current-password",
+                Some(Autofill::NewPassword) => "new-password",
                 Some(Autofill::Off) | None => "off",
             }),
         );

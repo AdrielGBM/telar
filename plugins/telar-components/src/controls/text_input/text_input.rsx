@@ -15,6 +15,18 @@ use telar::{
     Variant, use_membership,
 };
 
+/// What a [`text_input`] lets the platform offer to fill it with, from what it keeps of the person: a password manager, a browser's or a phone's saved details.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum TextAutofill {
+    /// The person's own value of the field's kind: their email address, web address or phone number for a [`TextKind::Email`], [`TextKind::Url`] or [`TextKind::Phone`] field, and the password they sign in with for a [`masked`](TextInputProps::masked) one. Nothing for any other field, which has no value of the person's to offer.
+    #[default]
+    Own,
+    /// A password being chosen, for signing up or changing it: a password manager offers to make one up and keeps it. Only a [`masked`](TextInputProps::masked) input takes it; any other is an error when it is built.
+    NewPassword,
+    /// Nothing: for a field asking for someone else's address, a colleague's being invited, where the person's own would be wrong.
+    Off,
+}
+
 /// An input's width in ems when the theme names none: room for a sentence-long value.
 pub(crate) const WIDTH_EMS: f32 = 21.5;
 
@@ -84,9 +96,12 @@ pub struct Props {
     /// Hides what is typed, a dot drawn in place of each character, for a password: what is held is never copied or cut out of the input, and a ghost button at the end of the frame, after any [`on_clear`](Self::on_clear) button, shows it and hides it again, named "Show password" or "Hide password" for what it will do and drawn as an eye, open or struck through. The button is a Tab stop after the line, and keeps the keyboard when pressed. One line only: a [`multiline`](Self::multiline) input that is masked is an error when the input is built.
     #[props(default)]
     pub masked: bool,
-    /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. An email address, a web address or a phone number also lets the platform offer the person's own to fill it with. Every kind but [`TextKind::Text`] reads left to right on a right-to-left page too, so `https://` stays at its start, while its `placeholder`, being words, reads in the direction of its own first letter, an Arabic one from the right: its line and what stands at its ends, the clear button and fixed text among them, are laid out left to right, while its caption and frame keep the page's direction. Any character still goes in: the kind checks nothing.
+    /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. Every kind but [`TextKind::Text`] reads left to right on a right-to-left page too, so `https://` stays at its start: its line and what stands at its ends, the clear button and fixed text among them, are laid out left to right, while its caption and frame keep the page's direction, and its `placeholder`, being words, reads in the direction of its own first letter, an Arabic one from the right. Any character still goes in: the kind checks nothing.
     #[props(default)]
     pub text_kind: TextKind,
+    /// What the platform may offer to fill it with: by default the person's own value of its kind, their email address, web address or phone number, or the password they sign in with while [`masked`](Self::masked); [`TextAutofill::NewPassword`] for a masked input choosing a password, which a password manager offers to make up; [`TextAutofill::Off`] for a field asking for someone else's.
+    #[props(default)]
+    pub autofill: TextAutofill,
     /// How many lines tall a [`multiline`](Self::multiline) input is with nothing in it. Three by default.
     #[props(default = ROWS)]
     pub rows: u32,
@@ -358,11 +373,19 @@ let lines = match multiline {
     },
 };
 let kind = props.text_kind;
-let autofill = match (props.masked, kind) {
-    (false, TextKind::Email) => Autofill::Email,
-    (false, TextKind::Url) => Autofill::Url,
-    (false, TextKind::Phone) => Autofill::Phone,
-    _ => Autofill::Off,
+let autofill = match (props.autofill, props.masked, kind) {
+    (TextAutofill::Off, _, _) => Autofill::Off,
+    (TextAutofill::NewPassword, true, _) => Autofill::NewPassword,
+    (TextAutofill::NewPassword, false, _) => {
+        return Err(LayoutError::Engine(String::from(
+            "text_input: a new password is offered to a masked input, and this one is not masked",
+        )));
+    }
+    (TextAutofill::Own, true, _) => Autofill::CurrentPassword,
+    (TextAutofill::Own, false, TextKind::Email) => Autofill::Email,
+    (TextAutofill::Own, false, TextKind::Url) => Autofill::Url,
+    (TextAutofill::Own, false, TextKind::Phone) => Autofill::Phone,
+    (TextAutofill::Own, false, _) => Autofill::Off,
 };
 let shown = signal(false);
 let value: Binding<String> = props
