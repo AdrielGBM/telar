@@ -153,8 +153,7 @@ fn an_even_column_a_grid_takes_from_what_it_holds_keeps_it_unwrapped() {
         .unwrap();
 
     for cell in cells {
-        assert_eq!(engine.unrounded_width(cell).unwrap(), 45.4);
-        assert_eq!(engine.unrounded_height(cell).unwrap(), 20.0);
+        assert_eq!(engine.unrounded_size(cell).unwrap(), Size::new(45.4, 20.0));
     }
 }
 

@@ -13,7 +13,7 @@ use platform_core::{
     NamedKey, PointerButton, PointerSource, PressCount, TextDeletion, TextInput, TextSelection,
     TextWay, Value, keyboard_convention,
 };
-use reactive_core::{Binding, RwSignal, effect, signal};
+use reactive_core::{Binding, RwSignal, effect, signal, untrack};
 use renderer_core::{
     Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
     TextKind, TextStyle, TextWrap,
@@ -1661,7 +1661,7 @@ fn composing_marks(
     RenderNode::group(marks)
 }
 
-/// The width the box's rows wrap at: as wide as layout made it before rounding took any off, since that is the width it was measured at and a row measured to fit must not break again when drawn.
+/// The width the box's rows wrap at, subscribing the caller: as wide as layout made it before rounding took any off, since that is the width it was measured at and a row measured to fit must not break again when drawn.
 pub(crate) fn laid_width(node: NodeId, rect: Rect) -> f32 {
     if rect.width <= 0.0 {
         return rect.width;
@@ -1701,7 +1701,7 @@ fn remeasure(
     let (shape, style) = (Rc::clone(shape), Rc::clone(style));
     effect(move || {
         let style = style();
-        let width = shape.wrap_width(laid_width(node, rect.peek()));
+        let width = shape.wrap_width(untrack(|| laid_width(node, rect.get())));
         let shown = drawn_rows(&shape, &value, caret, composition, &style, width);
         let unchanged = shape
             .measured

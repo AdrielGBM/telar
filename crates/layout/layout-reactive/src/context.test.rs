@@ -1616,6 +1616,93 @@ fn what_a_pass_adds_to_the_tree_is_placed_before_the_relayout_returns() {
     );
 }
 
+/// A `width` by 10 leaf after a spacer `before` wide, both in a row laid out in 400 by 100: the row, the spacer and the leaf.
+fn after_a_spacer(before: f32, width: f32) -> (NodeId, NodeId, NodeId) {
+    let spacer = new_container(LayoutStyle::new().width(before).height(10.0), &[]).unwrap();
+    let leaf = new_container(LayoutStyle::new().width(width).height(10.0), &[]).unwrap();
+    let root = new_container(LayoutStyle::new().flex_row(), &[spacer, leaf]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    (root, spacer, leaf)
+}
+
+/// Every value `read` answered in an effect of its own, the first run included.
+fn heard<T: 'static>(read: impl Fn() -> T + 'static) -> Rc<std::cell::RefCell<Vec<T>>> {
+    let heard = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let hears = Rc::clone(&heard);
+    reactive_core::effect(move || {
+        let answer = read();
+        hears.borrow_mut().push(answer);
+    });
+    heard
+}
+
+#[test]
+fn a_size_that_changes_by_less_than_a_pixel_reaches_whoever_reads_it_unrounded() {
+    reset_layout_runtime();
+    let (_, _, leaf) = after_a_spacer(20.0, 50.1);
+    let rect = track_layout(leaf).unwrap();
+    let widths = heard(move || unrounded_width(leaf));
+    let heights = heard(move || unrounded_height(leaf));
+    let rects = heard(move || rect.get());
+
+    set_layout_style(leaf, LayoutStyle::new().width(50.4).height(10.2)).unwrap();
+    relayout_if_dirty();
+
+    assert_eq!(widths.borrow().last(), Some(&Some(50.4)));
+    assert_eq!(heights.borrow().last(), Some(&Some(10.2)));
+    assert_eq!(rects.borrow().len(), 1, "the rounded rect did not move");
+}
+
+#[test]
+fn a_node_that_only_moves_wakes_no_reader_of_its_unrounded_size() {
+    reset_layout_runtime();
+    let (_, spacer, leaf) = after_a_spacer(20.0, 50.1);
+    let widths = heard(move || unrounded_width(leaf));
+
+    set_layout_style(spacer, LayoutStyle::new().width(30.0).height(10.0)).unwrap();
+    relayout_if_dirty();
+
+    assert_eq!(track_layout(leaf).unwrap().peek().x, 30.0);
+    assert_eq!(*widths.borrow(), [Some(50.1)]);
+}
+
+#[test]
+fn an_unrounded_size_is_published_in_the_same_batch_as_the_rect() {
+    reset_layout_runtime();
+    let (_, _, leaf) = after_a_spacer(20.0, 50.0);
+    let rect = track_layout(leaf).unwrap();
+    let both = heard(move || (rect.get().width, unrounded_width(leaf)));
+
+    set_layout_style(leaf, LayoutStyle::new().width(80.25).height(10.0)).unwrap();
+    relayout_if_dirty();
+
+    assert_eq!(*both.borrow(), [(50.0, Some(50.0)), (80.0, Some(80.25))]);
+}
+
+#[test]
+fn reading_an_unrounded_size_leaves_nothing_behind_once_the_node_is_gone() {
+    reset_layout_runtime();
+    after_a_spacer(20.0, 50.1);
+    reset_layout_runtime();
+    let before = reactive_core::live_signal_count();
+    let scope = reactive_core::owner_scope();
+    let built = scope.id();
+    let (root, _, leaf) = after_a_spacer(20.0, 50.1);
+    drop(scope);
+    assert_eq!(unrounded_width(leaf), Some(50.1));
+
+    remove_node(root);
+    reactive_core::dispose_owner(built);
+
+    assert_eq!(reactive_core::live_signal_count(), before);
+    assert_eq!(unrounded_width(leaf), None);
+}
+
 #[test]
 fn what_moved_beside_a_leaf_measured_again_is_published_too() {
     use std::cell::Cell;

@@ -1384,3 +1384,42 @@ fn a_deletion_request_deletes_as_much_as_its_keys_and_with_a_selection_exactly_t
     }
     platform_core::set_keyboard_convention(KeyboardConvention::native());
 }
+
+#[test]
+fn a_text_area_widened_by_less_than_a_pixel_draws_its_rows_at_its_new_width() {
+    reset_layout_runtime();
+    focus::clear();
+    let (area, _built) = OwnedBuild::run(|| {
+        Rc::new(
+            Input::new(
+                signal("Several words in a text area".to_string()),
+                Lines::Several {
+                    wrap: TextWrap::Wrap,
+                    tab_key: TabKey::MovesFocus,
+                    enter_key: EnterKey::BreaksLine,
+                },
+                LayoutStyle::new(),
+                style,
+            )
+            .unwrap(),
+        )
+    });
+    let holder = |width: f32| LayoutStyle::new().flex_column().width(width);
+    let root = new_container(holder(120.0), &[area.layout_node()]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    let drawn = Rc::new(Cell::new(0.0f32));
+    reactive_core::effect({
+        let (area, drawn) = (Rc::clone(&area), Rc::clone(&drawn));
+        move || drawn.set(drawn_text(&area.view()).0.width)
+    });
+    for width in [120.1f32, 120.3, 120.45] {
+        crate::context::set_layout_style(root, holder(width)).unwrap();
+        relayout_if_dirty();
+        assert_eq!(drawn.get(), width);
+    }
+}

@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use i18n_core::Direction;
 use layout_core::{
     AvailableSpace, Displaced, LayoutEngine, LayoutError, LayoutStyle, MeasureFn, NodeId,
@@ -294,6 +294,7 @@ fn publish(updates: Vec<Update>) {
                         sig.set(rect);
                     }
                 }
+                Update::Size(sig, size) => sig.set(size),
                 Update::Position(sig, at) => sig.set(at),
             }
         }
@@ -450,27 +451,42 @@ pub fn layout_passes() -> u64 {
 /// One signal a completed layout has to move, collected under the runtime borrow and applied outside it.
 enum Update {
     Rect(RwSignal<Rect>, Rect),
+    /// Before rounding, for the nodes something reads the exact size of. See `LayoutRuntime::unrounded_sizes`.
+    Size(RwSignal<Size>, Size),
     /// Window-absolute top-left, for the nodes something anchors to. See `LayoutRuntime::abs_pos_signals`.
     Position(RwSignal<(f32, f32)>, (f32, f32)),
 }
 
-/// What a walk placed, as the rect writes it calls for and — when the walk ran from the window's origin — the window-absolute positions it found.
+/// What a walk placed, as the rect and size writes it calls for and — when the walk ran from the window's origin — the window-absolute positions it found.
 struct Placed<'a> {
     registry: &'a FxHashMap<NodeId, RwSignal<Rect>>,
+    unrounded_sizes: &'a FxHashMap<NodeId, RwSignal<Size>>,
+    parts: PlacedParts,
+}
+
+#[derive(Default)]
+struct PlacedParts {
     updates: Vec<Update>,
+    /// The nodes it reached that something reads the unrounded size of.
+    sized: Vec<NodeId>,
     positions: Option<Vec<(NodeId, f32, f32)>>,
 }
 
-type PlacedParts = (Vec<Update>, Option<Vec<(NodeId, f32, f32)>>);
-
 impl<'a> Placed<'a> {
-    fn new(registry: &'a FxHashMap<NodeId, RwSignal<Rect>>, root: NodeId) -> Self {
+    fn new(
+        registry: &'a FxHashMap<NodeId, RwSignal<Rect>>,
+        unrounded_sizes: &'a FxHashMap<NodeId, RwSignal<Size>>,
+        root: NodeId,
+    ) -> Self {
         // Only a parent-less root runs from the window origin, so only then are the walked rects window-absolute.
         let is_window_walk = with_parents_ref(|p| !p.contains_key(&root));
         Self {
             registry,
-            updates: Vec::new(),
-            positions: is_window_walk.then(Vec::new),
+            unrounded_sizes,
+            parts: PlacedParts {
+                positions: is_window_walk.then(Vec::new),
+                ..PlacedParts::default()
+            },
         }
     }
 
@@ -478,16 +494,19 @@ impl<'a> Placed<'a> {
         if let Some(sig) = self.registry.get(&node)
             && sig.peek() != rect
         {
-            self.updates.push(Update::Rect(*sig, rect));
+            self.parts.updates.push(Update::Rect(*sig, rect));
         }
-        if let Some(positions) = self.positions.as_mut() {
+        if self.unrounded_sizes.contains_key(&node) {
+            self.parts.sized.push(node);
+        }
+        if let Some(positions) = self.parts.positions.as_mut() {
             positions.push((node, rect.x, rect.y));
         }
         true
     }
 
     fn finish(self) -> PlacedParts {
-        (self.updates, self.positions)
+        self.parts
     }
 }
 
@@ -521,14 +540,33 @@ pub fn box_model(node: NodeId) -> Option<geometry_core::BoxModel> {
     with_runtime_ref(|rt| rt.engine.box_model(node).ok())
 }
 
-/// The width `node` was laid out at before layout rounded its edges to whole pixels, or `None` for a node this runtime does not own. A plain read, like [`box_model`].
+/// The width `node` was laid out at before layout rounded its edges to whole pixels, or `None` for a node this runtime does not own.
+///
+/// Subscribes the caller, which runs again even where the change was too small to move the node's rounded rect, and in the same batch as that rect where it was not.
 pub fn unrounded_width(node: NodeId) -> Option<f32> {
-    with_runtime_ref(|rt| rt.engine.unrounded_width(node).ok())
+    unrounded_size(node).map(|size| size.width)
 }
 
-/// The height `node` was laid out at before layout rounded its edges to whole pixels, or `None` for a node this runtime does not own. A plain read, like [`box_model`].
+/// The height `node` was laid out at before layout rounded its edges to whole pixels, followed as [`unrounded_width`] is, or `None` for a node this runtime does not own.
 pub fn unrounded_height(node: NodeId) -> Option<f32> {
-    with_runtime_ref(|rt| rt.engine.unrounded_height(node).ok())
+    unrounded_size(node).map(|size| size.height)
+}
+
+fn unrounded_size(node: NodeId) -> Option<Size> {
+    let read = with_runtime(|rt| {
+        if let Some(&read) = rt.unrounded_sizes.get(&node) {
+            return Some(read);
+        }
+        let size = rt.engine.unrounded_size(node).ok()?;
+        let builder = rt.builders.get(&node).copied().flatten();
+        let read = match builder.filter(|&builder| reactive_core::owner_is_alive(builder)) {
+            Some(builder) => reactive_core::with_owner(Some(builder), || signal(size)),
+            None => reactive_core::in_surface_world(|| signal(size)),
+        };
+        rt.unrounded_sizes.insert(node, read);
+        Some(read)
+    })?;
+    Some(read.get())
 }
 
 /// The node `node` hangs from, or `None` at a root.
@@ -918,6 +956,8 @@ struct LayoutRuntime {
     contents_names: FxHashMap<NodeId, &'static str>,
     generation: u64,
     registry: FxHashMap<NodeId, RwSignal<Rect>>,
+    /// The size each node was laid out at before rounding, for the nodes something reads it of: made on the first read, under what built the node so it goes with it. See [`unrounded_width`].
+    unrounded_sizes: FxHashMap<NodeId, RwSignal<Size>>,
     // So `compute_layout` can re-run when only the space changed.
     last_space: FxHashMap<NodeId, (AvailableSpace, AvailableSpace)>,
     // Whether each compute-root was authored with an auto width and height, captured on its first compute, before filling the space pins them.
@@ -974,6 +1014,7 @@ impl LayoutRuntime {
             placements: FxHashMap::default(),
             contents_names: FxHashMap::default(),
             registry: FxHashMap::default(),
+            unrounded_sizes: FxHashMap::default(),
             last_space: FxHashMap::default(),
             root_auto: FxHashMap::default(),
             abs_pos: FxHashMap::default(),
@@ -1131,7 +1172,7 @@ impl LayoutRuntime {
                 Some(view) => Ok(*view),
                 None => self.engine.root_rect(at),
             };
-            let mut placed = Placed::new(&self.registry, at);
+            let mut placed = Placed::new(&self.registry, &self.unrounded_sizes, at);
             let walked = view.and_then(|view| {
                 self.engine
                     .walk_moved(at, view, &mut |node, rect| placed.visit(node, rect))
@@ -1158,7 +1199,7 @@ impl LayoutRuntime {
         let Some(anchors) = self.sticky_anchors.get(&root) else {
             return Vec::new();
         };
-        let mut placed = Placed::new(&self.registry, root);
+        let mut placed = Placed::new(&self.registry, &self.unrounded_sizes, root);
         let mut displaced = Vec::new();
         for anchor in anchors {
             // An anchor whose node has gone since the walk that found it has nothing left to place.
@@ -1180,7 +1221,20 @@ impl LayoutRuntime {
     }
 
     /// The signal writes a walk calls for, recording the window-absolute positions it found on the way.
-    fn settle(&mut self, (mut updates, positions): PlacedParts) -> Vec<Update> {
+    fn settle(&mut self, placed: PlacedParts) -> Vec<Update> {
+        let PlacedParts {
+            mut updates,
+            sized,
+            positions,
+        } = placed;
+        for node in sized {
+            if let Some(sig) = self.unrounded_sizes.get(&node)
+                && let Ok(size) = self.engine.unrounded_size(node)
+                && sig.peek() != size
+            {
+                updates.push(Update::Size(*sig, size));
+            }
+        }
         for (node, x, y) in positions.into_iter().flatten() {
             self.abs_pos.insert(node, (x, y));
             // Only where somebody asked: a node nobody anchors to has no signal and never gets one.
@@ -1252,6 +1306,7 @@ impl LayoutRuntime {
             pending.extend(self.held_roots.remove(&at).into_iter().flatten());
             self.engine.remove(at);
             self.registry.remove(&at);
+            self.unrounded_sizes.remove(&at);
             self.placements.remove(&at);
             self.contents_names.remove(&at);
             self.last_space.remove(&at);

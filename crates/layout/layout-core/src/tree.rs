@@ -67,7 +67,9 @@ struct Node {
     stale: bool,
     /// Where its unrounded location was measured from and where its parent stood, both unrounded, when it was last rounded; `None` before it ever was. The two differ under a box taking no part in layout, whose children are placed from the box laying them out.
     rounded_from: Option<((f32, f32), (f32, f32))>,
-    /// The rounding pass that last changed its rounded layout or that of anything under it, or rounded it for the first time.
+    /// Its unrounded size when it was last rounded: a change of it too small to move an edge onto another pixel moves the node all the same.
+    rounded_size: taffy::Size<f32>,
+    /// The rounding pass that last changed its rounded layout or its unrounded size, or those of anything under it, or rounded it for the first time.
     moved_in: u64,
     // Cells, because a walk reads the tree and records where it placed each node as it goes.
     placed_from: Cell<Option<PlacedFrom>>,
@@ -92,6 +94,7 @@ impl Node {
             reach: Reach::default(),
             stale: true,
             rounded_from: None,
+            rounded_size: taffy::Size::ZERO,
             moved_in: 0,
             placed_from: Cell::new(None),
             placed_in: Cell::new(0),
@@ -467,8 +470,11 @@ impl LayoutTree {
             origin.1 + unrounded.location.y,
         );
         let rounded = rounded(&unrounded, from, at, grid);
-        let mut moved = data.rounded_from.is_none() || data.rounded != rounded;
+        let mut moved = data.rounded_from.is_none()
+            || data.rounded != rounded
+            || data.rounded_size != unrounded.size;
         data.rounded = rounded;
+        data.rounded_size = unrounded.size;
         data.rounded_from = Some((origin, from));
         data.stale = false;
         let children_origin = if passes_through { origin } else { at };

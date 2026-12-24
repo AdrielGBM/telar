@@ -1127,3 +1127,42 @@ fn a_text_given_a_gradient_draws_its_words_in_it_across_the_box_they_are_drawn_i
     assert_eq!(gradient.color_at(mid(line.x)), Color::RED);
     assert_eq!(gradient.color_at(mid(line.x + line.width)), Color::BLUE);
 }
+
+#[test]
+fn a_text_grown_by_less_than_a_pixel_is_drawn_at_its_new_width() {
+    reset_layout_runtime();
+    let size = signal(16.0f32);
+    let (text, _built) = OwnedBuild::run(|| {
+        Rc::new(
+            Text::new(
+                || "Settings".to_string(),
+                LayoutStyle::new(),
+                move || TextStyle::new(size.get(), Color::BLACK),
+            )
+            .unwrap(),
+        )
+    });
+    let node = text.layout_node();
+    let root = new_container(LayoutStyle::new().flex_row(), &[node]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    let drawn = Rc::new(Cell::new(0.0f32));
+    reactive_core::effect({
+        let (text, drawn) = (text.clone(), drawn.clone());
+        move || drawn.set(drawn_line(&text.view()).map_or(0.0, |line| line.width))
+    });
+    for step in 1..60 {
+        size.set(16.0 + step as f32 * 0.02);
+        relayout_if_dirty();
+        let needed = layout_reactive::unrounded_width(node).unwrap();
+        assert!(
+            drawn.get() >= needed,
+            "at step {step} it needs {needed} and is drawn in {}",
+            drawn.get()
+        );
+    }
+}
