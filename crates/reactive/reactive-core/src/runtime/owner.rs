@@ -258,20 +258,20 @@ pub(crate) fn under_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R
     f()
 }
 
-/// Runs `f` under `owner`, for code such as an event handler that executes long after the build that made it and would otherwise resolve context against the surface root instead of its own component.
+/// Runs `f` under `owner`, for code such as an event handler that executes long after the build that made it and would otherwise resolve context against the surface root instead of its own component, and for work that belongs to another component than the one starting it. Naming an owner outdoes a [`detached`](reactive_local::detached) around the call; one that is gone, or `None`, leaves the scope as it is.
 pub fn with_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R {
-    let depth = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let depth = rt.owner_stack.len();
-        if let Some(owner) = owner
-            && rt.owners.contains_key(owner.key)
-        {
-            rt.owner_stack.push(owner.key);
+    match owner {
+        Some(owner) if owner_is_alive(owner) => {
+            let depth = RUNTIME.with(|rt| {
+                let mut rt = rt.borrow_mut();
+                rt.owner_stack.push(owner.key);
+                rt.owner_stack.len() - 1
+            });
+            let _restore = RestoreScope(depth);
+            reactive_local::attached(f)
         }
-        depth
-    });
-    let _restore = RestoreScope(depth);
-    f()
+        _ => f(),
+    }
 }
 
 /// Whether the *current* owner provided a `T` itself, as opposed to inheriting one from above.
@@ -473,7 +473,7 @@ pub fn dispose_owner(id: OwnerId) {
 }
 
 fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
-    let mut torn = uproot(id);
+    let (keys, mut torn): (Vec<OwnerKey>, Vec<OwnerEntry>) = uproot(id).into_iter().unzip();
 
     // One wave, not one per withdrawal: `undeclare` bumps the cascade's `structure` signal, which every context read subscribes to, so tearing down N nodes outside a batch is N invalidations across the tree.
     batch(|| {
@@ -484,6 +484,8 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
                 }
             });
         }
+        // After the cleanups, which may start or cancel some, and before the signals go, since what a task captured may write one as it is dropped.
+        crate::task::end_owned_by(&keys, panicked);
     });
 
     for owner in &mut torn {
@@ -567,6 +569,8 @@ pub fn dispose_surface(surface: SurfaceHandle) {
         if let Some(world) = world {
             contain(&mut panicked, || dispose_owner(world.into()));
         }
+        // Again, for the root minted anew by whatever was created or started while the surface came down.
+        contain(&mut panicked, || dispose_surface_owners(Some(surface)));
     }
     flush_when_settled();
     resume_unless_unwinding(panicked);
@@ -623,7 +627,7 @@ pub fn live_owner_count() -> usize {
 }
 
 /// Removes an owner's subtree from the arena and hands back its entries, deepest owner first, to be torn down and dropped once the borrow is released; iterative rather than recursive, since a stack overflow inside disposal would abort rather than unwind.
-fn uproot(root: OwnerKey) -> Vec<OwnerEntry> {
+fn uproot(root: OwnerKey) -> Vec<(OwnerKey, OwnerEntry)> {
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
 
@@ -646,7 +650,7 @@ fn uproot(root: OwnerKey) -> Vec<OwnerEntry> {
         order
             .into_iter()
             .rev()
-            .filter_map(|id| rt.owners.remove(id))
+            .filter_map(|id| Some((id, rt.owners.remove(id)?)))
             .collect()
     })
 }

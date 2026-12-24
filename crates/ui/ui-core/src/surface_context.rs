@@ -17,8 +17,8 @@ use layout_reactive::{
 use platform_core::{KeyboardConventionContext, WindowCommandContext};
 use preferences_core::HighContrastContext;
 use reactive_core::{
-    SurfaceHandle, cancel_tasks_for, cancel_timers_for, current_surface, dispose_surface,
-    enter_surface_if_alive, in_surface_world, set_surface_enter_hook, with_current_surface,
+    SurfaceHandle, cancel_timers_for, current_surface, dispose_surface, enter_surface_if_alive,
+    in_surface_world, release_tasks, set_surface_enter_hook, with_current_surface,
 };
 use theme_core::ModeContext;
 use ui_tree::{OverlayContext, WheelContext};
@@ -160,8 +160,9 @@ impl Drop for Surface {
         // Entered while disposing: an owner's teardown reaches into the surface-local worlds about to be dropped, and a withdrawal against whichever surface happened to be active would land on another's layout tree.
         self.with_entered(|| {
             dispose_surface(self.handle);
-            // After disposal, so work a cleanup started while the surface came down is canceled with the rest.
-            cancel_tasks_for(self.handle);
+            // Work already asked for runs to its end whatever becomes of who asked, held or not.
+            release_tasks(self.handle);
+            // After disposal, so a wait a cleanup started while the surface came down is canceled with the rest.
             cancel_timers_for(self.handle);
         });
         SURFACES.with(|s| {

@@ -5,13 +5,16 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::panic::Location;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
 use web_time::Instant;
 
-use reactive_core::{Emitter, ReadSignal, RwSignal, Task, signal, spawn_stream};
+use reactive_core::{
+    Emitter, OwnerId, ReadSignal, RwSignal, Timer, detached, dispose_owner, enter_surface,
+    root_scope, run_after, signal, spawn_stream, thread_clock_now, with_owner,
+};
 
 /// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
 #[derive(Clone, Debug)]
@@ -178,6 +181,8 @@ const DEFAULT_MAX_IN_FLIGHT: usize = 1;
 
 /// The state one [`AssetLoader`] shares with every request it has in flight, kept behind an `Rc` so a request's completion callback can reach back into it without having to keep the loader itself alive.
 struct Inner<V: Clone + Send + 'static> {
+    /// What the signals and the requests belong to: the loader's own, so neither goes with whoever asked first.
+    owner: OwnerId,
     /// Where the loader was made, which is what its requests say started them.
     made_at: &'static Location<'static>,
     transport: Arc<dyn AssetTransport>,
@@ -188,7 +193,6 @@ struct Inner<V: Clone + Send + 'static> {
     queue: RefCell<VecDeque<String>>,
     in_flight: Cell<usize>,
     max_in_flight: Cell<usize>,
-    tasks: RefCell<HashMap<String, Task>>,
 }
 
 const DEFAULT_RETRY_BASE: Duration = Duration::from_secs(1);
@@ -210,11 +214,17 @@ impl Backoff {
 struct Entry<V: Clone + Send + 'static> {
     signal: RwSignal<AssetState<V>>,
     failures: u32,
-    failed_at: Option<Instant>,
+    retry: Option<Retry>,
+}
+
+/// When an id that failed transiently may be asked for again, and the timer that asks by itself if it is on screen then.
+struct Retry {
+    due: Instant,
+    _timer: Timer,
 }
 
 impl<V: Clone + Send + 'static> Inner<V> {
-    fn settle(&self, id: &str, outcome: Result<V, AssetError>) {
+    fn settle(self: &Rc<Self>, id: &str, outcome: Result<V, AssetError>) {
         let mut states = self.states.borrow_mut();
         let Some(entry) = states.get_mut(id) else {
             return;
@@ -222,18 +232,61 @@ impl<V: Clone + Send + 'static> Inner<V> {
         let state = match outcome {
             Ok(value) => {
                 entry.failures = 0;
-                entry.failed_at = None;
                 AssetState::Ready(value)
             }
             Err(error) => {
                 entry.failures = entry.failures.saturating_add(1);
-                entry.failed_at = error.is_transient().then(reactive_core::thread_clock_now);
+                if error.is_transient() {
+                    entry.retry = Some(self.retry_after(id, entry.failures));
+                }
                 AssetState::Failed(error)
             }
         };
         let signal = entry.signal;
         drop(states);
         signal.set(state);
+    }
+
+    fn retry_after(self: &Rc<Self>, id: &str, failures: u32) -> Retry {
+        let wait = self.backoff.get().delay(failures);
+        let loader = Rc::downgrade(self);
+        let id = id.to_string();
+        // In the ambient world, which outlives every window: closing the one that saw the failure would cancel it.
+        let timer = enter_surface(None, || {
+            run_after(wait, move || Self::retry_shown(&loader, id))
+        });
+        Retry {
+            due: thread_clock_now() + wait,
+            _timer: timer,
+        }
+    }
+
+    /// Asks again for `id` if something shows it. Nobody else is worth a request, so it stays due until it is next read.
+    fn retry_shown(loader: &Weak<Self>, id: String) {
+        let Some(loader) = loader.upgrade() else {
+            return;
+        };
+        let shown = loader
+            .states
+            .borrow()
+            .get(&id)
+            .is_some_and(|entry| entry.signal.has_subscribers());
+        if shown {
+            loader.ask_again(id);
+        }
+    }
+
+    fn ask_again(self: &Rc<Self>, id: String) {
+        let signal = {
+            let mut states = self.states.borrow_mut();
+            let Some(entry) = states.get_mut(&id) else {
+                return;
+            };
+            entry.retry = None;
+            entry.signal
+        };
+        signal.set(AssetState::Loading);
+        self.enqueue(id);
     }
 
     fn enqueue(self: &Rc<Self>, id: String) {
@@ -263,51 +316,53 @@ impl<V: Clone + Send + 'static> Inner<V> {
         let end_id = id.clone();
 
         // `on_end` fires once every clone of `out` handed to `transport.load` has dropped — immediately for a cache hit, or whenever the transport's own `reply` eventually runs, sync or not. That is what lets one job stand for the whole request instead of just the part that starts it.
-        let task = spawn_stream(
-            move |out: Emitter<Result<V, AssetError>>| {
-                if let Some(bytes) = cache.as_deref().and_then(|c| c.get(&key))
-                    && let Ok(value) = decoder.decode(&bytes)
-                {
-                    out.emit(Ok(value));
-                    return;
-                }
-                let out_reply = out.clone();
-                let decoder_reply = Arc::clone(&decoder);
-                let cache_reply = cache.clone();
-                let reply_key = key.clone();
-                transport.load(
-                    &key,
-                    Box::new(move |result| {
-                        out_reply.emit(decode_and_cache(
-                            result,
-                            decoder_reply.as_ref(),
-                            cache_reply.as_deref(),
-                            &reply_key,
-                        ));
-                    }),
-                );
-            },
-            move |outcome: Result<V, AssetError>| {
-                item_settled.set(true);
-                store.settle(&item_id, outcome);
-            },
-            move || {
-                if !settled.get() {
-                    let error =
-                        AssetError::transient("the transport dropped its reply without answering");
-                    end_store.settle(&end_id, Err(error));
-                }
-                end_store.tasks.borrow_mut().remove(&end_id);
-                end_store.in_flight.set(end_store.in_flight.get() - 1);
-                if let Some(next) = end_store.queue.borrow_mut().pop_front() {
-                    end_store.start(next);
-                }
-            },
-        )
-        .named(self.decoder.kind())
-        .with_origin(self.made_at);
-
-        self.tasks.borrow_mut().insert(id, task);
+        let request = || {
+            spawn_stream(
+                move |out: Emitter<Result<V, AssetError>>| {
+                    if let Some(bytes) = cache.as_deref().and_then(|c| c.get(&key))
+                        && let Ok(value) = decoder.decode(&bytes)
+                    {
+                        out.emit(Ok(value));
+                        return;
+                    }
+                    let out_reply = out.clone();
+                    let decoder_reply = Arc::clone(&decoder);
+                    let cache_reply = cache.clone();
+                    let reply_key = key.clone();
+                    transport.load(
+                        &key,
+                        Box::new(move |result| {
+                            out_reply.emit(decode_and_cache(
+                                result,
+                                decoder_reply.as_ref(),
+                                cache_reply.as_deref(),
+                                &reply_key,
+                            ));
+                        }),
+                    );
+                },
+                move |outcome: Result<V, AssetError>| {
+                    item_settled.set(true);
+                    store.settle(&item_id, outcome);
+                },
+                move || {
+                    if !settled.get() {
+                        let error = AssetError::transient(
+                            "the transport dropped its reply without answering",
+                        );
+                        end_store.settle(&end_id, Err(error));
+                    }
+                    end_store.in_flight.set(end_store.in_flight.get() - 1);
+                    let next = end_store.queue.borrow_mut().pop_front();
+                    if let Some(next) = next {
+                        end_store.start(next);
+                    }
+                },
+            )
+        };
+        with_owner(Some(self.owner), request)
+            .named(self.decoder.kind())
+            .with_origin(self.made_at);
     }
 }
 
@@ -330,9 +385,11 @@ fn decode_and_cache<V: Clone + Send + 'static>(
 ///
 /// A concrete type rather than a trait: nothing here needs to be dyn-safe, so [`get_or`](Self::get_or) takes its fallback as a plain `impl FnOnce` — a shape a trait with this method could not have had at all. What varies is behind it, in the three roles it composes. One loader serves one [`AssetDecoder::Output`] — an application with both SVGs and bitmaps builds two, sharing a transport and a cache between them if it wants to.
 ///
-/// Every read for an id already loading or loaded shares the request that started it, so a screen full of the same icon costs one transport call, not one per widget that asked. Requests beyond [`with_max_in_flight`](Self::with_max_in_flight) — 1 by default — queue and start as earlier ones finish, so the loader throttles concurrency itself rather than leaving that to the transport.
+/// Every read for an id already loading or loaded shares the request that started it, so a screen full of the same icon costs one transport call, not one per widget that asked. An id that failed transiently is requested again once its [backoff](Self::with_retry_backoff) has passed: by itself while something on screen reads it, and otherwise the next time it is read.
 ///
-/// `!Send` by construction: it holds the signals it hands out, and those live on the UI thread. Construct it there and keep it there — a `thread_local!`, or a field of the app. Dropping it cancels every request still in flight, so nothing it started can write into a signal nobody can read anymore.
+/// Requests beyond [`with_max_in_flight`](Self::with_max_in_flight) — 1 by default — queue and start as earlier ones finish, so the loader throttles concurrency itself rather than leaving that to the transport. An id waiting for its backoff is not one of them.
+///
+/// The signals and the requests belong to the loader, not to whoever asked first: an asset is still there once that component, or its whole window, is gone. `!Send` by construction, since those signals live on the UI thread: construct it there and keep it there, in a `thread_local!` or a field of the app, for as long as anything reads from it. Dropping it frees its signals and drops what is still in flight, and reading one of them afterwards panics as reading any freed signal does.
 pub struct AssetLoader<V: Clone + Send + 'static> {
     inner: Rc<Inner<V>>,
 }
@@ -347,6 +404,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
     ) -> Self {
         Self {
             inner: Rc::new(Inner {
+                owner: detached(|| root_scope().id()),
                 made_at: Location::caller(),
                 transport,
                 cache,
@@ -359,7 +417,6 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
                 queue: RefCell::new(VecDeque::new()),
                 in_flight: Cell::new(0),
                 max_in_flight: Cell::new(DEFAULT_MAX_IN_FLIGHT),
-                tasks: RefCell::new(HashMap::new()),
             }),
         }
     }
@@ -370,39 +427,36 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
         self
     }
 
-    /// How long an id that failed transiently waits before the next [`get`](Self::get) requests it again: `base` after the first failure, doubling with each consecutive one up to `max`. Defaults to 1 s and 60 s.
+    /// How long an id that failed transiently waits before it is requested again: `base` after the first failure, doubling with each consecutive one up to `max`. Defaults to 1 s and 60 s.
     pub fn with_retry_backoff(self, base: Duration, max: Duration) -> Self {
         self.inner.backoff.set(Backoff { base, max });
         self
     }
 
-    /// A reactive handle to the asset named `id`. Reading it subscribes the caller and, on first ask, starts resolving it; a later call for the same id returns the same signal instead of asking the transport again — unless the id failed transiently and its retry backoff has elapsed, in which case the same signal goes back to `Loading` and the request is repeated.
+    /// A reactive handle to the asset named `id`. Reading it subscribes the caller and, on first ask, starts resolving it; a later call for the same id returns the same signal instead of asking the transport again — unless the id failed transiently and its backoff has passed, in which case the same signal goes back to `Loading` and the request is repeated.
     pub fn get(&self, id: &str) -> ReadSignal<AssetState<V>> {
-        let mut states = self.inner.states.borrow_mut();
-        if let Some(entry) = states.get_mut(id) {
-            let signal = entry.signal;
-            let due = entry.failed_at.is_some_and(|at| {
-                reactive_core::thread_clock_now().saturating_duration_since(at)
-                    >= self.inner.backoff.get().delay(entry.failures)
-            });
+        let known = self.inner.states.borrow().get(id).map(|entry| {
+            let due = entry
+                .retry
+                .as_ref()
+                .is_some_and(|retry| retry.due <= thread_clock_now());
+            (entry.signal, due)
+        });
+        if let Some((signal, due)) = known {
             if due {
-                entry.failed_at = None;
-                drop(states);
-                signal.set(AssetState::Loading);
-                self.inner.enqueue(id.to_string());
+                self.inner.ask_again(id.to_string());
             }
             return signal.read_only();
         }
-        let handle = signal(AssetState::Loading);
-        states.insert(
+        let handle = with_owner(Some(self.inner.owner), || signal(AssetState::Loading));
+        self.inner.states.borrow_mut().insert(
             id.to_string(),
             Entry {
                 signal: handle,
                 failures: 0,
-                failed_at: None,
+                retry: None,
             },
         );
-        drop(states);
         self.inner.enqueue(id.to_string());
         handle.read_only()
     }
@@ -418,9 +472,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
 
 impl<V: Clone + Send + 'static> Drop for AssetLoader<V> {
     fn drop(&mut self) {
-        for (_, task) in self.inner.tasks.borrow_mut().drain() {
-            task.cancel();
-        }
+        dispose_owner(self.inner.owner);
     }
 }
 

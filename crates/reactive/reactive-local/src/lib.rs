@@ -13,5 +13,5 @@ pub mod reentry;
 pub mod thread_exit;
 pub mod threads;
 
-pub use detached::{detached, is_detached};
+pub use detached::{attached, detached, is_detached};
 pub use surface_local::SurfaceSlot;

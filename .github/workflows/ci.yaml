@@ -312,6 +312,9 @@ jobs:
       - run: cargo test -p telar-rsx-fixture --test previews
       # Nothing in the workspace loads a plugin, so the host half of `telar-embed` compiles nowhere else.
       - run: cargo test -p telar-embed --all-features
+      # The workspace run turns `async-assets` on only because another member asks for it, so the asset loader's tests would go with that dependency. Nothing in them depends on the platform.
+      - if: runner.os == 'Linux'
+        run: cargo test -p telar-ui-core --features async-assets
 
   # Every preview of the three sample apps, built, played, audited and compared with its golden, drawn on the CPU rasterizer in each app's declared fonts so one runner decides.
   previews:

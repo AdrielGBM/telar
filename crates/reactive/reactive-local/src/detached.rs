@@ -8,15 +8,23 @@ crate::dropless_thread_local! {
 
 /// Runs `f` with anything it creates belonging to no reactive owner.
 pub fn detached<R>(f: impl FnOnce() -> R) -> R {
+    at_depth(DEPTH.with(Cell::get) + 1, f)
+}
+
+/// Runs `f` as though no [`detached`] were around the call, for one that names the owner of what it creates.
+pub fn attached<R>(f: impl FnOnce() -> R) -> R {
+    at_depth(0, f)
+}
+
+fn at_depth<R>(depth: usize, f: impl FnOnce() -> R) -> R {
     // Balanced across an unwind, to the standard the owner stack and `batch_depth` both meet: leaving this raised would detach every creation for the rest of the thread's life, and a leak surfaces nowhere near what caused it.
-    struct Restore;
+    struct Restore(usize);
     impl Drop for Restore {
         fn drop(&mut self) {
-            DEPTH.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            DEPTH.with(|depth| depth.set(self.0));
         }
     }
-    DEPTH.with(|depth| depth.set(depth.get() + 1));
-    let _restore = Restore;
+    let _restore = Restore(DEPTH.with(|current| current.replace(depth)));
     f()
 }
 

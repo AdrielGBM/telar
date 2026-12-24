@@ -20,12 +20,9 @@ impl Home {
         }
     }
 
-    pub(crate) fn is_gone(self) -> bool {
-        is_surface_disposed(self.surface)
-    }
-
-    /// Runs `f` in the surface and under the owner, or under the surface's root once the owner is gone.
+    /// Runs `f` in the surface, or in the ambient world once that is gone, and under the owner, or under the root of the world it runs in once that is gone or for one detached.
     pub(crate) fn run<R>(self, f: impl FnOnce() -> R) -> R {
-        enter_surface(self.surface, || under_owner(self.owner, f))
+        let surface = self.surface.filter(|_| !is_surface_disposed(self.surface));
+        enter_surface(surface, || under_owner(self.owner, f))
     }
 }

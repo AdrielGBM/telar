@@ -4,7 +4,7 @@
 //!
 //! A picked file is a [`PickedFile`], not a path: a browser hands a file handle and Android a content URI, so its bytes are reached with [`read_file`] on every target, and [`PickedFile::path`] answers only where the platform has one.
 //!
-//! The returned [`Task`] cancels the callback (not the dialog — the OS owns that window once it is up), which is what a surface tearing down while a dialog is open wants.
+//! A request belongs to the component that made it: once that is gone, its callback never runs. The returned [`Task`] cancels the callback sooner. Neither closes the dialog, whose window is the platform's once it is up.
 
 use reactive_core::{Task, spawn_answer};
 use services_core::file_dialogs;

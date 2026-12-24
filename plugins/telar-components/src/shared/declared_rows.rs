@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use telar::{
     Children, Context, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo,
-    Reactive, RowGroup, box_item, memo, reads_state,
+    Reactive, RowGroup, box_item, memo, owner_in_force, reads_state, with_owner,
 };
 
 use crate::controls::select::option::OptionProps;
@@ -250,6 +250,8 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 ///     MarkupCall::call(sink, ItemProps::props().label("Undo").build(), item)
 /// });
 /// ```
+///
+/// The markup runs under the owner it is written in, each time its host lists the rows, so a row's handler goes on once the menu listing it has closed. What the markup itself creates, a signal or an effect written among the rows, lives until that component goes and is made afresh with every listing: create it beside the markup and read it there.
 pub struct Rows<K: 'static>(Option<Rc<Recipe<K>>>);
 
 impl<K: 'static> Default for Rows<K> {
@@ -270,7 +272,10 @@ impl<K: RowKey> Markup for Rows<K> {
 
     /// Rows that run `recipe` each time their host lists them.
     fn from_recipe(recipe: impl Fn(&mut RowsSink<K>) -> Result<(), LayoutError> + 'static) -> Self {
-        Self(Some(Rc::new(recipe)))
+        let written_in = owner_in_force();
+        Self(Some(Rc::new(move |sink| {
+            with_owner(written_in, || recipe(sink))
+        })))
     }
 }
 

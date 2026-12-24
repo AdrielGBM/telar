@@ -5,7 +5,11 @@ use std::time::Duration;
 use web_time::Instant;
 
 use super::*;
-use reactive_core::drain_tasks;
+use crate::Surface;
+use reactive_core::{
+    OwnerGuard, current_surface, drain_tasks, effect, hold_tasks, live_signal_count, owner_scope,
+    run_held_tasks,
+};
 
 /// Never actually resolves: `load` records the call and parks the `reply` until the test releases it, so a test can tell "the transport was asked" apart from "the transport already answered".
 #[derive(Default)]
@@ -32,6 +36,66 @@ impl GatedTransport {
             reply(Ok(bytes.to_vec()));
         }
     }
+}
+
+/// Answers each request at once with the next answer it was given, so with the work [held] nothing waits on a thread.
+#[derive(Default)]
+struct Scripted {
+    asked: Mutex<Vec<String>>,
+    answers: Mutex<VecDeque<Result<&'static str, AssetError>>>,
+}
+
+impl Scripted {
+    fn answers(&self, answer: Result<&'static str, AssetError>) {
+        self.answers.lock().unwrap().push_back(answer);
+    }
+
+    fn asked(&self) -> Vec<String> {
+        self.asked.lock().unwrap().clone()
+    }
+}
+
+impl AssetTransport for Scripted {
+    fn load(&self, key: &AssetKey, reply: Reply) {
+        self.asked.lock().unwrap().push(key.id.clone());
+        let answer = self.answers.lock().unwrap().pop_front();
+        reply(
+            answer
+                .expect("the test scripts every answer")
+                .map(|text| text.as_bytes().to_vec()),
+        );
+    }
+}
+
+fn echoing(transport: &Arc<Scripted>) -> AssetLoader<Arc<str>> {
+    AssetLoader::new(
+        Arc::clone(transport) as Arc<dyn AssetTransport>,
+        None,
+        Arc::new(EchoDecoder),
+    )
+}
+
+/// Runs `test` in a window whose background work waits for [`run_work`].
+fn held(test: impl FnOnce()) {
+    let window = Surface::new();
+    hold_tasks(window.handle());
+    window.with_entered(test);
+}
+
+fn run_work() {
+    run_held_tasks(current_surface().expect("the test runs in a held window"));
+    drain_tasks();
+}
+
+fn dispose(scope: OwnerGuard) {
+    let id = scope.id();
+    drop(scope);
+    dispose_owner(id);
+}
+
+fn pass(by: Duration) {
+    reactive_core::advance_clock(by);
+    reactive_core::fire_timers();
 }
 
 struct PanicTransport;
@@ -360,6 +424,186 @@ fn a_decode_failure_is_permanent() {
         AssetState::Failed(error) => assert!(!error.is_transient()),
         _ => panic!("expected Failed"),
     }
+}
+
+#[test]
+fn an_asset_outlives_the_first_component_that_read_it() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Ok("mark"));
+        let component = owner_scope();
+        loader.get("logo");
+        run_work();
+        dispose(component);
+
+        assert!(loader.get("logo").get().is_ready());
+        assert_eq!(transport.asked(), ["logo"]);
+    });
+}
+
+#[test]
+fn an_answer_after_the_first_reader_is_gone_still_arrives() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Ok("mark"));
+        let component = owner_scope();
+        loader.get("logo");
+        dispose(component);
+        run_work();
+
+        assert!(loader.get("logo").get().is_ready());
+        assert_eq!(transport.asked(), ["logo"]);
+    });
+}
+
+#[test]
+fn a_first_read_inside_a_detached_call_leaves_the_asset_to_its_loader() {
+    let before = live_signal_count();
+    let loader = echoing(&Arc::new(Scripted::default()));
+    reactive_core::detached(|| loader.get("logo"));
+    drop(loader);
+    assert_eq!(live_signal_count(), before);
+}
+
+#[test]
+fn closing_a_window_leaves_the_loader_working() {
+    let transport = Arc::new(GatedTransport::default());
+    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
+        Arc::clone(&transport) as Arc<dyn AssetTransport>,
+        None,
+        Arc::new(EchoDecoder),
+    );
+    let window = Surface::new();
+    window.with_entered(|| loader.get("a"));
+    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
+    drop(window);
+    let b = loader.get("b");
+    transport.resolve_all_ok(b"a");
+    wait_until(
+        || {
+            drain_tasks();
+            transport.call_count() == 2
+        },
+        Duration::from_secs(5),
+    );
+    transport.resolve_all_ok(b"b");
+    settle(&b, Duration::from_secs(5));
+
+    assert!(b.get().is_ready());
+    assert!(loader.get("a").get().is_ready());
+}
+
+#[test]
+fn a_visible_asset_that_failed_is_requested_again() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = Rc::new(echoing(&transport));
+        transport.answers(Err(AssetError::transient("offline")));
+        transport.answers(Ok("mark"));
+        let shown = Rc::clone(&loader);
+        effect(move || drop(shown.get("logo").get()));
+        let read = loader.get("logo");
+        run_work();
+        assert!(matches!(read.get(), AssetState::Failed(_)));
+
+        pass(DEFAULT_RETRY_BASE);
+        assert!(matches!(read.get(), AssetState::Loading));
+        settle(&read, Duration::from_secs(5));
+        assert!(read.get().is_ready());
+    });
+}
+
+#[test]
+fn a_failed_asset_nobody_shows_waits_until_it_is_read() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Err(AssetError::transient("offline")));
+        transport.answers(Ok("mark"));
+        let read = loader.get("logo");
+        run_work();
+        pass(DEFAULT_RETRY_BASE * 3);
+        run_work();
+        assert_eq!(transport.asked().len(), 1);
+
+        loader.get("logo");
+        run_work();
+        assert!(read.get().is_ready());
+    });
+}
+
+#[test]
+fn closing_the_window_that_saw_the_failure_does_not_lose_the_retry() {
+    let transport = Arc::new(FlakyTransport {
+        succeed_from: 2,
+        ..Default::default()
+    });
+    let loader: Rc<AssetLoader<Arc<str>>> =
+        Rc::new(AssetLoader::new(transport, None, Arc::new(EchoDecoder)));
+    let window = Surface::new();
+    let read = window.with_entered(|| loader.get("logo"));
+    settle(&read, Duration::from_secs(5));
+    let shown = Rc::clone(&loader);
+    effect(move || drop(shown.get("logo").get()));
+    drop(window);
+
+    pass(DEFAULT_RETRY_BASE);
+    settle(&read, Duration::from_secs(5));
+    assert!(read.get().is_ready());
+}
+
+#[test]
+fn a_permanent_failure_leaves_nothing_waiting() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Err(AssetError::permanent("404")));
+        loader.get("logo");
+        run_work();
+
+        assert_eq!(reactive_core::next_timer_due(), None);
+    });
+}
+
+#[test]
+fn an_asset_waiting_to_be_asked_again_does_not_hold_the_next_one_back() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Err(AssetError::transient("busy")));
+        transport.answers(Ok("mark"));
+        let first = loader.get("first");
+        let second = loader.get("second");
+        run_work();
+        run_work();
+
+        assert!(matches!(first.get(), AssetState::Failed(_)));
+        assert!(second.get().is_ready());
+    });
+}
+
+#[test]
+fn a_dropped_loader_frees_its_signals_and_a_late_answer_writes_nothing() {
+    let used_and_dropped = || {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        transport.answers(Err(AssetError::transient("offline")));
+        transport.answers(Ok("mark"));
+        loader.get("waiting");
+        run_work();
+        loader.get("under way");
+        drop(loader);
+        run_work();
+        live_signal_count()
+    };
+    held(|| {
+        let after_one = used_and_dropped();
+        assert_eq!(used_and_dropped(), after_one);
+        assert_eq!(reactive_core::next_timer_due(), None);
+        assert!(reactive_core::running_tasks().is_empty());
+    });
 }
 
 #[test]

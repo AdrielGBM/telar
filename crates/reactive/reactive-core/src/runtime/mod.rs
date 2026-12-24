@@ -22,7 +22,6 @@ pub(crate) use effects::{
     reschedule_memo, run_effect, untracked,
 };
 pub use flush::{OpenBatch, after_settle, batch, reset_runtime, set_flush_notify};
-pub(crate) use owner::OwnerKey;
 pub use owner::{
     OwnerGuard, OwnerId, PanicCatch, PanicPayload, context_provided_here, current_owner,
     dispose_owner, dispose_surface, dispose_surface_owners, find_context, in_surface_world,
@@ -30,7 +29,9 @@ pub use owner::{
     owner_is_alive, owner_scope, owner_within, provide_context, root_scope, set_panic_catch,
     with_context, with_owner,
 };
-pub(crate) use owner::{contain, is_surface_disposed, resume_unless_unwinding, under_owner};
+pub(crate) use owner::{
+    OwnerKey, contain, is_surface_disposed, resume_unless_unwinding, under_owner,
+};
 pub(crate) use signals::{
     claim_transaction, create_shared_storage, create_signal_storage, notify_signal,
     release_transaction, set_signal_value, shared_storage, signal_has_subscribers, signal_is_alive,

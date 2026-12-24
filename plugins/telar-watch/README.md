@@ -15,13 +15,14 @@ telar-watch = "0.2.4"
 ```
 
 ```rust
-let _watch = telar_watch::watch_path(config_dir, move || settings.set(load_settings()));
+telar_watch::watch_path(config_dir, move || settings.set(load_settings()));
 ```
 
 `watch_path` calls back on **the thread that asks for it** whenever a file, or a directory and everything
 under it, changes. Events are coalesced, so one editor save is one call, and a read of a watched file is not a
-change. It returns once the watch is registered, so every change made after it returns is reported. The
-returned `Task` owns the watch: drop or cancel it to stop.
+change. It returns once the watch is registered, so every change made after it returns is reported. A watch
+a component starts stops with that component, one started as the application is set up runs for as long as
+it does, and canceling the returned `Task` stops it sooner.
 
 It ships no `.rsx` tags, so there is nothing to add to `telar.toml`.
 

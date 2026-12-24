@@ -203,7 +203,7 @@ pub(crate) fn flush_when_settled() {
     run_settled();
 }
 
-/// Drops every signal, effect and owner. For tests, and for a hot-reload swap.
+/// Drops every signal, effect and owner, and ends every background task, whose callback would write them. For tests, and for a hot-reload swap.
 ///
 /// # Panics
 ///
@@ -220,6 +220,7 @@ pub fn reset_runtime() {
                 "reset_runtime called from inside a running effect"
             );
         }
+        crate::task::end_all_tasks();
         crate::timer::forget_owners();
         let old_ptr = cell.take_ptr();
         // Emptied BEFORE the old one drops: a re-entrant RUNTIME access from its drop glue (drop_signal, etc.) gets a fresh, empty runtime and returns early — no borrow conflict, no double-free.

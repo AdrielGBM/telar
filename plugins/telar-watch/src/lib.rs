@@ -31,7 +31,7 @@ use telar::{Emitter, Task, spawn_stream};
 /// One editor save is several filesystem events — a truncate, a write, a rename into place — and a directory copy is thousands. Events are collected until this long has passed with none, so a caller reloads once.
 const COALESCE: Duration = Duration::from_millis(50);
 
-/// How long the worker waits before checking whether it has been canceled. It is parked the rest of the time; this only bounds how long a retired watcher's thread outlives the [`Task`] that owned it.
+/// How long the worker waits before checking whether it has been canceled. It is parked the rest of the time; this only bounds how long a retired watch's thread outlives it.
 const CANCEL_POLL: Duration = Duration::from_millis(500);
 
 /// Calls `on_change` on **this** thread whenever `path` changes — a file, or a directory and everything under it. Coalesced, so one save is one call however many events the platform reported.
@@ -40,12 +40,12 @@ const CANCEL_POLL: Duration = Duration::from_millis(500);
 ///
 /// It returns once the platform has the watch registered and the tree as it stands is recorded, so every change made after it returns is reported. Both walk the watched directory on this thread, once: recorded later, a change made in between would read as the tree it started from.
 ///
-/// The returned [`Task`] owns the watch: keep it for as long as the reload should happen, and drop or [`cancel`](Task::cancel) it to stop. Dropping it detaches instead — the watcher keeps running and the callback keeps firing — which is what a watch that should outlive its setup function wants.
+/// The watch belongs to where it is started: one a component starts stops with that component, and one started as the application is set up runs for as long as the application does. Dropping the returned [`Task`] only lets go of the handle; [`cancel`](Task::cancel) stops the watch sooner.
 ///
 /// `on_change` takes no argument on purpose. What changed is a question with a different answer on every platform (and no answer at all for a coalesced batch), while *something under here changed, re-read it* is the same everywhere and is what a reloading caller acts on.
 ///
 /// ```ignore
-/// let _watch = telar_watch::watch_path(config_dir, move || settings.set(load_settings()));
+/// telar_watch::watch_path(config_dir, move || settings.set(load_settings()));
 /// ```
 #[track_caller]
 pub fn watch_path(path: impl Into<PathBuf>, mut on_change: impl FnMut() + 'static) -> Task {

@@ -12,7 +12,7 @@ use web_time::Instant;
 
 use crate::clock::{forget_surface_clock, now_on, surface_lead};
 use crate::home::Home;
-use crate::runtime::SurfaceHandle;
+use crate::runtime::{SurfaceHandle, is_surface_disposed};
 
 type TimerId = u64;
 
@@ -227,7 +227,7 @@ pub fn fire_timers() {
             let Some(timer) = timer else {
                 continue;
             };
-            if timer.home.is_gone() {
+            if is_surface_disposed(timer.home.surface) {
                 continue;
             }
             timer.home.run(timer.callback);

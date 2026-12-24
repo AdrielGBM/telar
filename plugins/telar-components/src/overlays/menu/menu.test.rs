@@ -348,6 +348,52 @@ fn a_row_given_no_key_runs_its_on_press_alone() {
     assert_eq!(seen.get(), None);
 }
 
+/// A row that opens a file closes the menu before the file is read, and what it read still arrives.
+#[test]
+fn work_a_row_starts_arrives_though_the_menu_closed_as_the_row_was_pressed() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let opened = signal(None);
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("File"))
+            .children(markup(move |rows| {
+                let open_file = ItemProps::props()
+                    .label("Open file…")
+                    .on_press(move |_| {
+                        telar::spawn_task(|| "poster.svg", move |name| opened.set(Some(name)));
+                    })
+                    .build();
+                MarkupCall::call(rows, open_file, item)
+            }))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    let closed = telar::inspect::snapshot(&tree.commands())
+        .iter()
+        .all(|node| node.role != telar::focus::Role::MenuItem);
+    assert!(closed, "the menu closes as the row is pressed");
+
+    let deadline = web_time::Instant::now() + std::time::Duration::from_secs(5);
+    while opened.get().is_none() {
+        assert!(
+            web_time::Instant::now() < deadline,
+            "the result never arrived"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        telar::drain_tasks();
+    }
+    assert_eq!(opened.get(), Some("poster.svg"));
+}
+
 /// What a menu could not say before, said end to end: a disabled row, a separator, and a heading are all *in* the list and none of them is a place the keyboard stops.
 #[test]
 fn the_keyboard_steps_over_what_it_cannot_commit() {

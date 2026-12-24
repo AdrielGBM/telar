@@ -8,10 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 use web_time::Instant;
 
 use crate::home::Home;
-use crate::runtime::{PanicPayload, SurfaceHandle, contain, resume_unless_unwinding, untracked};
+use crate::runtime::{
+    OwnerId, OwnerKey, PanicPayload, SurfaceHandle, contain, enter_surface,
+    resume_unless_unwinding, untracked,
+};
 use crate::thread_clock_now;
 
 /// Names a task or a stream among those its thread started; no other ever takes the same one.
@@ -47,7 +51,9 @@ pub struct TaskInfo {
     pub kind: TaskKind,
     /// What started it.
     pub origin: TaskOrigin,
-    /// The surface it delivers in, `None` for the ambient world.
+    /// What it ends with, `None` for one started [detached](crate::detached).
+    pub owner: Option<OwnerId>,
+    /// The surface it was started in and delivers in, `None` for the ambient world.
     pub surface: Option<SurfaceHandle>,
     /// When it started, on the [thread's clock](crate::thread_clock_now).
     pub started: Instant,
@@ -62,7 +68,7 @@ pub enum TaskEnding {
     Delivered,
     /// [`Task::cancel`](crate::Task::cancel) or [`cancel_task`] ended it.
     Canceled,
-    /// What it belonged to went before it was done.
+    /// The owner it belonged to went before it was done: its component, its surface or the whole runtime.
     OwnerGone,
     /// Its work let go of the answer without sending one.
     Unanswered,
@@ -75,7 +81,7 @@ pub enum TaskEnding {
 /// What [`observe_tasks`] is told.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TaskEvent {
-    /// A task started. It has no [name](TaskOrigin::name) yet, which is given to the handle the start returns.
+    /// A task started. Its origin is the call itself: a [name](TaskOrigin::name), or [another origin](crate::Task::with_origin), is given to the handle that call returns.
     Started(TaskInfo),
     /// A task ended: nothing more of it is delivered.
     Ended(TaskInfo, TaskEnding),
@@ -144,6 +150,7 @@ impl PendingTask {
             id,
             kind: self.kind,
             origin: self.origin,
+            owner: self.home.owner,
             surface: self.home.surface,
             started: self.started,
             delivered: self.delivered,
@@ -162,9 +169,33 @@ struct Observer {
 struct TaskRegistry {
     next_id: u64,
     pending: FxHashMap<TaskId, PendingTask>,
+    /// The tasks each owner holds, so tearing down a tree that runs nothing asks nothing of `pending`.
+    owned: FxHashMap<OwnerId, SmallVec<[TaskId; 1]>>,
     mailbox: Arc<Mailbox>,
     observers: Vec<Observer>,
     next_observer: u64,
+}
+
+impl TaskRegistry {
+    fn insert(&mut self, id: TaskId, task: PendingTask) {
+        if let Some(owner) = task.home.owner {
+            self.owned.entry(owner).or_default().push(id);
+        }
+        self.pending.insert(id, task);
+    }
+
+    fn remove(&mut self, id: TaskId) -> Option<PendingTask> {
+        let task = self.pending.remove(&id)?;
+        if let Some(owner) = task.home.owner
+            && let Some(held) = self.owned.get_mut(&owner)
+        {
+            held.retain(|held| *held != id);
+            if held.is_empty() {
+                self.owned.remove(&owner);
+            }
+        }
+        Some(task)
+    }
 }
 
 crate::dropless_thread_local! {
@@ -225,7 +256,7 @@ pub(super) fn register(
             canceled: Arc::clone(&task.canceled),
         };
         let info = task.info(id);
-        registry.pending.insert(id, task);
+        registry.insert(id, task);
         (end, info)
     });
     report(TaskEvent::Started(info));
@@ -264,19 +295,24 @@ fn finish(
     panicked: &mut Option<PanicPayload>,
 ) -> bool {
     // Outside the borrow from here on: what a callback captured may start or end tasks as it is dropped.
-    let Some(task) = TASKS.with(|t| t.borrow_mut().pending.remove(&id)) else {
+    let Some(task) = TASKS.with(|t| t.borrow_mut().remove(id)) else {
         return false;
     };
     task.canceled.store(true, Ordering::Relaxed);
     let info = task.info(id);
     let completed = last.is_none_or(|last| completes(task.home, last, panicked));
-    completes(task.home, || drop(task.callback), panicked);
+    let_go(task.home, task.callback, panicked);
     let how = match completed {
         true => how,
         false => TaskEnding::CallbackPanicked,
     };
     contain(panicked, || report(TaskEvent::Ended(info, how)));
     true
+}
+
+/// Drops `callback` in the surface it delivers in, even one coming down, whose worlds what it captured may still withdraw from.
+fn let_go(home: Home, callback: Option<Callback>, panicked: &mut Option<PanicPayload>) {
+    contain(panicked, || enter_surface(home.surface, || drop(callback)));
 }
 
 /// Runs `f` in `home`, keeping the panic that comes out of it, and answers whether none did.
@@ -324,10 +360,6 @@ fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) ->
         // Ended already, so whatever its worker posts since is discarded.
         None => {}
         Some((_, None)) => return Some(message),
-        Some((home, Some(callback))) if home.is_gone() => {
-            give_back(id, home, callback, panicked);
-            finish(id, TaskEnding::OwnerGone, None, panicked);
-        }
         Some((home, Some(callback))) => run(id, home, callback, message, panicked),
     }
     if worker_is_done {
@@ -356,8 +388,6 @@ fn run(
             give_back(id, home, Callback::Stream { item, end }, panicked);
             if !completed {
                 finish(id, TaskEnding::CallbackPanicked, None, panicked);
-            } else if home.is_gone() {
-                finish(id, TaskEnding::OwnerGone, None, panicked);
             }
         }
         (unanswered @ Callback::Once(_), Message::End { panicked: unwound }) => {
@@ -404,22 +434,39 @@ fn give_back(id: TaskId, home: Home, callback: Callback, panicked: &mut Option<P
         }
         None => Some(callback),
     });
-    completes(home, || drop(ended), panicked);
+    let_go(home, ended, panicked);
 }
 
-/// Ends every task `belongs` picks by the surface it delivers in.
-pub(super) fn end_where(belongs: impl Fn(Option<SurfaceHandle>) -> bool) {
-    let picked: Vec<TaskId> = TASKS.with(|t| {
-        let registry = t.borrow();
-        registry
-            .pending
+/// Ends every task that belongs to one of `owners`, which are being torn down. A callback out running is left to whoever took it out, which drops it once it returns.
+pub(crate) fn end_owned_by(owners: &[OwnerKey], panicked: &mut Option<PanicPayload>) {
+    let owned: Vec<TaskId> = TASKS.with(|t| {
+        let owned = &t.borrow().owned;
+        if owned.is_empty() {
+            return Vec::new();
+        }
+        let held = owners
             .iter()
-            .filter(|(_, task)| belongs(task.home.surface))
-            .map(|(id, _)| *id)
-            .collect()
+            .filter_map(|key| owned.get(&OwnerId::from(*key)));
+        held.flatten().copied().collect()
     });
+    for id in owned {
+        let origin = TASKS.with(|t| t.borrow().pending.get(&id).map(|task| task.origin));
+        if finish(id, TaskEnding::OwnerGone, None, panicked)
+            && let Some(origin) = origin
+        {
+            tracing::debug!(
+                "the background work started at {} ended with the component that started it: to have it outlive that component, start it with `with_owner(page, || …)`, where `page` is the `current_owner()` of the one it belongs to, or with `detached(|| …)` for the whole application",
+                origin.at
+            );
+        }
+    }
+}
+
+/// Ends every task there is, detached ones included.
+pub(crate) fn end_all_tasks() {
+    let running: Vec<TaskId> = TASKS.with(|t| t.borrow().pending.keys().copied().collect());
     let mut panicked = None;
-    for id in picked {
+    for id in running {
         finish(id, TaskEnding::OwnerGone, None, &mut panicked);
     }
     resume_unless_unwinding(panicked);

@@ -148,7 +148,9 @@ mod installed {
                 loader,
                 default_set: self.default_set,
             };
-            INSTALLED.with(|slot| *slot.borrow_mut() = Some(installed));
+            // Dropped outside the borrow: a loader frees its signals as it goes, and what drew them comes back here for the one in its place.
+            let replaced = INSTALLED.with(|slot| slot.borrow_mut().replace(installed));
+            drop(replaced);
         }
 
         /// Removes the installed source, if any, canceling what it still has in flight.

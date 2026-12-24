@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use telar::testing::{play_motion, press, release, route, settle_motion};
 use telar::{
-    AccessNode, Accessible, Children, ComponentList, Container, LayoutStyle, PressAway, Role,
-    RwSignal, relayout_if_dirty, signal,
+    AccessNode, Accessible, Children, ComponentList, Container, Handler, LayoutStyle, Press,
+    PressAway, Role, RwSignal, drain_tasks, relayout_if_dirty, signal, spawn_task,
 };
 
 use crate::test_support::text_body;
@@ -254,4 +254,79 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
     let read = reading(&tree);
     assert!(read.iter().any(|node| node.role == Role::Dialog));
     assert_eq!(builds.get(), 1, "the panel is the one first built");
+}
+
+/// Presses the button named `label`, closes the dialog and lets the work started by the press come back.
+fn press_and_leave(tree: &mut ComponentList, open: RwSignal<bool>, label: &str) {
+    let button = reading(tree)
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == label)
+        .expect("the dialog holds the button");
+    let (x, y) = telar::testing::center(button.rect);
+    route(tree, &press(x, y));
+    route(tree, &release(x, y));
+    open.set(false);
+    settle_motion();
+    relayout_if_dirty();
+    assert!(reading(tree).iter().all(|node| node.role != Role::Dialog));
+    let deadline = web_time::Instant::now() + Duration::from_secs(5);
+    while !telar::running_tasks().is_empty() {
+        assert!(web_time::Instant::now() < deadline, "the work never ended");
+        std::thread::sleep(Duration::from_millis(1));
+        drain_tasks();
+    }
+}
+
+/// Work belongs to where the handler starting it is written: with the dialog's content it goes as the dialog closes, and outside it stays.
+#[test]
+fn a_dialog_closed_takes_the_work_its_own_content_started_and_no_other() {
+    let saved = Rc::new(Cell::new(0));
+    let saving = |into: &Rc<Cell<u32>>| {
+        let into = Rc::clone(into);
+        move |_: Press| {
+            let into = Rc::clone(&into);
+            spawn_task(|| (), move |()| into.set(into.get() + 1));
+        }
+    };
+
+    let open = signal(true);
+    let written_inside = saving(&saved);
+    let content = Children::one(move || {
+        button(
+            ButtonProps::props()
+                .label("Save")
+                .on_press(written_inside.clone())
+                .build(),
+        )
+    });
+    let mut tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .children(content)
+            .build(),
+        open,
+    );
+    press_and_leave(&mut tree, open, "Save");
+    assert_eq!(saved.get(), 0);
+    drop(tree);
+
+    let open = signal(true);
+    let written_outside = Handler::from(saving(&saved));
+    let content = Children::one(move || {
+        button(
+            ButtonProps::props()
+                .label("Save")
+                .maybe_on_press(Some(written_outside.clone()))
+                .build(),
+        )
+    });
+    let mut tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .children(content)
+            .build(),
+        open,
+    );
+    press_and_leave(&mut tree, open, "Save");
+    assert_eq!(saved.get(), 1);
 }

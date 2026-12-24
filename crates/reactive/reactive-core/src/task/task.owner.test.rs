@@ -4,7 +4,10 @@ use std::rc::Rc;
 
 use super::*;
 use crate::runtime::set_current_surface;
-use crate::{owner_scope, provide_context, with_context};
+use crate::{
+    OwnerGuard, dispose_owner, dispose_surface, on_cleanup, owner_scope, provide_context, signal,
+    with_context, with_owner,
+};
 
 const HELD: SurfaceHandle = SurfaceHandle::from_raw(NonZeroU64::MIN);
 
@@ -37,4 +40,253 @@ fn a_completion_reads_what_its_component_provides() {
     run_work();
 
     assert_eq!(read.get(), Some(41));
+}
+
+fn dispose(scope: OwnerGuard) {
+    let id = scope.id();
+    drop(scope);
+    dispose_owner(id);
+}
+
+/// A count of what a callback was handed, and a callback adding to it that reaches no signal.
+fn counting() -> (Rc<Cell<u32>>, impl FnMut(u32) + 'static) {
+    let total = Rc::new(Cell::new(0));
+    let sink = Rc::clone(&total);
+    (total, move |n| sink.set(sink.get() + n))
+}
+
+#[test]
+fn a_task_whose_component_is_gone_delivers_nothing() {
+    hold_work();
+    let component = owner_scope();
+    let total = signal(0u32);
+    let task = spawn_task(|| 7u32, move |value| total.set(value));
+    dispose(component);
+
+    assert!(!task.is_pending());
+    run_work();
+}
+
+#[test]
+fn the_work_of_a_task_whose_component_is_gone_still_runs_to_its_end() {
+    hold_work();
+    let (saved, was_saved) = std::sync::mpsc::channel();
+    let component = owner_scope();
+    spawn_task(move || saved.send("draft").ok(), |_| {});
+    dispose(component);
+    run_work();
+
+    assert_eq!(was_saved.try_recv(), Ok("draft"));
+}
+
+#[test]
+fn a_stream_whose_component_is_gone_is_told_to_stop() {
+    hold_work();
+    let (total, item) = counting();
+    let (stopped, was_stopped) = std::sync::mpsc::channel();
+    let component = owner_scope();
+    spawn_stream(
+        move |out: Emitter<u32>| {
+            out.emit(1);
+            stopped.send(out.is_canceled()).ok();
+        },
+        item,
+        || unreachable!("it did not reach its end"),
+    );
+    dispose(component);
+    run_work();
+
+    assert_eq!(was_stopped.try_recv(), Ok(true));
+    assert_eq!(total.get(), 0);
+}
+
+#[test]
+fn a_task_started_as_another_is_delivered_ends_with_the_same_component() {
+    hold_work();
+    let (total, item) = counting();
+    let component = owner_scope();
+    spawn_task(
+        || 1u32,
+        move |first| {
+            spawn_task(move || first + 1, item);
+        },
+    );
+    let id = component.id();
+    drop(component);
+    run_work();
+    assert_eq!(
+        running_tasks()[0].owner,
+        Some(id),
+        "the second is under way"
+    );
+
+    dispose_owner(id);
+    assert!(running_tasks().is_empty());
+    run_work();
+    assert_eq!(total.get(), 0);
+}
+
+#[test]
+fn work_started_from_a_timer_ends_with_the_component_that_set_the_timer() {
+    const DELAY: std::time::Duration = std::time::Duration::from_millis(10);
+    hold_work();
+    let (total, item) = counting();
+    let component = owner_scope();
+    let _timer = crate::run_after(DELAY, move || {
+        spawn_task(|| 1u32, item);
+    });
+    let id = component.id();
+    drop(component);
+    crate::advance_clock(DELAY);
+    crate::fire_timers();
+    assert_eq!(running_tasks().len(), 1);
+
+    dispose_owner(id);
+    run_work();
+    assert_eq!(total.get(), 0);
+}
+
+#[test]
+fn work_started_for_another_component_ends_with_that_one_and_not_its_starter() {
+    hold_work();
+    let page = owner_scope();
+    let row = owner_scope();
+    let (total, item) = counting();
+    let kept = with_owner(Some(page.id()), || spawn_task(|| 1u32, item));
+    dispose(row);
+    run_work();
+    assert_eq!(total.get(), 1);
+    assert!(!kept.is_pending());
+
+    let page_id = page.id();
+    let left = with_owner(Some(page_id), || spawn_task(|| (), |()| {}));
+    dispose(page);
+    assert!(!left.is_pending());
+}
+
+#[test]
+fn work_started_for_a_component_belongs_to_it_inside_a_detached_call_too() {
+    hold_work();
+    let page = owner_scope();
+    let task = crate::detached(|| with_owner(Some(page.id()), || spawn_task(|| (), |()| {})));
+    assert_eq!(running_tasks()[0].owner, Some(page.id()));
+    dispose(page);
+    assert!(!task.is_pending());
+}
+
+#[test]
+fn detached_work_outlives_its_starter_and_its_window_and_is_then_delivered_in_the_ambient_world() {
+    hold_work();
+    let component = owner_scope();
+    let delivered = Rc::new(Cell::new(None));
+    let sink = Rc::clone(&delivered);
+    crate::detached(|| spawn_task(|| (), move |()| sink.set(Some(crate::current_surface()))));
+    dispose(component);
+    dispose_surface(HELD);
+    run_held_tasks(HELD);
+    set_current_surface(None);
+    drain_tasks();
+
+    assert_eq!(delivered.get(), Some(None));
+}
+
+#[test]
+fn a_task_a_cleanup_starts_while_its_window_closes_ends_with_the_window() {
+    hold_work();
+    let _component = owner_scope();
+    let (total, item) = counting();
+    let started = Rc::new(Cell::new(false));
+    let was_started = Rc::clone(&started);
+    on_cleanup(move || {
+        let task = with_no_scope(|| spawn_task(|| 1u32, item));
+        was_started.set(task.is_pending());
+    });
+    dispose_surface(HELD);
+
+    assert!(started.get());
+    assert!(running_tasks().is_empty());
+    run_work();
+    assert_eq!(total.get(), 0);
+}
+
+/// Runs `f` as a teardown the runner starts does: with no scope open around it.
+fn with_no_scope<R>(f: impl FnOnce() -> R) -> R {
+    crate::runtime::under_owner(None, f)
+}
+
+#[test]
+fn a_stream_that_disposes_its_own_component_hears_nothing_more() {
+    hold_work();
+    let (total, mut count) = counting();
+    let component = owner_scope();
+    let id = component.id();
+    let stream = spawn_stream(
+        |out: Emitter<u32>| {
+            out.emit(1);
+            out.emit(1);
+        },
+        move |n| {
+            count(n);
+            dispose_owner(id);
+        },
+        || unreachable!("it did not reach its end"),
+    );
+    drop(component);
+    run_work();
+
+    assert_eq!(total.get(), 1);
+    assert!(!stream.is_pending());
+}
+
+#[test]
+fn what_a_callback_holds_is_dropped_with_its_component_and_may_still_write_its_signals() {
+    struct WritesAsItDrops(crate::RwSignal<bool>, Rc<Cell<bool>>);
+    impl Drop for WritesAsItDrops {
+        fn drop(&mut self) {
+            self.0.set(false);
+            self.1.set(true);
+        }
+    }
+
+    hold_work();
+    let dropped = Rc::new(Cell::new(false));
+    let component = owner_scope();
+    let busy = WritesAsItDrops(signal(true), Rc::clone(&dropped));
+    spawn_task(|| (), move |()| drop(busy));
+    dispose(component);
+
+    assert!(dropped.get());
+}
+
+#[test]
+fn a_task_ended_with_its_owner_says_so_once() {
+    hold_work();
+    let endings: Rc<std::cell::RefCell<Vec<TaskEnding>>> = Rc::default();
+    let sink = Rc::clone(&endings);
+    let _registration = observe_tasks(move |event| {
+        if let TaskEvent::Ended(_, how) = event {
+            sink.borrow_mut().push(*how);
+        }
+    });
+    let component = owner_scope();
+    spawn_task(|| (), |()| {});
+    dispose(component);
+    run_work();
+
+    assert_eq!(*endings.borrow(), [TaskEnding::OwnerGone]);
+}
+
+#[test]
+fn a_reset_runtime_ends_what_the_owners_before_it_started() {
+    hold_work();
+    let component = owner_scope();
+    let (total, item) = counting();
+    let task = spawn_task(|| 1u32, item);
+    drop(component);
+    crate::reset_runtime();
+
+    assert!(!task.is_pending());
+    let _stranger = owner_scope();
+    run_work();
+    assert_eq!(total.get(), 0);
 }
