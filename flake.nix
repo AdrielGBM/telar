@@ -85,9 +85,24 @@
                 mkdir -p $out
                 tar -xzf $src --strip-components=1 -C $out package/axe.min.js package/LICENSE
               '';
-          # `cargo telar` for the workspace's own apps. Run from the working tree rather than built as a package: the CLI has to match the library it transpiles for, and here that library is whatever is being edited.
+          # `cargo telar` from any folder. Run from the working tree rather than built as a package: the CLI has to match the library it transpiles for, and here that library is whatever is being edited, in the checkout the caller stands in or else the one the shell was entered from. Built in that checkout and only run here, since `cargo` takes its settings (`[build] target`, for one) from the folder it runs in.
           cargo-telar = pkgs.writeShellScriptBin "cargo-telar" ''
-            exec cargo run --quiet --package cargo-telar -- "$@"
+            for dir in "$PWD" "''${TELAR_DEV_SHELL_DIR:-}"; do
+              while [ -n "$dir" ]; do
+                if [ -f "$dir/crates/tools/cargo-telar/Cargo.toml" ]; then
+                  executable=$(
+                    set -o pipefail
+                    cd "$dir" &&
+                      env --unset=CARGO_BUILD_TARGET cargo build --quiet --package cargo-telar --message-format json-render-diagnostics |
+                      ${pkgs.jq}/bin/jq --raw-output 'select(.reason == "compiler-artifact" and .target.name == "cargo-telar") | .executable // empty'
+                  ) || exit
+                  exec "$executable" "$@"
+                fi
+                dir=''${dir%/*}
+              done
+            done
+            echo "error: neither this folder nor the one the dev shell was entered from is inside the telar repository, so there is no checkout to run \`cargo telar\` from: enter the shell from inside the repository, then change to any folder" >&2
+            exit 1
           '';
           # In buildInputs so pkg-config finds their .pc files at build time, and on LD_LIBRARY_PATH for what winit, wgpu and the file picker's portal client dlopen() at runtime.
           desktopDeps = [
@@ -139,6 +154,8 @@
               # Read at compile time by the browser tests that audit with axe (`include_str!`), so the script reaches the page without a server.
               TELAR_AXE_CORE = "${axeCore}/axe.min.js";
               LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath desktopDeps;
+              # A flake is evaluated from a copy in the store, so only the folder the shell is entered from says which working tree it serves.
+              shellHook = "export TELAR_DEV_SHELL_DIR=$PWD";
             };
         in
         {
