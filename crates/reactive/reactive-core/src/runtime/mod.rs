@@ -168,13 +168,14 @@ impl Runtime {
         (owners, effects, signals)
     }
 
-    /// The runtime that follows `old`, already [emptied](Self::empty), on the same arenas: a key of theirs is never handed out twice, so none that outlived `old` names what this one makes.
+    /// The runtime that follows `old`, already [emptied](Self::empty), on the same arenas: a key of theirs is never handed out twice, so none that outlived `old` names what this one makes, and the same goes for the flush callbacks' ids.
     fn after(old: &mut Self) -> Self {
         Runtime {
             owners: std::mem::take(&mut old.owners),
             effects: std::mem::take(&mut old.effects),
             signals: std::mem::take(&mut old.signals),
             disposed_surfaces: std::mem::take(&mut old.disposed_surfaces),
+            next_flush_callback_id: old.next_flush_callback_id,
             ..Runtime::new()
         }
     }

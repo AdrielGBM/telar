@@ -564,3 +564,20 @@ fn a_memo_read_after_its_own_component_was_disposed_answers_for_what_was_written
     assert!(!doubled.is_alive());
     assert_eq!(live_effect_count(), before);
 }
+
+#[test]
+fn letting_go_of_a_flush_callback_from_before_a_reset_leaves_the_ones_after_it() {
+    let old = super::super::set_flush_notify(|| {});
+    super::super::reset_runtime();
+    let heard = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&heard);
+    let _current = super::super::set_flush_notify(move || sink.set(sink.get() + 1));
+    drop(old);
+
+    let count = signal(0);
+    effect(move || {
+        count.get();
+    });
+    count.set(1);
+    assert_eq!(heard.get(), 1);
+}
