@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::num::NonZeroU64;
+use std::panic::catch_unwind;
 use std::rc::Rc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -328,6 +329,26 @@ fn a_held_surface_s_work_runs_where_it_is_run_and_in_order() {
     assert_eq!(*order.borrow(), [10, 20]);
     assert!(!run_held_tasks(handle(15)), "nothing is left");
     release_tasks(handle(15));
+}
+
+#[test]
+fn held_work_that_panics_leaves_the_rest_of_the_surface_s_to_run_and_then_says_so() {
+    let _serial = serial();
+    let surface = handle(18);
+    hold_tasks(surface);
+    let got = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&got);
+    let previous = set_current_surface(Some(surface));
+    spawn_task(|| panic!("the first one failed"), |()| {});
+    spawn_task(|| 5, move |v| sink.set(v));
+    set_current_surface(previous);
+
+    let raised = catch_unwind(|| run_held_tasks(surface)).unwrap_err();
+    drain_tasks();
+
+    assert_eq!(raised.downcast_ref::<&str>(), Some(&"the first one failed"));
+    assert_eq!(got.get(), 5);
+    release_tasks(surface);
 }
 
 /// Releasing a held surface sends the work it still keeps to the workers.

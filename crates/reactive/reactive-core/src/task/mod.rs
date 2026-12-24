@@ -26,7 +26,7 @@ use std::sync::{Arc, RwLock};
 
 use rustc_hash::FxHashMap;
 
-use crate::runtime::{SurfaceHandle, current_surface};
+use crate::runtime::{SurfaceHandle, contain, current_surface, resume_unless_unwinding};
 
 use registry::{Callback, Message, WorkerEnd};
 pub use registry::{
@@ -293,7 +293,7 @@ pub fn hold_tasks(surface: SurfaceHandle) {
     });
 }
 
-/// Runs, here and in the order it was started, the work [`hold_tasks`] kept for `surface`, posting what it hands back for the next [`drain_tasks`]. Answers whether there was any.
+/// Runs, here and in the order it was started, the work [`hold_tasks`] kept for `surface`, posting what it hands back for the next [`drain_tasks`]. Answers whether there was any. Work that panics abandons its own task alone, as it does on a worker: the first panic is raised here once the rest has run.
 pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
     let work = HELD.with(|held| {
         held.borrow_mut()
@@ -302,9 +302,11 @@ pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
             .unwrap_or_default()
     });
     let ran = !work.is_empty();
+    let mut panicked = None;
     for job in work {
-        job();
+        contain(&mut panicked, job);
     }
+    resume_unless_unwinding(panicked);
     ran
 }
 
