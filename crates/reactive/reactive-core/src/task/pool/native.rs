@@ -57,7 +57,8 @@ pub(in crate::task) fn submit(job: Job) {
         .partition(Spawned::is_finished);
     state.workers = working;
     state.queue.push_back(job);
-    if state.idle == 0 && state.workers.len() < MAX_WORKERS {
+    // A woken worker counts as idle until it holds the lock again, so each queued job needs an idle one of its own.
+    if state.queue.len() > state.idle && state.workers.len() < MAX_WORKERS {
         match threads::spawn("telar-task", worker) {
             Ok(spawned) => state.workers.push(spawned),
             // Only fatal with nothing already running: otherwise a busy worker picks this job up when it frees.

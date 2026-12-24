@@ -60,6 +60,28 @@ fn a_job_submitted_while_the_pool_is_joined_is_joined_too() {
     );
 }
 
+/// The idle worker counts as idle until it wakes, so the second job must not count on it too: it would wait behind one that blocks.
+#[test]
+fn jobs_submitted_at_once_do_not_wait_for_each_other_on_the_one_idle_worker() {
+    let _serial = serial();
+    run_sleeping(0);
+    while idle_and_spawned().0 == 0 {
+        std::thread::yield_now();
+    }
+    let (release, released) = mpsc::channel::<()>();
+    let (ran, second) = mpsc::channel();
+    submit(Box::new(move || {
+        let _ = released.recv();
+    }));
+    submit(Box::new(move || {
+        let _ = ran.send(());
+    }));
+    let second_ran = second.recv_timeout(Duration::from_secs(5)).is_ok();
+    drop(release);
+    shutdown_and_join();
+    assert!(second_ran, "the second job runs while the first blocks");
+}
+
 /// A guest that panicked is quiesced all the same, so the join must not trip on a lock its panic poisoned.
 #[test]
 fn joining_survives_a_poisoned_pool_lock() {
