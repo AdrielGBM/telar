@@ -18,7 +18,7 @@ a11y = ["dep:accesskit_android", "dep:platform-accesskit"]
 [target.'cfg(target_os = "android")'.dependencies]
 
 # `embedded-dex` because an APK built from this crate carries no Java of its own: the view delegate the adapter installs is loaded from the dex the crate embeds.
-accesskit_android = { version = "0.9.1", features = ["embedded-dex"], optional = true }
+accesskit_android = { version = "0.10.0", features = ["embedded-dex"], optional = true }
 android-activity = { version = "0.6", features = ["native-activity"] }
 geometry-core = { workspace = true }
 jni = { version = "0.22.5", default-features = false }

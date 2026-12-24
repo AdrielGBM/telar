@@ -6,9 +6,9 @@ use std::sync::mpsc::{SendError, SyncSender, sync_channel};
 use std::time::Duration;
 
 use accesskit_android::InjectingAdapter;
-use accesskit_android::jni::objects::JObject;
-use accesskit_android::jni::{JNIEnv, JavaVM};
 use android_activity::AndroidApp;
+use jni::objects::JObject;
+use jni::{Env, JavaVM, jni_sig, jni_str};
 use platform_accesskit::accesskit::{ActionHandler, ActionRequest, ActivationHandler, TreeUpdate};
 use platform_accesskit::{PublishedTree, WindowFrame};
 use platform_core::{EventHandler, Window};
@@ -33,9 +33,6 @@ pub(crate) struct Accessibility {
     tree: PublishedTree,
 }
 
-/// Room for the local references one call into the adapter makes, which a frame of this size frees when the call returns.
-const LOCAL_REFERENCES: i32 = 16;
-
 /// How long a reader asking for the tree waits on Android's UI thread for the loop to build it, before it is given a placeholder the loop fills in when it gets there.
 const INITIAL_TREE_WAIT: Duration = Duration::from_millis(500);
 
@@ -48,22 +45,17 @@ impl Accessibility {
             );
             return None;
         }
-        let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }
-            .inspect_err(|error| tracing::warn!(%error, "the Java VM is unreachable"))
-            .ok()?;
+        let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) };
         let adapter = vm
-            .get_env()
-            .and_then(|mut env| {
-                env.with_local_frame(LOCAL_REFERENCES, |env| {
-                    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-                    let host = decor_view(env, &activity)?;
-                    Ok(InjectingAdapter::new(
-                        env,
-                        &host,
-                        Forward(proxy.clone()),
-                        Forward(proxy),
-                    ))
-                })
+            .attach_current_thread(|env| {
+                let activity = unsafe { JObject::from_raw(env, app.activity_as_ptr().cast()) };
+                let host = decor_view(env, &activity)?;
+                Ok::<_, jni::errors::Error>(InjectingAdapter::new(
+                    env,
+                    &host,
+                    Forward(proxy.clone()),
+                    Forward(proxy),
+                ))
             })
             .inspect_err(|error| tracing::warn!(%error, "the activity's decor view is unreachable"))
             .ok()?;
@@ -126,15 +118,13 @@ impl Accessibility {
         let adapter = &mut self.adapter;
         let tree = &mut self.tree;
         // The main thread never returns to Java, so the references the adapter makes on every update are freed only by a frame popped here.
-        let published = self.vm.get_env().and_then(|mut env| {
-            env.with_local_frame(LOCAL_REFERENCES, |_| {
-                tree.publish(
-                    || (handler.accessibility(), handler.root_language()),
-                    window,
-                    |build| deliver(adapter, build),
-                );
-                Ok::<_, accesskit_android::jni::errors::Error>(())
-            })
+        let published = self.vm.attach_current_thread(|_| {
+            tree.publish(
+                || (handler.accessibility(), handler.root_language()),
+                window,
+                |build| deliver(adapter, build),
+            );
+            Ok::<_, jni::errors::Error>(())
         });
         if let Err(error) = published {
             tracing::warn!(%error, "the tree could not be published");
@@ -144,14 +134,24 @@ impl Accessibility {
 
 // The decor view rather than the content view: it starts where the window's surface does, and the bounds the snapshot gives are surface-relative, while the content view sits below whatever system bars the window fits.
 fn decor_view<'local>(
-    env: &mut JNIEnv<'local>,
+    env: &mut Env<'local>,
     activity: &JObject,
-) -> accesskit_android::jni::errors::Result<JObject<'local>> {
+) -> jni::errors::Result<JObject<'local>> {
     let window = env
-        .call_method(activity, "getWindow", "()Landroid/view/Window;", &[])?
+        .call_method(
+            activity,
+            jni_str!("getWindow"),
+            jni_sig!("()Landroid/view/Window;"),
+            &[],
+        )?
         .l()?;
-    env.call_method(&window, "getDecorView", "()Landroid/view/View;", &[])?
-        .l()
+    env.call_method(
+        &window,
+        jni_str!("getDecorView"),
+        jni_sig!("()Landroid/view/View;"),
+        &[],
+    )?
+    .l()
 }
 
 // The adapter loads its view delegate through `InMemoryDexClassLoader`, which API 26 introduced, and aborts the process where the class is missing.
