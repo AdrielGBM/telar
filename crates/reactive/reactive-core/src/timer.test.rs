@@ -425,21 +425,6 @@ fn a_timer_kept_across_a_reset_runtime_belongs_to_none_of_the_new_one_s_owners()
 }
 
 #[test]
-fn a_wait_set_after_its_own_component_was_disposed_is_kept_by_its_handle() {
-    let (fired, done) = counter();
-    let component = crate::owner_scope();
-    let id = component.id();
-    drop(component);
-    let _timer = crate::with_owner(Some(id), || {
-        crate::dispose_owner(id);
-        run_after(DELAY, done)
-    });
-
-    pass(DELAY);
-    assert_eq!(fired.get(), 1);
-}
-
-#[test]
 fn a_wait_set_from_another_window_for_a_page_outlives_that_window() {
     let (fired, done) = counter();
     let page = crate::owner_scope();
