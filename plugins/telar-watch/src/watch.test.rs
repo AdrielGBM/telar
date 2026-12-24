@@ -10,7 +10,6 @@ fn reading_leaves_the_fingerprint_alone_and_writing_moves_it() {
     std::fs::write(&file, "a = 1\n").unwrap();
 
     let before = fingerprint(&dir);
-    assert_eq!(before.len(), 1, "the file under the directory is stat'd");
 
     for _ in 0..20 {
         let _ = std::fs::read_to_string(&file).unwrap();
@@ -19,6 +18,37 @@ fn reading_leaves_the_fingerprint_alone_and_writing_moves_it() {
 
     std::fs::write(&file, "a = 22\n").unwrap();
     assert_ne!(fingerprint(&dir), before, "writing is");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A folder's own time moves with every lock or temporary file put in it and taken out, which would wake a caller that does so as it re-reads.
+#[test]
+fn a_folder_is_told_by_what_it_holds_and_not_by_its_own_time() {
+    let dir = std::env::temp_dir().join(format!("telar-folder-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("nested")).unwrap();
+    std::fs::write(dir.join("held.toml"), "a = 1\n").unwrap();
+    let before = fingerprint(&dir);
+
+    let lock = dir.join("nested/lock");
+    let made = std::fs::metadata(dir.join("nested"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    while std::fs::metadata(dir.join("nested"))
+        .unwrap()
+        .modified()
+        .unwrap()
+        == made
+    {
+        std::fs::write(&lock, "").unwrap();
+        std::fs::remove_file(&lock).unwrap();
+    }
+    assert_eq!(fingerprint(&dir), before);
+
+    std::fs::create_dir(dir.join("nested/empty")).unwrap();
+    assert_ne!(fingerprint(&dir), before);
 
     let _ = std::fs::remove_dir_all(&dir);
 }

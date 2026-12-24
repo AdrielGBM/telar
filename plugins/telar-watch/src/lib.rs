@@ -34,7 +34,7 @@ const COALESCE: Duration = Duration::from_millis(50);
 /// How long the worker waits before checking whether it has been canceled. It is parked the rest of the time; this only bounds how long a retired watch's thread outlives it.
 const CANCEL_POLL: Duration = Duration::from_millis(500);
 
-/// Calls `on_change` on **this** thread whenever `path` changes — a file, or a directory and everything under it. Coalesced, so one save is one call however many events the platform reported.
+/// Calls `on_change` on **this** thread whenever `path` changes — a file, or a directory and everything under it, an empty folder made or removed there included. Coalesced, so one save is one call however many events the platform reported.
 ///
 /// A file is watched through its parent directory, so it survives atomic saves (write a temp file, rename over it) and may not exist yet: its creation is a change. If the parent directory does not exist either, the watch cannot start and a `tracing` warning says why. A watcher error or a lost-events rescan is also reported as a change, since events may have been missed.
 ///
@@ -72,23 +72,35 @@ fn worth_checking(event: &Event) -> bool {
 /// A file whose timestamp is younger than this, when it is looked at, may still be rewritten without moving the timestamp: filesystems stamp at a coarse tick, so a second save of the same size inside it is indistinguishable by metadata. Such a file is compared by content.
 const RACY: Duration = Duration::from_secs(2);
 
-/// One file as a look found it. `digest` is taken only while the timestamp is [`RACY`], because that is the only time metadata cannot be trusted, and reading every file of a large tree on each burst would not be cheap.
-#[derive(Debug)]
+/// One path as a look found it.
+#[derive(Debug, PartialEq)]
 struct Seen {
     path: PathBuf,
+    held: Held,
+}
+
+#[derive(Debug, PartialEq)]
+enum Held {
+    /// A folder, which says only that it is there: its own time moves with every temporary file put in it and taken out.
+    Folder,
+    File(FileSeen),
+}
+
+/// What a file held. `digest` is taken only while the timestamp is [`RACY`], because that is the only time metadata cannot be trusted, and reading every file of a large tree on each burst would not be cheap.
+#[derive(Debug)]
+struct FileSeen {
     len: u64,
     modified: Option<SystemTime>,
     digest: Option<u64>,
 }
 
-impl Seen {
+impl FileSeen {
     fn of(path: &Path, meta: &std::fs::Metadata, now: SystemTime) -> Self {
         let modified = meta.modified().ok();
         let racy = modified
             .is_none_or(|at| now.duration_since(at).is_ok_and(|age| age < RACY) || at > now);
         let digest = racy.then(|| digest(path)).flatten();
         Self {
-            path: path.to_path_buf(),
             len: meta.len(),
             modified,
             digest,
@@ -97,10 +109,9 @@ impl Seen {
 }
 
 /// Two looks agree when metadata agrees and, where both read the content, the content does too. A file that aged out of the racy window between looks has no digest on one side, and its unchanged timestamp is then the proof.
-impl PartialEq for Seen {
+impl PartialEq for FileSeen {
     fn eq(&self, other: &Self) -> bool {
-        self.path == other.path
-            && self.len == other.len
+        self.len == other.len
             && self.modified == other.modified
             && match (self.digest, other.digest) {
                 (Some(a), Some(b)) => a == b,
@@ -116,7 +127,7 @@ fn digest(path: &Path) -> Option<u64> {
     Some(hasher.finish())
 }
 
-/// What a change moves and a look does not: every path under `path`, with its length, its modification time and, for a file written moments ago, its content. Reading a file leaves all of these alone, so two equal fingerprints mean nothing happened however the platform labeled its event.
+/// What a change moves and a look does not: every folder and file under `path`, and for a file its length, its modification time and, for one written moments ago, its content. Reading a file leaves all of these alone, so two equal fingerprints mean nothing happened however the platform labeled its event.
 ///
 /// Cheap because it stats rather than reads, except for files still inside [`RACY`]; it is only reached after a burst of events, which is already the moment the caller re-reads the tree anyway.
 fn fingerprint(path: &Path) -> Vec<Seen> {
@@ -124,16 +135,19 @@ fn fingerprint(path: &Path) -> Vec<Seen> {
         let Ok(meta) = std::fs::symlink_metadata(path) else {
             return;
         };
+        let held = match meta.is_dir() {
+            true => Held::Folder,
+            false => Held::File(FileSeen::of(path, &meta, now)),
+        };
+        out.push(Seen {
+            path: path.to_path_buf(),
+            held,
+        });
         if meta.is_dir() {
-            let Ok(entries) = std::fs::read_dir(path) else {
-                return;
-            };
-            for entry in entries.flatten() {
+            for entry in std::fs::read_dir(path).into_iter().flatten().flatten() {
                 walk(&entry.path(), now, out);
             }
-            return;
         }
-        out.push(Seen::of(path, &meta, now));
     }
     let mut out = Vec::new();
     walk(path, SystemTime::now(), &mut out);

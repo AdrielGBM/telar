@@ -160,6 +160,33 @@ fn a_save_of_the_same_size_within_the_same_timestamp_tick_is_still_a_change() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A change lands only once the burst it came in is over, so each step waits for its own.
+#[test]
+fn an_empty_folder_made_renamed_or_removed_is_a_change() {
+    let dir = scratch("folder");
+    let hits = Rc::new(Cell::new(0usize));
+    let counted = Rc::clone(&hits);
+    let watch = watch_path(&dir, move || counted.set(counted.get() + 1));
+
+    std::fs::create_dir(dir.join("new")).unwrap();
+    assert_eq!(settle_until(&hits, 1, Duration::from_secs(10)), 1, "made");
+    std::fs::rename(dir.join("new"), dir.join("named")).unwrap();
+    assert_eq!(
+        settle_until(&hits, 2, Duration::from_secs(10)),
+        2,
+        "renamed"
+    );
+    std::fs::remove_dir(dir.join("named")).unwrap();
+    assert_eq!(
+        settle_until(&hits, 3, Duration::from_secs(10)),
+        3,
+        "removed"
+    );
+
+    watch.cancel();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_sibling_file_is_not_a_change_to_the_watched_file() {
     let dir = scratch("sibling");
