@@ -3,9 +3,7 @@ use std::time::Duration;
 
 use crate::HoverTokens;
 use telar::preview::by_role;
-use telar::{
-    Axis, HeadingLevel, Key, Link, Location, NamedKey, Role, Side, external,
-};
+use telar::{Axis, HeadingLevel, Key, Link, Location, NamedKey, Role, Side, external};
 
 fn page(name: &'static str) -> Location {
     Location::root().segment(name)
