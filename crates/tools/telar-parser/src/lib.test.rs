@@ -933,6 +933,41 @@ fn a_match_arm_line_is_a_direct_child_of_the_match_that_is_no_note() {
 }
 
 #[test]
+fn a_match_arm_written_with_an_arrow_is_refused_on_its_line_with_its_pattern() {
+    for (arm, pattern) in [
+        ("Some(x) =>", "Some(x)"),
+        ("Some(x) => text \"{x}\"", "Some(x)"),
+        ("Some(x) => {", "Some(x)"),
+        ("Key::Char('\"')=>", "Key::Char('\"')"),
+        ("n if n >= 3 =>", "n if n >= 3"),
+    ] {
+        let error = parse_err(&format!(
+            "[view]\nmatch $chosen\n    None\n        text \"none\"\n    {arm}\n        text \"some\"\n"
+        ));
+        assert_eq!(error.line, 5, "{arm}");
+        assert_eq!(
+            error.message,
+            format!(
+                "an arm is the pattern alone, with what it draws indented under it: write `{pattern}`"
+            )
+        );
+    }
+}
+
+#[test]
+fn an_arrow_inside_a_pattern_or_its_guard_is_not_the_arm_s() {
+    let doc = parse(
+        "[view]\nmatch label()\n    \"a => b\"\n        text \"x\"\n    s if matches!(s, _ => true)\n        text \"y\"\n",
+    )
+    .unwrap();
+    let ViewNode::MatchBlock(block) = &doc.view.nodes[0] else {
+        panic!("expected a match block");
+    };
+    let patterns: Vec<&str> = block.arms.iter().map(|arm| arm.pattern.as_str()).collect();
+    assert_eq!(patterns, ["\"a => b\"", "s if matches!(s, _ => true)"]);
+}
+
+#[test]
 fn every_line_has_the_section_a_lookup_of_it_finds() {
     let sections = line_sections(PREVIEWS_EXAMPLE);
     assert_eq!(sections.len(), PREVIEWS_EXAMPLE.lines().count());

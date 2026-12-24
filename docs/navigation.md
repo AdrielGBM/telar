@@ -11,9 +11,9 @@ tab you left several screens deep until you come back to it. How a stack follows
 nav_host nav:nav transition:NavTransition::SlideHorizontal
     col slot:"page" with:screen
         match screen
-            Screen::Inbox =>
+            Screen::Inbox
                 inbox
-            Screen::Message(id) =>
+            Screen::Message(id)
                 message id:id
 ```
 

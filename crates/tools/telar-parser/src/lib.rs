@@ -41,8 +41,8 @@ pub use lexer::{
     section_opened_by,
 };
 pub use parser::{
-    ControlFlowKeyword, continued_element_line, continues_element, match_arm_lines,
-    parse_for_header,
+    ARM_ARROW_REFUSED, ControlFlowKeyword, continued_element_line, continues_element,
+    match_arm_lines, parse_for_header, split_arm_arrow,
 };
 
 /// Parses `.rsx` source text into an [`RsxDocument`].

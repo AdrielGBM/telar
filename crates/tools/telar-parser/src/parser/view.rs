@@ -1,6 +1,6 @@
 //! `[view]` section: the indentation-based element tree (elements, `if`/`for`/`let` nodes).
 
-use super::header::Tokens;
+use super::header::{Tokens, top_level_position};
 use super::style::check_hex_value;
 use super::{Parser, split_once_colon};
 use crate::ast::*;
@@ -247,6 +247,12 @@ impl Parser {
             let pattern = next.content.trim().to_string();
             let pattern_start = next.content_start;
             let arm_line = next.number;
+            if let Some((pattern, _)) = split_arm_arrow(&pattern) {
+                return Err(ParseError {
+                    message: format!("{ARM_ARROW_REFUSED}: write `{pattern}`"),
+                    line: arm_line,
+                });
+            }
             self.pos += 1;
             let body = self.parse_children(arm_indent)?;
             arms.push(MatchArm {
@@ -381,6 +387,17 @@ impl ControlFlowKeyword {
             _ => None,
         }
     }
+}
+
+/// How the refusal of a `match` arm written with Rust's `=>` begins, for tooling that offers the edit.
+pub const ARM_ARROW_REFUSED: &str =
+    "an arm is the pattern alone, with what it draws indented under it";
+
+/// The pattern and what follows the arrow, each trimmed, of a `match` arm written with Rust's `=>`; `None` for an arm that is its pattern alone.
+pub fn split_arm_arrow(arm: &str) -> Option<(&str, &str)> {
+    const ARROW: &str = "=>";
+    let at = top_level_position(arm, ARROW)?;
+    Some((arm[..at].trim(), arm[at + ARROW.len()..].trim()))
 }
 
 /// Whether each line of `source` is the pattern of a `match` arm in a view: a line indented as the first child of a `match` line it sits under. A `//` note among the arms is none.

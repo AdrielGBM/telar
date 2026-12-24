@@ -49,6 +49,27 @@ impl<'a> Tokens<'a> {
     }
 }
 
+/// Where `needle` first stands in `source` outside every literal and bracket.
+pub(super) fn top_level_position(source: &str, needle: &str) -> Option<usize> {
+    let bytes = source.as_bytes();
+    let mut depth = 0i32;
+    let mut at = 0;
+    while at < bytes.len() {
+        if let Some(end) = literal_end(bytes, at) {
+            at = end;
+            continue;
+        }
+        match bytes[at] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            _ if depth == 0 && bytes[at..].starts_with(needle.as_bytes()) => return Some(at),
+            _ => {}
+        }
+        at += 1;
+    }
+    None
+}
+
 fn literal_end(bytes: &[u8], at: usize) -> Option<usize> {
     match bytes[at] {
         b'"' => Some(string_end(bytes, at + 1)),
