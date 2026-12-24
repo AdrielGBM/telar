@@ -1,4 +1,4 @@
-//! The end-to-end proof of the static export: `apps/catalogue` exported with `cargo telar preview --build <dir> --target web` has a page a static host serves at the address of every preview it lists, and of its matrix, each loading the module the build wrote.
+//! The end-to-end proof of the static export: `apps/catalogue` exported with `cargo telar preview --export <dir> --target web` has a page a static host serves at the address of every preview it lists, and of its matrix, each loading the module the build wrote.
 //!
 //! It compiles the catalogue for this machine and for the browser into its own target directory under `target/tmp`, so it is ignored by default: run it with `cargo test -p cargo-telar --test workshop_export -- --ignored`.
 
@@ -41,7 +41,7 @@ fn every_preview_of_the_catalogue_has_a_page_in_its_export() {
             "preview",
             "-p",
             "catalogue",
-            "--build",
+            "--export",
             &site_arg,
             "--target",
             "web",

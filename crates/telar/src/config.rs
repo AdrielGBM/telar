@@ -8,7 +8,7 @@ pub(crate) const COMPILE_TIME_BACKEND: RendererBackend =
         None => RendererBackend::Auto,
         Some(word) => match RendererBackend::named(word) {
             Some(backend) => backend,
-            // A constant's panic carries no formatted text, so the build stops on this line, which says what the word it names is: a renderer backend that `TELAR_RENDERER_BACKEND` misspells.
+            // A constant's panic carries no formatted text, so the build stops on this line, which says what the word it names is: a renderer backend that `TELAR_BACKEND` misspells.
             None => panic!("{}", word),
         },
     };

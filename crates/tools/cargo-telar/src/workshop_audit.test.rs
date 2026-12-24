@@ -1,4 +1,4 @@
-//! The exported workshop audited the way an accessibility review would: axe-core's WCAG 2.2 A/AA and best-practice rules, the ones `plugins/telar-components/src/audit.test.rs` holds the widgets to (`crates/renderer/renderer-dom/axe.json`), run in Chrome over the canvas of every preview and matrix page of a `cargo telar preview --build <dir> --target web` export, and over the workshop's own chrome on one of them.
+//! The exported workshop audited the way an accessibility review would: axe-core's WCAG 2.2 A/AA and best-practice rules, the ones `plugins/telar-components/src/audit.test.rs` holds the widgets to (`crates/renderer/renderer-dom/axe.json`), run in Chrome over the canvas of every preview and matrix page of a `cargo telar preview --export <dir> --target web` export, and over the workshop's own chrome on one of them.
 //!
 //! It needs the export, Chrome and its driver, and axe-core's script, so it is ignored by default. Inside the dev shell, which sets `CHROMEDRIVER` and `TELAR_AXE_CORE`, run it with `TELAR_WORKSHOP_SITE=<dir> cargo test -p cargo-telar --test workshop_audit -- --ignored`; a relative `<dir>` is read from the repository root.
 
@@ -212,7 +212,7 @@ fn shortened(html: &str) -> String {
 fn site_dir() -> PathBuf {
     let dir = std::env::var_os(SITE_VAR).unwrap_or_else(|| {
         panic!(
-            "{SITE_VAR} names no exported workshop: export one with `cargo telar preview -p catalogue --build <dir> --target web` and set it to that directory"
+            "{SITE_VAR} names no exported workshop: export one with `cargo telar preview -p catalogue --export <dir> --target web` and set it to that directory"
         )
     });
     let dir = repo_root().join(dir);

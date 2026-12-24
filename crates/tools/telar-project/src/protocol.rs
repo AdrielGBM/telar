@@ -138,7 +138,7 @@ impl TryFrom<String> for RendererBackend {
 #[macro_export]
 macro_rules! renderer_backend_var {
     () => {
-        "TELAR_RENDERER_BACKEND"
+        "TELAR_BACKEND"
     };
 }
 

@@ -225,8 +225,9 @@ fn run_preview_cmd(args: PreviewArgs, workshop: HeldWorkshop) {
         component,
         list,
         png,
-        build,
+        export,
         base,
+        ..
     } = args;
     let HotArgs {
         common,
@@ -248,7 +249,7 @@ fn run_preview_cmd(args: PreviewArgs, workshop: HeldWorkshop) {
             &dir.display().to_string(),
         );
     }
-    if let Some(dir) = &build {
+    if let Some(dir) = &export {
         run_workshop_export(common, dir, base.as_deref());
     }
     let plan = BuildPlan::new(common, release);
@@ -315,7 +316,7 @@ fn hold_workshop(args: &PreviewArgs) -> Option<HeldWorkshop> {
         eprintln!("[cargo-telar] error: {refusal}");
         std::process::exit(1);
     }
-    if args.build.is_some() {
+    if args.export.is_some() {
         return Some(HeldWorkshop::default());
     }
     let (root, package) = (&resolved.workspace_root, resolved.name.clone());

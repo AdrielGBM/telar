@@ -1,4 +1,4 @@
-//! `cargo telar preview --build <dir> --target web`: the workshop as a static site, the build `preview --target web` serves, written once with a page at the address of every preview, matrix and docs page, so any static host opens each of them directly.
+//! `cargo telar preview --export <dir> --target web`: the workshop as a static site, the build `preview --target web` serves, written once with a page at the address of every preview, matrix and docs page, so any static host opens each of them directly.
 
 use std::path::{Path, PathBuf};
 
@@ -52,7 +52,7 @@ fn export_target(target: Option<Target>) -> Result<Target, String> {
     match target {
         None | Some(Target::Web) => Ok(Target::Web),
         Some(_) => Err(
-            "`--build` exports the workshop as a site, which only a browser opens; use `--target web`"
+            "`--export` exports the workshop as a site, which only a browser opens; use `--target web`"
                 .to_string(),
         ),
     }

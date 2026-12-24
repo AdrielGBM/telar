@@ -162,7 +162,7 @@ fn the_description_is_read_from_the_catalog_in_the_page_locale() {
     let root = package(
         "description",
         &[
-            ("telar.toml", "[telar.i18n]\ndefault = \"es\"\n"),
+            ("telar.toml", "[telar.i18n]\ndefault_locale = \"es\"\n"),
             (
                 "locales/es.toml",
                 "[meta]\ndescription = \"Un portafolio\"\n",
@@ -171,7 +171,12 @@ fn the_description_is_read_from_the_catalog_in_the_page_locale() {
             ("locales/fr.toml", "[meta]\nother = \"Autre\"\n"),
         ],
     );
-    let site = Site::new(&web("description = \"meta.description\""), &root, "demo").unwrap();
+    let site = Site::new(
+        &web("description_key = \"meta.description\""),
+        &root,
+        "demo",
+    )
+    .unwrap();
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(
         site.description(&i18n_core::locale_tag!("en")),
@@ -206,13 +211,13 @@ fn a_description_the_catalog_cannot_give_as_plain_text_is_an_error() {
         ("items", "plain text"),
     ] {
         let error =
-            Site::new(&web(&format!("description = \"{key}\"")), &root, "demo").unwrap_err();
+            Site::new(&web(&format!("description_key = \"{key}\"")), &root, "demo").unwrap_err();
         assert!(error.contains(says), "{key}: {error}");
     }
     let _ = std::fs::remove_dir_all(&root);
 
     let empty = package("description_no_catalog", &[]);
-    let error = Site::new(&web("description = \"meta\""), &empty, "demo").unwrap_err();
+    let error = Site::new(&web("description_key = \"meta\""), &empty, "demo").unwrap_err();
     let _ = std::fs::remove_dir_all(&empty);
     assert!(error.contains("no catalog"), "{error}");
 }
@@ -223,7 +228,12 @@ fn a_description_from_a_catalog_that_does_not_parse_names_the_file_and_line() {
         "description_unparsed",
         &[("locales/en.toml", "[meta]\ndescription = \"A portfolio\n")],
     );
-    let error = Site::new(&web("description = \"meta.description\""), &root, "demo").unwrap_err();
+    let error = Site::new(
+        &web("description_key = \"meta.description\""),
+        &root,
+        "demo",
+    )
+    .unwrap_err();
     let _ = std::fs::remove_dir_all(&root);
     assert!(
         error.starts_with(&format!(

@@ -136,7 +136,7 @@ fn discovers_co_located_module_catalogs() {
     std::fs::write(root.join("locales/es.toml"), "[common]\non = \"Sí\"\n").unwrap();
     std::fs::write(
         root.join("telar.toml"),
-        "[telar.i18n]\nscan = \"translations\"\ndefault = \"es\"\n",
+        "[telar.i18n]\nscan_dir = \"translations\"\ndefault_locale = \"es\"\n",
     )
     .unwrap();
     let model2 = parse_catalog(&root).unwrap().unwrap();

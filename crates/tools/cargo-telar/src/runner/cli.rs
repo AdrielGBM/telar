@@ -184,6 +184,10 @@ pub(crate) struct DevArgs {
     pub(crate) devtools: Option<DevtoolsArg>,
 }
 
+fn former_export(_: &str) -> Result<std::convert::Infallible, String> {
+    Err("exporting the workshop as a site is spelled `--export <DIR>`".to_string())
+}
+
 #[derive(clap::Args)]
 pub(crate) struct PreviewArgs {
     #[command(flatten)]
@@ -202,9 +206,12 @@ pub(crate) struct PreviewArgs {
     pub(crate) png: Option<std::path::PathBuf>,
     /// Export the workshop as a static site into this directory, with a page at the address of every preview, matrix and docs page (`--target web`)
     #[arg(long, value_name = "DIR", conflicts_with_all = ["list", "png", "preview", "component", "no_hot_reload"])]
-    pub(crate) build: Option<std::path::PathBuf>,
+    pub(crate) export: Option<std::path::PathBuf>,
+    /// What `--export` was once called, taken only to say so.
+    #[arg(long = "build", hide = true, value_parser = former_export)]
+    pub(crate) _build: Option<std::convert::Infallible>,
     /// The path the exported site is served under, in place of `[telar.web] base`
-    #[arg(long, value_name = "PATH", requires = "build")]
+    #[arg(long, value_name = "PATH", requires = "export")]
     pub(crate) base: Option<String>,
 }
 

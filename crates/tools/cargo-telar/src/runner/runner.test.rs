@@ -50,11 +50,20 @@ fn a_named_preview_cannot_be_listed_or_rendered() {
 
 #[test]
 fn an_export_names_its_directory_and_may_name_its_base() {
-    let args = preview_args(&["--build", "site", "--target", "web", "--base", "/ui/"]).unwrap();
-    assert_eq!(args.build.as_deref(), Some(std::path::Path::new("site")));
+    let args = preview_args(&["--export", "site", "--target", "web", "--base", "/ui/"]).unwrap();
+    assert_eq!(args.export.as_deref(), Some(std::path::Path::new("site")));
     assert_eq!(args.base.as_deref(), Some("/ui/"));
     assert!(args.hot.common.target == Some(Target::Web));
-    assert!(preview_args(&["--build", "site"]).unwrap().base.is_none());
+    assert!(preview_args(&["--export", "site"]).unwrap().base.is_none());
+}
+
+#[test]
+fn an_export_asked_for_by_its_former_name_is_refused_with_the_one_to_write() {
+    let refused = preview_args(&["--build", "site"])
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(refused.contains("`--export <DIR>`"), "{refused}");
 }
 
 #[test]
@@ -67,7 +76,7 @@ fn an_export_is_neither_a_listing_a_render_nor_a_workshop_opened_somewhere() {
         &["--component", "Button"],
         &["--no-hot-reload"],
     ] {
-        let mut argv = vec!["--build", "site"];
+        let mut argv = vec!["--export", "site"];
         argv.extend_from_slice(other);
         assert!(preview_args(&argv).is_err(), "{argv:?}");
     }

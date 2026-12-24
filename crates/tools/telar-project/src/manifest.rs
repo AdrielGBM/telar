@@ -129,16 +129,40 @@ impl CatalogDir {
     }
 }
 
+/// Keys of a `[telar]` table once written under another name, each with its table and the one name it has now.
+const FORMER_KEYS: &[(&str, &str, &str)] = &[
+    ("i18n", "root", "root_dir"),
+    ("i18n", "scan", "scan_dir"),
+    ("i18n", "default", "default_locale"),
+    ("web", "description", "description_key"),
+];
+
+/// Why each former key `manifest` writes is refused, naming the one to write.
+fn former_key_problems(manifest: &toml::Table) -> Vec<String> {
+    let telar = manifest.get("telar");
+    FORMER_KEYS
+        .iter()
+        .filter(|(table, former, _)| {
+            telar
+                .and_then(|telar| telar.get(table)?.get(former))
+                .is_some()
+        })
+        .map(|(table, former, now)| {
+            format!("`[telar.{table}] {former}` is spelled `{now}`: a key has one name")
+        })
+        .collect()
+}
+
 /// Where translation catalogs are discovered. Both sources may be active at once; either set to `false` is off.
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct I18nSection {
     /// The project-wide catalog directory, joined onto the package root. Default `"locales"`.
-    pub root: Option<CatalogDir>,
+    pub root_dir: Option<CatalogDir>,
     /// The directory name looked for recursively under `src/`, for catalogs kept beside the module that reads them. Default `"i18n"`.
-    pub scan: Option<CatalogDir>,
+    pub scan_dir: Option<CatalogDir>,
     /// The locale a lookup falls back to. `None` means `en` if present, else the first tag found.
-    pub default: Option<LocaleTag>,
+    pub default_locale: Option<LocaleTag>,
 }
 
 /// What only means something to a browser build: `[telar.web]`, read by `cargo telar build --target web` and `dev --target web` and by nothing else.
@@ -154,7 +178,7 @@ pub struct WebSection {
     /// The path the site is served under. Default `"/"`.
     pub base: Option<String>,
     /// The catalog key a page's description is read from, in the page's own locale.
-    pub description: Option<String>,
+    pub description_key: Option<String>,
     /// The picture a link preview shows: a file of the site or a full URL, for every locale or per locale.
     pub og_image: Option<OgImage>,
     /// The color a browser paints its interface in before the app has drawn.
@@ -399,10 +423,16 @@ impl TelarManifest {
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(source) => return Err(ManifestError::Unreadable { path, source }),
         };
-        let manifest: Self = toml::from_str(&content).map_err(|e| ManifestError::Invalid {
+        let invalid = |message: String| ManifestError::Invalid {
             path: path.clone(),
-            message: e.to_string(),
-        })?;
+            message,
+        };
+        let written: toml::Table = toml::from_str(&content).map_err(|e| invalid(e.to_string()))?;
+        let former = former_key_problems(&written);
+        if !former.is_empty() {
+            return Err(invalid(former.join("; ")));
+        }
+        let manifest: Self = toml::from_str(&content).map_err(|e| invalid(e.to_string()))?;
         let problems: Vec<String> = manifest
             .telar
             .fonts
@@ -435,16 +465,16 @@ impl TelarSection {
             library: self.library,
             dev: self.dev.over(base.dev),
             i18n: I18nSection {
-                root: self.i18n.root.or(base.i18n.root),
-                scan: self.i18n.scan.or(base.i18n.scan),
-                default: self.i18n.default.or(base.i18n.default),
+                root_dir: self.i18n.root_dir.or(base.i18n.root_dir),
+                scan_dir: self.i18n.scan_dir.or(base.i18n.scan_dir),
+                default_locale: self.i18n.default_locale.or(base.i18n.default_locale),
             },
             web: WebSection {
                 template: self.web.template.or(base.web.template),
                 public: self.web.public.or(base.web.public),
                 origin: self.web.origin.or(base.web.origin),
                 base: self.web.base.or(base.web.base),
-                description: self.web.description.or(base.web.description),
+                description_key: self.web.description_key.or(base.web.description_key),
                 og_image: self.web.og_image.or(base.web.og_image),
                 theme_color: self.web.theme_color.or(base.web.theme_color),
                 host: self.web.host.or(base.web.host),
@@ -519,19 +549,20 @@ impl TelarSection {
         package_root.join(self.assets.as_deref().unwrap_or("assets"))
     }
 
-    /// The project-wide catalog directory, or `None` when `[telar.i18n] root = false` turns it off.
+    /// The project-wide catalog directory, or `None` when `[telar.i18n] root_dir = false` turns it off.
     pub fn locales_root(&self, package_root: &Path) -> Option<PathBuf> {
-        CatalogDir::resolve(self.i18n.root.as_ref(), "locales").map(|root| package_root.join(root))
+        CatalogDir::resolve(self.i18n.root_dir.as_ref(), "locales")
+            .map(|root| package_root.join(root))
     }
 
-    /// The directory name looked for under `src/` for co-located catalogs, or `None` when `[telar.i18n] scan = false` turns the scan off.
+    /// The directory name looked for under `src/` for co-located catalogs, or `None` when `[telar.i18n] scan_dir = false` turns the scan off.
     pub fn catalog_scan_dir(&self) -> Option<String> {
-        CatalogDir::resolve(self.i18n.scan.as_ref(), "i18n")
+        CatalogDir::resolve(self.i18n.scan_dir.as_ref(), "i18n")
     }
 
     /// The locale a lookup falls back to, if the project names one.
     pub fn default_locale(&self) -> Option<LocaleTag> {
-        self.i18n.default.clone()
+        self.i18n.default_locale.clone()
     }
 }
 

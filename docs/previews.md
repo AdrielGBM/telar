@@ -10,7 +10,7 @@ cargo telar preview <ID>         # open it on one preview, or move the open work
 cargo telar preview --list       # print every preview's id and exit
 cargo telar preview --png out/   # render each preview and matrix cell to a PNG, with no window
 cargo telar preview --target web # serve the workshop on http://localhost:8080 (or a free port), rebuilt on every change
-cargo telar preview --build site/ --target web # export the workshop as a static site
+cargo telar preview --export site/ --target web # export the workshop as a static site
 cargo telar test                 # build, play, accessibility-check and snapshot every preview, headlessly
 ```
 
@@ -468,7 +468,7 @@ and on for the chrome. CI's `workshop-audit` job runs it on `apps/catalogue` and
 `catalogue-site` artifact. Inside the dev shell, which provides Chrome, `CHROMEDRIVER` and `TELAR_AXE_CORE`, run:
 
 ```sh
-cargo telar preview -p catalogue --build target/tmp/catalogue-export --target web
+cargo telar preview -p catalogue --export target/tmp/catalogue-export --target web
 TELAR_WORKSHOP_SITE=target/tmp/catalogue-export \
   cargo test -p cargo-telar --test workshop_audit -- --ignored --nocapture
 ```
@@ -563,8 +563,8 @@ instead of building a second; run while the first is still building, it says so 
 
 ### Exporting the workshop
 
-`cargo telar preview --build <DIR> --target web` writes the workshop as a static site, for any host that serves files:
-the first-party one is `cargo telar preview -p catalogue --build site/ --target web`.
+`cargo telar preview --export <DIR> --target web` writes the workshop as a static site, for any host that serves files:
+the first-party one is `cargo telar preview -p catalogue --export site/ --target web`.
 
 - **The build** is the page `--target web` serves, built for release like `cargo telar build --target web` (it needs
   the project's `[profile.web]`), into `<DIR>`. The directory is replaced whole; one holding anything but an earlier

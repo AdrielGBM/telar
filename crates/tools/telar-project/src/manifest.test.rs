@@ -40,9 +40,9 @@ title = "dev"
 width = 1024
 
 [telar.i18n]
-root = "strings"
-scan = "lang"
-default = "es"
+root_dir = "strings"
+scan_dir = "lang"
+default_locale = "es"
 "#,
         ),
     );
@@ -89,6 +89,29 @@ fn a_misspelled_key_is_an_error_that_names_it() {
             named,
             "the {label} error should name the key it refused: {text}"
         );
+    }
+}
+
+#[test]
+fn a_key_s_former_name_is_refused_with_the_one_to_write() {
+    for (table, former, value, now) in [
+        ("i18n", "root", "\"strings\"", "root_dir"),
+        ("i18n", "scan", "false", "scan_dir"),
+        ("i18n", "default", "\"es\"", "default_locale"),
+        (
+            "web",
+            "description",
+            "\"site.description\"",
+            "description_key",
+        ),
+    ] {
+        let root = package(
+            &format!("former_{table}_{former}"),
+            Some(&format!("[telar.{table}]\n{former} = {value}\n")),
+        );
+        let error = TelarManifest::load(&root).expect_err("the former name is refused");
+        let expected = format!("`[telar.{table}] {former}` is spelled `{now}`");
+        assert!(error.to_string().contains(&expected), "{error}");
     }
 }
 
@@ -153,19 +176,19 @@ fn the_pre_i18n_table_keys_are_refused() {
 fn a_discovery_source_is_turned_off_with_false_and_never_with_an_empty_name() {
     let root = package(
         "disabled",
-        Some("[telar.i18n]\nroot = false\nscan = false\n"),
+        Some("[telar.i18n]\nroot_dir = false\nscan_dir = false\n"),
     );
     let telar = TelarManifest::load(&root).unwrap().telar;
     assert_eq!(telar.locales_root(&root), None);
     assert_eq!(telar.catalog_scan_dir(), None);
 
-    let root = package("empty", Some("[telar.i18n]\nroot = \"\"\n"));
+    let root = package("empty", Some("[telar.i18n]\nroot_dir = \"\"\n"));
     assert!(TelarManifest::load(&root).is_err());
 }
 
 #[test]
 fn an_absent_or_true_source_uses_its_default_directory() {
-    let root = package("defaults", Some("[telar.i18n]\nscan = true\n"));
+    let root = package("defaults", Some("[telar.i18n]\nscan_dir = true\n"));
     let telar = TelarManifest::load(&root).unwrap().telar;
     assert_eq!(telar.locales_root(&root), Some(root.join("locales")));
     assert_eq!(telar.catalog_scan_dir().as_deref(), Some("i18n"));
@@ -275,12 +298,12 @@ fn the_site_keys_are_inherited_key_by_key() {
     std::fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = []\n").unwrap();
     std::fs::write(
         root.join(MANIFEST_FILENAME),
-        "[telar.web]\norigin = \"https://example.com\"\nhost = \"cloudflare-pages\"\ndescription = \"site.description\"\n",
+        "[telar.web]\norigin = \"https://example.com\"\nhost = \"cloudflare-pages\"\ndescription_key = \"site.description\"\n",
     )
     .unwrap();
     std::fs::write(
         package_root.join(MANIFEST_FILENAME),
-        "[telar.web]\nog_image = \"og.png\"\ntheme_color = \"#000\"\ndescription = \"app.description\"\n",
+        "[telar.web]\nog_image = \"og.png\"\ntheme_color = \"#000\"\ndescription_key = \"app.description\"\n",
     )
     .unwrap();
 
@@ -291,7 +314,7 @@ fn the_site_keys_are_inherited_key_by_key() {
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(web.origin(), Some("https://example.com"));
     assert_eq!(web.host(), crate::WebHost::CloudflarePages);
-    assert_eq!(web.description.as_deref(), Some("app.description"));
+    assert_eq!(web.description_key.as_deref(), Some("app.description"));
     assert_eq!(
         web.og_image,
         Some(crate::OgImage::Shared("og.png".to_string()))
@@ -542,7 +565,7 @@ fn a_library_inherits_nothing_from_a_workspace_above_it() {
     .unwrap();
     std::fs::write(
         root.join(MANIFEST_FILENAME),
-        "[telar]\nbackend = \"software\"\ntheme = \"app::Theme\"\nprelude = [\"telar-components\"]\nassets = \"art\"\n\n[telar.i18n]\ndefault = \"es\"\n",
+        "[telar]\nbackend = \"software\"\ntheme = \"app::Theme\"\nprelude = [\"telar-components\"]\nassets = \"art\"\n\n[telar.i18n]\ndefault_locale = \"es\"\n",
     )
     .unwrap();
     std::fs::write(

@@ -17,7 +17,7 @@ template = "web/index.html"   # the page template; default shown
 public = "web/public"         # copied verbatim into the output; default shown
 base = "/"                    # the path the site is served under; default shown
 origin = "https://example.com"          # the scheme and host it is served at; no default
-description = "meta.description"        # a catalog key, read in each page's locale
+description_key = "meta.description"    # a catalog key, read in each page's locale
 og_image = { es = "og/es.png", en = "og/en.png" }   # or one path or URL for every locale
 theme_color = { light = "#f4f4f2", dark = "#101112" } # or one color
 host = "static"               # or "cloudflare-pages"; default shown
@@ -39,7 +39,7 @@ and [Host profiles](#host-profiles).
 | --- | --- |
 | `index.html` | The page, expanded from the template. With `--prerender` and an address that carries a locale, the [negotiating root](#the-root-of-a-site-in-several-locales) instead. |
 | `<locale>/<path>/index.html`, `404.html` | With `--prerender`, every page of the app written ahead of time; see [Prerendering](prerender.md). |
-| `preview/<id>/index.html`, `matrix/<id>/index.html`, `docs/<title…>/index.html`, `404.html` | With `cargo telar preview --build`: the workshop's page at each of its addresses; see [The workshop as a site](#the-workshop-as-a-site). |
+| `preview/<id>/index.html`, `matrix/<id>/index.html`, `docs/<title…>/index.html`, `404.html` | With `cargo telar preview --export`: the workshop's page at each of its addresses; see [The workshop as a site](#the-workshop-as-a-site). |
 | `sitemap.xml` | With `--prerender` and an `origin`: every page written, with its translations; see [The sitemap](#the-sitemap). |
 | `app-<hash>.js` | The `wasm-bindgen` glue, pointed at the hashed module. |
 | `app_bg-<hash>.wasm` | The module. |
@@ -52,7 +52,7 @@ and [Host profiles](#host-profiles).
 
 The output directory is assembled beside `web/` and swapped in whole, so it only ever holds one build:
 nothing from a previous build is left behind, and a server reading it mid-build sees the last complete one.
-`cargo telar preview --build <DIR>` writes into `<DIR>` instead, assembled beside it the same way, and refuses a directory
+`cargo telar preview --export <DIR>` writes into `<DIR>` instead, assembled beside it the same way, and refuses a directory
 that holds anything but an earlier web build, since the swap would delete it.
 
 ## The page template
@@ -63,12 +63,12 @@ starting point to copy into `web/index.html`.
 
 | Marker | Kind | Expands to | Default |
 | --- | --- | --- | --- |
-| `%telar.lang%` | value | the document language, escaped | `[telar.i18n] default`, or `en` |
+| `%telar.lang%` | value | the document language, escaped | `[telar.i18n] default_locale`, or `en` |
 | `%telar.dir%` | value | `ltr` or `rtl`, derived from `%telar.lang%` the same way [`Direction::for_locale`](https://docs.rs/telar-i18n-core) resolves it at runtime | derived from the default above |
 | `%telar.title%` | value | the page title, escaped | the package name |
 | `%telar.renderer%` | value | the `--renderer` choice, for `data-telar-renderer` | `dom` |
 | `%telar.host%` | attributes | the attributes of a prerendered page's host element, inside its start tag | nothing |
-| `%telar.meta%` | block | the `<base>`, `<meta>` and `<link>` tags that describe the page ([Describing the site](#describing-the-site)) | a `description` and the preview tags |
+| `%telar.meta%` | block | the `<base>`, `<meta>` and `<link>` tags that describe the page ([Describing the site](#describing-the-site)) | a `description_key` and the preview tags |
 | `%telar.fonts%` | block | a preload and an `@font-face` rule per declared face ([fonts](fonts.md)) | nothing |
 | `%telar.bootstrap%` | block | the preloads and the module script that start the app | always present |
 | `%telar.prerendered%` | block | prerendered markup for the host element ([prerendering](prerender.md)) | nothing |
@@ -77,7 +77,7 @@ starting point to copy into `web/index.html`.
 `%telar.lang%` and `%telar.dir%` are a build-time default: the page a browser first sees, before the wasm
 module has run. Once it has, `<html lang>` and `<html dir>` follow the active locale instead — the app can
 call `set_locale` with any locale, and both attributes move with it, mirroring the writing direction
-`follow_locale_direction` already resolves for layout. `[telar.i18n] default` only decides the default this
+`follow_locale_direction` already resolves for layout. `[telar.i18n] default_locale` only decides the default this
 page opens with, and a value there that is no BCP 47 tag fails the build naming it.
 
 The rules:
@@ -190,7 +190,7 @@ writes, in this order:
 | Tag | From | When |
 | --- | --- | --- |
 | `<base href>` | `base` | `base` is not `/` |
-| `<meta name="description">` | the message under `description` in the page's locale, or the locale it negotiates to, or the catalog's default; without the key, `<app>, a Telar application.` | always |
+| `<meta name="description">` | the message under `description_key` in the page's locale, or the locale it negotiates to, or the catalog's default; without the key, `<app>, a Telar application.` | always |
 | `<meta name="theme-color">` | `theme_color`; a `{ light, dark }` table writes one per `prefers-color-scheme` | `theme_color` is set |
 | `<link rel="canonical">` | `origin` + the page's address | `origin` is set, on every page but `404.html` |
 | `<link rel="alternate" hreflang>` | the same page in every locale the address carries, and `x-default` for the base locale's | `origin` is set and the page is in a locale |
@@ -293,7 +293,7 @@ The worker can only read `Accept-Language`. A reader who chose another locale in
 
 ## The workshop as a site
 
-`cargo telar preview --build <DIR> --target web` exports the component workshop (see
+`cargo telar preview --export <DIR> --target web` exports the component workshop (see
 [docs/previews.md](previews.md#exporting-the-workshop)): the same output as any web build, with the workshop as the
 app. Its addresses are `/preview/<id>`, `/matrix/<id>` and `/docs/<group>/<title>`, under `base`, with a query that
 needs no page of its own. A static host answers a path with a file and has no app to ask, so the export writes the

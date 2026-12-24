@@ -73,7 +73,7 @@ impl Site {
         package_root: &Path,
         app_name: &str,
     ) -> Result<Self, String> {
-        let description = match &web.description {
+        let description = match &web.description_key {
             None => Description::Fixed(format!("{app_name}, a Telar application.")),
             Some(key) => translated(key, package_root)?,
         };
@@ -276,16 +276,16 @@ fn translated(key: &str, package_root: &Path) -> Result<Description, String> {
     let model = telar_baker::parse_catalog(package_root)
         .map_err(|problem| crate::runner::bake::render(&problem, package_root))?
         .ok_or_else(|| {
-            format!("`[telar.web] description = \"{key}\"` names a catalog key, but the project has no catalog")
+            format!("`[telar.web] description_key = \"{key}\"` names a catalog key, but the project has no catalog")
         })?;
     let per_locale = model.entries.get(key).ok_or_else(|| {
-        format!("`[telar.web] description = \"{key}\"` is not a key of the project's catalog")
+        format!("`[telar.web] description_key = \"{key}\"` is not a key of the project's catalog")
     })?;
     let mut messages = BTreeMap::new();
     for (locale, message) in per_locale {
         let MessageModel::Plain(text) = message else {
             return Err(format!(
-                "`[telar.web] description = \"{key}\"` is a message with arguments or plural forms in `{locale}`; a description is plain text"
+                "`[telar.web] description_key = \"{key}\"` is a message with arguments or plural forms in `{locale}`; a description is plain text"
             ));
         };
         messages.insert(locale.clone(), text.clone());
