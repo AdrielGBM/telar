@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use layout_core::NodeId;
 use platform_core::{
-    Destination, FollowedBy, ModifiersState, Opening, PointerButton, RouteAddress,
+    Destination, FollowedBy, ModifiersState, Opening, PointerButton, PressCount, RouteAddress,
 };
 use reactive_core::{SurfaceHandle, current_surface};
 use rustc_hash::FxHashMap;
@@ -16,7 +16,7 @@ use crate::surface_links::{FollowedLink, LinkFollowing, surface_links};
 
 type Reveal = Rc<dyn Fn() -> bool>;
 type ReadDestination = Rc<dyn Fn() -> Option<Destination>>;
-type Activate = Rc<dyn Fn(FollowedBy)>;
+type Activate = Rc<dyn Fn(FollowedBy, Option<PressCount>)>;
 pub(crate) type ReadRun = Rc<dyn Fn(usize) -> Option<Destination>>;
 
 reactive_core::dropless_thread_local! {
@@ -270,8 +270,12 @@ impl Drop for AnchorRegistration {
     }
 }
 
-/// Activates the link on the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)), as any other activation does: the box's `on_press`, then its destination, followed as `followed_by` says. `false` when the box is gone, is no link, or has nowhere to go right now.
-pub fn activate_box(box_id: renderer_core::ElementId, followed_by: FollowedBy) -> bool {
+/// Activates the link on the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)), as any other activation does: the box's `on_press`, then its destination, followed as `followed_by` says. `count` is which press of a run activated it, or `None` where no press did. `false` when the box is gone, is no link, or has nowhere to go right now.
+pub fn activate_box(
+    box_id: renderer_core::ElementId,
+    followed_by: FollowedBy,
+    count: Option<PressCount>,
+) -> bool {
     let key = (current_surface(), NodeId::from(box_id.0));
     let link = LINKS.with(|links| {
         links
@@ -281,7 +285,7 @@ pub fn activate_box(box_id: renderer_core::ElementId, followed_by: FollowedBy) -
     });
     match link {
         Some((read, activate)) if read().is_some() => {
-            activate(followed_by);
+            activate(followed_by, count);
             true
         }
         _ => false,

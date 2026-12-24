@@ -548,7 +548,10 @@ impl<K: RowKey> Menu<K> {
             }
         }
         if let Some(on_press) = &item.on_press {
-            on_press.run(Press { opens: None });
+            on_press.run(Press {
+                opens: None,
+                count: None,
+            });
         }
     }
 

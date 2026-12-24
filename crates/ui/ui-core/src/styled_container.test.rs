@@ -1,11 +1,11 @@
 use crate::OwnedBuild;
 use crate::context::reset_layout_runtime;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, PointerButton, PointerSource, WindowCommand};
+use platform_core::{Delivery, PointerButton, PointerSource, PressCount, WindowCommand};
 use renderer_core::{Border, Color, ShapeStyle};
 use theme_core::{ThemeTokens, set_theme, use_theme};
 
@@ -981,6 +981,100 @@ fn a_press_on_another_box_starts_the_run_again() {
         (0, 1),
         "two in a row on the second"
     );
+}
+
+/// **A press says which of a run on the box it is**, so a second press can do something in place of what the first did: the second press of a run opens what the first chose, a press on another box in between starts the run again, and a key or the control naming it makes no run at all.
+#[test]
+fn a_press_tells_which_press_of_a_run_on_the_box_it_is() {
+    reset_layout_runtime();
+    let done: Rc<RefCell<Vec<&str>>> = Rc::default();
+    let heard = done.clone();
+    let card = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .stop(renderer_core::Role::Button)
+    .on_press(move |press| {
+        heard.borrow_mut().push(match press.count {
+            Some(count) if count.completes_double() => "open",
+            Some(_) => "choose",
+            None => "activate",
+        })
+    });
+    let id = card.focus_id().expect("a button takes focus");
+    let other = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(|_| {});
+    let mut strip = StyledContainer::new(
+        LayoutStyle::new().flex_row().width(200.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![Box::new(card), Box::new(other)],
+    )
+    .unwrap();
+    compute_layout(
+        strip.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(30.0),
+    )
+    .unwrap();
+    let mut press = |x: f64, count: u8| {
+        strip.on_event(&counted_press(x, count));
+        strip.on_event(&release(x, 15.0, PointerSource::Mouse));
+    };
+    press(98.0, 1);
+    press(98.0, 2);
+    press(102.0, 1);
+    press(98.0, 2);
+    focus::perform(id, focus::AccessAction::Activate);
+    assert_eq!(*done.borrow(), ["choose", "open", "choose", "activate"]);
+}
+
+/// **A double press is the primary button's**: two in a row by another button the box answers make none.
+#[test]
+fn two_presses_in_a_row_by_another_button_are_no_double_press() {
+    reset_layout_runtime();
+    let doubled = Rc::new(Cell::new(0));
+    let count = doubled.clone();
+    let mut card = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_alt_press(|_| {})
+    .on_double_press(move || count.set(count.get() + 1));
+    compute_layout(
+        card.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(30.0),
+    )
+    .unwrap();
+    for button in [PointerButton::Auxiliary, PointerButton::Primary] {
+        for count in [PressCount::ONE, PressCount::TWO] {
+            card.on_event(&Event::PointerPressed {
+                x: 50.0,
+                y: 15.0,
+                button,
+                source: PointerSource::Mouse,
+                count: Some(count),
+            });
+            card.on_event(&Event::PointerReleased {
+                x: 50.0,
+                y: 15.0,
+                button,
+                source: PointerSource::Mouse,
+                delivery: Delivery::Direct,
+            });
+        }
+        let expected = u32::from(button == PointerButton::Primary);
+        assert_eq!(doubled.get(), expected, "{button:?}");
+    }
 }
 
 /// **The keyboard activates a box once a press**, so Enter however fast never makes a double press of it.

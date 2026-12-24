@@ -347,7 +347,8 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
     assert_eq!(location_history(), vec![Location::root()]);
     assert!(activate_box(
         renderer_core::ElementId(link.layout_node().into()),
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        None,
     ));
     ui_tree::set_element_capture(was);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
@@ -361,7 +362,8 @@ fn a_box_that_is_gone_has_no_link_to_activate() {
     drop(link);
     assert!(!activate_box(
         id,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        None,
     ));
 }
 
@@ -451,7 +453,8 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
         assert!(
             activate_box(
                 id,
-                platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+                platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+                None,
             ),
             "the box here still links where it did"
         );
@@ -460,7 +463,8 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
             assert!(
                 !activate_box(
                     id,
-                    platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+                    platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+                    None,
                 ),
                 "and the one that left took its link along"
             );
@@ -485,14 +489,16 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
     assert!(
         activate_box(
             stale_id,
-            platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+            platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+            None,
         ),
         "the new box still links where it did"
     );
     drop(fresh);
     assert!(!activate_box(
         stale_id,
-        platform_core::FollowedBy::App(platform_core::Opening::InPlace)
+        platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+        None,
     ));
 }
 
@@ -794,6 +800,7 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
             canvas.dispatch_box_event(&Event::BoxActivated {
                 box_id,
                 followed_by: platform_core::FollowedBy::App(opening),
+                count: Some(PressCount::ONE),
             }),
             EventResult::Handled
         );
@@ -814,7 +821,7 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
 /// A canvas holding, at its top, a link 100 wide and `height` tall that also does something, presented by an owner when `presented`, and how often it did.
 struct PressedLink {
     canvas: crate::SurfaceCanvas,
-    opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>>,
+    pressed: Rc<RefCell<Vec<crate::Press>>>,
     node: Rc<Cell<Option<NodeId>>>,
     focus: Rc<Cell<Option<focus::FocusId>>>,
 }
@@ -823,10 +830,10 @@ impl PressedLink {
     fn new(height: f32, presented: bool) -> Self {
         reset_layout_runtime();
         receive_location_history(vec![Location::root()]);
-        let opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>> = Rc::default();
+        let pressed: Rc<RefCell<Vec<crate::Press>>> = Rc::default();
         let node = Rc::new(Cell::new(None));
         let focus = Rc::new(Cell::new(None));
-        let (heard, built, focused) = (opens.clone(), node.clone(), focus.clone());
+        let (heard, built, focused) = (pressed.clone(), node.clone(), focus.clone());
         let size = geometry_core::Size::new(100.0, 60.0);
         let canvas = crate::SurfaceCanvas::new(size, move || {
             let mut link = StyledContainer::new(
@@ -834,7 +841,7 @@ impl PressedLink {
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .on_press(move |press| heard.borrow_mut().push(press.opens));
+            .on_press(move |press| heard.borrow_mut().push(press));
             if presented {
                 link = link.presented(Role::Button, || {});
             }
@@ -852,20 +859,30 @@ impl PressedLink {
         canvas.lay_out(size);
         Self {
             canvas,
-            opens,
+            pressed,
             node,
             focus,
         }
     }
 
-    fn press(&self, (x, y): (f64, f64), button: PointerButton, delivery: Delivery) {
+    fn press(&self, at: (f64, f64), button: PointerButton, delivery: Delivery) {
+        self.press_counted(at, button, delivery, None);
+    }
+
+    fn press_counted(
+        &self,
+        (x, y): (f64, f64),
+        button: PointerButton,
+        delivery: Delivery,
+        count: Option<PressCount>,
+    ) {
         for event in [
             Event::PointerPressed {
                 x,
                 y,
                 button,
                 source: PointerSource::Mouse,
-                count: None,
+                count,
             },
             Event::PointerReleased {
                 x,
@@ -879,11 +896,16 @@ impl PressedLink {
         }
     }
 
-    fn reported(&self, followed_by: platform_core::FollowedBy) -> EventResult {
+    fn reported(
+        &self,
+        followed_by: platform_core::FollowedBy,
+        count: Option<PressCount>,
+    ) -> EventResult {
         let box_id = renderer_core::ElementId(self.node.get().expect("built").into());
         self.canvas.dispatch_box_event(&Event::BoxActivated {
             box_id,
             followed_by,
+            count,
         })
     }
 
@@ -895,7 +917,7 @@ impl PressedLink {
 
     /// How often the link did what it does, and how often it was followed.
     fn activations(&self) -> (usize, usize) {
-        (self.opens.borrow().len(), location_history().len() - 1)
+        (self.pressed.borrow().len(), location_history().len() - 1)
     }
 }
 
@@ -959,15 +981,57 @@ fn a_link_s_on_press_is_told_whether_the_link_then_opens_in_place_or_beside() {
     let link = PressedLink::new(40.0, false);
     link.press((10.0, 10.0), PointerButton::Primary, Delivery::Direct);
     link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Direct);
-    in_document(|| link.reported(platform_core::FollowedBy::Surface));
+    in_document(|| link.reported(platform_core::FollowedBy::Surface, Some(PressCount::ONE)));
+    let opens: Vec<_> = link
+        .pressed
+        .borrow()
+        .iter()
+        .map(|press| press.opens)
+        .collect();
     assert_eq!(
-        *link.opens.borrow(),
+        opens,
         [
             Some(platform_core::Opening::InPlace),
             Some(platform_core::Opening::Beside),
             Some(platform_core::Opening::Beside),
         ]
     );
+}
+
+/// The count is the run's on the box, by either button that follows the link, and a document's own count where its element was pressed; Enter and a reader make no press of a run.
+#[test]
+fn a_link_s_on_press_is_told_which_press_of_a_run_it_is() {
+    opened();
+    let link = PressedLink::new(40.0, false);
+    let at = (10.0, 10.0);
+    for (button, count) in [
+        (PointerButton::Primary, PressCount::ONE),
+        (PointerButton::Primary, PressCount::TWO),
+        (PointerButton::Auxiliary, PressCount::ONE),
+        (PointerButton::Auxiliary, PressCount::TWO),
+    ] {
+        link.press_counted(at, button, Delivery::Direct, Some(count));
+    }
+    link.performed();
+    in_document(|| {
+        link.press_counted(
+            at,
+            PointerButton::Primary,
+            Delivery::Document,
+            Some(PressCount::ONE),
+        );
+        link.reported(IN_PLACE, Some(PressCount::ONE));
+        link.reported(IN_PLACE, Some(PressCount::TWO));
+        link.reported(IN_PLACE, None);
+    });
+    let counts: Vec<_> = link
+        .pressed
+        .borrow()
+        .iter()
+        .map(|press| press.count)
+        .collect();
+    let (one, two) = (Some(PressCount::ONE), Some(PressCount::TWO));
+    assert_eq!(counts, [one, two, one, two, None, one, two, None]);
 }
 
 #[test]
@@ -1007,7 +1071,10 @@ fn a_document_s_tap_on_a_link_s_element_does_it_once_and_follows_once_when_repor
         );
         link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Document);
         assert_eq!(link.activations(), (0, 0));
-        assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
+        assert_eq!(
+            link.reported(IN_PLACE, Some(PressCount::ONE)),
+            EventResult::Handled
+        );
     });
     assert_eq!(link.activations(), (1, 1));
 }
@@ -1023,7 +1090,10 @@ fn a_document_s_enter_on_a_link_s_element_does_it_once_and_follows_once_when_rep
             EventResult::Handled
         );
         assert_eq!(link.activations(), (0, 0));
-        assert_eq!(link.reported(IN_PLACE), EventResult::Handled);
+        assert_eq!(
+            link.reported(IN_PLACE, Some(PressCount::ONE)),
+            EventResult::Handled
+        );
     });
     assert_eq!(link.activations(), (1, 1));
 }
@@ -1056,7 +1126,7 @@ fn a_link_activated_through_focus_in_a_document_does_it_once_and_follows_once() 
 #[test]
 fn a_link_the_browser_followed_itself_still_does_what_it_does_and_goes_nowhere_more() {
     let link = PressedLink::new(40.0, false);
-    in_document(|| link.reported(platform_core::FollowedBy::Surface));
+    in_document(|| link.reported(platform_core::FollowedBy::Surface, Some(PressCount::ONE)));
     assert_eq!(link.activations(), (1, 0));
 }
 

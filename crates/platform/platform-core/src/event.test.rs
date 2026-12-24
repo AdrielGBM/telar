@@ -16,3 +16,11 @@ fn a_document_s_wheel_is_the_gesture_in_the_unit_the_device_reported() {
         (0.0, -400.0)
     );
 }
+
+#[test]
+fn a_reported_count_of_no_press_is_none_and_one_past_the_last_is_the_last() {
+    assert_eq!(PressCount::from_reported(0), None);
+    assert_eq!(PressCount::from_reported(-1), None);
+    assert_eq!(PressCount::from_reported(2), Some(PressCount::TWO));
+    assert_eq!(PressCount::from_reported(4000), PressCount::new(u8::MAX));
+}

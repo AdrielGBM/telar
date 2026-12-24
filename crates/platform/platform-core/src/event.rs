@@ -364,6 +364,8 @@ pub enum Event {
         box_id: ElementId,
         /// Who goes where the link points.
         followed_by: crate::FollowedBy,
+        /// Which press of a run on the link activated it, as the surface counted them, or `None` where no press did: Enter, or a reader.
+        count: Option<PressCount>,
     },
     /// The surface activated a link inside a text by itself — a document whose `<a>` for a run of a paragraph was clicked — and this is the text's box, which of its spans (see `Span::link`) it was, and who goes where it points.
     ///
@@ -466,6 +468,13 @@ impl PressCount {
             Some(count) => Some(Self(count)),
             None => None,
         }
+    }
+
+    /// The count a platform reports as the number `reported`, which stops at 255 as a run does, or `None` for one that counts no press, as a browser reports a click made by a key.
+    pub fn from_reported(reported: i32) -> Option<Self> {
+        u8::try_from(reported.clamp(0, u8::MAX.into()))
+            .ok()
+            .and_then(Self::new)
     }
 
     /// The count as a number, from 1.

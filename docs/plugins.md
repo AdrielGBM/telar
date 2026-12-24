@@ -165,8 +165,8 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
   it with the item pressed and its state.
 - **`on_press`** is an `Option<Handler<fn(Press)>>` on everything pressed, handed the same `Press` a box's `on_press`
-  is, so a component passes it straight to its box and its caller is told whether a `to` opened in place or beside:
-  unset, a press does nothing beyond what the control does itself.
+  is, so a component passes it straight to its box and its caller is told which press of a run it was (`count`) and
+  whether a `to` opened in place or beside (`opens`): unset, a press does nothing beyond what the control does itself.
 - **Every callback** is an `Option<Handler<…>>`, unset until a caller sets it, never a handler that does nothing by
   default. A bare `Handler` with a `default = …` is kept for a component that does something of its own when the
   call sets none, as a window's Close closes the window.

@@ -102,14 +102,15 @@ on a surface whose app allows it.
 | `open_uri`, `UriOpener`, `set_uri_opener` | The `services-core` service that hands a `&Uri` to the system once the `UriSchemes` it is given allow it. Every runner installs its platform's; headless installs none, and a test installs its own. |
 | `anchor:`, `PageAnchor::page_anchor` on a box, `VirtualRows::page_anchors` on the rows of a long list | Names a place on the page; see [Anchors](#anchors). |
 | `register_anchor`, `AnchorRegistration::moved`, `reveal_anchor`, `has_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
-| `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press` and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
+| `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it which press of a run the browser counted, and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
 which scrolls the page a link sits on), and on a middle press, which opens it beside; it keeps no keys from a host
 page, and is announced with its address. An `on_press` on the same box runs once on every activation, a tap, a
 key, a reader's or one a document reports back, before the link is followed, handed a `Press` whose `opens` says
 how the link then opens, `InPlace` or `Beside`: what moves with the view the link leaves, such as the page a
-pagination shows, moves only where it opens in place, since a view opened beside leaves this one as it was. A disabled link goes nowhere. Only `box` is a
+pagination shows, moves only where it opens in place, since a view opened beside leaves this one as it was. Its `count` says which press of a run on the box it is, `Some(PressCount::TWO)` for the second
+of a double press, or `None` where a key, a reader or the app activated the box. A disabled link goes nowhere. Only `box` is a
 link host in Rust (`StyledContainer::to`); a `col`, `row` or `grid` with `to:` is built as one, since a link has
 to be focusable and show a focus ring. An item its owner presents (`reached_by:`, `StyledContainer::presented`)
 can be a link too: it stays no Tab stop of its own, is walked to with the owner's keys, and is announced and

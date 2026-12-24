@@ -52,6 +52,7 @@ impl Crumb {
         if let Some(on_press) = &self.on_press {
             on_press.run(Press {
                 opens: destination.is_some().then_some(Opening::InPlace),
+                count: None,
             });
         }
         if let Some(destination) = destination {

@@ -292,6 +292,7 @@ async fn a_link_of_the_nested_surface_is_followed_inside_that_surface() {
         events.contains(&in_nested(Event::BoxActivated {
             box_id: renderer_core::ElementId(LINK),
             followed_by: platform_core::FollowedBy::App(platform_core::Opening::InPlace),
+            count: None,
         })),
         "{events:?}"
     );

@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Destination, Event, EventHandler, FollowedBy, Location, Platform, WindowConfig,
-    external,
+    Delivery, Destination, Event, EventHandler, FollowedBy, Location, Platform, PressCount,
+    WindowConfig, external,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -301,6 +301,29 @@ async fn a_click_on_a_route_link_is_handed_back_to_the_app_without_the_capture_t
     assert_eq!(activated(), vec![ROUTE]);
 }
 
+/// The count is the browser's own, and a click no press made, as Enter's is, reports none.
+#[wasm_bindgen_test]
+async fn an_activation_is_reported_with_the_press_of_a_run_the_browser_counted() {
+    render();
+    activated();
+    for detail in [0, 1, 2] {
+        let init = web_sys::MouseEventInit::new();
+        init.set_detail(detail);
+        click(&anchor(ROUTE), &init);
+    }
+    next_frames().await;
+    let counts: Vec<_> = RECORDED.with(|recorded| {
+        std::mem::take(&mut *recorded.borrow_mut())
+            .into_iter()
+            .filter_map(|event| match event {
+                Event::BoxActivated { count, .. } => Some(count),
+                _ => None,
+            })
+            .collect()
+    });
+    assert_eq!(counts, [None, Some(PressCount::ONE), Some(PressCount::TWO)]);
+}
+
 #[wasm_bindgen_test]
 async fn what_the_browser_opens_beside_the_page_is_its_to_follow_and_still_reported() {
     render();
@@ -439,11 +462,13 @@ fn followed() -> Vec<(u64, FollowedBy)> {
                 Event::BoxActivated {
                     box_id,
                     followed_by,
+                    ..
                 } => Some((box_id.0, followed_by)),
                 Event::InSurface { event, .. } => match *event {
                     Event::BoxActivated {
                         box_id,
                         followed_by,
+                        ..
                     } => Some((box_id.0, followed_by)),
                     Event::RunActivated {
                         box_id,

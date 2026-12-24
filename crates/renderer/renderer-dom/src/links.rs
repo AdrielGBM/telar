@@ -1,6 +1,6 @@
 //! A document's links activated the way a browser activates them, and reported to the app: every activation is the app's to run, and every one but what only the browser can do for a link that leaves the app is the app's to follow.
 
-use platform_core::{FollowedBy, ModifiersState, Opening, PointerButton};
+use platform_core::{FollowedBy, ModifiersState, Opening, PointerButton, PressCount};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
@@ -87,6 +87,7 @@ fn activation(
             key.event(platform_core::Event::BoxActivated {
                 box_id: key.element(),
                 followed_by,
+                count: PressCount::from_reported(click.detail()),
             })
         }
     };

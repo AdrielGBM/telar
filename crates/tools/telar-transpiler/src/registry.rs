@@ -457,7 +457,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Paints the box from one value implementing `telar::Look`, in the ink of the text around the box, followed as that ink or anything the look reads changes: its `fill`, its `stroke` from the look's frame at the `stroke_width` the box declares, the `color` of what it holds from the look's ink, and, on a box that answers the pointer (a press, a destination, a control's role, a state style of its own), the fill of its `hover_style` and `active_style`. `look:(look)` is those attributes written out, so an attribute the box writes itself replaces that part of the look, a state style it writes takes the look's fill unless it names one, and the look wins over the box's classes.",
     ),
     AttrSpec::free("on_press").doc(
-        "Runs on a press of the box, handed a `Press` that tells whether the press opens the box's `to:` link once it has run, and how: `press.opens` is `Some(Opening::InPlace)` for a link opened in place of what is shown, `Some(Opening::Beside)` for one opened beside it (Ctrl, Cmd or Shift on the press, or the middle button), and `None` where the box is no link. A handler that moves what a link moves in the view it leaves, such as the page a pagination shows, moves it only where the link opens in place, since a view left behind keeps as it was. A handler the press does not matter to takes it as `_`: `on_press:(move |_| …)`.",
+        "Runs on a press of the box, handed a `Press` that tells which press of a run it is and whether it opens the box's `to:` link once it has run, and how. `press.count` is `Some(PressCount::TWO)` for the second press of a double press, so a second press can do something in place of what the first did, and `None` where a key, a reader or the app pressed the box. `press.opens` is `Some(Opening::InPlace)` for a link opened in place of what is shown, `Some(Opening::Beside)` for one opened beside it (Ctrl, Cmd or Shift on the press, or the middle button), and `None` where the box is no link. A handler that moves what a link moves in the view it leaves, such as the page a pagination shows, moves it only where the link opens in place, since a view left behind keeps as it was. A handler the press does not matter to takes it as `_`: `on_press:(move |_| …)`.",
     ),
     AttrSpec::free("on_alt_press").doc(
         "Separate from `on_press`, or every pressable box would swallow right- and middle-clicks too.",
@@ -489,7 +489,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Hears the keys pressed while the box holds focus, for a control, before any `on_any_key:` table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows, and only the keys it keeps, those of its role or what `consumes_keys:` names. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
     ),
     AttrSpec::free("on_double_press").doc(
-        "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it.",
+        "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it. Where the second press does something in place of what the first did, read `press.count` in `on_press:` instead.",
     ),
     AttrSpec::free("on_drag"),
     AttrSpec::free("on_drag_end"),

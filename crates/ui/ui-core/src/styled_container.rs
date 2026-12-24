@@ -1744,7 +1744,7 @@ impl StyledContainer {
         self
     }
 
-    /// Make the box itself pressable: `f(press)` fires on a tap (release, not press) inside the box; a child widget that handles the press wins, and a scroll gesture started on the box does not fire it. [`Press`] tells whether the press opens the box's link once `f` has run, in place of what is shown or beside it.
+    /// Make the box itself pressable: `f(press)` fires on a tap (release, not press) inside the box; a child widget that handles the press wins, and a scroll gesture started on the box does not fire it. [`Press`] tells which press of a run it is, and whether it opens the box's link once `f` has run, in place of what is shown or beside it.
     pub fn on_press(self, f: impl Fn(Press) + 'static) -> Self {
         self.maybe_on_press(Some(Handler::from(f)))
     }
@@ -1792,7 +1792,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `on_double_press` on a primary tap that completes a double press of the box, after [`on_press`](Self::on_press): the second press of a run, the fourth and every other one after, where each press of the run landed on the box, as the window counted them ([`Event::PointerPressed`]'s `count`). The keyboard never fires it, since a key activates the box once a press.
+    /// Fire `on_double_press` on a primary tap that completes a double press of the box, after [`on_press`](Self::on_press): the second press of a run, the fourth and every other one after, where each press of the run landed on the box, as the window counted them ([`Event::PointerPressed`]'s `count`). The keyboard never fires it, since a key activates the box once a press. For a second press that does something in place of what the first did, rather than after it, read [`Press::count`] in `on_press`.
     pub fn on_double_press(self, on_double_press: impl Into<Handler>) -> Self {
         self.maybe_on_double_press(Some(on_double_press.into()))
     }

@@ -106,11 +106,13 @@ impl LongPress {
     }
 }
 
-/// What a press on a box does, handed to its [`on_press`](crate::StyledContainer::on_press): whether it opens the box's link once `on_press` has run, and how. A handler that moves what a link moves in the view it leaves, such as the page a pagination shows, moves it only on a press that opens the link in place of that view, since one opened beside leaves the view as it was.
+/// What a press on a box is and does, handed to its [`on_press`](crate::StyledContainer::on_press): which press of a run it is, and whether it opens the box's link once `on_press` has run, and how. A handler that moves what a link moves in the view it leaves, such as the page a pagination shows, moves it only on a press that opens the link in place of that view, since one opened beside leaves the view as it was.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Press {
     /// How the box's link opens once `on_press` has run: in place of what is shown, or beside it. `None` where the box is no link, or its link points nowhere now.
     pub opens: Option<Opening>,
+    /// Which press of a run on the box it is, as a click event counts them: [`PressCount::ONE`] for a press on its own, [`PressCount::TWO`] for the second of a double press, each on the box. A handler whose second press does something in place of what the first did reads it here, where [`on_double_press`](crate::StyledContainer::on_double_press) runs as well as `on_press`. `None` where no pointer pressed the box: a key, a reader, a label passing its own press on, or the app activated it.
+    pub count: Option<PressCount>,
 }
 
 /// What a primary press fires: the box's own handler, then where its link goes.
@@ -122,8 +124,8 @@ struct Primary {
 }
 
 impl Primary {
-    /// The one way a box is activated, by any means: `on_press`, then the link, unless `followed_by` says the surface already went there. Reports whether there was anything to fire, so a key that activated nothing is left for whoever else wants it.
-    fn fire(&self, followed_by: FollowedBy) -> bool {
+    /// The one way a box is activated, by any means: `on_press`, then the link, unless `followed_by` says the surface already went there. `count` is what [`Press::count`] tells the handler. Reports whether there was anything to fire, so a key that activated nothing is left for whoever else wants it.
+    fn fire(&self, followed_by: FollowedBy, count: Option<PressCount>) -> bool {
         // Cloned out so no borrow is held while a handler runs and, say, gives the box a new handler.
         let on_press = self.on_press.borrow().clone();
         let follow = self.follow.borrow().clone();
@@ -139,7 +141,7 @@ impl Primary {
                 FollowedBy::App(_) => destination.as_ref().map(|(_, opening)| *opening),
                 FollowedBy::Surface => follow.is_some().then_some(Opening::Beside),
             };
-            on_press.run(Press { opens });
+            on_press.run(Press { opens, count });
         }
         if let Some((destination, opening)) = destination {
             crate::link::go(&destination, opening);
@@ -176,10 +178,8 @@ impl PressGesture {
     pub(crate) fn activation(&self) -> impl Fn() -> bool + 'static {
         let primary = Rc::clone(&self.primary);
         move || {
-            primary.fire(FollowedBy::App(Opening::pressed(
-                crate::modifiers(),
-                PointerButton::Primary,
-            )))
+            let opening = Opening::pressed(crate::modifiers(), PointerButton::Primary);
+            primary.fire(FollowedBy::App(opening), None)
         }
     }
 
@@ -188,11 +188,11 @@ impl PressGesture {
         delivery == Delivery::Document && self.primary.is_link()
     }
 
-    /// What an activation a surface made by itself and reported back fires ([`Event::BoxActivated`](platform_core::Event::BoxActivated)): what any other activation does.
-    pub(crate) fn reported(&self) -> impl Fn(FollowedBy) + 'static {
+    /// What an activation a surface made by itself and reported back fires ([`Event::BoxActivated`](platform_core::Event::BoxActivated)): what any other activation does, by a press the surface counted as `count`.
+    pub(crate) fn reported(&self) -> impl Fn(FollowedBy, Option<PressCount>) + 'static {
         let primary = Rc::clone(&self.primary);
-        move |followed_by| {
-            primary.fire(followed_by);
+        move |followed_by, count| {
+            primary.fire(followed_by, count);
         }
     }
 
@@ -344,7 +344,7 @@ impl PressGesture {
             && hit.contains(*x as f32, *y as f32)
         {
             let origin = (*x as f32, *y as f32);
-            self.armed_count = (*button == PointerButton::Primary).then(|| self.run.take(*count));
+            self.armed_count = Some(self.run.take(*count));
             self.press_origin = Some(origin);
             self.press_point = crate::pointer::pointer_position().unwrap_or(origin);
             self.armed_button = Some(*button);
@@ -392,12 +392,11 @@ impl PressGesture {
                     None => false,
                 };
                 if let Some(button) = armed_button.filter(|_| activates && !element_answers) {
-                    self.primary.fire(FollowedBy::App(Opening::pressed(
-                        crate::modifiers(),
-                        button,
-                    )));
+                    let opening = Opening::pressed(crate::modifiers(), button);
+                    self.primary.fire(FollowedBy::App(opening), armed_count);
                 }
                 if let (Some(on_double_press), Some(count)) = (&self.on_double_press, armed_count)
+                    && armed_button == Some(PointerButton::Primary)
                     && count.completes_double()
                 {
                     on_double_press.run();

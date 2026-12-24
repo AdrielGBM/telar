@@ -167,6 +167,7 @@ fn every_event() -> Vec<Event> {
         Event::BoxActivated {
             box_id: ElementId(4),
             followed_by: FollowedBy::App(Opening::InPlace),
+            count: Some(PressCount::THREE),
         },
         Event::RunActivated {
             box_id: ElementId(5),

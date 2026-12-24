@@ -246,7 +246,8 @@ wire_enum!(Event {
     FocusLeftBoxes = 17,
     BoxActivated {
         box_id,
-        followed_by
+        followed_by,
+        count
     } = 18,
     RunActivated {
         box_id,

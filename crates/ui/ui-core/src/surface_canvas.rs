@@ -554,7 +554,8 @@ pub fn follow_box_event(event: &Event, dispatch: impl FnOnce(&Event)) -> Option<
         Event::BoxActivated {
             box_id,
             followed_by,
-        } => crate::activate_box(*box_id, *followed_by),
+            count,
+        } => crate::activate_box(*box_id, *followed_by, *count),
         Event::RunActivated {
             box_id,
             run,
