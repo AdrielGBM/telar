@@ -474,6 +474,11 @@ pub(crate) fn lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
     lineage_by(node, Reading::Now)
 }
 
+/// `node` and every box it is drawn inside, innermost first: its [`lineage`] as far as the panel or the layer it is hoisted in, which is drawn over whatever holds it.
+pub(crate) fn drawn_within(node: NodeId) -> impl Iterator<Item = NodeId> {
+    std::iter::successors(Some(node), |&at| geometric_parent(at))
+}
+
 /// [`lineage`], read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
 fn tracked_lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
     lineage_by(node, Reading::Tracked)
@@ -843,8 +848,13 @@ fn span(corners: &[Point], top: f32, bottom: f32) -> Option<(f32, f32)> {
 }
 
 fn place(node: NodeId, shape: Shape, clipped: bool) -> Option<Shape> {
+    place_after(node, 0, shape, clipped)
+}
+
+/// [`place`] through the placements of `node` from the one at `first` on.
+fn place_after(node: NodeId, first: usize, shape: Shape, clipped: bool) -> Option<Shape> {
     let mut shape = shape;
-    for index in 0.. {
+    for index in first.. {
         let Some(placement) = placement_at(node, index) else {
             break;
         };
@@ -902,8 +912,13 @@ fn unplace_through(node: NodeId, x: f32, y: f32, clipped: bool) -> Option<(f32, 
 }
 
 fn lift(node: NodeId, rect: Rect, clipped: bool) -> Option<Shape> {
-    let mut shape = Shape::Box(rect);
-    let mut at = Some(node);
+    lift_after(node, 0, Shape::Box(rect), clipped)
+}
+
+/// [`lift`] for a shape the placements of `node` before the one at `first` already moved.
+fn lift_after(node: NodeId, first: usize, shape: Shape, clipped: bool) -> Option<Shape> {
+    let mut shape = place_after(node, first, shape, clipped)?;
+    let mut at = geometric_parent(node);
     while let Some(current) = at {
         shape = place(current, shape, clipped)?;
         at = geometric_parent(current);
@@ -926,6 +941,26 @@ fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
     drawn(node, area)?
         .clipped(Rect::new(0.0, 0.0, surface.width, surface.height))
         .filter(Shape::is_drawn)
+}
+
+/// What the surface and every clip around `node`, its own included, leave showing of `rect`, given where the surface draws it; the surface's alone for `None`.
+pub(crate) fn uncut(node: Option<NodeId>, rect: Rect) -> Option<Rect> {
+    let surface = layout_reactive::peek_surface_size();
+    let mut left = rect.intersect(Rect::new(0.0, 0.0, surface.width, surface.height))?;
+    for at in node.into_iter().flat_map(drawn_within) {
+        for index in 0.. {
+            let Some(placement) = placement_at(at, index) else {
+                break;
+            };
+            if let Placement::Clip(clip) = placement
+                && let Some(clip) = clip()
+            {
+                let cut = lift_after(at, index + 1, Shape::Box(clip), false)?;
+                left = left.intersect(cut.bounds())?;
+            }
+        }
+    }
+    Some(left)
 }
 
 /// The bounds, in surface coordinates, of what of `node` is drawn once every scroll, transform and clip above it is applied, or `None` when none of it is.

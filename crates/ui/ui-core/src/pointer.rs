@@ -9,6 +9,7 @@ use ui_tree::EventResult;
 
 use crate::input_region;
 use crate::layout_item::{Child, TrackedChildren};
+use crate::pointer_trace;
 
 /// Which pointer buttons are held right now.
 ///
@@ -371,9 +372,16 @@ fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> Event
                 None => over.is_some_and(|top| stacking.rank(top) > stacking.rank(i)),
             };
             let _covered = covered.then(occlude);
+            let mark = pointer_trace::mark(event);
             if child.deliver(event) == EventResult::Handled {
                 any_handled = true;
             }
+            mark.landed_if(child.node(), || {
+                let over_itself = reaching == Some(i)
+                    || mark.is_passed()
+                    || point.is_some_and(|(x, y)| covers(child, x, y));
+                over_itself && !pointer_occluded()
+            });
         }
         return if any_handled {
             EventResult::Handled
@@ -393,14 +401,18 @@ fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> Event
         Event::PointerPressed { .. } => reaching(children, &stacking, x, y),
         _ => None,
     };
-    if let Some(reach) = reached
-        && children[reach].deliver(event) == EventResult::Handled
-    {
-        return EventResult::Handled;
+    if let Some(reach) = reached {
+        let mark = pointer_trace::mark(event);
+        if children[reach].deliver(event) == EventResult::Handled {
+            mark.landed(children[reach].node());
+            return EventResult::Handled;
+        }
+        mark.passed_through();
     }
     // Back to front, the order they are painted in: where two children overlap, the one on top takes the event whether or not it wants it. Falling sideways to a covered sibling is what made a wheel over a floating panel zoom the pane underneath.
     for i in stacking.top_down() {
         let child = &mut children[i];
+        let mark = pointer_trace::mark(event);
         // Offered even when its box misses the point: an absolutely placed descendant is painted, and pressed, outside it.
         let result = if reached == Some(i) {
             EventResult::Ignored
@@ -408,8 +420,10 @@ fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> Event
             child.deliver(event)
         };
         if result == EventResult::Handled || covers(child, x, y) {
+            mark.landed(child.node());
             return result;
         }
+        mark.passed_through();
     }
     EventResult::Ignored
 }

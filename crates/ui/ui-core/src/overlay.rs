@@ -23,6 +23,7 @@ use crate::input_region::{
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
+use crate::pointer_trace;
 use crate::presence::Departure;
 use crate::press_away::{AwayPress, PressAway};
 use crate::surface::ScaffoldPlace;
@@ -411,6 +412,31 @@ impl OverlaySinkImpl {
         receives_input(self.content) && crate::pointer::covered_by(&self.children.borrow(), x, y)
     }
 
+    /// What the layer answers to `event`: what its content did, and a modeless one also keeps what lands on one of its boxes.
+    fn answer(&self, event: &Event) -> EventResult {
+        let result = self.dispatch_to_content(event);
+        if self.holds == Holds::Surface {
+            return result;
+        }
+        let Some((x, y)) = event.point().map(|(x, y)| (x as f32, y as f32)) else {
+            return result;
+        };
+        // A box answers the move that takes the pointer off it as well, and that one is for whatever it lands on.
+        if event.leaving().is_some() && !self.covers(x, y) {
+            return EventResult::Ignored;
+        }
+        if self.holds == Holds::Nothing || result == EventResult::Handled {
+            return result;
+        }
+        if self.covers(x, y) {
+            return EventResult::Handled;
+        }
+        if matches!(event, Event::PointerPressed { .. }) {
+            self.press_away(event, x, y);
+        }
+        result
+    }
+
     /// Does what a press away from a modeless layer does, for the press `event` that found nothing of it, unless it is on the control the layer was opened from, whose own press closes it.
     fn press_away(&self, event: &Event, x: f32, y: f32) {
         let (Some((press_away, dismissal)), Some(press)) = (&self.away, AwayPress::begun_by(event))
@@ -472,25 +498,12 @@ impl OverlaySink for OverlaySinkImpl {
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
-        let result = self.dispatch_to_content(event);
-        if self.holds == Holds::Surface {
-            return result;
-        }
-        let Some((x, y)) = event.point().map(|(x, y)| (x as f32, y as f32)) else {
-            return result;
-        };
-        // A box answers the move that takes the pointer off it as well, and that one is for whatever it lands on.
-        if event.leaving().is_some() && !self.covers(x, y) {
-            return EventResult::Ignored;
-        }
-        if self.holds == Holds::Nothing || result == EventResult::Handled {
-            return result;
-        }
-        if self.covers(x, y) {
-            return EventResult::Handled;
-        }
-        if matches!(event, Event::PointerPressed { .. }) {
-            self.press_away(event, x, y);
+        let mark = pointer_trace::mark(event);
+        let result = self.answer(event);
+        match result == EventResult::Handled || self.blocking() {
+            true => mark.landed(self.content),
+            false if matches!(event, Event::PointerPressed { .. }) => mark.passed_through(),
+            false => {}
         }
         result
     }

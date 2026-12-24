@@ -1360,6 +1360,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the platform's value, which the host hands this copy's signal through the `set_pointer_hover` entry on every change",
     ),
     (
+        "crates/ui/ui-core/src/pointer_trace.rs",
+        "TRACING",
+        "set only while a test's own copy dispatches: a trace the host runs ends at the box the guest is shown in",
+    ),
+    (
         "crates/ui/ui-core/src/press_count.rs",
         "COUNTER",
         "the last press the runner counted, which only a host's runner consults: a guest is handed presses already counted",

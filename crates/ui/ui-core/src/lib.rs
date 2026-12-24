@@ -73,6 +73,7 @@ mod page_anchor;
 mod painting;
 mod path;
 mod pointer;
+mod pointer_trace;
 mod presence;
 mod press;
 mod press_away;
@@ -235,6 +236,7 @@ pub use pointer::{
     pointer_occluded, pointer_position, reset_pointer, set_pointer_hover, transform_pointer,
     use_pointer_hover,
 };
+pub use pointer_trace::{Place, PointerTrace, Taker, TracedEvent, trace_pointer};
 pub use presence::{Presence, Transition, exits_in_flight_signal};
 pub use press::{Press, PressedBy};
 pub use press_away::PressAway;

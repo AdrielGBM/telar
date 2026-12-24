@@ -724,6 +724,7 @@ fn take(id: FocusId, from_pointer: bool) {
 
 /// Only the latest word on focus counts: a request judged after its batch settles acts only if nothing gave, released or requested focus since it was made.
 fn take_arriving(id: FocusId, from_pointer: bool, travel: Option<Travel>) {
+    crate::pointer_trace::keyboard_asked_for(id);
     if !holds_focus(id) {
         let found = with_focus_ref(|s| s.entry(id).map(|e| (e.node, e.reach.clone())));
         if let Some((node, Some(reach))) = found

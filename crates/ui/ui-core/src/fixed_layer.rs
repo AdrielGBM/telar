@@ -17,6 +17,7 @@ use crate::input_region::{
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
+use crate::pointer_trace;
 use crate::surface_context::HomeSurface;
 
 /// A non-modal layer fixed to the surface, drawn over the primary scroll: a bar that stays at the top of the window while the page scrolls under it.
@@ -101,7 +102,10 @@ impl OverlaySink for LayerSink {
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
-        dispatch_container_event(&mut self.children.borrow_mut(), event)
+        let mark = pointer_trace::mark(event);
+        let result = dispatch_container_event(&mut self.children.borrow_mut(), event);
+        mark.landed(self.content);
+        result
     }
 
     fn hits(&self, x: f32, y: f32) -> bool {

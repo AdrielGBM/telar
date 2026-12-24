@@ -23,6 +23,7 @@ use reactive_core::{SurfaceHandle, enter_surface_if_alive};
 use crate::PressedBy;
 use crate::focus;
 use crate::input_region::{Rank, Targets, document_position, visible_rect};
+use crate::pointer_trace::Place;
 
 /// Whether the snapshot reads `command`, for a runner that keeps the last frame's reading between frames rather than the whole frame.
 ///
@@ -95,6 +96,74 @@ pub struct SurfaceTree {
 ///
 /// A node sits in the nearest box around it, by the frame's own element nesting, that is a node itself: a control, a box the application named, one that says where it sits, or one whose role is a structure a reader steps into, such as a tab list or a dialog. Such a box given no name is a node only while it holds one.
 pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
+    read_surface(commands).tree
+}
+
+/// A surface as it was read, with the boxes what was read is in.
+struct ReadSurface {
+    tree: SurfaceTree,
+    /// For each node of the tree, the box it was read for, or the innermost one it is drawn in.
+    boxes: Vec<Option<NodeId>>,
+    /// The innermost box around each surface nested in the frame.
+    surfaces_in: Vec<Option<NodeId>>,
+}
+
+/// A node of a [`snapshot`] and where it is, for a driver that points at what a reader finds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Located {
+    /// The node, as the snapshot lists it.
+    pub node: AccessNode,
+    /// The boxes it is in, and the part of it that shows.
+    pub place: Place,
+}
+
+/// The nodes of [`snapshot`], each with its [`Place`].
+pub fn located(commands: &[DrawCommand]) -> Vec<Located> {
+    let read = read_surface(commands);
+    let mut places: Vec<Place> = (read.tree.nodes.iter().zip(&read.boxes))
+        .map(|(node, at)| Place::of(*at, node.rect))
+        .collect();
+    let mut grafts = Vec::new();
+    for ((surface, parent), at) in read.tree.nested.into_iter().zip(read.surfaces_in) {
+        let inner = match surface.foreign() {
+            Some(foreign) => Some(reported(foreign.access_snapshot())),
+            None => surface.with_entered(|| located(&commands[surface.commands.clone()])),
+        };
+        let Some(inner) = inner else {
+            continue;
+        };
+        let size = layout_reactive::peek_surface_size();
+        let frame = Place::of(at, Rect::new(0.0, 0.0, size.width, size.height));
+        let mut nodes = Vec::with_capacity(inner.len());
+        for Located { node, place } in inner {
+            places.push(place.inside(&frame, |rect| surface.place_rect(rect)));
+            nodes.push(surface.place(node));
+        }
+        grafts.push((parent, nodes));
+    }
+    let direction = layout_reactive::peek_direction();
+    let (nodes, order) = graft_in_order(read.tree.nodes, grafts, direction);
+    let mut placed = vec![Place::default(); nodes.len()];
+    for (place, at) in places.into_iter().zip(order) {
+        if let Some(at) = at {
+            placed[at] = place;
+        }
+    }
+    (nodes.into_iter().zip(placed))
+        .map(|(node, place)| Located { node, place })
+        .collect()
+}
+
+/// The nodes a surface of another program reports, whose boxes are its own: all of each is taken to show where the frame around it does.
+fn reported(nodes: Vec<AccessNode>) -> Vec<Located> {
+    let located = |node: AccessNode| Located {
+        place: Place::reported(node.rect),
+        node,
+    };
+    nodes.into_iter().map(located).collect()
+}
+
+fn read_surface(commands: &[DrawCommand]) -> ReadSurface {
     let exposed = focus::exposed();
     let control_nodes: FxHashSet<NodeId> = exposed.iter().map(|e| e.node).collect();
     let targets = Targets::default();
@@ -437,13 +506,24 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
         }
     }
     let surfaces = nested_surfaces(commands);
-    let (nodes, anchors) = arrange(found, &reading, &reading.surfaces_in);
-    SurfaceTree {
-        nodes: nodes
-            .into_iter()
-            .map(AccessNode::kept_to_its_role)
-            .collect(),
-        nested: surfaces.into_iter().zip(anchors).collect(),
+    let boxes: Vec<Option<NodeId>> = found.iter().map(|f| f.holds.or(f.within)).collect();
+    let (nodes, order, anchors) = arrange(found, &reading, &reading.surfaces_in);
+    let mut listed = vec![None; nodes.len()];
+    for (at, place) in boxes.into_iter().zip(order) {
+        if let Some(place) = place {
+            listed[place] = at;
+        }
+    }
+    ReadSurface {
+        tree: SurfaceTree {
+            nodes: nodes
+                .into_iter()
+                .map(AccessNode::kept_to_its_role)
+                .collect(),
+            nested: surfaces.into_iter().zip(anchors).collect(),
+        },
+        boxes: listed,
+        surfaces_in: reading.surfaces_in,
     }
 }
 
@@ -748,12 +828,12 @@ impl Found {
     }
 }
 
-/// Joins `found` into a tree and lists it in reading order: each node in the nearest node around it, siblings by where they fall, and a node that says nothing itself kept only while it holds one that does. Also places each of `anchors`, a box of the frame, in the nearest node around it.
+/// Joins `found` into a tree and lists it in reading order: each node in the nearest node around it, siblings by where they fall, and a node that says nothing itself kept only while it holds one that does. Answers with the place in the list each of `found` took, `None` for one left out, and that of the nearest node around each of `anchors`, a box of the frame.
 fn arrange(
     found: Vec<Found>,
     reading: &Reading,
     anchors: &[Option<NodeId>],
-) -> (Vec<AccessNode>, Vec<Option<usize>>) {
+) -> (Vec<AccessNode>, Vec<Option<usize>>, Vec<Option<usize>>) {
     let mut holders: FxHashMap<NodeId, usize> = FxHashMap::default();
     for (i, f) in found.iter().enumerate() {
         if let Some(node) = f.holds {
@@ -851,7 +931,7 @@ fn arrange(
         .into_iter()
         .map(|anchor| anchor.and_then(|i| placed[i]))
         .collect();
-    (nodes, anchors)
+    (nodes, placed, anchors)
 }
 
 /// Where `found` is read in a paragraph holding boxes among its words, when it is in one of those boxes with nothing read between them that holds it: see [`Found::slot`]. `holders` is where each box that something found holds is found.
@@ -1045,8 +1125,18 @@ pub fn graft(
     grafts: Vec<(Option<usize>, Vec<AccessNode>)>,
     surface: Direction,
 ) -> Vec<AccessNode> {
+    graft_in_order(nodes, grafts, surface).0
+}
+
+/// [`graft`], and the place in what it lists that each node took, `nodes` first and then the snapshots in turn.
+fn graft_in_order(
+    nodes: Vec<AccessNode>,
+    grafts: Vec<(Option<usize>, Vec<AccessNode>)>,
+    surface: Direction,
+) -> (Vec<AccessNode>, Vec<Option<usize>>) {
     if grafts.iter().all(|(_, inner)| inner.is_empty()) {
-        return nodes;
+        let order = (0..nodes.len()).map(Some).collect();
+        return (nodes, order);
     }
     let mut all = nodes;
     let mut roots = Vec::new();
@@ -1081,7 +1171,7 @@ pub fn graft(
             reading_order(all[a].rect, all[b].rect, direction)
         });
     }
-    flatten(all, &roots, &children).0
+    flatten(all, &roots, &children)
 }
 
 /// `a` and `b`, each already in order, as one list in order: of two that compare equal, `a`'s first.
