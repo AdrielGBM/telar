@@ -26,6 +26,7 @@ mod library;
 mod new;
 mod package;
 mod scratch;
+mod sources;
 mod test_cmd;
 mod transpile;
 mod watch;
@@ -34,7 +35,7 @@ mod workshop_channel;
 mod workshop_export;
 
 use android::build_android_package;
-use bake::bake_workspace;
+use bake::bake_sources;
 use check::run_check_cmd;
 use cli::{
     BuildArgs, BuildFormat, Cli, CommonArgs, DevArgs, DevtoolsArg, HotArgs, PreviewArgs, Target,
@@ -46,8 +47,9 @@ use fmt::run_fmt_cmd;
 use library::{run_package_cmd, run_publish_cmd};
 use new::{run_init_cmd, run_new_cmd};
 use package::{build_appimage, build_deb, build_desktop_dir, build_dmg, build_nsis, build_web};
+use sources::BuildSources;
 use test_cmd::run_test_cmd;
-use transpile::transpile_workspace;
+use transpile::transpile_sources;
 use watch::{HotLoopOpts, HotMode, run_hot_loop, with_web_features};
 use web_dev::run_web_dev;
 use workshop_channel::{ServedElsewhere, ServerClaim, WorkshopChannel};
@@ -77,11 +79,12 @@ pub fn run(args: Vec<String>) {
             | TelarCommand::Package(_)
             | TelarCommand::Publish(_)
     ) {
-        if !bake_workspace() {
+        let sources = BuildSources::here();
+        if !bake_sources(&sources) {
             drop(workshop);
             std::process::exit(1);
         }
-        transpile_workspace();
+        transpile_sources(&sources);
     }
     match command {
         TelarCommand::New(args) => run_new_cmd(args),
@@ -92,13 +95,14 @@ pub fn run(args: Vec<String>) {
         TelarCommand::Test(args) => run_test_cmd(args),
         TelarCommand::Check(args) => run_check_cmd(args),
         TelarCommand::Bake => {
-            if !bake_workspace() {
+            if !bake_sources(&BuildSources::here()) {
                 std::process::exit(1);
             }
         }
         TelarCommand::Transpile => {
-            let baked = bake_workspace();
-            if !transpile_workspace() || !baked {
+            let sources = BuildSources::here();
+            let baked = bake_sources(&sources);
+            if !transpile_sources(&sources) || !baked {
                 std::process::exit(1);
             }
         }

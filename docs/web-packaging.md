@@ -335,7 +335,7 @@ original; those that do not ignore them.
 ## The dev server
 
 `cargo telar dev --target web` serves the output on `http://localhost:8080/` (or a free port, printed when it starts, if that one is taken; `--port` picks one and fails if it is taken) (under `base`, with `/` redirecting
-there, when the site names one) with `cache-control: no-store` and reloads the page after each rebuild. It rebuilds on what the desktop loop rebuilds on, every workspace member's sources, assets, catalogs and `telar.toml`, and on
+there, when the site names one) with `cache-control: no-store` and reloads the page after each rebuild. It rebuilds on what the desktop loop rebuilds on, the sources, assets, catalogs and `telar.toml` of every workspace member and of every library taken by path, and on
 changes to the template and the public directory.
 
 `cargo telar preview --target web` is the same server and loop, building the workshop instead of the app.

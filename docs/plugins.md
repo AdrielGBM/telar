@@ -929,11 +929,26 @@ regenerates it.
 
 ### No `build.rs`, and the git-dependency policy
 
-Nothing transpiles at a consumer's build: the Plain artifact is compiled as shipped. A library is therefore
-consumed from crates.io, from the same workspace, or by path. A **git dependency** works only if the author has
-committed the Plain artifact, which the scaffold's `.gitignore` (`.telar/`) hides. Either way, a build on a
-checkout whose artifact is missing or stale fails with a message naming whoever packages the library, not the
-consumer.
+No build transpiles: the Plain artifact is compiled as it stands. Who writes it depends on where the library
+comes from:
+
+| The library comes from | Who transpiles it |
+| --- | --- |
+| The same workspace | `cargo telar`, with every other member |
+| A path outside the workspace | `cargo telar`, run in the application, with its own members |
+| crates.io or another registry | Its author, before publishing: `cargo telar package` and `publish` do it |
+| Git | Its author, who has to commit the Plain artifact, which the scaffold's `.gitignore` (`.telar/`) hides |
+
+So an application that takes a library by path needs nothing run in the library's own folder: `cargo telar check`,
+`dev`, `preview`, `build`, `test`, `bake` and `transpile` write its artifact where the library stands, for the
+`telar` the application resolves, and `dev` watches its sources with the application's. Only what differs is written,
+so an artifact that is up to date is left as it is. A copy cargo made is never written to, whether it comes from a
+registry or from git or was unpacked from a `.crate`: it ships its artifact, without everything that was baked into it.
+
+A plain `cargo build` only wires, so an artifact that is missing or stale fails it. For a library taken by path the
+message says to run `cargo telar transpile` in the application; for a copy cargo made it names whoever
+packages the library. The rest of the crate then has nothing to resolve against, so rustc lists more errors after
+that one: `cargo telar check` leaves them out.
 
 ### What the macro does, and does not do
 

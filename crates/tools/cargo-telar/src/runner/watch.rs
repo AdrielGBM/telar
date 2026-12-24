@@ -25,6 +25,7 @@ use super::config::{
     warn_if_tooling_unlocked,
 };
 use super::editor::Editor;
+use super::sources::BuildSources;
 use super::workshop_channel::WorkshopChannel;
 
 fn inject_feature(args: &mut Vec<String>, feature: &str) {
@@ -53,9 +54,9 @@ fn is_asset_extension(ext: &str) -> bool {
 
 /// Everything an edit that should rebuild can come from.
 pub(crate) struct WatchSet {
-    /// Watched recursively: each member's `src/`, asset root and catalog directory.
+    /// Watched recursively: each package's `src/`, asset root and catalog directory.
     dirs: Vec<PathBuf>,
-    /// Every `telar.toml` a member's settings are read from, present or not. A `prelude` or `theme` changes the Rust every `.rsx` becomes, so an edit there is a source edit.
+    /// Every `telar.toml` a package's settings are read from, present or not. A `prelude` or `theme` changes the Rust every `.rsx` becomes, so an edit there is a source edit.
     manifests: Vec<PathBuf>,
 }
 
@@ -63,12 +64,13 @@ impl WatchSet {
     /// Canonical, because an event names the path the platform resolved — macOS reports `/private/var/…` for a watch on `/var/…` — and a set spelled any other way would match nothing.
     pub(crate) fn collect(workspace_root: &Path) -> Result<Self, ManifestError> {
         let canonical = |path: PathBuf| path.canonicalize().unwrap_or(path);
+        let packages = BuildSources::of(workspace_root).packages();
         Ok(Self {
-            dirs: collect_watch_dirs(workspace_root)?
+            dirs: collect_watch_dirs(&packages)?
                 .into_iter()
                 .map(canonical)
                 .collect(),
-            manifests: collect_watch_manifests(workspace_root)
+            manifests: collect_watch_manifests(workspace_root, packages)
                 .into_iter()
                 .map(|manifest| match (manifest.parent(), manifest.file_name()) {
                     (Some(parent), Some(name)) => canonical(parent.to_path_buf()).join(name),
@@ -123,9 +125,9 @@ impl WatchScope for WatchSet {
     }
 }
 
-/// The `telar.toml` of every member and of the workspace root — the files [`telar_project::TelarManifest::files`] reads for any member — whether or not each exists yet, so creating one is noticed too.
-fn collect_watch_manifests(workspace_root: &Path) -> Vec<PathBuf> {
-    let mut manifests: Vec<PathBuf> = telar_project::workspace_member_dirs(workspace_root)
+/// The `telar.toml` of every package and of the workspace root — the files [`telar_project::TelarManifest::files`] reads for any member — whether or not each exists yet, so creating one is noticed too.
+fn collect_watch_manifests(workspace_root: &Path, packages: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut manifests: Vec<PathBuf> = packages
         .into_iter()
         .chain(std::iter::once(workspace_root.to_path_buf()))
         .map(|dir| dir.join(telar_project::MANIFEST_FILENAME))
@@ -135,16 +137,16 @@ fn collect_watch_manifests(workspace_root: &Path) -> Vec<PathBuf> {
     manifests
 }
 
-// Every directory an edit can come from: each member's `src/`, the asset root, and the catalog directory. The last two sit outside `src/` by default, so watching only `src/` meant editing an asset or a translation raised no event at all — not one that was handled badly, one that never arrived.
-fn collect_watch_dirs(workspace_root: &Path) -> Result<Vec<PathBuf>, ManifestError> {
+// Every directory an edit can come from: each package's `src/`, the asset root, and the catalog directory. The last two sit outside `src/` by default, so watching only `src/` meant editing an asset or a translation raised no event at all — not one that was handled badly, one that never arrived.
+fn collect_watch_dirs(packages: &[PathBuf]) -> Result<Vec<PathBuf>, ManifestError> {
     let mut dirs = Vec::new();
-    for member in telar_project::workspace_member_dirs(workspace_root) {
-        let telar = TelarManifest::load(&member)?.telar;
-        dirs.push(member.join("src"));
-        dirs.push(telar.assets_root(&member));
-        dirs.extend(telar.locales_root(&member));
+    for package in packages {
+        let telar = TelarManifest::load(package)?.telar;
+        dirs.push(package.join("src"));
+        dirs.push(telar.assets_root(package));
+        dirs.extend(telar.locales_root(package));
         // The application's own icons, not its Iconify sets: those usually live in `node_modules`, which is no tree to watch recursively.
-        dirs.extend(telar.icons.and_then(|icons| icons.svg_dir(&member)));
+        dirs.extend(telar.icons.and_then(|icons| icons.svg_dir(package)));
     }
     dirs.retain(|dir| dir.is_dir());
     dirs.sort();
@@ -709,8 +711,7 @@ fn watch_and_hot_reload(
             eprintln!("[cargo-telar] Change detected, rebuilding...");
             channel.notify_building();
             // `super::run` prepares once, before the loop starts. Every rebuild after that invokes cargo directly, so without this an edited asset compiles against the artifact from startup — and since the macro checks its hash, that is a build failure rather than a stale drawing.
-            super::bake::bake_workspace();
-            super::transpile::transpile_workspace();
+            super::sources::prepare_rebuild();
             let mut cmd = Command::new("cargo");
             cmd.args(&build_args)
                 .envs(envs.iter().map(|(k, v)| (k.as_str(), v.as_str())));
@@ -756,8 +757,7 @@ fn watch_and_run(
     let envs = || envs.iter().map(|(k, v)| (k.as_str(), v.as_str()));
     loop {
         eprintln!("[cargo-telar] Starting...");
-        super::bake::bake_workspace();
-        super::transpile::transpile_workspace();
+        super::sources::prepare_rebuild();
         let mut build = Command::new("cargo");
         build.args(&build_args).envs(envs());
         let binary = match artifacts::build_binary(&mut build, package) {
@@ -1061,8 +1061,7 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
             None => {
                 eprintln!("[cargo-telar] Initial build failed. Watching for changes...");
                 rebuild_until_built(&changes, || {
-                    super::bake::bake_workspace();
-                    super::transpile::transpile_workspace();
+                    super::sources::prepare_rebuild();
                     build_app()
                 })
             }

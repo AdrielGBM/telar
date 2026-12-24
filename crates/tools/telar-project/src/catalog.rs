@@ -167,7 +167,7 @@ impl CatalogContext {
             CatalogState::Ready(index) => index,
         };
         if let Some(stale) = self.stale_source() {
-            return Err(stale);
+            return Err(format!("rsx: {stale}"));
         }
         Ok(index
             .entries
@@ -195,7 +195,7 @@ impl CatalogContext {
             let bytes = std::fs::read(self.package_dir.join(&source.path)).ok()?;
             (content_hash(&bytes) != source.hash).then(|| {
                 format!(
-                    "rsx: the translation file `{}` has changed since the catalog was baked. Run: cargo telar bake (or build through cargo telar check/dev/build, which bake first).",
+                    "the translation file `{}` has changed since the catalog was baked. Run: cargo telar bake (or build through cargo telar check/dev/build, which bake first).",
                     source.path
                 )
             })

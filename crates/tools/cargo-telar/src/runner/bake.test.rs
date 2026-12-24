@@ -114,7 +114,7 @@ fn member_with_broken_manifest() -> tempfile::TempDir {
 fn a_members_broken_manifest_is_reported_with_its_file() {
     let member = member_with_broken_manifest();
 
-    let MemberManifest::Broken(problem) = member_manifest(member.path(), None) else {
+    let PackageManifest::Broken(problem) = package_manifest(member.path(), None) else {
         panic!("a broken manifest expected");
     };
 
@@ -143,11 +143,11 @@ fn a_members_broken_manifest_the_dependency_graph_reported_is_not_reported_again
     let other = member_with_broken_manifest();
 
     assert!(matches!(
-        member_manifest(member.path(), Some(&graph_problem)),
-        MemberManifest::ReportedByGraph
+        package_manifest(member.path(), Some(&graph_problem)),
+        PackageManifest::ReportedByGraph
     ));
     assert!(matches!(
-        member_manifest(other.path(), Some(&graph_problem)),
-        MemberManifest::Broken(_)
+        package_manifest(other.path(), Some(&graph_problem)),
+        PackageManifest::Broken(_)
     ));
 }

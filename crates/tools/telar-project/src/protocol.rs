@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{PageLocation, WindowSection};
 
+/// The line every error that leaves a package without its modules ends with: `app!` and `rsx_modules!` wired nothing, so each name the package reaches through them is unresolved too. It tells whoever reads rustc's own output which error to fix, and `cargo telar` which of a package's errors to show.
+pub const NOTHING_WIRED: &str = "None of this package's `.rsx` is compiled until this is fixed, so any other error in it may only follow from this one.";
+
 /// A value no spelling of its kind matches.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownValue {

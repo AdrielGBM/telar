@@ -301,6 +301,38 @@ fn the_app_s_report_places_an_rsx_error_in_the_rsx() {
     std::fs::remove_dir_all(&root).ok();
 }
 
+/// A package refused before its modules are wired has every name it reaches through them unresolved too, and one refusal per placement macro: the first says all there is to do, and another package's errors stand.
+#[test]
+fn a_package_that_wired_nothing_is_reported_by_its_first_error_alone() {
+    let message = |package: &str, text: &str| {
+        serde_json::json!({
+            "reason": "compiler-message",
+            "package_id": package,
+            "message": {
+                "level": "error",
+                "message": text,
+                "rendered": format!("error: {text}\n"),
+                "spans": [],
+            },
+        })
+        .to_string()
+    };
+    let refused = format!("rsx: `kit` has no transpiled `.rsx`.\n{NOTHING_WIRED}");
+    let stream = [
+        message("kit", &refused),
+        message("kit", &refused),
+        message("kit", "unresolved import `badge`"),
+        message("app", "mismatched types"),
+    ]
+    .join("\n");
+
+    let text = collect(stream.as_bytes(), Path::new(WORKSPACE)).render(false);
+
+    assert_eq!(text.matches("no transpiled `.rsx`").count(), 1, "{text}");
+    assert!(!text.contains("unresolved import"), "{text}");
+    assert!(text.contains("mismatched types"), "{text}");
+}
+
 /// An error in hand-written Rust is placed where rustc placed it, in its columns, and a warning is not one of the app's errors.
 #[test]
 fn the_app_s_report_places_a_hand_written_error_where_rustc_did() {

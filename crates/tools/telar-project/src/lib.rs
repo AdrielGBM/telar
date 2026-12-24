@@ -83,9 +83,9 @@ pub use page::{
     ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
 };
 pub use paths::{
-    cargo_metadata, find_ancestor_dir, find_package_root, find_target_dir, find_telar_root,
-    find_workspace_root, resolve_telar_version, telar_version_in, workspace_member_dirs,
-    write_if_changed_atomic,
+    ResolvedFeatures, cargo_metadata, find_ancestor_dir, find_package_root, find_target_dir,
+    find_telar_root, find_workspace_root, is_copied_by_cargo, resolve_telar_version,
+    telar_version_in, workspace_member_dirs, write_if_changed_atomic,
 };
 pub use prelude::{
     PreludeDeclaration, PreludeEntry, PreludeProblem, is_plain_identifier, prelude_declarations,

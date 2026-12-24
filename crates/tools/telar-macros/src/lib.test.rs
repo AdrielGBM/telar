@@ -73,13 +73,13 @@ fn wire_with(
     root: &std::path::Path,
     prelude: &[telar_project::PreludeEntry],
 ) -> Result<Vec<super::WiredFile>, proc_macro2::TokenStream> {
-    wire_as(root, prelude, false)
+    wire_as(root, prelude, ArtifactOwner::Package)
 }
 
 fn wire_as(
     root: &std::path::Path,
     prelude: &[telar_project::PreludeEntry],
-    library_dependency: bool,
+    artifact: ArtifactOwner,
 ) -> Result<Vec<super::WiredFile>, proc_macro2::TokenStream> {
     let telar = telar_project::TelarManifest::load(root).unwrap().telar;
     let assets = telar_project::AssetContext::load(root, &telar, "0.0.0");
@@ -87,10 +87,7 @@ fn wire_as(
     let package = super::Package {
         dir: root.to_path_buf(),
         name: "kit".to_string(),
-        wiring: super::Wiring {
-            flavor,
-            library_dependency,
-        },
+        wiring: super::Wiring { flavor, artifact },
     };
     super::wire_sources(
         &package,
@@ -239,14 +236,20 @@ fn a_source_edited_under_the_same_prelude_gets_the_generic_message() {
     assert!(!message.contains("prelude"), "{message}");
 }
 
+use super::ArtifactOwner;
 use telar_project::BuildFlavor;
 
 #[test]
 fn a_library_compiled_for_another_package_is_plain_whatever_was_asked() {
     for requested in BuildFlavor::ALL {
-        let wiring = super::Wiring::decide(true, false, requested);
-        assert_eq!(wiring.flavor, BuildFlavor::Plain, "{requested:?}");
-        assert!(wiring.library_dependency);
+        for (shipped, artifact) in [
+            (false, ArtifactOwner::PathLibrary),
+            (true, ArtifactOwner::ShippedLibrary),
+        ] {
+            let wiring = super::Wiring::decide(true, false, shipped, requested);
+            assert_eq!(wiring.flavor, BuildFlavor::Plain, "{requested:?}");
+            assert_eq!(wiring.artifact, artifact);
+        }
     }
 }
 
@@ -255,17 +258,17 @@ fn a_library_compiled_for_another_package_is_plain_whatever_was_asked() {
 fn a_selected_library_and_any_application_get_the_flavor_asked_for() {
     for requested in BuildFlavor::ALL {
         for (library, primary) in [(true, true), (false, true), (false, false)] {
-            let wiring = super::Wiring::decide(library, primary, requested);
+            let wiring = super::Wiring::decide(library, primary, false, requested);
             assert_eq!(
                 wiring.flavor, requested,
                 "library {library}, primary {primary}"
             );
-            assert!(!wiring.library_dependency);
+            assert_eq!(wiring.artifact, ArtifactOwner::Package);
         }
     }
 }
 
-/// A library dependency's artifact ships with it, so a version mismatch is fixed by the dependency's version, never by a command the consumer cannot run on a registry copy.
+/// A shipped library's artifact ships with it, so a version mismatch is fixed by the dependency's version, never by a command the consumer cannot run on a registry copy.
 #[test]
 fn a_library_artifact_for_another_telar_names_both_versions() {
     let root = transpiled_under("library_version", &[]);
@@ -273,8 +276,10 @@ fn a_library_artifact_for_another_telar_names_both_versions() {
     index.telar_version = "0.0.1-other".to_string();
     telar_project::write_build_index(&root, BuildFlavor::Plain, &index).unwrap();
 
-    let as_dependency = wire_as(&root, &[], true).err().unwrap().to_string();
-    let as_package = wire_as(&root, &[], false).err().unwrap().to_string();
+    let refused = |artifact| wire_as(&root, &[], artifact).err().unwrap().to_string();
+    let as_dependency = refused(ArtifactOwner::ShippedLibrary);
+    let by_path = refused(ArtifactOwner::PathLibrary);
+    let as_package = refused(ArtifactOwner::Package);
     let _ = std::fs::remove_dir_all(&root);
 
     assert!(
@@ -285,7 +290,15 @@ fn a_library_artifact_for_another_telar_names_both_versions() {
         as_dependency.contains(super::ARTIFACT_TELAR_VERSION),
         "{as_dependency}"
     );
-    assert!(!as_dependency.contains("Re-run"), "{as_dependency}");
+    assert!(
+        !as_dependency.contains("cargo telar transpile"),
+        "{as_dependency}"
+    );
+    assert!(
+        by_path.contains("`kit` was transpiled for telar 0.0.1-other")
+            && by_path.contains("cargo telar transpile"),
+        "{by_path}"
+    );
     assert!(
         as_package.contains("transpiled for telar 0.0.1-other"),
         "{as_package}"
@@ -297,7 +310,7 @@ fn a_library_artifact_for_another_telar_names_both_versions() {
 #[test]
 fn a_library_artifact_for_this_telar_is_wired() {
     let root = transpiled_under("library_current", &[]);
-    let wired = wire_as(&root, &[], true);
+    let wired = wire_as(&root, &[], ArtifactOwner::ShippedLibrary);
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(wired.map(|files| files.len()).ok(), Some(1));
 }
@@ -306,11 +319,21 @@ fn a_library_artifact_for_this_telar_is_wired() {
 fn a_library_without_an_artifact_is_told_who_produces_it() {
     let root = package("library_absent");
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"a\"\n").unwrap();
-    let message = wire_as(&root, &[], true).err().unwrap().to_string();
+    let refused = |artifact| wire_as(&root, &[], artifact).err().unwrap().to_string();
+    let shipped = refused(ArtifactOwner::ShippedLibrary);
+    let by_path = refused(ArtifactOwner::PathLibrary);
     let _ = std::fs::remove_dir_all(&root);
-    assert!(message.contains("`kit` is a telar library"), "{message}");
-    assert!(message.contains("Whoever packages `kit`"), "{message}");
-    assert!(!message.contains("cargo install"), "{message}");
+
+    assert!(shipped.contains("`kit` is a telar library"), "{shipped}");
+    assert!(shipped.contains("Whoever packages `kit`"), "{shipped}");
+    assert!(!shipped.contains("cargo install"), "{shipped}");
+
+    assert!(by_path.contains("`kit` is a telar library"), "{by_path}");
+    assert!(
+        by_path.contains("dependency by path: run `cargo telar transpile`"),
+        "{by_path}"
+    );
+    assert!(!by_path.contains("Whoever packages"), "{by_path}");
 }
 
 /// A library is transpiled against no theme type, so an invocation naming one is told why rather than compared against an artifact that records none.
@@ -466,7 +489,7 @@ fn a_module_tree_older_than_the_sources_is_refused() {
     let package = super::Package {
         dir: root.clone(),
         name: "kit".into(),
-        wiring: super::Wiring::decide(false, true, BuildFlavor::Plain),
+        wiring: super::Wiring::decide(false, true, false, BuildFlavor::Plain),
     };
     let missing = super::check_module_tree(&package, &discover())
         .err()

@@ -218,6 +218,15 @@ impl DependencyGraph {
         Ok(graph)
     }
 
+    /// The directories of the `[telar] library` crates taken by path, workspace members included: the ones whose artifact is written where they stand. One from a registry or from git is cargo's copy, which nothing may write to.
+    pub fn path_libraries(&self) -> Vec<PathBuf> {
+        self.nodes
+            .iter()
+            .filter(|node| node.library && node.local)
+            .map(|node| node.dir.clone())
+            .collect()
+    }
+
     /// Every crate the package at `package_dir` is built with, at any depth, that can carry baked icons, sorted by name. `None` when the graph does not hold the package.
     pub fn icon_dependencies(&self, package_dir: &Path) -> Option<Vec<IconDependency>> {
         let root = *self.by_dir.get(&canonical(package_dir))?;

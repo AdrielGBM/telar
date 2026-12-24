@@ -95,6 +95,18 @@ fn the_crates_that_can_carry_icons_are_found_at_any_depth_through_normal_depende
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Only a crate taken by path may be written to, whatever it is used for; a registry library ships its artifact.
+#[test]
+fn the_path_libraries_are_the_libraries_no_registry_provides() {
+    let root = temp_dir("path-libraries");
+    let (graph, _, _) = graph(&root);
+    assert_eq!(
+        graph.path_libraries(),
+        [root.join("local-lib"), root.join("test-lib")]
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn a_dependency_whose_telar_toml_cannot_be_read_is_an_error_naming_the_file() {
     let root = temp_dir("unreadable");

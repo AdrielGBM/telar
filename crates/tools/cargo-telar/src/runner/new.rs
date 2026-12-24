@@ -166,7 +166,7 @@ fn write_all(root: &Path, files: &[(&str, String)]) {
 fn finish(path: &Path, crate_name: &str, target: Target, renderer: WebRenderer) {
     // Left transpiled so the project checks out of the box: opened in an editor before its first `cargo telar` command it would otherwise greet its author with the error naming one. No `cargo metadata` to resolve a version against — nothing is fetched yet, and the manifest just written pins this binary's own.
     let producer = format!("cargo-telar {TELAR_VERSION}");
-    super::transpile::transpile_member(path, &producer, TELAR_VERSION);
+    super::transpile::transpile_package(path, &producer, TELAR_VERSION);
 
     let dev = match (target, renderer) {
         (Target::Desktop, _) => "cargo telar dev".to_string(),
@@ -194,7 +194,7 @@ fn finish(path: &Path, crate_name: &str, target: Target, renderer: WebRenderer) 
 /// Transpiles the new library, so it opens in an editor without an error naming the command, and says how it is packaged.
 fn finish_library(path: &Path, crate_name: &str) {
     let producer = format!("cargo-telar {TELAR_VERSION}");
-    super::transpile::transpile_member(path, &producer, TELAR_VERSION);
+    super::transpile::transpile_package(path, &producer, TELAR_VERSION);
 
     println!(
         "Created the telar library `{crate_name}` at {}",

@@ -11,10 +11,11 @@ use std::process::Command;
 use telar_project::BuildFlavor;
 
 use super::artifacts::{build_with_diagnostics, with_json_messages};
-use super::bake::bake_workspace;
+use super::bake::bake_sources;
 use super::cli::{PackageArgs, PublishArgs};
 use super::config::{find_package_dir, read_package_manifest_in};
-use super::transpile::transpile_workspace;
+use super::sources::BuildSources;
+use super::transpile::transpile_sources;
 
 /// A workspace package as `cargo metadata --no-deps` reports it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,7 +164,7 @@ fn ship(
     }
     let libraries: Vec<&Member> = members.iter().filter(|member| member.library).collect();
     if !libraries.is_empty() {
-        check_libraries(&workspace_root, &libraries, verb);
+        check_libraries(&libraries, verb);
     } else if check_only {
         eprintln!("[cargo-telar] no selected member declares `library = true`; nothing to check");
     }
@@ -174,23 +175,22 @@ fn ship(
 }
 
 /// Bakes and transpiles the workspace, then exits non-zero after naming every one of `libraries` whose package would not carry an artifact that answers for its sources.
-fn check_libraries(workspace_root: &Path, libraries: &[&Member], verb: &str) {
-    if !bake_workspace() {
+fn check_libraries(libraries: &[&Member], verb: &str) {
+    let sources = BuildSources::here();
+    if !bake_sources(&sources) {
         fail(
             "the bake reported errors, so no library can ship an artifact that answers for its sources; fix the errors above and run this again",
         );
     }
-    if !transpile_workspace() {
+    if !transpile_sources(&sources) {
         fail(
             "the transpile failed, so no library can ship an artifact that answers for its sources; fix the errors above and run this again",
         );
     }
-    let telar_version = telar_project::resolve_telar_version(workspace_root)
-        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
 
     let mut ready = true;
     for library in libraries {
-        let problems = readiness(library, &telar_version);
+        let problems = readiness(library, &sources.telar_version);
         if problems.is_empty() {
             eprintln!("[cargo-telar] {}: ready to {verb}", library.name);
             continue;

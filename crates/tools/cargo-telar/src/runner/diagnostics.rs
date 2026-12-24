@@ -8,12 +8,12 @@
 //!
 //! The columns come from the same [`SourceMap::locate`] the editor uses, so the terminal and the editor cannot reach two conclusions about one error. Where it says a column cannot be trusted — a `[view]` line the transpiler rewrote into something else — the frame underlines nothing rather than the wrong thing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
 use telar_project::protocol::{
-    BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
+    BuildError, BuildNote, BuildReport, NOTHING_WIRED, NoteKind, SourceExcerpt, SourceSpot,
 };
 use telar_project::{
     EntryProblem, PreludeDeclaration, PreludeEntry, PreludeProblem, PreviewsIncludeProblem,
@@ -267,11 +267,14 @@ impl Projected {
     }
 }
 
-/// Reads cargo's `--message-format=json` stream, mapping every diagnostic it can onto its `.rsx`. A relative file in a span is read from `workspace_root`, which is where cargo runs rustc.
+/// Reads cargo's `--message-format=json` stream, mapping every diagnostic it can onto its `.rsx`.
+///
+/// Nothing a package says after the error that left it without its modules is kept: rustc resolves the rest of the crate all the same, and reports every name those modules would have declared. A relative file in a span is read from `workspace_root`, which is where cargo runs rustc.
 pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
     let mut origins: HashMap<PathBuf, Option<Origin>> = HashMap::new();
     let mut preludes: HashMap<PathBuf, PackagePrelude> = HashMap::new();
     let mut report = Report::default();
+    let mut unwired: HashSet<String> = HashSet::new();
 
     for line in reader.lines().map_while(Result::ok) {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) else {
@@ -294,7 +297,14 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
         if level != "error" && level != "warning" {
             continue;
         }
+        let package = str_field(&value, "package_id");
+        if unwired.contains(&package) {
+            continue;
+        }
         let text = str_field(message, "message");
+        if text.ends_with(NOTHING_WIRED) {
+            unwired.insert(package);
+        }
         let rendered = str_field(message, "rendered");
 
         let mut mapped_any = false;

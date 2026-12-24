@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use clap::Parser;
 
 use super::super::cli::{Cli, TelarCommand};
-use super::super::transpile::transpile_member;
+use super::super::transpile::transpile_package;
 use super::*;
 
 const VERSION: &str = "1.0.0";
@@ -32,7 +32,7 @@ fn write(dir: &Path, file: &str, content: &str) {
 
 fn transpiled(name: &str) -> Member {
     let library = library(name);
-    assert!(transpile_member(&library.dir, "test", VERSION).clean);
+    assert!(transpile_package(&library.dir, "test", VERSION).clean);
     library
 }
 

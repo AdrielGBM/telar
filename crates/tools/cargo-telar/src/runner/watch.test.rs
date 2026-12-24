@@ -34,7 +34,7 @@ fn watch_probe(name: &str) -> PathBuf {
 fn the_asset_and_locale_roots_are_watched_too() {
     let root = watch_probe("dirs");
 
-    let dirs = collect_watch_dirs(&root).unwrap();
+    let dirs = collect_watch_dirs(std::slice::from_ref(&root)).unwrap();
 
     assert!(dirs.contains(&root.join("src")), "{dirs:?}");
     assert!(dirs.contains(&root.join("assets")), "{dirs:?}");
@@ -53,7 +53,7 @@ fn the_applications_own_icons_are_watched() {
     )
     .unwrap();
 
-    let dirs = collect_watch_dirs(&root).unwrap();
+    let dirs = collect_watch_dirs(std::slice::from_ref(&root)).unwrap();
 
     assert!(dirs.contains(&root.join("icons")), "{dirs:?}");
 
@@ -65,7 +65,9 @@ fn the_applications_own_icons_are_watched() {
 fn a_lone_package_is_watched_at_all() {
     let root = watch_probe("lone");
     assert!(
-        !collect_watch_dirs(&root).unwrap().is_empty(),
+        !collect_watch_dirs(std::slice::from_ref(&root))
+            .unwrap()
+            .is_empty(),
         "a lone package still has directories worth watching"
     );
     let _ = std::fs::remove_dir_all(&root);
@@ -80,7 +82,7 @@ fn a_telar_toml_that_does_not_load_is_an_error_rather_than_the_default_directori
     )
     .unwrap();
 
-    let error = collect_watch_dirs(&root).unwrap_err();
+    let error = collect_watch_dirs(std::slice::from_ref(&root)).unwrap_err();
 
     assert!(error.to_string().contains("asets"), "{error}");
     let _ = std::fs::remove_dir_all(&root);
@@ -92,7 +94,7 @@ fn absent_directories_are_left_out() {
     let root = watch_probe("absent");
     std::fs::remove_dir_all(root.join("locales")).unwrap();
 
-    let dirs = collect_watch_dirs(&root).unwrap();
+    let dirs = collect_watch_dirs(std::slice::from_ref(&root)).unwrap();
 
     assert!(!dirs.contains(&root.join("locales")), "{dirs:?}");
     assert!(dirs.contains(&root.join("assets")), "{dirs:?}");
@@ -111,7 +113,7 @@ fn a_directory_inside_another_is_not_watched_separately() {
     )
     .unwrap();
 
-    let dirs = collect_watch_dirs(&root).unwrap();
+    let dirs = collect_watch_dirs(std::slice::from_ref(&root)).unwrap();
 
     assert!(dirs.contains(&root.join("src")), "{dirs:?}");
     assert!(

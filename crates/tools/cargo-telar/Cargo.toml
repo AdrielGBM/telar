@@ -47,6 +47,10 @@ name = "rsx_library"
 path = "src/rsx_library.test.rs"
 
 [[test]]
+name = "path_library"
+path = "src/path_library.test.rs"
+
+[[test]]
 name = "workshop_export"
 path = "src/workshop_export.test.rs"
 

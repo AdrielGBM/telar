@@ -1,84 +1,68 @@
 //! `cargo telar bake` and the single point that runs it before every subcommand that goes on to compile.
 //!
-//! Only the workspace half lives here — which members to bake, in what order, and which `telar` the project resolves. Baking one package is `telar-baker`'s, because `telar-analyzer` bakes too and neither binary can depend on the other.
+//! Only the workspace half lives here: baking each package [`BuildSources`] names, in order, and reporting it. Baking one package is `telar-baker`'s, because `telar-analyzer` bakes too and neither binary can depend on the other.
 
 use std::path::Path;
 
 use telar_baker::{BakeProblem, BakeReport, CatalogReport, Origin, ProblemKind, Problems};
 
-use super::config::find_package_dir;
+use super::sources::BuildSources;
 
-/// Bakes every workspace member's `.rsx` asset references and translation catalogs, answering whether every member baked without an error.
+/// Bakes the `.rsx` asset references and translation catalogs of every package of `sources`, answering whether each baked without an error.
 ///
-/// Called once from [`super::run`], before dispatching to any subcommand that goes on to invoke `cargo`, and again from each of `watch.rs`'s two loops, which spawn their own `cargo` per rebuild. **Every place in this binary that spawns `cargo` is a build route**, and a build route that has not baked compiles against a stale artifact — or, since the macro checks hashes, fails. A new one either calls this first or sits downstream of a call that did.
+/// Called once from [`super::run`], before dispatching to any subcommand that goes on to invoke `cargo`, and again by each watch loop through [`super::sources::prepare_rebuild`], since a loop spawns its own `cargo` per rebuild. **Every place in this binary that spawns `cargo` is a build route**, and a build route that has not baked compiles against a stale artifact — or, since the macro checks hashes, fails. A new one either calls this first or sits downstream of a call that did.
 ///
 /// An error is printed here and left to the caller to act on: a one-off command exits on it, while a watch loop goes on to the build, whose `compile_error!` points at the `.rsx` line, and waits for the next edit.
 ///
-/// Members bake after the members they are built with, and each is told every crate it is built with, so its icon notice merges the records those crates' bakes leave.
-pub(crate) fn bake_workspace() -> bool {
+/// Packages bake after the packages they are built with, and each is told every crate it is built with, so its icon notice merges the records those crates' bakes leave.
+pub(crate) fn bake_sources(sources: &BuildSources) -> bool {
     let mut clean = true;
-    let dir = find_package_dir(&[]);
-    let workspace_root = telar_project::find_workspace_root(&dir).unwrap_or_else(|| dir.clone());
-    let metadata = telar_project::cargo_metadata(&workspace_root);
-    // This binary's own version is the right fallback only because every crate here shares the workspace version; for any other project a failed resolve means cargo itself is unusable, and the build is about to say so.
-    let telar_version = metadata
-        .as_ref()
-        .and_then(telar_project::telar_version_in)
-        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
-    super::config::warn_if_foreign_version(&telar_version);
+    let telar_version = &sources.telar_version;
     let producer = format!("cargo-telar {}", env!("CARGO_PKG_VERSION"));
-    let (graph, graph_problem) = match metadata
-        .as_ref()
-        .map(telar_baker::DependencyGraph::from_metadata)
-        .transpose()
-    {
-        Ok(graph) => (graph, None),
-        Err(problem) => {
-            eprintln!("[cargo-telar] error: {}", render(&problem, &workspace_root));
-            clean = false;
-            (None, Some(problem))
-        }
-    };
-    let members = telar_project::workspace_member_dirs(&workspace_root);
-    let members = match &graph {
-        Some(graph) => graph.bake_order(members),
-        None => members,
-    };
-    for member in members {
-        let name = member
+    let graph_problem = sources.graph_problem.as_ref();
+    if let Some(problem) = graph_problem {
+        eprintln!(
+            "[cargo-telar] error: {}",
+            render(problem, &sources.workspace_root)
+        );
+        clean = false;
+    }
+    for package in sources.packages() {
+        let name = package
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("package");
         // Both bakes below read it and would each report it, so it is reported once here instead.
-        match member_manifest(&member, graph_problem.as_ref()) {
-            MemberManifest::Loaded => {}
-            MemberManifest::Broken(problem) => {
-                eprintln!("[cargo-telar] error: {name}: {}", render(&problem, &member));
+        match package_manifest(&package, graph_problem) {
+            PackageManifest::Loaded => {}
+            PackageManifest::Broken(problem) => {
+                eprintln!(
+                    "[cargo-telar] error: {name}: {}",
+                    render(&problem, &package)
+                );
                 clean = false;
                 continue;
             }
-            MemberManifest::ReportedByGraph => {
+            PackageManifest::ReportedByGraph => {
                 clean = false;
                 continue;
             }
         }
-        let dependencies = graph
-            .as_ref()
-            .and_then(|graph| graph.icon_dependencies(&member));
+        let dependencies = sources.icon_dependencies(&package);
         if let Some(report) = telar_baker::bake_package_with(
-            &member,
+            &package,
             &producer,
-            &telar_version,
+            telar_version,
             dependencies.as_deref(),
         ) {
-            for line in asset_lines(&report, name, &member) {
+            for line in asset_lines(&report, name, &package) {
                 eprintln!("{line}");
             }
             clean &= !report.problems.has_errors();
         }
-        match telar_baker::bake_catalog(&member, &producer, &telar_version) {
+        match telar_baker::bake_catalog(&package, &producer, telar_version) {
             Ok(Some(report)) => {
-                for line in catalog_lines(&report, name, &member) {
+                for line in catalog_lines(&report, name, &package) {
                     eprintln!("{line}");
                 }
                 clean &= !report.problems.has_errors();
@@ -93,30 +77,30 @@ pub(crate) fn bake_workspace() -> bool {
     clean
 }
 
-enum MemberManifest {
+enum PackageManifest {
     Loaded,
     Broken(BakeProblem),
     /// The dependency graph could not be built over this same file, and said so already.
     ReportedByGraph,
 }
 
-fn member_manifest(member: &Path, graph_problem: Option<&BakeProblem>) -> MemberManifest {
-    let Err(error) = telar_project::TelarManifest::load(member) else {
-        return MemberManifest::Loaded;
+fn package_manifest(package: &Path, graph_problem: Option<&BakeProblem>) -> PackageManifest {
+    let Err(error) = telar_project::TelarManifest::load(package) else {
+        return PackageManifest::Loaded;
     };
     let problem = BakeProblem::new(
         ProblemKind::Manifest(error),
-        member.join(telar_project::MANIFEST_FILENAME),
+        package.join(telar_project::MANIFEST_FILENAME),
     );
     match graph_problem {
         Some(reported) if same_file(&reported.file, &problem.file) => {
-            MemberManifest::ReportedByGraph
+            PackageManifest::ReportedByGraph
         }
-        _ => MemberManifest::Broken(problem),
+        _ => PackageManifest::Broken(problem),
     }
 }
 
-// The graph names a crate by the directory `cargo metadata` gives, a member by its workspace glob, so the two spellings can differ.
+// The graph names a crate by the directory `cargo metadata` gives, a package by its workspace glob, so the two spellings can differ.
 fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
@@ -136,7 +120,7 @@ fn catalog_lines(report: &CatalogReport, name: &str, package_dir: &Path) -> Vec<
     report_lines(&report.problems, baked, name, package_dir)
 }
 
-/// What `cargo telar bake` prints for one bake of a member: its warnings, what it baked when that changed, then its errors.
+/// What `cargo telar bake` prints for one bake of a package: its warnings, what it baked when that changed, then its errors.
 fn report_lines(
     problems: &Problems,
     baked: Option<String>,

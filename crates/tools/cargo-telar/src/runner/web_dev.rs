@@ -127,8 +127,7 @@ fn watch_and_rebuild(
 
         eprintln!("[cargo-telar] Rebuilding...");
         // As in the desktop loop: without it an edited asset compiles against the artifact baked at startup, which fails its hash check.
-        super::bake::bake_workspace();
-        super::transpile::transpile_workspace();
+        super::sources::prepare_rebuild();
         match build_web_bundle(cargo_args.clone(), config.clone(), false, renderer, false) {
             Ok(_) => {
                 report_reload_poll(dist);
@@ -140,7 +139,7 @@ fn watch_and_rebuild(
     }
 }
 
-/// Everything an edit that should rebuild the page can come from: what the desktop loop watches — every member's sources, assets and catalogs, and every `telar.toml` — and the page's own template and public files.
+/// Everything an edit that should rebuild the page can come from: what the desktop loop watches — every package's sources, assets and catalogs, and every `telar.toml` — and the page's own template and public files.
 struct PageWatch {
     members: WatchSet,
     template: PathBuf,

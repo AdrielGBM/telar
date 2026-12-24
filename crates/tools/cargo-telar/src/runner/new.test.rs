@@ -340,7 +340,7 @@ fn a_library_scaffold_declares_itself_a_library_and_transpiles() {
     write_all(&dir, &files);
     let manifest =
         telar_project::TelarManifest::load(&dir).expect("the scaffolded telar.toml parses");
-    let transpiled = super::super::transpile::transpile_member(&dir, "test", TELAR_VERSION).clean;
+    let transpiled = super::super::transpile::transpile_package(&dir, "test", TELAR_VERSION).clean;
     let index = telar_project::read_build_index(&dir, telar_project::BuildFlavor::Plain);
     let _ = std::fs::remove_dir_all(&dir);
 
