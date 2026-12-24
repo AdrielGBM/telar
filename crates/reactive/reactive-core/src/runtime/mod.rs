@@ -34,7 +34,7 @@ pub use owner::{
     with_context, with_owner,
 };
 pub(crate) use owner::{
-    OwnerKey, contain, deliver_panic, home_in_force, is_surface_disposed, resume_unless_unwinding,
+    OwnerKey, answered_above, contain, home_in_force, is_surface_disposed, resume_unless_unwinding,
     under_owner,
 };
 pub(crate) use signals::{

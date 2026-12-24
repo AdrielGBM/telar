@@ -287,3 +287,30 @@ fn a_memo_whose_computation_panicked_computes_again_when_read() {
     assert_eq!(doubled.get(), 2, "recomputed on read, with no write since");
     assert_settled();
 }
+
+#[test]
+fn an_effect_that_disposes_its_own_component_and_panics_is_answered_for_above_it() {
+    let ticks = signal(0i32);
+    let caught = Caught::default();
+    let boundary = owner_scope();
+    catching(boundary.id(), &caught);
+    let page = owner_scope();
+    let row = owner_scope();
+    let (page_id, row_id) = (page.id(), row.id());
+    effect(move || match ticks.get() {
+        1 => {
+            dispose_owner(row_id);
+            dispose_owner(page_id);
+            panic!("after both went");
+        }
+        _ => {}
+    });
+    drop(row);
+    drop(page);
+    drop(boundary);
+
+    ticks.set(1);
+
+    assert_eq!(*caught.borrow(), ["after both went"]);
+    assert_settled();
+}

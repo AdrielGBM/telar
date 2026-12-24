@@ -572,6 +572,40 @@ fn what_answers_for_a_callback_s_panic_may_end_the_rest_of_the_component_s_work(
 }
 
 #[test]
+fn a_callback_that_disposes_its_own_component_and_panics_is_answered_for_above_it() {
+    hold_work();
+    let (answering, component, caught) = caught_component();
+    let row = owner_scope();
+    let (component_id, row_id) = (component.id(), row.id());
+    spawn_task(
+        || (),
+        move |()| {
+            dispose_owner(row_id);
+            dispose_owner(component_id);
+            panic!("the result")
+        },
+    );
+    drop(row);
+    drop(component);
+    let component = owner_scope();
+    let id = component.id();
+    spawn_stream(
+        |out| out.emit(()),
+        move |()| {
+            dispose_owner(id);
+            panic!("the item")
+        },
+        || {},
+    );
+    drop(component);
+    drop(answering);
+
+    run_work();
+
+    assert_eq!(*caught.borrow(), ["the result", "the item"]);
+}
+
+#[test]
 fn a_panic_nobody_answers_for_reaches_whoever_drains_once_every_result_is_delivered() {
     hold_work();
     spawn_task(|| (), |()| panic!("the first"));

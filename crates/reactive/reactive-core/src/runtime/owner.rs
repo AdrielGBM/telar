@@ -458,6 +458,47 @@ pub fn set_panic_catch(owner: OwnerId, catch: Option<PanicCatch>) {
     drop(replaced);
 }
 
+/// Runs `f`, handed where to keep the panics of what it runs for `owner`, and offers the first to the nearest owner that answers for one, keeping it in `panicked` when none does. `f` may dispose `owner`: whoever is left above it is asked.
+pub(crate) fn answered_above(
+    owner: Option<OwnerId>,
+    panicked: &mut Option<PanicPayload>,
+    f: impl FnOnce(&mut Option<PanicPayload>),
+) {
+    let depth = RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        let depth = rt.owner_stack.len();
+        if let Some(owner) = owner
+            && rt.owners.contains_key(owner.key)
+        {
+            rt.owner_stack.push(owner.key);
+        }
+        depth
+    });
+    let mut raised = None;
+    let mut closing = None;
+    let mut above = None;
+    contain(&mut closing, || {
+        let _restore = RestoreScope(depth);
+        f(&mut raised);
+        above = still_above(depth);
+    });
+    if let Some(payload) = raised.or(closing) {
+        contain(panicked, || deliver_panic(above, payload));
+    }
+}
+
+/// The owner the scope at `depth` on the stack was opened under, or the nearest one above it still alive when that was disposed since.
+pub(crate) fn still_above(depth: usize) -> Option<OwnerId> {
+    RUNTIME.with(|rt| {
+        let rt = rt.borrow();
+        let mut at = rt.owner_stack.get(depth).copied()?;
+        while rt.stand_ins.contains(&at) {
+            at = rt.owners.get(at)?.parent?;
+        }
+        Some(at.into())
+    })
+}
+
 /// Offers a panic out of an effect or a callback held by `owner` to the nearest owner that catches, resuming the unwind when none does; inside another effect's run it always resumes, since the catching owner may hold that still-executing outer effect.
 pub(crate) fn deliver_panic(owner: Option<OwnerId>, mut payload: PanicPayload) {
     if RUNTIME.with(|rt| rt.borrow().running_effects > 0) {
@@ -570,8 +611,10 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
     let Uprooted {
         keys,
         entries: mut torn,
+        above,
         open_at,
     } = uproot(id);
+    crate::timer::answer_above(&keys, above);
 
     // One wave, not one per withdrawal: `undeclare` bumps the cascade's `structure` signal, which every context read subscribes to, so tearing down N nodes outside a batch is N invalidations across the tree.
     batch(|| {
@@ -800,6 +843,8 @@ pub fn live_owner_count() -> usize {
 struct Uprooted {
     keys: Vec<OwnerKey>,
     entries: Vec<OwnerEntry>,
+    /// The owner it hung from.
+    above: Option<OwnerId>,
     /// Where on the stack the outermost scope still open under one of them stands.
     open_at: Option<usize>,
 }
@@ -819,6 +864,7 @@ fn uproot(root: OwnerKey) -> Uprooted {
             return Uprooted {
                 keys: Vec::new(),
                 entries: Vec::new(),
+                above: None,
                 open_at: None,
             };
         };
@@ -844,6 +890,7 @@ fn uproot(root: OwnerKey) -> Uprooted {
         Uprooted {
             keys,
             entries,
+            above: parent.map(OwnerId::from),
             open_at: stand_in(&mut rt, parent, surface, detached),
         }
     })

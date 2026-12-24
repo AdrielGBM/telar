@@ -14,8 +14,8 @@ use web_time::Instant;
 
 use crate::home::Home;
 use crate::runtime::{
-    OwnerId, OwnerKey, PanicPayload, SurfaceHandle, batch_contained, contain, enter_surface,
-    resume_unless_unwinding, untracked,
+    OwnerId, OwnerKey, PanicPayload, SurfaceHandle, answered_above, batch_contained, contain,
+    enter_surface, resume_unless_unwinding, untracked,
 };
 use crate::thread_clock_now;
 
@@ -401,13 +401,14 @@ fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) ->
         None => {}
         Some((_, None)) => return Some(message),
         Some((home, Some(callback))) => {
-            let mut raised = None;
-            let ended = run(id, home, callback, message, &mut raised);
-            if let Some(ended) = ended {
-                contain(panicked, || report(ended));
-            }
-            if let Some(payload) = raised {
-                home.offer(payload, panicked);
+            let mut unreported = None;
+            answered_above(home.owner, panicked, |raised| {
+                if let Some(ended) = run(id, home, callback, message, raised) {
+                    contain(&mut unreported, || report(ended));
+                }
+            });
+            if let Some(payload) = unreported {
+                panicked.get_or_insert(payload);
             }
         }
     }

@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use super::owner::{OwnerId, deliver_panic, end_stand_ins, truncate_scopes};
+use super::owner::{deliver_panic, end_stand_ins, still_above, truncate_scopes};
 
 use super::surface::{current_surface, enter_surface};
 use super::{EffectEntry, EffectId, MadeAt, RUNTIME, Runtime, SignalId};
@@ -346,11 +346,12 @@ fn run(id: EffectId, mode: Run) {
             None => reactive_local::detached(callback),
         }))
     });
+    let above = outcome.is_err().then(|| still_above(owner_depth)).flatten();
     drop(_guard);
     RUNTIME.with(|rt| rt.borrow_mut().record_run(id));
     match outcome {
         Ok(()) => release_if_unread(id),
-        Err(payload) => deliver_panic(owner.map(OwnerId::from), payload),
+        Err(payload) => deliver_panic(above, payload),
     }
 }
 

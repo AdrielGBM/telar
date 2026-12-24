@@ -7,12 +7,14 @@
 use std::marker::PhantomData;
 use std::time::Duration;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use web_time::Instant;
 
 use crate::clock::{forget_surface_clock, now_on, surface_lead};
 use crate::home::Home;
-use crate::runtime::{SurfaceHandle, batch_contained, contain, is_surface_disposed};
+use crate::runtime::{
+    OwnerId, OwnerKey, SurfaceHandle, answered_above, batch_contained, contain, is_surface_disposed,
+};
 
 type TimerId = u64;
 
@@ -26,6 +28,8 @@ struct PendingTimer {
     clock: Clock,
     callback: Box<dyn FnOnce()>,
     home: Home,
+    /// Whose panic one out of the callback is: the owner it was scheduled under, or the nearest above it still alive.
+    answers: Option<OwnerId>,
 }
 
 #[derive(Default)]
@@ -177,6 +181,7 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
             clock: clock_after(home.surface, delay),
             callback: Box::new(callback),
             home,
+            answers: home.owner,
         };
         let is_earliest =
             due_on_thread(&timer).is_some_and(|due| earliest.is_none_or(|earliest| due < earliest));
@@ -230,11 +235,9 @@ pub fn fire_timers() {
             if is_surface_disposed(timer.home.surface) {
                 continue;
             }
-            let mut raised = None;
-            contain(&mut raised, || timer.home.run(timer.callback));
-            if let Some(payload) = raised {
-                timer.home.offer(payload, panicked);
-            }
+            answered_above(timer.answers, panicked, |raised| {
+                contain(raised, || timer.home.run(timer.callback));
+            });
         }
     });
 }
@@ -260,6 +263,22 @@ pub fn cancel_timers_for(surface: SurfaceHandle) {
             .collect()
     });
     drop(canceled);
+}
+
+/// Leaves what `gone`, owners being torn down, answered for of the timers still waiting to `above`, the owner they hung from.
+pub(crate) fn answer_above(gone: &[OwnerKey], above: Option<OwnerId>) {
+    TIMERS.with(|t| {
+        let mut registry = t.borrow_mut();
+        if registry.pending.is_empty() {
+            return;
+        }
+        let gone: FxHashSet<OwnerId> = gone.iter().copied().map(OwnerId::from).collect();
+        for timer in registry.pending.values_mut() {
+            if timer.answers.is_some_and(|owner| gone.contains(&owner)) {
+                timer.answers = above;
+            }
+        }
+    });
 }
 
 /// Drops every pending callback. Called before a hot-reload dylib is closed: the callbacks are made of code that is about to be unmapped.

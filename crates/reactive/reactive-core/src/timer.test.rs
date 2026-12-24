@@ -6,7 +6,7 @@ use std::rc::Rc;
 use super::*;
 use crate::runtime::{current_surface, set_current_surface, set_surface_enter_hook};
 use crate::{
-    PanicCatch, advance_clock, advance_surface_clock, clock_now, dispose_owner, effect,
+    OwnerId, PanicCatch, advance_clock, advance_surface_clock, clock_now, dispose_owner, effect,
     owner_scope, provide_context, set_panic_catch, signal, with_context,
 };
 
@@ -460,6 +460,59 @@ fn a_timer_that_panics_is_answered_for_as_its_component_s_effects_are_and_stops_
 
     assert_eq!(*caught.borrow(), ["the wait"]);
     assert_eq!(fired.get(), 1);
+}
+
+/// A page that answers for what fails below it, holding a wait each of its rows sets: `wait` is handed the page.
+fn caught_from_a_row(wait: impl FnOnce(OwnerId) -> Timer) -> Vec<&'static str> {
+    let caught = Rc::new(RefCell::new(Vec::new()));
+    let boundary = owner_scope();
+    let sink = Rc::clone(&caught);
+    set_panic_catch(
+        boundary.id(),
+        Some(PanicCatch::Handle(Rc::new(move |payload| {
+            sink.borrow_mut().push(match payload.downcast_ref() {
+                Some(&said) => said,
+                None => "a write to what is gone",
+            });
+            Ok(())
+        }))),
+    );
+    let page = owner_scope();
+    let row = owner_scope();
+    let _held = wait(page.id());
+    let ids = [row.id(), page.id()];
+    drop(row);
+    drop(page);
+    drop(boundary);
+
+    dispose_owner(ids[0]);
+    pass(DELAY);
+    dispose_owner(ids[1]);
+    pass(DELAY);
+    caught.take()
+}
+
+#[test]
+fn a_timer_that_panics_once_its_row_is_gone_is_answered_for_above_the_row() {
+    let written = caught_from_a_row(|_| {
+        let state = signal(0);
+        run_after(DELAY, move || state.set(1))
+    });
+    assert_eq!(written, ["a write to what is gone"]);
+
+    let after_the_page = caught_from_a_row(|_| run_after(DELAY * 2, || panic!("the wait")));
+    assert_eq!(after_the_page, ["the wait"]);
+}
+
+#[test]
+fn a_timer_that_disposes_what_is_left_above_its_row_and_panics_is_answered_for_above_that() {
+    let caught = caught_from_a_row(|page| {
+        run_after(DELAY, move || {
+            dispose_owner(page);
+            panic!("the wait")
+        })
+    });
+    assert_eq!(caught, ["the wait"]);
 }
 
 #[test]
