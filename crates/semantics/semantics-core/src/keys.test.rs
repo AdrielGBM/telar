@@ -290,7 +290,7 @@ fn a_chord_name_reads_as_its_keys_with_the_modifiers_held() {
         Some(ConsumedKeys::HOME.chord(ChordModifiers::ALT))
     );
     assert_eq!(
-        ConsumedKeys::named("ctrl+alt+vertical-arrows"),
+        ConsumedKeys::named("ctrl+alt+vertical_arrows"),
         Some(ConsumedKeys::VERTICAL_ARROWS.chord(ChordModifiers::CTRL | ChordModifiers::ALT))
     );
     for unknown in ["hyper+home", "alt+", "+home", "alt++home", "alt+sideways"] {

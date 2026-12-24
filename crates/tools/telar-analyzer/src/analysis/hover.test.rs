@@ -42,12 +42,13 @@ fn a_preview_option_hovers_what_it_does() {
 
 #[test]
 fn a_component_calls_role_hovers_only_the_roles_a_call_may_say() {
-    let src = "[view]\ncard role:nav\n";
+    let src = "[view]\ncard role:navigation\n";
     let text = hover_text(src, 1, 6).expect("hover over `role`");
     assert!(text.starts_with("`role` — group | banner"), "{text}");
     assert!(text.contains("listitem"), "{text}");
     assert!(!text.contains("button"), "{text}");
-    let builtin = hover_text("[view]\nbox role:nav\n", 1, 5).expect("hover over a box's `role`");
+    let builtin =
+        hover_text("[view]\nbox role:navigation\n", 1, 5).expect("hover over a box's `role`");
     assert!(builtin.contains("button"), "{builtin}");
 }
 
@@ -77,14 +78,14 @@ fn a_built_in_a11y_label_hovers_the_name_a_reader_hears() {
 
 #[test]
 fn an_attribute_on_a_continuation_line_hovers_as_its_elements() {
-    let component = hover_text("[view]\ncard gap:4\n        role:nav\n", 2, 9)
+    let component = hover_text("[view]\ncard gap:4\n        role:navigation\n", 2, 9)
         .expect("hover over the continued `role`");
     assert!(
         component.starts_with("`role` — group | banner"),
         "{component}"
     );
     assert!(!component.contains("button"), "{component}");
-    let builtin = hover_text("[view]\nbox\n    role:nav\n    text \"a\"\n", 2, 5)
+    let builtin = hover_text("[view]\nbox\n    role:navigation\n    text \"a\"\n", 2, 5)
         .expect("hover over the continued `role` of a box");
     assert!(builtin.contains("button"), "{builtin}");
 }

@@ -1,7 +1,8 @@
 //! Parses the `transition(…)` attribute value into per-property animation curves for the `motion` engine.
 //!
-//! Syntax (see `docs/animations.md` → Design → `.rsx` transition syntax): `transition(<prop> <duration> [<easing>|spring(k,c)])`, with several properties separated by commas. `<duration>` is `200ms`/`0.3s`; easing keywords are `linear|ease-in|ease-out|ease-in-out`, `cubic-bezier(a,b,c,d)`, or `steps(n[, position])` with `position` one of `jump-start|jump-end|jump-none|jump-both` (or the legacy `start|end` aliases), defaulting to `jump-end`; the easing overall defaults to `ease-out` when omitted; a `spring(stiffness, damping)` replaces the duration+easing entirely.
+//! Syntax (see `docs/animations.md` → Design → `.rsx` transition syntax): `transition(<prop> <duration> [<easing>|spring(k,c)])`, with several properties separated by commas. `<duration>` is `200ms`/`0.3s`; easing keywords are `linear|ease_in|ease_out|ease_in_out`, `cubic_bezier(a,b,c,d)`, or `steps(n[, position])` with `position` one of `jump_start|jump_end|jump_none|jump_both`, defaulting to `jump_end`; the easing overall defaults to `ease_out` when omitted; a `spring(stiffness, damping)` replaces the duration+easing entirely.
 
+use crate::registry;
 use crate::style::format_f32;
 
 /// One `<prop> <duration> …` clause of a `transition(…)` value, resolved to codegen strings.
@@ -33,7 +34,7 @@ const SUPPORTED_PROPS: &[&str] = &[
     "translate_y",
 ];
 
-/// Parses a `transition(…)` value into resolved specs plus human-readable error messages (a malformed clause becomes an error but does not abort the others). Parentheses are respected so the commas inside `cubic-bezier(...)`/`spring(...)` never split clauses.
+/// Parses a `transition(…)` value into resolved specs plus human-readable error messages (a malformed clause becomes an error but does not abort the others). Parentheses are respected so the commas inside `cubic_bezier(...)`/`spring(...)` never split clauses.
 pub(crate) fn parse_transition_value(value: &str) -> (Vec<TransitionSpec>, Vec<String>) {
     let mut specs = Vec::new();
     let mut errors = Vec::new();
@@ -113,38 +114,31 @@ fn parse_duration(tok: &str) -> Result<String, String> {
 }
 
 fn parse_easing(tok: &str) -> Result<String, String> {
-    Ok(match tok {
-        "linear" => "motion::Easing::Linear".to_string(),
-        "ease-in" => "motion::Easing::EaseIn".to_string(),
-        "ease-out" => "motion::Easing::EaseOut".to_string(),
-        "ease-in-out" => "motion::Easing::EaseInOut".to_string(),
-        _ => {
-            if let Some(inner) = tok.strip_prefix("steps(").and_then(|s| s.strip_suffix(')')) {
-                return parse_steps(inner);
-            }
-            let inner = tok
-                .strip_prefix("cubic-bezier(")
-                .and_then(|s| s.strip_suffix(')'))
-                .ok_or_else(|| {
-                    format!(
-                        "has an unknown easing `{tok}` (expected linear|ease-in|ease-out|ease-in-out|cubic-bezier(...)|steps(...)|spring(...))"
-                    )
-                })?;
-            let nums = parse_f32_list(inner)?;
-            if nums.len() != 4 {
-                return Err("has a malformed `cubic-bezier(...)` (expected 4 numbers)".to_string());
-            }
+    if let Some(easing) = registry::keyword(registry::EASING_VALUES, tok) {
+        return Ok(easing.to_string());
+    }
+    if let Some(inner) = tok.strip_prefix("steps(").and_then(|s| s.strip_suffix(')')) {
+        return parse_steps(inner);
+    }
+    let inner = tok
+        .strip_prefix("cubic_bezier(")
+        .and_then(|s| s.strip_suffix(')'))
+        .ok_or_else(|| {
             format!(
-                "motion::Easing::CubicBezier({}, {}, {}, {})",
-                nums[0], nums[1], nums[2], nums[3]
+                "has an unknown easing `{tok}` (expected linear|ease_in|ease_out|ease_in_out|cubic_bezier(...)|steps(...)|spring(...))"
             )
-        }
-    })
+        })?;
+    let nums = parse_f32_list(inner)?;
+    if nums.len() != 4 {
+        return Err("has a malformed `cubic_bezier(...)` (expected 4 numbers)".to_string());
+    }
+    Ok(format!(
+        "motion::Easing::CubicBezier({}, {}, {}, {})",
+        nums[0], nums[1], nums[2], nums[3]
+    ))
 }
 
-/// Parses the inside of a `steps(n[, position])` easing. `position` accepts the CSS `<step-position>`
-/// keywords (`jump-start|jump-end|jump-none|jump-both`) plus the legacy `start|end` aliases, and
-/// defaults to `jump-end` when omitted — same default as CSS `steps(n)`.
+/// Parses the inside of a `steps(n[, position])` easing, whose position is `jump_end` where it names none, as in CSS.
 fn parse_steps(inner: &str) -> Result<String, String> {
     let parts = split_top_level(inner, ',');
     let n: u32 = parts
@@ -158,15 +152,13 @@ fn parse_steps(inner: &str) -> Result<String, String> {
         })?;
     let position = match parts.get(1).map(|s| s.trim()) {
         None => "motion::StepPosition::JumpEnd",
-        Some("jump-start" | "start") => "motion::StepPosition::JumpStart",
-        Some("jump-end" | "end") => "motion::StepPosition::JumpEnd",
-        Some("jump-none") => "motion::StepPosition::JumpNone",
-        Some("jump-both") => "motion::StepPosition::JumpBoth",
-        Some(other) => {
-            return Err(format!(
-                "has an unknown step position `{other}` (expected jump-start|jump-end|jump-none|jump-both|start|end)"
-            ));
-        }
+        Some(position) => registry::keyword(registry::STEP_POSITION_VALUES, position).ok_or_else(
+            || {
+                format!(
+                    "has an unknown step position `{position}` (expected jump_start|jump_end|jump_none|jump_both)"
+                )
+            },
+        )?,
     };
     Ok(format!("motion::Easing::Steps({n}, {position})"))
 }
@@ -201,7 +193,7 @@ pub(crate) fn split_top_level(s: &str, sep: char) -> Vec<String> {
         .collect()
 }
 
-/// Splits `s` on whitespace runs, ignoring whitespace nested inside parentheses (so `cubic-bezier(0.4, 0, 0.2, 1)` stays one token).
+/// Splits `s` on whitespace runs, ignoring whitespace nested inside parentheses (so `cubic_bezier(0.4, 0, 0.2, 1)` stays one token).
 pub(crate) fn split_top_level_ws(s: &str) -> Vec<String> {
     crate::split::split_top_level(s, char::is_whitespace, false)
         .into_iter()

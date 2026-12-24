@@ -21,7 +21,7 @@ let opening = props.state.clone();
 
 [view]
 col gap:WORKBENCH_GRID
-    row align:flex-end gap:WORKBENCH_GRID
+    row align:end gap:WORKBENCH_GRID
         col grow:1 min_width:0
             col pad_top:WORKBENCH_GRID role:h3 selectable
                 text "{name}" font_size:(SECTION_SIZE * 0.875) font_weight:semibold

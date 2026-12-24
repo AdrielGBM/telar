@@ -182,13 +182,12 @@ transition(<prop> <duration> [<easing> | spring(<stiffness>, <damping>)])
 ```
 
 - `<duration>` is `200ms` or `0.3s`.
-- `<easing>` is `linear`, `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(a,b,c,d)`, or
-  `steps(n[, position])`; it defaults to `ease-out`.
+- `<easing>` is `linear`, `ease_in`, `ease_out`, `ease_in_out`, `cubic_bezier(a,b,c,d)`, or
+  `steps(n[, position])`; it defaults to `ease_out`.
 - `steps(n[, position])` holds `n` flat plateaus instead of a continuous curve, with CSS-equivalent
-  `<step-position>` semantics. `position` is `jump-start`, `jump-end`, `jump-none`, or `jump-both` (the
-  legacy CSS aliases `start`/`end` also work), and defaults to `jump-end` when omitted — same as CSS
-  `steps(n)`. `jump-start` steps immediately at `p=0`; `jump-end` holds at `0` until the first interval
-  completes; `jump-none` holds flat at both `p=0` and `p=1` (needs `n >= 2`); `jump-both` adds a plateau
+  `<step-position>` semantics. `position` is `jump_start`, `jump_end`, `jump_none`, or `jump_both`, and defaults to `jump_end` when omitted, as CSS
+  `steps(n)` does. `jump_start` steps immediately at `p=0`; `jump_end` holds at `0` until the first interval
+  completes; `jump_none` holds flat at both `p=0` and `p=1` (needs `n >= 2`); `jump_both` adds a plateau
   at each end. It compiles to `motion::Easing::Steps(n, motion::StepPosition::…)`.
 - A `spring(k, c)` replaces the duration and easing entirely.
 - Several properties separate with commas: `transition(opacity 200ms, fill 100ms linear)`.

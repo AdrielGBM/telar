@@ -222,7 +222,7 @@ fn quoted_escape_decodes_then_reemits() {
 
 #[test]
 fn paren_attr_form_captures_nested_and_coexists() {
-    let src = "[logic]\nlet count = signal(0i32);\n[view]\nbox fill:primary transition(fill 200ms ease-out) on_press:(|| count.update(|n| *n += 1))\n    text \"x\"\n";
+    let src = "[logic]\nlet count = signal(0i32);\n[view]\nbox fill:primary transition(fill 200ms ease_out) on_press:(|| count.update(|n| *n += 1))\n    text \"x\"\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
@@ -612,7 +612,7 @@ fn text_rich_weight_italic_align() {
 
 #[test]
 fn text_rich_numeric_weight_and_align_end() {
-    let src = "[view]\ntext \"Hi\" font_weight:600 text_align:right\n";
+    let src = "[view]\ntext \"Hi\" font_weight:600 text_align:end\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;

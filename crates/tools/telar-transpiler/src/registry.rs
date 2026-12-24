@@ -115,13 +115,13 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("grow"),
     AttrSpec::num("shrink"),
     AttrSpec::keywords("wrap", WRAP_VALUES),
-    AttrSpec::free("cursor"),
+    AttrSpec::keywords_or_expression("cursor", CURSOR_VALUES),
     AttrSpec::keywords("self", SELF_VALUES),
     AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
         "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
     ),
     AttrSpec::keywords_or_expression("align", ALIGN_VALUES).doc(
-        "Where the box places what it holds across the way it lays it out: `start`, `center`, `end`, `stretch`, `flex-start` or `flex-end`; or an expression yielding an `AlignItems`, re-read when what it reads changes.",
+        "Where the box places what it holds across the way it lays it out: `start`, `center`, `end` or `stretch`; or an expression yielding an `AlignItems`, re-read when what it reads changes.",
     ),
     AttrSpec::keywords_or_expression("justify", JUSTIFY_VALUES).doc(
         "Where the box places what it holds along the way it lays it out, and how it spreads the room left; or an expression yielding a `JustifyContent`, re-read when what it reads changes.",
@@ -302,16 +302,10 @@ const COMPONENT_INSTANCE_ATTRS: &[AttrSpec] = &[
 pub const COMPONENT_ROLE_VALUES: &[(&str, &str)] = &[
     ("group", "Group"),
     ("banner", "Banner"),
-    ("header", "Banner"),
     ("navigation", "Navigation"),
-    ("nav", "Navigation"),
     ("main", "Main"),
-    ("content", "Main"),
     ("complementary", "Complementary"),
-    ("aside", "Complementary"),
-    ("sidebar", "Complementary"),
     ("contentinfo", "ContentInfo"),
-    ("footer", "ContentInfo"),
     ("article", "Article"),
     ("section", "Section"),
     ("form", "Form"),
@@ -323,7 +317,6 @@ pub const COMPONENT_ROLE_VALUES: &[(&str, &str)] = &[
     ("h5", "Heading(::telar::HeadingLevel::Five)"),
     ("h6", "Heading(::telar::HeadingLevel::Six)"),
     ("listitem", "ListItem"),
-    ("item", "ListItem"),
     ("status", "Status"),
     ("log", "Log"),
 ];
@@ -510,7 +503,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::free("on_scroll"),
     AttrSpec::free("on_focus"),
-    AttrSpec::free("cursor"),
+    AttrSpec::keywords_or_expression("cursor", CURSOR_VALUES),
     AttrSpec::free("drag_button")
         .doc("Which other buttons may start this box's drag; the primary one always can."),
     AttrSpec::num("drag_threshold")
@@ -631,11 +624,11 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Composed over whichever state won rather than replacing it, so it survives a hover.",
     ),
     AttrSpec::free("transition").doc(
-        "Animates a property on change: `transition(prop dur [easing|spring(k,c)])`, comma-separated for several. Easing is linear|ease-in|ease-out|ease-in-out|cubic-bezier(a,b,c,d)|steps(n[, position]); see docs/animations.md.",
+        "Animates a property on change: `transition(prop dur [easing|spring(k,c)])`, comma-separated for several. Easing is linear|ease_in|ease_out|ease_in_out|cubic_bezier(a,b,c,d)|steps(n[, position]); see docs/animations.md.",
     ),
 ];
 
-/// `blend:` on a styled container: the `BlendMode` variant each spelling is. Mirrors `renderer_core::BlendMode::css_name`, plus `plus` as the bare form of CSS's `plus-lighter`.
+/// `blend:` on a styled container: the `BlendMode` variant each spelling is.
 pub const BLEND_VALUES: &[(&str, &str)] = &[
     ("normal", "BlendMode::Normal"),
     ("multiply", "BlendMode::Multiply"),
@@ -643,17 +636,16 @@ pub const BLEND_VALUES: &[(&str, &str)] = &[
     ("overlay", "BlendMode::Overlay"),
     ("darken", "BlendMode::Darken"),
     ("lighten", "BlendMode::Lighten"),
-    ("color-dodge", "BlendMode::ColorDodge"),
-    ("color-burn", "BlendMode::ColorBurn"),
-    ("hard-light", "BlendMode::HardLight"),
-    ("soft-light", "BlendMode::SoftLight"),
+    ("color_dodge", "BlendMode::ColorDodge"),
+    ("color_burn", "BlendMode::ColorBurn"),
+    ("hard_light", "BlendMode::HardLight"),
+    ("soft_light", "BlendMode::SoftLight"),
     ("difference", "BlendMode::Difference"),
     ("exclusion", "BlendMode::Exclusion"),
     ("hue", "BlendMode::Hue"),
     ("saturation", "BlendMode::Saturation"),
     ("color", "BlendMode::Color"),
     ("luminosity", "BlendMode::Luminosity"),
-    ("plus-lighter", "BlendMode::Plus"),
     ("plus", "BlendMode::Plus"),
 ];
 
@@ -663,8 +655,6 @@ pub const ALIGN_VALUES: &[(&str, &str)] = &[
     ("start", "AlignItems::START"),
     ("end", "AlignItems::END"),
     ("stretch", "AlignItems::STRETCH"),
-    ("flex-start", "AlignItems::FLEX_START"),
-    ("flex-end", "AlignItems::FLEX_END"),
 ];
 
 /// `justify:` on a container: how the free space along the layout axis is distributed.
@@ -673,11 +663,8 @@ pub const JUSTIFY_VALUES: &[(&str, &str)] = &[
     ("start", "JustifyContent::START"),
     ("end", "JustifyContent::END"),
     ("between", "JustifyContent::SPACE_BETWEEN"),
-    ("space-between", "JustifyContent::SPACE_BETWEEN"),
     ("around", "JustifyContent::SPACE_AROUND"),
-    ("space-around", "JustifyContent::SPACE_AROUND"),
     ("evenly", "JustifyContent::SPACE_EVENLY"),
-    ("space-evenly", "JustifyContent::SPACE_EVENLY"),
 ];
 
 /// `self:` — one child's override of its parent's `align:`. Paired with the `LayoutStyle` builder it calls.
@@ -693,7 +680,6 @@ pub const SELF_VALUES: &[(&str, &str)] = &[
 /// Named for the axis rather than the direction because `direction` is the *writing* direction everywhere else, and this attribute had taken the word for the wrong property. The axis is already implied by the `col`/`row`/`grid` tag; this exists only to override it.
 pub const AXIS_VALUES: &[(&str, &str)] = &[
     ("col", "flex_column"),
-    ("column", "flex_column"),
     ("row", "flex_row"),
     ("row_reverse", "flex_row_reverse"),
 ];
@@ -747,12 +733,10 @@ pub const FIT_VALUES: &[(&str, &str)] = &[
     ("tile", "ObjectFit::Tile { scale: 1.0 }"),
 ];
 
-/// `fill_rule:` on a `path`: which overlapping regions count as inside, with SVG's `nonzero`/`evenodd` beside the `FillRule` variants' own names.
+/// `fill_rule:` on a `path`: which overlapping regions count as inside.
 pub const FILL_RULE_VALUES: &[(&str, &str)] = &[
-    ("winding", "FillRule::Winding"),
     ("nonzero", "FillRule::Winding"),
     ("even_odd", "FillRule::EvenOdd"),
-    ("evenodd", "FillRule::EvenOdd"),
 ];
 
 /// `stroke_cap:` on a `path`: how each open end of the stroke is drawn, one spelling per `LineCap` variant.
@@ -764,7 +748,7 @@ pub const STROKE_CAP_VALUES: &[(&str, &str)] = &[
 
 /// `cursor:` — the pointer's shape over a box, one spelling per `Cursor` variant.
 ///
-/// A closed set **or** an expression, which is why it is not a [`ValueKind::Keywords`]: that would refuse every expression, and a cursor is as often picked as it is written — `cursor:col_resize` on one strip and `cursor:along(axis)` on the strip that could run either way. A name in this table is the variant it names, and anything else is the Rust expression the author wrote, which is the ladder a color keyword already takes.
+/// A closed set **or** an expression, because a cursor is as often picked as it is written: `cursor:col_resize` on one strip and `cursor:(along(axis))` on the strip that could run either way.
 ///
 /// Read once, when the box is built: a cursor is a value the widget keeps, not a style it re-resolves.
 pub const CURSOR_VALUES: &[(&str, &str)] = &[
@@ -785,27 +769,9 @@ pub const CURSOR_VALUES: &[(&str, &str)] = &[
     ("wait", "Cursor::Wait"),
 ];
 
-/// The `Cursor` variant `value` names, or `None` when it names none — in which case it is a Rust expression like every other value.
-///
-/// Matched on the pascal-cased spelling rather than on the table's own, so every way of writing a variant that worked while this key took nothing but a keyword still does: `col_resize`, `col-resize`, `ColResize`.
-pub fn cursor_keyword(value: &str) -> Option<&'static str> {
-    let wanted = telar_project::naming::to_pascal_case(value);
-    CURSOR_VALUES
-        .iter()
-        .find(|(_, rust)| rust.strip_prefix("Cursor::") == Some(wanted.as_str()))
-        .map(|(_, rust)| *rust)
-}
-
 /// `raster:` — how samples meet the pixel grid, for a glyph and for a picture alike.
-///
-/// One key for a glyph and a picture alike; `linear`/`nearest` are the picture's own words for the two ends.
-pub const RASTER_VALUES: &[(&str, &str)] = &[
-    ("smooth", "Raster::Smooth"),
-    ("subpixel", "Raster::Smooth"),
-    ("linear", "Raster::Smooth"),
-    ("pixel", "Raster::Pixel"),
-    ("nearest", "Raster::Pixel"),
-];
+pub const RASTER_VALUES: &[(&str, &str)] =
+    &[("smooth", "Raster::Smooth"), ("pixel", "Raster::Pixel")];
 
 /// `font_weight:` — the OpenType weight axis, named.
 ///
@@ -843,18 +809,32 @@ pub const FONT_STYLE_VALUES: &[(&str, &str)] = &[
     ("oblique", "FontStyle::Oblique"),
 ];
 
+/// The easings a `transition(…)` clause names, beside `cubic_bezier(…)` and `steps(…)`, which take numbers.
+pub const EASING_VALUES: &[(&str, &str)] = &[
+    ("linear", "motion::Easing::Linear"),
+    ("ease_in", "motion::Easing::EaseIn"),
+    ("ease_out", "motion::Easing::EaseOut"),
+    ("ease_in_out", "motion::Easing::EaseInOut"),
+];
+
+/// Where the plateaus of a `steps(n, position)` easing jump.
+pub const STEP_POSITION_VALUES: &[(&str, &str)] = &[
+    ("jump_start", "motion::StepPosition::JumpStart"),
+    ("jump_end", "motion::StepPosition::JumpEnd"),
+    ("jump_none", "motion::StepPosition::JumpNone"),
+    ("jump_both", "motion::StepPosition::JumpBoth"),
+];
+
 /// `decoration_style:` — how the underline and the strike-through are drawn.
 pub const DECORATION_STYLE_VALUES: &[(&str, &str)] = &[
     ("solid", "::telar::DecorationStyle::Solid"),
     ("wavy", "::telar::DecorationStyle::Wavy"),
 ];
 
-/// `text_case:` — the case text is shown in, paired with the `TextCase` variant each spelling is; `uppercase` and `lowercase` are CSS's words for the same two.
+/// `text_case:` — the case text is shown in, paired with the `TextCase` variant each spelling is.
 pub const TEXT_CASE_VALUES: &[(&str, &str)] = &[
     ("upper", "TextCase::Upper"),
-    ("uppercase", "TextCase::Upper"),
     ("lower", "TextCase::Lower"),
-    ("lowercase", "TextCase::Lower"),
     ("capitalize", "TextCase::Capitalize"),
     ("none", "TextCase::AsWritten"),
 ];
@@ -862,21 +842,15 @@ pub const TEXT_CASE_VALUES: &[(&str, &str)] = &[
 /// `text_wrap:` — whether text wraps into its box or keeps one line.
 ///
 /// Named apart from the container's `wrap:`, which is flex-wrap.
-pub const TEXT_WRAP_VALUES: &[(&str, &str)] = &[
-    ("wrap", "TextWrap::Wrap"),
-    ("nowrap", "TextWrap::NoWrap"),
-    ("no_wrap", "TextWrap::NoWrap"),
-];
+pub const TEXT_WRAP_VALUES: &[(&str, &str)] =
+    &[("wrap", "TextWrap::Wrap"), ("nowrap", "TextWrap::NoWrap")];
 
 /// `text_align:` — where the lines sit inside the text's own box, as against a container's `align:`, which places the box among its siblings.
 pub const TEXT_ALIGN_VALUES: &[(&str, &str)] = &[
     ("start", "TextAlign::Start"),
-    ("left", "TextAlign::Start"),
     ("center", "TextAlign::Center"),
     ("end", "TextAlign::End"),
-    ("right", "TextAlign::End"),
     ("justify", "TextAlign::Justify"),
-    ("justified", "TextAlign::Justify"),
 ];
 
 /// What an attribute's value has to be for its key to mean anything, so a value outside it is a build error on the attribute instead of a property quietly dropped or quietly defaulted.
@@ -1120,7 +1094,7 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
         "Restyles runs of the text by byte range: an expression yielding a `Vec<Span>`, each a range and the text properties it declares over the text's own. Re-read when what it reads changes, so the runs follow the text: matches, mentions, highlighted tokens. For a fixed paragraph written in pieces, `span` children read better.",
     ),
     AttrSpec::free("transition").doc(
-        "Animates a property on change: `transition(prop dur [easing|spring(k,c)])`, comma-separated for several. Easing is linear|ease-in|ease-out|ease-in-out|cubic-bezier(a,b,c,d)|steps(n[, position]); see docs/animations.md.",
+        "Animates a property on change: `transition(prop dur [easing|spring(k,c)])`, comma-separated for several. Easing is linear|ease_in|ease_out|ease_in_out|cubic_bezier(a,b,c,d)|steps(n[, position]); see docs/animations.md.",
     ),
 ];
 
@@ -1459,21 +1433,13 @@ mod tests;
 /// The roles an application may name on a box, and the variant each one is.
 ///
 /// Written here rather than derived from `semantics-core` because the transpiler emits a *path*, and a path is not something a runtime value can produce. Kept beside the tag tables for the same reason they are here: tooling offers these as completions, and an unknown one is a diagnostic rather than a box that silently means nothing.
-///
-/// The aliases are the words an author reaches for first. `sidebar` is not an ARIA role — `complementary` is — and pointing one at the other is cheaper than explaining the difference at every use.
 pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("group", "Group"),
     ("banner", "Banner"),
-    ("header", "Banner"),
     ("navigation", "Navigation"),
-    ("nav", "Navigation"),
     ("main", "Main"),
-    ("content", "Main"),
     ("complementary", "Complementary"),
-    ("aside", "Complementary"),
-    ("sidebar", "Complementary"),
     ("contentinfo", "ContentInfo"),
-    ("footer", "ContentInfo"),
     ("article", "Article"),
     ("section", "Section"),
     ("form", "Form"),
@@ -1487,7 +1453,6 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("h6", "Heading(::telar::HeadingLevel::Six)"),
     ("list", "List"),
     ("listitem", "ListItem"),
-    ("item", "ListItem"),
     ("dialog", "Dialog"),
     ("alertdialog", "AlertDialog"),
     ("button", "Button"),
@@ -1508,7 +1473,6 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("slider", "Slider"),
     ("spinbutton", "SpinButton"),
     ("progressbar", "ProgressBar"),
-    ("progress", "ProgressBar"),
     ("tree", "Tree"),
     ("grid", "Grid"),
     ("row", "Row"),
@@ -1542,6 +1506,10 @@ pub fn role_variant(name: &str) -> Option<&'static str> {
 }
 
 #[cfg(test)]
+#[path = "registry.naming.test.rs"]
+mod naming_tests;
+
+#[cfg(test)]
 #[path = "registry.role.test.rs"]
 mod role_tests;
 
@@ -1568,8 +1536,8 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("escape", "ESCAPE"),
     ("delete", "DELETE"),
     ("arrows", "ARROWS"),
-    ("vertical-arrows", "VERTICAL_ARROWS"),
-    ("horizontal-arrows", "HORIZONTAL_ARROWS"),
+    ("vertical_arrows", "VERTICAL_ARROWS"),
+    ("horizontal_arrows", "HORIZONTAL_ARROWS"),
     ("activation", "ACTIVATION"),
     ("paging", "PAGING"),
     ("edges", "EDGES"),

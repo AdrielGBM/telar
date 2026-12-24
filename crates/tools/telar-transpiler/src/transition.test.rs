@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn tween_with_keyword_easing() {
-    let (specs, errors) = parse_transition_value("opacity 200ms ease-out");
+    let (specs, errors) = parse_transition_value("opacity 200ms ease_out");
     assert!(errors.is_empty(), "unexpected errors: {errors:?}");
     assert_eq!(specs.len(), 1);
     assert_eq!(specs[0].prop, "opacity");
@@ -36,7 +36,7 @@ fn seconds_duration_becomes_millis() {
 
 #[test]
 fn cubic_bezier_and_spring() {
-    let (cb, _) = parse_transition_value("fill 150ms cubic-bezier(0.4,0,0.2,1)");
+    let (cb, _) = parse_transition_value("fill 150ms cubic_bezier(0.4,0,0.2,1)");
     assert_eq!(
         cb[0].curve,
         "motion::tween(std::time::Duration::from_millis(150), motion::Easing::CubicBezier(0.4, 0.0, 0.2, 1.0))"
@@ -48,7 +48,7 @@ fn cubic_bezier_and_spring() {
 #[test]
 fn comma_separated_clauses_respect_parentheses() {
     let (specs, errors) =
-        parse_transition_value("opacity 200ms cubic-bezier(0.4,0,0.2,1), fill 150ms linear");
+        parse_transition_value("opacity 200ms cubic_bezier(0.4,0,0.2,1), fill 150ms linear");
     assert!(errors.is_empty(), "unexpected errors: {errors:?}");
     assert_eq!(specs.len(), 2);
     assert_eq!(specs[0].prop, "opacity");
@@ -83,22 +83,17 @@ fn steps_with_no_position_defaults_to_jump_end() {
 
 #[test]
 fn steps_accepts_css_and_legacy_positions() {
-    let (specs, _) = parse_transition_value("translate_x 400ms steps(4, jump-start)");
+    let (specs, _) = parse_transition_value("translate_x 400ms steps(4, jump_start)");
     assert_eq!(
         specs[0].curve,
         "motion::tween(std::time::Duration::from_millis(400), motion::Easing::Steps(4, motion::StepPosition::JumpStart))"
     );
-    let (specs, _) = parse_transition_value("translate_x 400ms steps(4, start)");
-    assert_eq!(
-        specs[0].curve,
-        "motion::tween(std::time::Duration::from_millis(400), motion::Easing::Steps(4, motion::StepPosition::JumpStart))"
-    );
-    let (specs, _) = parse_transition_value("translate_x 400ms steps(5, jump-none)");
+    let (specs, _) = parse_transition_value("translate_x 400ms steps(5, jump_none)");
     assert_eq!(
         specs[0].curve,
         "motion::tween(std::time::Duration::from_millis(400), motion::Easing::Steps(5, motion::StepPosition::JumpNone))"
     );
-    let (specs, _) = parse_transition_value("translate_x 400ms steps(3, jump-both)");
+    let (specs, _) = parse_transition_value("translate_x 400ms steps(3, jump_both)");
     assert_eq!(
         specs[0].curve,
         "motion::tween(std::time::Duration::from_millis(400), motion::Easing::Steps(3, motion::StepPosition::JumpBoth))"
@@ -119,7 +114,7 @@ fn steps_rejects_unknown_position_and_non_integer_count() {
 #[test]
 fn steps_composes_with_comma_separated_clauses() {
     let (specs, errors) =
-        parse_transition_value("opacity 200ms, translate_x 400ms steps(6, jump-both)");
+        parse_transition_value("opacity 200ms, translate_x 400ms steps(6, jump_both)");
     assert!(errors.is_empty(), "unexpected errors: {errors:?}");
     assert_eq!(specs.len(), 2);
     assert_eq!(specs[1].prop, "translate_x");

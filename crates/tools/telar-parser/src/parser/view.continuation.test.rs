@@ -33,8 +33,8 @@ fn attributes_split_over_lines_read_as_the_one_line_header() {
             "row role:button toggled:$selected on_press:(move || flip(selected, on_toggle.as_ref())) align:center gap:(shared::gap_sm(size))\n",
         ),
         (
-            "box @card \"hi\"\n    fill:accent\n    hover_style(fill:$theme.accent_hover) transition(fill 150ms ease-out)\n    disabled\n",
-            "box @card \"hi\" fill:accent hover_style(fill:$theme.accent_hover) transition(fill 150ms ease-out)\n    disabled\n",
+            "box @card \"hi\"\n    fill:accent\n    hover_style(fill:$theme.accent_hover) transition(fill 150ms ease_out)\n    disabled\n",
+            "box @card \"hi\" fill:accent hover_style(fill:$theme.accent_hover) transition(fill 150ms ease_out)\n    disabled\n",
         ),
         (
             "Button label:\"Save\"\n      ghost:false wide\n",
@@ -54,7 +54,7 @@ fn attributes_split_over_lines_read_as_the_one_line_header() {
 #[test]
 fn a_directive_continues_the_header_like_any_attribute() {
     let nodes = view(
-        "box fill:accent\n        hover_style(fill:$theme.accent_hover)\n        transition(fill 150ms ease-out)\n",
+        "box fill:accent\n        hover_style(fill:$theme.accent_hover)\n        transition(fill 150ms ease_out)\n",
     );
     let keys: Vec<&str> = element(&nodes[0])
         .attributes

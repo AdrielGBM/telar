@@ -89,7 +89,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
             };
             let __text_4 = {
                 Text::declaring(
-                    || "color-dodge".to_string(),
+                    || "color_dodge".to_string(),
                     LayoutStyle::new(),
                     move |__inherited: TextStyle| __inherited,
                 )?

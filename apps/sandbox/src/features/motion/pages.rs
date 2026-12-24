@@ -6,11 +6,11 @@ pub const TRANSITIONS: Page = Page {
     intro: "transition(…) on an animatable property makes a change of its value ease over time instead of snapping to it, over a duration and an easing or along a spring.",
     concepts: concepts![
         motion/transitions/color_change(ColorChangeProps) "A color that eases" =>
-            "transition(fill 250ms ease-out) eases the fill to each new value; transition(fill spring(170, 16)) runs it along a spring of that stiffness and damping instead of a fixed duration.";
+            "transition(fill 250ms ease_out) eases the fill to each new value; transition(fill spring(170, 16)) runs it along a spring of that stiffness and damping instead of a fixed duration.";
         motion/transitions/fading(FadingProps) "Opacity" =>
             "The same works on opacity: the box fades whenever the signal it reads changes. Fill, stroke, color, opacity, the transforms and font variations animate.";
         motion/transitions/steps(StepsProps) "Steps" =>
-            "steps(6, jump-end) moves in six flat plateaus instead of along a curve, as a mechanical counter does; jump-start, jump-none and jump-both place the jumps elsewhere.";
+            "steps(6, jump_end) moves in six flat plateaus instead of along a curve, as a mechanical counter does; jump_start, jump_none and jump_both place the jumps elsewhere.";
     ],
 };
 

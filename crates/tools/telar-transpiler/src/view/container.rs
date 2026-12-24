@@ -389,7 +389,7 @@ impl ViewGen<'_> {
             .map(|a| {
                 let raw = a.value.text();
                 let value = super::redundant_parens(raw.trim()).unwrap_or(raw.trim());
-                match crate::registry::cursor_keyword(value) {
+                match crate::registry::keyword(crate::registry::CURSOR_VALUES, value) {
                     Some(variant) => format!(".cursor({variant})"),
                     None => format!(
                         ".cursor({})",

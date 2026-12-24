@@ -279,7 +279,7 @@ pub enum Value {
     Expr(String),
     /// A string literal (`"Save"` or `r"…"`), de-quoted, with the escapes of the former already interpreted. Its own kind because it is *interpolating* sugar: `"Hola {name}"` expands to a `format!`, so the text is a template rather than an expression to splice.
     Quoted(String),
-    /// The text between the balanced parens of the `key(…)` form, which is not Rust at all: `transition(fill 250ms ease-out)` is a clause list with its own parser and `hover_style(fill:$theme.accent)` is a nested attribute list. Reserved for the keys the view parser calls directives; every value takes the colon.
+    /// The text between the balanced parens of the `key(…)` form, which is not Rust at all: `transition(fill 250ms ease_out)` is a clause list with its own parser and `hover_style(fill:$theme.accent)` is a nested attribute list. Reserved for the keys the view parser calls directives; every value takes the colon.
     Directive(String),
 }
 

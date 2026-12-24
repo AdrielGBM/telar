@@ -267,7 +267,7 @@ fn a_component_calls_a11y_takes_only_the_words_it_knows() {
 /// A call says what the item it gets back is with a role that only describes it, chained as an annotation rather than passed as a prop.
 #[test]
 fn a_component_call_says_a_describing_role_of_its_item() {
-    let code = transpile("col\n    heading text:\"Recent\" role:h2\n    card role:nav\n");
+    let code = transpile("col\n    heading text:\"Recent\" role:h2\n    card role:navigation\n");
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
         code.contains(".a11y_role(::telar::Role::Heading(::telar::HeadingLevel::Two))"),

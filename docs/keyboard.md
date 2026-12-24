@@ -117,12 +117,12 @@ presses without being a place the keyboard should stop.
 A box declares its keys with `consumes_keys:`, in place of what its role keeps. It takes key names separated
 by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `delete`, `escape`,
 `pageup`, `pagedown`, `home`, `end`, a letter such as `k`, a digit as `digit1`, a function key as `f1` to `f12`, and punctuation by
-its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apostrophe`, `paren-left`,
-`paren-right`, `asterisk`, `plus`, `comma`, `minus`, `period`, `slash`, `colon`, `semicolon`, `less`,
-`equals`, `greater`, `question`, `at`, `bracket-left`, `backslash`, `bracket-right`, `caret`, `underscore`,
-`backquote`, `brace-left`, `bar`, `brace-right` and `tilde`) or groups (`arrows`, `vertical-arrows`,
-`horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `characters`, `none`), and chords of either after the
-modifiers held with them, joined by `+` (`alt+up`, `ctrl+shift+home`, `alt+vertical-arrows`, `ctrl+k`; the
+its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apostrophe`, `paren_left`,
+`paren_right`, `asterisk`, `plus`, `comma`, `minus`, `period`, `slash`, `colon`, `semicolon`, `less`,
+`equals`, `greater`, `question`, `at`, `bracket_left`, `backslash`, `bracket_right`, `caret`, `underscore`,
+`backquote`, `brace_left`, `bar`, `brace_right` and `tilde`) or groups (`arrows`, `vertical_arrows`,
+`horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `characters`, `none`), and chords of either after the
+modifiers held with them, joined by `+` (`alt+up`, `ctrl+shift+home`, `alt+vertical_arrows`, `ctrl+k`; the
 modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
 same names `ConsumedKeys::named` reads, and the ones `data-telar-keys` holds. A misspelled name is a compile
 error. A `$`-reading expression that yields a `ConsumedKeys` is re-read every render:
@@ -130,7 +130,7 @@ error. A `$`-reading expression that yields a `ConsumedKeys` is re-read every re
 ```text
 box role:slider focus_style(stroke:$theme.primary) consumes_keys:arrows on_key:(|key| …)
 box focus_style(…) consumes_keys:(up down home end)
-box focus_style(…) consumes_keys:(alt+vertical-arrows alt+edges) on_key:(|key| …)
+box focus_style(…) consumes_keys:(alt+vertical_arrows alt+edges) on_key:(|key| …)
 box focus_style(…) consumes_keys:(if $open { ConsumedKeys::ARROWS } else { ConsumedKeys::EMPTY })
 ```
 

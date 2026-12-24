@@ -164,7 +164,7 @@ Four sugars survive, because each is a token shape rather than a second language
 | `$sig` | `sig.get()` — a read of anything reactive, including the `theme` handle the view binds |
 
 `key(…)` is reserved for the handful of **directives** that have a grammar of their own and are not Rust at
-all: `transition(fill 250ms ease-out)` is a clause list, `hover_style(fill:$theme.accent)` a nested
+all: `transition(fill 250ms ease_out)` is a clause list, `hover_style(fill:$theme.accent)` a nested
 attribute list. The spelling says which world you are in.
 
 A long header continues on the lines below it. A line indented deeper than its element that opens with an

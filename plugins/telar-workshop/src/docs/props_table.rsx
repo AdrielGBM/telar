@@ -34,13 +34,13 @@ use crate::styles::{line, mono};
 
 [view]
 col selectable
-    row @line align:flex-start
+    row @line align:start
         text "{strings::text(COLUMN_NAME)}" width:NAME_WIDTH shrink:0 color:$theme.muted
         text "{strings::text(COLUMN_TYPE)}" width:TYPE_WIDTH shrink:0 color:$theme.muted
         text "{strings::text(COLUMN_DEFAULT)}" width:DEFAULT_WIDTH shrink:0 color:$theme.muted
         text @doc "{strings::text(COLUMN_DESCRIPTION)}" color:$theme.muted
     for field in props.schema.fields
-        row @line align:flex-start
+        row @line align:start
             text @mono "{field.name}" width:NAME_WIDTH shrink:0 font_weight:semibold
             text @mono "{field.ty}" width:TYPE_WIDTH shrink:0 color:$theme.muted
             text @mono "{default_text(field.default)}" width:DEFAULT_WIDTH shrink:0 color:$theme.muted

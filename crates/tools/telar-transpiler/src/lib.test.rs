@@ -1891,7 +1891,7 @@ fn svg_src_expr_is_held_as_itself_when_it_reads_nothing() {
 
 #[test]
 fn transition_opacity_hoists_animated_and_wraps_reactive_read() {
-    let src = "[logic]\nlet fade = signal(1.0f32);\n[view]\nbox opacity:$fade transition(opacity 200ms ease-out)\n    text \"hi\"\n";
+    let src = "[logic]\nlet fade = signal(1.0f32);\n[view]\nbox opacity:$fade transition(opacity 200ms ease_out)\n    text \"hi\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains("let __transition_0 = motion::Animated::new(fade.get(), motion::tween(std::time::Duration::from_millis(200), motion::Easing::EaseOut));"),
@@ -1905,13 +1905,13 @@ fn transition_opacity_hoists_animated_and_wraps_reactive_read() {
 
 #[test]
 fn transition_fill_with_theme_color_and_cubic_bezier() {
-    let src = "[view]\nbox fill:$theme.primary transition(fill 150ms cubic-bezier(0.4,0,0.2,1))\n    text \"x\"\n";
+    let src = "[view]\nbox fill:$theme.primary transition(fill 150ms cubic_bezier(0.4,0,0.2,1))\n    text \"x\"\n";
     let code = transpile_source(src, "demo", Some("SandboxTheme"), None)
         .unwrap()
         .rust_code;
     assert!(
         code.contains("let __transition_0 = motion::Animated::new(theme.get().primary, motion::tween(std::time::Duration::from_millis(150), motion::Easing::CubicBezier(0.4, 0.0, 0.2, 1.0)));"),
-        "missing cubic-bezier Animated:\n{code}"
+        "missing cubic_bezier Animated:\n{code}"
     );
     assert!(
         code.contains(
@@ -2219,11 +2219,11 @@ fn a_component_class_stroke_width_is_emitted_as_written() {
     );
 }
 
-/// `fill_rule` used to fall back to winding for any spelling it did not know, so a misspelled `evenodd` filled the other way with nothing to say why.
+/// `fill_rule` used to fall back to winding for any spelling it did not know, so a misspelled `even_odd` filled the other way with nothing to say why.
 #[test]
 fn a_path_fill_rule_takes_only_the_words_it_knows() {
     let even =
-        paint_code("path d:\"M0,0 L10,0 Z\" fill:#ff0000 fill_rule:evenodd width:10 height:10");
+        paint_code("path d:\"M0,0 L10,0 Z\" fill:#ff0000 fill_rule:even_odd width:10 height:10");
     assert!(even.contains("fill_rule: FillRule::EvenOdd"), "{even}");
     let misspelled =
         paint_code("path d:\"M0,0 L10,0 Z\" fill:#ff0000 fill_rule:even_od width:10 height:10");

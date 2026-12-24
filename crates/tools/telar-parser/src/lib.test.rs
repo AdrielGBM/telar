@@ -214,7 +214,7 @@ fn parses_closure_attribute() {
 fn a_parenthesized_value_keeps_its_spaces_and_commas() {
     // `key(…)` is the one form admitting a space at depth 0, so a multi-clause spec survives tokenization and the attributes either side of it still parse.
     let doc = parse(
-        "[view]\nbox fill:primary transition(opacity 200ms ease-out, fill 150ms linear) radius:6\n",
+        "[view]\nbox fill:primary transition(opacity 200ms ease_out, fill 150ms linear) radius:6\n",
     )
     .unwrap();
     let ViewNode::Element(b) = &doc.view.nodes[0] else {
@@ -225,7 +225,7 @@ fn a_parenthesized_value_keeps_its_spaces_and_commas() {
     let transition = b.attributes.iter().find(|a| a.key == "transition").unwrap();
     assert_eq!(
         transition.value,
-        Value::Directive("opacity 200ms ease-out, fill 150ms linear".into())
+        Value::Directive("opacity 200ms ease_out, fill 150ms linear".into())
     );
     let radius = b.attributes.iter().find(|a| a.key == "radius").unwrap();
     assert_eq!(radius.value, Value::Expr("6".into()));

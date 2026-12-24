@@ -58,16 +58,10 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
 }
 
 #[test]
-fn the_words_an_author_reaches_for_first_point_at_the_role_they_mean() {
-    assert_eq!(Role::parse("nav"), Some(Role::Navigation));
-    assert_eq!(Role::parse("sidebar"), Some(Role::Complementary));
-    assert_eq!(Role::parse("header"), Some(Role::Banner));
-    assert_eq!(Role::parse("footer"), Some(Role::ContentInfo));
-    assert_eq!(Role::parse("h2"), Some(Role::Heading(HeadingLevel::Two)));
-}
-
-#[test]
 fn a_name_nothing_answers_to_is_not_guessed_at() {
+    for other in ["nav", "sidebar", "header", "footer", "item", "progress"] {
+        assert_eq!(Role::parse(other), None, "`{other}`");
+    }
     assert_eq!(Role::parse("aricle"), None);
     assert_eq!(Role::parse(""), None);
 }

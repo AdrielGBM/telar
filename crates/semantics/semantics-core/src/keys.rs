@@ -166,8 +166,8 @@ impl ConsumedKeys {
 
     const GROUPS: [(Self, &'static str); 9] = [
         (Self::ARROWS, "arrows"),
-        (Self::VERTICAL_ARROWS, "vertical-arrows"),
-        (Self::HORIZONTAL_ARROWS, "horizontal-arrows"),
+        (Self::VERTICAL_ARROWS, "vertical_arrows"),
+        (Self::HORIZONTAL_ARROWS, "horizontal_arrows"),
         (Self::ACTIVATION, "activation"),
         (Self::PAGING, "paging"),
         (Self::EDGES, "edges"),
@@ -185,8 +185,8 @@ impl ConsumedKeys {
         ('%', "percent"),
         ('&', "ampersand"),
         ('\'', "apostrophe"),
-        ('(', "paren-left"),
-        (')', "paren-right"),
+        ('(', "paren_left"),
+        (')', "paren_right"),
         ('*', "asterisk"),
         ('+', "plus"),
         (',', "comma"),
@@ -200,15 +200,15 @@ impl ConsumedKeys {
         ('>', "greater"),
         ('?', "question"),
         ('@', "at"),
-        ('[', "bracket-left"),
+        ('[', "bracket_left"),
         ('\\', "backslash"),
-        (']', "bracket-right"),
+        (']', "bracket_right"),
         ('^', "caret"),
         ('_', "underscore"),
         ('`', "backquote"),
-        ('{', "brace-left"),
+        ('{', "brace_left"),
         ('|', "bar"),
-        ('}', "brace-right"),
+        ('}', "brace_right"),
         ('~', "tilde"),
     ];
 
@@ -365,7 +365,7 @@ impl ConsumedKeys {
             .fold(Self::EMPTY, Self::with)
     }
 
-    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical-arrows`, `horizontal-arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical-arrows`, `alt+digit1`).
+    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical_arrows`, `horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical_arrows`, `alt+digit1`).
     pub fn named(word: &str) -> Option<Self> {
         let (held, name) = match word.rsplit_once('+') {
             Some((held, name)) => (Some(held), name),

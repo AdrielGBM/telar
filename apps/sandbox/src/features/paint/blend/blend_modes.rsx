@@ -33,5 +33,5 @@ row gap:16 wrap pad:12 font_size:12 color:$theme.muted
         text "difference"
     col @mode
         box @backdrop @swatch
-            box @swatch fill:$theme.warning blend:color-dodge
-        text "color-dodge"
+            box @swatch fill:$theme.warning blend:color_dodge
+        text "color_dodge"

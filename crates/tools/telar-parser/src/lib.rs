@@ -14,7 +14,7 @@
 //! Two rules, and no exceptions to them:
 //!
 //! - **`key:value`** is one token. Parentheses may nest inside it, so `fill:chip(a, b)` and `fill:linear(horizontal, a, b)` read whole; a space at depth 0 ends the value.
-//! - **`key(…)`** is anything that needs a space: `cols(240 1fr)`, `stroke_width(0 0 1 0)`, `transition(fill 250ms ease-out)`, `drag_button(secondary auxiliary)`.
+//! - **`key(…)`** is anything that needs a space: `cols(240 1fr)`, `stroke_width(0 0 1 0)`, `transition(fill 250ms ease_out)`, `drag_button(secondary auxiliary)`.
 //!
 //! The parser records *which of the five forms* it read — bare, quoted, `t"…"` for a lookup, a closure, a parenthesized spec — in [`Value`], and does not learn what any of them mean. Meaning belongs to the key schema in `telar-transpiler`'s `registry`, which also holds the closed keyword sets: a value outside one is a build error on the attribute's own line rather than a property silently dropped.
 //!

@@ -5,11 +5,19 @@ fn emitted(mode: BlendMode) -> String {
     format!("BlendMode::{mode:?}")
 }
 
+/// The name a document's stylesheet gives `mode`, joined as every value of the language is.
+fn spelled(mode: BlendMode) -> String {
+    match mode {
+        BlendMode::Plus => "plus".to_owned(),
+        _ => mode.css_name().replace('-', "_"),
+    }
+}
+
 #[test]
-fn every_blend_mode_the_renderer_has_can_be_written_by_its_css_name() {
+fn every_blend_mode_the_renderer_has_can_be_written() {
     for mode in BlendMode::ALL {
         assert_eq!(
-            keyword(BLEND_VALUES, mode.css_name()),
+            keyword(BLEND_VALUES, &spelled(mode)),
             Some(emitted(mode).as_str()),
             "{mode:?}"
         );
@@ -25,11 +33,6 @@ fn every_blend_spelling_offered_is_emitted_as_a_mode_the_renderer_has() {
             .unwrap_or_else(|| {
                 panic!("`{name}` is emitted as `{variant}`, which is no `BlendMode`")
             });
-        let is_css_name = named.css_name() == *name;
-        let is_bare_plus = named == BlendMode::Plus && *name == "plus";
-        assert!(
-            is_css_name || is_bare_plus,
-            "`{name}` does not spell {named:?}"
-        );
+        assert_eq!(spelled(named), *name, "{named:?}");
     }
 }

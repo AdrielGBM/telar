@@ -26,7 +26,7 @@ pub fn color_change(props: ColorChangeProps) -> Result<Box<dyn LayoutItem>, Layo
             };
             let __text_0 = {
                 Text::declaring(
-                    || "250ms ease-out".to_string(),
+                    || "250ms ease_out".to_string(),
                     LayoutStyle::new(),
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(11.0).with_color(theme.get().muted) },
                 )?

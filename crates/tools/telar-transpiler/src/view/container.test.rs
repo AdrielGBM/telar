@@ -32,7 +32,7 @@ fn a_parenthesized_list_may_be_spaced() {
 #[test]
 fn a_chord_is_named_after_the_modifiers_it_holds() {
     let code = transpiled(
-        "box on_focus:(|_f| ()) consumes_keys:(alt+vertical-arrows alt+edges enter)\n    text \"x\"\n",
+        "box on_focus:(|_f| ()) consumes_keys:(alt+vertical_arrows alt+edges enter)\n    text \"x\"\n",
     );
     assert!(
         code.contains(
@@ -214,7 +214,7 @@ fn a_control_role_makes_a_plain_row_a_styled_container() {
 
 #[test]
 fn an_alias_is_the_role_it_stands_for() {
-    let code = transpiled("box role:item\n    text \"x\"\n");
+    let code = transpiled("box role:listitem\n    text \"x\"\n");
     assert!(code.contains("::telar::Role::ListItem"), "{code}");
 }
 

@@ -82,7 +82,7 @@ pub const IMAGES: Page = Page {
         paint/images/procedural_bitmap(ProceduralBitmapProps) "A bitmap built from pixels" =>
             "Any Arc<ImageData> is a source: this one is generated pixel by pixel when the example is built.";
         paint/images/raster_filter(RasterFilterProps) "Scaling filter" =>
-            "raster:linear smooths a bitmap drawn larger than it is, the default; raster:nearest keeps its hard pixels.";
+            "raster:smooth smooths a bitmap drawn larger than it is, the default; raster:pixel keeps its hard pixels.";
         paint/images/object_fit(ObjectFitProps) "Fitting a box of another shape" =>
             "fit decides how the bitmap fills a box of another aspect: contain shows all of it, cover fills the box, fill stretches it.";
         paint/images/baked_png(BakedPngProps) "A file baked at build time" =>
@@ -132,7 +132,7 @@ pub const BLEND: Page = Page {
     intro: "blend composites a box and everything inside it onto what is beneath it through a mode, so a texture multiplies or screens over a picture instead of covering it.",
     concepts: concepts![
         paint/blend/blend_modes(BlendModesProps) "Blend modes" =>
-            "blend takes normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, hue, saturation, color, luminosity or plus; normal costs nothing. A box blends with its own backdrop rather than the page above it, and a terminal ignores the attribute.";
+            "blend takes normal, multiply, screen, overlay, darken, lighten, color_dodge, color_burn, hard_light, soft_light, difference, exclusion, hue, saturation, color, luminosity or plus; normal costs nothing. A box blends with its own backdrop rather than the page above it, and a terminal ignores the attribute.";
     ],
 };
 

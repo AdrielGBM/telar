@@ -16,7 +16,7 @@ text
 
 | Attribute | Takes | What it does |
 | --- | --- | --- |
-| `text_case:` | `upper` · `lower` · `capitalize` · `none` (`uppercase`/`lowercase` too) | The case the glyphs show. `capitalize` puts the first letter of each word in title case and leaves the rest as written, as CSS does. |
+| `text_case:` | `upper` · `lower` · `capitalize` · `none` | The case the glyphs show. `capitalize` puts the first letter of each word in title case and leaves the rest as written, as CSS does. |
 | `underline` | bare, `true`/`false`, or a `$`-reading expression | Draws the line. Reading state, it follows a hover or a selection. |
 | `strikethrough` | the same | Draws a line through the glyphs, beside the underline or alone: a price taken back, a task done. |
 | `underline_offset:` | pixels, `em` of the text's size, or a fraction of the surface | From the baseline down to the line's top edge, as CSS `text-underline-offset`. |
