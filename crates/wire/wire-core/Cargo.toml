@@ -14,3 +14,10 @@ repository = { workspace = true }
 golden = []
 
 [dependencies]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+test-generated = { workspace = true }
+
+[[test]]
+name = "allocations"
+path = "src/allocations.test.rs"

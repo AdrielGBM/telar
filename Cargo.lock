@@ -6821,6 +6821,9 @@ dependencies = [
 [[package]]
 name = "telar-wire-core"
 version = "0.2.4"
+dependencies = [
+ "telar-test-generated",
+]
 
 [[package]]
 name = "telar-workshop"
