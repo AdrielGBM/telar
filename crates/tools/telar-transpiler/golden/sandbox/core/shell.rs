@@ -50,9 +50,21 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let insets = memo(use_safe_area_insets);
     // The system's insets are physical, and the layout's edges follow the reading direction.
     let insets_rsx_mv = insets.clone();
-    let inset_start = memo(move || if use_direction().is_rtl() { insets_rsx_mv.get().right } else { insets_rsx_mv.get().left });
+    let inset_start = memo(move || {
+        if use_direction().is_rtl() {
+            insets_rsx_mv.get().right
+        } else {
+            insets_rsx_mv.get().left
+        }
+    });
     let insets_rsx_mv = insets.clone();
-    let inset_end = memo(move || if use_direction().is_rtl() { insets_rsx_mv.get().left } else { insets_rsx_mv.get().right });
+    let inset_end = memo(move || {
+        if use_direction().is_rtl() {
+            insets_rsx_mv.get().left
+        } else {
+            insets_rsx_mv.get().right
+        }
+    });
 
     let __col_0 = {
         let __node_0 = top_bar(TopBarProps::props().__forward_wide(::core::clone::Clone::clone(&wide)).__forward_drawer_open(::core::clone::Clone::clone(&drawer_open)).__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
@@ -154,10 +166,10 @@ pub fn shell_play_2(canvas: &mut ::telar::preview::Play) -> ::telar::preview::Pl
 pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--wide"), "shell", "Wide", shell_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 52)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 64)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Wide\" viewport:1200x800 values(chosen:signal(Some(Section::Shadows))) matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 132, 52)])
+        .source("[preview \"Wide\" values(chosen:signal(Some(Section::Shadows))) viewport:1200x800 matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 132, 64)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("chosen")])
         .layout(::telar::preview::Layout::Fullscreen)
@@ -165,10 +177,10 @@ pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow"), "shell", "Narrow", shell_preview_1)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 55)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 67)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow\" viewport:390x844 values(chosen:signal(Some(Section::Shadows))) matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 133, 55)])
+        .source("[preview \"Narrow\" values(chosen:signal(Some(Section::Shadows))) viewport:390x844 matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 133, 67)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("chosen")])
         .layout(::telar::preview::Layout::Fullscreen)
@@ -176,10 +188,10 @@ pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow-with-the-contents-open"), "shell", "Narrow, with the contents open", shell_preview_2)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 58)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 70)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow, with the contents open\" viewport:390x844 values(chosen:signal(Some(Section::Shadows)))]\nshell chosen:chosen\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Menu\"))?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Shadows\"))?;", &[::telar::preview::SourceSpan::new(0, 287, 58)])
+        .source("[preview \"Narrow, with the contents open\" values(chosen:signal(Some(Section::Shadows))) viewport:390x844]\nshell chosen:chosen\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Menu\"))?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Shadows\"))?;", &[::telar::preview::SourceSpan::new(0, 287, 70)])
         .play(shell_play_2)
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("chosen")])

@@ -302,7 +302,11 @@ fn current_links(tree: &ComponentList) -> Vec<telar::Destination> {
 fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
     telar::receive_location_history(vec![telar::Location::root()]);
     let tree = page_of(Section::CurrentPlace);
-    assert_eq!(current_links(&tree), [], "the page's heading is under the bar");
+    assert_eq!(
+        current_links(&tree),
+        [],
+        "the page's heading is under the bar"
+    );
 
     assert!(telar::follow(&telar::anchor("place-usage")));
     telar::relayout_if_dirty();

@@ -16,7 +16,8 @@ fn versions() -> PageTarget {
 }
 
 fn page(canvas: &telar::preview::Play, number: usize) -> telar::preview::Query {
-    let name = canvas.within(|| strings::text_with(strings::PAGE, &[("page", &number.to_string())]));
+    let name =
+        canvas.within(|| strings::text_with(strings::PAGE, &[("page", &number.to_string())]));
     by_role(Role::Button).named(name)
 }
 
@@ -27,8 +28,10 @@ The way through results a page at a time: Previous, the numbers of the pages and
 pagination label:"Pagination" pages:10 around:1 parts:PaginationParts::All size:regular on_change:(|_| {})
 
 [play]
-let previous = by_role(Role::Button).named(canvas.within(|| strings::text(strings::GO_TO_PREVIOUS_PAGE)));
-let next = by_role(Role::Button).named(canvas.within(|| strings::text(strings::GO_TO_NEXT_PAGE)));
+let previous =
+    by_role(Role::Button).named(canvas.within(|| strings::text(strings::GO_TO_PREVIOUS_PAGE)));
+let next =
+    by_role(Role::Button).named(canvas.within(|| strings::text(strings::GO_TO_NEXT_PAGE)));
 canvas.expect(by_role(Role::Navigation).named("Pagination"))?;
 canvas.expect_current(page(canvas, 1), true)?;
 canvas.expect_disabled(previous.clone(), true)?;

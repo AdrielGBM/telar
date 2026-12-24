@@ -7,9 +7,18 @@ struct Todo {
 
 fn first_todos() -> Vec<Todo> {
     vec![
-        Todo { id: 1, label: "Slots and optional props" },
-        Todo { id: 2, label: "Rich text" },
-        Todo { id: 3, label: "Reactive lists" },
+        Todo {
+            id: 1,
+            label: "Slots and optional props",
+        },
+        Todo {
+            id: 2,
+            label: "Rich text",
+        },
+        Todo {
+            id: 3,
+            label: "Reactive lists",
+        },
     ]
 }
 

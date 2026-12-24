@@ -43,11 +43,13 @@ let pad = move || tokens.get().pad(size);
 let length = shared::measure(size, 2.5);
 let thickness = shared::gap_sm(size);
 let reach = length + shared::gap_md(size) * 2.0;
-let steps = move || match across {
-    true => ConsumedKeys::HORIZONTAL_ARROWS,
-    false => ConsumedKeys::VERTICAL_ARROWS,
-}
-.with(ConsumedKeys::EDGES);
+let steps = move || {
+    match across {
+        true => ConsumedKeys::HORIZONTAL_ARROWS,
+        false => ConsumedKeys::VERTICAL_ARROWS,
+    }
+    .with(ConsumedKeys::EDGES)
+};
 let label = props.label.clone();
 let name = move || match &label {
     Some(label) => label.get(),

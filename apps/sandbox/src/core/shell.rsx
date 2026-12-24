@@ -32,8 +32,20 @@ effect(move || {
 
 let insets = memo(use_safe_area_insets);
 // The system's insets are physical, and the layout's edges follow the reading direction.
-let inset_start = memo(move || if use_direction().is_rtl() { insets.get().right } else { insets.get().left });
-let inset_end = memo(move || if use_direction().is_rtl() { insets.get().left } else { insets.get().right });
+let inset_start = memo(move || {
+    if use_direction().is_rtl() {
+        insets.get().right
+    } else {
+        insets.get().left
+    }
+});
+let inset_end = memo(move || {
+    if use_direction().is_rtl() {
+        insets.get().left
+    } else {
+        insets.get().right
+    }
+});
 
 [view]
 col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bottom:($insets.bottom) pad_start:$inset_start pad_end:$inset_end
@@ -49,13 +61,13 @@ col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bott
 [previews "Sandbox/Shell" layout:fullscreen]
 The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.
 
-[preview "Wide" viewport:1200x800 values(chosen:signal(Some(Section::Shadows))) matrix:(mode:[modern midnight])]
+[preview "Wide" values(chosen:signal(Some(Section::Shadows))) viewport:1200x800 matrix:(mode:[modern midnight])]
 shell chosen:chosen
 
-[preview "Narrow" viewport:390x844 values(chosen:signal(Some(Section::Shadows))) matrix:(mode:[modern midnight])]
+[preview "Narrow" values(chosen:signal(Some(Section::Shadows))) viewport:390x844 matrix:(mode:[modern midnight])]
 shell chosen:chosen
 
-[preview "Narrow, with the contents open" viewport:390x844 values(chosen:signal(Some(Section::Shadows)))]
+[preview "Narrow, with the contents open" values(chosen:signal(Some(Section::Shadows))) viewport:390x844]
 shell chosen:chosen
 
 [play]

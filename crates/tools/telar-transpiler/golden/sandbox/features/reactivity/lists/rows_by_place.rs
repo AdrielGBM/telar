@@ -19,9 +19,13 @@ struct Todo {
 #[allow(dead_code)]
 fn first_todos() -> Vec<Todo> {
     vec![
-        Todo { label: "Slots and optional props" },
+        Todo {
+            label: "Slots and optional props",
+        },
         Todo { label: "Rich text" },
-        Todo { label: "Reactive lists" },
+        Todo {
+            label: "Reactive lists",
+        },
     ]
 }
 

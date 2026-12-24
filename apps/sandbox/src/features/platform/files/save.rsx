@@ -3,7 +3,10 @@ use telar::files::{self, FileDialog};
 
 let answer = signal(String::from("Nothing saved yet"));
 let save = move |_: Press| {
-    let request = FileDialog::new().title("Save a note").file_name("note.txt").filter("Text", &["txt"]);
+    let request = FileDialog::new()
+        .title("Save a note")
+        .file_name("note.txt")
+        .filter("Text", &["txt"]);
     let contents = b"Written by the Telar sandbox.\n".to_vec();
     let _task = files::save_file(request, contents, move |saved| {
         answer.set(String::from(if saved { "Saved" } else { "Not saved" }));
