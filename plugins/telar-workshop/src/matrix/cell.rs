@@ -268,7 +268,7 @@ fn cell_rows(state: &WorkshopState, entry: PreviewEntry, cell: MatrixCell) -> Ro
         let (state, cell) = (state.clone(), cell.clone());
         let open = ItemProps::props()
             .label(strings::reactive(OPEN_IN_CANVAS))
-            .on_press(move || open_cell(&state, &entry, &cell))
+            .on_press(move |_| open_cell(&state, &entry, &cell))
             .build();
         MarkupCall::call(rows, open, item)
     })

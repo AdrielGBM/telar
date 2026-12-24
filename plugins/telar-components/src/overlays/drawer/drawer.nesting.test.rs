@@ -16,7 +16,7 @@ fn nested(outer: RwSignal<bool>, inner: RwSignal<bool>) -> telar::testing::Scope
         let more = button(
             ButtonProps::props()
                 .label("More")
-                .on_press(move || inner.set(true))
+                .on_press(move |_| inner.set(true))
                 .build(),
         )?;
         let apply = Children::one(|| button(ButtonProps::props().label("Apply").build()));

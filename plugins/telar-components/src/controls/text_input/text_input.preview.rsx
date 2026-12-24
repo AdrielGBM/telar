@@ -79,7 +79,7 @@ canvas.expect_accessible()?;
 [preview "Leading and trailing" args(copied:false) matrix:themes]
 text_input label:"Share link" value:(signal(String::from(SHARE_LINK))) width:300
     glyph slot:"leading" shape:Mark::External
-    button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move || copied.set(true))
+    button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move |_| copied.set(true))
 
 [play]
 let link = by_role(Role::TextInput).named("Share link");
@@ -237,10 +237,10 @@ text_input label:"Message" label_hidden placeholder:"Message" value:message mult
         if replying.get()
             row align:center gap:8
                 text "Replying to Dana: are we still on for Friday?" grow:1 shrink:1 min_width:0
-                button icon:Mark::Close label:"Cancel reply" size:small variant:ghost tone:ink on_press:(move || replying.set(false))
+                button icon:Mark::Close label:"Cancel reply" size:small variant:ghost tone:ink on_press:(move |_| replying.set(false))
     row slot:"footer" align:center justify:between
         button icon:Mark::Plus label:"Attach" size:small variant:ghost tone:ink
-        button label:"Send" size:small disabled:(message.with(String::is_empty)) on_press:(move || message.set(String::new()))
+        button label:"Send" size:small disabled:(message.with(String::is_empty)) on_press:(move |_| message.set(String::new()))
 
 [play]
 let field = by_role(Role::MultilineTextInput).named("Message");

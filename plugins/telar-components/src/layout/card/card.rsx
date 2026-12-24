@@ -68,9 +68,9 @@ pub struct Props {
     /// Makes the whole card a link to where it goes, followed on a press anywhere on it or on Enter once `on_press` has run: heard as a link named by the title, and named an external link, with an arrow after its title, where it leaves the application, as a [`link`](crate::link) is.
     #[props(some, into, default, excludes(loading))]
     pub to: Option<LinkTarget>,
-    /// Makes the whole card a button named by its title, run on a press anywhere on it, Enter or Space.
+    /// Makes the whole card a button named by its title, run on a press anywhere on it, Enter or Space, handed the [`Press`]: whether a `to` then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Whether a card pressed as a whole cannot be pressed now: no press anywhere on it is taken, Tab passes it, a reader hears it disabled and its title is drawn muted. The controls it holds keep their own state. A card not pressed as a whole has nothing to disable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -103,13 +103,13 @@ let caret = opener.caret();
 let chevron = opener.discloses();
 let press = {
     let (opener, on_press, loading) = (opener.clone(), props.on_press.clone(), props.loading.clone());
-    move || {
+    move |pressed: Press| {
         if loading.get() {
             return;
         }
         opener.press();
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(pressed);
         }
     }
 };
@@ -206,7 +206,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                     row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
                                             color:(if unavailable() { shared::muted() } else { $text.ink })
-                                            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
+                                            on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
                                         text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong
                                         if leaves()
                                             glyph shape:Mark::External size:size

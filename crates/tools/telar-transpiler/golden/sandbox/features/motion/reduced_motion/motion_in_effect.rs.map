@@ -70,8 +70,8 @@
 604..610	1772	`chosen`
 668..677	2132	`effective`
 782..787	2484	`ghost`
-798..841	2505	`|| telar::set_reduced_motion_override(None)`
-886..891	2658	`ghost`
-902..951	2679	`|| telar::set_reduced_motion_override(Some(true))`
-996..1001	2838	`ghost`
-1012..1062	2859	`|| telar::set_reduced_motion_override(Some(false))`
+798..842	2505	`|_| telar::set_reduced_motion_override(None)`
+887..892	2659	`ghost`
+903..953	2680	`|_| telar::set_reduced_motion_override(Some(true))`
+998..1003	2840	`ghost`
+1014..1065	2861	`|_| telar::set_reduced_motion_override(Some(false))`

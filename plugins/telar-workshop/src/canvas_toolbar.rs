@@ -5,8 +5,8 @@ use std::rc::Rc;
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
     AlignItems, Binding, Children, Container, Direction, Handler, LayoutError, LayoutItem,
-    LayoutStyle, LocaleTag, MarkupCall, Reactive, RwSignal, Size, Tone, Variant, box_item, effect,
-    markup, signal,
+    LayoutStyle, LocaleTag, MarkupCall, Press, Reactive, RwSignal, Size, Tone, Variant, box_item,
+    effect, markup, signal,
 };
 use telar_components::{
     ButtonProps, GroupProps, ItemProps, MenuProps, NoKey, OptionProps, RowKey, Rows, RowsSink,
@@ -110,7 +110,7 @@ fn environment_settings(state: &WorkshopState, other: RwSignal<bool>) -> Vec<Box
                 let mut rows = optional(LOCALE_DEFAULT, locales);
                 rows.push(Row::Action {
                     label: Label::Key(LOCALE_OTHER),
-                    act: Handler::from(move || other.set(true)),
+                    act: Handler::from(move |_| other.set(true)),
                 });
                 rows
             },
@@ -216,10 +216,10 @@ impl HeaderTools {
         }
         let (remounting, linking) = (state.clone(), state.clone());
         let acts: Vec<Box<dyn Setting>> = vec![
-            Box::new(Action::new(icon!("lucide:rotate-cw"), REMOUNT, move || {
+            Box::new(Action::new(icon!("lucide:rotate-cw"), REMOUNT, move |_| {
                 remounting.remount()
             })),
-            Box::new(Action::new(icon!("lucide:link"), COPY_LINK, move || {
+            Box::new(Action::new(icon!("lucide:link"), COPY_LINK, move |_| {
                 linking.copy_link()
             })),
         ];
@@ -372,11 +372,11 @@ impl Setting for Switch {
 struct Action {
     icon: telar::IconName,
     name: &'static str,
-    act: Handler,
+    act: Handler<fn(Press)>,
 }
 
 impl Action {
-    fn new(icon: telar::IconName, name: &'static str, act: impl Fn() + 'static) -> Self {
+    fn new(icon: telar::IconName, name: &'static str, act: impl Fn(Press) + 'static) -> Self {
         Self {
             icon,
             name,
@@ -486,7 +486,8 @@ impl<T: RowKey> Choice<T> {
     fn grouped<K: RowKey>(
         &self,
         row: impl Fn(&mut RowsSink<K>, &T, &Label, &Option<String>) -> Result<(), LayoutError> + 'static,
-        action: impl Fn(&mut RowsSink<K>, &Label, &Handler) -> Result<(), LayoutError> + 'static,
+        action: impl Fn(&mut RowsSink<K>, &Label, &Handler<fn(Press)>) -> Result<(), LayoutError>
+        + 'static,
     ) -> Rows<K> {
         let (listed, row, action) = (Rc::clone(&self.rows), Rc::new(row), Rc::new(action));
         markup(move |sink| {
@@ -763,7 +764,7 @@ enum Row<T> {
     Heading(Label),
     Action {
         label: Label,
-        act: Handler,
+        act: Handler<fn(Press)>,
     },
 }
 

@@ -162,7 +162,7 @@ fn a_crumb_with_only_a_press_is_a_button_that_runs_it() {
                         breadcrumb_item(
                             BreadcrumbItemProps::props()
                                 .label("Inbox")
-                                .on_press(move || actions.log("back", Vec::new()))
+                                .on_press(move |_| actions.log("back", Vec::new()))
                                 .build(),
                         )?,
                         words("Message")?,

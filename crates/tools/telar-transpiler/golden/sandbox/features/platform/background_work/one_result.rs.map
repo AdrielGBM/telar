@@ -103,6 +103,6 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 753..758	1732	`total`
-902..1034	3437	`|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
-1074..1081	3676	`outline`
-1092..1154	3726	`|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`
+902..1035	3437	`|_| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
+1075..1082	3677	`outline`
+1093..1156	3727	`|_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`

@@ -32,7 +32,7 @@ pub fn changing_reading(props: ChangingReadingProps) -> Result<Box<dyn LayoutIte
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(20.0).with_color(theme.get().ink) },
             )?
         };
-        let __node_0 = button(ButtonProps::props().label("Show or hide the reading of 読む").variant(::telar::kw::ghost).on_press(move || shown.set(!shown.get())).build())?;
+        let __node_0 = button(ButtonProps::props().label("Show or hide the reading of 読む").variant(::telar::kw::ghost).on_press(move |_| shown.set(!shown.get())).build())?;
         let __text_1 = {
             Text::runs(
                 vec![

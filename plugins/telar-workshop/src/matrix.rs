@@ -118,7 +118,7 @@ fn axis_rows(state: &WorkshopState, entry: PreviewEntry) -> Rows<NoKey> {
             MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
             let reset = ItemProps::props()
                 .label(strings::reactive(RESET_AXES))
-                .on_press(move || axes.set(MatrixAxes::Declared))
+                .on_press(move |_| axes.set(MatrixAxes::Declared))
                 .build();
             MarkupCall::call(rows, reset, item)?;
         }
@@ -250,7 +250,7 @@ fn open_in_canvas(
                 ButtonProps::props()
                     .icon(icon!("lucide:square-arrow-out-up-right"))
                     .label(strings::reactive(OPEN_IN_CANVAS))
-                    .on_press(move || open_cell(&state, &entry, &cell))
+                    .on_press(move |_| open_cell(&state, &entry, &cell))
                     .build(),
             )
         },

@@ -19,7 +19,7 @@ pub fn animations_follow(props: AnimationsFollowProps) -> Result<Box<dyn LayoutI
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Slide").on_press({ let pulse = pulse.clone(); move || pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 }) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Slide").on_press({ let pulse = pulse.clone(); move |_| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 }) }).build())?;
             let __node_1 = spinner(SpinnerProps::props().label("Working").build())?;
             Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_0, __node_1])?
         };

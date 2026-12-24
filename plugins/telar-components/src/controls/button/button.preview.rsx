@@ -7,7 +7,7 @@ use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
 
 [preview "Default" matrix:[(mode size) (mode variant tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
-button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false on_press:(|| {})
+button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false on_press:(|_| {})
 
 [play]
 canvas.click(by_role(Role::Button).named("Button"))?;
@@ -28,7 +28,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Button"))?;
 
 [preview "Disabled" viewport:140x56 matrix:(mode variant)]
-button label:"Button" variant:solid disabled:true on_press:(|| {})
+button label:"Button" variant:solid disabled:true on_press:(|_| {})
 
 [play]
 canvas.expect_disabled(by_role(Role::Button).named("Button"), true)?;
@@ -52,7 +52,7 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
         glyph slot:"trailing" shape:Mark::External
 
 [preview "Loading" args(exporting:true) tags:[stateful] matrix:themes]
-button label:"Export" loading:exporting on_press:(|| {})
+button label:"Export" loading:exporting on_press:(|_| {})
 
 [play]
 canvas.click(by_role(Role::Button).named("Export"))?;
@@ -65,7 +65,7 @@ canvas.click_outside(by_role(Role::Button))?;
 
 [preview "Duplicating layers" args(copies:0) tags:[stateful]]
 col align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Duplicate" variant:soft on_press:(move || copies.set(copies.get() + 1))
+    button label:"Duplicate" variant:soft on_press:(move |_| copies.set(copies.get() + 1))
     text "Copies of Frame 1: {$copies}"
 
 [play]
@@ -80,7 +80,7 @@ canvas.click_outside(by_role(Role::Button))?;
 
 [preview "Icon" matrix:themes]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink on_press:(|| {})
+    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink on_press:(|_| {})
     button label:"Duplicate" icon:"lucide:copy" variant:soft
     button label:"Group selection" icon:"lucide:plus" size:small variant:outline tone:neutral
 

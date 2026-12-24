@@ -20,6 +20,6 @@ col gap:8
     text "the app's choice · {$chosen}" font_size:15 color:$theme.ink
     text "in effect · {$effective}" font_size:15 color:$theme.primary
     row gap:8 wrap
-        button label:"Follow the system" variant:ghost on_press:(|| telar::set_reduced_motion_override(None))
-        button label:"Less motion" variant:ghost on_press:(|| telar::set_reduced_motion_override(Some(true)))
-        button label:"Full motion" variant:ghost on_press:(|| telar::set_reduced_motion_override(Some(false)))
+        button label:"Follow the system" variant:ghost on_press:(|_| telar::set_reduced_motion_override(None))
+        button label:"Less motion" variant:ghost on_press:(|_| telar::set_reduced_motion_override(Some(true)))
+        button label:"Full motion" variant:ghost on_press:(|_| telar::set_reduced_motion_override(Some(false)))

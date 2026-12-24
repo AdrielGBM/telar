@@ -34,7 +34,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
     });
 
     let __col_0 = {
-        let __node_0 = button(ButtonProps::props().__follow_label({ let label = label.clone(); move || label.get() }).on_press({ let loading = loading.clone(); move || loading.update(|on| *on = !*on) }).build())?;
+        let __node_0 = button(ButtonProps::props().__follow_label({ let label = label.clone(); move || label.get() }).on_press({ let loading = loading.clone(); move |_| loading.update(|on| *on = !*on) }).build())?;
         let __row_0 = {
             let __sbox_0 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(24.0)) }, children![])?.loading({ let loading = loading.clone(); move || loading.get() })

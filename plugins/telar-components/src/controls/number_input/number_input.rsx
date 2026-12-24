@@ -201,7 +201,7 @@ fn step_button(
                 .size(ControlSize::Small)
                 .variant(Variant::Ghost)
                 .tone(Tone::Ink)
-                .on_press(move || press())
+                .on_press(move |_| press())
                 .build(),
         )
     })

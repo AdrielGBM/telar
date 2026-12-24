@@ -52,7 +52,7 @@ impl Mounted {
                             button(
                                 ButtonProps::props()
                                     .label("Mira Okafor")
-                                    .on_press(move || counted.set(counted.get() + 1))
+                                    .on_press(move |_| counted.set(counted.get() + 1))
                                     .build(),
                             )
                         }))

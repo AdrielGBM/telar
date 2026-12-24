@@ -305,7 +305,7 @@ fn a_named_padding_scales_with_the_size() {
     assert_eq!(tokens.pad_x(ControlSize::Large), 12.5);
 }
 
-fn small_remove(name: &'static str, run: telar::Handler) -> telar::Children {
+fn small_remove(name: &'static str, run: telar::Handler<fn(telar::Press)>) -> telar::Children {
     telar::Children::one(move || {
         crate::button(
             crate::test_support::ghost_ink_button()
@@ -330,7 +330,7 @@ fn a_small_button_drawn_as_an_icon_in_the_action_keeps_the_tag_at_its_own_height
             TagProps::props()
                 .label("Logo")
                 .size(size)
-                .action(small_remove("Remove Logo", telar::Handler::from(|| {})))
+                .action(small_remove("Remove Logo", telar::Handler::from(|_| {})))
                 .build(),
         );
         assert_eq!(
@@ -351,7 +351,7 @@ fn a_filter_and_its_small_action_are_each_a_full_target_side_by_side_at_every_si
                 .label("3")
                 .size(size)
                 .selected(telar::signal(true))
-                .action(small_remove("Remove 3", telar::Handler::from(|| {})))
+                .action(small_remove("Remove 3", telar::Handler::from(|_| {})))
                 .build())
             .unwrap()
         });
@@ -1142,7 +1142,7 @@ fn the_action_of_a_tag_in_a_menu_s_trigger_opens_nothing() {
     fresh_layout_runtime();
     let removed = Rc::new(Cell::new(0));
     let sink = Rc::clone(&removed);
-    let remove: telar::Handler = (move || sink.set(sink.get() + 1)).into();
+    let remove: telar::Handler<fn(telar::Press)> = (move |_| sink.set(sink.get() + 1)).into();
     let (tree, _) = in_a_menu_s_trigger(move || {
         TagProps::props()
             .label("Type")

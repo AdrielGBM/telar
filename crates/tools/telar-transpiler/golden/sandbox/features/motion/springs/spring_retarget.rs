@@ -25,7 +25,7 @@ pub fn spring_retarget(props: SpringRetargetProps) -> Result<Box<dyn LayoutItem>
             };
             StyledContainer::new(LayoutStyle::new().flex_column().width(100.0).height(100.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
         };
-        let __node_0 = button(ButtonProps::props().label("Bounce").on_press({ let scale = scale.clone(); move || { big.toggle(); scale.retarget(if big.get() { 1.3 } else { 0.6 }) } }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Bounce").on_press({ let scale = scale.clone(); move |_| { big.toggle(); scale.retarget(if big.get() { 1.3 } else { 0.6 }) } }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__row_0))

@@ -60,7 +60,7 @@
 236..243	1475	`doubled`
 290..299	1840	`remaining`
 406..413	2183	`outline`
-424..465	2235	`|| count.update(|n| *n = (*n - 1).max(0))`
-509..551	2407	`|| count.update(|n| *n = (*n + 1).min(10))`
-590..595	2555	`ghost`
-606..621	2605	`|| count.set(0)`
+424..466	2235	`|_| count.update(|n| *n = (*n - 1).max(0))`
+510..553	2408	`|_| count.update(|n| *n = (*n + 1).min(10))`
+592..597	2557	`ghost`
+608..624	2607	`|_| count.set(0)`

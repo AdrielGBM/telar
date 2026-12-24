@@ -50,7 +50,7 @@ fn written(lines: Vec<Line>, said: &Said) -> Rows<NoKey> {
 fn declared(rows: &mut RowsSink<NoKey>, line: &Line, said: &Said) -> Result<(), LayoutError> {
     let picked = |name: &'static str| {
         let said = said.clone();
-        move || said.borrow_mut().push(name.to_string())
+        move |_| said.borrow_mut().push(name.to_string())
     };
     match line.clone() {
         Line::Row(name) => {

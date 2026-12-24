@@ -14,7 +14,7 @@ col gap:16 pad:24 align:start fill:$theme.surface
         span "A reading far wider than its base: "
         span "I" ruby:(reading("first person"))
         span " shrink it, close it up, then widen."
-    button label:"Toggle readings" on_press:(move || shown.set(!shown.get()))
+    button label:"Toggle readings" on_press:(move |_| shown.set(!shown.get()))
 
 [previews "Text/Ruby" layout:padded]
 A reading set above a run of a paragraph: `span "colonel" ruby:"KER-nl"`. The line grows to hold it, the run never breaks across lines, a reading wider than its run shrinks and closes up before it widens it, and a reader hears the run and then its reading.

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, Binding, Children, Color, Container, ControlSize, Handler, KeySequence,
-    LayoutError, LayoutStyle, LinkTarget, Props, Reactive, RectStyle, StyledContainer, Text,
+    LayoutError, LayoutStyle, LinkTarget, Press, Props, Reactive, RectStyle, StyledContainer, Text,
     TextWrap, Tone, box_item, focus::Role,
 };
 
@@ -121,9 +121,9 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// The keys that run the row's command without the menu, written portably as [`KeySequence`] reads them (`"Mod+Z"`, `"Mod+K S"`) and shown trailing, quiet, as the platform writes it: `⌘Z` on a Mac, `Ctrl+Z` elsewhere. Only shown: the application binds the keys itself.
     #[props(some, into, default)]
     pub shortcut: Option<KeySequence>,
-    /// Fired when the row of a menu is committed, after the menu has closed and told its `on_activate` of the row.
+    /// Fired when the row of a menu is committed, after the menu has closed and told its `on_activate` of the row, handed a [`Press`] that opens nothing, as a menu row is no link.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
 }
 
 impl<K: Clone + 'static> ItemProps<K> {

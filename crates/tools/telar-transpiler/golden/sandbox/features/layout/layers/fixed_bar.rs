@@ -48,7 +48,7 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                let __node_2 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move || taps.update(|n| *n += 1) }).build())?;
+                                let __node_2 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move |_| taps.update(|n| *n += 1) }).build())?;
                                 StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_1, __node_2])?.role(::telar::Role::Section)
                             };
                             let __row_0 = __row_0.a11y_label(|| "Fixed bar");

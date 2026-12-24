@@ -17,4 +17,4 @@ let log = props.log;
 [view]
 row align:center gap:WORKBENCH_GRID
     text_input label:(strings::reactive(FILTER_ACTIONS)) label_hidden value:(props.filter) placeholder:(strings::reactive(FILTER_ACTIONS)) width:200
-    button label:(strings::reactive(CLEAR_ACTIONS)) variant:ghost tone:ink on_press:(move || log.clear())
+    button label:(strings::reactive(CLEAR_ACTIONS)) variant:ghost tone:ink on_press:(move |_| log.clear())

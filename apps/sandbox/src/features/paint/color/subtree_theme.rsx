@@ -8,4 +8,4 @@ col gap:8
         text "however many children it has, and the theme chosen in the top bar does not reach it." font_size:12 color:$theme.muted
         box fill:$theme.primary radius:8 pad_x:12 pad_y:6
             text "primary" font_size:12 color:$theme.on_primary
-    button label:"Switch this one" variant:ghost on_press:(|| night.toggle())
+    button label:"Switch this one" variant:ghost on_press:(|_| night.toggle())

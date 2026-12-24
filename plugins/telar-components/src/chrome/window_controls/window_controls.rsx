@@ -42,7 +42,7 @@ let maximize_name = move || {
 [view]
 row align:center role:group a11y_label:(strings::text(strings::WINDOW)) holds_stroke
     if props.minimize
-        button variant:ghost tone:ink size:size icon:Mark::Minimize label:(strings::text(strings::MINIMIZE)) on_press:telar::window::minimize
+        button variant:ghost tone:ink size:size icon:Mark::Minimize label:(strings::text(strings::MINIMIZE)) on_press:(|_| telar::window::minimize())
     if props.maximize
-        button variant:ghost tone:ink size:size icon:maximize_mark.clone() label:(maximize_name()) on_press:telar::window::toggle_maximize
-    button variant:ghost tone:ink size:size icon:Mark::Close label:(strings::text(strings::CLOSE)) on_press:props.on_close
+        button variant:ghost tone:ink size:size icon:maximize_mark.clone() label:(maximize_name()) on_press:(|_| telar::window::toggle_maximize())
+    button variant:ghost tone:ink size:size icon:Mark::Close label:(strings::text(strings::CLOSE)) on_press:({ let close = props.on_close.clone(); move |_| close.run() })

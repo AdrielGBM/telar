@@ -163,8 +163,9 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   returns. A toggle, which holds a
   `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
   it with the item pressed and its state.
-- **`on_press`** is an `Option<Handler>` on everything pressed: unset, a press does nothing beyond what the control
-  does itself.
+- **`on_press`** is an `Option<Handler<fn(Press)>>` on everything pressed, handed the same `Press` a box's `on_press`
+  is, so a component passes it straight to its box and its caller is told whether a `to` opened in place or beside:
+  unset, a press does nothing beyond what the control does itself.
 - **Every callback** is an `Option<Handler<…>>`, unset until a caller sets it, never a handler that does nothing by
   default. A bare `Handler` with a `default = …` is kept for a component that does something of its own when the
   call sets none, as a window's Close closes the window.
@@ -333,10 +334,9 @@ impl telar::Look for ChipLook {
 ```rsx
 [logic]
 let look = ChipLook { tone: props.tone.clone() };
-let pressed = props.on_press.clone().map(|pressed| Handler::from(move |_: Press| pressed.run()));
 
 [view]
-row look:look stroke_width:1 radius:(use_chip_tokens().radius) on_press:pressed surface:props.style
+row look:look stroke_width:1 radius:(use_chip_tokens().radius) on_press:props.on_press surface:props.style
     text "{$props.label}"
 ```
 

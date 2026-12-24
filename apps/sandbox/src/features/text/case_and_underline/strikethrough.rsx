@@ -9,5 +9,5 @@ col gap:10 font_size:16 color:$theme.ink
         span "Was 40" strikethrough color:$theme.muted
         span " now 32"
     row gap:8 align:center
-        button label:"Toggle done" variant:outline on_press:(|| done.set(!done.get()))
+        button label:"Toggle done" variant:outline on_press:(|_| done.set(!done.get()))
         text "Water the plants" strikethrough:$done

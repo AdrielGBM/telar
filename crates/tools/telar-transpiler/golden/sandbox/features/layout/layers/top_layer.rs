@@ -19,7 +19,7 @@ pub fn top_layer(props: TopLayerProps) -> Result<Box<dyn LayoutItem>, LayoutErro
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0 = button(ButtonProps::props().label("Open the overlay").on_press({ let open = open.clone(); move || open.set(true) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Open the overlay").on_press({ let open = open.clone(); move |_| open.set(true) }).build())?;
         __slots.push(ChildSlot::stat(box_item(__node_0)));
         let __node_1_build =
             {
@@ -46,7 +46,7 @@ pub fn top_layer(props: TopLayerProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                         )?
                                     };
-                                    let __node_2 = button(ButtonProps::props().label("Close").variant(::telar::kw::outline).on_press({ let open = open.clone(); move || open.set(false) }).build())?;
+                                    let __node_2 = button(ButtonProps::props().label("Close").variant(::telar::kw::outline).on_press({ let open = open.clone(); move |_| open.set(false) }).build())?;
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_0, __text_1, __node_2])?.on_press(move |_| ())
                                 };
                                 StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 128.0 / 255.0)).with_radius(BorderRadius::zero()), children![__sbox_1])?.on_press({ let open = open.clone(); move |_| open.set(false) })

@@ -13,7 +13,7 @@ const RESIZE_DIFF: &str = "fn resize(frame: &mut Frame, by: f32) {\n    frame.wi
 const BROKEN: &str =
     "fn rotate(layer: &mut Layer, turns: f32) {\n    layer.angle += turns * 360\n}\n";
 
-const COUNTER: &str = "[logic]\n/// How many layers are picked.\npub struct Props {\n    pub limit: u32,\n}\n\nlet picked = signal(0);\n\n[style]\n@badge: pad:4 radius:6\n\n[view]\n// The count, and a button that adds one.\nrow @badge gap:8 align:center\n    text \"{$picked} of {$props.limit}\" font_size:14\n    if $picked < props.limit\n        button label:\"Pick\" on_press:(move || picked.set(picked.get() + 1))\n\n[preview \"Default\"]\ncounter limit:3\n";
+const COUNTER: &str = "[logic]\n/// How many layers are picked.\npub struct Props {\n    pub limit: u32,\n}\n\nlet picked = signal(0);\n\n[style]\n@badge: pad:4 radius:6\n\n[view]\n// The count, and a button that adds one.\nrow @badge gap:8 align:center\n    text \"{$picked} of {$props.limit}\" font_size:14\n    if $picked < props.limit\n        button label:\"Pick\" on_press:(move |_| picked.set(picked.get() + 1))\n\n[preview \"Default\"]\ncounter limit:3\n";
 
 const FAILED_EXPORT: &str = "$ atlas export poster.atlas --format png\nError: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again.\n";
 
@@ -100,7 +100,7 @@ code_view label:"Export output" code:FAILED_EXPORT tone:danger wrap line_numbers
 
 [preview "Capped, with the rest a press away" values(expanded:signal(false))]
 code_view label:"Render log" code:(tall_log()) max_height:(if expanded.get() { 360.0 } else { 160.0 }) title:"render.log"
-    button slot:"footer" label:(if expanded.get() { "Show less" } else { "Show more" }) variant:ghost tone:ink size:small on_press:(move || expanded.set(!expanded.get()))
+    button slot:"footer" label:(if expanded.get() { "Show less" } else { "Show more" }) variant:ghost tone:ink size:small on_press:(move |_| expanded.set(!expanded.get()))
 
 [play]
 canvas.click(by_role(Role::Button).named("Show more"))?;

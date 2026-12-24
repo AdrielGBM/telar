@@ -203,7 +203,7 @@ fn cleared_by(
                         .size(ControlSize::Small)
                         .variant(Variant::Ghost)
                         .tone(Tone::Ink)
-                        .on_press(move || {
+                        .on_press(move |_| {
                             clear.run();
                             if let Some(id) = line.peek() {
                                 telar::focus::pass_to(id);

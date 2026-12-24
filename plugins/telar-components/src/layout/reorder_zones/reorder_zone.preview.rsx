@@ -368,7 +368,7 @@ col grow:1 min_height:0
                             row align:center gap:12 pad_top:12 pad_bottom:4
                                 col role:(Role::Heading(HeadingLevel::Two))
                                     text "Section {section}"
-                                button label:(fold_label(folded, section)) on_press:(move || fold(folded, section))
+                                button label:(fold_label(folded, section)) on_press:(move |_| fold(folded, section))
                         Line::Sentence(id)
                             text "Sentence {id}"
 

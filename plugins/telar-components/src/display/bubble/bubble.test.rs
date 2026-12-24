@@ -103,7 +103,7 @@ fn a_bubble_pressed_as_a_whole_is_one_button_named_by_its_words() {
         bubble(
             BubbleProps::props()
                 .children(words("Try again"))
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     });

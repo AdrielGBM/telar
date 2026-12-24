@@ -45,7 +45,7 @@ fn retry(again: impl Fn() + Clone + 'static) -> Template<Handler> {
                 .size(ControlSize::Small)
                 .variant(Variant::Soft)
                 .tone(Tone::Ink)
-                .on_press(move || {
+                .on_press(move |_| {
                     again();
                     dismiss.run();
                 })
@@ -71,7 +71,7 @@ Short notices posted to a queue with `show_toast` or `Toasts::push`, shown in a 
 
 [preview "Default" values(size:ControlSize::Regular, queue:posted([saved()])) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 col gap:12 align:center
-    button label:"Save" size:size on_press:(move || { queue.push(saved()); })
+    button label:"Save" size:size on_press:(move |_| { queue.push(saved()); })
     toaster toasts:queue size:size
 
 [play]
@@ -126,7 +126,7 @@ canvas.hover(by_role(Role::Alert).containing("Export failed"))?;
 
 [preview "With an action" values(queue:Toasts::new()) matrix:themes]
 col gap:12 align:center
-    button label:"Export" on_press:(move || { queue.push(export_failed().with_action(retry(move || actions.log("retry", Vec::new())))); })
+    button label:"Export" on_press:(move |_| { queue.push(export_failed().with_action(retry(move || actions.log("retry", Vec::new())))); })
     toaster toasts:queue
 
 [play]
@@ -148,8 +148,8 @@ canvas.expect(failed)?;
 [preview "Loading, then done" values(queue:Toasts::new(), pending:signal(Vec::<ToastId>::new())) matrix:themes]
 col gap:12 align:center
     row gap:8
-        button label:"Upload 3 images" on_press:(move || { let id = queue.push(Toast::new("Uploading 3 images…").loading()); pending.update(|pending| pending.push(id)); })
-        button label:"Finish the oldest upload" variant:outline on_press:(move || finish_oldest(queue, pending))
+        button label:"Upload 3 images" on_press:(move |_| { let id = queue.push(Toast::new("Uploading 3 images…").loading()); pending.update(|pending| pending.push(id)); })
+        button label:"Finish the oldest upload" variant:outline on_press:(move |_| finish_oldest(queue, pending))
     toaster toasts:queue
 
 [play]
@@ -173,8 +173,8 @@ canvas.expect_accessible()?;
 [preview "Stack" values(queue:posted([saved().until_dismissed()]), size:ControlSize::Regular) tags:[stateful] matrix:themes]
 col gap:12 align:center
     row gap:8
-        button label:"Check for updates" on_press:(move || { queue.push(update_available()); })
-        button label:"Export" variant:outline on_press:(move || { queue.push(export_failed().with_action(retry(|| {}))); })
+        button label:"Check for updates" on_press:(move |_| { queue.push(update_available()); })
+        button label:"Export" variant:outline on_press:(move |_| { queue.push(export_failed().with_action(retry(|| {}))); })
     toaster toasts:queue max_visible:3 size:size
 
 [play]

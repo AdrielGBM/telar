@@ -116,7 +116,7 @@ canvas.expect_accessible()?;
 [preview "The loading region announced" args(loading:true) matrix:themes]
 col gap:(metrics::gap_lg(ControlSize::Regular)) width:280
     button label:(if $loading { "Show the profile" } else { "Load again" }) variant:outline
-            on_press:(move || loading.update(|on| *on = !*on))
+            on_press:(move |_| loading.update(|on| *on = !*on))
     box role:status absolute a11y_label:(if $loading { "Loading profile" } else { "" })
     if $loading
         row gap:(metrics::gap_md(ControlSize::Large)) align:center

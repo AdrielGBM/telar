@@ -1,10 +1,10 @@
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::testing::{Scoped, center, lay_out, named, press, release, route};
 use telar::{
-    AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Role, anchor, external,
-    focus, relayout_if_dirty, signal,
+    AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Opening, Press, Role,
+    anchor, external, focus, relayout_if_dirty, signal,
 };
 
 use crate::shared;
@@ -123,20 +123,20 @@ fn the_current_link_is_announced_as_current_and_drawn_strong() {
 }
 
 #[test]
-fn a_press_runs_its_handler_and_the_keyboard_reaches_it() {
-    let pressed = Rc::new(Cell::new(0));
+fn a_press_runs_its_handler_told_the_link_opens_in_place_and_the_keyboard_reaches_it() {
+    let pressed = Rc::new(RefCell::new(Vec::new()));
     let sink = pressed.clone();
     let mut tree = mounted(
         LinkProps::props()
             .label("Settings")
             .to(anchor("settings"))
-            .on_press(move || sink.set(sink.get() + 1))
+            .on_press(move |press: Press| sink.borrow_mut().push(press.opens))
             .build(),
     );
     let at = center(the_link(&tree).rect);
     route(&mut tree, &press(at.0, at.1));
     route(&mut tree, &release(at.0, at.1));
-    assert_eq!(pressed.get(), 1);
+    assert_eq!(*pressed.borrow(), [Some(Opening::InPlace)]);
 
     focus::clear();
     focus::focus_next();
@@ -146,7 +146,11 @@ fn a_press_runs_its_handler_and_the_keyboard_reaches_it() {
         "Tab reaches it"
     );
     route(&mut tree, &named(telar::NamedKey::Enter));
-    assert_eq!(pressed.get(), 2, "and Enter presses it");
+    assert_eq!(
+        *pressed.borrow(),
+        [Some(Opening::InPlace), Some(Opening::InPlace)],
+        "and Enter presses it"
+    );
 }
 
 #[test]

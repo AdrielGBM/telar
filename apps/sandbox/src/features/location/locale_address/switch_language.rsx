@@ -14,6 +14,6 @@ col gap:10
     text "{t!(\"greeting\", name = \"Ada\")}" font_size:15 color:$theme.ink
     text "locale · {$active}   ·   address · {$address}" font_size:13 color:$theme.primary
     row gap:8 wrap
-        button label:"English" variant:ghost on_press:(|| telar::set_locale(telar::locale_tag!("en")))
-        button label:"Español" variant:ghost on_press:(|| telar::set_locale(telar::locale_tag!("es")))
-        button label:"العربية" variant:ghost on_press:(|| telar::set_locale(telar::locale_tag!("ar")))
+        button label:"English" variant:ghost on_press:(|_| telar::set_locale(telar::locale_tag!("en")))
+        button label:"Español" variant:ghost on_press:(|_| telar::set_locale(telar::locale_tag!("es")))
+        button label:"العربية" variant:ghost on_press:(|_| telar::set_locale(telar::locale_tag!("ar")))

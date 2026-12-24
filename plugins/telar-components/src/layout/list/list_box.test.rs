@@ -1367,7 +1367,7 @@ fn removable(source: RwSignal<Vec<Declared>>) -> Rows<String> {
                         crate::button(
                             crate::ButtonProps::props()
                                 .label(name.clone())
-                                .on_press(move || {
+                                .on_press(move |_| {
                                     source.update(|rows| rows.retain(|(kept, _, _)| *kept != key))
                                 })
                                 .build(),

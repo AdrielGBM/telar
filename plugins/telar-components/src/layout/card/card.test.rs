@@ -137,7 +137,7 @@ fn a_card_pressed_as_a_whole_is_one_control_named_by_its_title() {
         CardProps::props()
             .title("Brand colors")
             .description("Used by 4 files in this team.")
-            .on_press(|| {})
+            .on_press(|_| {})
             .action(pin)
             .build(),
     )
@@ -189,7 +189,7 @@ fn a_card_that_leaves_the_application_is_named_an_external_link() {
 #[test]
 fn a_card_pressed_as_a_whole_cannot_be_built_without_a_title() {
     crate::test_support::fresh_layout_runtime();
-    let refused = card(CardProps::props().on_press(|| {}).build());
+    let refused = card(CardProps::props().on_press(|_| {}).build());
     assert!(refused.is_err());
 }
 
@@ -225,7 +225,7 @@ fn a_disabled_card_pressed_as_a_whole_is_heard_disabled() {
         CardProps::props()
             .title("Archived project")
             .disabled(true)
-            .on_press(|| {})
+            .on_press(|_| {})
             .build(),
     );
     assert!(!title.enabled, "{title:?}");
@@ -239,7 +239,7 @@ fn a_loading_card_pressed_as_a_whole_is_heard_busy_and_stays_available() {
             .title("Brand colors")
             .icon("lucide:layers")
             .loading(true)
-            .on_press(|| {})
+            .on_press(|_| {})
             .build(),
     );
     assert!(title.busy, "{title:?}");

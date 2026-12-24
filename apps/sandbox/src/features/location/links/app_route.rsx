@@ -13,4 +13,4 @@ let page = signal(1u32);
 row gap:10 align:center wrap
     box @link_box to:Location::root().segment("links").segment($page.to_string()) hover_style(fill:$theme.border)
         text "Open /links/{$page}" color:$theme.primary
-    button label:"Next page" variant:ghost on_press:(|| page.set(page.get() + 1))
+    button label:"Next page" variant:ghost on_press:(|_| page.set(page.get() + 1))

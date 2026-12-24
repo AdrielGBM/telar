@@ -162,7 +162,7 @@ canvas.expect_accessible()?;
 [preview "Leading and trailing" values(font:signal(Some("calder"))) tags:[stateful] matrix:themes]
 combobox label:"Heading font" selection:font
     glyph slot:"leading" shape:Mark::Search
-    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || font.set(Some("atlas")))
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| font.set(Some("atlas")))
     option value:"atlas" label:"Atlas Sans"
     option value:"calder" label:"Calder Display"
 

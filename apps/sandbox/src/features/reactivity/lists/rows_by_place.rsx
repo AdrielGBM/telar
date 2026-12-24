@@ -16,6 +16,6 @@ let todos = signal(first_todos());
 
 [view]
 col gap:10
-    button label:"Reverse" variant:outline on_press:(|| todos.update(|v| v.reverse()))
+    button label:"Reverse" variant:outline on_press:(|_| todos.update(|v| v.reverse()))
     for todo in $todos
         text "{$todo.label}" font_size:14 color:$theme.ink

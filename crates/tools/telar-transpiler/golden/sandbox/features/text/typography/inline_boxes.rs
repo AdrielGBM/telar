@@ -40,7 +40,7 @@ pub fn inline_boxes(props: InlineBoxesProps) -> Result<Box<dyn LayoutItem>, Layo
             )?
         };
         let __text_2 = {
-            let __node_0 = button(ButtonProps::props().label("Renew now").variant(::telar::kw::outline).on_press({ let renewals = renewals.clone(); move || renewals.update(|n| *n += 1) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Renew now").variant(::telar::kw::outline).on_press({ let renewals = renewals.clone(); move |_| renewals.update(|n| *n += 1) }).build())?;
             Text::runs(
                 vec![
                     TextRun::new(|| "Your plan renews on 3 March; ".to_string()),

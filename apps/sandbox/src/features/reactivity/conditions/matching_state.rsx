@@ -17,5 +17,5 @@ col gap:12
             box fill:$theme.success radius:8 width:150 height:44 align:center justify:center
                 text "tile {n}" font_size:12 color:$theme.on_primary
     row gap:10
-        button label:"Fill" on_press:(|| slot.set(Slot::Filled(7)))
-        button label:"Clear" variant:ghost on_press:(|| slot.set(Slot::Empty))
+        button label:"Fill" on_press:(|_| slot.set(Slot::Filled(7)))
+        button label:"Clear" variant:ghost on_press:(|_| slot.set(Slot::Empty))

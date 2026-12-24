@@ -73,7 +73,7 @@ col gap:12 width:300
             activity_item label:"{step}"
                 glyph slot:"leading" shape:Mark::Check
     button label:"Next step" variant:outline self:start disabled:($count == STEPS.len())
-            on_press:(move || count.update(|count| *count = (*count + 1).min(STEPS.len())))
+            on_press:(move |_| count.update(|count| *count = (*count + 1).min(STEPS.len())))
 
 [play]
 let log = by_role(Role::Log);

@@ -92,7 +92,7 @@ let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
 let copy_tokens = memo(CopyTokens::current);
 let copy = {
     let text = props.text.clone();
-    move || {
+    move |_: Press| {
         set_clipboard_text(&text.get());
         copied.set(true);
         said.update(|said| said.say(strings::text(COPIED)));
@@ -124,16 +124,16 @@ col shrink:1 min_height:0
             if count() > 1 && !$raw
                 row align:center gap:(WORKBENCH_GRID / 2.0)
                     button label:(strings::text(PREVIOUS_ERROR)) icon:"lucide:chevron-left" variant:ghost tone:ink size:small
-                            disabled:($at == 0) on_press:(move || at.set(at.peek().saturating_sub(1)))
+                            disabled:($at == 0) on_press:(move |_| at.set(at.peek().saturating_sub(1)))
                     text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted
                     button label:(strings::text(NEXT_ERROR)) icon:"lucide:chevron-right" variant:ghost tone:ink size:small
-                            disabled:($at + 1 >= count()) on_press:(move || at.set((at.peek() + 1).min(count().saturating_sub(1))))
+                            disabled:($at + 1 >= count()) on_press:(move |_| at.set((at.peek() + 1).min(count().saturating_sub(1))))
             if count() > 0
                 button label:(strings::text(RAW_OUTPUT)) variant:ghost tone:ink size:small selected:raw
             button label:(strings::text(if $copied { COPIED } else { COPY_REPORT })) icon:"lucide:copy" variant:ghost tone:ink size:small on_press:(copy.clone())
             if foldable
                 button label:(strings::text(FOLD)) icon:"lucide:minus" variant:ghost tone:ink size:small
-                        on_press:(move || if let Some(fold) = &props.on_fold { fold.run() })
+                        on_press:(move |_| if let Some(fold) = &props.on_fold { fold.run() })
         scroll shrink:1 min_height:0
             col gap:WORKBENCH_GRID
                 if $raw || count() == 0
@@ -143,7 +143,7 @@ col shrink:1 min_height:0
                     if let Some(spot) = error.at.clone()
                         if let Some(open) = open.clone()
                             row
-                                button label:(place(&spot)) variant:ghost tone:accent size:small on_press:(move || open.run(spot.clone()))
+                                button label:(place(&spot)) variant:ghost tone:accent size:small on_press:(move |_| open.run(spot.clone()))
                         else
                             text "{place(&spot)}" color:$theme.muted
                     if let Some(excerpt) = error.excerpt.clone()

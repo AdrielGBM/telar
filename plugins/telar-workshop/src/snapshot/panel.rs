@@ -298,7 +298,7 @@ fn accept(review: &SnapshotReview, id: &str) -> Result<Box<dyn LayoutItem>, Layo
     button(
         ButtonProps::props()
             .label(strings::reactive(SNAPSHOT_ACCEPT))
-            .on_press(move || review.accept(&id))
+            .on_press(move |_| review.accept(&id))
             .build(),
     )
 }

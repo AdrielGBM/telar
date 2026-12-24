@@ -83,7 +83,7 @@ canvas.expect_text("No file chosen")?;
 [preview "Leading and trailing" values(cover:signal(vec![picked("cover.png", 96_000)]), opened:signal(false)) tags:[stateful] matrix:themes]
 file_input label:"Cover" value:cover tone:accent width:340
     glyph slot:"leading" shape:Mark::Search
-    button slot:"trailing" label:(String::from(if opened.get() { "Opened" } else { "Preview" })) variant:ghost size:small on_press:(move || opened.set(true))
+    button slot:"trailing" label:(String::from(if opened.get() { "Opened" } else { "Preview" })) variant:ghost size:small on_press:(move |_| opened.set(true))
 
 [play]
 canvas.expect_text("cover.png")?;

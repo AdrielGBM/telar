@@ -137,7 +137,7 @@ pub(super) fn rows(
                     let (state, node) = (state.clone(), node.clone());
                     let row = ItemProps::props()
                         .label(strings::reactive(command.label()))
-                        .on_press(move || run(&state, command, node.as_ref()))
+                        .on_press(move |_| run(&state, command, node.as_ref()))
                         .build();
                     MarkupCall::call(rows, row, item)?;
                 }

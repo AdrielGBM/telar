@@ -62,7 +62,7 @@ move || long
                                     {
                                         let expanded = expanded.clone();
                                     move |__m| {
-                                        MarkupCall::call(__m, ButtonProps::props().__follow_label({ let expanded = expanded.clone(); move || if expanded.get() { t!("shell.show_less") } else { t!("shell.show_all") } }).variant(::telar::kw::ghost).tone(::telar::kw::ink).size(::telar::kw::small).on_press({ let expanded = expanded.clone(); move || expanded.toggle() }).build(), button)?;
+                                        MarkupCall::call(__m, ButtonProps::props().__follow_label({ let expanded = expanded.clone(); move || if expanded.get() { t!("shell.show_less") } else { t!("shell.show_all") } }).variant(::telar::kw::ghost).tone(::telar::kw::ink).size(::telar::kw::small).on_press({ let expanded = expanded.clone(); move |_| expanded.toggle() }).build(), button)?;
                                         Ok(())
                                     }
                                     }

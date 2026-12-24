@@ -94,7 +94,7 @@ canvas.expect_accessible()?;
 empty_state title:"No one else is in this file" description:"Invite people by email to edit it with you." width:360
     row gap:(metrics::gap_sm(ControlSize::Regular)) width:100%
         text_input label:"Email" label_hidden placeholder:"name@example.com" value:email grow:1
-        button label:"Invite" on_press:(move || actions.log("invite", Vec::new()))
+        button label:"Invite" on_press:(move |_| actions.log("invite", Vec::new()))
 
 [play]
 let email = by_role(Role::TextInput).named("Email");
@@ -110,7 +110,7 @@ canvas.expect_accessible()?;
 [preview "Inside a list" matrix:themes]
 list selection:(signal(None::<&'static str>)) label:"Comments" width:280 height:260
     empty_state slot:"empty" title:"No comments yet" description:"Comments on this frame show up here." icon:"lucide:file-text" size:small
-        button label:"Add a comment" size:small on_press:(move || actions.log("add", Vec::new()))
+        button label:"Add a comment" size:small on_press:(move |_| actions.log("add", Vec::new()))
 
 [play]
 canvas.expect(by_role(Role::ListBox).named("Comments"))?;
@@ -190,7 +190,7 @@ canvas.expect_accessible()?;
 
 [preview "Appearing in answer to a filter" args(filtered:false) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:360 align:center
-    button label:"Show only locked layers" variant:outline on_press:(move || filtered.set(true))
+    button label:"Show only locked layers" variant:outline on_press:(move |_| filtered.set(true))
     if $filtered
         empty_state announced title:"No locked layers" description:"Lock a layer to keep it from moving." variant:soft size:small
 

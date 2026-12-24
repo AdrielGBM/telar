@@ -99,7 +99,7 @@ let changed = {
 let choose = {
     let (label, filters, changed) =
         (props.label.clone(), props.filters.clone(), changed.clone());
-    move || {
+    move |_: Press| {
         let request = FileDialog {
             title: Some(label.get()),
             filters: filters.clone(),
@@ -119,7 +119,7 @@ let choose = {
 };
 let clear = {
     let changed = changed.clone();
-    move || changed(Vec::new())
+    move |_: Press| changed(Vec::new())
 };
 let remove = {
     let (changed, value) = (changed.clone(), value.clone());
@@ -189,4 +189,4 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             if let Some(bytes) = file.size()
                                 text "{written_size(bytes)}" color:(shared::muted()) shrink:0
                             button icon:Mark::Close label:(strings::text_with(strings::REMOVE_FILE, &[("name", file.name())])) variant:ghost tone:ink size:small
-                                    disabled:(unavailable()) on_press:({ let remove = remove.clone(); move || remove(at) })
+                                    disabled:(unavailable()) on_press:({ let remove = remove.clone(); move |_| remove(at) })

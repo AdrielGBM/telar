@@ -22,9 +22,9 @@ pub struct Props {
     /// Where it goes, which makes it a link: the page of its level, or an address outside the application, which it marks. Unused while it is the last crumb.
     #[props(some, into, default)]
     pub to: Option<LinkTarget>,
-    /// Runs as it is pressed, before a link is followed; alone, it makes the crumb a button. Unused while it is the last crumb, unless it stands in a trigger.
+    /// Runs as it is pressed, before a link is followed, handed the [`Press`]: whether the link then opens in place or beside; alone, it makes the crumb a button. Unused while it is the last crumb, unless it stands in a trigger.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Amends the paint of the crumb, its **principal surface**, at rest and hovered.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -53,10 +53,10 @@ let caret = opener.caret();
 let chevron = opener.discloses();
 let press = {
     let (opener, on_press) = (opener.clone(), props.on_press.clone());
-    move || {
+    move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(pressed);
         }
     }
 };
@@ -185,7 +185,7 @@ row node_id:node align:center min_width:0 shrink:(if current() && width.get().is
 
 [view "control"]
 row @face role:button to:props.to current:(current()) disabled:(unavailable())
-        a11y_label:(shared::link_name($props.label, leaves)) focus_id:held on_press:(move |_| press()) on_key:answer consumes_keys:(kept())
+        a11y_label:(shared::link_name($props.label, leaves)) focus_id:held on_press:press on_key:answer consumes_keys:(kept())
         shrink:1 min_width:0 color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style track_rect:face_rect
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words

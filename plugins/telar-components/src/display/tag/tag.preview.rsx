@@ -60,7 +60,7 @@ row gap:(metrics::gap_md(ControlSize::Regular))
 row gap:(metrics::gap_md(ControlSize::Regular))
     for label in ["Frame 1", "Logo"]
         tag label:label
-            button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove {label}" variant:ghost tone:ink on_press:(move || actions.log("remove", vec![label.to_string()]))
+            button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove {label}" variant:ghost tone:ink on_press:(move |_| actions.log("remove", vec![label.to_string()]))
 
 [play]
 canvas.click(by_role(Role::Button).named("Remove Logo"))?;
@@ -76,7 +76,7 @@ canvas.expect_action("remove", 3)?;
 row gap:(metrics::gap_md(ControlSize::Regular))
     for label in ["Frame 1", "Logo"]
         tag label:label
-            button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove {label}" size:small variant:ghost tone:ink on_press:(move || actions.log("remove", vec![label.to_string()]))
+            button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove {label}" size:small variant:ghost tone:ink on_press:(move |_| actions.log("remove", vec![label.to_string()]))
 
 [play]
 canvas.click(by_role(Role::Button).named("Remove Logo"))?;
@@ -88,7 +88,7 @@ canvas.expect_action("remove", 2)?;
 
 [preview "Open in a new tab" matrix:themes]
 tag label:"Logo.svg" tone:neutral variant:soft
-    button slot:"action" icon:(telar::icon!("lucide:external-link")) label:"Open Logo.svg in a new tab" variant:ghost tone:ink on_press:(move || actions.log("open", Vec::new()))
+    button slot:"action" icon:(telar::icon!("lucide:external-link")) label:"Open Logo.svg in a new tab" variant:ghost tone:ink on_press:(move |_| actions.log("open", Vec::new()))
 
 [play]
 canvas.click(by_role(Role::Button).named("Open Logo.svg in a new tab"))?;
@@ -99,7 +99,7 @@ row gap:(metrics::gap_md(ControlSize::Regular))
     tag label:"Images" selected:(signal(true)) disabled:true
     tag label:"Draft" tone:warning variant:solid disabled:true
     tag label:"Logo" variant:outline disabled:true
-        button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove Logo" variant:ghost tone:ink on_press:(move || actions.log("remove", vec![String::from("Logo")]))
+        button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove Logo" variant:ghost tone:ink on_press:(move |_| actions.log("remove", vec![String::from("Logo")]))
 
 [play]
 canvas.expect_disabled(by_role(Role::Button).named("Images"), true)?;

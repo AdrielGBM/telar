@@ -1552,7 +1552,7 @@ fn deleting() -> (Mounted, Rc<RefCell<Vec<String>>>) {
         crate::button(
             crate::ButtonProps::props()
                 .label(format!("Delete {}", node.label))
-                .on_press(move || log.borrow_mut().push(id.to_string()))
+                .on_press(move |_| log.borrow_mut().push(id.to_string()))
                 .build(),
         )
     });

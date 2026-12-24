@@ -53,9 +53,9 @@ pub struct Props {
     /// What sits after the words, in the link's ink, before the arrow of a link that leaves the application.
     #[props(default)]
     pub trailing: Children,
-    /// Runs when the link is pressed, before it is followed.
+    /// Runs when the link is pressed, before it is followed, handed the [`Press`]: whether the link then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Amends the paint of the link's box — its **principal surface** — at rest and hovered. See [`telar::SurfaceStyle`] for when a theme token or [`LinkTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -80,9 +80,9 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
 let pressed = {
     let (on_press, followed) = (props.on_press.clone(), context::link_followed());
-    move || {
+    move |press: Press| {
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(press);
         }
         followed();
     }
@@ -95,7 +95,7 @@ if let Some(frame) = &framed {
 tooltip text:hint names_trigger
     row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid track_text:around
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-            role:link to:props.to current:$props.current on_press:(move |_| pressed()) focus_id:held reached_by:reach
+            role:link to:props.to current:$props.current on_press:pressed focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading

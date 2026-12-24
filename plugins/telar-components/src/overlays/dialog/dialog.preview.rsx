@@ -14,7 +14,7 @@ A dialog centered over a scrim that dims the page, for what has to be answered b
 dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard narrow_form:DialogForm::Centered size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Dialog" size:size
     text_input label:"Name" size:size width:100%
-    button slot:"footer" label:"Save" size:size on_press:(move || open.set(false))
+    button slot:"footer" label:"Save" size:size on_press:(move |_| open.set(false))
 
 [play]
 let opener = by_role(Role::Button).named("Dialog");
@@ -63,8 +63,8 @@ canvas.expect_accessible()?;
 dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
     button slot:"trigger" label:"Delete…" tone:danger
     text "Links shared from it stop opening for everyone they were sent to."
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Delete" tone:danger on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Delete" tone:danger on_press:(move |_| open.set(false))
 
 [play]
 let dialog = by_role(Role::Dialog).named("Delete “Report.pdf”?");
@@ -85,8 +85,8 @@ canvas.expect_accessible()?;
 [preview "Alert" values(open:signal(true)) tags:[stateful] matrix:themes]
 dialog control:open kind:DialogKind::Alert title:"Unsaved changes" description:"Save them before closing “Report.pdf”?" on_close:(|| {})
     button slot:"trigger" label:"Close file"
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Save" on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Save" on_press:(move |_| open.set(false))
 
 [play]
 let opener = by_role(Role::Button).named("Close file");
@@ -115,8 +115,8 @@ canvas.expect(alert)?;
 [preview "Alert with an icon" values(open:signal(true)) tags:[stateful] matrix:themes]
 dialog control:open kind:DialogKind::Alert icon:"lucide:info" tone:accent title:"Update available" description:"Version 2.4 is ready. Restart now to finish installing it?"
     button slot:"trigger" label:"Update…"
-    button slot:"footer" label:"Later" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Restart" on_press:(move || open.set(false))
+    button slot:"footer" label:"Later" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Restart" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::AlertDialog).named("Update available"))?;
@@ -126,8 +126,8 @@ canvas.expect_accessible()?;
 [preview "Destructive alert" values(open:signal(true)) tags:[stateful] matrix:themes]
 dialog control:open kind:DialogKind::Alert title:"Delete the project?" icon:"lucide:trash" tone:danger description:"Its files, history and settings are deleted for everyone. This cannot be undone."
     button slot:"trigger" label:"Delete project…" tone:danger
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Delete" tone:danger on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Delete" tone:danger on_press:(move |_| open.set(false))
 
 [play]
 let alert = by_role(Role::AlertDialog).named("Delete the project?");
@@ -142,8 +142,8 @@ canvas.expect(alert)?;
 [preview "Without a Close" values(open:signal(true)) tags:[stateful] matrix:themes]
 dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." close_button:false
     button slot:"trigger" label:"Export…"
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Export" on_press:(move |_| open.set(false))
 
 [play]
 let opener = by_role(Role::Button).named("Export…");
@@ -164,8 +164,8 @@ canvas.expect(dialog)?;
 dialog control:open title:"Edit the description" press_away:PressAway::Holds on_close:(|| {})
     button slot:"trigger" label:"Edit description…"
     text_input label:"Description" value:(signal("Logo for the spring campaign".to_string())) width:100%
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Save" on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Save" on_press:(move |_| open.set(false))
 
 [play]
 let dialog = by_role(Role::Dialog).named("Edit the description");
@@ -187,7 +187,7 @@ dialog control:open title:"What's new" initial_focus:InitialFocus::Panel
     button slot:"trigger" label:"What's new"
     text "Frames can now be nested inside one another, and their layers move with them."
     text_input label:"Feedback" width:100%
-    button slot:"footer" label:"Got it" on_press:(move || open.set(false))
+    button slot:"footer" label:"Got it" on_press:(move |_| open.set(false))
 
 [play]
 let dialog = by_role(Role::Dialog).named("What's new");
@@ -202,8 +202,8 @@ canvas.expect_focused(by_role(Role::TextInput).named("Feedback"))?;
 dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
     button slot:"trigger" label:"Delete…" tone:danger
     checkbox label:"Also delete its earlier versions"
-    button slot:"footer" label:"Cancel" variant:outline autofocus on_press:(move || open.set(false))
-    button slot:"footer" label:"Delete" tone:danger on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline autofocus on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Delete" tone:danger on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect_focused(by_role(Role::Button).named("Cancel"))?;
@@ -216,7 +216,7 @@ dialog control:open title:"Terms"
     button slot:"trigger" label:"Read the terms"
     for line in 0..40
         text "Paragraph {line} of a body longer than the window."
-    button slot:"footer" label:"Accept" on_press:(move || open.set(false))
+    button slot:"footer" label:"Accept" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Terms"))?;
@@ -229,7 +229,7 @@ dialog control:open title:"Terms"
     button slot:"trigger" label:"Read the terms"
     for line in 0..40
         text "Paragraph {line} of a body longer than the window."
-    button slot:"footer" label:"Accept" on_press:(move || open.set(false))
+    button slot:"footer" label:"Accept" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Terms"))?;
@@ -249,8 +249,8 @@ canvas.expect_accessible()?;
 dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer on_close:(|| {})
     button slot:"trigger" label:"Export…"
     checkbox label:"Transparent background"
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Export" on_press:(move |_| open.set(false))
 
 [play]
 let dialog = by_role(Role::Dialog).named("Export");
@@ -277,8 +277,8 @@ canvas.expect_focused(by_role(Role::CheckBox).named("Transparent background"))?;
 dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer
     button slot:"trigger" label:"Export…"
     checkbox label:"Transparent background"
-    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Export" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Export"))?;
@@ -287,7 +287,7 @@ canvas.expect_accessible()?;
 
 [preview "Opened by its name" tags:[stateful] matrix:themes]
 col gap:12 align:center
-    button label:"Keyboard shortcuts" variant:outline on_press:(|| open_overlay(SHORTCUTS))
+    button label:"Keyboard shortcuts" variant:outline on_press:(|_| open_overlay(SHORTCUTS))
     dialog control:SHORTCUTS title:"Keyboard shortcuts"
         text "Press ? anywhere to open this list."
 

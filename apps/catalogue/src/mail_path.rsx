@@ -35,9 +35,9 @@ let open = move || deeper(nav.current());
 col gap:16 pad:24 align:start
     breadcrumb label:"Mail"
         for (at, screen) in screens() key *screen
-            breadcrumb_item label:(title(screen)) on_press:(move || { nav.pop_to(at); })
+            breadcrumb_item label:(title(screen)) on_press:(move |_| { nav.pop_to(at); })
     if let Some(next) = open()
-        button label:"Open {title(next)}" on_press:(move || nav.push(next))
+        button label:"Open {title(next)}" on_press:(move |_| nav.push(next))
 
 [previews "Navigation/Breadcrumb from a navigator" layout:padded]
 A `breadcrumb` whose crumbs are a `Navigator`'s stack, one per screen gone down into: a press on a crumb goes back to its screen with `pop_to`, leaving the ones after it. Write the crumbs by hand where the path is the place in a hierarchy rather than the way the person came.

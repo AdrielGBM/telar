@@ -31,4 +31,4 @@ let show = {
 [view]
 dialog control:open title:(strings::text(LOCALE_OTHER_TITLE)) description:(strings::text(LOCALE_OTHER_ABOUT))
     text_input label:(strings::text(LOCALE_TAG)) value:typed width:100% on_submit:(move || show())
-    button slot:"footer" label:(strings::text(LOCALE_SHOW)) disabled:(tag().is_none()) on_press:(move || show())
+    button slot:"footer" label:(strings::text(LOCALE_SHOW)) disabled:(tag().is_none()) on_press:(move |_| show())

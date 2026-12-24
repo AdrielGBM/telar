@@ -85,11 +85,11 @@
 84	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1045..1078	1917	`|| { panes.push(Pane::Overview) }`
-1121..1153	2080	`|| { panes.push(Pane::Pricing) }`
-1193..1222	2239	`|| { panes.push(Pane::Team) }`
-1260..1265	2373	`ghost`
-1276..1299	2394	`|| { navigate_back(); }`
-1313..1320	2735	`address`
-1327..1332	2750	`depth`
-1412..1419	3184	`address`
+1045..1079	1917	`|_| { panes.push(Pane::Overview) }`
+1122..1155	2081	`|_| { panes.push(Pane::Pricing) }`
+1195..1225	2241	`|_| { panes.push(Pane::Team) }`
+1263..1268	2376	`ghost`
+1279..1303	2397	`|_| { navigate_back(); }`
+1317..1324	2739	`address`
+1331..1336	2754	`depth`
+1416..1423	3188	`address`

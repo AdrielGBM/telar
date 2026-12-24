@@ -26,7 +26,7 @@ canvas.expect_value(by_role(Role::ProgressBar).named("Exporting Logo.png"), 60.0
 [preview "Following its value" args(done:0.4f32) tags:[stateful] matrix:themes]
 col gap:(shared::gap_md(ControlSize::Regular)) width:320 align:start
     progress label:"Uploading" value:done width:100%
-    button label:"Upload the next file" variant:outline on_press:(move || done.set((done.get() + 0.2).min(1.0)))
+    button label:"Upload the next file" variant:outline on_press:(move |_| done.set((done.get() + 0.2).min(1.0)))
 
 [play]
 let upload = by_role(Role::ProgressBar).named("Uploading");

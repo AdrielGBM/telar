@@ -197,7 +197,7 @@ fn a_running_button_is_heard_once_inside_a_status_that_says_nothing_of_its_own()
             ActivityItemProps::props()
                 .label("Thinking…")
                 .status(WorkStatus::Running)
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     });
@@ -219,7 +219,7 @@ fn a_button_that_starts_running_keeps_the_keyboard_and_its_new_words_are_said_in
             ActivityItemProps::props()
                 .label(Reactive::of(move || label.get()))
                 .status(Reactive::of(move || status.get()))
-                .on_press(move || status.set(WorkStatus::Running))
+                .on_press(move |_| status.set(WorkStatus::Running))
                 .build(),
         )
     });
@@ -252,7 +252,7 @@ fn a_button_that_can_never_run_stands_in_no_status() {
         activity_item(
             ActivityItemProps::props()
                 .label("Restore to here")
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     });
@@ -457,7 +457,7 @@ fn a_disabled_button_is_heard_disabled_takes_no_press_and_is_muted() {
         activity_item(
             ActivityItemProps::props()
                 .label("Restore to here")
-                .on_press(move || counted.set(counted.get() + 1))
+                .on_press(move |_| counted.set(counted.get() + 1))
                 .disabled(true)
                 .build(),
         )

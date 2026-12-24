@@ -92,7 +92,7 @@ canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str(
 [preview "Leading and trailing" args(tint:Color::rgba(0.85, 0.2, 0.25, 1.0)) tags:[stateful] matrix:themes]
 color_input label:"Accent" value:tint
     glyph slot:"leading" shape:Mark::Search
-    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || tint.set(Color::rgba(0.15, 0.39, 0.92, 1.0)))
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| tint.set(Color::rgba(0.15, 0.39, 0.92, 1.0)))
 
 [play]
 let hex = by_role(Role::TextInput).named("Accent");

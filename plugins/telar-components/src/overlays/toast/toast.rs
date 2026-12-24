@@ -81,7 +81,7 @@ impl Toast {
     ///
     /// ```ignore
     /// show_toast(Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
-    ///     button(ButtonProps::props().label("Undo").size(ControlSize::Small).on_press(move || {
+    ///     button(ButtonProps::props().label("Undo").size(ControlSize::Small).on_press(move |_| {
     ///         restore();
     ///         dismiss.run();
     ///     }).build())

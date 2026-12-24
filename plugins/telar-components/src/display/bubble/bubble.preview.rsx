@@ -80,7 +80,7 @@ col gap:(metrics::gap_md(ControlSize::Regular)) width:360
         text "Open “Poster” in the editor"
     bubble variant:outline tone:neutral to:(external("https://example.com/colors"))
         text "The print team's palette"
-    bubble align:BubbleAlign::End on_press:(move || actions.log("suggestion", Vec::new()))
+    bubble align:BubbleAlign::End on_press:(move |_| actions.log("suggestion", Vec::new()))
         text "Group selection"
 
 [play]

@@ -70,9 +70,9 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __row_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_0 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); move || { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); } }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); move |_| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); } }).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_0)));
-            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press({ let scanning = scanning.clone(); move || { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press({ let scanning = scanning.clone(); move |_| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); } }).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_1)));
             let __node_2_build =
                 {

@@ -145,8 +145,8 @@
 144	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1451..1615	2555	`|| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); }`
-1655..1662	2889	`outline`
-1692..1788	3020	`|| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
-1860..1865	4656	`found`
-2073..2077	5689	`name`
+1451..1616	2555	`|_| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); }`
+1656..1663	2890	`outline`
+1693..1790	3021	`|_| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
+1862..1867	4658	`found`
+2075..2079	5691	`name`

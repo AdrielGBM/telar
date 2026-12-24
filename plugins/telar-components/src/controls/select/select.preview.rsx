@@ -81,7 +81,7 @@ canvas.click_outside(export)?;
 [preview "Leading and trailing" values(format:signal(Some("svg"))) tags:[stateful] matrix:themes]
 select label:"Export format" value:format
     glyph slot:"leading" shape:Mark::External
-    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || format.set(Some("png")))
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| format.set(Some("png")))
     option value:"png" label:"PNG"
     option value:"svg" label:"SVG"
     option value:"pdf" label:"PDF"

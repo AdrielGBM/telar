@@ -51,8 +51,8 @@ let canceling = starting.clone();
 [view]
 col gap:12
     row gap:10 align:center
-        button label:"Scan" on_press:(|| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); })
-        button label:"Cancel" variant:outline tone:$theme.danger on_press:(|| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); })
+        button label:"Scan" on_press:(|_| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); })
+        button label:"Cancel" variant:outline tone:$theme.danger on_press:(|_| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); })
         if $scanning
             spinner label:"Scanning"
     text "{$found.len()} crates" font_size:14 color:$theme.muted

@@ -109,7 +109,7 @@ impl EmbeddedApp for Fixture {
         )
         .expect("the button builds")
         .stop(focus::Role::Button)
-        .on_press(move || {
+        .on_press(move |_| {
             presses.update(|presses| *presses += 1);
             push_window_command(WindowCommand::SetTitle(format!(
                 "pressed {}",

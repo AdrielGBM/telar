@@ -19,7 +19,7 @@ pub fn if_else(props: IfElseProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0 = button(ButtonProps::props().label("Toggle").on_press({ let show = show.clone(); move || show.toggle() }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Toggle").on_press({ let show = show.clone(); move |_| show.toggle() }).build())?;
         __slots.push(ChildSlot::stat(box_item(__node_0)));
         let __node_1_build =
             {

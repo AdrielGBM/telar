@@ -30,7 +30,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     );
 
     let __col_0 = {
-        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let notes = notes.clone(); move || notes.update(|v| v.reverse()) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let notes = notes.clone(); move |_| notes.update(|v| v.reverse()) }).build())?;
         let __node_1 = {
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
             let mut __slots: Vec<ChildSlot> = Vec::new();

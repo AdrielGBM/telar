@@ -82,7 +82,7 @@ fn bar(interactions: &Interactions, shown: &Shown) -> Result<Box<dyn LayoutItem>
     let live = button(
         ButtonProps::props()
             .label(Reactive::of(|| strings::text(BACK_TO_LIVE)))
-            .on_press(move || interactions.back_to_live())
+            .on_press(move |_| interactions.back_to_live())
             .build(),
     )?;
     let bar = StyledContainer::new(

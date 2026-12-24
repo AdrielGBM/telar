@@ -71,7 +71,7 @@ fn card(
                     .label(strings::reactive(REMOUNT))
                     .variant(Variant::Ghost)
                     .tone(Tone::Ink)
-                    .on_press(move || state.remount())
+                    .on_press(move |_| state.remount())
                     .build(),
             )
         })),

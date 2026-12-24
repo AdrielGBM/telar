@@ -42,7 +42,7 @@ canvas.expect_action("on_change", 7)?;
 [preview "Leading and trailing" args(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:alarm hour_cycle:(HourCycle::Clock24)
     glyph slot:"leading" shape:Mark::Clock
-    button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move || alarm.set(None))
+    button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move |_| alarm.set(None))
 
 [play]
 let hour = by_role(Role::SpinButton).named("Hour");

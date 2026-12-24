@@ -63,7 +63,7 @@ fn counting_items(disabled: [bool; 3]) -> (Rc<[Cell<u32>]>, Children) {
                     .icon("lucide:search")
                     .label(format!("Item {index}"))
                     .disabled(off)
-                    .on_press(move || sink[index].set(sink[index].get() + 1))
+                    .on_press(move |_| sink[index].set(sink[index].get() + 1))
                     .build(),
             )
             .unwrap();
@@ -392,7 +392,7 @@ fn a_vertical_toolbar_keeps_up_and_down_whatever_the_direction() {
                 crate::test_support::ghost_ink_button()
                     .icon("lucide:search")
                     .label(format!("Item {index}"))
-                    .on_press(move || sink[index].set(sink[index].get() + 1))
+                    .on_press(move |_| sink[index].set(sink[index].get() + 1))
                     .build(),
             )
             .unwrap();
@@ -431,7 +431,7 @@ fn bar_with_a_link() -> Bar {
                 crate::test_support::ghost_ink_button()
                     .icon("lucide:bold")
                     .label("Bold")
-                    .on_press(move || bold[0].set(bold[0].get() + 1))
+                    .on_press(move |_| bold[0].set(bold[0].get() + 1))
                     .build(),
             )?,
             button(
@@ -439,7 +439,7 @@ fn bar_with_a_link() -> Bar {
                     .icon("lucide:book")
                     .label("Docs")
                     .to(docs())
-                    .on_press(move || docs_press[1].set(docs_press[1].get() + 1))
+                    .on_press(move |_| docs_press[1].set(docs_press[1].get() + 1))
                     .build(),
             )?,
         ])
@@ -508,7 +508,7 @@ fn the_toolbar_keeps_space_only_while_its_cursor_is_on_an_item_space_presses() {
     assert!(!on_link.contains(ConsumedKeys::SPACE), "{on_link:?}");
 }
 
-fn labeled(label: &'static str, on_press: impl Fn() + 'static) -> crate::ButtonProps {
+fn labeled(label: &'static str, on_press: impl Fn(telar::Press) + 'static) -> crate::ButtonProps {
     crate::test_support::ghost_ink_button()
         .icon("lucide:search")
         .label(label)
@@ -539,9 +539,9 @@ fn pressing_an_item_that_leaves_the_toolbar_moves_the_cursor_to_one_still_there(
     let children = Children::new(move || {
         Ok(vec![
             shown_while(can_undo, move || {
-                labeled("Undo", move || can_undo.set(false))
+                labeled("Undo", move |_| can_undo.set(false))
             })?,
-            button(labeled("Redo", || {}))?,
+            button(labeled("Redo", |_| {}))?,
         ])
     });
     let mut bar = bar(Rc::new([]), children);
@@ -558,9 +558,9 @@ fn an_item_added_between_two_others_is_reached_where_it_is_drawn() {
     let show = signal(false);
     let children = Children::new(move || {
         Ok(vec![
-            button(labeled("Bold", || {}))?,
-            shown_while(show, || labeled("Link", || {}))?,
-            button(labeled("Italic", || {}))?,
+            button(labeled("Bold", |_| {}))?,
+            shown_while(show, || labeled("Link", |_| {}))?,
+            button(labeled("Italic", |_| {}))?,
         ])
     });
     let mut bar = bar(Rc::new([]), children);
@@ -580,12 +580,12 @@ fn an_item_added_between_two_others_is_reached_where_it_is_drawn() {
 fn a_hidden_item_is_skipped_by_the_arrows() {
     let shown = signal(false);
     let children = Children::new(move || {
-        let hidden = button(labeled("Strike", || {}))?;
+        let hidden = button(labeled("Strike", |_| {}))?;
         telar::place_item(hidden.layout_node(), move |style| style.shown(shown.get())).unwrap();
         Ok(vec![
-            button(labeled("Bold", || {}))?,
+            button(labeled("Bold", |_| {}))?,
             hidden,
-            button(labeled("Italic", || {}))?,
+            button(labeled("Italic", |_| {}))?,
         ])
     });
     let mut bar = bar(Rc::new([]), children);
@@ -604,13 +604,13 @@ fn a_hidden_item_is_skipped_by_the_arrows() {
 fn a_button_in_an_overlay_opened_from_an_item_is_no_item_of_the_toolbar() {
     let children = Children::new(|| {
         let opened = telar::Overlay::click_through(LayoutStyle::new(), || {
-            Ok(vec![button(labeled("Inside", || {}))?])
+            Ok(vec![button(labeled("Inside", |_| {}))?])
         })?;
         let trigger = Container::new(
             LayoutStyle::row(),
-            vec![button(labeled("More", || {}))?, box_item(opened)],
+            vec![button(labeled("More", |_| {}))?, box_item(opened)],
         )?;
-        Ok(vec![button(labeled("Bold", || {}))?, box_item(trigger)])
+        Ok(vec![button(labeled("Bold", |_| {}))?, box_item(trigger)])
     });
     let mut bar = bar(Rc::new([]), children);
     focus::focus_next();
@@ -625,13 +625,13 @@ fn a_button_in_an_overlay_opened_from_an_item_is_no_item_of_the_toolbar() {
 fn a_button_in_a_layer_declared_inside_the_toolbar_is_no_item_of_it() {
     let children = Children::new(|| {
         let pinned = telar::FixedLayer::new(LayoutStyle::new(), || {
-            Ok(vec![button(labeled("Pinned", || {}))?])
+            Ok(vec![button(labeled("Pinned", |_| {}))?])
         })?;
         let holder = Container::new(
             LayoutStyle::row(),
-            vec![button(labeled("More", || {}))?, box_item(pinned)],
+            vec![button(labeled("More", |_| {}))?, box_item(pinned)],
         )?;
-        Ok(vec![button(labeled("Bold", || {}))?, box_item(holder)])
+        Ok(vec![button(labeled("Bold", |_| {}))?, box_item(holder)])
     });
     let mut bar = bar(Rc::new([]), children);
     focus::focus_next();
@@ -673,7 +673,7 @@ fn a_separator_parts_the_tools_across_the_toolbar_and_the_arrows_pass_it() {
                 crate::test_support::ghost_ink_button()
                     .icon("lucide:search")
                     .label(format!("Item {index}"))
-                    .on_press(move || sink[index].set(sink[index].get() + 1))
+                    .on_press(move |_| sink[index].set(sink[index].get() + 1))
                     .build(),
             )
         };
@@ -716,7 +716,7 @@ fn an_item_that_opens_a_menu_opens_it_on_the_downward_arrow() {
                 .children(crate::test_support::menu_items(&["Duplicate"]))
                 .build(),
         )?;
-        Ok(vec![button(labeled("Bold", || {}))?, more])
+        Ok(vec![button(labeled("Bold", |_| {}))?, more])
     });
     let mut bar = bar(Rc::new([]), children);
     focus::focus_next();

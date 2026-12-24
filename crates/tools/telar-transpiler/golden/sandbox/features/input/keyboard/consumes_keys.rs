@@ -20,7 +20,7 @@ pub fn consumes_keys(props: ConsumesKeysProps) -> Result<Box<dyn LayoutItem>, La
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Before").on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Before").on_press({ let pressed = pressed.clone(); move |_| pressed.update(|__v| *__v += 1) }).build())?;
             let __sbox_0 = {
                 let __text_0 = {
                     Text::declaring(
@@ -32,7 +32,7 @@ pub fn consumes_keys(props: ConsumesKeysProps) -> Result<Box<dyn LayoutItem>, La
                 StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(16.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.focus_style({ let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }).on_press(move |_| ()).on_key({ let level = level.clone(); move |key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } } }).consumes_keys(|| ::telar::ConsumedKeys::ARROWS).stop(::telar::Role::Slider)
             };
             let __sbox_0 = __sbox_0.a11y_label(|| "Level");
-            let __node_1 = button(ButtonProps::props().label("After").variant(::telar::kw::outline).on_press({ let pressed = pressed.clone(); move || pressed.update(|__v| *__v += 1) }).build())?;
+            let __node_1 = button(ButtonProps::props().label("After").variant(::telar::kw::outline).on_press({ let pressed = pressed.clone(); move |_| pressed.update(|__v| *__v += 1) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap().align_items(AlignItems::CENTER), children![__node_0, __sbox_0, __node_1])?
         };
         let __text_1 = {

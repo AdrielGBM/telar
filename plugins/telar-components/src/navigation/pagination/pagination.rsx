@@ -8,7 +8,7 @@ use crate::navigation::pagination::pagination_control::{
 use crate::shared::{self, Mark};
 use crate::strings;
 use telar::focus::{self, FocusId};
-use telar::{Binding, ControlSize, Handler, LinkTarget};
+use telar::{Binding, ControlSize, Handler, LinkTarget, Opening, Press};
 
 /// Where the link of a page goes, from the page's number counted from 1: the route that shows that page.
 pub type PageTarget = Rc<dyn Fn(usize) -> LinkTarget>;
@@ -109,10 +109,10 @@ let slots = {
         })
     })
 };
-let go: Rc<dyn Fn(usize)> = {
+let go: Rc<dyn Fn(usize, Press)> = {
     let (value, on_change) = (value.clone(), props.on_change.clone());
-    Rc::new(move |page: usize| {
-        if page == value.peek() {
+    Rc::new(move |page: usize, press: Press| {
+        if press.opens == Some(Opening::Beside) || page == value.peek() {
             return;
         }
         value.set(page);
@@ -125,20 +125,21 @@ let pressing = {
     let go = go.clone();
     move |page: usize| {
         let go = go.clone();
-        Handler::from(move || go(page))
+        Handler::from(move |press| go(page, press))
     }
 };
 let stepping = {
     let (go, current) = (go.clone(), current.clone());
     move |forward: bool| {
         let (go, current) = (go.clone(), current.clone());
-        Handler::from(move || {
+        Handler::from(move |press| {
             let page = untrack(&current);
-            go(if forward {
+            let to = if forward {
                 page + 1
             } else {
                 page.saturating_sub(1).max(1)
-            })
+            };
+            go(to, press)
         })
     }
 };

@@ -169,7 +169,7 @@ fn document(taps: Rc<Cell<u32>>) -> Children {
         button(
             ButtonProps::props()
                 .label("Document")
-                .on_press(move || taps.set(taps.get() + 1))
+                .on_press(move |_| taps.set(taps.get() + 1))
                 .build(),
         )
     })
@@ -328,7 +328,7 @@ fn a_scroll_inside_a_scroll_area_wins_over_a_long_press() {
                     button(
                         ButtonProps::props()
                             .label(format!("Row {row}"))
-                            .on_press(move || taps.set(taps.get() + 1))
+                            .on_press(move |_| taps.set(taps.get() + 1))
                             .build(),
                     )
                     .map(telar::box_item)

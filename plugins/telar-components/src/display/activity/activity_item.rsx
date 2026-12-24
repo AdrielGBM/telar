@@ -39,9 +39,9 @@ pub struct Props {
     /// Makes the item a link to where it goes, followed on a press or on Enter once `on_press` has run: heard as a link named by its label, and named an external link, with an arrow after what it holds, where it leaves the application.
     #[props(some, into, default)]
     pub to: Option<LinkTarget>,
-    /// Makes the item a button named by its label, run on a press, Enter or Space.
+    /// Makes the item a button named by its label, run on a press, Enter or Space, handed the [`Press`]: whether a `to` then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Whether the item, where it is a control, is unavailable: it takes no press, is heard disabled, and its label is muted. An item that is words alone is no control to disable, so it reads as ever.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -65,10 +65,10 @@ let answer = opener.on_key();
 let kept = opener.consumes();
 let press = {
     let (opener, on_press) = (opener.clone(), props.on_press.clone());
-    move || {
+    move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(pressed);
         }
     }
 };
@@ -146,7 +146,7 @@ row min_width:0 role:(around_control)
 if pressable
     row @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
             a11y_label:(shared::link_name($props.label, leaves)) described:(described())
-            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) surface:props.style
+            on_press:press on_key:answer consumes_keys:(kept()) surface:props.style
             hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
         view content
 else

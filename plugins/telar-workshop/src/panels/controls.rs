@@ -342,7 +342,7 @@ fn reset(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
 fn reset_button(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = binding.name;
     let binding = binding.clone();
-    let on_press = move || {
+    let on_press = move |_| {
         if let Some(default) = binding.state.peek().default {
             // A default the arg refuses leaves it as it was, which is all a reset could do anyway.
             let _ = binding.args.set(binding.name, default);

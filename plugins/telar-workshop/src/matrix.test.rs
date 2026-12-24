@@ -76,7 +76,7 @@ fn confirming(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let opener = button(
         ButtonProps::props()
             .label("Ask")
-            .on_press(|| telar::open_overlay(CONFIRM))
+            .on_press(|_| telar::open_overlay(CONFIRM))
             .build(),
     )?;
     let dialog = dialog(DialogProps::props().control(CONFIRM).title("Sure?").build())?;
@@ -93,7 +93,7 @@ fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .label(telar::Reactive::of(move || {
                 format!("Pressed {}", presses.get())
             }))
-            .on_press(move || presses.update(|count| *count += 1))
+            .on_press(move |_| presses.update(|count| *count += 1))
             .build(),
     )
 }

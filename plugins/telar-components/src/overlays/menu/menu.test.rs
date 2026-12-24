@@ -335,7 +335,7 @@ fn a_row_given_no_key_runs_its_on_press_alone() {
     let rows = markup(move |rows| {
         let rename = ItemProps::props()
             .label("Rename")
-            .on_press(move || pressed.update(|count| *count += 1))
+            .on_press(move |_| pressed.update(|count| *count += 1))
             .build();
         MarkupCall::call(rows, rename, item)
     });
@@ -840,7 +840,7 @@ fn context_menu_opened_from_the_key() -> (ComponentList, telar::focus::FocusId) 
         crate::controls::button::button::button(
             crate::controls::button::button::ButtonProps::props()
                 .label("Document")
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     });
@@ -1459,7 +1459,7 @@ fn asking() -> Asking {
         crate::controls::button::button::button(
             crate::controls::button::button::ButtonProps::props()
                 .label("Document")
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     });
@@ -1592,7 +1592,7 @@ fn the_context_menu_key_outside_the_target_opens_nothing() {
         crate::controls::button::button::button(
             crate::controls::button::button::ButtonProps::props()
                 .label(label)
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     };
@@ -1628,7 +1628,7 @@ fn the_target_keeps_shift_f10_from_the_host_only_while_the_keyboard_is_inside() 
         crate::controls::button::button::button(
             crate::controls::button::button::ButtonProps::props()
                 .label(label)
-                .on_press(|| {})
+                .on_press(|_| {})
                 .build(),
         )
     };

@@ -20,7 +20,7 @@ pub fn deferred_subtree(props: DeferredSubtreeProps) -> Result<Box<dyn LayoutIte
     let builds = telar::signal_auto!(0i32);
 
     let __col_0 = {
-        let __node_0 = button(ButtonProps::props().label("Toggle the panel").on_press({ let open = open.clone(); move || open.toggle() }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Toggle the panel").on_press({ let open = open.clone(); move |_| open.toggle() }).build())?;
         let __lazy_0 = {
             Lazy::new(
                 LayoutStyle::new().flex_column(),

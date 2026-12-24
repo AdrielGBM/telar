@@ -52,7 +52,7 @@ pub fn variable_axes(props: VariableAxesProps) -> Result<Box<dyn LayoutItem>, La
                 move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_font_features(FontFeatures::new().with("tnum", (1) as u32)),
             )?
         };
-        let __node_0 = button(ButtonProps::props().label("Move the axis").variant(::telar::kw::ghost).on_press(move || heavy.toggle()).build())?;
+        let __node_0 = button(ButtonProps::props().label("Move the axis").variant(::telar::kw::ghost).on_press(move |_| heavy.toggle()).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__col_1, __text_3, __node_0])?.declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().ink) })
     };
     Ok(Box::new(__col_0))

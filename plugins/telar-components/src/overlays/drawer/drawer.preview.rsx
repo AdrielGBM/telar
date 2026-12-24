@@ -14,7 +14,7 @@ drawer control:open title:"Drawer" heading_level:HeadingLevel::Two description:"
     text_input label:"File name" size:size width:100%
     switch label:"Include background" size:size
     button slot:"footer" label:"Reset" variant:outline size:size
-    button slot:"footer" label:"Export" size:size on_press:(move || open.set(false))
+    button slot:"footer" label:"Export" size:size on_press:(move |_| open.set(false))
 
 [play]
 let opener = by_role(Role::Button).named("Drawer");
@@ -78,7 +78,7 @@ drawer control:open title:"Filter layers" description:"Show only the layers of t
     checkbox label:"Text" selected:(signal(true))
     checkbox label:"Images"
     button slot:"footer" label:"Reset" variant:outline
-    button slot:"footer" label:"Apply" on_press:(move || open.set(false))
+    button slot:"footer" label:"Apply" on_press:(move |_| open.set(false))
 
 [play]
 let drawer = by_role(Role::Dialog).named("Filter layers");
@@ -107,7 +107,7 @@ row gap:8 align:center
     drawer control:open title:"Inspector" side:Side::End extent:240 modality:Modality::Modeless on_close:(|| {})
         button slot:"trigger" label:"Inspect"
         number_input label:"Width" unit:"px" range:(1.0..=4096.0) value:(signal(1280.0))
-    button label:"Zoom in" variant:outline on_press:(move || zoom.update(|zoom| *zoom += 10))
+    button label:"Zoom in" variant:outline on_press:(move |_| zoom.update(|zoom| *zoom += 10))
     text "{zoom.get()}%"
 
 [play]
@@ -174,7 +174,7 @@ drawer control:open title:"Version history" side:Side::Below
     button slot:"trigger" label:"History"
     text "Today, 10:42 — Logo moved to Frame 1"
     text "Yesterday, 18:05 — Frame 1 added"
-    button slot:"footer" label:"Restore" on_press:(move || open.set(false))
+    button slot:"footer" label:"Restore" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Version history"))?;
@@ -229,7 +229,7 @@ drawer control:open title:"Comments" side:Side::Below snaps:(vec![DrawerSnap::Fr
         text "Showing every comment"
     else
         text "Showing the latest comments"
-    button label:"Show all" variant:outline on_press:(move || snapped.set(1))
+    button label:"Show all" variant:outline on_press:(move |_| snapped.set(1))
     for comment in 0..8
         text "Comment {comment} on Frame 1"
 
@@ -253,7 +253,7 @@ drawer control:open title:"Export settings" close_button:false
     button slot:"trigger" label:"Settings"
     switch label:"Include background"
     switch label:"Export every frame"
-    button slot:"footer" label:"Done" on_press:(move || open.set(false))
+    button slot:"footer" label:"Done" on_press:(move |_| open.set(false))
 
 [play]
 let drawer = by_role(Role::Dialog).named("Export settings");
@@ -276,8 +276,8 @@ canvas.expect(drawer)?;
 drawer control:open title:"New comment" side:Side::End press_away:PressAway::Holds on_close:(|| {})
     button slot:"trigger" label:"Add comment"
     text_input label:"Comment" value:(signal("The logo sits too close to the edge".to_string())) width:100%
-    button slot:"footer" label:"Discard" variant:outline on_press:(move || open.set(false))
-    button slot:"footer" label:"Post" on_press:(move || open.set(false))
+    button slot:"footer" label:"Discard" variant:outline on_press:(move |_| open.set(false))
+    button slot:"footer" label:"Post" on_press:(move |_| open.set(false))
 
 [play]
 let drawer = by_role(Role::Dialog).named("New comment");
@@ -326,7 +326,7 @@ drawer control:open title:"Assets"
     button slot:"trigger" label:"Assets"
     for line in 0..40
         text "Image {line}.png"
-    button slot:"footer" label:"Import" on_press:(move || open.set(false))
+    button slot:"footer" label:"Import" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Assets"))?;
@@ -359,7 +359,7 @@ drawer control:open title:"Layers" description:"Every layer of the page." side:S
     button slot:"trigger" label:"Layers"
     for layer in 0..24
         text "Layer {layer}"
-    button slot:"footer" label:"New layer" on_press:(move || open.set(false))
+    button slot:"footer" label:"New layer" on_press:(move |_| open.set(false))
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Layers"))?;

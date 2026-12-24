@@ -57,7 +57,7 @@ canvas.expect_accessible()?;
 
 [preview "With an action" matrix:themes]
 notice tone:danger title:"Export failed" message:"The PNG could not be written to “Exports”." width:420
-    button slot:"action" label:"Retry" variant:outline size:small on_press:(move || actions.log("retry", Vec::new()))
+    button slot:"action" label:"Retry" variant:outline size:small on_press:(move |_| actions.log("retry", Vec::new()))
 
 [play]
 canvas.expect(by_text(
@@ -88,7 +88,7 @@ canvas.expect_accessible()?;
 col gap:(metrics::gap_md(ControlSize::Regular)) width:420 align:start
     notice tone:info title:"Shortcuts" message:"Press ? to see every shortcut of the editor." open:open
     if !$open
-        button label:"Show the tip again" variant:outline on_press:(move || open.set(true))
+        button label:"Show the tip again" variant:outline on_press:(move |_| open.set(true))
 
 [play]
 canvas.expect(by_text(
@@ -112,8 +112,8 @@ canvas.expect_accessible()?;
 [preview "Appearing in answer to a submit" args(saved:false, failed:false) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:420
     row gap:(metrics::gap_sm(ControlSize::Regular))
-        button label:"Save" on_press:(move || { failed.set(false); saved.set(true); })
-        button label:"Export" variant:outline on_press:(move || { saved.set(false); failed.set(true); })
+        button label:"Save" on_press:(move |_| { failed.set(false); saved.set(true); })
+        button label:"Export" variant:outline on_press:(move |_| { saved.set(false); failed.set(true); })
     if $saved
         notice announced tone:success title:"File saved" message:"Every change to “Poster” is in the cloud."
     if $failed

@@ -17,7 +17,7 @@ let said = memo(move || {
 
 [view]
 col gap:12
-    button label:$label on_press:(move || loading.update(|on| *on = !*on))
+    button label:$label on_press:(move |_| loading.update(|on| *on = !*on))
     row gap:12 align:center role:status a11y_label:$said
         box loading:$loading width:48 height:48 radius:24 fill:$theme.primary
         col gap:6

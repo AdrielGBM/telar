@@ -1,7 +1,7 @@
 [logic]
 use crate::shared;
 use telar::focus::{self, FocusId};
-use telar::{ControlSize, LinkTarget, Memo, Opening};
+use telar::{ControlSize, LinkTarget, Memo};
 
 /// Hands the keyboard to `id` from the control holding it, showing it there only where it showed on the control it left, so a press by the pointer draws no ring.
 pub(crate) fn hand_keyboard_to(id: FocusId) {
@@ -24,9 +24,9 @@ pub(crate) struct Props {
     /// Whether it cannot be used now: no press, no Tab stop, announced as disabled and drawn muted.
     #[props(into)]
     pub disabled: Reactive<bool>,
-    /// Runs on a press: of a button, whatever opens it; of a link, only a press that opens it in place, before it is followed, so one that opens it beside leaves the page shown as it is.
+    /// Runs on a press, before a link is followed, handed the [`Press`]: whether the link then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// The signal it writes its focus id into.
     pub held: RwSignal<Option<FocusId>>,
     /// Whether the keyboard rests on an arrow of its pagination that turned unavailable, which it takes while it is the page shown.
@@ -41,13 +41,6 @@ pub(crate) struct Props {
     pub children: Children,
 }
 
-let on_press = props.on_press.map(|on_press| {
-    Handler::from(move |press: Press| {
-        if press.opens != Some(Opening::Beside) {
-            on_press.run();
-        }
-    })
-});
 let size = props.size;
 let held = props.held;
 if let Some(stranded) = props.stranded {
@@ -60,7 +53,7 @@ if let Some(stranded) = props.stranded {
 }
 
 [view]
-row role:button to:props.to current:$props.current disabled:$props.disabled on_press:on_press focus_id:held
+row role:button to:props.to current:$props.current disabled:$props.disabled on_press:props.on_press focus_id:held
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
         min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
         pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })

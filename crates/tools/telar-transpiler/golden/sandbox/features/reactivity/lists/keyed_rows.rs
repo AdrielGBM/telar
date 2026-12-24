@@ -36,9 +36,9 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Add").on_press({ let todos = todos.clone(); move || todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); }) }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let todos = todos.clone(); move || todos.update(|v| v.reverse()) }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Remove the first").variant(::telar::kw::ghost).on_press({ let todos = todos.clone(); move || todos.update(|v| { if !v.is_empty() { v.remove(0); } }) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Add").on_press({ let todos = todos.clone(); move |_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); }) }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Remove the first").variant(::telar::kw::ghost).on_press({ let todos = todos.clone(); move |_| todos.update(|v| { if !v.is_empty() { v.remove(0); } }) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         __slots.push(ChildSlot::stat(box_item(__row_0)));

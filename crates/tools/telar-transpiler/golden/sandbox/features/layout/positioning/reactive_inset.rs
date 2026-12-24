@@ -28,7 +28,7 @@ pub fn reactive_inset(props: ReactiveInsetProps) -> Result<Box<dyn LayoutItem>, 
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(220.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__sbox_1])?
         };
-        let __node_0 = button(ButtonProps::props().label("Move the badge").variant(::telar::kw::ghost).on_press(move || corner.set((corner.get() + 1) % 4)).build())?;
+        let __node_0 = button(ButtonProps::props().label("Move the badge").variant(::telar::kw::ghost).on_press(move |_| corner.set((corner.get() + 1) % 4)).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(12.0), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__col_0))

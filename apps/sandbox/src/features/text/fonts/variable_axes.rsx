@@ -9,4 +9,4 @@ col gap:8 color:$theme.ink
         text "Optical size 14" font_size:18 font_variation:(opsz 14)
         text "Optical size 32" font_size:18 font_variation:(opsz 32)
     text "0123456789 with tabular figures" font_size:16 font_features:(tnum)
-    button label:"Move the axis" variant:ghost on_press:(|| heavy.toggle())
+    button label:"Move the axis" variant:ghost on_press:(|_| heavy.toggle())

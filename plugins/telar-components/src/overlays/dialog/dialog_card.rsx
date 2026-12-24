@@ -126,6 +126,10 @@ if let Some(whole) = props.whole {
         }
     });
 }
+let close_pressed = props
+    .on_close
+    .clone()
+    .map(|close| Handler::from(move |_: Press| close.run()));
 
 [view]
 col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
@@ -149,7 +153,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                     heading text:$props.title level:heading_level
                     if kind.shows_close() && props.close_button
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
-                                on_press:props.on_close
+                                on_press:(close_pressed.clone())
                 if let Some(description) = $props.description
                     text "{description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()

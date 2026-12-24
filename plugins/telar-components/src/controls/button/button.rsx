@@ -90,9 +90,9 @@ pub struct Props {
     /// Whether the button is unavailable. While true it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Runs when the button is pressed, unless it is loading.
+    /// Runs when the button is pressed, unless it is loading, handed the [`Press`]: whether a `to` then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Amends the paint of the button's box — its **principal surface** — at rest, hovered, pressed and disabled. See [`telar::SurfaceStyle`] for when a theme token or [`ButtonTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -147,7 +147,7 @@ let press = {
         form,
     );
     let followed = props.to.is_some().then(context::link_followed);
-    move || {
+    move |pressed: Press| {
         if let Some((toolbar, member)) = &item {
             toolbar.select(*member);
         }
@@ -159,7 +159,7 @@ let press = {
         }
         opener.press();
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(pressed);
         }
         if let Some(followed) = &followed {
             followed();
@@ -223,7 +223,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
             role:(role.clone()) disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
             reached_by:reach
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
-            to:props.to on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
+            to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading
             spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
         else

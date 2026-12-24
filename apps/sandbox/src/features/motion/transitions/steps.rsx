@@ -6,4 +6,4 @@ let x = memo(move || if stepped.get() { 176.0 } else { 0.0 });
 row gap:14 align:center wrap
     box width:200 height:24
         box width:24 height:24 fill:$theme.primary radius:6 translate_x:$x transition(translate_x 600ms steps(6, jump-end))
-    button label:"Move" on_press:(|| stepped.toggle())
+    button label:"Move" on_press:(|_| stepped.toggle())

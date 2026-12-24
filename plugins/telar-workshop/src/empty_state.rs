@@ -2,7 +2,7 @@
 
 use telar::{
     Children, Container, Handler, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Reactive, SizeDimension, Text, box_item, children, place_item,
+    LayoutStyle, Press, Reactive, SizeDimension, Text, box_item, children, place_item,
 };
 use telar_components::{
     ButtonProps, CodeLanguage, CodeViewProps, EmptyStateProps, button, code_view, empty_state,
@@ -43,7 +43,7 @@ impl Snippet {
 
 struct Action {
     label: &'static str,
-    on_press: Handler,
+    on_press: Handler<fn(Press)>,
 }
 
 pub(crate) struct EmptyState {
@@ -74,7 +74,11 @@ impl EmptyState {
         self
     }
 
-    pub(crate) fn action(mut self, label: &'static str, on_press: impl Into<Handler>) -> Self {
+    pub(crate) fn action(
+        mut self,
+        label: &'static str,
+        on_press: impl Into<Handler<fn(Press)>>,
+    ) -> Self {
         self.action = Some(Action {
             label,
             on_press: on_press.into(),

@@ -44,9 +44,9 @@ pub fn signal_and_memos(props: SignalAndMemosProps) -> Result<Box<dyn LayoutItem
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Decrease").variant(::telar::kw::outline).on_press({ let count = count.clone(); move || count.update(|n| *n = (*n - 1).max(0)) }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Increase").on_press({ let count = count.clone(); move || count.update(|n| *n = (*n + 1).min(10)) }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Reset").variant(::telar::kw::ghost).on_press({ let count = count.clone(); move || count.set(0) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Decrease").variant(::telar::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n - 1).max(0)) }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Increase").on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n + 1).min(10)) }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Reset").variant(::telar::kw::ghost).on_press({ let count = count.clone(); move |_| count.set(0) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_0, __node_1, __node_2])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_0, __text_1, __text_2, __row_0])?

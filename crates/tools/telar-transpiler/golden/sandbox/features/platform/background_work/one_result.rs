@@ -78,8 +78,8 @@ move || vec![busy.get()]
             Container::from_slots(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), __slots)?
         };
         let __row_1 = {
-            let __node_2 = button(ButtonProps::props().label("Compute").on_press({ let busy = busy.clone(); let total = total.clone(); move || { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); } }).build())?;
-            let __node_3 = button(ButtonProps::props().label("Bounce").variant(::telar::kw::outline).on_press({ let beat = beat.clone(); move || { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Compute").on_press({ let busy = busy.clone(); let total = total.clone(); move |_| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); } }).build())?;
+            let __node_3 = button(ButtonProps::props().label("Bounce").variant(::telar::kw::outline).on_press({ let beat = beat.clone(); move |_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_2, __node_3])?
         };
         let __row_2 = {

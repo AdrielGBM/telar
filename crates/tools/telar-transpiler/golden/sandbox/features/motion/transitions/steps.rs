@@ -27,7 +27,7 @@ pub fn steps(props: StepsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             };
             StyledContainer::new(LayoutStyle::new().flex_column().width(200.0).height(24.0), move |_| RectStyle::default(), children![__sbox_1])?
         };
-        let __node_0 = button(ButtonProps::props().label("Move").on_press(move || stepped.toggle()).build())?;
+        let __node_0 = button(ButtonProps::props().label("Move").on_press(move |_| stepped.toggle()).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__row_0))

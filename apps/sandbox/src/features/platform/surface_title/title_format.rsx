@@ -12,5 +12,5 @@ let shown = memo(telar::use_surface_title);
 col gap:10
     text "{$shown}" font_size:15 color:$theme.ink
     row gap:8 wrap
-        button label:"Page | App" variant:ghost on_press:(|| telar::set_title_format(bar_rule))
-        button label:"Page — App" variant:ghost on_press:(|| telar::set_title_format(telar::compose_title))
+        button label:"Page | App" variant:ghost on_press:(|_| telar::set_title_format(bar_rule))
+        button label:"Page — App" variant:ghost on_press:(|_| telar::set_title_format(telar::compose_title))

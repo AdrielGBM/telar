@@ -138,8 +138,8 @@ set_reduced_motion_override(None);               // follow the system again
 In `.rsx`, a control that offers the choice calls it from a handler:
 
 ```rsx
-button label:"Less motion" on_press:(|| telar::set_reduced_motion_override(Some(true)))
-button label:"Follow the system" variant:ghost on_press:(|| telar::set_reduced_motion_override(None))
+button label:"Less motion" on_press:(|_| telar::set_reduced_motion_override(Some(true)))
+button label:"Follow the system" variant:ghost on_press:(|_| telar::set_reduced_motion_override(None))
 ```
 
 The override is meant for that: a choice the person makes in the app. An application that merely prefers its own

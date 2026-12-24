@@ -28,7 +28,7 @@ pub fn app_route(props: AppRouteProps) -> Result<Box<dyn LayoutItem>, LayoutErro
             };
             StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to({ let page = page.clone(); move || Location::root().segment("links").segment(page.get().to_string()) }).declaring(move || Declared::default().with_font_size(14.0))
         };
-        let __node_0 = button(ButtonProps::props().label("Next page").variant(::telar::kw::ghost).on_press({ let page = page.clone(); move || page.set(page.get() + 1) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Next page").variant(::telar::kw::ghost).on_press({ let page = page.clone(); move |_| page.set(page.get() + 1) }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__row_0))

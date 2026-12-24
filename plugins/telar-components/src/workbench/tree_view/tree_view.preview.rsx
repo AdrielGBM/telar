@@ -368,7 +368,7 @@ canvas.expect_accessible()?;
 
 [preview "With an action" matrix:themes]
 tree_view items:(layers()) expanded:(open(&["frame-1"])) label:"Layers" on_change:(|_| {}) width:280 height:300
-    button slot:"action" with:node label:(format!("Delete {}", node.label)) icon:"lucide:trash" variant:ghost tone:ink size:small on_press:(move || actions.log("delete", Vec::new()))
+    button slot:"action" with:node label:(format!("Delete {}", node.label)) icon:"lucide:trash" variant:ghost tone:ink size:small on_press:(move |_| actions.log("delete", Vec::new()))
 
 [play]
 let (onward, back) = canvas.line_arrows();

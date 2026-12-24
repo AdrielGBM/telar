@@ -26,9 +26,9 @@ pub fn current_title(props: CurrentTitleProps) -> Result<Box<dyn LayoutItem>, La
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Name this page").on_press(move || telar::set_page_title(Some("Surface title".to_string()))).build())?;
-            let __node_1 = button(ButtonProps::props().label("No page title").variant(::telar::kw::ghost).on_press(move || telar::set_page_title(None)).build())?;
-            let __node_2 = button(ButtonProps::props().label("Rename the app").variant(::telar::kw::ghost).on_press(move || telar::window::set_title("Telar sandbox")).build())?;
+            let __node_0 = button(ButtonProps::props().label("Name this page").on_press(move |_| telar::set_page_title(Some("Surface title".to_string()))).build())?;
+            let __node_1 = button(ButtonProps::props().label("No page title").variant(::telar::kw::ghost).on_press(move |_| telar::set_page_title(None)).build())?;
+            let __node_2 = button(ButtonProps::props().label("Rename the app").variant(::telar::kw::ghost).on_press(move |_| telar::window::set_title("Telar sandbox")).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0), children![__text_0, __row_0])?

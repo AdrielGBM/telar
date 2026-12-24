@@ -382,16 +382,16 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                 button label:(preset.label().to_string()) variant:ghost tone:ink size:size
                         selected:chosen
                         disabled:(unavailable() || !within_reach(preset.picks()))
-                        on_press:(move || apply(preset.picks()))
+                        on_press:(move |_| apply(preset.picks()))
     col role:namedgroup a11y_label:$props.label described:(described()) invalid:(invalid()) gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         row align:center gap:(shared::gap_xs(size))
             button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size
-                    disabled:(unavailable()) on_press:(move || turn(-1))
+                    disabled:(unavailable()) on_press:(move |_| turn(-1))
             button label:(title()) variant:ghost tone:ink size:size grow:1
-                    disabled:(unavailable()) on_press:(move || open())
+                    disabled:(unavailable()) on_press:(move |_| open())
             button icon:Mark::ChevronForward label:(next()) variant:ghost tone:ink size:size
-                    disabled:(unavailable()) on_press:(move || turn(1))
+                    disabled:(unavailable()) on_press:(move |_| turn(1))
         col pad:(shared::gap_sm(size)) radius:(shared::radius_control() + shared::gap_sm(size))
                 stroke:(invalid().then(shared::error_ink)) stroke_width:(shared::border_width())
             match $view as now key *now

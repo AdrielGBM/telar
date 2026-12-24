@@ -31,8 +31,8 @@ pub fn reactive_property(props: ReactivePropertyProps) -> Result<Box<dyn LayoutI
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Fainter").variant(::telar::kw::outline).on_press({ let count = count.clone(); move || count.update(|n| *n = (*n - 1).max(0)) }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Stronger").on_press({ let count = count.clone(); move || count.update(|n| *n = (*n + 1).min(10)) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Fainter").variant(::telar::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n - 1).max(0)) }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Stronger").on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n + 1).min(10)) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_0, __node_1])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__sbox_0, __text_0, __row_0])?

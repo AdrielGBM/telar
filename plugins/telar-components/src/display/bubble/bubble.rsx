@@ -100,9 +100,9 @@ pub struct Props {
     /// Makes the whole bubble a link to where it goes, followed on a press or on Enter once `on_press` has run: heard as a link named by its words, and named an external link, with an arrow after them, where it leaves the application.
     #[props(some, into, default)]
     pub to: Option<LinkTarget>,
-    /// Makes the whole bubble a button named by its words, run on a press, Enter or Space.
+    /// Makes the whole bubble a button named by its words, run on a press, Enter or Space, handed the [`Press`]: whether a `to` then opens in place or beside.
     #[props(some, default)]
-    pub on_press: Option<Handler>,
+    pub on_press: Option<Handler<fn(Press)>>,
     /// What the people who read the bubble answered it with: glyphs and counts drawn as one picture, named by `reactions_label`, or buttons each heard by its own name. Nothing by default.
     #[props(default)]
     pub reactions: Children,
@@ -132,10 +132,10 @@ let answer = opener.on_key();
 let kept = opener.consumes();
 let press = {
     let (opener, on_press) = (opener.clone(), props.on_press.clone());
-    move || {
+    move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
-            on_press.run();
+            on_press.run(pressed);
         }
     }
 };
@@ -256,7 +256,7 @@ else
 [view "surface"]
 if pressable
     col @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
-            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) look:look surface:props.style
+            on_press:press on_key:answer consumes_keys:(kept()) look:look surface:props.style
         view words
 else
     col @face look:look surface:props.style

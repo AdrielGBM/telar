@@ -56,8 +56,8 @@
 405..411	1573	`active`
 433..440	1587	`address`
 535..540	1927	`ghost`
-551..597	1948	`|| telar::set_locale(telar::locale_tag!("en"))`
-639..644	2101	`ghost`
-655..701	2122	`|| telar::set_locale(telar::locale_tag!("es"))`
-749..754	2281	`ghost`
-765..811	2302	`|| telar::set_locale(telar::locale_tag!("ar"))`
+551..598	1948	`|_| telar::set_locale(telar::locale_tag!("en"))`
+640..645	2102	`ghost`
+656..703	2123	`|_| telar::set_locale(telar::locale_tag!("es"))`
+751..756	2283	`ghost`
+767..814	2304	`|_| telar::set_locale(telar::locale_tag!("ar"))`

@@ -40,9 +40,9 @@ let depth = memo(move || panes.depth());
 [view]
 col gap:10
     row gap:8 wrap
-        button label:"Overview" on_press:(|| { panes.push(Pane::Overview) })
-        button label:"Pricing" on_press:(|| { panes.push(Pane::Pricing) })
-        button label:"Team" on_press:(|| { panes.push(Pane::Team) })
-        button label:"Back" variant:ghost on_press:(|| { navigate_back(); })
+        button label:"Overview" on_press:(|_| { panes.push(Pane::Overview) })
+        button label:"Pricing" on_press:(|_| { panes.push(Pane::Pricing) })
+        button label:"Team" on_press:(|_| { panes.push(Pane::Team) })
+        button label:"Back" variant:ghost on_press:(|_| { navigate_back(); })
     text "{$address} · {$depth} deep" font_size:14 color:$theme.ink
     text "Open it again with --location {$address} on a desktop or in a terminal, or reload the page on the web." font_size:13 color:$theme.muted

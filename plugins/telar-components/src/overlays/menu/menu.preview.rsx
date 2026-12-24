@@ -253,7 +253,7 @@ row gap:12 align:center
         button slot:"trigger" label:"File" variant:outline
         item label:"New file" shortcut:"Mod+N"
         item label:"Open…" shortcut:"Mod+O"
-    button label:"Show the File menu" variant:ghost on_press:(move || open.set(true))
+    button label:"Show the File menu" variant:ghost on_press:(move |_| open.set(true))
 
 [play]
 let file = by_role(Role::Button).named("File");

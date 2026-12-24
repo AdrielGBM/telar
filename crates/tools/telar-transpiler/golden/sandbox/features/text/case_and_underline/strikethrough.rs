@@ -43,7 +43,7 @@ pub fn strikethrough(props: StrikethroughProps) -> Result<Box<dyn LayoutItem>, L
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Toggle done").variant(::telar::kw::outline).on_press({ let done = done.clone(); move || done.set(!done.get()) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Toggle done").variant(::telar::kw::outline).on_press({ let done = done.clone(); move |_| done.set(!done.get()) }).build())?;
             let __text_3 = {
                 let done = done.clone();
                 Text::declaring(

@@ -10,5 +10,5 @@ col gap:12 width:320 font_size:14 color:$theme.ink selectable
         span " to search the docs, from any page."
     text
         span "Your plan renews on 3 March; "
-        button label:"Renew now" variant:outline on_press:(move || renewals.update(|n| *n += 1))
+        button label:"Renew now" variant:outline on_press:(move |_| renewals.update(|n| *n += 1))
         span " to keep it for another year, renewed {$renewals} times so far."

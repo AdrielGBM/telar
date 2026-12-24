@@ -454,7 +454,7 @@ fn a_stroke_from_a_button_moves_the_panel_and_presses_nothing() {
             button(
                 ButtonProps::props()
                     .label("Apply")
-                    .on_press(move || pressed.set(pressed.get() + 1))
+                    .on_press(move |_| pressed.set(pressed.get() + 1))
                     .build(),
             )
         })

@@ -5,7 +5,8 @@ use std::rc::Rc;
 
 use telar::{
     Children, ControlSize, Handler, LinkTarget, MemberId, Members, Membership, Memo, NodeId,
-    Reactive, Rect, RwSignal, inherited_text_style, measure_text, memo, signal, untrack,
+    Opening, Press, Reactive, Rect, RwSignal, inherited_text_style, measure_text, memo, signal,
+    untrack,
 };
 
 use crate::shared;
@@ -34,7 +35,7 @@ pub(crate) struct Crumb {
     /// Where it goes, followed as it is chosen from that menu.
     pub(crate) to: Option<LinkTarget>,
     /// What it runs as it is pressed, or chosen from that menu.
-    pub(crate) on_press: Option<Handler>,
+    pub(crate) on_press: Option<Handler<fn(Press)>>,
     /// How wide it stands whole, its separator left out, as it was last drawn with its words uncut: `None` until it has been.
     pub(crate) width: RwSignal<Option<f32>>,
 }
@@ -45,12 +46,15 @@ impl Crumb {
         self.to.is_some() || self.on_press.is_some()
     }
 
-    /// What pressing it does where it is not drawn: runs its press, then follows its link.
+    /// What pressing it does where it is not drawn: runs its press, then follows its link in place.
     fn choose(&self) {
+        let destination = self.to.as_ref().and_then(LinkTarget::read);
         if let Some(on_press) = &self.on_press {
-            on_press.run();
+            on_press.run(Press {
+                opens: destination.is_some().then_some(Opening::InPlace),
+            });
         }
-        if let Some(destination) = self.to.as_ref().and_then(LinkTarget::read) {
+        if let Some(destination) = destination {
             telar::follow(&destination);
         }
     }

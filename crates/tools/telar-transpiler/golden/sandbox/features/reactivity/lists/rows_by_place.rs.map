@@ -62,5 +62,5 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 338..345	1216	`outline`
-356..388	1268	`|| todos.update(|v| v.reverse())`
-429..433	1752	`todo`
+356..389	1268	`|_| todos.update(|v| v.reverse())`
+430..434	1753	`todo`

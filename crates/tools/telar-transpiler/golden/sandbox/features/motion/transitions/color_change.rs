@@ -47,7 +47,7 @@ pub fn color_change(props: ColorChangeProps) -> Result<Box<dyn LayoutItem>, Layo
             };
             Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_1])?
         };
-        let __node_0 = button(ButtonProps::props().label("Toggle the color").on_press({ let theme = theme.clone(); let accent = accent.clone(); move || { alt.toggle(); accent.set(if alt.get() { theme.get().purple } else { theme.get().primary }) } }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Toggle the color").on_press({ let theme = theme.clone(); let accent = accent.clone(); move |_| { alt.toggle(); accent.set(if alt.get() { theme.get().purple } else { theme.get().primary }) } }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__col_0, __col_1, __node_0])?
     };
     Ok(Box::new(__row_0))

@@ -334,7 +334,7 @@ fn with_footer(
         crate::button(
             crate::ButtonProps::props()
                 .label("Apply")
-                .on_press(move || applied.set(applied.get() + 1))
+                .on_press(move |_| applied.set(applied.get() + 1))
                 .build(),
         )
     });

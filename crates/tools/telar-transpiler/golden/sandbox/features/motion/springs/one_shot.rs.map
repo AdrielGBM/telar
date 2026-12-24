@@ -63,4 +63,4 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 844..847	1700	`bar`
 892..900	1886	`progress`
-980..1001	2232	`|| progress.restart()`
+980..1002	2232	`|_| progress.restart()`

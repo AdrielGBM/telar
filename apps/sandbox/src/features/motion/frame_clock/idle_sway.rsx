@@ -14,8 +14,8 @@ let state = memo(move || {
 [view]
 col gap:12
     row gap:12 align:center
-        button label:"Start" on_press:(|| running.set(true))
-        button label:"Stop" variant:ghost on_press:(|| running.set(false))
+        button label:"Start" on_press:(|_| running.set(true))
+        button label:"Stop" variant:ghost on_press:(|_| running.set(false))
         text "{$seconds}" font_size:15 color:$theme.ink
     box height:24 width:260 align:center
         box fill:$theme.primary radius:12 width:24 height:24 translate_x:$swing

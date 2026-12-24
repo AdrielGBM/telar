@@ -50,8 +50,8 @@
 300..306	1261	`chosen`
 333..339	1287	`scheme`
 430..435	1622	`ghost`
-446..510	1643	`|| telar::set_scheme_preference(telar::SchemePreference::System)`
-549..554	1811	`ghost`
-565..628	1832	`|| telar::set_scheme_preference(telar::SchemePreference::Light)`
-666..671	1998	`ghost`
-682..744	2019	`|| telar::set_scheme_preference(telar::SchemePreference::Dark)`
+446..511	1643	`|_| telar::set_scheme_preference(telar::SchemePreference::System)`
+550..555	1812	`ghost`
+566..630	1833	`|_| telar::set_scheme_preference(telar::SchemePreference::Light)`
+668..673	2000	`ghost`
+684..747	2021	`|_| telar::set_scheme_preference(telar::SchemePreference::Dark)`

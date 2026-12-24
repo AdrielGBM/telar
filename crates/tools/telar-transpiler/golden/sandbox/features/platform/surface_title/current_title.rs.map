@@ -39,8 +39,8 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 83..88	911	`shown`
-188..247	1245	`|| telar::set_page_title(Some("Surface title".to_string()))`
-294..299	1416	`ghost`
-310..340	1437	`|| telar::set_page_title(None)`
-388..393	1580	`ghost`
-404..448	1601	`|| telar::window::set_title("Telar sandbox")`
+188..248	1245	`|_| telar::set_page_title(Some("Surface title".to_string()))`
+295..300	1417	`ghost`
+311..342	1438	`|_| telar::set_page_title(None)`
+390..395	1582	`ghost`
+406..451	1603	`|_| telar::window::set_title("Telar sandbox")`

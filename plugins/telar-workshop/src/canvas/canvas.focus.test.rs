@@ -22,7 +22,7 @@ fn with_menu(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 button(
                     ButtonProps::props()
                         .label("Press me")
-                        .on_press(|| {})
+                        .on_press(|_| {})
                         .build(),
                 )
             }))

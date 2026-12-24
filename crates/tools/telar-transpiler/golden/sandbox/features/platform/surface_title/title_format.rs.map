@@ -47,6 +47,6 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 266..271	1111	`shown`
 365..370	1448	`ghost`
-381..417	1469	`|| telar::set_title_format(bar_rule)`
-463..468	1616	`ghost`
-479..527	1637	`|| telar::set_title_format(telar::compose_title)`
+381..418	1469	`|_| telar::set_title_format(bar_rule)`
+464..469	1617	`ghost`
+480..529	1638	`|_| telar::set_title_format(telar::compose_title)`

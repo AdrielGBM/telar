@@ -326,7 +326,7 @@ list label:"Libraries" on_change:(|_| {}) width:280 height:200
     for library in libraries.get() key *library
         item label:library disabled:(library == "Icon set")
             switch slot:"action" label:(format!("Sync {library}")) label_hidden size:small selected:(synced.holds(library))
-            button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move || libraries.update(|all| all.retain(|kept| *kept != library)))
+            button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move |_| libraries.update(|all| all.retain(|kept| *kept != library)))
 
 [play]
 let (onward, _) = canvas.line_arrows();

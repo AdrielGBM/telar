@@ -58,10 +58,10 @@ pub fn follow_location(props: FollowLocationProps) -> Result<Box<dyn LayoutItem>
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Overview) } }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Pricing) } }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move || { panes.push(Pane::Team) } }).build())?;
-            let __node_3 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move || { navigate_back(); }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Overview) } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Pricing) } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Team) } }).build())?;
+            let __node_3 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move |_| { navigate_back(); }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2, __node_3])?
         };
         let __text_0 = {

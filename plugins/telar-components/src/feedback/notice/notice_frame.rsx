@@ -66,4 +66,4 @@ row align:(lined_up($props.titled)) gap:(shared::gap_md(size)) pad:($tokens.pad(
     children props.children
     if let Some(on_close) = props.on_close.clone()
         row shrink:0 opacity:(if $props.close_shown { 1.0 } else { 0.0 }) reachable_when_faded
-            button icon:Mark::Close label:$props.close_label variant:ghost tone:ink size:(close_size(size)) on_press:on_close
+            button icon:Mark::Close label:$props.close_label variant:ghost tone:ink size:(close_size(size)) on_press:(move |_| on_close.run())

@@ -9,7 +9,7 @@ col gap:10
         span "を"
         span "読む" ruby:(reading())
         span "。"
-    button label:"Show or hide the reading of 読む" variant:ghost on_press:(move || shown.set(!shown.get()))
+    button label:"Show or hide the reading of 読む" variant:ghost on_press:(move |_| shown.set(!shown.get()))
     text font_size:16 color:$theme.ink
         span "A pronunciation guide: "
         span "colonel" ruby:"kur-nl" to:external("https://en.wiktionary.org/wiki/colonel")

@@ -5,7 +5,7 @@ let builds = signal(0i32);
 
 [view]
 col gap:10
-    button label:"Toggle the panel" on_press:(|| open.toggle())
+    button label:"Toggle the panel" on_press:(|_| open.toggle())
     lazy when:$open
         let _ = builds.update(|n| *n += 1)
         col gap:8

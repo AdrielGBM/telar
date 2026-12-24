@@ -103,7 +103,7 @@ col gap:12 width:300
                 activity_item label:"The logo reads small at 16 px."
                 activity_item label:"A heavier weight would hold up."
     button label:(if $running { "Finish thinking" } else { "Think again" }) variant:outline self:start
-            on_press:(move || if running.get() { running.set(false); if !moved.get() { open.set(false); } } else { running.set(true); moved.set(false); open.set(true); })
+            on_press:(move |_| if running.get() { running.set(false); if !moved.get() { open.set(false); } } else { running.set(true); moved.set(false); open.set(true); })
 
 [play]
 let thinking = by_role(Role::Button).named("Thinking…");
@@ -136,7 +136,7 @@ canvas.expect_described(guidelines, "example.com")?;
 canvas.expect_accessible()?;
 
 [preview "A button" matrix:themes]
-activity_item label:"Restore to here" detail:"3 min ago" on_press:(move || actions.log("restore", Vec::new())) width:300
+activity_item label:"Restore to here" detail:"3 min ago" on_press:(move |_| actions.log("restore", Vec::new())) width:300
     glyph slot:"leading" shape:Mark::Clock
 
 [play]
@@ -153,9 +153,9 @@ canvas.expect_accessible()?;
 
 [preview "Disabled" matrix:themes]
 col gap:4 width:300
-    activity_item label:"Restore to here" detail:"3 min ago" disabled on_press:(move || actions.log("restore", Vec::new()))
+    activity_item label:"Restore to here" detail:"3 min ago" disabled on_press:(move |_| actions.log("restore", Vec::new()))
         glyph slot:"leading" shape:Mark::Clock
-    activity_item label:"Open the diff" detail:"+12 −3" on_press:(move || actions.log("diff", Vec::new()))
+    activity_item label:"Open the diff" detail:"+12 −3" on_press:(move |_| actions.log("diff", Vec::new()))
 
 [play]
 let restore = by_role(Role::Button).named("Restore to here");
@@ -169,7 +169,7 @@ canvas.expect_accessible()?;
 dialog control:open title:"rm -rf dist" description:"Ran in “poster-site”, exited with code 0."
     activity_item slot:"trigger" label:"Ran rm -rf dist" detail:"0.4 s" width:300
     text "Removed 24 files from “dist”."
-    button slot:"footer" label:"Done" on_press:(move || open.set(false))
+    button slot:"footer" label:"Done" on_press:(move |_| open.set(false))
 
 [play]
 let ran = by_role(Role::Button).named("Ran rm -rf dist");

@@ -36,9 +36,9 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::kw::outline).on_press({ let rows = rows.clone(); move || if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         let __node_3 = {

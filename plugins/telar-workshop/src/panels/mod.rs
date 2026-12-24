@@ -14,8 +14,8 @@ use telar::ControlSize;
 use telar::preview::PreviewEntry;
 use telar::{
     AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, MarkupCall,
-    Memo, Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, markup,
-    memo, signal, track_layout,
+    Memo, Press, Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect,
+    markup, memo, signal, track_layout,
 };
 use telar_components::{
     ButtonProps, ItemProps, Rows, TabProps, TabsAppearance, TabsProps, item, metrics, tab, tabs,
@@ -170,7 +170,7 @@ fn fold_button(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
                 ButtonProps::props()
                     .icon(icon)
                     .label(Reactive::of(move || strings::text(label)))
-                    .on_press(move || collapsed.update(|folded| *folded = !*folded))
+                    .on_press(move |_| collapsed.update(|folded| *folded = !*folded))
                     .build(),
             )
         },
@@ -303,7 +303,7 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>>
                 .map(|entry| state.args(&entry))
                 .filter(|args| args.states().iter().any(|arg| arg.edited));
             let enabled = edited.is_some();
-            let reset = action_row(RESET_ALL, enabled, move || {
+            let reset = action_row(RESET_ALL, enabled, move |_| {
                 if let Some(args) = &edited {
                     args.reset();
                 }
@@ -314,7 +314,7 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>>
             let interactions = state.interactions().clone();
             if interactions.picked().is_some() {
                 let live = interactions.clone();
-                let back = action_row(BACK_TO_LIVE, true, move || live.back_to_live());
+                let back = action_row(BACK_TO_LIVE, true, move |_| live.back_to_live());
                 MarkupCall::call(rows, back, item)?;
             }
             MarkupCall::call(
@@ -323,7 +323,7 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>>
                 item,
             )?;
             let replaying = state.clone();
-            let replay = action_row(REPLAY, true, move || interactions::replay(&replaying));
+            let replay = action_row(REPLAY, true, move |_| interactions::replay(&replaying));
             MarkupCall::call(rows, replay, item)
         }),
         PanelTab::Layout => {
@@ -342,7 +342,7 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>>
 fn action_row(
     label: &'static str,
     enabled: bool,
-    act: impl Fn() + 'static,
+    act: impl Fn(Press) + 'static,
 ) -> ItemProps<&'static str> {
     ItemProps::props()
         .key(label)
@@ -378,7 +378,7 @@ fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> 
         |entry: &PreviewEntry| entry.id,
         move |entry| {
             let args = state.args(&entry);
-            let on_press = move || args.reset();
+            let on_press = move |_| args.reset();
             tool_button(
                 ButtonProps::props()
                     .label(Reactive::of(|| strings::text(RESET_ALL)))

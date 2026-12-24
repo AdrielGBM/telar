@@ -100,7 +100,7 @@ telar::__previews! {
                 button(
                     ButtonProps::props()
                         .label("Press me")
-                        .on_press(move || pressed.update(|n| *n += 1))
+                        .on_press(move |_| pressed.update(|n| *n += 1))
                         .build(),
                 )
             })
@@ -164,7 +164,7 @@ with `agree:agree`.
 In `.rsx`, as in Rust, every callback the body hands to the component under preview is logged in the Actions panel: the
 file's own component, or the one a `x.preview.rsx` is named after, wherever the body calls it. A call to another
 component, a remove button in a tag's `action` for instance, is logged by the body itself through `actions`, the
-canvas's action log, written bare as a value is: `on_press:(move || actions.log("remove", vec![label.to_string()]))`. No arg takes the
+canvas's action log, written bare as a value is: `on_press:(move |_| actions.log("remove", vec![label.to_string()]))`. No arg takes the
 name. A link followed anywhere on the canvas is logged there too, whatever component it is on; see [Play](#play).
 
 The type of an arg decides its control, and the prop of the same name refines it:

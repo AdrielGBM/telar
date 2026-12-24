@@ -170,7 +170,7 @@ fn chip(
                     .size(ControlSize::Small)
                     .variant(Variant::Ghost)
                     .tone(Tone::Ink)
-                    .on_press(move || {
+                    .on_press(move |_| {
                         remove.run();
                         if let Some(id) = line.peek() {
                             telar::focus::pass_to(id);
@@ -207,7 +207,7 @@ fn clear_button(
                     .size(ControlSize::Small)
                     .variant(Variant::Ghost)
                     .tone(Tone::Ink)
-                    .on_press(move || clear.run())
+                    .on_press(move |_| clear.run())
                     .build(),
             )
         })

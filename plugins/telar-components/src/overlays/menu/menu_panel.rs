@@ -10,7 +10,7 @@ use std::time::Duration;
 use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Paint, Props, Reactive,
+    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Paint, Press, Props, Reactive,
     ReactiveList, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer,
     SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
@@ -544,7 +544,7 @@ impl<K: RowKey> Menu<K> {
             }
         }
         if let Some(on_press) = &item.on_press {
-            on_press.run();
+            on_press.run(Press { opens: None });
         }
     }
 

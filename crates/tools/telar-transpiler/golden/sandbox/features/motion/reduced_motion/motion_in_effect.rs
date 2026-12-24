@@ -54,9 +54,9 @@ pub fn motion_in_effect(props: MotionInEffectProps) -> Result<Box<dyn LayoutItem
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Follow the system").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(None)).build())?;
-            let __node_1 = button(ButtonProps::props().label("Less motion").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(Some(true))).build())?;
-            let __node_2 = button(ButtonProps::props().label("Full motion").variant(::telar::kw::ghost).on_press(move || telar::set_reduced_motion_override(Some(false))).build())?;
+            let __node_0 = button(ButtonProps::props().label("Follow the system").variant(::telar::kw::ghost).on_press(move |_| telar::set_reduced_motion_override(None)).build())?;
+            let __node_1 = button(ButtonProps::props().label("Less motion").variant(::telar::kw::ghost).on_press(move |_| telar::set_reduced_motion_override(Some(true))).build())?;
+            let __node_2 = button(ButtonProps::props().label("Full motion").variant(::telar::kw::ghost).on_press(move |_| telar::set_reduced_motion_override(Some(false))).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_0, __text_1, __text_2, __row_0])?

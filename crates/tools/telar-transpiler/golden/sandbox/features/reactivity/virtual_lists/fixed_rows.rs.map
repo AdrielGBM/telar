@@ -71,5 +71,5 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 272..279	1082	`outline`
-290..322	1134	`|| notes.update(|v| v.reverse())`
-506..510	1999	`note`
+290..323	1134	`|_| notes.update(|v| v.reverse())`
+507..511	2000	`note`

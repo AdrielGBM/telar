@@ -64,7 +64,7 @@ fn tap_fires_on_press() {
         ButtonProps::props()
             .label("OK")
             .tone(Tone::from(Color::rgba(0.2, 0.4, 0.9, 1.0)))
-            .on_press(move || sink.set(true))
+            .on_press(move |_| sink.set(true))
             .build(),
     )
     .unwrap();
@@ -559,7 +559,7 @@ fn a_disabled_button_is_announced_as_unavailable_and_does_not_fire() {
         ButtonProps::props()
             .label("OK")
             .disabled(Reactive::of(move || disabled.get()))
-            .on_press(move || sink.set(sink.get() + 1))
+            .on_press(move |_| sink.set(sink.get() + 1))
             .build(),
     );
     let rect = tree.commands().iter().find_map(|c| match c {
@@ -614,7 +614,7 @@ fn a_loading_button_is_announced_busy_and_does_not_fire() {
         ButtonProps::props()
             .label("Export")
             .loading(Reactive::of(move || loading.get()))
-            .on_press(move || sink.set(sink.get() + 1))
+            .on_press(move |_| sink.set(sink.get() + 1))
             .build(),
     );
     telar::relayout_if_dirty();
@@ -1154,7 +1154,7 @@ fn a_press_or_enter_runs_on_press_and_then_follows() {
         ButtonProps::props()
             .label("Docs")
             .to(docs())
-            .on_press(move || sink.borrow_mut().push(followed()))
+            .on_press(move |_| sink.borrow_mut().push(followed()))
             .build(),
     );
     let rect = telar::visible_rect(exposed_link().node).expect("the button is drawn");
@@ -1185,7 +1185,7 @@ fn space_does_not_follow_a_button_that_is_a_link() {
         ButtonProps::props()
             .label("Docs")
             .to(docs())
-            .on_press(move || sink.set(sink.get() + 1))
+            .on_press(move |_| sink.set(sink.get() + 1))
             .build(),
     );
     telar::focus::focus_next();

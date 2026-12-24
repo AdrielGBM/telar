@@ -18,7 +18,7 @@ pub fn plurals(props: PluralsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
     let count = telar::signal_auto!(1u32);
 
     let __row_0 = {
-        let __node_0 = button(ButtonProps::props().label("Fewer").variant(::telar::kw::outline).on_press({ let count = count.clone(); move || count.update(|n| *n = n.saturating_sub(1)) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Fewer").variant(::telar::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|n| *n = n.saturating_sub(1)) }).build())?;
         let __text_0 = {
             Text::declaring(
                 { let count = count.clone(); move || format!("{}", t!("items", count = count.get())) },
@@ -26,7 +26,7 @@ pub fn plurals(props: PluralsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
             )?
         };
-        let __node_1 = button(ButtonProps::props().label("More").variant(::telar::kw::outline).on_press({ let count = count.clone(); move || count.update(|__v| *__v += 1) }).build())?;
+        let __node_1 = button(ButtonProps::props().label("More").variant(::telar::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|__v| *__v += 1) }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_0, __text_0, __node_1])?
     };
     Ok(Box::new(__row_0))

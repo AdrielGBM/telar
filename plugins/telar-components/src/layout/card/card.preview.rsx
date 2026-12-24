@@ -102,7 +102,7 @@ canvas.expect_accessible()?;
 
 [preview "As a button with an action" args(opened:0 pinned:false) tags:[stateful] matrix:themes]
 col gap:12 width:340
-    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" on_press:(move || opened.set(opened.get() + 1))
+    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" on_press:(move |_| opened.set(opened.get() + 1))
         button slot:"action" label:"Pin" icon:"lucide:star" variant:ghost tone:ink size:small selected:pinned
         text "Ink, Paper, Accent and Warning."
     text "Opened {$opened} times"
@@ -135,9 +135,9 @@ canvas.expect_accessible()?;
 
 [preview "Disabled and loading" args(opened:0 syncing:false) tags:[stateful] matrix:themes]
 col gap:12 width:340
-    card title:"Archived project" description:"Restore it from the trash to open it." icon:"lucide:folder" disabled on_press:(move || opened.set(opened.get() + 1))
+    card title:"Archived project" description:"Restore it from the trash to open it." icon:"lucide:folder" disabled on_press:(move |_| opened.set(opened.get() + 1))
         text "Archived on 3 May."
-    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" loading:$syncing on_press:(move || syncing.set(true))
+    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" loading:$syncing on_press:(move |_| syncing.set(true))
     text "Opened {$opened} times"
 
 [play]

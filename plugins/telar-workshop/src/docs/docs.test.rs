@@ -75,7 +75,7 @@ fn second(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     button(
         ButtonProps::props()
             .label("second body")
-            .on_press(move || log.log("on_second", Vec::new()))
+            .on_press(move |_| log.log("on_second", Vec::new()))
             .build(),
     )
 }

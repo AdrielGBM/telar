@@ -862,7 +862,7 @@ fn the_slots_stand_in_the_frame_either_side_of_the_line() {
                 crate::button(
                     crate::ButtonProps::props()
                         .label("Copy")
-                        .on_press(move || pressed.update(|count| *count += 1))
+                        .on_press(move |_| pressed.update(|count| *count += 1))
                         .build(),
                 )
             }))

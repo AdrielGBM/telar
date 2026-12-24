@@ -53,7 +53,7 @@ pub fn one_shot(props: OneShotProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
             )?
         };
-        let __node_0 = button(ButtonProps::props().label("Replay").on_press({ let progress = progress.clone(); move || progress.restart() }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Replay").on_press({ let progress = progress.clone(); move |_| progress.restart() }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER).flex_wrap(), children![__canvas_0, __text_0, __node_0])?
     };
     Ok(Box::new(__row_0))

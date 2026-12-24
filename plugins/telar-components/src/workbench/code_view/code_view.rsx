@@ -212,7 +212,7 @@ let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
 let copy_tokens = memo(CopyTokens::current);
 let copy = {
     let (code, on_copy) = (props.code.clone(), props.on_copy.clone());
-    move || {
+    move |_: Press| {
         let text = code.get();
         telar::set_clipboard_text(&text);
         if let Some(on_copy) = &on_copy {
