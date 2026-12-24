@@ -34,7 +34,7 @@ services-core = { workspace = true, features = ["system-opener", "system-paths"]
 
 accesskit_winit = { version = "0.34.3", optional = true }
 arboard = { version = "3.7.0", default-features = false, optional = true }
-rfd = { version = "0.17.2", default-features = false, features = [
+rfd = { version = "0.18.0", default-features = false, features = [
     "xdg-portal",
 ], optional = true }
 tracing = { workspace = true }
