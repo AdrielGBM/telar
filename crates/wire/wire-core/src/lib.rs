@@ -20,7 +20,9 @@ pub use bytes::{MAX_DEPTH, Reader, Writer};
 #[cfg(any(test, feature = "golden"))]
 pub use golden::check_golden;
 #[doc(hidden)]
-pub use shape::{FieldShapes, Recursive, fold, fold_shape, shape_at, shape_named, shapes_at};
+pub use shape::{
+    FieldShapes, Recursive, fold, fold_shape, shape_at, shape_named, shapes_at, takes_bytes_at,
+};
 
 /// Bumped whenever the rules of the spelling itself change, which no type's [`Shaped::SHAPE`] shows: how a value, a tag or a draw list's interned payloads are laid into bytes. What a type spells is its shape's to say, which the contract stamp folds in.
 pub const WIRE_VERSION: u16 = 50;
@@ -66,7 +68,19 @@ pub trait Shaped {
 }
 
 /// A value with a byte spelling: [`put`](Self::put) writes it and [`take`](Self::take) reads it back, refusing bytes `put` would never have written.
+///
+/// A sequence of what takes no bytes does not build:
+///
+/// ```compile_fail
+/// telar_wire_core::encode(&vec![(), ()]);
+/// ```
+///
+/// ```compile_fail
+/// telar_wire_core::encode(&vec![Box::new(())]);
+/// ```
 pub trait Wire: Shaped + Sized {
+    /// Whether every value takes at least one byte, which an element of a sequence has to, so that a count never announces more than the bytes behind it can hold. A spelling written by hand that may take none says so.
+    const TAKES_BYTES: bool = true;
     /// Writes this value's spelling at the end of `w`.
     fn put(&self, w: &mut Writer);
     /// Reads one value from the front of `r`, leaving what follows it unread, or fails for bytes `put` would not have written.
@@ -113,6 +127,8 @@ macro_rules! wire_struct {
                 $crate::fold_fields!($crate::shape_named(stringify!($ty)), $ty { $($field),+ });
         }
         impl $crate::Wire for $ty {
+            const TAKES_BYTES: bool =
+                false $(|| $crate::takes_bytes_at(|value: &$ty| &raw const value.$field))+;
             fn put(&self, w: &mut $crate::Writer) {
                 $($crate::Wire::put(&self.$field, w);)+
             }

@@ -338,3 +338,15 @@ mod shapes {
         assert_ne!(tree::Tree::SHAPE, 0);
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Only {
+    One,
+}
+
+wire_enum!(Only { One = 7 });
+
+#[test]
+fn a_sequence_of_what_holds_nothing_and_takes_a_byte_round_trips() {
+    round_trip(vec![Only::One, Only::One]);
+}

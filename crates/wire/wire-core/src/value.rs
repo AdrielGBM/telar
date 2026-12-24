@@ -157,6 +157,7 @@ impl Shaped for () {
 }
 
 impl Wire for () {
+    const TAKES_BYTES: bool = false;
     fn put(&self, _: &mut Writer) {}
     fn take(_: &mut Reader<'_>) -> Result<Self, WireError> {
         Ok(())
@@ -258,6 +259,7 @@ impl<T: Wire> Shaped for Box<T> {
 }
 
 impl<T: Wire> Wire for Box<T> {
+    const TAKES_BYTES: bool = T::TAKES_BYTES;
     fn put(&self, w: &mut Writer) {
         T::put(self, w);
     }
@@ -271,6 +273,7 @@ impl<T: Wire> Shaped for Arc<T> {
 }
 
 impl<T: Wire> Wire for Arc<T> {
+    const TAKES_BYTES: bool = T::TAKES_BYTES;
     fn put(&self, w: &mut Writer) {
         T::put(self, w);
     }
@@ -279,7 +282,21 @@ impl<T: Wire> Wire for Arc<T> {
     }
 }
 
+const fn assert_takes_bytes<T: Wire>() {
+    assert!(
+        T::TAKES_BYTES,
+        "an element of a sequence has to take at least one byte"
+    );
+}
+
+fn take_all<T: Wire, C: FromIterator<T>>(r: &mut Reader<'_>) -> Result<C, WireError> {
+    const { assert_takes_bytes::<T>() };
+    let len = r.len()?;
+    (0..len).map(|_| T::take(r)).collect()
+}
+
 fn put_all<T: Wire>(w: &mut Writer, items: &[T]) {
+    const { assert_takes_bytes::<T>() };
     w.len(items.len());
     for item in items {
         item.put(w);
@@ -295,8 +312,7 @@ impl<T: Wire> Wire for Vec<T> {
         put_all(w, self);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
-        let len = r.len()?;
-        (0..len).map(|_| T::take(r)).collect()
+        take_all(r)
     }
 }
 
@@ -309,8 +325,7 @@ impl<T: Wire> Wire for Arc<[T]> {
         put_all(w, self);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
-        let len = r.len()?;
-        (0..len).map(|_| T::take(r)).collect()
+        take_all(r)
     }
 }
 
@@ -322,6 +337,7 @@ impl<T: Wire, const N: usize> Shaped for [T; N] {
 }
 
 impl<T: Wire, const N: usize> Wire for [T; N] {
+    const TAKES_BYTES: bool = N > 0 && T::TAKES_BYTES;
     fn put(&self, w: &mut Writer) {
         for item in self {
             item.put(w);
@@ -340,6 +356,7 @@ impl<A: Wire, B: Wire> Shaped for (A, B) {
 }
 
 impl<A: Wire, B: Wire> Wire for (A, B) {
+    const TAKES_BYTES: bool = A::TAKES_BYTES || B::TAKES_BYTES;
     fn put(&self, w: &mut Writer) {
         self.0.put(w);
         self.1.put(w);
@@ -354,6 +371,7 @@ impl<T: Wire> Shaped for Range<T> {
 }
 
 impl<T: Wire> Wire for Range<T> {
+    const TAKES_BYTES: bool = T::TAKES_BYTES;
     fn put(&self, w: &mut Writer) {
         self.start.put(w);
         self.end.put(w);

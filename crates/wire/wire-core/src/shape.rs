@@ -1,6 +1,6 @@
 //! What a type's spelling is made of, as one number a host and a guest compare before either reads the other's bytes.
 
-use crate::Shaped;
+use crate::{Shaped, Wire};
 
 const SEED: u64 = 0xcbf2_9ce4_8422_2325;
 const PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -30,6 +30,12 @@ pub const fn shape_named(name: &str) -> u64 {
 pub const fn shape_at<S, T: Shaped>(field: fn(&S) -> *const T) -> u64 {
     let _ = field;
     T::SHAPE
+}
+
+/// Whether the value `field` points at takes any bytes, which only its type decides: `field` is never called.
+pub const fn takes_bytes_at<S, T: Wire>(field: fn(&S) -> *const T) -> bool {
+    let _ = field;
+    T::TAKES_BYTES
 }
 
 /// The fields of one enum variant, as the pointers a projection of the variant yields.
