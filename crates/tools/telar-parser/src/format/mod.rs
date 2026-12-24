@@ -76,3 +76,7 @@ fn present_sections(source: &str) -> Vec<Section> {
 #[cfg(test)]
 #[path = "format.test.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "format.model.test.rs"]
+mod model_tests;
