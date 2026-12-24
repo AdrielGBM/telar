@@ -177,24 +177,20 @@ impl Runtime {
     }
 
     fn record_run(&mut self, id: EffectId) {
-        let Some(entry) = self.effects.get_mut(id) else {
+        let Some(entry) = self.effects.get(id) else {
             return;
         };
-        let mut versions = std::mem::take(&mut entry.source_versions);
-        versions.clear();
-        let entry = &self.effects[id];
         let mut height = 0;
         for &source in &entry.sources {
-            let storage = self.signals.get(source);
-            versions.push(storage.map_or(0, |s| s.version));
-            let above = storage
+            let above = self
+                .signals
+                .get(source)
                 .and_then(|s| s.producer)
                 .and_then(|producer| self.effects.get(producer))
                 .map_or(1, |producer| producer.height.saturating_add(1));
             height = height.max(above);
         }
         let previous = entry.height;
-        self.effects[id].source_versions = versions;
         self.set_height(id, height);
         if height > previous {
             self.raise_dependents(id);
@@ -204,7 +200,6 @@ impl Runtime {
     /// A source that is gone counts as unchanged: an effect woken by a write to it and by nothing else could only read what its owner took with it.
     fn sources_unchanged(&self, entry: &EffectEntry) -> bool {
         !entry.sources.is_empty()
-            && entry.sources.len() == entry.source_versions.len()
             && entry
                 .sources
                 .iter()
@@ -254,6 +249,7 @@ pub(crate) fn clean_effect(id: EffectId) {
         sources.clear();
         source_slots.clear();
         if let Some(entry) = rt.effects.get_mut(id) {
+            entry.source_versions.clear();
             entry.sources = sources;
             entry.source_slots = source_slots;
         }

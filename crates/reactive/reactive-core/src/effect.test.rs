@@ -1,4 +1,5 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use crate::{
@@ -150,4 +151,55 @@ fn what_an_effect_let_go_captured_lives_as_long_as_its_owner() {
     assert!(!dropped.get(), "kept while its owner lives");
     crate::dispose_owner(scope);
     assert!(dropped.get(), "and freed with it");
+}
+
+/// As a branch does whose content writes, as it is taken down, what the branch follows.
+#[test]
+fn an_effect_that_moves_what_it_has_read_runs_again_for_what_it_holds_now() {
+    reset_runtime();
+    let held = signal(0);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    effect(move || {
+        let read = held.get();
+        log.borrow_mut().push(read);
+        if read == 1 {
+            held.set(2);
+        }
+    });
+
+    held.set(1);
+
+    assert_eq!(*seen.borrow(), [0, 1, 2]);
+}
+
+#[test]
+fn an_effect_that_always_writes_back_what_it_reads_never_settles_even_with_the_same_value() {
+    reset_runtime();
+    let level = signal(3);
+
+    let raised = catch_unwind(AssertUnwindSafe(|| {
+        effect(move || level.set(level.get().min(10)));
+    }));
+
+    let raised = raised.expect_err("a write counts whatever it writes");
+    let message = raised.downcast_ref::<String>().map(String::as_str);
+    assert!(message.is_some_and(|said| said.contains("reactive flush exceeded")));
+    reset_runtime();
+}
+
+#[test]
+fn an_effect_that_writes_back_only_what_is_out_of_place_settles() {
+    reset_runtime();
+    let level = signal(3);
+    effect(move || {
+        let held = level.get();
+        if held > 10 {
+            level.set(10);
+        }
+    });
+
+    level.set(40);
+
+    assert_eq!(level.peek(), 10);
 }

@@ -71,6 +71,7 @@ pub(crate) struct EffectEntry {
     pub(crate) last_run_epoch: u64,
     pub(crate) sources: Vec<SignalId>,
     pub(crate) source_slots: Vec<usize>,
+    /// The version of each source as it was first read, so one that moves later in the same run is seen to have moved.
     pub(crate) source_versions: Vec<u64>,
     pub(crate) made_at: MadeAt,
     /// 0 with no sources, otherwise one above the highest memo it reads, a plain signal counting as 0.

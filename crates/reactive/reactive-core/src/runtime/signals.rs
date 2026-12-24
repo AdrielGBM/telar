@@ -221,6 +221,7 @@ fn subscribe(observer_id: EffectId, id: SignalId) {
         if !rt.signals.contains_key(id) {
             return;
         }
+        let version = rt.signals[id].version;
         let sub_slot = rt.signals[id].subscribers.len();
         rt.signals[id].subscribers.push(observer_id);
         rt.signals[id].observer_slots.push(0);
@@ -228,6 +229,7 @@ fn subscribe(observer_id: EffectId, id: SignalId) {
         let source_idx = rt.effects[observer_id].sources.len();
         rt.effects[observer_id].sources.push(id);
         rt.effects[observer_id].source_slots.push(sub_slot);
+        rt.effects[observer_id].source_versions.push(version);
 
         rt.signals[id].observer_slots[sub_slot] = source_idx;
     });

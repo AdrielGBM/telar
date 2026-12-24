@@ -63,6 +63,15 @@ impl<T> Drop for RecomputeMissed<'_, T> {
     }
 }
 
+/// Follows a memo once what brings it up to date has run, whose own change the reader is not to hear, and even when that panics, or the reader would never hear the memo recover.
+struct FollowOnceComputed(SignalId);
+
+impl Drop for FollowOnceComputed {
+    fn drop(&mut self) {
+        runtime::track_signal(self.0);
+    }
+}
+
 #[cold]
 fn recomputed_while_read<T>(held: &HeldAt) -> ! {
     let type_name = std::any::type_name::<T>();
@@ -121,11 +130,13 @@ impl<T: 'static> Memo<T> {
     #[track_caller]
     fn read<R>(&self, f: impl FnOnce(&T) -> R) -> R {
         let node = self.node();
-        if let Some(recompute) = node.recompute.get() {
-            runtime::pull_pending_memo(recompute);
+        {
+            let _followed = FollowOnceComputed(self.id);
+            if let Some(recompute) = node.recompute.get() {
+                runtime::pull_pending_memo(recompute);
+            }
+            node.catch_up();
         }
-        runtime::track_signal(self.id);
-        node.catch_up();
         let _recompute_missed = RecomputeMissed(&node);
         let state = match node.state.try_read() {
             Ok(state) => state,
