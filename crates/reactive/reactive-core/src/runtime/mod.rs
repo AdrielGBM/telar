@@ -339,3 +339,7 @@ fn deregister_flush_notify(id: u64) {
 #[cfg(test)]
 #[path = "runtime.test.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "graph.model.test.rs"]
+mod model_tests;

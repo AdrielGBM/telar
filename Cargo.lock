@@ -6480,6 +6480,7 @@ dependencies = [
  "slotmap",
  "smallvec",
  "telar-reactive-local",
+ "telar-test-generated",
  "tracing",
  "wasm-bindgen-futures",
  "web-time",

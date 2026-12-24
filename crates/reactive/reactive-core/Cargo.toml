@@ -25,6 +25,9 @@ wasm-bindgen-futures = { workspace = true }
 [dev-dependencies]
 criterion = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+test-generated = { workspace = true }
+
 [[bench]]
 name = "signal_access"
 harness = false
