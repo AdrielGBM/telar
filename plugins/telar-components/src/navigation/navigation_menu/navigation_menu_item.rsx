@@ -10,7 +10,7 @@ use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, Mark};
 use telar::focus::{self, FocusId};
-use telar::{Axis, ConsumedKeys, Key, MemberId, NamedKey, NodeId, Rect, direction_at};
+use telar::{Axis, ConsumedKeys, Key, MemberId, NamedKey, NodeId, Rect, use_direction_at};
 
 /// One item of a [`navigation_menu`](crate::navigation_menu)'s bar: a link where it is given somewhere to go `to`, else an item that opens a panel of what it holds, its `children`.
 ///
@@ -55,7 +55,10 @@ let to = props.to.clone();
 let disabled = props.disabled.clone();
 let me: Rc<Cell<Option<MemberId>>> = Rc::default();
 let made: Rc<OnceCell<Rc<Panel>>> = Rc::default();
-let rtl = move || node.peek().is_some_and(|node| direction_at(node).is_rtl());
+let rtl = move || {
+    node.peek()
+        .is_some_and(|node| use_direction_at(node).is_rtl())
+};
 
 let opens = to.is_none().then(|| {
     let frame = menu.0.frame;

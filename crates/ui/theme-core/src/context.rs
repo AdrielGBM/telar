@@ -23,7 +23,7 @@ use crate::high_contrast::HighContrast;
 pub trait ThemeTokens: 'static {
     /// The accent a filled control, a link and the focus ring are drawn in. Mode-following, because one blue cannot carry white text at 4.5:1 and also read as text on a dark surface.
     fn primary(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.42, 0.62, 1.0, 1.0)
         } else {
             Color::rgba(0.15, 0.39, 0.92, 1.0)
@@ -31,7 +31,7 @@ pub trait ThemeTokens: 'static {
     }
     /// Readable ink on [`primary`](Self::primary), at 4.5:1 or more in either mode.
     fn on_primary(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.04, 0.06, 0.14, 1.0)
         } else {
             Color::rgba(1.0, 1.0, 1.0, 1.0)
@@ -195,7 +195,7 @@ pub trait ThemeTokens: 'static {
 
     /// Secondary text: captions and hints. Opaque and mode-following so it still reads at 4.5:1 on [`surface`](Self::surface) and on [`surface_alt`](Self::surface_alt) over it.
     fn muted(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.68, 0.68, 0.74, 1.0)
         } else {
             Color::rgba(0.36, 0.36, 0.42, 1.0)
@@ -224,7 +224,7 @@ pub trait ThemeTokens: 'static {
 
     /// Primary text ink for component labels/titles/values. A theme should override it, but the default follows the active light/dark mode rather than assuming light, so a dark-mode theme that overrides `surface` and forgets `ink` does not paint near-black text on its own panel.
     fn ink(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.98, 0.98, 1.0, 1.0)
         } else {
             Color::rgba(0.15, 0.15, 0.2, 1.0)
@@ -232,7 +232,7 @@ pub trait ThemeTokens: 'static {
     }
     /// The background a floating panel sits on — a menu, a dropdown, a dialog. Opaque by default, because the thing it covers must not read through it, and mode-following for the same reason as [`ink`](Self::ink).
     fn surface(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.09, 0.09, 0.11, 1.0)
         } else {
             Color::rgba(1.0, 1.0, 1.0, 1.0)
@@ -265,7 +265,7 @@ pub trait ThemeTokens: 'static {
 
     /// Semantic status colors, each read as text as well as a fill: a code token, a counter over its limit, a step's verdict. The defaults follow the mode and reach 4.5:1 on [`surface`](Self::surface) and on [`surface_alt`](Self::surface_alt) laid over it; a theme should override them to match its palette.
     fn success(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.40, 0.78, 0.50, 1.0)
         } else {
             Color::rgba(0.10, 0.45, 0.22, 1.0)
@@ -273,7 +273,7 @@ pub trait ThemeTokens: 'static {
     }
     /// Warning status color, read as text and as a fill. Follows the light/dark mode.
     fn warning(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.95, 0.75, 0.35, 1.0)
         } else {
             Color::rgba(0.58, 0.34, 0.0, 1.0)
@@ -281,7 +281,7 @@ pub trait ThemeTokens: 'static {
     }
     /// Readable ink on [`error`](Self::error): what a control filled with it draws its glyph or label in.
     fn on_error(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.04, 0.06, 0.14, 1.0)
         } else {
             Color::rgba(1.0, 1.0, 1.0, 1.0)
@@ -289,7 +289,7 @@ pub trait ThemeTokens: 'static {
     }
     /// Error status color, read as text and as a fill. Follows the light/dark mode.
     fn error(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.95, 0.48, 0.50, 1.0)
         } else {
             Color::rgba(0.75, 0.2, 0.25, 1.0)
@@ -297,7 +297,7 @@ pub trait ThemeTokens: 'static {
     }
     /// Informational status color, read as text and as a fill. Follows the light/dark mode.
     fn info(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             Color::rgba(0.45, 0.70, 0.95, 1.0)
         } else {
             Color::rgba(0.10, 0.40, 0.70, 1.0)
@@ -347,7 +347,7 @@ pub trait ThemeTokens: 'static {
     }
     /// The knob a toggle or a slider drags: the light end of the palette in either mode, so it reads on [`primary`](Self::primary) and on the [`highlight_high`](Self::highlight_high) track beside it.
     fn thumb(&self) -> Color {
-        if crate::mode::is_dark() {
+        if crate::mode::use_dark() {
             self.ink()
         } else {
             self.surface()

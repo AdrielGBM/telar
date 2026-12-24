@@ -10,9 +10,9 @@ use telar::{
     Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, ReadSignal, Rect,
     RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text,
-    TextAlign, TextWrap, Tone, box_item, children, direction_at,
+    TextAlign, TextWrap, Tone, box_item, children,
     focus::{self, Role, SetPosition},
-    layout_signal, memo, signal, untrack,
+    layout_signal, memo, signal, untrack, use_direction_at,
 };
 
 use crate::EmptyContent;
@@ -298,7 +298,7 @@ fn built<K: RowKey>(
                     }
                 })
                 .active_descendant(move || cursor.grid().cursor_control())
-                .on_key(move |key: &Key| keys.on_key(key, direction_at(host)));
+                .on_key(move |key: &Key| keys.on_key(key, use_direction_at(host)));
             let scroll = match grid.selection().is_multiple() {
                 true => scroll.multiselectable(),
                 false => scroll,

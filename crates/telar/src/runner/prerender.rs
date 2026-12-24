@@ -98,7 +98,7 @@ pub fn prerender_page<A: App>(
         keyboard: platform_core::KeyboardConvention::Pc,
         ..platform_core::SurfaceConventions::default()
     });
-    app.set_system_preferences(&system_preferences(&request.preferences));
+    app.set_system_preferences(&peek_system_preferences(&request.preferences));
     app.set_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
     let size = geometry_core::Size::new(surface.width as f32, surface.height as f32);
     app.set_surface_size(size);
@@ -116,8 +116,8 @@ pub fn prerender_page<A: App>(
     let commands = tree.frame().to_vec();
     let document = renderer_dom::prerender(&commands, app.clear_color());
     let page = PrerenderedPage {
-        lang: i18n_core::current_locale(),
-        title: ui_core::surface_title(),
+        lang: i18n_core::peek_locale(),
+        title: ui_core::peek_surface_title(),
         host_attributes_html: document.host_attributes_html(),
         head: renderer_dom::reset_stylesheet() + &document.head,
         markup: document.markup,
@@ -127,7 +127,7 @@ pub fn prerender_page<A: App>(
                 PageRequest::At { .. } => current_address(),
                 PageRequest::NotFound => None,
             },
-            locale: i18n_core::current_locale(),
+            locale: i18n_core::peek_locale(),
             preferences: request.preferences.clone(),
             surface,
             signals: keyed_signals(),
@@ -180,7 +180,7 @@ fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool 
 }
 
 /// The preferences a reader nobody has asked yet is assumed to have, as the platform would report them. Text is assumed at its designed size: the page writes its type relative to the root font size, so the reader's browser scales it before the app reads the scale it asked for. No date is assumed: the page is written once and read on any day, so it shows what the app shows when the platform cannot say, and the reader's browser reports the date once the app takes the page over.
-fn system_preferences(preferences: &Preferences) -> SystemPreferences {
+fn peek_system_preferences(preferences: &Preferences) -> SystemPreferences {
     SystemPreferences {
         color_scheme: preferences.color_scheme,
         reduced_motion: preferences.reduced_motion,

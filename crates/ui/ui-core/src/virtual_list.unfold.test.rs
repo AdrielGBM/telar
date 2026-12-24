@@ -14,7 +14,7 @@ use crate::accessibility::snapshot;
 use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus;
 use crate::layout_item::box_item;
-use crate::presence::exits_in_flight;
+use crate::presence::exits_in_flight_signal;
 use crate::scroll_area::LayoutScrollArea;
 
 const ROW: f32 = 20.0;
@@ -252,7 +252,7 @@ fn a_run_taken_out_shuts_unheard_while_the_rows_after_it_close_over_it() {
             "a reader no longer hears it"
         );
         assert_eq!(list.shown(100), ROW, "but it is still drawn");
-        assert_eq!(exits_in_flight().get(), 3, "each of its rows plays");
+        assert_eq!(exits_in_flight_signal().get(), 3, "each of its rows plays");
 
         list.play(PLAY_MS / 2);
         assert!(close(list.top(3), before - 1.5 * ROW));
@@ -260,7 +260,7 @@ fn a_run_taken_out_shuts_unheard_while_the_rows_after_it_close_over_it() {
         list.play(PLAY_MS);
         assert!(close(list.top(3), before - 3.0 * ROW));
         assert_eq!(list.shown(100), 0.0, "gone once it has shut");
-        assert_eq!(exits_in_flight().get(), 0);
+        assert_eq!(exits_in_flight_signal().get(), 0);
     }
 }
 
@@ -290,7 +290,7 @@ fn a_run_turned_back_partway_plays_back_from_where_it_got_to() {
         assert!(list.heard().contains(&"Row 100".to_string()));
         list.play(PLAY_MS);
         assert!(close(list.top(3), before + 3.0 * ROW));
-        assert_eq!(exits_in_flight().get(), 0);
+        assert_eq!(exits_in_flight_signal().get(), 0);
     }
 }
 
@@ -353,7 +353,7 @@ fn a_run_taller_than_the_view_comes_at_once() {
         list.items.update(|items| items.retain(|item| *item < 100));
         list.settle();
         assert_eq!(list.shown(100), 0.0);
-        assert_eq!(exits_in_flight().get(), 0, "nothing plays its exit");
+        assert_eq!(exits_in_flight_signal().get(), 0, "nothing plays its exit");
     }
 }
 
@@ -369,7 +369,7 @@ fn with_reduced_motion_a_run_comes_and_goes_at_once() {
     list.open_after(2);
     let opened = (list.top(3), list.shown(102));
     list.shut();
-    let shut = (list.top(3), list.shown(100), exits_in_flight().get());
+    let shut = (list.top(3), list.shown(100), exits_in_flight_signal().get());
     preferences_core::set_system_preferences(preferences_core::SystemPreferences::default());
     assert!(close(opened.0, before + 3.0 * ROW));
     assert_eq!(opened.1, ROW);
@@ -431,5 +431,9 @@ fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
 
     labels.update(|labels| labels[1].1 = "renamed");
     assert_eq!(heard(), ["a", "renamed", "c"]);
-    assert_eq!(exits_in_flight().get(), 0, "the row it was does not shut");
+    assert_eq!(
+        exits_in_flight_signal().get(),
+        0,
+        "the row it was does not shut"
+    );
 }

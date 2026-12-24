@@ -112,8 +112,8 @@ fn a_canvas_is_built_in_the_globals_it_starts_with() {
     let _canvas = in_globals(globals)
         .canvas(Size::new(100.0, 100.0), move || {
             seen.set(Some((
-                crate::current_direction(),
-                crate::current_locale(),
+                crate::peek_direction(),
+                crate::peek_locale(),
                 crate::use_safe_area_insets(),
             )));
             empty()

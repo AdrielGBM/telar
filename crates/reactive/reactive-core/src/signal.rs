@@ -83,6 +83,12 @@ impl<T: 'static> ReadSignal<T> {
         lent(runtime::OpenBatch::open(), read_with::<T, R>(self.id, f))
     }
 
+    /// [`with`](Self::with) without subscribing the caller — see [`peek`](ReadSignal::peek) for the read it is, and the loop it is there to keep you out of.
+    #[track_caller]
+    pub fn peek_with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        lent(runtime::OpenBatch::open(), peek_with::<T, R>(self.id, f))
+    }
+
     /// [`with`](Self::with), answering `None` rather than panicking when the storage is gone.
     #[track_caller]
     pub fn try_with<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {

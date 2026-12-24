@@ -10,7 +10,7 @@ use std::sync::Arc;
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::{
-    App, AppConfig, AppPathsProvider, Color, LayoutItem, NoPaths, PointerHover, pointer_hover,
+    App, AppConfig, AppPathsProvider, Color, LayoutItem, NoPaths, PointerHover, peek_pointer_hover,
     run_with_platform,
 };
 
@@ -21,7 +21,7 @@ struct Recorder {
 
 impl App for Recorder {
     fn root(&self) -> Box<dyn LayoutItem> {
-        self.hover_at_build.set(Some(pointer_hover()));
+        self.hover_at_build.set(Some(peek_pointer_hover()));
         self.fill.root()
     }
 }

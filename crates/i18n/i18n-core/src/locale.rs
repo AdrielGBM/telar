@@ -33,7 +33,7 @@ pub fn use_locale() -> Option<LocaleTag> {
 }
 
 /// Non-reactive read of the locale in force on the active surface, for the hot-reload snapshot bridge and event handlers.
-pub fn current_locale() -> Option<LocaleTag> {
+pub fn peek_locale() -> Option<LocaleTag> {
     locale().peek()
 }
 

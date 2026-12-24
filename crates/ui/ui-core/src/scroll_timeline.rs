@@ -59,12 +59,12 @@ pub fn range_progress(range: ViewRange, start: f32, size: f32, view: f32, offset
 /// How far `node` is through `range` of its passage through the view of the scroll it sits in, top to bottom. `0.0` while it sits in no scroll or has not been laid out.
 ///
 /// The scroll is found from the node itself, nearest first, so it works whatever order the tree was built in and on the page's own scroll as on any scroll area. Kept while the calling scope lives.
-pub fn scroll_progress(node: NodeId, range: ViewRange) -> ReadSignal<f32> {
-    scroll_progress_along(node, range, Axis::Vertical)
+pub fn scroll_progress_signal(node: NodeId, range: ViewRange) -> ReadSignal<f32> {
+    scroll_progress_signal_along(node, range, Axis::Vertical)
 }
 
-/// [`scroll_progress`] along `axis`, for a scroll that moves across. Across, the passage follows the reading direction: right to left a box enters at the left edge and leaves by the right.
-pub fn scroll_progress_along(node: NodeId, range: ViewRange, axis: Axis) -> ReadSignal<f32> {
+/// [`scroll_progress_signal`] along `axis`, for a scroll that moves across. Across, the passage follows the reading direction: right to left a box enters at the left edge and leaves by the right.
+pub fn scroll_progress_signal_along(node: NodeId, range: ViewRange, axis: Axis) -> ReadSignal<f32> {
     let progress = signal(0.0f32);
     follow_progress(node, range, axis, progress);
     progress.read_only()
@@ -85,7 +85,7 @@ fn follow_progress(node: NodeId, range: ViewRange, axis: Axis, into: RwSignal<f3
             Axis::Vertical => {
                 range_progress(range, item.y, item.height, view.height, offset_y.get())
             }
-            Axis::Horizontal => match crate::inherit::direction_at(viewport.area()) {
+            Axis::Horizontal => match crate::inherit::use_direction_at(viewport.area()) {
                 Direction::Ltr => {
                     range_progress(range, item.x, item.width, view.width, offset_x.get())
                 }
@@ -112,7 +112,7 @@ pub fn use_scroll_viewport() -> Option<ScrollViewport> {
 
 /// Writes a box's scroll progress into a signal the author owns: what `track_view_progress:p view_range:contain` does in `.rsx`. Every widget with a layout node takes it.
 pub trait ScrollLinked: LayoutItem + Sized {
-    /// Keeps `into` at how far this box is through `range` of its passage through the view; see [`scroll_progress`].
+    /// Keeps `into` at how far this box is through `range` of its passage through the view; see [`scroll_progress_signal`].
     fn view_progress(self, range: ViewRange, into: RwSignal<f32>) -> Self {
         follow_progress(self.layout_node(), range, Axis::Vertical, into);
         self

@@ -78,7 +78,7 @@ impl Page {
     }
 
     fn tap(&mut self, node: NodeId) {
-        let r = crate::absolute_rect(node).expect("the box is laid out");
+        let r = crate::use_absolute_rect(node).expect("the box is laid out");
         let (x, y) = ((r.x + r.width / 2.0) as f64, (r.y + r.height / 2.0) as f64);
         self.send(Event::PointerPressed {
             x,
@@ -166,8 +166,8 @@ fn a_box_that_does_not_fit_beside_the_words_moves_to_the_next_line_whole() {
     let paragraph = sentence("Press the ", held, " now");
     let text_node = paragraph.layout_node();
     let _page = Page::new(120, paragraph);
-    let text = crate::absolute_rect(text_node).unwrap();
-    let held = crate::absolute_rect(held_node).unwrap();
+    let text = crate::use_absolute_rect(text_node).unwrap();
+    let held = crate::use_absolute_rect(held_node).unwrap();
     assert!(held.y > text.y, "the box starts a line below the first one");
     assert!(
         held.x - text.x < 1.0,
@@ -205,8 +205,8 @@ fn in_a_sentence_read_right_to_left_each_box_keeps_its_place_and_is_heard_there(
     )
     .unwrap();
     let page = Page::new(400, paragraph);
-    let first = crate::absolute_rect(first_node).unwrap();
-    let second = crate::absolute_rect(second_node).unwrap();
+    let first = crate::use_absolute_rect(first_node).unwrap();
+    let second = crate::use_absolute_rect(second_node).unwrap();
     assert!(
         second.x < first.x,
         "read right to left, the second box stands left of the first"

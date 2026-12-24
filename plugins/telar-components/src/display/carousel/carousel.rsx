@@ -8,7 +8,8 @@ use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::focus::holds_focus_within;
 use telar::{
-    Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, SnapAlign, Tone, direction_at,
+    Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, SnapAlign, Tone,
+    use_direction_at,
 };
 
 /// Where a [`carousel`] draws Previous and Next.
@@ -186,7 +187,7 @@ let walk_keys = {
         else {
             return false;
         };
-        match walked_by(key, orientation, direction_at(row)) {
+        match walked_by(key, orientation, use_direction_at(row)) {
             Some(by) => {
                 carousel.walk(by);
                 true

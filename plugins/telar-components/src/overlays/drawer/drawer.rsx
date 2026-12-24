@@ -13,8 +13,8 @@ use telar::motion::{Animated, plays_instantly};
 use telar::{
     Axis, BorderRadius, Color, ControlSize, GestureVelocity, JustifyContent, Key, Landing,
     Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point, PressAway, ScaffoldPlace,
-    Side, Size, batch, current_direction, direction_at, drag_start, focus::Step,
-    pointer_position, scroll_takes_stroke, snap_landing, untrack, use_theme_tokens,
+    Side, Size, batch, drag_start, focus::Step, peek_direction, pointer_position,
+    scroll_takes_stroke, snap_landing, untrack, use_direction_at, use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -169,7 +169,7 @@ impl Swipe {
         let direction = self
             .panel
             .get()
-            .map_or_else(current_direction, direction_at);
+            .map_or_else(peek_direction, use_direction_at);
         self.side.edge(direction)
     }
 

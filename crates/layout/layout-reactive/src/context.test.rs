@@ -336,7 +336,7 @@ fn hidden_maxwidth_box_stays_hidden_after_a_resize() {
 
     set_display(boxed, false);
     mark_dirty(page).unwrap();
-    assert!(is_hidden(boxed), "hidden right after set_display");
+    assert!(peek_hidden(boxed), "hidden right after set_display");
 
     compute_layout(
         page,
@@ -345,7 +345,7 @@ fn hidden_maxwidth_box_stays_hidden_after_a_resize() {
     )
     .unwrap();
     assert!(
-        is_hidden(boxed),
+        peek_hidden(boxed),
         "resize must not revert the out-of-band hide"
     );
 }
@@ -366,7 +366,7 @@ fn a_style_may_show_what_a_style_hid_and_may_not_show_what_set_display_hid() {
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    assert!(is_hidden(node), "the style declared it out of flow");
+    assert!(peek_hidden(node), "the style declared it out of flow");
 
     set_layout_style(
         node,
@@ -380,7 +380,7 @@ fn a_style_may_show_what_a_style_hid_and_may_not_show_what_set_display_hid() {
     )
     .unwrap();
     assert!(
-        !is_hidden(node),
+        !peek_hidden(node),
         "and the next style put it back, which is what a re-resolved `shown:` asks for"
     );
 
@@ -397,7 +397,7 @@ fn a_style_may_show_what_a_style_hid_and_may_not_show_what_set_display_hid() {
     )
     .unwrap();
     assert!(
-        is_hidden(node),
+        peek_hidden(node),
         "an out-of-band hide is nobody else's to lift: the style never knew about it"
     );
 }
@@ -714,7 +714,7 @@ fn setting_the_direction_signal_reaches_the_engine_on_the_next_layout_pass() {
     crate::set_direction(i18n_core::Direction::Ltr);
 }
 
-// Reproduces the sandbox shell's coordinate trap: a `[sidebar | content]` window root, then the `content` computed AGAIN as its own root (for scroll-height measurement) — which rewrites the content subtree's rect signals to content-local coords. `absolute_rect` must still report a trigger's WINDOW-absolute position (past the sidebar), so a hoisted dropdown anchors correctly instead of landing over the sidebar.
+// Reproduces the sandbox shell's coordinate trap: a `[sidebar | content]` window root, then the `content` computed AGAIN as its own root (for scroll-height measurement) — which rewrites the content subtree's rect signals to content-local coords. `use_absolute_rect` must still report a trigger's WINDOW-absolute position (past the sidebar), so a hoisted dropdown anchors correctly instead of landing over the sidebar.
 #[test]
 fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
     reset_layout_runtime();
@@ -730,9 +730,9 @@ fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
     )
     .unwrap();
     assert!(
-        (absolute_rect(trigger).unwrap().x - 248.0).abs() < 1.0,
+        (use_absolute_rect(trigger).unwrap().x - 248.0).abs() < 1.0,
         "abs x should be past the 248px sidebar: {:?}",
-        absolute_rect(trigger)
+        use_absolute_rect(trigger)
     );
 
     mark_dirty(content).unwrap();
@@ -748,9 +748,9 @@ fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
         trigger_sig.get()
     );
     assert!(
-        (absolute_rect(trigger).unwrap().x - 248.0).abs() < 1.0,
-        "absolute_rect must stay window-absolute across the sub-root compute: {:?}",
-        absolute_rect(trigger)
+        (use_absolute_rect(trigger).unwrap().x - 248.0).abs() < 1.0,
+        "use_absolute_rect must stay window-absolute across the sub-root compute: {:?}",
+        use_absolute_rect(trigger)
     );
 }
 
@@ -1107,7 +1107,7 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_whatever_size_the_page_is(
         Rect::new(0.0, 0.0, 800.0, 600.0)
     );
     assert_eq!(
-        absolute_rect(bar),
+        use_absolute_rect(bar),
         Some(Rect::new(0.0, 0.0, 800.0, 48.0)),
         "its positions are the surface's, as the main root's are"
     );
@@ -1146,19 +1146,19 @@ fn a_root_against_the_surface_takes_the_direction_of_where_it_was_declared() {
     let layer = new_container(LayoutStyle::new().flex_row(), &[first]).unwrap();
     lay_out_against_surface(layer, site).unwrap();
     relayout_if_dirty();
-    assert_eq!(absolute_rect(first).map(|rect| rect.x), Some(0.0));
+    assert_eq!(use_absolute_rect(first).map(|rect| rect.x), Some(0.0));
 
     crate::set_own_direction(region, Some(Direction::Rtl));
     relayout_if_dirty();
     assert_eq!(
-        absolute_rect(first).map(|rect| rect.x),
+        use_absolute_rect(first).map(|rect| rect.x),
         Some(350.0),
         "a row starts at the right edge under a right-to-left region"
     );
 
     crate::set_own_direction(region, None);
     relayout_if_dirty();
-    assert_eq!(absolute_rect(first).map(|rect| rect.x), Some(0.0));
+    assert_eq!(use_absolute_rect(first).map(|rect| rect.x), Some(0.0));
 }
 
 #[test]
@@ -1196,7 +1196,7 @@ fn a_tracked_display_wakes_its_reader_when_the_node_is_hidden_or_shown() {
     let (node, _) = new_leaf(LayoutStyle::new()).unwrap();
     let seen = Rc::new(Cell::new(None));
     let wrote = seen.clone();
-    reactive_core::effect(move || wrote.set(Some(track_display_none(node))));
+    reactive_core::effect(move || wrote.set(Some(use_display_none(node))));
     assert_eq!(seen.get(), Some(false));
 
     set_layout_style(node, LayoutStyle::new().shown(false)).unwrap();
@@ -1368,7 +1368,7 @@ fn a_tracked_parent_is_read_again_whenever_the_node_moves() {
     let (wrote, ran) = (seen.clone(), runs.clone());
     reactive_core::effect(move || {
         ran.set(ran.get() + 1);
-        wrote.set(track_parent(node));
+        wrote.set(use_parent(node));
     });
     assert_eq!(seen.get(), Some(first));
 
@@ -1399,7 +1399,7 @@ fn tracked_children_are_read_again_whenever_the_list_changes_a_reorder_included(
     let elsewhere = new_container(LayoutStyle::new(), &[]).unwrap();
     let seen = Rc::new(RefCell::new(Vec::new()));
     let wrote = seen.clone();
-    reactive_core::effect(move || *wrote.borrow_mut() = track_children(holder));
+    reactive_core::effect(move || *wrote.borrow_mut() = use_children(holder));
     assert_eq!(*seen.borrow(), vec![a, b]);
 
     set_children(holder, &[b, a]).unwrap();
@@ -1646,8 +1646,8 @@ fn a_size_that_changes_by_less_than_a_pixel_reaches_whoever_reads_it_unrounded()
     reset_layout_runtime();
     let (_, _, leaf) = after_a_spacer(20.0, 50.1);
     let rect = layout_signal(leaf).unwrap();
-    let widths = heard(move || unrounded_width(leaf));
-    let heights = heard(move || unrounded_height(leaf));
+    let widths = heard(move || use_unrounded_width(leaf));
+    let heights = heard(move || use_unrounded_height(leaf));
     let rects = heard(move || rect.get());
 
     set_layout_style(leaf, LayoutStyle::new().width(50.4).height(10.2)).unwrap();
@@ -1662,7 +1662,7 @@ fn a_size_that_changes_by_less_than_a_pixel_reaches_whoever_reads_it_unrounded()
 fn a_node_that_only_moves_wakes_no_reader_of_its_unrounded_size() {
     reset_layout_runtime();
     let (_, spacer, leaf) = after_a_spacer(20.0, 50.1);
-    let widths = heard(move || unrounded_width(leaf));
+    let widths = heard(move || use_unrounded_width(leaf));
 
     set_layout_style(spacer, LayoutStyle::new().width(30.0).height(10.0)).unwrap();
     relayout_if_dirty();
@@ -1676,7 +1676,7 @@ fn an_unrounded_size_is_published_in_the_same_batch_as_the_rect() {
     reset_layout_runtime();
     let (_, _, leaf) = after_a_spacer(20.0, 50.0);
     let rect = layout_signal(leaf).unwrap();
-    let both = heard(move || (rect.get().width, unrounded_width(leaf)));
+    let both = heard(move || (rect.get().width, use_unrounded_width(leaf)));
 
     set_layout_style(leaf, LayoutStyle::new().width(80.25).height(10.0)).unwrap();
     relayout_if_dirty();
@@ -1694,13 +1694,13 @@ fn reading_an_unrounded_size_leaves_nothing_behind_once_the_node_is_gone() {
     let built = scope.id();
     let (root, _, leaf) = after_a_spacer(20.0, 50.1);
     drop(scope);
-    assert_eq!(unrounded_width(leaf), Some(50.1));
+    assert_eq!(use_unrounded_width(leaf), Some(50.1));
 
     remove_node(root);
     reactive_core::dispose_owner(built);
 
     assert_eq!(reactive_core::live_signal_count(), before);
-    assert_eq!(unrounded_width(leaf), None);
+    assert_eq!(use_unrounded_width(leaf), None);
 }
 
 #[test]

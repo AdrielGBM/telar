@@ -156,7 +156,7 @@ fn declining_reduced_motion_keeps_it_running() {
 fn while_scopes_the_reader_to_a_condition() {
     let base = fresh();
     let on = signal(false);
-    let time = use_frame_time_while(move || on.get());
+    let time = frame_time_signal_while(move || on.get());
     assert!(!has_active(), "the condition is false");
     tick_at(base);
     tick_at(base + ms(16));
@@ -178,7 +178,7 @@ fn while_scopes_the_reader_to_a_condition() {
 fn the_hook_clock_ends_with_its_scope() {
     let base = fresh();
     let scope = owner_scope();
-    let time = use_frame_time();
+    let time = frame_time_signal();
     effect(move || {
         time.get();
     });

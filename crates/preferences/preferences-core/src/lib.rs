@@ -70,7 +70,7 @@ pub fn use_system_preferences() -> SystemPreferences {
 }
 
 /// Non-reactive read of what the system reported, for event handlers and bridges.
-pub fn system_preferences() -> SystemPreferences {
+pub fn peek_system_preferences() -> SystemPreferences {
     SystemPreferences {
         color_scheme: COLOR_SCHEME.with(|s| s.peek()),
         reduced_motion: REDUCED_MOTION.with(|s| s.peek()),
@@ -86,17 +86,17 @@ pub fn use_color_scheme() -> Option<ColorScheme> {
     COLOR_SCHEME.with(|s| s.get())
 }
 
-/// Whether the app runs with less motion: the [`reduced_motion_override`] while one is set, the system's preference otherwise. `None` only while both are unknown.
+/// Whether the app runs with less motion: the [`peek_reduced_motion_override`] while one is set, the system's preference otherwise. `None` only while both are unknown.
 pub fn use_reduced_motion() -> Option<bool> {
     use_reduced_motion_override().or_else(use_system_reduced_motion)
 }
 
 /// Non-reactive [`use_reduced_motion`], for the frame clock: it asks on every tick and must neither subscribe whatever happens to be running nor clone the locale list to answer.
 pub fn reduced_motion() -> Option<bool> {
-    reduced_motion_override().or_else(|| REDUCED_MOTION.with(|s| s.peek()))
+    peek_reduced_motion_override().or_else(|| REDUCED_MOTION.with(|s| s.peek()))
 }
 
-/// `Some(true)` when the user asked the system for less motion; `None` where the platform cannot say. Ignores the app's [`reduced_motion_override`].
+/// `Some(true)` when the user asked the system for less motion; `None` where the platform cannot say. Ignores the app's [`peek_reduced_motion_override`].
 pub fn use_system_reduced_motion() -> Option<bool> {
     REDUCED_MOTION.with(|s| s.get())
 }
@@ -111,7 +111,7 @@ pub fn set_reduced_motion_override(reduced: Option<bool>) {
 }
 
 /// The override now, without subscribing.
-pub fn reduced_motion_override() -> Option<bool> {
+pub fn peek_reduced_motion_override() -> Option<bool> {
     REDUCED_MOTION_OVERRIDE.with(|s| s.peek())
 }
 
@@ -120,7 +120,7 @@ pub fn use_reduced_motion_override() -> Option<bool> {
     REDUCED_MOTION_OVERRIDE.with(|s| s.get())
 }
 
-/// Whether the active surface is shown with more contrast: its own choice ([`set_surface_high_contrast`]) while it has one, else the [`high_contrast_override`] while one is set, else the system's preference. `None` only while all three are unknown.
+/// Whether the active surface is shown with more contrast: its own choice ([`set_surface_high_contrast`]) while it has one, else the [`peek_high_contrast_override`] while one is set, else the system's preference. `None` only while all three are unknown.
 pub fn use_high_contrast() -> Option<bool> {
     contrast().get().or_else(use_system_high_contrast)
 }
@@ -132,7 +132,7 @@ pub fn high_contrast() -> Option<bool> {
         .or_else(|| HIGH_CONTRAST.with(|s| s.peek()))
 }
 
-/// `Some(true)` when the user asked the system for more contrast; `None` where the platform cannot say. Ignores the app's [`high_contrast_override`] and any surface's own choice.
+/// `Some(true)` when the user asked the system for more contrast; `None` where the platform cannot say. Ignores the app's [`peek_high_contrast_override`] and any surface's own choice.
 pub fn use_system_high_contrast() -> Option<bool> {
     HIGH_CONTRAST.with(|s| s.get())
 }
@@ -143,7 +143,7 @@ pub fn set_high_contrast_override(high: Option<bool>) {
 }
 
 /// The application's override now, whatever the active surface's own choice, without subscribing.
-pub fn high_contrast_override() -> Option<bool> {
+pub fn peek_high_contrast_override() -> Option<bool> {
     contrast().peek_thread()
 }
 

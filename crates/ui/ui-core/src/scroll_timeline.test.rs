@@ -83,7 +83,7 @@ fn a_box_on_the_page_follows_the_page_scrolling() {
     ])
     .unwrap();
     let mut page = ScrollPage::new(Box::new(column)).unwrap();
-    let progress = scroll_progress(node, ViewRange::Contain);
+    let progress = scroll_progress_signal(node, ViewRange::Contain);
     page.relayout(400.0, VIEW);
     assert_eq!(progress.get(), 0.0);
     let viewport = page.viewport();
@@ -152,7 +152,7 @@ fn right_to_left_a_box_across_enters_at_the_left_edge_as_the_view_goes_on() {
     )
     .unwrap();
     crate::context::relayout_if_dirty();
-    let progress = scroll_progress_along(node, ViewRange::Entry, Axis::Horizontal);
+    let progress = scroll_progress_signal_along(node, ViewRange::Entry, Axis::Horizontal);
     assert_eq!(
         progress.get(),
         0.0,

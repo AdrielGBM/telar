@@ -50,7 +50,7 @@ fn a_named_dialog_opens_from_anywhere_even_before_it_is_built() {
     );
     relayout_if_dirty();
     assert!(
-        !telar::overlay_state(CONFIRM).peek(),
+        !telar::overlay_signal(CONFIRM).peek(),
         "dismissing clears its open state"
     );
     assert!(

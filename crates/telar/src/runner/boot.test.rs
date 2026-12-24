@@ -84,7 +84,7 @@ fn assert_booted_as_the_app(root: &Path) {
     assert_eq!(services_core::app_paths::name().as_deref(), Some(APP));
     assert_eq!(services_core::app_paths::config(), Some(root.join(APP)));
     assert_eq!(
-        theme_core::scheme_preference(),
+        theme_core::peek_scheme_preference(),
         SchemePreference::Dark,
         "the scheme the app keeps is brought back"
     );
@@ -205,7 +205,7 @@ fn surfaces_on_one_thread_follow_the_stored_choices_once_and_each_thread_follows
 
             let _first = runtime_surface();
             let _second = runtime_surface();
-            assert_eq!(theme_core::scheme_preference(), SchemePreference::Dark);
+            assert_eq!(theme_core::peek_scheme_preference(), SchemePreference::Dark);
             store.schemes_written.lock().unwrap().clear();
             theme_core::set_scheme_preference(SchemePreference::Light);
             assert_eq!(
@@ -217,7 +217,7 @@ fn surfaces_on_one_thread_follow_the_stored_choices_once_and_each_thread_follows
             std::thread::spawn(|| {
                 let _surface = runtime_surface();
                 assert_eq!(
-                    theme_core::scheme_preference(),
+                    theme_core::peek_scheme_preference(),
                     SchemePreference::Light,
                     "a surface on another thread brings the kept choice back there"
                 );

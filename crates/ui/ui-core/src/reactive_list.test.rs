@@ -435,14 +435,14 @@ fn a_list_row_removed_and_added_back_mid_exit_keeps_its_identity() {
     items.set(vec![1, 3]);
     assert_eq!(row_nodes(&list), before, "the row leaves from where it was");
     assert!(list.state.borrow().children[1].is_leaving());
-    assert_eq!(crate::presence::exits_in_flight().get(), 1);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 1);
 
     let midway = play(reactive_core::thread_clock_now(), EXIT_MS / 2);
     items.set(vec![1, 2, 3]);
     assert_eq!(row_nodes(&list), before, "the same node, in the same place");
     assert_eq!(builds.get(), 3, "never rebuilt");
     assert!(!list.state.borrow().children[1].is_leaving());
-    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 0);
 
     let back = play(midway, EXIT_MS * 2);
     items.set(vec![1, 3]);
@@ -457,7 +457,7 @@ fn a_list_row_removed_and_added_back_mid_exit_keeps_its_identity() {
         baseline - 1,
         "its node is freed"
     );
-    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 0);
 }
 
 /// A pass that brings a leaving row back and then fails on a later row commits nothing, so the row is still leaving, still counted, and still goes when its exit ends.
@@ -489,7 +489,7 @@ fn a_failed_pass_leaves_a_returning_row_leaving() {
         list.state.borrow().children[1].is_leaving(),
         "the failed pass did not turn it back"
     );
-    assert_eq!(crate::presence::exits_in_flight().get(), 1);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 1);
     play(reactive_core::thread_clock_now(), EXIT_MS + 50);
     assert_eq!(row_nodes(&list), vec![before[0], before[2]], "and it went");
 }
@@ -548,7 +548,7 @@ fn a_row_whose_boxes_declare_no_exit_goes_at_once() {
     let before = row_nodes(&list);
     items.set(vec![1]);
     assert_eq!(row_nodes(&list), vec![before[0]]);
-    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 0);
 }
 
 #[test]
@@ -573,7 +573,7 @@ fn a_swapped_row_is_replaced_at_once_and_the_one_replacing_it_plays_its_entrance
         vec![0.0],
         "only the new row is drawn, starting transparent"
     );
-    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 0);
     play(reactive_core::thread_clock_now(), EXIT_MS + 50);
     assert!(drawn_opacities(&tree).is_empty(), "and it arrives");
 }
@@ -605,7 +605,7 @@ fn a_swapping_list_plays_the_exit_of_the_row_it_shows_as_what_holds_it_leaves() 
 
     shown.set(false);
     assert_eq!(
-        crate::presence::exits_in_flight().get(),
+        crate::presence::exits_in_flight_signal().get(),
         1,
         "the row shown now leaves, and nothing it replaced"
     );
@@ -615,7 +615,7 @@ fn a_swapping_list_plays_the_exit_of_the_row_it_shows_as_what_holds_it_leaves() 
         "fading out where it stands"
     );
     play(midway, EXIT_MS);
-    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert_eq!(crate::presence::exits_in_flight_signal().get(), 0);
     assert!(
         layout_signal(rows[0]).is_none(),
         "and goes once it has left"

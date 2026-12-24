@@ -82,8 +82,8 @@ impl Frame {
         let size = canvas.size();
         canvas.with_entered(|| {
             Self::new(commands, size)
-                .with_direction(crate::current_direction())
-                .with_lang(i18n_core::current_locale())
+                .with_direction(crate::peek_direction())
+                .with_lang(i18n_core::peek_locale())
         })
     }
 

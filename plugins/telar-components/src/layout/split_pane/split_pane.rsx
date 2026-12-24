@@ -5,9 +5,9 @@ use std::rc::Rc;
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
     NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, SurfaceAmendment,
-    Transaction, direction_at, drag_start,
+    Transaction, drag_start,
     focus::{Role, Step},
-    step_factor, use_direction,
+    step_factor, use_direction, use_direction_at,
 };
 
 use crate::layout::resizable::resize_handle::{ResizableTokens, rule_fill};
@@ -392,7 +392,7 @@ let pointer = HoverIntent::new(
 );
 let rested = pointer.shown_when(|rested| rested);
 let sign = move || {
-    let rtl = splitter.get().map_or_else(use_direction, direction_at) == Direction::Rtl;
+    let rtl = splitter.get().map_or_else(use_direction, use_direction_at) == Direction::Rtl;
     let reading = match orientation == Axis::Horizontal && rtl {
         true => -1.0,
         false => 1.0,

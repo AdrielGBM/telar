@@ -42,7 +42,7 @@ flips.
 | `use_preferred_locales()` | yes | `Vec<String>` |
 | `use_text_scale()` | yes | `TextScale` |
 | `use_today()` | yes | `Option<LocalDate>` (see [Today](#today)) |
-| `system_preferences()` | no | `SystemPreferences` as the system reported it, for event handlers |
+| `peek_system_preferences()` | no | `SystemPreferences` as the system reported it, for event handlers |
 
 The tree is built after the first snapshot arrives, so the first layout already follows it. There is no
 flash of the wrong theme.
@@ -112,7 +112,7 @@ A person can fix the scheme whatever the system says: `set_scheme_preference(Sch
 choice holds until the app changes it again, not until the system next changes; `SchemePreference::System`
 hands it back. `use_resolved_scheme()` is the scheme the app is in (the preference resolved against
 `use_color_scheme()`, a system that reports none taken as light), `use_scheme_preference()` the choice itself,
-and `is_dark()` and `use_mode()` read the active mode reactively. The choice is app state: it is the same on
+and `use_dark()` and `use_mode()` read the active mode reactively. The choice is app state: it is the same on
 every target, survives a hot reload, and persists between sessions where the target keeps preferences.
 In `.rsx`, `$scheme` is `use_resolved_scheme()` as a built-in name (see [themes](themes.md)); a `let scheme` in
 `[logic]` takes the name over.
@@ -193,7 +193,7 @@ equality is the whole of rule 1. Order of preference beats quality of match:
 
 ```rust
 use telar::{
-    follow_location_locale, follow_system_locale, locale_tag, negotiate_locale, system_preferences,
+    follow_location_locale, follow_system_locale, locale_tag, negotiate_locale, peek_system_preferences,
 };
 
 follow_system_locale([locale_tag!("es"), locale_tag!("en")], locale_tag!("es"));
@@ -201,7 +201,7 @@ follow_system_locale([locale_tag!("es"), locale_tag!("en")], locale_tag!("es"));
 follow_location_locale([locale_tag!("es"), locale_tag!("en")], locale_tag!("es"));
 // or, where the locale is chosen somewhere else and only needs a default:
 let shipped = [locale_tag!("es"), locale_tag!("en")];
-let locale = negotiate_locale(&system_preferences().locales, &shipped).unwrap_or(&shipped[0]);
+let locale = negotiate_locale(&peek_system_preferences().locales, &shipped).unwrap_or(&shipped[0]);
 ```
 
 ## Where each target reads them

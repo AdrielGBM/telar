@@ -1,6 +1,6 @@
 //! Which place is under a line across the view of a scroll, the primary one above all: the anchor a bar fixed over the page reads to mark the link to where the reader is, and to dress itself like that place.
 //!
-//! Worked out from Telar's own layout and the scroll's offset, as [`scroll_progress`](crate::scroll_progress) is, so every target answers the same: the document's scroll on web-dom, a scroll area drawn at its offset everywhere else.
+//! Worked out from Telar's own layout and the scroll's offset, as [`scroll_progress_signal`](crate::scroll_progress_signal) is, so every target answers the same: the document's scroll on web-dom, a scroll area drawn at its offset everywhere else.
 
 use std::sync::Arc;
 
@@ -131,7 +131,7 @@ impl ScrollViewport {
             (rect.width - margin.left - margin.right).max(0.0),
             (rect.height - margin.top - margin.bottom).max(0.0),
         );
-        let direction = crate::inherit::direction_at(self.area());
+        let direction = crate::inherit::use_direction_at(self.area());
         let mut shown: Vec<(Rect, Arc<str>)> = named
             .get()
             .into_iter()

@@ -14,7 +14,7 @@ fn an_assumed_scheme_is_reported_as_the_platform_would() {
         high_contrast: None,
         locales: vec![crate::locale_tag!("es-CL")],
     };
-    let reported = system_preferences(&preferences);
+    let reported = peek_system_preferences(&preferences);
     assert_eq!(reported.color_scheme, Some(ColorScheme::Dark));
     assert_eq!(reported.reduced_motion, Some(true));
     assert_eq!(reported.high_contrast, None);

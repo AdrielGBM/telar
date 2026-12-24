@@ -161,7 +161,7 @@ impl ScrollPlace {
     /// Where the view goes to keep its anchor where it was, once the content moved under it and nothing moved the view: `None` while the anchor stands still, is gone or hidden, or the view is at the start, where a page is read from the top whatever arrives above.
     fn kept_offset(&self, down: Travel, y: f32) -> Option<f32> {
         let anchor = self.anchor.get()?;
-        if layout_reactive::is_hidden(anchor.node) || down.along(y) <= 0.0 {
+        if layout_reactive::peek_hidden(anchor.node) || down.along(y) <= 0.0 {
             return None;
         }
         let moved = layout_signal(anchor.node)?.peek().y - anchor.top;
@@ -172,7 +172,7 @@ impl ScrollPlace {
 /// The first box under `node` whose top edge `view` shows, in the order the content holds them, looking inside each one that runs across the view's top edge; the outermost of those is left in `across`.
 fn first_starting_in(node: NodeId, view: Rect, across: &mut Option<NodeId>) -> Option<NodeId> {
     for child in layout_reactive::children(node) {
-        if layout_reactive::is_display_none(child) || layout_reactive::is_sticky(child) {
+        if layout_reactive::peek_display_none(child) || layout_reactive::is_sticky(child) {
             continue;
         }
         let Some(rect) = layout_signal(child).map(|rect| rect.peek()) else {

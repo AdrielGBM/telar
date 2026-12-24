@@ -697,7 +697,10 @@ fn em_declared_above_is_of_the_size_it_inherits() {
         middle,
         Declared::default().with_font_size(TextLength::Em(1.5)),
     );
-    assert_eq!(crate::inherit::inherited_text_style(node).font_size, 30.0);
+    assert_eq!(
+        crate::inherit::use_inherited_text_style(node).font_size,
+        30.0
+    );
 }
 
 /// A link run something else is drawn in front of — a sibling on top, the part of the text a viewport has scrolled out of view — is not under the pointer: it takes no link shape, and a release there follows nothing.
@@ -1158,7 +1161,7 @@ fn a_text_grown_by_less_than_a_pixel_is_drawn_at_its_new_width() {
     for step in 1..60 {
         size.set(16.0 + step as f32 * 0.02);
         relayout_if_dirty();
-        let needed = layout_reactive::unrounded_width(node).unwrap();
+        let needed = layout_reactive::use_unrounded_width(node).unwrap();
         assert!(
             drawn.get() >= needed,
             "at step {step} it needs {needed} and is drawn in {}",

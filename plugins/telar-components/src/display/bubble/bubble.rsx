@@ -9,7 +9,7 @@ use crate::strings;
 use telar::focus::FocusId;
 use telar::{
     BorderRadius, ControlSize, Cursor, Handler, LinkTarget, NodeId, Rect, Role, SizeDimension,
-    Tone, Variant, direction_at, use_membership,
+    Tone, Variant, use_direction_at, use_membership,
 };
 
 /// Where a [`bubble`] stands across the line it is in.
@@ -170,7 +170,7 @@ let corners = move || {
         BubbleAlign::Start => ((near(before), near(after)), (full, full)),
         BubbleAlign::End => ((full, full), (near(before), near(after))),
     };
-    let rtl = me.get().is_some_and(|node| direction_at(node).is_rtl());
+    let rtl = me.get().is_some_and(|node| use_direction_at(node).is_rtl());
     let ((top_left, bottom_left), (top_right, bottom_right)) = match rtl {
         true => (end, start),
         false => (start, end),

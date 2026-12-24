@@ -4,7 +4,8 @@ use telar::preview::host::mount_preview;
 use telar::preview::{Layout, PreviewCtx, PreviewEntry};
 use telar::{
     Container, LayoutError, LayoutItem, LayoutStyle, Lazy, ReactiveList, SizeDimension,
-    StyledContainer, SurfaceFrame, ViewRange, box_item, children, effect, scroll_progress, signal,
+    StyledContainer, SurfaceFrame, ViewRange, box_item, children, effect, scroll_progress_signal,
+    signal,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card};
 
@@ -33,7 +34,7 @@ pub(super) fn lazy(
         LayoutStyle::column().min_height(MIN_HEIGHT),
         children![deferred],
     )?;
-    let progress = scroll_progress(slot.layout_node(), ViewRange::Cover);
+    let progress = scroll_progress_signal(slot.layout_node(), ViewRange::Cover);
     effect(move || {
         if progress.get() > 0.0 {
             seen.set_if_changed(true);

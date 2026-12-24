@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use geometry_core::BorderRadius;
 use layout_core::NodeId;
-use layout_reactive::{track_children, track_display_none, track_parent};
+use layout_reactive::{use_children, use_display_none, use_parent};
 use platform_core::{Axis, Toggled};
 use reactive_core::{Memo, RwSignal, effect, memo};
 use renderer_core::RectStyle;
@@ -165,9 +165,9 @@ fn surfaces_within(node: NodeId) -> Vec<NodeId> {
     if is_surface(node) {
         return vec![node];
     }
-    track_children(node)
+    use_children(node)
         .into_iter()
-        .filter(|&child| !track_display_none(child))
+        .filter(|&child| !use_display_none(child))
         .flat_map(surfaces_within)
         .collect()
 }
@@ -276,7 +276,7 @@ pub(crate) fn joins_of(node: NodeId) -> Joins {
         return joins;
     }
     let mut child = node;
-    while let Some(parent) = track_parent(child) {
+    while let Some(parent) = use_parent(child) {
         match group_at(parent) {
             Some(group) => {
                 if let Some(sides) = group.sides(child) {
@@ -313,9 +313,9 @@ pub(crate) fn raised_children(node: NodeId) -> Option<Vec<NodeId>> {
 /// Makes `node` a box that joins what it holds along `joined`'s axis, keeping the frames of its neighbors overlapped as they come, go and change, for as long as the owner it is made under lives.
 pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
     let members = memo(move || {
-        track_children(node)
+        use_children(node)
             .into_iter()
-            .filter(|&child| !track_display_none(child))
+            .filter(|&child| !use_display_none(child))
             .map(|child| Member {
                 child,
                 surfaces: surfaces_within(child),

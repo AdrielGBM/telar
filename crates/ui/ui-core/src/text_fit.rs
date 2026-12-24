@@ -136,7 +136,7 @@ impl Fitting {
     ) -> Option<f32> {
         let fit = (self.fit)();
         let surface = if fit.uses_surface() {
-            crate::context::surface_size()
+            crate::context::peek_surface_size()
         } else {
             Size::ZERO
         };
@@ -144,7 +144,7 @@ impl Fitting {
             content: content.to_owned(),
             spans: spans.map(<[Span]>::to_vec),
             target: fit.target(inherited.font_size, surface, containing_width),
-            generation: crate::text_metrics::text_metrics_generation(),
+            generation: crate::text_metrics::peek_text_metrics_generation(),
             declared: (self.amend)(inherited.clone()),
         };
         if let Some((before, size)) = self.answered.borrow().as_ref()

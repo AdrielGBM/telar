@@ -829,7 +829,7 @@ fn an_overlay_opened_inside_is_hidden_while_its_subtree_is_and_back_when_it_is_s
     lay_out(node);
     let hidden = Rc::new(Cell::new(None));
     let seeing = Rc::clone(&hidden);
-    effect(move || seeing.set(Some(crate::input_region::track_hidden(panel))));
+    effect(move || seeing.set(Some(crate::input_region::use_hidden(panel))));
     assert!(drawn(&tree, panel));
 
     place.set(Place::Hidden);
@@ -853,7 +853,7 @@ fn an_overlay_opened_inside_is_hidden_while_its_subtree_is_and_back_when_it_is_s
 
 #[test]
 fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again() {
-    use crate::dismiss::{DismissRegistration, dismiss_depth, dismiss_top};
+    use crate::dismiss::{DismissRegistration, dismiss_top, peek_dismiss_depth};
     use crate::overlay::Overlay;
 
     reset_layout_runtime();
@@ -887,7 +887,7 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
     lay_out(node);
     assert!(!movable.is_shown());
     assert_eq!(
-        dismiss_depth(),
+        peek_dismiss_depth(),
         0,
         "parked, it is not on the stack that counts"
     );

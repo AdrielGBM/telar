@@ -7,7 +7,7 @@ use layout_core::NodeId;
 use reactive_core::{Memo, RwSignal, memo, on_cleanup, signal};
 
 use crate::focus::{self, FocusId};
-use crate::input_region::{track_document_position, track_hidden, track_inside};
+use crate::input_region::{use_document_position, use_hidden, use_inside};
 
 /// One member of a [`Members`], for as long as it is claimed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -51,7 +51,7 @@ impl Standing {
     /// The box the member stands on, `None` while it has none, read reactively: a member built again writes its new id or node there, and an id is followed until it gains its node.
     fn drawn_at(self) -> Option<NodeId> {
         match self {
-            Standing::Control(focus_id) => focus_id.get().and_then(focus::track_node_of),
+            Standing::Control(focus_id) => focus_id.get().and_then(focus::use_node_of),
             Standing::Box(node) => node.get(),
         }
     }
@@ -77,10 +77,10 @@ impl<T: Clone + 'static> Members<T> {
                 let mut drawn: Vec<(MemberId, NodeId)> = readers
                     .into_iter()
                     .filter_map(|(id, at)| Some((id, at.drawn_at()?)))
-                    .filter(|&(_, node)| track_inside(node, group) && !track_hidden(node))
+                    .filter(|&(_, node)| use_inside(node, group) && !use_hidden(node))
                     .collect();
                 // Boxes inside one box share its root, so their paths below it alone order them.
-                drawn.sort_by_cached_key(|&(_, node)| track_document_position(node).path);
+                drawn.sort_by_cached_key(|&(_, node)| use_document_position(node).path);
                 drawn.into_iter().map(|(id, _)| id).collect()
             })
         };

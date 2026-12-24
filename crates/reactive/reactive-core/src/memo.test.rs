@@ -606,3 +606,25 @@ fn a_memo_read_from_inside_a_read_of_what_it_reads_is_worked_out_once_that_read_
     assert_eq!((lent.get(), above.get()), (2, 20));
     drop(scope);
 }
+
+#[test]
+fn peeking_at_a_memo_answers_what_its_sources_give_now_and_follows_nothing() {
+    let scope = owner_scope();
+    let count = signal(1);
+    let double = memo(move || count.get() * 2);
+    let runs = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&runs);
+    effect(move || {
+        counted.set(counted.get() + 1);
+        double.peek();
+        double.peek_with(|_| ());
+        count.read_only().peek_with(|_| ());
+    });
+
+    count.set(2);
+
+    assert_eq!((double.peek(), double.peek_with(|value| *value)), (4, 4));
+    assert_eq!(count.read_only().peek_with(|value| *value), 2);
+    assert_eq!(runs.get(), 1, "the effect that peeked is not run again");
+    drop(scope);
+}

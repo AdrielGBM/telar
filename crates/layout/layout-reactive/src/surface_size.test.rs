@@ -30,7 +30,7 @@ fn a_surface_is_at_one_device_pixel_per_unit_until_told_otherwise() {
 #[test]
 fn a_resize_is_read_back_at_once() {
     set_surface_size(Size::new(320.0, 480.0));
-    assert_eq!(surface_size(), Size::new(320.0, 480.0));
+    assert_eq!(peek_surface_size(), Size::new(320.0, 480.0));
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn each_surface_keeps_its_own_size() {
         set_surface_size(Size::new(80.0, 24.0));
     });
     first.with_entered(|| {
-        assert_eq!(surface_size(), Size::new(800.0, 600.0));
+        assert_eq!(peek_surface_size(), Size::new(800.0, 600.0));
     })
 }
 

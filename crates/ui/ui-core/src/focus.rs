@@ -246,7 +246,7 @@ struct FocusState {
     // The control the keyboard's cursor is shown on, and per control asked about a signal saying whether it is that one, with the owner it lives in. See [`show_cursor_on`].
     cursor_on: Option<FocusId>,
     cursor_marks: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
-    // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`track_node_of`].
+    // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`use_node_of`].
     placed: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<u64>)>,
     // Whether focus is at or inside each box asked about, as a signal of its own with the owner it lives in. See [`shows_focus_within`].
     within: FxHashMap<NodeId, (reactive_core::OwnerId, RwSignal<bool>)>,
@@ -769,7 +769,7 @@ pub fn node_of(id: FocusId) -> Option<NodeId> {
 }
 
 /// [`node_of`], read reactively: the caller runs again when `id` is registered, gains the node it was registered without, or leaves the order.
-pub fn track_node_of(id: FocusId) -> Option<NodeId> {
+pub fn use_node_of(id: FocusId) -> Option<NodeId> {
     match placed(id) {
         Some(read) => read.get(),
         None => with_focus_ref(|s| s.roster).get(),
@@ -777,7 +777,7 @@ pub fn track_node_of(id: FocusId) -> Option<NodeId> {
     node_of(id)
 }
 
-/// The generation [`track_node_of`] follows for `id`, made the first time anyone asks and kept until `id` leaves the order; `None` for an id not in the order, which hears of its registration through the roster.
+/// The generation [`use_node_of`] follows for `id`, made the first time anyone asks and kept until `id` leaves the order; `None` for an id not in the order, which hears of its registration through the roster.
 fn placed(id: FocusId) -> Option<RwSignal<u64>> {
     let (registered, read) = with_focus_ref(|s| (s.order.contains(id), s.placed.get(&id).copied()));
     if !registered {
@@ -1920,7 +1920,7 @@ fn scroll_stop(id: FocusId, track: bool) -> bool {
     if track {
         for &held in &holders {
             if crate::input_region::is_inside(held, scroller.1) {
-                crate::input_region::track_hidden(held);
+                crate::input_region::use_hidden(held);
             }
         }
     }
@@ -2683,7 +2683,7 @@ fn leave_once_settled(leave: Handler) {
     });
 }
 
-/// The control the keyboard enters the box `node` at: of the stops inside it, the first in reading order, as Tab would reach it were the keyboard already inside, should `node` be [entered](mark_entered) from around it; a group of one stop answers by its stop now, and a control out of reach is left out. `None` while none is in reach. Reactive, as the gates and the groups it reads are, but not to controls joining or leaving the order, which [`track_node_of`] the answer follows.
+/// The control the keyboard enters the box `node` at: of the stops inside it, the first in reading order, as Tab would reach it were the keyboard already inside, should `node` be [entered](mark_entered) from around it; a group of one stop answers by its stop now, and a control out of reach is left out. `None` while none is in reach. Reactive, as the gates and the groups it reads are, but not to controls joining or leaving the order, which [`use_node_of`] the answer follows.
 pub fn entry_of(node: NodeId) -> Option<FocusId> {
     let placed: Vec<(TabStop, Stop, bool)> = with_focus_ref(|s| {
         s.order
@@ -2754,7 +2754,7 @@ pub fn holds_within(node: NodeId) -> bool {
 }
 
 /// [`holds_within`], read reactively: the caller runs again when the keyboard enters or leaves `node`.
-pub(crate) fn track_holds_within(node: NodeId) -> bool {
+pub(crate) fn use_holds_within(node: NodeId) -> bool {
     within(node).get()
 }
 

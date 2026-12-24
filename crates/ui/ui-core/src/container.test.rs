@@ -303,7 +303,7 @@ fn a_style_in_the_box_s_text_follows_the_size_it_declares() {
             AvailableSpace::Definite(100.0),
         )
         .unwrap();
-        let rect = crate::context::absolute_rect(node).unwrap();
+        let rect = crate::context::use_absolute_rect(node).unwrap();
         (rect.width, rect.height)
     };
     assert_eq!(laid(), (30.0, crate::single_line_box(10.0)));

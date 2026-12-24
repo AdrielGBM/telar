@@ -135,6 +135,15 @@ impl<T: 'static> Memo<T> {
         result
     }
 
+    /// [`with`](Self::with) without subscribing the caller, computing the value first when it is behind its sources.
+    #[track_caller]
+    pub fn peek_with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        let batch = runtime::OpenBatch::open();
+        let result = self.read_untracked(f);
+        batch.close();
+        result
+    }
+
     /// Whether the storage behind this handle is still there — see [`crate::RwSignal::is_alive`].
     pub fn is_alive(&self) -> bool {
         runtime::signal_is_alive(self.id)
@@ -142,14 +151,31 @@ impl<T: 'static> Memo<T> {
 
     #[track_caller]
     fn read<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        let node = self.node();
         {
             let _followed = FollowOnceComputed(self.id);
-            if let Some(recompute) = node.recompute.get() {
-                runtime::pull_pending_memos(recompute);
-            }
-            node.catch_up();
+            self.catch_up();
         }
+        self.lend(f)
+    }
+
+    #[track_caller]
+    fn read_untracked<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        self.catch_up();
+        self.lend(f)
+    }
+
+    #[track_caller]
+    fn catch_up(&self) {
+        let node = self.node();
+        if let Some(recompute) = node.recompute.get() {
+            runtime::pull_pending_memos(recompute);
+        }
+        node.catch_up();
+    }
+
+    #[track_caller]
+    fn lend<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        let node = self.node();
         let _recompute_missed = RecomputeMissed(&node);
         let state = match node.state.try_read() {
             Ok(state) => state,
@@ -174,6 +200,12 @@ impl<T: Clone + 'static> Memo<T> {
     #[track_caller]
     pub fn get(&self) -> T {
         self.read(T::clone)
+    }
+
+    /// The value as it stands, without subscribing the caller to the next one, computed first when it is behind its sources; see [`RwSignal::peek`](crate::RwSignal::peek) for the read it is.
+    #[track_caller]
+    pub fn peek(&self) -> T {
+        self.read_untracked(T::clone)
     }
 
     /// [`get`](Self::get), answering `None` rather than panicking when the storage is gone.

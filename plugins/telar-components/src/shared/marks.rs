@@ -8,7 +8,7 @@ use telar::{
     Accessible, Color, Component, ControlSize, Direction, EventResult, IconName, LayoutError,
     LayoutItem, LayoutLeaf, LayoutStyle, LineCap, LineJoin, NodeId, ObjectFit, Paint, PathData,
     PathStyle, Point, Rect, RenderNode, Role, Stroke, SvgData, TextStyle, Transform, box_item,
-    direction_at, inherited_text_style, style_follows,
+    style_follows, use_direction_at, use_inherited_text_style,
 };
 
 use super::{CAPTION_RATIO, border_width_strong, icon_size};
@@ -719,8 +719,8 @@ impl Component for MarkLeaf {
         }
         let local = Rect::new(0.0, 0.0, rect.width, rect.height);
         let shape = (self.shape)();
-        let ink = (self.ink)(&inherited_text_style(self.leaf.node));
-        let direction = direction_at(self.leaf.node);
+        let ink = (self.ink)(&use_inherited_text_style(self.leaf.node));
+        let direction = use_direction_at(self.leaf.node);
         let drawing = match mapped_artwork(shape) {
             Some(artwork) => icon_drawing(
                 shape,

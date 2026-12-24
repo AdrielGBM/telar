@@ -45,7 +45,7 @@ impl RowCache {
         width: Option<f32>,
         mask: Option<char>,
     ) -> (Rc<VisualLines>, Rc<OnceCell<f32>>, Drawn) {
-        let generation = crate::text_metrics::text_metrics_generation();
+        let generation = crate::text_metrics::peek_text_metrics_generation();
         if let Some(laid) = self.0.borrow().as_ref()
             && laid.text == text
             && laid.width == width

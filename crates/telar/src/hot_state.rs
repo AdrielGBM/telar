@@ -139,21 +139,21 @@ pub fn hot_snapshot_json() -> String {
         );
         map
     });
-    if let Some(mode) = theme_core::active_mode() {
+    if let Some(mode) = theme_core::peek_thread_mode() {
         map.insert(THEME_MODE_KEY.to_string(), mode.name().to_string());
     }
     map.insert(
         SCHEME_PREFERENCE_KEY.to_string(),
-        theme_core::scheme_preference().as_str().to_string(),
+        theme_core::peek_scheme_preference().as_str().to_string(),
     );
     // Carried only while set: absent means the outgoing library followed the system, which an incoming one already does.
-    if let Some(reduced) = preferences_core::reduced_motion_override() {
+    if let Some(reduced) = preferences_core::peek_reduced_motion_override() {
         map.insert(REDUCED_MOTION_OVERRIDE_KEY.to_string(), reduced.to_string());
     }
-    if let Some(high) = preferences_core::high_contrast_override() {
+    if let Some(high) = preferences_core::peek_high_contrast_override() {
         map.insert(HIGH_CONTRAST_OVERRIDE_KEY.to_string(), high.to_string());
     }
-    if let Some(locale) = i18n_core::current_locale() {
+    if let Some(locale) = i18n_core::peek_locale() {
         map.insert(LOCALE_KEY.to_string(), locale.to_string());
     }
     serde_json::to_string(&map).unwrap_or_default()

@@ -55,7 +55,7 @@ pub fn use_laid_out_surface_size() -> Size {
 }
 
 /// Non-reactive read of the active surface's size, for the layout pass and event handlers.
-pub fn surface_size() -> Size {
+pub fn peek_surface_size() -> Size {
     let sides = sides();
     Size::new(sides.width.peek(), sides.height.peek())
 }

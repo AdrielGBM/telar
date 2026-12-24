@@ -180,7 +180,7 @@ pub(crate) fn holding(
     element: Arc<Element>,
     content: impl IntoIterator<Item = ui_tree::RenderNode>,
 ) -> ui_tree::RenderNode {
-    if layout_reactive::track_display_none(NodeId::from(element.id.0)) {
+    if layout_reactive::use_display_none(NodeId::from(element.id.0)) {
         return ui_tree::RenderNode::element(element, []);
     }
     ui_tree::RenderNode::element(element, content)

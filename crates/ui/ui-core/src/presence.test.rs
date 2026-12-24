@@ -178,18 +178,18 @@ fn shown_again_mid_exit_it_turns_back_as_the_same_node_with_the_same_state() {
             .1
             .is_leaving_now()
     );
-    assert_eq!(exits_in_flight().get(), 0);
+    assert_eq!(exits_in_flight_signal().get(), 0);
 }
 
 #[test]
-fn exits_in_flight_counts_an_exit_from_its_start_to_its_end() {
+fn exits_in_flight_signal_counts_an_exit_from_its_start_to_its_end() {
     reset_layout_runtime();
     let visible = signal(true);
     let _presence = Presence::new(move || visible.get(), leaf).unwrap();
     let seen: Rc<RefCell<Vec<usize>>> = Rc::default();
     {
         let seen = Rc::clone(&seen);
-        effect(move || seen.borrow_mut().push(exits_in_flight().get()));
+        effect(move || seen.borrow_mut().push(exits_in_flight_signal().get()));
     }
 
     visible.set(false);
@@ -208,7 +208,7 @@ fn a_transition_with_no_duration_removes_the_child_at_once() {
     visible.set(false);
 
     assert!(!presence.is_mounted());
-    assert_eq!(exits_in_flight().get(), 0);
+    assert_eq!(exits_in_flight_signal().get(), 0);
 }
 
 #[test]
@@ -249,13 +249,13 @@ fn a_leaving_child_inside_a_failing_boundary_is_cleaned_up() {
     let leaving = leaving.get().expect("the child was built");
 
     visible.set(false);
-    assert_eq!(exits_in_flight().get(), 1);
+    assert_eq!(exits_in_flight_signal().get(), 1);
     assert!(mentions(leaving), "the leaving child is gated");
 
     boom.set(true);
     assert!(boundary.has_failed());
     assert_eq!(
-        exits_in_flight().get(),
+        exits_in_flight_signal().get(),
         0,
         "the exit is no longer waited on"
     );

@@ -10,9 +10,9 @@ use layout_core::NodeId;
 use platform_core::{ConsumedKeys, Key, ModifiersState, NamedKey};
 use reactive_core::RwSignal;
 
-use crate::context::current_direction;
+use crate::context::peek_direction;
 use crate::focus::{self, FocusId};
-use crate::inherit::direction_at;
+use crate::inherit::use_direction_at;
 use crate::keynav::{KeyNav, KeyNavMove, key_nav_apply};
 use crate::members::{MemberId, Members};
 
@@ -335,7 +335,7 @@ impl<T: Clone + 'static> Group<T> {
     fn direction(&self, at: MemberId) -> Direction {
         self.control(at)
             .and_then(focus::node_of)
-            .map_or_else(current_direction, direction_at)
+            .map_or_else(peek_direction, use_direction_at)
     }
 
     fn key_along(

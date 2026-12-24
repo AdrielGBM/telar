@@ -334,7 +334,7 @@ fn a_trigger_scrolled_inside_a_scroll_area_anchors_where_it_is_drawn() {
     )
     .unwrap();
 
-    let laid_out = crate::context::absolute_rect(trigger_node).unwrap();
+    let laid_out = crate::context::use_absolute_rect(trigger_node).unwrap();
     assert!(laid_out.y > 200.0, "the trigger starts below the fold");
     assert_eq!(
         crate::input_region::visible_rect(trigger_node),

@@ -11,7 +11,7 @@ use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::{
     App, AppConfig, AppPathsProvider, Color, ColorScheme, LayoutItem, LocalDate, NoPaths,
-    SystemPreferences, run_with_platform, system_preferences,
+    SystemPreferences, peek_system_preferences, run_with_platform,
 };
 
 struct Recorder {
@@ -25,14 +25,15 @@ struct Recorder {
 
 impl App for Recorder {
     fn root(&self) -> Box<dyn LayoutItem> {
-        *self.seen_at_build.borrow_mut() = Some(system_preferences());
+        *self.seen_at_build.borrow_mut() = Some(peek_system_preferences());
         *self.reduced_motion_at_build.borrow_mut() = Some(telar::use_reduced_motion());
         *self.today_at_build.borrow_mut() = Some(telar::use_today());
         self.fill.root()
     }
 
     fn on_frame(&mut self, _ctx: &mut telar::AppCtx) {
-        *self.mode_in_frame.borrow_mut() = telar::active_mode().map(|mode| mode.name().to_string());
+        *self.mode_in_frame.borrow_mut() =
+            telar::peek_thread_mode().map(|mode| mode.name().to_string());
     }
 
     fn on_system_preferences(&self, preferences: &SystemPreferences) {

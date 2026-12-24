@@ -16,9 +16,9 @@ use crate::context::layout_signal;
 use crate::dismiss::{DismissRegistration, Heard};
 use crate::focus::Walked;
 use crate::handler::Handler;
-use crate::inherit::direction_at;
+use crate::inherit::use_direction_at;
 use crate::input_region::{
-    Answering, InputHandle, is_hidden, receives_input, track_hidden, visible_rect, withhold,
+    Answering, InputHandle, peek_hidden, receives_input, use_hidden, visible_rect, withhold,
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
@@ -359,8 +359,8 @@ impl Anchored {
     pub fn anchoring(&self, placed: NodeId) -> Option<Anchoring> {
         let surface = overlay_viewport();
         let (anchor, direction) = match self.target? {
-            AnchorTarget::Node(node) => (laid_out(node)?, direction_at(node)),
-            AnchorTarget::Rect(rect) => (rect, direction_at(placed)),
+            AnchorTarget::Node(node) => (laid_out(node)?, use_direction_at(node)),
+            AnchorTarget::Rect(rect) => (rect, use_direction_at(placed)),
         };
         let area = match self.within {
             Some(AnchorTarget::Node(node)) => laid_out(node),
@@ -479,7 +479,7 @@ impl OverlaySink for OverlaySinkImpl {
 ///
 /// A surface nested in the frame ([`DrawCommand::PushSurface`](renderer_core::DrawCommand::PushSurface)) is read in its own world, or, for a [foreign](crate::ForeignSurface) one, as it reports itself, and placed where the frame shows it, as a reader's snapshot places it: a sheet open in a canvas the window shows is a box of the window's.
 pub fn overlaid_boxes(frame: &[renderer_core::DrawCommand]) -> Vec<Rect> {
-    let surface = layout_reactive::surface_size();
+    let surface = layout_reactive::peek_surface_size();
     let whole = Rect::new(0.0, 0.0, surface.width, surface.height);
     let nested = crate::accessibility::nested_surfaces(frame)
         .into_iter()
@@ -508,7 +508,7 @@ const FILLS_WITHIN: f32 = 0.5;
 
 /// The boxes `roots` and what they hold draw over the page, in surface coordinates, as drawn: each shown box that is smaller than the surface, and for one that fills it or has no size of its own, such as a scrim or the box an overlay lays its content out in, the boxes inside it.
 pub(crate) fn standing_boxes(roots: Vec<NodeId>) -> Vec<Rect> {
-    let surface = layout_reactive::surface_size();
+    let surface = layout_reactive::peek_surface_size();
     let fills = |rect: Rect| {
         rect.x <= FILLS_WITHIN
             && rect.y <= FILLS_WITHIN
@@ -518,7 +518,7 @@ pub(crate) fn standing_boxes(roots: Vec<NodeId>) -> Vec<Rect> {
     let mut boxes = Vec::new();
     let mut open = roots;
     while let Some(node) = open.pop() {
-        if is_hidden(node) {
+        if peek_hidden(node) {
             continue;
         }
         match visible_rect(node) {
@@ -990,7 +990,7 @@ impl LayoutItem for Overlay {
 impl Component for Overlay {
     fn view(&self) -> RenderNode {
         // A root of its own, it is not hidden by a box hiding where it was declared unless it asks.
-        if track_hidden(self.placeholder) {
+        if use_hidden(self.placeholder) {
             return RenderNode::Empty;
         }
         let boundaries = self.children.iter().map(|c| c.segment.boundary());

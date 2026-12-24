@@ -696,7 +696,7 @@ impl Editor {
         );
         submits
             && !mods.is_shift
-            && crate::pointer::pointer_hover() == platform_core::PointerHover::Available
+            && crate::pointer::peek_pointer_hover() == platform_core::PointerHover::Available
     }
 
     /// Whether Tab pressed with `mods` types the indent rather than moving focus.
@@ -1666,7 +1666,8 @@ pub(crate) fn laid_width(node: NodeId, rect: Rect) -> f32 {
     if rect.width <= 0.0 {
         return rect.width;
     }
-    layout_reactive::unrounded_width(node).map_or(rect.width, |unrounded| rect.width.max(unrounded))
+    layout_reactive::use_unrounded_width(node)
+        .map_or(rect.width, |unrounded| rect.width.max(unrounded))
 }
 
 /// How many rows tall the box draws its text, with the composition in progress drawn into it: one that runs onto a new row grows the box as typing would.

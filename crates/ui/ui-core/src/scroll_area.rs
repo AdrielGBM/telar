@@ -1335,12 +1335,12 @@ impl ScrollViewport {
 
     /// How far through its whole scroll range this viewport is along `axis`, from `0.0` at the start to `1.0` at the end, read reactively. `0.0` while the content fits and there is nothing to scroll. Across, the start is the side the text starts from, so right to left a view opened at the right is at `0.0`.
     ///
-    /// A scroll timeline: the progress that stands for the page as a whole, where [`scroll_progress`](crate::scroll_progress) is one box's passage through the view.
+    /// A scroll timeline: the progress that stands for the page as a whole, where [`scroll_progress_signal`](crate::scroll_progress_signal) is one box's passage through the view.
     pub fn progress(&self, axis: crate::Axis) -> f32 {
         let Some(content) = self.content.get() else {
             return 0.0;
         };
-        let direction = crate::inherit::direction_at(self.area);
+        let direction = crate::inherit::use_direction_at(self.area);
         let (across, down) = travels(self.rect.get(), content.get(), direction);
         match axis {
             crate::Axis::Vertical => down.progress(self.offset_y.get()),
@@ -1464,7 +1464,7 @@ impl ScrollViewport {
 
     /// The direction the area is read in, without subscribing.
     fn peek_direction(&self) -> Direction {
-        reactive_core::untrack(|| crate::inherit::direction_at(self.area))
+        reactive_core::untrack(|| crate::inherit::use_direction_at(self.area))
     }
 
     /// Where this viewport is scrolled to right now, without subscribing.
@@ -1748,7 +1748,7 @@ impl LayoutScrollArea {
             effect(move || {
                 let vp = viewport.get();
                 let content = content_rect.get();
-                let direction = crate::inherit::direction_at(area);
+                let direction = crate::inherit::use_direction_at(area);
                 // A zero rect is "not laid out yet", not "empty": clamping against it would throw away an offset the caller kept, one flush before the layout that justifies it.
                 if vp.height <= 0.0 || content.height <= 0.0 {
                     return;
@@ -1833,7 +1833,7 @@ impl LayoutScrollArea {
                 content,
                 (scroll_x, scroll_y),
                 commanded,
-                Rc::new(move || crate::inherit::direction_at(area)),
+                Rc::new(move || crate::inherit::use_direction_at(area)),
                 snap,
                 place,
             ),
@@ -2131,9 +2131,9 @@ impl LayoutScrollArea {
             let Some((snap, viewport, content, margin, direction)) = laid_out.layout() else {
                 return;
             };
-            let items: Vec<(NodeId, Rect)> = layout_reactive::track_children(content_node)
+            let items: Vec<(NodeId, Rect)> = layout_reactive::use_children(content_node)
                 .into_iter()
-                .filter(|node| !layout_reactive::track_display_none(*node))
+                .filter(|node| !layout_reactive::use_display_none(*node))
                 .step_by(laid_out.every.get().get())
                 .filter_map(|node| Some((node, layout_signal(node)?.get())))
                 .filter(|(_, rect)| match snap.axis {

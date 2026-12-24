@@ -280,7 +280,7 @@ impl Play {
 
     /// The way the canvas reads: the direction the preview asked for, or the one its host shows it in. What a play reads to press, drag or expect along a line as a reader of either direction meets it.
     pub fn direction(&self) -> Direction {
-        self.within(crate::current_direction)
+        self.within(crate::peek_direction)
     }
 
     /// The arrow keys that move along a line of the canvas toward its end and back toward its start, as the canvas reads: Right and Left, the other way round right to left. What a play presses to walk tabs, a slider, a submenu or a tree as a reader does, whichever way the canvas is shown.

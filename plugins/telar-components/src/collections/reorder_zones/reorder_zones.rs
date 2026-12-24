@@ -12,9 +12,9 @@ use telar::{
     LayoutStyle, Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive,
     ReactiveList, ReadSignal, Rect, RectStyle, RowItem, RowWindow, RwSignal, ShapeStyle,
     StyledContainer, Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed,
-    direction_at, effect,
+    effect,
     focus::{self, FocusId, Role, SetPosition},
-    layout_signal, memo, on_cleanup, signal, untrack,
+    layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
 };
 
 use crate::collections::list::list::ListTokens;
@@ -171,7 +171,7 @@ impl Zone {
             rect: self.rect.peek(),
             items,
             axis: self.axis,
-            direction: direction_at(self.node),
+            direction: use_direction_at(self.node),
         }
     }
 }
@@ -721,7 +721,7 @@ impl<P: Clone + 'static> Group<P> {
         let wrapper = wrapper.on_key({
             let group = Rc::clone(self);
             let place = Rc::clone(&place);
-            move |key: &Key| -> bool { group.step_key(place(), axis, direction_at(held), key) }
+            move |key: &Key| -> bool { group.step_key(place(), axis, use_direction_at(held), key) }
         });
         if counted && let Some(id) = wrapper.focus_id() {
             let place = Rc::clone(&place);

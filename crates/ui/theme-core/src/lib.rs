@@ -36,8 +36,9 @@ pub use contrast::{
 };
 pub use loading::LoadingMotion;
 pub use mode::{
-    ModeContext, ModeId, ResolvedScheme, SchemePreference, UnknownMode, active_mode,
-    follow_system_scheme, is_dark, register_mode, register_mode_theme, registered_modes,
-    scheme_mode, scheme_preference, set_mode, set_mode_scheme, set_scheme_preference,
-    set_surface_mode, use_mode, use_resolved_scheme, use_scheme_preference, use_surface_mode,
+    ModeContext, ModeId, ResolvedScheme, SchemePreference, UnknownMode, follow_system_scheme,
+    peek_mode, peek_scheme_preference, peek_thread_mode, register_mode, register_mode_theme,
+    registered_modes, scheme_mode, set_mode, set_mode_scheme, set_scheme_preference,
+    set_surface_mode, use_dark, use_mode, use_resolved_scheme, use_scheme_preference,
+    use_surface_mode,
 };

@@ -138,6 +138,10 @@ macro_rules! __without_previews {
 mod previews_gate_tests;
 
 #[cfg(test)]
+#[path = "root_exports.test.rs"]
+mod root_exports;
+
+#[cfg(test)]
 #[path = "ambient_reads.test.rs"]
 mod ambient_reads_tests;
 
@@ -209,7 +213,7 @@ pub use reactive_local::dropless_thread_local;
 pub use ctor as __ctor;
 // The notice of the icons an application baked, installed by the same constructor and read back by `telar-icons`.
 pub use i18n_core::{
-    Direction, LocaleTag, LocaleTagError, current_locale, locale_tag, negotiate_locale, set_locale,
+    Direction, LocaleTag, LocaleTagError, locale_tag, negotiate_locale, peek_locale, set_locale,
     use_locale,
 };
 #[cfg(feature = "svg")]
@@ -372,11 +376,11 @@ pub use platform_core::{
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
-    high_contrast_override, reduced_motion_override, set_high_contrast_override,
-    set_reduced_motion_override, set_system_preferences, system_preferences, use_color_scheme,
-    use_high_contrast, use_preferred_locales, use_reduced_motion, use_reduced_motion_override,
-    use_system_high_contrast, use_system_preferences, use_system_reduced_motion, use_text_scale,
-    use_today,
+    peek_high_contrast_override, peek_reduced_motion_override, peek_system_preferences,
+    set_high_contrast_override, set_reduced_motion_override, set_system_preferences,
+    use_color_scheme, use_high_contrast, use_preferred_locales, use_reduced_motion,
+    use_reduced_motion_override, use_system_high_contrast, use_system_preferences,
+    use_system_reduced_motion, use_text_scale, use_today,
 };
 #[cfg(feature = "runtime")]
 pub use services_core::{
@@ -391,19 +395,19 @@ pub use system_locale::follow_system_locale;
 pub use theme_core::{
     CONTRAST_PAIRS, ColorToken, ContrastLevel, ContrastPair, ContrastShortfall, ContrastUse,
     ControlSize, LoadingMotion, ModeId, ResolvedScheme, SchemePreference, ScopedTheme, Theme,
-    ThemeExtensions, ThemeTokens, Tone, UnknownMode, Variant, active_mode, contrast_shortfalls,
-    follow_system_scheme, is_dark, nearest_theme, register_mode, register_mode_theme,
-    registered_modes, scheme_mode, scheme_preference, set_mode, set_mode_scheme,
-    set_scheme_preference, set_theme, use_mode, use_resolved_scheme, use_scheme_preference,
-    use_theme, use_theme_extension, use_theme_tokens,
+    ThemeExtensions, ThemeTokens, Tone, UnknownMode, Variant, contrast_shortfalls,
+    follow_system_scheme, nearest_theme, peek_mode, peek_scheme_preference, peek_thread_mode,
+    register_mode, register_mode_theme, registered_modes, scheme_mode, set_mode, set_mode_scheme,
+    set_scheme_preference, set_theme, use_dark, use_mode, use_resolved_scheme,
+    use_scheme_preference, use_theme, use_theme_extension, use_theme_tokens,
 };
 #[cfg(feature = "svg")]
 pub use ui_core::Svg;
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    Breakpoints, breakpoint, layout_grid, set_safe_area_insets, set_surface_conventions,
-    set_surface_maximized, set_surface_scale_factor, set_surface_size, set_surface_uri_schemes,
-    surface_conventions, surface_size, surface_uri_schemes, use_safe_area_insets,
+    Breakpoints, breakpoint, layout_grid, peek_surface_size, set_safe_area_insets,
+    set_surface_conventions, set_surface_maximized, set_surface_scale_factor, set_surface_size,
+    set_surface_uri_schemes, surface_conventions, surface_uri_schemes, use_safe_area_insets,
     use_surface_height, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
 #[cfg(feature = "runtime")]
@@ -415,20 +419,20 @@ pub use ui_core::{
 pub use ui_core::{
     PageAnchor, PageAnchorRegistration, ScrollLinked, ViewRange, enclosing_scroll_viewport,
     follow_link, has_page_anchor, range_progress, register_page_anchor, reveal_page_anchor,
-    scroll_progress, scroll_progress_along, scroll_takes_stroke, scroll_viewports_of,
+    scroll_progress_signal, scroll_progress_signal_along, scroll_takes_stroke, scroll_viewports_of,
     use_page_anchor_at, use_primary_scroll, use_scroll_viewport,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{SurfaceAmendment, SurfaceStyle, amend_surface};
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    TitleParts, compose_title, open_surface_title, set_page_title, set_title_format, surface_title,
-    use_surface_title,
+    TitleParts, compose_title, open_surface_title, peek_surface_title, set_page_title,
+    set_title_format, use_surface_title,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     fitted_font_size, measure_ink_bounds, measure_text, open_surface_text_metrics,
-    surface_text_metrics, text_metrics_generation, use_text_metrics_generation,
+    peek_text_metrics_generation, surface_text_metrics, use_text_metrics_generation,
 };
 // The family a surface's text shapes in where nothing above it names one: seeded from `AppConfig::font_family`, changed live with `set_font_family`.
 #[cfg(feature = "runtime")]
@@ -455,22 +459,22 @@ pub use ui_core::{
     ScrollbarStyle, Scrub, Selectable, Side, Snap, SnapAlign, SnapFling, SnapRest, StyledContainer,
     SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun,
     TransformOrigin, Transition, Underline, Unscrolled, VirtualList, VirtualRows, WindowRoot,
-    WindowedBy, absolute_rect, anchor_rect, animate_layout, apply_move, box_item, box_transform,
+    WindowedBy, anchor_rect, animate_layout, apply_move, box_item, box_transform,
     box_transform_about, branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top,
-    control_height, current_direction, declare, direction_at, dismiss_depth, dismiss_top,
-    dismiss_with_transaction, dismiss_with_transaction_within, drag_start, drag_travel,
-    exits_in_flight, focus, focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed,
-    fragment_positional, inherited_text_style, insertion_index, interactive_rects, is_hidden,
-    item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
-    line_box, logical_border_radius, logical_border_widths, logical_insets, mark_dirty, markup,
-    modifiers, new_container, new_leaf, observe_keyboard, observe_pointer, on_relayout,
-    open_overlay, overlaid_boxes, overlay_state, place_item, pointer_buttons, pointer_hover,
-    pointer_position, provide_theme, relayout_if_dirty, remove_node, requested_cursor,
-    set_children, set_direction, set_display, set_min_height, set_pointer_hover, shortcut_key,
-    shortcut_keys, single_line_box, snap_landing, step_factor, style_follows, track_hidden,
-    track_inside, transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth,
-    use_membership, use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect,
-    visible_window,
+    control_height, declare, dismiss_top, dismiss_with_transaction,
+    dismiss_with_transaction_within, drag_start, drag_travel, exits_in_flight_signal, focus,
+    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
+    insertion_index, interactive_rects, item_lines, kept, key_held, key_nav_apply,
+    key_nav_apply_grid, key_pressed, layout_signal, line_box, logical_border_radius,
+    logical_border_widths, logical_insets, mark_dirty, markup, modifiers, new_container, new_leaf,
+    observe_keyboard, observe_pointer, on_relayout, open_overlay, overlaid_boxes, overlay_signal,
+    peek_direction, peek_dismiss_depth, peek_hidden, peek_pointer_hover, place_item,
+    pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node,
+    requested_cursor, set_children, set_direction, set_display, set_min_height, set_pointer_hover,
+    shortcut_key, shortcut_keys, single_line_box, snap_landing, step_factor, style_follows,
+    transform_pointer, undeclare, use_absolute_rect, use_context, use_direction, use_direction_at,
+    use_dismiss_depth, use_hidden, use_inherited_text_style, use_inside, use_membership,
+    use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect, visible_window,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

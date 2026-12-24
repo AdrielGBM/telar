@@ -77,12 +77,12 @@ impl Binding {
 
 impl platform_core::LocaleFollower for Binding {
     fn choose(&self) -> LocaleTag {
-        let chosen = i18n_core::current_locale()
+        let chosen = i18n_core::peek_locale()
             .into_iter()
             .chain(stored_locale())
             .find_map(|locale| self.shipped(&locale).cloned());
         chosen.unwrap_or_else(|| {
-            let preferred = preferences_core::system_preferences().locales;
+            let preferred = preferences_core::peek_system_preferences().locales;
             i18n_core::negotiate_locale(&preferred, &self.available)
                 .unwrap_or(&self.base)
                 .clone()
@@ -90,7 +90,7 @@ impl platform_core::LocaleFollower for Binding {
     }
 
     fn adopt(&self, locale: &LocaleTag) {
-        if i18n_core::current_locale().as_ref() != Some(locale) {
+        if i18n_core::peek_locale().as_ref() != Some(locale) {
             i18n_core::set_locale(locale.clone());
         }
     }

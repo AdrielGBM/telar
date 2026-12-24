@@ -512,7 +512,7 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
     effect(move || {
         let now = focus::entry_of(node);
         if let Some(control) = now {
-            focus::track_node_of(control);
+            focus::use_node_of(control);
             built.track(tracked.clone(), control);
         }
         if entry.peek() != now {

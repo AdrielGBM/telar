@@ -188,7 +188,7 @@ Home and End go to the first and the last:
 | `tabs` | Left and Right along a horizontal bar, Up and Down along a vertical one, passing over a disabled tab |
 | `radio_group` | all four: Right and Down toward the last item, Left and Up toward the first, passing over a disabled radio |
 
-Left and Right follow the writing direction the items sit in (`direction_at`): the surface's, unless a box around
+Left and Right follow the writing direction the items sit in (`use_direction_at`): the surface's, unless a box around
 them says one of its own with `dir:`. So in a right-to-left surface, where the first item is laid out on the right,
 Right moves toward the first item and Left toward the last, and inside a `dir:ltr` box the other way round.
 

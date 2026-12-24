@@ -1615,7 +1615,7 @@ impl StyledContainer {
         effect({
             let (escape, leave) = (Rc::clone(&escape), leave.clone());
             move || {
-                let inside = focus::track_holds_within(node);
+                let inside = focus::use_holds_within(node);
                 escape.set(inside.then(|| crate::DismissRegistration::within(node, leave.clone())));
             }
         });
@@ -2563,7 +2563,7 @@ fn placed(
     let stance = Stance {
         rect,
         facing,
-        direction: crate::inherit::direction_at(node),
+        direction: crate::inherit::use_direction_at(node),
     };
     let (around, opacity) = match reading {
         Reading::Tracked => mount.frame(stance),

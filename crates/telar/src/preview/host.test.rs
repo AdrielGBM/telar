@@ -133,7 +133,7 @@ fn a_padded_preview_starts_at_the_inline_start_corner_under_rtl() {
                 AvailableSpace::Definite(200.0),
             )
             .unwrap();
-            crate::absolute_rect(node).unwrap()
+            crate::use_absolute_rect(node).unwrap()
         });
         set_direction(Direction::Ltr);
         assert_eq!((placed.x, placed.y), (x, PAGE_PADDING), "{direction:?}");
@@ -195,7 +195,7 @@ fn a_preview_is_never_given_more_width_than_its_canvas() {
                 AvailableSpace::Definite(200.0),
             )
             .unwrap();
-            crate::absolute_rect(node).unwrap()
+            crate::use_absolute_rect(node).unwrap()
         });
         let room = match layout {
             Layout::Padded => 180.0 - 2.0 * PAGE_PADDING,

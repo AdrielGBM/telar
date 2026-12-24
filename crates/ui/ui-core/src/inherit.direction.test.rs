@@ -8,7 +8,7 @@ use ui_tree::ComponentList;
 use super::*;
 use crate::annotation::Accessible;
 use crate::container::Container;
-use crate::context::{absolute_rect, compute_layout, reset_layout_runtime, set_direction};
+use crate::context::{compute_layout, reset_layout_runtime, set_direction, use_absolute_rect};
 use crate::focus::{self, FocusId, Role};
 use crate::layout_item::{LayoutItem, box_item};
 use crate::roving::{RovingAxis, RovingGroup};
@@ -94,7 +94,7 @@ impl Page {
     }
 
     fn x_of(&self, id: FocusId) -> f32 {
-        absolute_rect(focus::node_of(id).unwrap()).unwrap().x
+        use_absolute_rect(focus::node_of(id).unwrap()).unwrap().x
     }
 
     /// Where Right takes focus from the item `from`.
@@ -150,9 +150,9 @@ fn a_reader_is_told_which_way_each_row_reads() {
     };
     assert_eq!(direction_of(page.inside[0]), Some(Direction::Ltr));
     assert_eq!(direction_of(page.outside[0]), None);
-    assert_eq!(direction_at(page.island), Direction::Ltr);
+    assert_eq!(use_direction_at(page.island), Direction::Ltr);
     assert_eq!(
-        direction_at(focus::node_of(page.outside[0]).unwrap()),
+        use_direction_at(focus::node_of(page.outside[0]).unwrap()),
         Direction::Rtl
     );
 }
@@ -196,7 +196,7 @@ fn texts_read_in_their_own_direction() -> (Vec<(String, Direction)>, Vec<f32>) {
     }
     let xs = layout_reactive::children(row_node)
         .into_iter()
-        .map(|child| absolute_rect(child).unwrap().x)
+        .map(|child| use_absolute_rect(child).unwrap().x)
         .collect();
     set_direction(Direction::Ltr);
     (drawn, xs)

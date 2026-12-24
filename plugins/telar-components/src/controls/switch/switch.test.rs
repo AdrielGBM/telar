@@ -135,7 +135,7 @@ fn the_knob_stands_out_from_its_track_in_either_scheme_and_on_a_light_primary() 
             } else {
                 telar::SchemePreference::Light
             });
-            assert_eq!(telar::is_dark(), dark);
+            assert_eq!(telar::use_dark(), dark);
             if light_primary {
                 telar::set_theme(Butter);
             } else {

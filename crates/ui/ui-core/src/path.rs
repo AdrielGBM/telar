@@ -66,9 +66,10 @@ impl Component for Path {
         let local = Rect::new(0.0, 0.0, rect.width, rect.height);
         let (data, style) = crate::painting::painting(self.leaf.node, || match &self.draw {
             Draw::Fixed(draw) => draw(local),
-            Draw::Inheriting(draw) => {
-                draw(local, &crate::inherit::inherited_text_style(self.leaf.node))
-            }
+            Draw::Inheriting(draw) => draw(
+                local,
+                &crate::inherit::use_inherited_text_style(self.leaf.node),
+            ),
         });
         self.leaf
             .at_layout_position_as(renderer_core::Role::Drawing, RenderNode::path(data, style))

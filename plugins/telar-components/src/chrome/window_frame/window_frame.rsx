@@ -2,9 +2,7 @@
 use crate::chrome::window_frame::window_edges::window_edges;
 use crate::layout::resizable::resize_handle::{ResizeCorner, ResizeEdge, SizeEdit};
 use crate::shared;
-use telar::{
-    Binding, ControlSize, Direction, Handler, Rect, RectStyle, Size, current_direction,
-};
+use telar::{Binding, ControlSize, Direction, Handler, Rect, RectStyle, Size, peek_direction};
 
 /// The smallest a frame will ask to become. A window dragged to nothing is a window the user cannot get hold of again, its own handles gone with it.
 pub const MIN_FRAME_SIZE: (f32, f32) = (180.0, 120.0);
@@ -69,7 +67,7 @@ let rounded = move || {
     let painted = card.as_ref().map_or_else(RectStyle::default, |amend| {
         amend(RectStyle::default(), card_rect.get())
     });
-    match current_direction() {
+    match peek_direction() {
         Direction::Ltr => painted.radius.bottom_right,
         Direction::Rtl => painted.radius.bottom_left,
     }

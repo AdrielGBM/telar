@@ -91,7 +91,7 @@ impl Loading {
                 fill,
                 highlight,
                 phase,
-                crate::inherit::direction_at(node),
+                crate::inherit::use_direction_at(node),
             ),
             _ => Paint::Solid(fill),
         };
@@ -120,7 +120,7 @@ impl Loading {
                     ink,
                     ink.with_alpha(ink.a * SHIMMER_INK),
                     phase,
-                    crate::inherit::direction_at(node),
+                    crate::inherit::use_direction_at(node),
                 ))
             }
             _ => style,

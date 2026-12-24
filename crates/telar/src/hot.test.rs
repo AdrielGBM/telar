@@ -418,7 +418,7 @@ fn whether_the_pointer_hovers_crosses_into_the_library_and_stays_on_this_side() 
     );
     assert_eq!(HOVER.get(), Some(platform_core::PointerHover::Unavailable));
     assert_eq!(
-        ui_core::pointer_hover(),
+        ui_core::peek_pointer_hover(),
         platform_core::PointerHover::Unavailable
     );
     drop(app);

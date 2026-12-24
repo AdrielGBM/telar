@@ -11,7 +11,7 @@ use crate::shared::field_member::FieldMember;
 use crate::shared::{self, Wash};
 use telar::{
     AlignItems, Binding, Border, BorderRadius, ControlSize, Handler, LayoutError, RectStyle,
-    StyledContainer, amend_surface, box_transform, children, direction_at, use_membership,
+    StyledContainer, amend_surface, box_transform, children, use_direction_at, use_membership,
 };
 
 /// A switch's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -157,7 +157,7 @@ pub(crate) fn switch_track(
     let knob = knob
         .styled_by(move || knob_box(size()))
         .with_transform(move |r| {
-            let travel = match (travel_on(), direction_at(node).is_rtl()) {
+            let travel = match (travel_on(), use_direction_at(node).is_rtl()) {
                 (false, _) => 0.0,
                 (true, false) => size().knob,
                 (true, true) => -size().knob,

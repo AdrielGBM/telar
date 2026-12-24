@@ -10,7 +10,7 @@ use crate::shared::{self, Wash};
 use crate::strings;
 use telar::{
     Announcement, Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
-    inherited_text_style, measure_text, run_after, use_theme_tokens,
+    measure_text, run_after, use_inherited_text_style, use_theme_tokens,
 };
 
 /// Monospace's share of the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size.
@@ -152,7 +152,7 @@ fn drawn_width(text: &str, size: ControlSize, node: Option<telar::NodeId>) -> f3
         text,
         None,
         UNWRAPPED,
-        &code_style(size, inherited_text_style(node)),
+        &code_style(size, use_inherited_text_style(node)),
     )
     .0
 }

@@ -11,7 +11,7 @@ use ui_tree::ComponentList;
 use super::*;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
-use crate::inherit::{declare, inherited_text_style};
+use crate::inherit::{declare, use_inherited_text_style};
 use crate::rect::Rectangle;
 
 const RED: Color = Color::rgba(1.0, 0.0, 0.0, 1.0);
@@ -152,9 +152,9 @@ fn text_under_a_provider_starts_from_that_theme_not_the_region_around_it() {
     );
     let inner_leaf = inner_leaf.get().unwrap();
 
-    let inside = inherited_text_style(inner_leaf);
+    let inside = use_inherited_text_style(inner_leaf);
     assert_eq!((inside.font_size, inside.color.solid_color()), (11.0, RED));
-    let beside = inherited_text_style(outside_node);
+    let beside = use_inherited_text_style(outside_node);
     assert_eq!(
         (beside.font_size, beside.color.solid_color()),
         (30.0, GREEN)
@@ -162,7 +162,7 @@ fn text_under_a_provider_starts_from_that_theme_not_the_region_around_it() {
 
     themed.set(Accent(BLUE));
     assert_eq!(
-        inherited_text_style(inner_leaf).color.solid_color(),
+        use_inherited_text_style(inner_leaf).color.solid_color(),
         BLUE,
         "the root row follows the provider's theme"
     );

@@ -354,6 +354,8 @@ renderer-record = { workspace = true }
 telar = { path = ".", features = ["font-faces", "testing", "prerender", "previews"] }
 test-process = { workspace = true }
 
+syn = { workspace = true }
+
 tiny-skia = { workspace = true }
 
 # The snapshot tests draw on the CPU rasterizer, which a browser build of the tests has no use for.

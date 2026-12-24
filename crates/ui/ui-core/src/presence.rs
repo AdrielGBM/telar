@@ -34,7 +34,7 @@ reactive_core::surface_local! {
 }
 
 /// How many nodes on the active surface are still playing their exit; a window may unmap once this reads 0.
-pub fn exits_in_flight() -> ReadSignal<usize> {
+pub fn exits_in_flight_signal() -> ReadSignal<usize> {
     with_exits_ref(|exits| exits.read_only())
 }
 

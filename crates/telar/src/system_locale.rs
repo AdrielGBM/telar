@@ -24,7 +24,7 @@ pub fn follow_system_locale(available: impl IntoIterator<Item = LocaleTag>, fall
     let scope = reactive_core::detached(reactive_core::owner_scope);
     reactive_core::effect(move || {
         let preferred = preferences_core::use_preferred_locales();
-        if preferred.is_empty() && i18n_core::current_locale().is_some() {
+        if preferred.is_empty() && i18n_core::peek_locale().is_some() {
             return;
         }
         let negotiated = i18n_core::negotiate_locale(&preferred, &available).unwrap_or(&fallback);

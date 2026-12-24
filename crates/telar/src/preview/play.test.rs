@@ -1091,6 +1091,6 @@ fn a_play_reads_the_canvas_direction_and_the_arrows_along_a_line_follow_it() {
 fn a_play_reads_within_the_canvas_in_the_locale_it_shows() {
     let arabic = const { &crate::locale_tag!("ar") };
     let shown = Play::mount(&entry(two_buttons).locale(arabic)).unwrap();
-    assert_eq!(shown.within(crate::current_locale), Some(arabic.clone()));
-    assert_ne!(crate::current_locale().as_ref(), Some(arabic));
+    assert_eq!(shown.within(crate::peek_locale), Some(arabic.clone()));
+    assert_ne!(crate::peek_locale().as_ref(), Some(arabic));
 }

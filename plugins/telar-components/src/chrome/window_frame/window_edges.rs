@@ -3,7 +3,7 @@
 use crate::shared::resize::CORNER_REACH;
 use telar::{
     Container, Direction, LayoutError, LayoutItem, LayoutStyle, Reactive, RectStyle,
-    StyledContainer, WindowEdge, box_item, current_direction,
+    StyledContainer, WindowEdge, box_item, peek_direction,
 };
 
 /// How far in from the window's border an edge handle reaches.
@@ -24,9 +24,9 @@ pub fn window_edges() -> Result<Box<dyn LayoutItem>, LayoutError> {
 fn handle(edge: WindowEdge) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let handle = StyledContainer::new(placed(edge), |_| RectStyle::default(), Vec::new())?
         .cursor(Reactive::of(move || {
-            as_drawn(edge, current_direction()).cursor()
+            as_drawn(edge, peek_direction()).cursor()
         }))
-        .on_drag(move |_, _| telar::window::drag_resize(as_drawn(edge, current_direction())));
+        .on_drag(move |_, _| telar::window::drag_resize(as_drawn(edge, peek_direction())));
     Ok(box_item(handle))
 }
 

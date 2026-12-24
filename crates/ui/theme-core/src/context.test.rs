@@ -361,10 +361,10 @@ fn a_surface_in_the_dark_mode_resolves_dark_defaults_inside_a_light_app() {
         use_theme_tokens().ink().r < 0.5,
         "the chrome keeps the light ink"
     );
-    assert!(!crate::is_dark());
+    assert!(!crate::use_dark());
 
     canvas.with_entered(|| {
-        assert!(crate::is_dark());
+        assert!(crate::use_dark());
         assert_eq!(crate::use_mode(), Some(dark.clone()));
         crate::set_surface_mode(None);
         assert_eq!(crate::use_mode(), Some(light.clone()));
@@ -375,7 +375,7 @@ fn a_surface_in_the_dark_mode_resolves_dark_defaults_inside_a_light_app() {
         vec![true, false, true],
         "dark on its own, then the thread's light, then the thread's dark"
     );
-    assert_eq!(crate::active_mode(), Some(dark.clone()));
+    assert_eq!(crate::peek_thread_mode(), Some(dark.clone()));
     set_system_preferences(SystemPreferences::default());
 }
 

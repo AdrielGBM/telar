@@ -18,7 +18,7 @@ fn dismisses_the_most_recently_opened_first() {
             DismissRegistration::new(move || log.borrow_mut().push(name))
         })
         .collect();
-    assert_eq!(dismiss_depth(), 2);
+    assert_eq!(peek_dismiss_depth(), 2);
 
     assert!(dismiss_top(), "the newest entry is the one that goes first");
     assert_eq!(*log.borrow(), vec!["drawer"], "the last opened goes first");
@@ -26,7 +26,7 @@ fn dismisses_the_most_recently_opened_first() {
     assert_eq!(*log.borrow(), vec!["drawer", "dialog"]);
 
     assert!(!dismiss_top(), "an empty stack reports nothing dismissed");
-    assert_eq!(dismiss_depth(), 0);
+    assert_eq!(peek_dismiss_depth(), 0);
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn dropping_a_registration_below_the_top_withdraws_only_it() {
         DismissRegistration::new(move || log.borrow_mut().push("top"))
     };
     drop(first);
-    assert_eq!(dismiss_depth(), 1);
+    assert_eq!(peek_dismiss_depth(), 1);
 
     assert!(dismiss_top(), "the top entry still dismisses normally");
     assert_eq!(*log.borrow(), vec!["top"]);
@@ -98,7 +98,7 @@ fn a_handler_that_drops_its_own_registration_is_safe() {
         dismiss_top(),
         "a handler that withdraws its own entry while it runs must not corrupt the stack"
     );
-    assert_eq!(dismiss_depth(), 0);
+    assert_eq!(peek_dismiss_depth(), 0);
     assert!(held.borrow().is_none());
 }
 
@@ -210,7 +210,7 @@ mod transactions {
         click(&mut card, 80.0, 80.0);
         assert!(!p.open.get());
         assert_eq!(*p.commits.borrow(), vec![(1, 7)]);
-        assert_eq!(dismiss_depth(), 0);
+        assert_eq!(peek_dismiss_depth(), 0);
 
         click(&mut card, 80.0, 80.0);
         p.open.set(false);
@@ -312,7 +312,7 @@ mod transactions {
 
         assert_eq!(value.get(), 4, "nobody confirmed the edit");
         assert_eq!(commits.get(), 0);
-        assert_eq!(dismiss_depth(), 0);
+        assert_eq!(peek_dismiss_depth(), 0);
         assert!(!tx.is_open());
     }
 
@@ -442,7 +442,7 @@ fn an_entry_inside_a_hidden_box_is_skipped_by_dismissal_and_confirmation() {
         )
     };
     set_display(hidden, false);
-    assert_eq!(dismiss_depth(), 1);
+    assert_eq!(peek_dismiss_depth(), 1);
 
     assert!(
         !confirm_top(),
@@ -520,10 +520,10 @@ fn an_entry_heard_from_inside_is_passed_over_while_the_keyboard_is_elsewhere() {
     };
 
     crate::focus::request(on_layer);
-    assert_eq!(dismiss_depth(), 2);
+    assert_eq!(peek_dismiss_depth(), 2);
     crate::focus::request(on_dialog);
     assert_eq!(
-        dismiss_depth(),
+        peek_dismiss_depth(),
         1,
         "the layer does not hear the dialog's keyboard"
     );

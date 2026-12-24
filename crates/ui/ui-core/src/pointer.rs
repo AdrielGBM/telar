@@ -131,7 +131,7 @@ pub fn use_pointer_hover() -> PointerHover {
 }
 
 /// Non-reactive [`use_pointer_hover`], for event handlers and bridges.
-pub fn pointer_hover() -> PointerHover {
+pub fn peek_pointer_hover() -> PointerHover {
     HOVER.with(|hover| hover.peek())
 }
 

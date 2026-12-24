@@ -4,7 +4,7 @@ use telar::{
     AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, Delivery,
     DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role,
     ShapeStyle, SystemPreferences, Text, TextStyle, box_item, effect, for_each_with_matrix,
-    high_contrast_override, reduced_motion_override, set_high_contrast_override,
+    peek_high_contrast_override, peek_reduced_motion_override, set_high_contrast_override,
     set_reduced_motion_override, set_system_preferences, transform_clip_rect, use_direction,
     use_high_contrast, use_locale, use_safe_area_insets,
 };
@@ -437,9 +437,9 @@ fn a_viewport_larger_than_the_stage_is_zoomed_to_fit_until_a_zoom_is_chosen() {
 fn reduced_motion_is_switched_for_the_whole_application() {
     set_reduced_motion_override(None);
     let mut workshop = Workshop::open(entries(environment));
-    assert_eq!(reduced_motion_override(), None);
+    assert_eq!(peek_reduced_motion_override(), None);
     workshop.switch("Reduce motion");
-    assert_eq!(reduced_motion_override(), Some(true));
+    assert_eq!(peek_reduced_motion_override(), Some(true));
     workshop.click(Role::Button, "Settings");
     assert_eq!(
         workshop
@@ -450,7 +450,7 @@ fn reduced_motion_is_switched_for_the_whole_application() {
     );
     workshop.key(NamedKey::Escape);
     workshop.switch("Reduce motion");
-    assert_eq!(reduced_motion_override(), None);
+    assert_eq!(peek_reduced_motion_override(), None);
 }
 
 #[test]
@@ -471,7 +471,7 @@ fn high_contrast_is_switched_for_the_canvas_and_never_the_chrome() {
         texts(&workshop.tree)
     );
     assert_eq!(
-        high_contrast_override(),
+        peek_high_contrast_override(),
         None,
         "the application keeps its own"
     );
@@ -508,12 +508,12 @@ fn reduced_motion_is_followed_while_the_workshop_shows_docs() {
     let mut workshop = Workshop::open(entries(environment));
     workshop.switch("Reduce motion");
     assert_eq!(
-        reduced_motion_override(),
+        peek_reduced_motion_override(),
         Some(true),
         "no canvas is mounted, and motion is still switched"
     );
     workshop.switch("Reduce motion");
-    assert_eq!(reduced_motion_override(), None);
+    assert_eq!(peek_reduced_motion_override(), None);
 }
 
 /// The rects at most a hairline thick drawn inside `canvas`: the grid's lines.

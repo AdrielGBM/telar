@@ -63,7 +63,7 @@ pub fn snapshot(commands: &[DrawCommand]) -> Vec<AccessNode> {
             ))
         })
         .collect();
-    graft(nodes, grafts, crate::context::current_direction())
+    graft(nodes, grafts, crate::context::peek_direction())
 }
 
 /// Where a reader is told the control `id` stands now, in the surface's coordinates, as the snapshot places it: its box as the pointer finds it. `None` for a control that stands for no box laid out.
@@ -848,7 +848,7 @@ struct Turns {
 
 impl Turns {
     fn of(reading: &Reading) -> Self {
-        let surface = crate::context::current_direction();
+        let surface = crate::context::peek_direction();
         let any = reading.scopes.values().any(|scope| {
             scope
                 .direction
@@ -1484,7 +1484,7 @@ impl Reading {
                     let inner = Scope {
                         hidden: scope.hidden
                             || annotation.hides()
-                            || layout_reactive::is_display_none(node),
+                            || layout_reactive::peek_display_none(node),
                         lang: annotation.lang.or(scope.lang),
                         direction: annotation.direction.or(scope.direction),
                     };

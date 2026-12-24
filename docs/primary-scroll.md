@@ -27,7 +27,7 @@ view runs on past the left edge, and the vertical bar runs along the left edge, 
 platform put their own. The offset across counts as a document's own scroll does: zero at the start, falling
 below zero toward the end, so content added at the end leaves the view where it was. `scroll_to_top` goes back
 to the start, `progress(Axis::Horizontal)` is `0.0` there and `1.0` at the left end, a place brought into view
-with `reveal_at_start` shows from its right edge, and a box's `scroll_progress_along` across enters at the left
+with `reveal_at_start` shows from its right edge, and a box's `scroll_progress_signal_along` across enters at the left
 edge. The arrow keys and a sideways swipe move the view the way they point; a vertical wheel on a scroll that
 only goes sideways (`.wheel_scrolls_sideways()`, `scroll wheel_scrolls_sideways` in a view) goes on toward the
 end, leftward. A document moves such a scroll by a vertical wheel only with Shift held, so web-dom turns the
@@ -82,7 +82,7 @@ layer
   crosses the whole width of the view.
 - **Any scroll.** `ScrollViewport::page_anchor_at(line)` asks the same of any scroll: a sticky bar inside a
   scroll area reads its own area with `use_scroll_viewport()`, as the sandbox's *Current place* section does.
-- **Every target alike.** It is worked out from Telar's layout and the scroll's offset, as `scroll_progress`
+- **Every target alike.** It is worked out from Telar's layout and the scroll's offset, as `scroll_progress_signal`
   is: on web-dom the offset is the document's scroll, which the page hears as `Event::BoxScrolled` one frame
   after the browser moved it; everywhere else it is the scroll area's own offset. Headless and the terminal
   answer the same, on their own layout.

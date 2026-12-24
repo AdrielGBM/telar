@@ -11,9 +11,10 @@ use telar::{
     Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified, JustifyContent, Key,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, Props, Reactive,
     Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
-    Toggled, Tone, Transform, box_item, detached, direction_at, effect,
+    Toggled, Tone, Transform, box_item, detached, effect,
     focus::{self, ReachedBy, Role, SetPosition},
-    layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_task, with_owner,
+    layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_task, use_direction_at,
+    with_owner,
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
@@ -520,7 +521,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             }
         })
         .active_descendant(move || cursor.state.cursor_control())
-        .on_key(move |key: &Key| keys.on_key(key, direction_at(host)));
+        .on_key(move |key: &Key| keys.on_key(key, use_direction_at(host)));
     let scroll = match tree.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,

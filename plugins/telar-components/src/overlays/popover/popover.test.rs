@@ -35,10 +35,10 @@ fn mounted(open: RwSignal<bool>) -> ComponentList {
 fn an_open_popover_is_what_escape_closes() {
     let open = signal(false);
     let _tree = mounted(open);
-    let before = telar::dismiss_depth();
+    let before = telar::peek_dismiss_depth();
     open.set(true);
     relayout_if_dirty();
-    assert_eq!(telar::dismiss_depth(), before + 1);
+    assert_eq!(telar::peek_dismiss_depth(), before + 1);
     assert!(telar::dismiss_top());
     relayout_if_dirty();
     assert!(!open.get());
@@ -49,7 +49,7 @@ fn an_open_popover_is_what_escape_closes() {
 fn a_closed_popover_fades_out_unheard() {
     let open = signal(false);
     let tree = mounted(open);
-    let before = telar::dismiss_depth();
+    let before = telar::peek_dismiss_depth();
     open.set(true);
     relayout_if_dirty();
     telar::testing::settle_motion();
@@ -69,7 +69,7 @@ fn a_closed_popover_fades_out_unheard() {
     relayout_if_dirty();
     assert!(body_drawn(), "still drawn while it fades");
     assert!(!panel_heard(), "but no longer heard");
-    assert_eq!(telar::dismiss_depth(), before, "nor reached by Escape");
+    assert_eq!(telar::peek_dismiss_depth(), before, "nor reached by Escape");
 
     telar::testing::settle_motion();
     assert!(!body_drawn(), "gone once it has faded");

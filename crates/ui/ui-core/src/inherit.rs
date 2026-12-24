@@ -358,18 +358,18 @@ fn root(resolved: Inherited) -> Rc<Inherited> {
     })
 }
 /// The writing direction `node` is laid out and read in: the nearest one said on it or a box above it with [`Accessible::dir`](crate::Accessible::dir), or the surface's. Subscribes the caller to each, so a widget mirroring something layout cannot flip on its own, such as which arrow moves forward, follows the box it sits in.
-pub fn direction_at(node: NodeId) -> i18n_core::Direction {
+pub fn use_direction_at(node: NodeId) -> i18n_core::Direction {
     lineage(node)
         .find_map(|at| crate::annotation::of(at).and_then(|annotation| annotation.direction))
         .unwrap_or_else(layout_reactive::use_direction)
 }
 
-/// The direction a paragraph laid out at `node` reads in, its box's as [`direction_at`] reads it, or the surface's while it has no node yet. Reactive like `direction_at`.
+/// The direction a paragraph laid out at `node` reads in, its box's as [`use_direction_at`] reads it, or the surface's while it has no node yet. Reactive like `use_direction_at`.
 pub(crate) fn paragraph_direction(node: Option<NodeId>) -> i18n_core::Direction {
-    node.map_or_else(layout_reactive::use_direction, direction_at)
+    node.map_or_else(layout_reactive::use_direction, use_direction_at)
 }
 
-/// `style` read in the direction a text laid out at `node` holding `text` reads in: its own, as its first strong letter says, under a box that says so with [`Accessible::dir_auto`](crate::Accessible::dir_auto) nearer than any that says a direction, and its box's otherwise ([`paragraph_direction`]). Reactive like `direction_at`; `text` is read only where it decides.
+/// `style` read in the direction a text laid out at `node` holding `text` reads in: its own, as its first strong letter says, under a box that says so with [`Accessible::dir_auto`](crate::Accessible::dir_auto) nearer than any that says a direction, and its box's otherwise ([`paragraph_direction`]). Reactive like `use_direction_at`; `text` is read only where it decides.
 pub(crate) fn text_read_at(
     node: Option<NodeId>,
     style: TextStyle,
@@ -395,16 +395,16 @@ pub(crate) fn text_read_at(
 }
 
 /// The text style `node` inherits from the nodes above it, read in the direction its box is laid out in.
-pub fn inherited_text_style(node: NodeId) -> TextStyle {
+pub fn use_inherited_text_style(node: NodeId) -> TextStyle {
     context(node)
         .text_style()
-        .with_direction(direction_at(node))
+        .with_direction(use_direction_at(node))
 }
 
 /// The text style of the place `node` sits in: what it inherits from above, without what it declares itself.
 pub(crate) fn text_around(node: NodeId) -> TextStyle {
     match lineage(node).nth(1) {
-        Some(parent) => inherited_text_style(parent),
+        Some(parent) => use_inherited_text_style(parent),
         None => {
             let _ = with_cascade_ref(|c| c.structure).get();
             Inherited::initial().text_style()
@@ -412,10 +412,10 @@ pub(crate) fn text_around(node: NodeId) -> TextStyle {
     }
 }
 
-/// [`inherited_text_style`] for a leaf whose style is read before its node exists — a measured leaf builds its measure first — which resolves against the surface's root until it has one.
+/// [`use_inherited_text_style`] for a leaf whose style is read before its node exists — a measured leaf builds its measure first — which resolves against the surface's root until it has one.
 pub(crate) fn inherited_text_style_at(node: Option<NodeId>) -> TextStyle {
     match node {
-        Some(node) => inherited_text_style(node),
+        Some(node) => use_inherited_text_style(node),
         None => Inherited::initial().text_style(),
     }
 }

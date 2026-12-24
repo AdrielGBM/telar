@@ -241,7 +241,7 @@ pub(crate) fn default_token_color(kind: TokenKind) -> Color {
         TokenKind::Class => ([0.70, 0.15, 0.40], [0.95, 0.55, 0.75]),
         TokenKind::Section => ([0.35, 0.20, 0.70], [0.70, 0.65, 1.0]),
     };
-    let [r, g, b] = if telar::is_dark() { dark } else { light };
+    let [r, g, b] = if telar::use_dark() { dark } else { light };
     Color::rgba(r, g, b, 1.0)
 }
 

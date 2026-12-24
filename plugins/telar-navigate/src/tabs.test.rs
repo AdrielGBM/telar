@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::{
-    AvailableSpace, LayoutStyle, SizeDimension, absolute_rect, compute_layout, new_leaf,
-    reset_layout_runtime, signal,
+    AvailableSpace, LayoutStyle, SizeDimension, compute_layout, new_leaf, reset_layout_runtime,
+    signal, use_absolute_rect,
 };
 
 use super::*;
@@ -295,10 +295,10 @@ fn displays_only_the_active_tab() {
         AvailableSpace::Definite(100.0),
     )
     .ok();
-    let active = absolute_rect(node_of(&h, (1, 1)))
+    let active = use_absolute_rect(node_of(&h, (1, 1)))
         .map(|r| r.width)
         .unwrap_or(0.0);
-    let hidden = absolute_rect(node_of(&h, (0, 0)))
+    let hidden = use_absolute_rect(node_of(&h, (0, 0)))
         .map(|r| r.width)
         .unwrap_or(0.0);
     assert!(active > 0.0, "the active tab fills the host");
@@ -558,7 +558,7 @@ fn the_tab_on_screen_is_framed_as_the_host_is_built() {
         AvailableSpace::Definite(100.0),
     )
     .ok();
-    let page = absolute_rect(node_of(&h, (0, 0)))
+    let page = use_absolute_rect(node_of(&h, (0, 0)))
         .map(|r| r.width)
         .unwrap_or(0.0);
     assert!(page > 0.0, "the page is laid out inside the frame");
@@ -586,10 +586,10 @@ fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
         AvailableSpace::Definite(120.0),
     )
     .ok();
-    let page = absolute_rect(node_of(&h, (0, 10))).map(|r| r.width);
+    let page = use_absolute_rect(node_of(&h, (0, 10))).map(|r| r.width);
     assert_eq!(
         page,
-        absolute_rect(elsewhere.layout_node()).map(|r| r.width),
+        use_absolute_rect(elsewhere.layout_node()).map(|r| r.width),
         "the page fills the placement that holds it now"
     );
     assert_eq!(
@@ -634,7 +634,7 @@ fn tall_pages_leave_the_host_the_height_it_is_given() {
         AvailableSpace::Definite(120.0),
     )
     .ok();
-    assert_eq!(absolute_rect(host_node).map(|r| r.height), Some(120.0));
+    assert_eq!(use_absolute_rect(host_node).map(|r| r.height), Some(120.0));
     drop(column);
 }
 

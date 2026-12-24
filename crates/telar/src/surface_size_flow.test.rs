@@ -8,7 +8,7 @@ use platform_headless::HeadlessPlatform;
 use telar::{
     App, AppConfig, AppPathsProvider, Color, Container, LayoutItem, LayoutStyle, NoPaths,
     RectStyle, Rectangle, Size, SizeDimension, breakpoint, effect, layout_signal,
-    reset_layout_runtime, run_with_platform, surface_size,
+    peek_surface_size, reset_layout_runtime, run_with_platform,
 };
 
 #[derive(Default)]
@@ -23,7 +23,7 @@ struct Responsive(Rc<Observed>);
 impl App for Responsive {
     fn root(&self) -> Box<dyn LayoutItem> {
         reset_layout_runtime();
-        *self.0.size_at_build.borrow_mut() = Some(surface_size());
+        *self.0.size_at_build.borrow_mut() = Some(peek_surface_size());
 
         let half = Rectangle::new(
             LayoutStyle::new()

@@ -76,9 +76,10 @@ impl Component for Canvas {
         };
         let inner = crate::painting::painting(self.leaf.node, || match &self.draw {
             Artwork::Fixed(draw) => draw(local),
-            Artwork::Inheriting(draw) => {
-                draw(local, crate::inherit::inherited_text_style(self.leaf.node))
-            }
+            Artwork::Inheriting(draw) => draw(
+                local,
+                crate::inherit::use_inherited_text_style(self.leaf.node),
+            ),
         });
         self.leaf
             .at_layout_position_as(renderer_core::Role::Drawing, inner)

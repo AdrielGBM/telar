@@ -40,13 +40,13 @@ fn a_face_that_lands_runs_whatever_measured_text_again() {
     });
     assert_eq!(widths.borrow().len(), 1);
 
-    let generation = text_metrics_generation();
+    let generation = peek_text_metrics_generation();
     renderer_text::fonts::add_faces(vec![
         FontAsset::embedded(TEST_FACE)
             .named("Telar Arriving Face")
             .with_weight(FontWeight::range(100, 900).unwrap()),
     ]);
-    assert!(text_metrics_generation() > generation);
+    assert!(peek_text_metrics_generation() > generation);
     assert_eq!(
         widths.borrow().len(),
         1,
@@ -97,10 +97,10 @@ fn a_measurer_opened_over_another_moves_the_generation() {
     let surface = Surface::new();
     surface.with_entered(|| {
         open_surface_text_metrics(Arc::new(ShaperMetrics));
-        let before = text_metrics_generation();
+        let before = peek_text_metrics_generation();
         open_surface_text_metrics(Arc::new(CellMetrics::new(CellSize::default())));
         assert_ne!(
-            text_metrics_generation(),
+            peek_text_metrics_generation(),
             before,
             "text measured by the old measurer is measured again by the new one"
         );

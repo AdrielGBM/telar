@@ -27,11 +27,11 @@ fn a_surface_override_shadows_the_thread_direction_until_cleared() {
     });
     surface.with_entered(|| {
         set_surface_direction(Some(Direction::Rtl));
-        assert_eq!(current_direction(), Direction::Rtl);
+        assert_eq!(peek_direction(), Direction::Rtl);
         assert_eq!(use_surface_direction(), Some(Direction::Rtl));
     });
     assert_eq!(
-        current_direction(),
+        peek_direction(),
         Direction::Ltr,
         "the ambient world keeps the thread's direction"
     );
@@ -46,7 +46,7 @@ fn a_surface_override_shadows_the_thread_direction_until_cleared() {
 
     surface.with_entered(|| {
         set_surface_direction(None);
-        assert_eq!(current_direction(), Direction::Ltr);
+        assert_eq!(peek_direction(), Direction::Ltr);
     });
     set_direction(Direction::Rtl);
     assert_eq!(

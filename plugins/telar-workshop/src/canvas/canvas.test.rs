@@ -7,7 +7,7 @@ use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, rel
 use telar::{
     Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
     RectStyle, Role, ShapeStyle, Size, SizeDimension, SourceOpener, SourceSpot, StyledContainer,
-    Text, TextStyle, Uri, UriOpener, box_item, dismiss_depth, for_each_with_matrix,
+    Text, TextStyle, Uri, UriOpener, box_item, for_each_with_matrix, peek_dismiss_depth,
     relayout_if_dirty, reset_layout_runtime, set_source_opener, set_uri_opener, signal,
     transform_clip_rect,
 };
@@ -169,7 +169,7 @@ fn a_dialog_preview_stays_inside_its_canvas() {
         "the scrim covers the canvas, not the window, and is clipped to it"
     );
     assert_eq!(
-        dismiss_depth(),
+        peek_dismiss_depth(),
         0,
         "the window's dismiss stack knows nothing of the dialog"
     );

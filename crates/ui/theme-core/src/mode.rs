@@ -125,7 +125,7 @@ fn forget_mode_theme(id: &ModeId) {
     }
 }
 
-/// Declares the color scheme a mode is in, so [`is_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system_scheme`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
+/// Declares the color scheme a mode is in, so [`use_dark`] and the mode-following token defaults treat it as light or dark whether or not it is part of a [`follow_system_scheme`] pair. Call it for a mode that is not that pair, such as a high-contrast or a third variant. Survives re-registering the mode; a mode with no declared scheme falls back to the pair.
 pub fn set_mode_scheme(id: &ModeId, scheme: ColorScheme) {
     MODE_SCHEMES.with(|schemes| {
         if schemes.peek_with(|schemes| schemes.get(id) != Some(&scheme)) {
@@ -211,20 +211,25 @@ pub fn use_mode() -> Option<ModeId> {
     mode().get()
 }
 
+/// Non-reactive read of [`use_mode`], for event handlers and bridges.
+pub fn peek_mode() -> Option<ModeId> {
+    mode().peek()
+}
+
 /// Non-reactive read of the thread's mode, whatever the active surface's own: the one [`set_mode`] selected, for the hot-reload snapshot bridge.
-pub fn active_mode() -> Option<ModeId> {
+pub fn peek_thread_mode() -> Option<ModeId> {
     mode().peek_thread()
 }
 
 reactive_core::dropless_thread_local! {
-    // The (light, dark) mode pair, so is_dark can tell which registered mode is the dark one without the app hardcoding it. None until follow_system_scheme designates it.
+    // The (light, dark) mode pair, so `use_dark` can tell which registered mode is the dark one without the app hardcoding it. None until follow_system_scheme designates it.
     static SCHEME_PAIR: released Option<(ModeId, ModeId)> = const { None };
 }
 
 /// Reactive: `true` when the mode in force on the active surface is dark: the scheme it declared with [`set_mode_scheme`], else whether it is the designated dark mode of the [`follow_system_scheme`] pair. `false` when it is light, undeclared outside the pair, or no mode is active. Backs [`ThemeTokens`](crate::ThemeTokens)'s mode-following `ink`/`surface` defaults.
 ///
 /// Under [`follow_system_scheme`] that is the resolved scheme, preference included (see [`use_resolved_scheme`]).
-pub fn is_dark() -> bool {
+pub fn use_dark() -> bool {
     let Some(active) = use_mode() else {
         return false;
     };
@@ -292,7 +297,7 @@ pub fn set_scheme_preference(preference: SchemePreference) {
 }
 
 /// The preference now, without subscribing.
-pub fn scheme_preference() -> SchemePreference {
+pub fn peek_scheme_preference() -> SchemePreference {
     PREFERENCE.with(|p| p.peek())
 }
 
@@ -324,7 +329,7 @@ impl ResolvedScheme {
     }
 }
 
-/// Drives the active mode from the resolved scheme ([`use_resolved_scheme`]) — light → `light`, dark → `dark` — updating live as the system's scheme or the [`SchemePreference`] changes. Also designates the pair so `is_dark` stays consistent. Re-calling replaces the previous follower.
+/// Drives the active mode from the resolved scheme ([`use_resolved_scheme`]) — light → `light`, dark → `dark` — updating live as the system's scheme or the [`SchemePreference`] changes. Also designates the pair so `use_dark` stays consistent. Re-calling replaces the previous follower.
 ///
 /// Under `System`, an unknown scheme is not a vote for light: it leaves an active mode alone, and selects `light` only when no mode is active yet. A manual [`set_mode`] of another mode still wins until the next change re-drives it; a person choosing light or dark is [`set_scheme_preference`], which holds.
 pub fn follow_system_scheme(light: &ModeId, dark: &ModeId) {
@@ -338,7 +343,10 @@ pub fn follow_system_scheme(light: &ModeId, dark: &ModeId) {
     reactive_core::effect(move || {
         let preference = use_scheme_preference();
         let system = preferences_core::use_color_scheme();
-        if preference == SchemePreference::System && system.is_none() && active_mode().is_some() {
+        if preference == SchemePreference::System
+            && system.is_none()
+            && peek_thread_mode().is_some()
+        {
             return;
         }
         let want = match preference.resolve(system) {

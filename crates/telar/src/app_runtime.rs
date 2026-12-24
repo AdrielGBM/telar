@@ -158,7 +158,7 @@ pub trait AppRuntime: 'static {
         ui_core::set_safe_area_insets(insets);
     }
 
-    /// Reports whether the window being driven is maximized into the store [`window::is_maximized`](crate::window::is_maximized) reads.
+    /// Reports whether the window being driven is maximized into the store [`window::use_maximized`](crate::window::use_maximized) reads.
     fn set_surface_maximized(&self, maximized: bool) {
         ui_core::set_surface_maximized(maximized);
     }
@@ -173,7 +173,7 @@ pub trait AppRuntime: 'static {
         platform_core::receive_location_history(history.to_vec());
     }
 
-    /// Tells the surface's title what its window was opened as and what it shows now, in the store [`surface_title`](crate::surface_title) reads; see [`open_surface_title`](crate::open_surface_title).
+    /// Tells the surface's title what its window was opened as and what it shows now, in the store [`peek_surface_title`](crate::peek_surface_title) reads; see [`open_surface_title`](crate::open_surface_title).
     fn open_title(&self, app: &str, showing: &str) {
         ui_core::open_surface_title(app, showing);
     }

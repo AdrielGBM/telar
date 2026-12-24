@@ -1,6 +1,6 @@
 [logic]
 let running = signal(false);
-let time = motion::use_frame_time_while(move || running.get());
+let time = motion::frame_time_signal_while(move || running.get());
 let swing = memo(move || (time.get().as_secs_f32() * std::f32::consts::TAU / 1.6).sin() * 90.0);
 let seconds = memo(move || format!("{:.2} s", time.get().as_secs_f32()));
 let state = memo(move || {

@@ -20,7 +20,7 @@ pub struct Props {
 }
 
 let size = props.size;
-let maximized = || telar::window::is_maximized();
+let maximized = || telar::window::use_maximized();
 let maximize_mark = IconContent::drawn(Children::one(move || {
     mark(
         MarkProps::props()

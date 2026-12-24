@@ -30,7 +30,7 @@ moves.
 | `use_surface_size()` | yes, both sides | `Size` |
 | `use_surface_width()` | yes | `f32` |
 | `use_surface_height()` | yes | `f32` |
-| `surface_size()` | no | `Size`, for event handlers |
+| `peek_surface_size()` | no | `Size`, for event handlers |
 | `use_laid_out_surface_size()` | yes | `Size`, as the last layout pass saw it |
 
 The runner sets the size before it builds the tree, so the first build already has the real size. Then it

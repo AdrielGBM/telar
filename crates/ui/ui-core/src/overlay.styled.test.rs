@@ -2,7 +2,7 @@ use layout_core::AvailableSpace;
 use reactive_core::signal;
 
 use super::*;
-use crate::context::{absolute_rect, compute_layout, relayout_if_dirty, set_surface_size};
+use crate::context::{compute_layout, relayout_if_dirty, set_surface_size, use_absolute_rect};
 use crate::{Container, OwnedBuild};
 
 const SURFACE: f32 = 400.0;
@@ -59,7 +59,7 @@ fn panel_tops(kind: Kind) -> (f32, f32) {
     )
     .unwrap();
     relayout_if_dirty();
-    let top = || absolute_rect(panel).expect("the panel is laid out").y;
+    let top = || use_absolute_rect(panel).expect("the panel is laid out").y;
     let before = top();
     inset.set(48.0);
     relayout_if_dirty();

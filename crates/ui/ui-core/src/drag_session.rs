@@ -23,7 +23,7 @@ use crate::Axis;
 use crate::context::layout_signal;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
 use crate::handler::Handler;
-use crate::inherit::direction_at;
+use crate::inherit::use_direction_at;
 use crate::input_region::{
     DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
 };
@@ -598,12 +598,12 @@ impl<P: Clone + 'static> Session<P> {
         let resting = under.first().and_then(|(id, area, local, layout)| {
             let run = Run {
                 axis: area.axis,
-                direction: direction_at(area.node),
+                direction: use_direction_at(area.node),
             };
             item_under(&layout.items, run, *local).map(|index| (*id, index))
         });
         let over = under.iter().find_map(|(id, area, local, layout)| {
-            place_at(area, payload, layout, *local, direction_at(area.node))
+            place_at(area, payload, layout, *local, use_direction_at(area.node))
                 .map(|place| (*id, place))
         });
         Reading { over, resting }

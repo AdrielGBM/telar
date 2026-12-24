@@ -28,7 +28,7 @@ fn named(id: Option<ModeId>) -> Option<String> {
 }
 
 fn active() -> Option<String> {
-    named(active_mode())
+    named(peek_thread_mode())
 }
 
 fn day_and_night() -> (ModeId, ModeId) {
@@ -43,7 +43,7 @@ fn set_mode_runs_apply_and_publishes_the_mode() {
     let dark = register_mode("dark", move || h.set(h.get() + 1));
     set_mode(&dark);
     assert_eq!(hits.get(), 1, "apply closure ran once");
-    assert_eq!(active_mode(), Some(dark));
+    assert_eq!(peek_thread_mode(), Some(dark));
     assert_eq!(active().as_deref(), Some("dark"));
 }
 
@@ -67,7 +67,7 @@ fn re_registering_a_name_hands_out_the_same_mode() {
 }
 
 #[test]
-fn follow_system_drives_mode_from_the_color_scheme() {
+fn follow_system_scheme_drives_mode_from_the_color_scheme() {
     reset();
     let (day, night) = day_and_night();
     follow_system_scheme(&day, &night);
@@ -112,7 +112,7 @@ fn a_manual_mode_wins_until_the_scheme_changes() {
 }
 
 #[test]
-fn re_calling_follow_system_replaces_the_previous_follower() {
+fn re_calling_follow_system_scheme_replaces_the_previous_follower() {
     reset();
     let old_pair = Rc::new(Cell::new(0));
     let counter = old_pair.clone();
@@ -135,13 +135,13 @@ fn re_calling_follow_system_replaces_the_previous_follower() {
 }
 
 #[test]
-fn is_dark_false_for_unpaired_third_mode() {
+fn use_dark_is_false_for_unpaired_third_mode() {
     reset();
     let (day, night) = day_and_night();
     follow_system_scheme(&day, &night);
     set_mode(&register_mode("pastel", || {}));
     assert!(
-        !is_dark(),
+        !use_dark(),
         "a third mode outside the pair is neither dark nor light"
     );
 }
@@ -170,7 +170,7 @@ fn a_chosen_scheme_holds_whatever_the_system_does_until_the_app_changes_it() {
     follow_system_scheme(&day, &night);
     set_scheme_preference(SchemePreference::Dark);
     assert_eq!(active().as_deref(), Some("night"));
-    assert!(is_dark());
+    assert!(use_dark());
     scheme(Some(ColorScheme::Light));
     scheme(Some(ColorScheme::Dark));
     scheme(Some(ColorScheme::Light));
@@ -181,7 +181,7 @@ fn a_chosen_scheme_holds_whatever_the_system_does_until_the_app_changes_it() {
     );
     set_scheme_preference(SchemePreference::System);
     assert_eq!(active().as_deref(), Some("day"));
-    assert!(!is_dark());
+    assert!(!use_dark());
 }
 
 #[test]
@@ -255,15 +255,15 @@ fn a_mode_outside_the_pair_is_dark_once_it_declares_so() {
     let contrast = register_mode("contrast", || {});
 
     set_mode(&dusk);
-    assert!(!is_dark(), "undeclared and unpaired counts as light");
+    assert!(!use_dark(), "undeclared and unpaired counts as light");
     set_mode_scheme(&dusk, ColorScheme::Dark);
-    assert!(is_dark());
+    assert!(use_dark());
     set_mode(&contrast);
-    assert!(!is_dark());
+    assert!(!use_dark());
     set_mode_scheme(&contrast, ColorScheme::Dark);
-    assert!(is_dark());
+    assert!(use_dark());
     set_mode(&day);
-    assert!(!is_dark());
+    assert!(!use_dark());
 }
 
 #[test]
@@ -273,10 +273,10 @@ fn a_declared_scheme_beats_the_pair_and_survives_re_registration() {
     follow_system_scheme(&day, &night);
     set_mode_scheme(&night, ColorScheme::Light);
     set_mode(&night);
-    assert!(!is_dark());
+    assert!(!use_dark());
     set_mode_scheme(&night, ColorScheme::Dark);
     register_mode("night", || {});
-    assert!(is_dark());
+    assert!(use_dark());
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn declaring_a_scheme_re_runs_what_reads_the_active_mode() {
     set_mode(&dusk);
     let seen = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
-    reactive_core::effect(move || log.borrow_mut().push(is_dark()));
+    reactive_core::effect(move || log.borrow_mut().push(use_dark()));
     set_mode_scheme(&dusk, ColorScheme::Dark);
     assert_eq!(*seen.borrow(), [false, true]);
 }
@@ -311,7 +311,7 @@ fn the_mode_for_a_scheme_is_the_first_registered_one_declaring_it() {
 }
 
 #[test]
-fn the_follow_system_pair_stands_for_its_schemes() {
+fn the_follow_system_scheme_pair_stands_for_its_schemes() {
     reset();
     let paper = register_mode("paper", || {});
     let (day, night) = day_and_night();

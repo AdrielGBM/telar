@@ -1824,7 +1824,7 @@ impl App for TitleBar {
         ui_core::reset_layout_runtime();
         crate::window::set_decorations(false);
         reactive_core::effect(|| {
-            SHOWN_MAXIMIZED.with(|shown| shown.set(Some(crate::window::is_maximized())))
+            SHOWN_MAXIMIZED.with(|shown| shown.set(Some(crate::window::use_maximized())))
         });
         let band = ui_core::StyledContainer::new(
             layout_core::LayoutStyle::new().width(120.0).height(20.0),

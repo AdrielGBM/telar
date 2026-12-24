@@ -1,7 +1,7 @@
 //! What every overlay over the whole window stands against: the room a dialog's card may take, which `dialog`, `drawer` and `command_menu` share, and the part of the window the system keeps for itself, its status and navigation bars, a notch, which a scrim covers and what a panel holds keeps clear of.
 
 use telar::{
-    NodeId, RwSignal, Side, Size, direction_at, signal, use_direction, use_safe_area_insets,
+    NodeId, RwSignal, Side, Size, signal, use_direction, use_direction_at, use_safe_area_insets,
 };
 
 /// How much of the window a dialog's card may take, read from the backdrop the card stands on, whose node is written into [`backdrop`](Self::backdrop) as it is built, so it follows the window as it is resized and is right from the first layout of the backdrop. The backdrop covers the whole window; the room is what of it the system leaves to the app.
@@ -53,7 +53,7 @@ impl Clear {
     /// How far in from each edge of the window the system keeps it for itself, as the box `node` names reads its start and end, or as the window does while there is no box yet; read reactively, so it follows a rotation and a bar coming or going.
     pub(crate) fn kept(node: Option<NodeId>) -> Self {
         let insets = use_safe_area_insets();
-        let rtl = node.map_or_else(use_direction, direction_at).is_rtl();
+        let rtl = node.map_or_else(use_direction, use_direction_at).is_rtl();
         let (start, end) = match rtl {
             true => (insets.right, insets.left),
             false => (insets.left, insets.right),

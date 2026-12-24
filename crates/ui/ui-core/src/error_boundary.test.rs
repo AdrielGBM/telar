@@ -13,7 +13,7 @@ use renderer_core::RectStyle;
 use super::*;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
-use crate::dismiss::{DismissRegistration, dismiss_depth};
+use crate::dismiss::{DismissRegistration, peek_dismiss_depth};
 use crate::focus;
 use crate::input_region::mentions;
 use crate::layout_item::box_item;
@@ -133,7 +133,7 @@ fn a_child_that_panics_mid_build_leaves_its_siblings_and_no_registrations() {
                     .extend([button.layout_node(), overlay.content_node()]);
                 let held: Cell<Option<DismissRegistration>> = Cell::new(None);
                 effect(move || held.set(Some(DismissRegistration::new(|| {}))));
-                assert_eq!(dismiss_depth(), 1);
+                assert_eq!(peek_dismiss_depth(), 1);
                 assert!(built.borrow().iter().any(|&node| mentions(node)));
                 let _still_held = (button, overlay);
                 panic!("mid-build");
@@ -167,7 +167,7 @@ fn a_child_that_panics_mid_build_leaves_its_siblings_and_no_registrations() {
     for &node in built.borrow().iter() {
         assert!(!mentions(node), "the input region still names {node:?}");
     }
-    assert_eq!(dismiss_depth(), 0, "the dismiss entry was withdrawn");
+    assert_eq!(peek_dismiss_depth(), 0, "the dismiss entry was withdrawn");
     assert_eq!(focus::current(), None, "focus left the failed subtree");
     focus::focus_next();
     assert_eq!(focus::current(), None, "nothing focusable is left behind");

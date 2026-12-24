@@ -230,8 +230,8 @@ pub fn compute_layout(
     height: AvailableSpace,
 ) -> Result<(), LayoutError> {
     // Reconciled here rather than in `set_direction`, so a thread-wide flip reaches every surface without an override of its own; the size and grid are the active surface's own, reconciled on the same pass so a resize and the layout answering it agree.
-    let direction = crate::direction::current_direction();
-    let surface = crate::surface_size::surface_size();
+    let direction = crate::direction::peek_direction();
+    let surface = crate::surface_size::peek_surface_size();
     let grid = crate::grid::layout_grid();
     with_runtime(|rt| {
         rt.engine.set_direction(direction);
@@ -306,7 +306,7 @@ const PASSES_PER_RELAYOUT: usize = 8;
 
 /// Every root laid out before, at the space it was laid out in, and every root standing against the surface, at the surface's size.
 fn roots_to_lay_out() -> Vec<(NodeId, AvailableSpace, AvailableSpace)> {
-    let surface = crate::surface_size::surface_size();
+    let surface = crate::surface_size::peek_surface_size();
     let surface_space = (
         AvailableSpace::Definite(surface.width),
         AvailableSpace::Definite(surface.height),
@@ -518,7 +518,7 @@ pub fn layout_signal(node: NodeId) -> Option<ReadSignal<Rect>> {
 /// The node's WINDOW-absolute rect (top-left from the top-level walk, size from its layout), or `None` if it has not been laid out under a window root yet. Unlike `layout_signal`, this is correct even for a node in a sub-root computed separately (whose rect signal is root-local) — use it to anchor a hoisted overlay to a trigger, since the overlay hoists out of ancestor transforms and needs absolute coordinates.
 ///
 /// This is the trigger's *laid-out* position. Scrolling moves content by a render transform, not by relaying it out, so a node inside a scrolled viewport appears somewhere else on screen — `ui_core::visible_rect` applies the offsets on top of this, which is what an anchored overlay wants.
-pub fn absolute_rect(node: NodeId) -> Option<Rect> {
+pub fn use_absolute_rect(node: NodeId) -> Option<Rect> {
     // Both halves subscribe, which is what makes an anchored overlay follow its trigger on its own.
     let (position, size) = with_runtime(|rt| {
         let position = *rt.abs_pos.get(&node)?;
@@ -543,12 +543,12 @@ pub fn box_model(node: NodeId) -> Option<geometry_core::BoxModel> {
 /// The width `node` was laid out at before layout rounded its edges to whole pixels, or `None` for a node this runtime does not own.
 ///
 /// Subscribes the caller, which runs again even where the change was too small to move the node's rounded rect, and in the same batch as that rect where it was not.
-pub fn unrounded_width(node: NodeId) -> Option<f32> {
+pub fn use_unrounded_width(node: NodeId) -> Option<f32> {
     unrounded_size(node).map(|size| size.width)
 }
 
-/// The height `node` was laid out at before layout rounded its edges to whole pixels, followed as [`unrounded_width`] is, or `None` for a node this runtime does not own.
-pub fn unrounded_height(node: NodeId) -> Option<f32> {
+/// The height `node` was laid out at before layout rounded its edges to whole pixels, followed as [`use_unrounded_width`] is, or `None` for a node this runtime does not own.
+pub fn use_unrounded_height(node: NodeId) -> Option<f32> {
     unrounded_size(node).map(|size| size.height)
 }
 
@@ -571,7 +571,7 @@ fn unrounded_size(node: NodeId) -> Option<Size> {
 
 /// The node `node` hangs from, or `None` at a root.
 ///
-/// The **layout-tree** parent, the link a cascade follows and the same one [`is_hidden`] climbs. A root laid out [against the surface](lay_out_against_surface) has none, so a climb from inside an overlay or a fixed layer ends at its content.
+/// The **layout-tree** parent, the link a cascade follows and the same one [`peek_hidden`] climbs. A root laid out [against the surface](lay_out_against_surface) has none, so a climb from inside an overlay or a fixed layer ends at its content.
 pub fn parent(node: NodeId) -> Option<NodeId> {
     with_parents_ref(|p| p.get(&node).copied())
 }
@@ -579,7 +579,7 @@ pub fn parent(node: NodeId) -> Option<NodeId> {
 /// [`parent`], read reactively: the caller runs again when `node` is hung from another node or taken down from the one it hangs from.
 ///
 /// What a reader of a node's ancestry follows, since a moved subtree changes what is above it without any node in it changing.
-pub fn track_parent(node: NodeId) -> Option<NodeId> {
+pub fn use_parent(node: NodeId) -> Option<NodeId> {
     let read = with_runtime(|rt| {
         *rt.parent_reads
             .entry(node)
@@ -625,7 +625,7 @@ pub fn children(node: NodeId) -> Vec<NodeId> {
 /// [`children`], read reactively: the caller runs again whenever `node`'s child list changes, a reorder that keeps the same children included.
 ///
 /// What a reader of document order follows, since moving a sibling changes where a node falls without its rect or its parent changing.
-pub fn track_children(node: NodeId) -> Vec<NodeId> {
+pub fn use_children(node: NodeId) -> Vec<NodeId> {
     let read = with_runtime(|rt| {
         *rt.children_reads
             .entry(node)
@@ -704,7 +704,7 @@ pub fn is_descendant_of(node: NodeId, ancestor: NodeId) -> bool {
 /// Whether `node` is out of layout flow, by its own `display:none` or any ancestor's.
 ///
 /// The climb is the point: taffy stops laying out under a hidden node, so a descendant keeps the size it had when it was last shown and looks perfectly ordinary to anyone reading its rect. Only the chain says it is gone. Follows the same parent links as [`is_descendant_of`].
-pub fn is_hidden(node: NodeId) -> bool {
+pub fn peek_hidden(node: NodeId) -> bool {
     with_runtime(|rt| rt.is_hidden_by_display(node))
 }
 
@@ -835,13 +835,13 @@ fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
 
 /// Whether `node`'s own style takes it out of layout flow.
 ///
-/// One node rather than the chain [`is_hidden`] climbs, because only the caller knows how far up its question goes: a layer fixed over the page asks it of every box it was declared inside, scroll areas included, whose content the layout tree does not link to them.
-pub fn is_display_none(node: NodeId) -> bool {
+/// One node rather than the chain [`peek_hidden`] climbs, because only the caller knows how far up its question goes: a layer fixed over the page asks it of every box it was declared inside, scroll areas included, whose content the layout tree does not link to them.
+pub fn peek_display_none(node: NodeId) -> bool {
     with_runtime_ref(|rt| rt.engine.is_display_none(node))
 }
 
-/// [`is_display_none`], read reactively: the caller runs again when the node is hidden or shown.
-pub fn track_display_none(node: NodeId) -> bool {
+/// [`peek_display_none`], read reactively: the caller runs again when the node is hidden or shown.
+pub fn use_display_none(node: NodeId) -> bool {
     let (hidden, read) = with_runtime_ref(|rt| {
         (
             rt.engine.is_display_none(node),
@@ -956,15 +956,15 @@ struct LayoutRuntime {
     contents_names: FxHashMap<NodeId, &'static str>,
     generation: u64,
     registry: FxHashMap<NodeId, RwSignal<Rect>>,
-    /// The size each node was laid out at before rounding, for the nodes something reads it of: made on the first read, under what built the node so it goes with it. See [`unrounded_width`].
+    /// The size each node was laid out at before rounding, for the nodes something reads it of: made on the first read, under what built the node so it goes with it. See [`use_unrounded_width`].
     unrounded_sizes: FxHashMap<NodeId, RwSignal<Size>>,
     // So `compute_layout` can re-run when only the space changed.
     last_space: FxHashMap<NodeId, (AvailableSpace, AvailableSpace)>,
     // Whether each compute-root was authored with an auto width and height, captured on its first compute, before filling the space pins them.
     root_auto: FxHashMap<NodeId, (bool, bool)>,
-    // Captured during the top-level root's walk, which runs from the window origin. Node rect signals stay root-local, so this map is the one place with window-absolute positions — which is what lets `absolute_rect` anchor a hoisted overlay to a trigger in a sub-root.
+    // Captured during the top-level root's walk, which runs from the window origin. Node rect signals stay root-local, so this map is the one place with window-absolute positions — which is what lets `use_absolute_rect` anchor a hoisted overlay to a trigger in a sub-root.
     abs_pos: FxHashMap<NodeId, (f32, f32)>,
-    /// The observable half of `abs_pos`, minted on first `absolute_rect` and never eagerly.
+    /// The observable half of `abs_pos`, minted on first `use_absolute_rect` and never eagerly.
     ///
     /// Lazy is a constraint, not a preference: `new_leaf` already creates a rect signal per node, so minting a second one per node would double the reactive arena and its subscription bookkeeping for a value almost nothing reads. Absolute position is what a hoisted overlay anchors to — a handful of nodes.
     abs_pos_signals: FxHashMap<NodeId, RwSignal<(f32, f32)>>,
@@ -991,11 +991,11 @@ struct LayoutRuntime {
     next_relayout_hook: u64,
     /// A generation per node whose [`declared_css`] something read, bumped by [`restyle`] when that CSS changes. Minted on first read, like `abs_pos_signals`: only a document backend reads it.
     css_reads: FxHashMap<NodeId, RwSignal<u64>>,
-    /// A generation per node, bumped by [`restyle`] when the node is hidden or shown. Made with the node rather than on first read, as every box that draws tracks its own display. See [`track_display_none`].
+    /// A generation per node, bumped by [`restyle`] when the node is hidden or shown. Made with the node rather than on first read, as every box that draws tracks its own display. See [`use_display_none`].
     display_reads: FxHashMap<NodeId, RwSignal<u64>>,
-    /// A generation per node whose parent something tracked, bumped when the node is hung somewhere else or taken down. See [`track_parent`].
+    /// A generation per node whose parent something tracked, bumped when the node is hung somewhere else or taken down. See [`use_parent`].
     parent_reads: FxHashMap<NodeId, RwSignal<u64>>,
-    /// A generation per node whose child list something tracked, bumped when that list changes, a reorder included. See [`track_children`].
+    /// A generation per node whose child list something tracked, bumped when that list changes, a reorder included. See [`use_children`].
     children_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// The tracked links a change moved, announced once the runtime is no longer borrowed. See [`relinking`].
     relinked: Vec<RwSignal<u64>>,
@@ -1399,7 +1399,7 @@ mod tests;
 ///
 /// Subscribes the caller to the surface's size when the style is written as a fraction of it: those lengths reach the document as pixels, which go stale on a resize even where the box's own rect happens not to move. And to the style itself, for the same reason: a box can stop sticking without moving.
 pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
-    let surface = crate::surface_size::surface_size();
+    let surface = crate::surface_size::peek_surface_size();
     let grid = crate::grid::layout_grid();
     let (css, follows_surface, drawn, read) = with_runtime(|rt| {
         let css = rt.engine.declared_css(node, surface, grid)?;

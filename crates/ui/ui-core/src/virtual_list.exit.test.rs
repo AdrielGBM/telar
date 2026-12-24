@@ -12,7 +12,7 @@ use crate::accessibility::snapshot;
 use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus;
 use crate::layout_item::box_item;
-use crate::presence::{Transition, exits_in_flight};
+use crate::presence::{Transition, exits_in_flight_signal};
 use crate::scroll_area::LayoutScrollArea;
 
 const ROW: f32 = 20.0;
@@ -150,7 +150,7 @@ fn rows_scrolled_out_of_or_into_the_window_go_and_come_at_once() {
 
         list.viewport.scroll_to(0.0, 30.0 * ROW);
         list.settle();
-        assert_eq!(exits_in_flight().get(), 0, "nothing plays an exit");
+        assert_eq!(exits_in_flight_signal().get(), 0, "nothing plays an exit");
         assert!(
             !list.heard().contains(&"Row 0".to_string()),
             "the row is gone from the window at once"
@@ -170,7 +170,11 @@ fn a_row_taken_out_of_the_list_plays_its_exit() {
 
         list.items.update(|items| items.retain(|&at| at != 3));
         list.settle();
-        assert_eq!(exits_in_flight().get(), 1, "only the row taken out leaves");
+        assert_eq!(
+            exits_in_flight_signal().get(),
+            1,
+            "only the row taken out leaves"
+        );
         assert!(
             !list.heard().contains(&"Row 3".to_string()),
             "a reader no longer hears it"
@@ -180,7 +184,11 @@ fn a_row_taken_out_of_the_list_plays_its_exit() {
         assert_eq!(list.fading(), 1, "only the leaving row is drawn fading");
 
         list.play(EXIT_MS);
-        assert_eq!(exits_in_flight().get(), 0, "once it has played, it is gone");
+        assert_eq!(
+            exits_in_flight_signal().get(),
+            0,
+            "once it has played, it is gone"
+        );
         assert_eq!(list.fading(), 0);
     }
 }

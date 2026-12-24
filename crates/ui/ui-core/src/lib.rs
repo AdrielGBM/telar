@@ -114,7 +114,7 @@ mod theme_provider;
 mod transform_origin;
 pub use text_metrics::{
     BoxText, SINGLE_LINE_LEADING, fitted_font_size, line_box, measure_ink_bounds, measure_text,
-    open_surface_text_metrics, single_line_box, surface_text_metrics, text_metrics_generation,
+    open_surface_text_metrics, peek_text_metrics_generation, single_line_box, surface_text_metrics,
     use_text_metrics_generation,
 };
 mod virtual_list;
@@ -136,18 +136,18 @@ pub use child_host::{
 pub use children::{Children, Context, Membership, Template, use_context, use_membership};
 pub use container::Container;
 pub use context::{
-    NodeId, RelayoutHook, absolute_rect, compute_layout, current_direction, layout_grid,
-    layout_signal, live_node_count, mark_dirty, new_container, new_leaf, node_builder, on_relayout,
+    NodeId, RelayoutHook, compute_layout, layout_grid, layout_signal, live_node_count, mark_dirty,
+    new_container, new_leaf, node_builder, on_relayout, peek_direction, peek_surface_size,
     relayout_if_dirty, remove_node, reset_layout_runtime, set_children, set_direction, set_display,
     set_min_height, set_safe_area_insets, set_surface_maximized, set_surface_scale_factor,
-    set_surface_size, surface_size, use_direction, use_safe_area_insets, use_surface_height,
+    set_surface_size, use_absolute_rect, use_direction, use_safe_area_insets, use_surface_height,
     use_surface_maximized, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
 pub use conventions::{set_surface_conventions, surface_conventions};
 pub use cursor::requested_cursor;
 pub use dismiss::{
-    DismissRegistration, confirm_top, dismiss_depth, dismiss_top, dismiss_with_transaction,
-    dismiss_with_transaction_within, use_dismiss_depth,
+    DismissRegistration, confirm_top, dismiss_top, dismiss_with_transaction,
+    dismiss_with_transaction_within, peek_dismiss_depth, use_dismiss_depth,
 };
 pub use disposal::OwnedBuild;
 pub use drag::{DragAxis, DragStart, drag_start, drag_travel};
@@ -165,13 +165,13 @@ pub use height_index::HeightIndex;
 pub use image::{Image, ImageSource};
 pub use ime_target::peek_ime_target;
 pub use inherit::{
-    AuthoredText, Inherited, author, context, declare, direction_at, inherited_text_style,
-    undeclare,
+    AuthoredText, Inherited, author, context, declare, undeclare, use_direction_at,
+    use_inherited_text_style,
 };
 pub use input::Input;
 pub use input_region::{
-    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, is_hidden, track_hidden,
-    track_inside, visible_rect,
+    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, peek_hidden, use_hidden,
+    use_inside, visible_rect,
 };
 pub use item_cursor::ItemCursor;
 pub use joined::Joined;
@@ -204,7 +204,7 @@ pub use mask::Mask;
 pub use members::{MemberId, Members};
 pub use movable::{Movable, MovableOutlet};
 pub use named_overlay::{
-    OverlayName, OverlayOpen, close as close_overlay, open as open_overlay, state as overlay_state,
+    OverlayName, OverlayOpen, close as close_overlay, open as open_overlay, state as overlay_signal,
 };
 pub use overlay::{
     AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality,
@@ -213,10 +213,10 @@ pub use overlay::{
 pub use page_anchor::PageAnchor;
 pub use path::Path;
 pub use pointer::{
-    PointerButtons, covered, observe_pointer, pointer_buttons, pointer_hover, pointer_position,
-    reset_pointer, set_pointer_hover, transform_pointer, use_pointer_hover,
+    PointerButtons, covered, observe_pointer, peek_pointer_hover, pointer_buttons,
+    pointer_position, reset_pointer, set_pointer_hover, transform_pointer, use_pointer_hover,
 };
-pub use presence::{Presence, Transition, exits_in_flight};
+pub use presence::{Presence, Transition, exits_in_flight_signal};
 pub use press::Press;
 pub use press_count::count_press;
 pub use reactive_list::ReactiveList;
@@ -227,7 +227,7 @@ pub use scroll_area::{LayoutScrollArea, ScrollViewport, ScrollbarStyle};
 pub use scroll_page::ScrollPage;
 pub use scroll_place::OpenAt;
 pub use scroll_timeline::{
-    ScrollLinked, ViewRange, range_progress, scroll_progress, scroll_progress_along,
+    ScrollLinked, ViewRange, range_progress, scroll_progress_signal, scroll_progress_signal_along,
     use_scroll_viewport,
 };
 pub use scroll_viewports::{
@@ -251,8 +251,8 @@ pub use surface_frame::SurfaceFrame;
 pub use surface_links::{FollowedLink, LinkCatcher, LinkFollowing};
 pub use surface_style::{SurfaceAmendment, SurfaceStyle, amend_surface};
 pub use surface_title::{
-    TitleParts, compose_title, open_surface_title, set_app_title, set_page_title, set_title_format,
-    surface_title, use_surface_title,
+    TitleParts, compose_title, open_surface_title, peek_surface_title, set_app_title,
+    set_page_title, set_title_format, use_surface_title,
 };
 pub use surface_uri_schemes::{set_surface_uri_schemes, surface_uri_schemes};
 #[cfg(feature = "svg")]

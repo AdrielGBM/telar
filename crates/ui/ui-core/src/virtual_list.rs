@@ -1459,7 +1459,7 @@ impl Rows {
         effect(move || {
             let placed = rect.get();
             if placed.width > 0.0 || placed.height > 0.0 {
-                let height = layout_reactive::unrounded_height(node).unwrap_or(placed.height);
+                let height = layout_reactive::use_unrounded_height(node).unwrap_or(placed.height);
                 rows.record(at, key, height);
             }
         });

@@ -31,7 +31,7 @@ pub fn use_direction() -> Direction {
 }
 
 /// Non-reactive read of the direction in force on the active surface, for the layout pass and event handlers.
-pub fn current_direction() -> Direction {
+pub fn peek_direction() -> Direction {
     direction().peek()
 }
 

@@ -41,7 +41,7 @@ with it, so `https://` stands at its left. The nearest one wins. Beneath the box
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
 - `stroke_width_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;
 - the arrows that walk a row (tabs, radios, a toolbar's cursor, a grid's cells, a tree's open and close, a slider,
-  a splitter, a resize handle) move the way it reads, as `direction_at(node)` reports it;
+  a splitter, a resize handle) move the way it reads, as `use_direction_at(node)` reports it;
 - a reader is told the direction: `dir` on the element in a document and in the canvas tree, AccessKit's text
   direction on the desktop, and the focus-order check judges each step of Tab in the direction of the innermost box
   holding both stops.

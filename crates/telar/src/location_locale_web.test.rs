@@ -8,7 +8,7 @@ use std::sync::Arc;
 use platform_core::{Event, LocationSource, WindowCommand};
 use platform_web::WebLocation;
 use telar::{
-    Destination, Location, LocationFormat, address_of, current_locale, follow_location_locale,
+    Destination, Location, LocationFormat, address_of, follow_location_locale, peek_locale,
     push_location, receive_location_history, set_locale, take_window_commands,
 };
 use wasm_bindgen_futures::JsFuture;
@@ -96,7 +96,7 @@ async fn the_address_prefix_and_the_active_locale_follow_each_other() {
     receive_location_history(opened);
     carry_out(&mut source);
     assert_eq!(
-        current_locale(),
+        peek_locale(),
         Some(telar::locale_tag!("es")),
         "the address decides"
     );
@@ -140,7 +140,7 @@ async fn the_address_prefix_and_the_active_locale_follow_each_other() {
     settle().await;
     follow_the_browser(&mut source);
     assert_eq!(
-        current_locale(),
+        peek_locale(),
         Some(telar::locale_tag!("es")),
         "back leaves the page, not the language"
     );
@@ -156,7 +156,7 @@ async fn the_address_prefix_and_the_active_locale_follow_each_other() {
             .with_fragment("simulation")
     ));
     carry_out(&mut source);
-    assert_eq!(current_locale(), Some(telar::locale_tag!("en")));
+    assert_eq!(peek_locale(), Some(telar::locale_tag!("en")));
     assert_eq!(
         path_now(),
         format!("{BASE}/en/doc#simulation"),

@@ -4,9 +4,8 @@ use std::rc::Rc;
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, ModifiersState,
     NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Transaction,
-    direction_at,
     focus::{Role, Step},
-    step_factor, untrack, use_direction,
+    step_factor, untrack, use_direction, use_direction_at,
 };
 
 use crate::shared;
@@ -403,7 +402,7 @@ let rule = move || tokens.get().rule_width().min(thick());
 let rule_from = move || (thick() - rule()) / 2.0;
 let own = signal(Rect::default());
 let handle: RwSignal<Option<NodeId>> = signal(None);
-let direction = move || handle.get().map_or_else(use_direction, direction_at);
+let direction = move || handle.get().map_or_else(use_direction, use_direction_at);
 let latch = Rc::new(Latch::default());
 let (dragging, cornered) = (signal(false), signal(false));
 let pointer = HoverIntent::new(

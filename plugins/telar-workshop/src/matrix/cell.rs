@@ -14,7 +14,7 @@ use telar::{
     Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, MarkupCall, Memo, Reactive,
     ReactiveList, RectStyle, RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer,
     SurfaceFrame, Text, ViewRange, box_item, children, effect, markup, memo, on_cleanup,
-    scroll_progress, signal, use_theme_tokens,
+    scroll_progress_signal, signal, use_theme_tokens,
 };
 use telar_components::{
     ContextMenuProps, ItemProps, NoKey, Rows, TagProps, TooltipProps, context_menu, item, tag,
@@ -211,7 +211,7 @@ pub(super) fn cell(
             .height(viewport.height * scale),
         children![deferred],
     )?;
-    let progress = scroll_progress(slot.layout_node(), ViewRange::Cover);
+    let progress = scroll_progress_signal(slot.layout_node(), ViewRange::Cover);
     effect(move || {
         if progress.get() > 0.0 {
             seen.set_if_changed(true);

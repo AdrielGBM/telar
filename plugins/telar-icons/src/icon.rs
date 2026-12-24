@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, Color, LayoutError, LayoutItem, LayoutStyle, NodeId, ObjectFit, Props, Reactive,
-    RectStyle, SizeDimension, StyledContainer, Svg, SvgData, box_item, inherited_text_style,
+    RectStyle, SizeDimension, StyledContainer, Svg, SvgData, box_item, use_inherited_text_style,
     use_theme_tokens,
 };
 
@@ -56,7 +56,7 @@ pub fn icon(props: IconProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 return None;
             }
             node.get()
-                .map(|node| inherited_text_style(node).color.solid_color())
+                .map(|node| use_inherited_text_style(node).color.solid_color())
         }
     };
     let artwork = Svg::new(

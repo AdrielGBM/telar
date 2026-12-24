@@ -95,7 +95,7 @@ where
 ///     context LocaleContext;
 /// }
 ///
-/// pub fn current_locale() -> Option<LocaleTag> {
+/// pub fn peek_locale() -> Option<LocaleTag> {
 ///     locale().peek()
 /// }
 /// ```

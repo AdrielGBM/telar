@@ -29,21 +29,21 @@ fn a_surface_locale_shadows_the_thread_locale_until_cleared() {
     let surface = LocaleContext::new();
     surface.with_entered(|| {
         set_surface_locale(Some(&locale_tag!("es")));
-        assert_eq!(current_locale(), Some(locale_tag!("es")));
+        assert_eq!(peek_locale(), Some(locale_tag!("es")));
         assert_eq!(use_surface_locale(), Some(locale_tag!("es")));
     });
     assert_eq!(
-        current_locale(),
+        peek_locale(),
         Some(locale_tag!("en")),
         "the ambient world keeps the thread's locale"
     );
 
     set_locale(locale_tag!("de"));
     surface.with_entered(|| {
-        assert_eq!(current_locale(), Some(locale_tag!("es")));
+        assert_eq!(peek_locale(), Some(locale_tag!("es")));
         set_surface_locale(None);
         assert_eq!(
-            current_locale(),
+            peek_locale(),
             Some(locale_tag!("de")),
             "cleared, the surface follows the thread again"
         );

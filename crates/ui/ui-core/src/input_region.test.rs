@@ -56,7 +56,7 @@ fn lay_out(root: &impl LayoutItem) {
 }
 
 fn tracked_order(a: NodeId, b: NodeId) -> Option<std::cmp::Ordering> {
-    track_document_position(a).partial_cmp(&track_document_position(b))
+    use_document_position(a).partial_cmp(&use_document_position(b))
 }
 
 fn counter() -> (Rc<Cell<u32>>, impl Fn() + 'static) {
@@ -743,7 +743,7 @@ fn a_shortcut_table_in_a_hidden_scroll_area_hears_no_keys() {
     mark_dirty(pane_node).unwrap();
     lay_out(&root);
     assert!(
-        !layout_reactive::is_hidden(table_node.unwrap()),
+        !layout_reactive::peek_hidden(table_node.unwrap()),
         "the layout links stop at the scroll's own root, so they never reach the hidden pane"
     );
     root.on_event(&key);
@@ -766,20 +766,20 @@ fn a_box_in_a_scroll_area_is_hidden_with_the_pane_above_it_and_shown_with_it() {
     let pane_node = pane.layout_node();
     let root = Container::new(full(), vec![Box::new(pane)]).unwrap();
     lay_out(&root);
-    assert!(!is_hidden(content), "shown while the pane is");
+    assert!(!peek_hidden(content), "shown while the pane is");
 
     set_display(pane_node, false);
     mark_dirty(pane_node).unwrap();
     lay_out(&root);
     assert!(
-        is_hidden(content),
+        peek_hidden(content),
         "hidden by the pane, though no layout parent leads there"
     );
 
     set_display(pane_node, true);
     mark_dirty(pane_node).unwrap();
     lay_out(&root);
-    assert!(!is_hidden(content), "shown again with the pane");
+    assert!(!peek_hidden(content), "shown again with the pane");
 }
 
 #[test]
@@ -1427,7 +1427,7 @@ fn track_inside_is_read_again_when_a_box_is_hung_into_or_out_of_another() {
     new_container(full(), &[a]).unwrap();
     let seen = Rc::new(Cell::new(true));
     let wrote = seen.clone();
-    reactive_core::effect(move || wrote.set(track_inside(a, group)));
+    reactive_core::effect(move || wrote.set(use_inside(a, group)));
     assert!(!seen.get(), "held by another box");
 
     set_children(group, &[a]).unwrap();
@@ -1439,7 +1439,7 @@ fn track_inside_is_read_again_when_a_box_is_hung_into_or_out_of_another() {
     let mut input = InputHandle::new();
     input.link(content, group, true);
     assert!(
-        track_inside(content, group),
+        use_inside(content, group),
         "content linked to the box is inside it"
     );
 }
@@ -1501,8 +1501,8 @@ fn a_link_made_or_withdrawn_runs_a_tracked_climb_again() {
     let wrote = seen.clone();
     reactive_core::effect(move || {
         wrote.set((
-            track_inside(content, group),
-            track_hidden(content),
+            use_inside(content, group),
+            use_hidden(content),
             tracked_order(content, first),
         ))
     });
@@ -1523,7 +1523,7 @@ fn a_link_made_or_withdrawn_runs_a_tracked_climb_again() {
 }
 
 #[test]
-fn track_hidden_is_read_again_when_an_ancestor_is_hidden_shown_or_moved() {
+fn use_hidden_is_read_again_when_an_ancestor_is_hidden_shown_or_moved() {
     reset_layout_runtime();
     let leaf = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
     let panel = new_container(full(), &[leaf]).unwrap();
@@ -1532,7 +1532,7 @@ fn track_hidden_is_read_again_when_an_ancestor_is_hidden_shown_or_moved() {
     set_display(hidden, false);
     let seen = Rc::new(Cell::new(None));
     let wrote = seen.clone();
-    reactive_core::effect(move || wrote.set(Some(track_hidden(leaf))));
+    reactive_core::effect(move || wrote.set(Some(use_hidden(leaf))));
     assert_eq!(seen.get(), Some(false));
 
     set_display(shown, false);

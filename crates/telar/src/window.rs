@@ -33,7 +33,7 @@ pub fn set_maximized(maximized: bool) {
 }
 
 /// Reactive read of whether the window is maximized, for a custom title bar to offer maximizing or restoring it. `false` where there is no window to maximize.
-pub fn is_maximized() -> bool {
+pub fn use_maximized() -> bool {
     ui_core::use_surface_maximized()
 }
 
@@ -48,7 +48,7 @@ pub fn set_title(title: impl Into<String>) {
 }
 
 /// Reactive read of the title this window shows, for a custom title bar to draw.
-pub fn title() -> String {
+pub fn use_title() -> String {
     ui_core::use_surface_title()
 }
 

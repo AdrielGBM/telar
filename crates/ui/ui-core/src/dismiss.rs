@@ -224,7 +224,7 @@ fn effective_top(reaches: impl Fn(&Entry) -> bool) -> Option<DismissId> {
         .into_iter()
         .rev()
         .find(|(_, within, heard)| {
-            !within.is_some_and(crate::input_region::is_hidden)
+            !within.is_some_and(crate::input_region::peek_hidden)
                 && heard.by(crate::focus::holds_within)
         })
         .map(|(id, ..)| id)
@@ -276,14 +276,14 @@ pub fn confirm_top() -> bool {
 pub fn use_dismiss_depth() -> usize {
     with_stack_ref(|s| s.depth).get();
     shown_depth(
-        crate::input_region::track_hidden,
-        crate::focus::track_holds_within,
+        crate::input_region::use_hidden,
+        crate::focus::use_holds_within,
     )
 }
 
 /// Non-subscribing read of how many dismissible overlays are open, shown and in hearing of the keyboard on the active surface.
-pub fn dismiss_depth() -> usize {
-    shown_depth(crate::input_region::is_hidden, crate::focus::holds_within)
+pub fn peek_dismiss_depth() -> usize {
+    shown_depth(crate::input_region::peek_hidden, crate::focus::holds_within)
 }
 
 fn shown_depth(hidden: impl Fn(NodeId) -> bool, holds_within: impl Fn(NodeId) -> bool) -> usize {

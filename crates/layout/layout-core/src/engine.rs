@@ -89,7 +89,7 @@ pub struct LayoutEngine {
     styles: FxHashMap<NodeId, LayoutStyle>,
     /// Every node this engine currently owns. Kept because taffy has no total way to ask: `style()` indexes its slot map and panics on a freed key rather than answering, so there is nothing to guard with. See [`alive`](Self::alive) for why anything asks at all.
     live: FxHashSet<NodeId>,
-    /// The nodes that say a direction of their own, read on every climb [`direction_at`](Self::direction_at) makes, which is how a tree with none skips the climb.
+    /// The nodes that say a direction of their own, read on every climb [`use_direction_at`](Self::use_direction_at) makes, which is how a tree with none skips the climb.
     directed: FxHashMap<NodeId, Direction>,
     /// The nodes whose CSS a change of the direction above them, or of their own, or of the engine's, rewrote since [`take_redirected`](Self::take_redirected) last emptied it.
     redirected: FxHashSet<NodeId>,

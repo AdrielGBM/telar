@@ -219,7 +219,7 @@ fn global_signal_reruns_all_surfaces_each_under_its_context() {
 
 #[test]
 fn each_surface_reads_its_own_cascade() {
-    use crate::inherit::{declare, inherited_text_style};
+    use crate::inherit::{declare, use_inherited_text_style};
     use layout_reactive::{LayoutStyle, new_container};
     use renderer_core::Declared;
 
@@ -242,16 +242,18 @@ fn each_surface_reads_its_own_cascade() {
     );
 
     a.with_entered(|| {
-        assert_eq!(inherited_text_style(in_a).font_size, 11.0);
+        assert_eq!(use_inherited_text_style(in_a).font_size, 11.0);
     });
     b.with_entered(|| {
-        assert_eq!(inherited_text_style(in_b).font_size, 22.0);
+        assert_eq!(use_inherited_text_style(in_b).font_size, 22.0);
     })
 }
 
 #[test]
 fn dropping_a_surface_frees_its_worlds() {
-    use layout_reactive::{AvailableSpace, LayoutStyle, absolute_rect, compute_layout, new_leaf};
+    use layout_reactive::{
+        AvailableSpace, LayoutStyle, compute_layout, new_leaf, use_absolute_rect,
+    };
     use reactive_core::{live_effect_count, live_owner_count, live_signal_count};
 
     drop(Surface::new());
@@ -276,7 +278,7 @@ fn dropping_a_surface_frees_its_worlds() {
         let surface = Surface::new();
         surface.with_entered(|| {
             crate::inherit::reset_cascade();
-            let exits = crate::presence::exits_in_flight();
+            let exits = crate::presence::exits_in_flight_signal();
             effect(move || {
                 exits.get();
             });
@@ -296,8 +298,8 @@ fn dropping_a_surface_frees_its_worlds() {
             )
             .unwrap();
             assert!(
-                absolute_rect(node).is_some(),
-                "absolute_rect must mint the node's position signal"
+                use_absolute_rect(node).is_some(),
+                "use_absolute_rect must mint the node's position signal"
             );
         });
         drop(surface);

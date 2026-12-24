@@ -4,7 +4,7 @@ use crate::forms::form::context::{ErrorsShown, FormContext};
 use crate::forms::steps::context::{Joined, StepsContext};
 use crate::shared;
 use telar::focus::FocusId;
-use telar::{ControlSize, Direction, HeadingLevel, NodeId, direction_at, use_membership};
+use telar::{ControlSize, Direction, HeadingLevel, NodeId, use_direction_at, use_membership};
 
 /// One step of a [`steps`](crate::steps): a title over what it asks, a description under the title, and the fields, groups and controls the person answers it with, checked together when they press Next.
 ///
@@ -113,7 +113,7 @@ let offset = {
         shift(
             steps.arrival(),
             steps.came_forward(),
-            direction_at(at),
+            use_direction_at(at),
             use_theme_tokens().motion_shift(),
         )
     }

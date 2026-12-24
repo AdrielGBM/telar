@@ -33,7 +33,7 @@ fn the_address_decides_the_locale_the_app_opens_in() {
         crate::locale_tag!("es"),
     );
     receive_location_history(vec![at("/en/"), at("/en/projects")]);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("en")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("en")));
     assert_eq!(location_locale(), Some(crate::locale_tag!("en")));
     assert!(
         replaced_with().is_empty(),
@@ -110,7 +110,7 @@ fn an_entry_returned_to_from_before_a_switch_is_shown_in_the_locale_the_app_is_i
     i18n_core::set_locale(crate::locale_tag!("en"));
     take_window_commands();
     receive_location_history(vec![at("/es/a")]);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("en")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("en")));
     assert_eq!(replaced_with(), [vec![at("/en/a")]]);
 }
 
@@ -123,7 +123,7 @@ fn a_link_to_the_place_shown_in_another_locale_switches_to_it() {
     receive_location_history(vec![at("/es/a#team")]);
     take_window_commands();
     assert!(push_location(at("/en/a#team")));
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("en")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("en")));
     assert_eq!(
         take_window_commands()
             .into_iter()

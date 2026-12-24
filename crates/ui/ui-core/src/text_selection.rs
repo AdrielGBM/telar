@@ -144,7 +144,7 @@ impl Paragraph {
         if r.width <= 0.0 {
             return r;
         }
-        let unrounded = layout_reactive::unrounded_width(self.node).unwrap_or(r.width);
+        let unrounded = layout_reactive::use_unrounded_width(self.node).unwrap_or(r.width);
         Rect {
             width: r.width.max(unrounded),
             ..r
@@ -405,7 +405,7 @@ fn order_of(block: NodeId) -> Rc<[NodeId]> {
     let mut placed: Vec<_> = candidates
         .into_iter()
         .filter(|&node| {
-            block_of(node, &controls) == Some(block) && !crate::input_region::is_hidden(node)
+            block_of(node, &controls) == Some(block) && !crate::input_region::peek_hidden(node)
         })
         .map(|node| (crate::input_region::document_position(node), node))
         .collect();
@@ -692,7 +692,7 @@ fn shown_in(held: NodeId, host: NodeId, controls: &FxHashSet<NodeId>) -> String 
     });
     let mut inside: Vec<(crate::input_region::DocumentPosition, Rc<Paragraph>)> = candidates
         .into_iter()
-        .filter(|(node, _)| !crate::input_region::is_hidden(*node))
+        .filter(|(node, _)| !crate::input_region::peek_hidden(*node))
         .filter_map(|(node, paragraph)| {
             let lineage: Vec<NodeId> = crate::input_region::lineage(node).collect();
             let at = lineage.iter().position(|&at| at == held)?;

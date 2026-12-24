@@ -133,10 +133,7 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
 
 impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
     fn chosen(&self) -> Option<NodeId> {
-        self.chosen_tab()?
-            .focus
-            .get()
-            .and_then(focus::track_node_of)
+        self.chosen_tab()?.focus.get().and_then(focus::use_node_of)
     }
 
     fn can_step(&self, toward_end: bool) -> bool {

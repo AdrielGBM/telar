@@ -3218,13 +3218,13 @@ fn a_box_is_hidden_while_either_it_or_its_caller_hides_it() {
     let node = item.layout_node();
     style_follows(node, move || LayoutStyle::new().shown(!hides_itself.get()));
     place_item(node, move |style| style.shown(caller_shows.get())).unwrap();
-    assert!(crate::is_hidden(node), "hidden by the component");
+    assert!(crate::peek_hidden(node), "hidden by the component");
 
     hides_itself.set(false);
-    assert!(!crate::is_hidden(node), "shown by both");
+    assert!(!crate::peek_hidden(node), "shown by both");
 
     caller_shows.set(false);
-    assert!(crate::is_hidden(node), "hidden by the caller");
+    assert!(crate::peek_hidden(node), "hidden by the caller");
 }
 
 /// A state handed as an `Option` decides when the box is built whether it toggles at all: `None` says no on/off state, and `Some` is followed.

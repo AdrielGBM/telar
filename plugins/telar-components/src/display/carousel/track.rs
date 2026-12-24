@@ -7,7 +7,7 @@ use telar::motion::{Animated, plays_instantly};
 use telar::{
     AlignItems, Axis, Children, Container, DRAG_THRESHOLD, Direction, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Props, Reactive, RectStyle, SizeDimension, Snap,
-    StyledContainer, TemplateTrack, box_item, direction_at, effect, untrack, use_theme_tokens,
+    StyledContainer, TemplateTrack, box_item, effect, untrack, use_direction_at, use_theme_tokens,
 };
 
 use crate::display::carousel::context::{Carousel, CarouselContext};
@@ -136,7 +136,7 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
                 return;
             };
             let toward_end = match axis {
-                Axis::Horizontal => match direction_at(node) {
+                Axis::Horizontal => match use_direction_at(node) {
                     Direction::Rtl => x - from_x,
                     _ => from_x - x,
                 },

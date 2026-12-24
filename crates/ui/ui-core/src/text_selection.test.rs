@@ -162,7 +162,7 @@ const SHIFT: ModifiersState = ModifiersState {
 };
 
 fn rect(node: NodeId) -> Rect {
-    crate::absolute_rect(node).expect("the paragraph is laid out")
+    crate::use_absolute_rect(node).expect("the paragraph is laid out")
 }
 
 /// Where a press lands before a paragraph's first letter.

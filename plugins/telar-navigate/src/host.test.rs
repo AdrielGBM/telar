@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::{
-    AvailableSpace, Event, SizeDimension, absolute_rect, compute_layout, effect, new_leaf,
-    reset_layout_runtime, signal,
+    AvailableSpace, Event, SizeDimension, compute_layout, effect, new_leaf, reset_layout_runtime,
+    signal, use_absolute_rect,
 };
 
 use super::*;
@@ -428,10 +428,10 @@ fn displays_only_the_active_page() {
         AvailableSpace::Definite(100.0),
     )
     .ok();
-    let active = absolute_rect(node_of(&h, 1))
+    let active = use_absolute_rect(node_of(&h, 1))
         .map(|r| r.width)
         .unwrap_or(0.0);
-    let hidden = absolute_rect(node_of(&h, 0))
+    let hidden = use_absolute_rect(node_of(&h, 0))
         .map(|r| r.width)
         .unwrap_or(0.0);
     assert!(active > 0.0, "the active page fills the host");

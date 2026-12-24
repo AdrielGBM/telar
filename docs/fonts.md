@@ -99,7 +99,7 @@ next frame:
 
 - every shaper, including a renderer's that was built before, takes the new faces and drops what it cached
   without them, so a `FontFamily::Stack` whose first member just arrived resolves to it;
-- the generation of every surface measuring in those faces (`text_metrics_generation()`) moves, and
+- the generation of every surface measuring in those faces (`peek_text_metrics_generation()`) moves, and
   `ui_core`'s `relayout_if_dirty`/`compute_layout` mark every measured leaf dirty, so each text is measured
   again once per generation;
 - `use_text_metrics_generation()` moves to the same generation, before that frame lays out, so whatever reads

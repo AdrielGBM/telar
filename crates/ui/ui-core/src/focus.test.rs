@@ -1112,7 +1112,7 @@ fn a_tracked_node_is_read_again_when_the_control_registers_gains_its_node_or_lea
     let id = next_id();
     let seen = Rc::new(std::cell::Cell::new(Some(node)));
     let wrote = seen.clone();
-    effect(move || wrote.set(track_node_of(id)));
+    effect(move || wrote.set(use_node_of(id)));
     assert_eq!(seen.get(), None);
 
     register_as(id, FocusKind::Widget);

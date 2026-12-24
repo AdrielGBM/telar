@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use telar::{
     Children, ControlSize, Handler, LinkOpening, LinkTarget, MemberId, Members, Membership, Memo,
-    NodeId, Press, Reactive, Rect, RwSignal, inherited_text_style, measure_text, memo, signal,
-    untrack,
+    NodeId, Press, Reactive, Rect, RwSignal, measure_text, memo, signal, untrack,
+    use_inherited_text_style,
 };
 
 use crate::shared;
@@ -19,7 +19,7 @@ const UNWRAPPED: f32 = 1.0e6;
 
 /// How wide `words` stand on one line, uncut, as a crumb of `size` built at `at` draws them, in the theme's strong weight where `strong`.
 pub(crate) fn words_width(words: &str, at: NodeId, size: ControlSize, strong: bool) -> f32 {
-    let mut style = inherited_text_style(at);
+    let mut style = use_inherited_text_style(at);
     style.font_size *= size.text_scale();
     if strong {
         style.font_weight = shared::strong_weight();

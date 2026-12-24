@@ -6,7 +6,7 @@ use ui_tree::{Component, RenderNode};
 
 use super::*;
 use crate::context::{compute_layout, new_container, reset_layout_runtime};
-use crate::inherit::{declare, inherited_text_style};
+use crate::inherit::{declare, use_inherited_text_style};
 use crate::{BoxText, LayoutItem, StyledContainer};
 
 /// A look worked out from the ink around it, as a tone of the place a component sits in is: filled with that ink, framed and pressed in steps of it.
@@ -149,7 +149,9 @@ fn at_rest_a_box_takes_the_look_s_fill_and_frame_and_holds_its_ink() {
         (OfTheInk.fill(around), OfTheInk.frame(around))
     );
     assert_eq!(
-        inherited_text_style(card.layout_node()).color.solid_color(),
+        use_inherited_text_style(card.layout_node())
+            .color
+            .solid_color(),
         OfTheInk.ink(around),
         "what the box holds is drawn in the look's ink"
     );
@@ -181,7 +183,9 @@ fn the_box_follows_the_ink_of_the_place_it_sits_in() {
         (OfTheInk.fill(moved), OfTheInk.frame(moved))
     );
     assert_eq!(
-        inherited_text_style(card.layout_node()).color.solid_color(),
+        use_inherited_text_style(card.layout_node())
+            .color
+            .solid_color(),
         OfTheInk.ink(moved)
     );
     hover(&mut card);
@@ -195,7 +199,9 @@ fn a_look_that_only_fills_keeps_its_fill_under_the_pointer_frames_nothing_and_ke
     let rest = (FillOnly.fill(around), Color::TRANSPARENT);
     assert_eq!(painted(&card), rest);
     assert_eq!(
-        inherited_text_style(card.layout_node()).color.solid_color(),
+        use_inherited_text_style(card.layout_node())
+            .color
+            .solid_color(),
         around
     );
     hover(&mut card);

@@ -23,11 +23,12 @@ pub(crate) fn painting<R>(node: NodeId, draw: impl FnOnce() -> R) -> R {
     draw()
 }
 
-/// The direction a `start` or `end` side or origin resolves in: the box being drawn's, as [`direction_at`](crate::direction_at) reads it, or the surface's where no box is.
+/// The direction a `start` or `end` side or origin resolves in: the box being drawn's, as [`use_direction_at`](crate::use_direction_at) reads it, or the surface's where no box is.
 pub(crate) fn painted_direction() -> Direction {
-    PAINTED
-        .with(Cell::get)
-        .map_or_else(crate::context::use_direction, crate::inherit::direction_at)
+    PAINTED.with(Cell::get).map_or_else(
+        crate::context::use_direction,
+        crate::inherit::use_direction_at,
+    )
 }
 
 #[cfg(test)]

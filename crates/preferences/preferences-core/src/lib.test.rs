@@ -19,16 +19,16 @@ fn dark_spanish() -> SystemPreferences {
 
 #[test]
 fn everything_is_unknown_until_the_platform_speaks() {
-    assert_eq!(system_preferences(), SystemPreferences::default());
+    assert_eq!(peek_system_preferences(), SystemPreferences::default());
 }
 
 #[test]
 fn a_snapshot_round_trips() {
     set_system_preferences(dark_spanish());
-    assert_eq!(system_preferences(), dark_spanish());
+    assert_eq!(peek_system_preferences(), dark_spanish());
     assert_eq!(use_system_preferences(), dark_spanish());
     set_system_preferences(SystemPreferences::default());
-    assert_eq!(system_preferences(), SystemPreferences::default());
+    assert_eq!(peek_system_preferences(), SystemPreferences::default());
 }
 
 fn count_runs(read: impl Fn() + 'static) -> Rc<Cell<u32>> {
@@ -157,7 +157,7 @@ fn reduced(system: Option<bool>) -> SystemPreferences {
 #[test]
 fn without_an_override_reduced_motion_is_the_systems() {
     set_system_preferences(reduced(Some(true)));
-    assert_eq!(reduced_motion_override(), None);
+    assert_eq!(peek_reduced_motion_override(), None);
     assert_eq!(use_reduced_motion(), Some(true));
     assert_eq!(reduced_motion(), Some(true));
 }
@@ -193,7 +193,7 @@ fn the_system_snapshot_ignores_the_override() {
     set_system_preferences(reduced(Some(true)));
     set_reduced_motion_override(Some(false));
     assert_eq!(use_system_reduced_motion(), Some(true));
-    assert_eq!(system_preferences().reduced_motion, Some(true));
+    assert_eq!(peek_system_preferences().reduced_motion, Some(true));
     assert_eq!(use_system_preferences().reduced_motion, Some(true));
 }
 
@@ -229,7 +229,7 @@ fn contrast(system: Option<bool>) -> SystemPreferences {
 #[test]
 fn without_an_override_high_contrast_is_the_systems() {
     set_system_preferences(contrast(Some(true)));
-    assert_eq!(high_contrast_override(), None);
+    assert_eq!(peek_high_contrast_override(), None);
     assert_eq!(use_high_contrast(), Some(true));
     assert_eq!(high_contrast(), Some(true));
 }
@@ -257,7 +257,7 @@ fn a_surface_high_contrast_shadows_the_application_and_the_system() {
         assert_eq!(use_high_contrast(), Some(true));
         assert_eq!(high_contrast(), Some(true));
         assert_eq!(use_surface_high_contrast(), Some(true));
-        assert_eq!(high_contrast_override(), None);
+        assert_eq!(peek_high_contrast_override(), None);
     });
     assert_eq!(
         use_high_contrast(),

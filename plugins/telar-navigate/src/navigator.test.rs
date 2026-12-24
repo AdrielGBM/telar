@@ -396,11 +396,11 @@ fn the_followed_route_names_the_page_in_the_surface_title() {
     telar::open_surface_title("Portfolio", "Portfolio");
     telar::receive_location_history(vec![at("/")]);
     let nav = Navigator::new(Page::Home).follow_location();
-    assert_eq!(telar::surface_title(), "Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Portfolio");
     nav.push(Page::Credits);
-    assert_eq!(telar::surface_title(), "Credits — Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Credits — Portfolio");
     nav.pop();
-    assert_eq!(telar::surface_title(), "Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Portfolio");
 }
 
 #[test]
@@ -408,9 +408,9 @@ fn the_page_title_follows_what_the_route_reads_for_it() {
     telar::open_surface_title("Portfolio", "Portfolio");
     telar::receive_location_history(vec![at("/"), at("/credits")]);
     Navigator::new(Page::Home).follow_location();
-    assert_eq!(telar::surface_title(), "Credits — Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Credits — Portfolio");
     LANGUAGE.with(|language| language.set("es"));
-    assert_eq!(telar::surface_title(), "Créditos — Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Créditos — Portfolio");
 }
 
 #[test]
@@ -420,7 +420,7 @@ fn a_navigator_no_longer_followed_no_longer_names_the_page() {
     let replaced = Navigator::new(Page::Home).follow_location();
     let _following = Navigator::new(Route::Home).follow_location();
     replaced.push(Page::Credits);
-    assert_eq!(telar::surface_title(), "Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Portfolio");
 }
 
 #[test]
@@ -432,9 +432,9 @@ fn a_binding_that_ends_takes_its_page_title_with_it() {
         Navigator::new(Page::Home).follow_location();
         scope.id()
     };
-    assert_eq!(telar::surface_title(), "Credits — Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Credits — Portfolio");
     telar::dispose_owner(owner);
-    assert_eq!(telar::surface_title(), "Portfolio");
+    assert_eq!(telar::peek_surface_title(), "Portfolio");
 }
 
 #[test]

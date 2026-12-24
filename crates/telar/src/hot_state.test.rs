@@ -48,7 +48,7 @@ fn theme_mode_survives_snapshot_restore() {
     let modern = theme_core::register_mode("modern", || {});
     theme_core::set_mode(&modern);
     hot_restore_json(&blob);
-    assert_eq!(theme_core::active_mode(), Some(midnight));
+    assert_eq!(theme_core::peek_thread_mode(), Some(midnight));
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn a_snapshot_naming_a_mode_the_new_library_dropped_keeps_the_mode_setup_chose()
     let dusk = theme_core::register_mode("dusk", || {});
     theme_core::set_mode(&dusk);
     restore([(THEME_MODE_KEY.to_string(), "renamed-away".to_string())]);
-    assert_eq!(theme_core::active_mode(), Some(dusk));
+    assert_eq!(theme_core::peek_thread_mode(), Some(dusk));
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn a_chosen_scheme_survives_snapshot_restore() {
     theme_core::set_scheme_preference(theme_core::SchemePreference::System);
     hot_restore_json(&blob);
     assert_eq!(
-        theme_core::scheme_preference(),
+        theme_core::peek_scheme_preference(),
         theme_core::SchemePreference::Dark
     );
 }
@@ -93,7 +93,7 @@ fn a_reduced_motion_override_survives_snapshot_restore() {
     let blob = hot_snapshot_json();
     preferences_core::set_reduced_motion_override(None);
     hot_restore_json(&blob);
-    assert_eq!(preferences_core::reduced_motion_override(), Some(true));
+    assert_eq!(preferences_core::peek_reduced_motion_override(), Some(true));
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn a_high_contrast_override_survives_snapshot_restore() {
     let blob = hot_snapshot_json();
     preferences_core::set_high_contrast_override(None);
     hot_restore_json(&blob);
-    assert_eq!(preferences_core::high_contrast_override(), Some(false));
+    assert_eq!(preferences_core::peek_high_contrast_override(), Some(false));
     preferences_core::set_high_contrast_override(None);
 }
 
@@ -352,5 +352,5 @@ fn the_locale_survives_snapshot_restore() {
     let blob = hot_snapshot_json();
     i18n_core::set_locale(crate::locale_tag!("en"));
     hot_restore_json(&blob);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("es")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("es")));
 }

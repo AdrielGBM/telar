@@ -1288,7 +1288,7 @@ fn a_pane_collapsed_to_a_size_keeps_that_much() {
 
 /// Whether the panes of a split laid out along `orientation` read from the right, as a row does in a right-to-left language.
 fn inverted(orientation: Axis) -> bool {
-    orientation == Axis::Horizontal && telar::current_direction() == Direction::Rtl
+    orientation == Axis::Horizontal && telar::peek_direction() == Direction::Rtl
 }
 
 /// Which way the sized pane grows as the splitter moves toward the end of the split.

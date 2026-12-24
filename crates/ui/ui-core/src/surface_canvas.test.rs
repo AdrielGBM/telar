@@ -254,8 +254,8 @@ fn a_canvas_in_an_environment_is_built_in_it() {
     let canvas = SurfaceCanvas::new_in(Size::new(10.0, 10.0), &env, move || {
         seen.set(Some(SurfaceEnv {
             mode: theme_core::use_mode(),
-            locale: i18n_core::current_locale(),
-            direction: Some(crate::current_direction()),
+            locale: i18n_core::peek_locale(),
+            direction: Some(crate::peek_direction()),
             high_contrast: preferences_core::high_contrast(),
             safe_area: crate::use_safe_area_insets(),
             ..SurfaceEnv::default()

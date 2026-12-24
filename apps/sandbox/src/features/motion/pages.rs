@@ -32,7 +32,7 @@ pub const FRAME_CLOCK: Page = Page {
     intro: "A reactive elapsed time for motion that is a function of time rather than a move toward a target. It advances only while something reads it, so a screen that stops reading asks for no frames, and it freezes under reduced motion.",
     concepts: concepts![
         motion/frame_clock/idle_sway(IdleSwayProps) "A sway that runs only while it is read" =>
-            "use_frame_time_while(f) reads the clock only while f() is true and otherwise holds its last reading, so Stop keeps the sway where it is and Start continues from there. One frame adds at most 100 ms, so a stall does not jump it.";
+            "frame_time_signal_while(f) reads the clock only while f() is true and otherwise holds its last reading, so Stop keeps the sway where it is and Start continues from there. One frame adds at most 100 ms, so a stall does not jump it.";
         motion/frame_clock/still_loading(StillLoadingProps) "What is still loading" =>
             "loading:$busy draws a box as a placeholder of the size its content gives it, in the theme's loading_fill and moving as its loading_motion says, a pulse by default; what it holds is neither drawn, pressed nor read until busy is false. shimmer:$busy sends a band across a text instead. Both rest while less motion is asked for. The region they stand in says once that it is loading, as a role:status.";
     ],

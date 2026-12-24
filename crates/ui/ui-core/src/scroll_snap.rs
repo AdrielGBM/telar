@@ -351,7 +351,7 @@ impl ScrollSnap {
             viewport,
             content,
             self.arrival.get(),
-            crate::inherit::direction_at(self.area),
+            crate::inherit::use_direction_at(self.area),
         ))
     }
 

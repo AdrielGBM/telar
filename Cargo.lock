@@ -6116,6 +6116,7 @@ dependencies = [
  "serde",
  "serde_json",
  "similar",
+ "syn 3.0.10",
  "telar",
  "telar-embed",
  "telar-fs-atomic",

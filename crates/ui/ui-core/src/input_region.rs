@@ -94,7 +94,7 @@ struct Registry {
     placements: HashMap<NodeId, Vec<(u64, Placement)>>,
     links: HashMap<NodeId, Link>,
     links_made: u64,
-    /// A generation per box a tracked climb passed, bumped when the box is linked or its link withdrawn, with the owner it lives in. See [`track_link_of`].
+    /// A generation per box a tracked climb passed, bumped when the box is linked or its link withdrawn, with the owner it lives in. See [`use_link_of`].
     link_reads: HashMap<NodeId, (OwnerId, RwSignal<u64>)>,
     /// How many boxes `link_reads` may hold before the ones freed since are dropped from it.
     link_reads_sweep_at: usize,
@@ -338,15 +338,15 @@ fn link_of(node: NodeId) -> Option<Link> {
 }
 
 /// [`link_of`], read reactively: the caller runs again when `node` is linked or its link is withdrawn.
-fn track_link_of(node: NodeId) -> Option<Link> {
+fn use_link_of(node: NodeId) -> Option<Link> {
     let _ = link_read(node).get();
     link_of(node)
 }
 
-/// How many boxes [`track_link_of`] keeps a generation for before it looks for freed ones to drop.
+/// How many boxes [`use_link_of`] keeps a generation for before it looks for freed ones to drop.
 const LINK_READS_SWEEP_FLOOR: usize = 64;
 
-/// The generation [`track_link_of`] follows for `node`, made the first time a climb tracks the box and kept until the box is freed.
+/// The generation [`use_link_of`] follows for `node`, made the first time a climb tracks the box and kept until the box is freed.
 fn link_read(node: NodeId) -> RwSignal<u64> {
     if let Some((_, read)) = with_input_ref(|r| r.link_reads.get(&node).copied()) {
         return read;
@@ -408,21 +408,21 @@ impl Reading {
     fn link(self, node: NodeId) -> Option<Link> {
         match self {
             Reading::Now => link_of(node),
-            Reading::Tracked => track_link_of(node),
+            Reading::Tracked => use_link_of(node),
         }
     }
 
     fn layout_parent(self, node: NodeId) -> Option<NodeId> {
         match self {
             Reading::Now => layout_reactive::parent(node),
-            Reading::Tracked => layout_reactive::track_parent(node),
+            Reading::Tracked => layout_reactive::use_parent(node),
         }
     }
 
     fn children(self, node: NodeId) -> Vec<NodeId> {
         match self {
             Reading::Now => layout_reactive::children(node),
-            Reading::Tracked => layout_reactive::track_children(node),
+            Reading::Tracked => layout_reactive::use_children(node),
         }
     }
 }
@@ -491,17 +491,17 @@ pub(crate) fn gate_admits(node: NodeId) -> bool {
 }
 
 pub(crate) fn receives_input(node: NodeId) -> bool {
-    lineage(node).all(|at| !layout_reactive::is_display_none(at) && gate_admits(at))
+    lineage(node).all(|at| !layout_reactive::peek_display_none(at) && gate_admits(at))
 }
 
-/// [`is_hidden`], read reactively: whether `node` or any box it was declared inside is out of layout flow, and the caller runs again when one of them is hidden or shown, or when a box on the way up is hung from another parent, linked, or has its link withdrawn. Climbs the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, as the question of whether a box takes input does.
-pub fn track_hidden(node: NodeId) -> bool {
-    tracked_lineage(node).any(layout_reactive::track_display_none)
+/// [`peek_hidden`], read reactively: whether `node` or any box it was declared inside is out of layout flow, and the caller runs again when one of them is hidden or shown, or when a box on the way up is hung from another parent, linked, or has its link withdrawn. Climbs the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, as the question of whether a box takes input does.
+pub fn use_hidden(node: NodeId) -> bool {
+    tracked_lineage(node).any(layout_reactive::use_display_none)
 }
 
-/// Whether `node` or any box it was declared inside is out of layout flow, read now rather than tracked as [`track_hidden`] does.
-pub fn is_hidden(node: NodeId) -> bool {
-    lineage(node).any(layout_reactive::is_display_none)
+/// Whether `node` or any box it was declared inside is out of layout flow, read now rather than tracked as [`use_hidden`] does.
+pub fn peek_hidden(node: NodeId) -> bool {
+    lineage(node).any(layout_reactive::peek_display_none)
 }
 
 pub(crate) fn is_inside(node: NodeId, ancestor: NodeId) -> bool {
@@ -509,7 +509,7 @@ pub(crate) fn is_inside(node: NodeId, ancestor: NodeId) -> bool {
 }
 
 /// Whether `node` is `ancestor` or a box declared inside it, climbing the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
-pub fn track_inside(node: NodeId, ancestor: NodeId) -> bool {
+pub fn use_inside(node: NodeId, ancestor: NodeId) -> bool {
     tracked_lineage(node).any(|at| at == ancestor)
 }
 
@@ -541,7 +541,7 @@ pub(crate) fn document_position(node: NodeId) -> DocumentPosition {
 }
 
 /// [`document_position`], read reactively: the caller runs again when a box above `node` is hung from another parent, linked, or has its link withdrawn, or the child list of one is changed, a reorder that moves no rect included. One read places `node` against every other node under its root, so a list sorted by it reads once per node rather than twice per comparison.
-pub(crate) fn track_document_position(node: NodeId) -> DocumentPosition {
+pub(crate) fn use_document_position(node: NodeId) -> DocumentPosition {
     document_position_by(node, Reading::Tracked)
 }
 
@@ -883,7 +883,7 @@ fn drawn(node: NodeId, rect: Rect) -> Option<Shape> {
 
 /// [`drawn`] for an area `node` is grown to, cut to the surface it is drawn on: a point past the surface's edge never reaches its boxes, as a window hears none and a frame around a nested surface clips it and passes in only what falls inside.
 fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
-    let surface = layout_reactive::surface_size();
+    let surface = layout_reactive::peek_surface_size();
     drawn(node, area)?
         .clipped(Rect::new(0.0, 0.0, surface.width, surface.height))
         .filter(Shape::is_drawn)

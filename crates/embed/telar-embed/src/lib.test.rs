@@ -99,7 +99,7 @@ fn the_export_macro_builds_a_table_that_answers_in_bytes() {
     };
     assert_eq!(outcome.status(), CallOutcome::RETURNED);
     assert_eq!(
-        preferences_core::system_preferences(),
+        preferences_core::peek_system_preferences(),
         dark,
         "the whole snapshot crosses, not only the scheme"
     );
@@ -109,7 +109,7 @@ fn the_export_macro_builds_a_table_that_answers_in_bytes() {
         unsafe { (TELAR_EMBED_ENTRIES.set_pointer_hover)(instance, LentBytes::lend(&touch)) };
     assert_eq!(outcome.status(), CallOutcome::RETURNED);
     assert_eq!(
-        ui_core::pointer_hover(),
+        ui_core::peek_pointer_hover(),
         platform_core::PointerHover::Unavailable
     );
     let outcome = unsafe { (TELAR_EMBED_ENTRIES.release)(instance) };

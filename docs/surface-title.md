@@ -43,8 +43,8 @@ is derived in an effect, so it moves when the route, the locale or anything else
 | `telar::window::set_title(app)` | Renames the app's part of this window's title. |
 | `set_title_format(rule)` | Replaces the rule the title is composed by. The rule gets `TitleParts { app, page }`. |
 | `compose_title(parts)` | The default rule: `page — app`, either alone when the other is missing, and the app alone when the page carries the app's own name. |
-| `use_surface_title()` / `telar::window::title()` | Reactive read of the title the surface shows, for a custom title bar. |
-| `surface_title()` | Non-reactive read, for an event handler or a host that asks once. |
+| `use_surface_title()` / `telar::window::use_title()` | Reactive read of the title the surface shows, for a custom title bar. |
+| `peek_surface_title()` | Non-reactive read, for an event handler or a host that asks once. |
 | `open_surface_title(app, showing)` | What the runner tells the store before it builds the tree: the configured title and what the platform shows now. |
 
 A rule passed to `set_title_format` runs inside the effect that derives the title, so a rule that translates
@@ -59,7 +59,7 @@ telar::set_title_format(|parts| match parts.page {
 
 ## A title bar of your own
 
-A desktop app that draws its own title bar reads the title with `telar::window::title()`, makes a box of its own
+A desktop app that draws its own title bar reads the title with `telar::window::use_title()`, makes a box of its own
 the band the window is moved by, and takes the window's controls from `telar-components`. An app that opens its
 window with decorations takes them off while its bar is shown with `telar::window::set_decorations`.
 
@@ -70,7 +70,7 @@ on_cleanup(|| telar::window::set_decorations(true));
 
 [view]
 row role:banner align:center justify:between moves_window on_double_press:telar::window::toggle_maximize
-    text "{telar::window::title()}"
+    text "{telar::window::use_title()}"
     window_controls
 ```
 
@@ -79,7 +79,7 @@ row role:banner align:center justify:between moves_window on_double_press:telar:
 | `moves_window` | A box attribute: a stroke from the box that travels a few pixels moves the window, and a shorter one is a press, so `on_double_press:` can maximize or restore it. A control inside keeps its press, and a stroke started on one that `holds_stroke`. Written bare, or as an expression yielding a `bool` decided when the box is built. Inert on a surface with no window to move. |
 | `window_controls` | Minimize, maximize and close, as ghost buttons in the ink of the bar, in a group a reader hears as the window's. Maximize is drawn as two squares and named Restore while the window is maximized. Close runs `on_close`, `telar::window::close` unless the app passes its own. The group holds the strokes started on it, so a press on a button never moves the window. |
 | `window_edges` | Handles along the window's edges and corners that resize a window opened without decorations. Place it last among the root's children. |
-| `window_frame` | A whole frame with a title strip, its window controls and a body, for a backend that draws a surface's chrome itself. With `moves_window` it is the window's own: its strip moves the window and the window system resizes it from `window_edges` laid over the frame. A surface the window system does not resize, such as a layer-shell panel, binds the size it should take to `surface_size` instead, which lays `resize_handle`s on the inline-end and bottom edges of its body, meeting at the corner as a `resizable`'s do: a drag writes the size and Escape puts it back. |
+| `window_frame` | A whole frame with a title strip, its window controls and a body, for a backend that draws a surface's chrome itself. With `moves_window` it is the window's own: its strip moves the window and the window system resizes it from `window_edges` laid over the frame. A surface the window system does not resize, such as a layer-shell panel, binds the size it should take to `peek_surface_size` instead, which lays `resize_handle`s on the inline-end and bottom edges of its body, meeting at the corner as a `resizable`'s do: a drag writes the size and Escape puts it back. |
 
 ## Per target
 

@@ -18,13 +18,13 @@ fn the_locale_follows_the_preferred_list_live() {
         [crate::locale_tag!("es"), crate::locale_tag!("en")],
         crate::locale_tag!("es"),
     );
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("es")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("es")));
 
     prefer(&["en-GB", "es"]);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("en")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("en")));
 
     prefer(&["fr"]);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("es")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("es")));
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn an_empty_list_leaves_a_chosen_locale_alone() {
         [crate::locale_tag!("es"), crate::locale_tag!("en")],
         crate::locale_tag!("es"),
     );
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("en")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("en")));
 }
 
 #[test]
@@ -53,5 +53,5 @@ fn re_calling_replaces_the_previous_follower() {
         "a leftover follower would keep negotiating against the old list"
     );
     prefer(&["es-CL", "pt"]);
-    assert_eq!(i18n_core::current_locale(), Some(crate::locale_tag!("pt")));
+    assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("pt")));
 }

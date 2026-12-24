@@ -104,7 +104,7 @@ exactly as far as the reader scrolls, and stops when they do.
 
 | Item | What it is |
 | --- | --- |
-| `scroll_progress(node, range)` | A `ReadSignal<f32>`, `0.0..=1.0`: how far `node` is through `range` of its passage through the view of the scroll it sits in. `scroll_progress_along` takes an `Axis`; across, a box enters at the edge a line runs toward, the left right to left. |
+| `scroll_progress_signal(node, range)` | A `ReadSignal<f32>`, `0.0..=1.0`: how far `node` is through `range` of its passage through the view of the scroll it sits in. `scroll_progress_signal_along` takes an `Axis`; across, a box enters at the edge a line runs toward, the left right to left. |
 | `ViewRange` | `Cover` (start edge entering to end edge leaving), `Contain` (wholly in view, or filling it when taller), `Entry`, `Exit`: CSS's view-timeline ranges. `range_progress` is the arithmetic, for code that has the numbers already. |
 | `ScrollViewport::progress(axis)` | The scroll timeline: how far through its whole range a scroll is, from its start: across, the side a line starts from, so right to left the right. |
 | `use_scroll_viewport()` | The scroll whose content is being built, by context. A node that already exists finds its scroll with `enclosing_scroll_viewport(node)`, whatever order the tree was built in. |
@@ -135,7 +135,7 @@ separate optimization, kept for when a measurement asks for it.
 Some motion is a function of time rather than a transition toward a target: an idle sway, a shimmer, a procedural drift. `motion::FrameClock` is that clock as a primitive, driven by the same ticker as everything else (D1), so the author never restarts or stops it by hand.
 
 ```rust
-let time = motion::use_frame_time_while(move || scene_active.get());
+let time = motion::frame_time_signal_while(move || scene_active.get());
 let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 ```
 
@@ -146,7 +146,7 @@ let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 | What counts | Only frames in which the clock ran. Time with no reader, under reduced motion, or while the surface delivered no frames is not added, so the reading is continuous across those gaps and resumes where it stopped. |
 | Hidden or stalled surface | No target delivers frames to a hidden surface (web `requestAnimationFrame` stops in a background tab, a suspended desktop or Android window gets none), and the first frame back would otherwise carry the whole absence. One frame adds at most `MAX_FRAME_STEP` (100 ms), so the clock pauses across it. |
 | Who keeps it running | A reactive reader: an effect, memo or view segment that calls `get()` (or reads `read()`). The runtime knows who is subscribed, so a read that is conditional on a signal stops the clock the moment the condition is false, and a reader that is disposed releases it. `peek()` and reads outside any reactive scope are not readers. |
-| Scoping | Gate the read, or use `use_frame_time_while(f)`, which reads the clock only while `f()` is true and holds the last reading otherwise. `use_frame_time()` ties the clock to the calling scope; `FrameClock::new()` is the handle for code that owns it. |
+| Scoping | Gate the read, or use `frame_time_signal_while(f)`, which reads the clock only while `f()` is true and holds the last reading otherwise. `frame_time_signal()` ties the clock to the calling scope; `FrameClock::new()` is the handle for code that owns it. |
 | Time scale | A frame's step is multiplied by `motion::scale()`, so slow motion applies. |
 | Reduced motion | The ticker hands it a scale of `0.0`. It **freezes at its current reading** and stops requesting frames: the same pause a looping `Keyframes` takes, except it holds the reading where a loop snaps to the end of its step, because a clock has no end to jump to. Whatever is derived from it stays at the pose it had. When the preference clears it resumes from the same reading, without the paused gap. |
 

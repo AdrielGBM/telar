@@ -456,7 +456,7 @@ fn the_pointer_is_where_the_last_move_press_or_release_put_it() {
 
 #[test]
 fn the_pointer_is_taken_to_hover_until_the_platform_says_otherwise() {
-    assert_eq!(pointer_hover(), PointerHover::Available);
+    assert_eq!(peek_pointer_hover(), PointerHover::Available);
 }
 
 #[test]
@@ -475,5 +475,5 @@ fn a_reader_of_pointer_hover_follows_each_report_that_changes_it() {
             PointerHover::Available
         ]
     );
-    assert_eq!(pointer_hover(), PointerHover::Available);
+    assert_eq!(peek_pointer_hover(), PointerHover::Available);
 }

@@ -186,7 +186,7 @@ impl BoxText {
     /// The text at `node`, subscribing the caller to every declaration it reads and to a face landing.
     pub fn of(node: layout_core::NodeId) -> Self {
         let _ = use_text_metrics_generation();
-        let held = crate::inherit::inherited_text_style(node);
+        let held = crate::inherit::use_inherited_text_style(node);
         let around = crate::inherit::text_around(node);
         Self::of_styles(&held, &around)
     }
@@ -226,7 +226,7 @@ pub fn line_box(style: &TextStyle) -> f32 {
 }
 
 /// How many times the active surface's measurer may have started answering differently for the same text and style ([`TextMetrics::generation`]), counting a measurer opened over another one as a change. Read once rather than followed: see [`use_text_metrics_generation`].
-pub fn text_metrics_generation() -> u64 {
+pub fn peek_text_metrics_generation() -> u64 {
     with_surface_metrics_ref(|slot| slot.measurer.as_ref().map_or(0, Measurer::generation))
 }
 
@@ -234,7 +234,7 @@ fn followed_generation() -> Option<RwSignal<u64>> {
     with_surface_metrics_ref(|slot| slot.generation).filter(|generation| generation.is_alive())
 }
 
-/// [`text_metrics_generation`], read reactively: a memo or an effect that measures text itself reads this to run again when a face lands, since what it measured before may have been the fallback.
+/// [`peek_text_metrics_generation`], read reactively: a memo or an effect that measures text itself reads this to run again when a face lands, since what it measured before may have been the fallback.
 ///
 /// It moves on the frame after the face arrives, before that frame lays out, so whatever it re-runs is laid out in the same pass as the text the face re-measured.
 pub fn use_text_metrics_generation() -> u64 {
@@ -242,14 +242,14 @@ pub fn use_text_metrics_generation() -> u64 {
         return generation.get();
     }
     // In the surface's own world, so the signal lives as long as the surface rather than as long as whichever scope asked first.
-    let generation = in_surface_world(|| signal(text_metrics_generation()));
+    let generation = in_surface_world(|| signal(peek_text_metrics_generation()));
     with_surface_metrics(|slot| slot.generation = Some(generation));
     generation.get()
 }
 
 /// Moves [`use_text_metrics_generation`] up to the active surface's generation, and answers it.
 pub(crate) fn follow_text_metrics_generation() -> u64 {
-    let now = text_metrics_generation();
+    let now = peek_text_metrics_generation();
     if let Some(generation) = followed_generation()
         && generation.peek() != now
     {

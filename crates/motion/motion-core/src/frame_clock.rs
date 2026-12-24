@@ -147,18 +147,18 @@ impl Default for FrameClock {
 /// A frame clock that lives as long as the scope calling this, read as a signal.
 ///
 /// Time since this was called; see [`FrameClock`] for units, reduced motion and when it runs. Call it in a component's setup and read the result where the time is used.
-pub fn use_frame_time() -> ReadSignal<Duration> {
+pub fn frame_time_signal() -> ReadSignal<Duration> {
     let clock = FrameClock::new();
     let read = clock.read();
     on_cleanup(move || drop(clock));
     read
 }
 
-/// [`use_frame_time`] that reads the clock only while `running` is true.
+/// [`frame_time_signal`] that reads the clock only while `running` is true.
 ///
 /// While `running` is false the memo holds the last reading and subscribes to nothing on the clock, so no frames are asked for. `running` may read signals; the memo follows them. The reading continues from where it stopped when `running` turns true again.
-pub fn use_frame_time_while(running: impl Fn() -> bool + 'static) -> Memo<Duration> {
-    let time = use_frame_time();
+pub fn frame_time_signal_while(running: impl Fn() -> bool + 'static) -> Memo<Duration> {
+    let time = frame_time_signal();
     memo(move || if running() { time.get() } else { time.peek() })
 }
 

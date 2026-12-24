@@ -28,8 +28,8 @@ fn audit_over(
 ) -> AccessAudit {
     let SurfaceTree { nodes, nested } = surface_tree(commands);
     let frame = Frame::new(commands, Size::ZERO)
-        .with_direction(crate::current_direction())
-        .with_lang(i18n_core::current_locale())
+        .with_direction(crate::peek_direction())
+        .with_lang(i18n_core::peek_locale())
         .with_background(background)
         .with_access(Some(FrameAccess::with_snapshot(commands, nodes.clone())));
     let mut violations = a11y::check_over(&frame, &nodes, behind).violations;

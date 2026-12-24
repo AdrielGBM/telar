@@ -297,7 +297,11 @@ fn escape_on_the_control_a_modeless_layer_was_opened_from_closes_it_and_leaves_t
 {
     let mut page = Page::opened(PressAway::Holds);
     focus::request(page.opener);
-    assert_eq!(crate::dismiss_depth(), 1, "the opener speaks for the layer");
+    assert_eq!(
+        crate::peek_dismiss_depth(),
+        1,
+        "the opener speaks for the layer"
+    );
 
     page.press_escape();
     assert!(!page.open.get(), "Escape closed the layer");
@@ -412,11 +416,11 @@ fn escape_with_the_keyboard_on_the_page_is_the_pages_and_leaves_a_modeless_layer
     page.press_escape();
     assert!(page.open.get(), "the layer stays up");
     assert_eq!(page.page_escapes.get(), 1, "the page heard Escape");
-    assert_eq!(crate::dismiss_depth(), 0, "nothing Escape would close");
+    assert_eq!(crate::peek_dismiss_depth(), 0, "nothing Escape would close");
 
     focus::request(page.first_inside().expect("the layer holds a stop"));
     assert_eq!(
-        crate::dismiss_depth(),
+        crate::peek_dismiss_depth(),
         1,
         "until the keyboard is back inside"
     );

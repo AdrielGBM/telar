@@ -129,7 +129,7 @@ pub fn use_surface_title() -> String {
 }
 
 /// Non-reactive read of [`use_surface_title`], for an event handler or a host that asks once — a prerender writing the page's `<title>`.
-pub fn surface_title() -> String {
+pub fn peek_surface_title() -> String {
     existing()
         .map(|title| title.shown.peek())
         .unwrap_or_default()

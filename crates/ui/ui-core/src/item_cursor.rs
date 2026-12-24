@@ -10,9 +10,9 @@ use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
 use services_core::{AsMembership, Provided};
 
-use crate::context::current_direction;
+use crate::context::peek_direction;
 use crate::focus::{self, FocusId};
-use crate::inherit::direction_at;
+use crate::inherit::use_direction_at;
 use crate::layout_item::LayoutItem;
 use crate::members::{MemberId, Members};
 use crate::styled_container::StyledContainer;
@@ -221,7 +221,7 @@ impl ItemCursor {
             .0
             .node
             .peek()
-            .map_or_else(current_direction, direction_at);
+            .map_or_else(peek_direction, use_direction_at);
         let (back, forward) = match (self.0.axis, direction) {
             (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
             (Axis::Horizontal, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),

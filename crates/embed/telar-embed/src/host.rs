@@ -104,8 +104,8 @@ impl LoadedEmbed {
             drag_started: Cell::new(false),
         };
         // A guest starts with a store of its own that knows nothing, and a host only forwards changes; without this one opened mid-session would draw light on a dark desktop until the user next changed a setting.
-        embed.set_system_preferences(&preferences_core::system_preferences());
-        embed.set_pointer_hover(ui_core::pointer_hover());
+        embed.set_system_preferences(&preferences_core::peek_system_preferences());
+        embed.set_pointer_hover(ui_core::peek_pointer_hover());
         match embed.stopped() {
             Some(stop) => Err(stop.clone()),
             None => Ok(embed),

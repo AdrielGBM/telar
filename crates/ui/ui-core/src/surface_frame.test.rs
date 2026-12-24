@@ -282,13 +282,13 @@ fn a_modal_opened_inside_a_frame_stays_inside_its_bounds_and_its_surface() {
     );
 
     assert_eq!(
-        dismiss::dismiss_depth(),
+        dismiss::peek_dismiss_depth(),
         0,
         "the window's dismiss stack knows nothing of it"
     );
     canvas.with_entered(|| {
         assert_eq!(
-            dismiss::dismiss_depth(),
+            dismiss::peek_dismiss_depth(),
             1,
             "the frame's surface holds the modal"
         );
@@ -804,7 +804,7 @@ fn size_and_safe_area_reach_readers_inside_the_frame() {
         "a 200×100 frame at half scale shows a 400×200 surface"
     );
     assert_eq!(
-        crate::surface_size(),
+        crate::peek_surface_size(),
         Size::new(WINDOW, WINDOW),
         "the window keeps its own size"
     );
@@ -929,7 +929,7 @@ fn a_direction_set_on_a_frame_lays_out_inside_it_and_never_reaches_the_window() 
         FRAME.x,
         "the window still lays out left to right"
     );
-    assert_eq!(crate::current_direction(), Direction::Ltr);
+    assert_eq!(crate::peek_direction(), Direction::Ltr);
     assert_eq!(read.borrow().last(), Some(&Direction::Rtl));
 
     canvas.set_direction(None);
@@ -1061,10 +1061,7 @@ fn a_locale_set_on_a_frame_translates_the_text_inside_it_only() {
         ["Bye", "Hola"],
         "the frame speaks Spanish and the window around it does not"
     );
-    assert_eq!(
-        i18n_core::current_locale(),
-        Some(i18n_core::locale_tag!("en"))
-    );
+    assert_eq!(i18n_core::peek_locale(), Some(i18n_core::locale_tag!("en")));
 
     canvas.set_locale(None);
     assert_eq!(
@@ -1246,7 +1243,7 @@ fn a_frame_in_the_dark_mode_paints_dark_defaults_inside_a_light_window() {
         Some(FRAME),
         "the dark ink is the frame's"
     );
-    assert_eq!(theme_core::active_mode(), Some(light_mode));
+    assert_eq!(theme_core::peek_thread_mode(), Some(light_mode));
 
     canvas.set_mode(None);
     assert_eq!(

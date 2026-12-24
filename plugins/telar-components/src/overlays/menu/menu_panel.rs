@@ -394,7 +394,7 @@ impl<K: RowKey> Menu<K> {
             .borrow()
             .iter()
             .find_map(|list| focus::node_of(*list))
-            .map_or_else(telar::use_direction, telar::direction_at)
+            .map_or_else(telar::use_direction, telar::use_direction_at)
     }
 
     fn on_key(self: &Rc<Self>, key: &Key) -> bool {

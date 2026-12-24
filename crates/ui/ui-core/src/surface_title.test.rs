@@ -35,7 +35,7 @@ fn the_default_rule_puts_the_page_before_the_app() {
 #[test]
 fn opening_on_the_title_the_platform_already_shows_tells_it_nothing() {
     open_surface_title("Portfolio", "Portfolio");
-    assert_eq!(surface_title(), "Portfolio");
+    assert_eq!(peek_surface_title(), "Portfolio");
     assert!(titles_announced().is_empty());
 }
 
@@ -44,7 +44,7 @@ fn a_page_title_is_announced_once_per_change() {
     open_surface_title("Portfolio", "Portfolio");
     set_page_title(Some("Credits".into()));
     set_page_title(Some("Credits".into()));
-    assert_eq!(surface_title(), "Credits — Portfolio");
+    assert_eq!(peek_surface_title(), "Credits — Portfolio");
     assert_eq!(titles_announced(), ["Credits — Portfolio"]);
 
     set_page_title(None);
@@ -55,7 +55,7 @@ fn a_page_title_is_announced_once_per_change() {
 fn an_empty_page_title_is_no_page_title() {
     open_surface_title("Portfolio", "Portfolio");
     set_page_title(Some(String::new()));
-    assert_eq!(surface_title(), "Portfolio");
+    assert_eq!(peek_surface_title(), "Portfolio");
     assert!(titles_announced().is_empty());
 }
 
@@ -86,9 +86,9 @@ fn a_page_title_derived_from_a_signal_follows_it() {
         };
         set_page_title(Some(page.to_owned()));
     });
-    assert_eq!(surface_title(), "Créditos — Portfolio");
+    assert_eq!(peek_surface_title(), "Créditos — Portfolio");
     locale.set("en");
-    assert_eq!(surface_title(), "Credits — Portfolio");
+    assert_eq!(peek_surface_title(), "Credits — Portfolio");
     assert_eq!(
         titles_announced(),
         ["Créditos — Portfolio", "Credits — Portfolio"]
@@ -103,18 +103,18 @@ fn a_rule_that_reads_a_signal_is_followed() {
         let page = parts.page.unwrap_or("Home");
         format!("{page}{}{}", separator.get(), parts.app)
     });
-    assert_eq!(surface_title(), "Home | Portfolio");
+    assert_eq!(peek_surface_title(), "Home | Portfolio");
     separator.set(" · ");
-    assert_eq!(surface_title(), "Home · Portfolio");
+    assert_eq!(peek_surface_title(), "Home · Portfolio");
 }
 
 #[test]
 fn the_app_can_rename_itself_and_a_second_opening_keeps_the_name() {
     open_surface_title("Untitled", "Untitled");
     set_app_title("Portfolio");
-    assert_eq!(surface_title(), "Portfolio");
+    assert_eq!(peek_surface_title(), "Portfolio");
     open_surface_title("Untitled", "Portfolio");
-    assert_eq!(surface_title(), "Portfolio");
+    assert_eq!(peek_surface_title(), "Portfolio");
     assert_eq!(titles_announced(), ["Portfolio"]);
 }
 
@@ -141,11 +141,11 @@ fn every_surface_has_its_own_title_and_announces_it_to_its_own_queue() {
     });
     page.set(Some("notes.txt".into()));
     b.with_entered(|| {
-        assert_eq!(surface_title(), "Inspector");
+        assert_eq!(peek_surface_title(), "Inspector");
         assert!(titles_announced().is_empty());
     });
     a.with_entered(|| {
-        assert_eq!(surface_title(), "notes.txt — Editor");
+        assert_eq!(peek_surface_title(), "notes.txt — Editor");
         assert_eq!(titles_announced(), ["notes.txt — Editor"]);
     })
 }

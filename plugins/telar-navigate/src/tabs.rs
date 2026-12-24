@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use telar::{
     Children, Component, Event, EventResult, Handler, LayoutError, LayoutItem, Movable, NodeId,
-    OwnerId, Props, RenderNode, RwSignal, Template, absolute_rect, box_item, dispose_owner,
-    mark_dirty, new_container, owner_scope, remove_node, set_children, set_display, signal,
+    OwnerId, Props, RenderNode, RwSignal, Template, box_item, dispose_owner, mark_dirty,
+    new_container, owner_scope, remove_node, set_children, set_display, signal, use_absolute_rect,
     with_owner,
 };
 
@@ -563,7 +563,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Component
         };
         let tab_view = root.borrow().view();
         self.entrance.wrap(tab_view, || {
-            absolute_rect(self.content_area).map_or(0.0, |rect| rect.width)
+            use_absolute_rect(self.content_area).map_or(0.0, |rect| rect.width)
         })
     }
 
