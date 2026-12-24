@@ -11,7 +11,7 @@ element group
                 element link
                   element group
                     element group
-                      matrix 1,0,0,1,512,292
+                      matrix 1,0,0,1,504,292
                         text 0,0 40x16.8 "Home" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                       end
                     end
@@ -19,7 +19,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,480,292
+                    matrix 1,0,0,1,476,292
                       matrix 1,0,0,1,5,2
                         path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#616680ff
                       end
@@ -43,7 +43,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,348,292
+                    matrix 1,0,0,1,352,292
                       matrix 1,0,0,1,5,2
                         path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#616680ff
                       end
@@ -57,7 +57,7 @@ element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,249,292
+                      matrix 1,0,0,1,257,292
                         text 0,0 83.3x16.8 "Breadcrumb" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                       end
                     end

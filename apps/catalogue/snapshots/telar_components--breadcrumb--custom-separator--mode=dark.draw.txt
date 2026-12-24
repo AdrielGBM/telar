@@ -11,7 +11,7 @@ element group
                 element link
                   element group
                     element group
-                      matrix 1,0,0,1,275,292
+                      matrix 1,0,0,1,283,292
                         text 0,0 44.44x16.8 "Assets" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
@@ -19,7 +19,7 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,335,292
+                    matrix 1,0,0,1,339,292
                       text 0,0 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
@@ -39,7 +39,7 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,408,292
+                    matrix 1,0,0,1,404,292
                       text 0,0 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
@@ -51,7 +51,7 @@ element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,429,292
+                      matrix 1,0,0,1,421,292
                         text 0,0 96.23x16.8 "arrow-left.svg" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end

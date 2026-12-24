@@ -277,7 +277,7 @@ fn the_keyboard_s_ring_on_a_crumb_stands_clear_of_the_separators_beside_it() {
 
 #[test]
 fn the_crumbs_that_do_not_fit_are_left_out_behind_a_button_listing_them() {
-    let mut play = played(five, 400.0);
+    let mut play = played(five, 360.0);
     play.expect(link("Home")).unwrap();
     play.expect(link("Version history")).unwrap();
     play.expect_current(crumb("Frame 1"), true).unwrap();
@@ -496,7 +496,7 @@ impl Window {
 
 #[test]
 fn the_crumbs_left_out_come_back_as_the_room_does() {
-    let mut window = Window::new(400, || {
+    let mut window = Window::new(360, || {
         trail(&[
             "Home",
             "Projects",
@@ -511,7 +511,7 @@ fn the_crumbs_left_out_come_back_as_the_room_does() {
         window.controls(),
         ["Home", "Projects", "Brand refresh", "Version history"]
     );
-    window.resize(400);
+    window.resize(360);
     assert_eq!(window.controls(), ["Home", "Show path", "Version history"]);
 }
 
