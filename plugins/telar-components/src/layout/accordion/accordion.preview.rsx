@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::{by_role, by_text};
 use telar::{HeadingLevel, Key, NamedKey, Role};
 
@@ -86,13 +86,13 @@ canvas.expect_accessible()?;
 [preview "Icons and descriptions" matrix:themes]
 accordion width:320
     accordion_item title:"Layers" description:"12 layers in 3 groups" open:(signal(true))
-        picture slot:"leading" icon:"lucide:layers"
+        icon_content slot:"leading" icon:"lucide:layers"
         text "Frame 1, Logo, Header and 9 more."
     accordion_item title:"Assets" description:"Colors, text styles and components"
-        picture slot:"leading" icon:"lucide:star"
+        icon_content slot:"leading" icon:"lucide:star"
         text "4 colors, 6 text styles, 18 components."
     accordion_item title:"Version history" description:"Kept for 30 days"
-        picture slot:"leading" icon:"lucide:file-text"
+        icon_content slot:"leading" icon:"lucide:file-text"
         text "Last saved 5 minutes ago."
 
 [play]

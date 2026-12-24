@@ -87,7 +87,7 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
     );
     let group = ReorderGroup::new(&DragSession::new(), Some)
         .drop_preview(preview)
-        .on_drop(move |from: Slot, place| {
+        .on_drop(move |from: ZonePlace, place| {
             if let DropPlace::Between(to) = place {
                 items.update(|items| {
                     apply_zone_move(items, from, to);

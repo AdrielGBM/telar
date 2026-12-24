@@ -769,8 +769,9 @@ fn drawn_marks(tree: &ComponentList) -> Vec<Drawn> {
 
 /// Whether `tree` draws what the picture of `icon` draws alone: its paths under the `icons` feature, its stand-in glyph without it.
 fn draws_icon(tree: &ComponentList, icon: impl Into<telar::IconName>) -> bool {
-    let alone =
-        centered(|| shared::picture(shared::PictureProps::props().icon(icon).build()).unwrap());
+    let alone = centered(|| {
+        shared::icon_content(shared::IconContentProps::props().icon(icon).build()).unwrap()
+    });
     let expected = drawn_marks(&alone);
     let drawn = drawn_marks(tree);
     !expected.is_empty() && expected.iter().all(|mark| drawn.contains(mark))
@@ -1058,7 +1059,7 @@ const SIZES: [ControlSize; 3] = [ControlSize::Small, ControlSize::Regular, Contr
 /// The path the mark `shape` draws standing alone at `size`.
 fn lone_mark(shape: crate::Mark, size: ControlSize) -> std::sync::Arc<telar::PathData> {
     let tree = mounted_item(move || {
-        shared::glyph(shared::GlyphProps::props().shape(shape).size(size).build()).unwrap()
+        shared::mark(shared::MarkProps::props().name(shape).size(size).build()).unwrap()
     });
     drawn_paths(&tree).pop().expect("the mark is drawn")
 }

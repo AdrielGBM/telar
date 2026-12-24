@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -123,11 +123,11 @@ canvas.expect_accessible()?;
 [preview "Icons" matrix:themes]
 tabs value:(signal("design")) label:"Mode"
     tab value:"design" label:"Design"
-        picture slot:"leading" icon:"lucide:layout-grid"
+        icon_content slot:"leading" icon:"lucide:layout-grid"
     tab value:"prototype" label:"Prototype"
-        picture slot:"leading" icon:"lucide:play"
+        icon_content slot:"leading" icon:"lucide:play"
     tab value:"code" label:"Code"
-        picture slot:"leading" icon:"lucide:file-text"
+        icon_content slot:"leading" icon:"lucide:file-text"
 
 [play]
 canvas.click(by_role(Role::Tab).named("Code"))?;

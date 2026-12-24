@@ -6,7 +6,7 @@ use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
 use crate::strings;
 use crate::workbench::code_view::listing::{
-    self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
+    self, CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind, TokenStyler,
 };
 use telar::{
     Announcement, Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
@@ -69,7 +69,7 @@ pub struct CodeViewTokens {
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
 ///
-/// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
+/// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`notes`](Self::notes) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
 /// Its actions, whatever [`action`](Self::action) holds and the copy button after it, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
 pub struct Props {
@@ -87,7 +87,7 @@ pub struct Props {
     pub spans: Reactive<Vec<CodeSpan>>,
     /// What is said about stretches of lines: each drawn with a wavy underline in its tone and its message on a row under its line.
     #[props(into, default)]
-    pub marks: Reactive<Vec<CodeMark>>,
+    pub notes: Reactive<Vec<CodeNote>>,
     /// Lines set apart, by their number as the block numbers them: called out in a tone, or added or removed by a change.
     #[props(into, default)]
     pub line_marks: Reactive<Vec<(u32, LineMark)>>,
@@ -184,10 +184,10 @@ let colored = {
     memo(move || language.spans(&code.get()))
 };
 let rows = {
-    let (code, spans, marks, line_marks) = (
+    let (code, spans, notes, line_marks) = (
         props.code.clone(),
         props.spans.clone(),
-        props.marks.clone(),
+        props.notes.clone(),
         props.line_marks.clone(),
     );
     memo(move || {
@@ -196,7 +196,7 @@ let rows = {
         listing::rows(
             &code.get(),
             &runs,
-            &marks.get(),
+            &notes.get(),
             &line_marks.get(),
             first_line,
         )

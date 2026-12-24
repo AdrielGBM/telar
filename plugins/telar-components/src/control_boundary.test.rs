@@ -29,11 +29,7 @@ fn probes() -> Vec<Probe> {
                         .label_hidden(true)
                         .placeholder("Search")
                         .leading(telar::Children::one(|| {
-                            crate::glyph(
-                                crate::GlyphProps::props()
-                                    .shape(crate::Mark::Search)
-                                    .build(),
-                            )
+                            crate::mark(crate::MarkProps::props().name(crate::Mark::Search).build())
                         }))
                         .on_clear(|| {})
                         .build(),

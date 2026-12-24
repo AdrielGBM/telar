@@ -16,8 +16,8 @@ use telar::{
     use_theme_tokens,
 };
 use telar_components::{
-    ContextMenuProps, GlyphProps, Mark, TagProps, TextInputProps, TreeNode, TreeViewProps,
-    context_menu, glyph, tag, text_input, tree_view,
+    ContextMenuProps, Mark, MarkProps, TagProps, TextInputProps, TreeNode, TreeViewProps,
+    context_menu, mark, tag, text_input, tree_view,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
@@ -164,7 +164,7 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
             .label_hidden(true)
             .placeholder(Reactive::of(|| strings::text(SEARCH)))
             .leading(Children::one(|| {
-                glyph(GlyphProps::props().shape(Mark::Search).build())
+                mark(MarkProps::props().name(Mark::Search).build())
             }))
             .on_clear(|| {})
             .track_focus_id(focus)

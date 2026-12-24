@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use crate::look::ToneLook;
-use crate::shared::{self, IconContent, PictureProps, picture};
+use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::{AvatarTokens, strings};
 use telar::{ControlSize, Look, Membership, Tone, Variant};
 
@@ -71,7 +71,7 @@ row role:group a11y_label:$props.label align:center pad_start:(overlap())
                 fill:(wash.fill($text.ink).over(shared::surface())) color:(wash.ink($text.ink))
                 font_size:(size.text_scale() * shared::CAPTION_RATIO)em font_weight:$theme.font_weight_strong
             if let Some(icon) = props.more_icon.clone()
-                picture icon:icon size:size
+                icon_content icon:icon size:size
             else
                 text "+{$more}" text_wrap:nowrap
             row absolute:fill radius:($tokens.radius()) stroke:(shared::surface()) stroke_width:($tokens.ring()) a11y:hidden

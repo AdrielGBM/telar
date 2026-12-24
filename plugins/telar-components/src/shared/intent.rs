@@ -32,7 +32,7 @@ impl Intent {
                 Some(strings::WARNING),
                 Some(Role::Alert),
             ),
-            Tone::Danger => (Some(Mark::Error), Some(strings::ERROR), Some(Role::Alert)),
+            Tone::Danger => (Some(Mark::Danger), Some(strings::ERROR), Some(Role::Alert)),
             Tone::Neutral | Tone::Accent | Tone::Ink | Tone::Color(_) => (None, None, None),
         };
         Self {

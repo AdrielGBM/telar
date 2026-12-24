@@ -46,10 +46,10 @@ pub struct Props {
     /// The hours the clock counts, in place of those the active locale counts: [`HourCycle::Clock24`] for a timetable read the same everywhere. `None` (the default) follows the locale.
     #[props(some, default)]
     pub hour_cycle: Option<HourCycle>,
-    /// What sits in the frame before the parts, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    /// What sits in the frame before the parts, in the input's ink: a mark, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
     #[props(default)]
     pub leading: Children,
-    /// What sits in the frame after the parts, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the parts to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    /// What sits in the frame after the parts, in the input's ink: a mark, an `icon`, or a control such as a `button`, which stands far enough from the parts to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the caret and the selection of the part typed into are drawn in. The digits keep the ink of the region around them. Without one the caret takes the text's own color and the selection the theme's `selection` band, as static text's does.

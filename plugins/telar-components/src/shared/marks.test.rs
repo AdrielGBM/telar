@@ -59,7 +59,7 @@ fn checked_box() -> Box<dyn LayoutItem> {
 }
 
 fn lone(shape: Mark) -> Box<dyn LayoutItem> {
-    mark(
+    drawn_mark(
         ControlSize::Regular,
         MarkBeside::Control,
         move || shape,

@@ -177,7 +177,7 @@ line, so it goes after an attribute (`align:center wide`):
 row role:button toggled:$selected
         on_press:(move |_| flip(selected, on_toggle.as_ref()))
         align:center gap:(shared::gap_sm(size))
-    glyph shape:Mark::Check size:size
+    mark name:Mark::Check size:size
     text "{$props.label}"
 ```
 

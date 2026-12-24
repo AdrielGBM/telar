@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::navigation::tabs::tabs::{Panel, PanelContent, TabsContext};
 use crate::overlays::tooltip::tooltip::side_beside_items;
-use crate::shared::{self, IconContent, PictureProps, picture};
+use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Axis, ControlSize, KeySequence, use_membership};
@@ -164,7 +164,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_bes
             surface:props.style
         children props.leading
         if let Some(icon) = icon.clone()
-            picture icon:icon size:size
+            icon_content icon:icon size:size
         else
             text "{$props.label}"
         children props.trailing

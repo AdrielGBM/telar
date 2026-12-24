@@ -40,7 +40,7 @@ impl AttachmentStatus {
         match self {
             Self::Idle | Self::Done => WorkStatus::Done,
             Self::Uploading | Self::Processing => WorkStatus::Running,
-            Self::Failed => WorkStatus::Error,
+            Self::Failed => WorkStatus::Failed,
         }
     }
 }

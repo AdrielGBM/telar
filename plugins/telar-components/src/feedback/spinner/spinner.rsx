@@ -1,7 +1,7 @@
 [logic]
 use std::time::Duration;
 
-use crate::shared::{self, GlyphProps, Mark, glyph};
+use crate::shared::{self, Mark, MarkProps, mark};
 use telar::motion::{Easing, Keyframes, Repeat};
 use telar::{ControlSize, Tone};
 
@@ -44,6 +44,6 @@ row role:progressbar a11y_label:$props.label align:center gap:(shared::gap_sm(si
             min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size))
             color:($props.tone.color($text.ink))
         children props.children
-            glyph shape:Mark::Arc size:size
+            mark name:Mark::Arc size:size
     if !props.label_hidden
         text "{$props.label}" font_size:(size.text_scale())em a11y:hidden

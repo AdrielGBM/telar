@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{self, GlyphProps, Mark, MarkBeside, glyph};
+use crate::shared::{self, Mark, MarkBeside, MarkProps, mark};
 use telar::ControlSize;
 
 /// The mark a control that shows and hides content in place draws after itself, as a member of a [`collapsible`](crate::collapsible)'s trigger does when [`TriggerMember::discloses`](crate::TriggerMember::discloses) says so: a chevron pointing down while what it opens is shut and up while it is open, in a quiet shade of the ink around it, centered on the control's first line. Hidden from readers, who hear whether the control is expanded instead.
@@ -23,6 +23,6 @@ let beside = props.beside;
 [view]
 row shrink:0 min_height:1lh align:center color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
     if $props.open
-        glyph shape:Mark::ChevronUp size:size beside:beside
+        mark name:Mark::ChevronUp size:size beside:beside
     else
-        glyph shape:Mark::ChevronDown size:size beside:beside
+        mark name:Mark::ChevronDown size:size beside:beside

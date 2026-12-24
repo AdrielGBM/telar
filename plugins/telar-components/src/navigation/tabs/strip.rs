@@ -112,7 +112,7 @@ fn arrow(
         false => shared::Mark::ChevronBack,
     };
     let faded = spent.clone();
-    let face = shared::mark(
+    let face = shared::drawn_mark(
         size,
         shared::MarkBeside::Control,
         shape,

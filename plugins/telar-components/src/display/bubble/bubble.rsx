@@ -4,7 +4,7 @@ use std::rc::Rc;
 use crate::display::bubble::bubble_group::BubbleGroupContext;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, GlyphProps, Mark, glyph};
+use crate::shared::{self, Mark, MarkProps, mark};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -268,7 +268,7 @@ row align:end gap:(shared::gap_sm(size)) min_width:0
         children words
     if leaves()
         row shrink:0 a11y_label:(shared::external_link_mark())
-            glyph shape:Mark::External size:size
+            mark name:Mark::External size:size
 
 [view "reactions"]
 if pictured

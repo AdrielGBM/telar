@@ -400,7 +400,7 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
             .flex_shrink(0.0)
             .flex_row()
             .align_items(AlignItems::CENTER),
-        vec![metrics::mark(
+        vec![metrics::drawn_mark(
             ControlSize::Regular,
             MarkBeside::Control,
             move || shape,

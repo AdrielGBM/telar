@@ -7,7 +7,7 @@ use crate::navigation::navigation_menu::context;
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, GlyphProps, IconContent, Mark, PictureProps, glyph, picture};
+use crate::shared::{self, IconContent, IconContentProps, Mark, MarkProps, icon_content, mark};
 use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy, Role};
@@ -229,13 +229,13 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
         else
             children leading
         if let Some(icon) = icon.clone()
-            picture icon:icon size:size
+            icon_content icon:icon size:size
         else
             text "{$props.label}"
         children trailing
         if leaves() && !square
-            glyph shape:Mark::External size:size
+            mark name:Mark::External size:size
         if caret
-            glyph shape:Mark::ChevronDown size:size
+            mark name:Mark::ChevronDown size:size
         if chevron
             disclosure_chevron open:(opener.is_open()) size:size

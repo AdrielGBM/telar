@@ -770,7 +770,7 @@ impl<K: RowKey> Menu<K> {
             content.push(box_item(track));
         }
         if branch {
-            content.push(shared::mark(
+            content.push(shared::drawn_mark(
                 size,
                 shared::MarkBeside::Control,
                 || shared::Mark::ChevronForward,
@@ -939,7 +939,7 @@ impl<K: RowKey> Menu<K> {
         ticked: Option<Binding<bool>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let tick = match ticked {
-            Some(on) => vec![shared::mark(
+            Some(on) => vec![shared::drawn_mark(
                 size,
                 shared::MarkBeside::Control,
                 || shared::Mark::Check,

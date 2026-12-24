@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{Mark, PictureProps, picture};
+use crate::shared::{IconContentProps, Mark, icon_content};
 use telar::preview::by_role;
 use telar::{Key, Link, Location, NamedKey, Role, external};
 
@@ -81,18 +81,18 @@ Rows to choose one or several from, written as its children: `item`s, each named
 [preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 list selection:(signal(Some("logo"))) label:"List" size:regular on_activate:(|_| {}) on_change:(|_| {}) width:260 height:280
     item key:"frame-1" label:"Frame 1"
-        picture slot:"leading" icon:"lucide:layout-grid"
+        icon_content slot:"leading" icon:"lucide:layout-grid"
     item key:"header" label:"Header"
-        picture slot:"leading" icon:"lucide:group"
+        icon_content slot:"leading" icon:"lucide:group"
     item key:"logo" label:"Logo"
-        picture slot:"leading" icon:"lucide:square"
+        icon_content slot:"leading" icon:"lucide:square"
     item key:"hero" label:"Hero image"
-        picture slot:"leading" icon:"lucide:square"
+        icon_content slot:"leading" icon:"lucide:square"
     item key:"title" label:"Title"
-        picture slot:"leading" icon:"lucide:file-text"
+        icon_content slot:"leading" icon:"lucide:file-text"
     separator
     item key:"background" label:"Background"
-        picture slot:"leading" icon:"lucide:square"
+        icon_content slot:"leading" icon:"lucide:square"
 
 [play]
 let layer = |name| by_role(Role::Option).named(name);
@@ -250,13 +250,13 @@ canvas.expect_accessible()?;
 [preview "With details" matrix:themes]
 list label:"Assets" width:260 height:200
     item key:"colors" label:"Colors" detail:"12"
-        picture slot:"leading" icon:"lucide:star"
+        icon_content slot:"leading" icon:"lucide:star"
     item key:"text-styles" label:"Text styles" detail:"6"
-        picture slot:"leading" icon:"lucide:file-text"
+        icon_content slot:"leading" icon:"lucide:file-text"
     item key:"components" label:"Components" detail:"18"
-        picture slot:"leading" icon:"lucide:layout-grid"
+        icon_content slot:"leading" icon:"lucide:layout-grid"
     item key:"icons" label:"Icons" detail:"48"
-        picture slot:"leading" icon:"lucide:folder"
+        icon_content slot:"leading" icon:"lucide:folder"
 
 [play]
 let asset = |name| by_role(Role::Option).named(name);
@@ -403,7 +403,7 @@ canvas.expect_accessible()?;
 menu
     list slot:"trigger" label:"Project" width:240 height:content
         item key:"brand" label:"Brand refresh" detail:"Draft"
-            picture slot:"leading" icon:"lucide:folder"
+            icon_content slot:"leading" icon:"lucide:folder"
     item label:"Onboarding"
     item label:"Pricing page"
 

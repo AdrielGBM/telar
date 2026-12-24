@@ -15,10 +15,10 @@ pub struct Props {
     /// What is typed into: an `input`, as tall as the frame for one line.
     #[props(default)]
     pub children: Children,
-    /// What sits in the frame before what is typed into, in the frame's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there reads in the direction its own first letter is written in, so a Latin `https://` stays left to right on a right-to-left page.
+    /// What sits in the frame before what is typed into, in the frame's ink: a mark, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there reads in the direction its own first letter is written in, so a Latin `https://` stays left to right on a right-to-left page.
     #[props(default)]
     pub leading: Children,
-    /// What sits in the frame after what is typed into: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
+    /// What sits in the frame after what is typed into: a mark, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
     #[props(default)]
     pub trailing: Children,
     /// What stands inside the frame above the line typed into, across its whole width: the message being replied to, the files about to be sent. A control there is a member of the frame as what [`leading`](Self::leading) holds is, standing as far from the frame's top as from its side. While what it holds shows nothing, it takes no room.

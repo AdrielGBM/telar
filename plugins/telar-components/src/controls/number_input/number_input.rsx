@@ -115,10 +115,10 @@ pub struct Props {
     /// What the button that steps up shows. `None` (the default) is the `Plus` mark.
     #[props(some, into, default)]
     pub increment_icon: Option<IconContent>,
-    /// What sits in the frame before the number, inside the buttons drawn there: a glyph or an `icon` saying what the number is.
+    /// What sits in the frame before the number, inside the buttons drawn there: a mark or an `icon` saying what the number is.
     #[props(default)]
     pub leading: Children,
-    /// What sits in the frame after the number, inside the buttons drawn there: a glyph or an `icon`.
+    /// What sits in the frame after the number, inside the buttons drawn there: a mark or an `icon`.
     #[props(default)]
     pub trailing: Children,
     /// What the input's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The number keeps the ink of the region around it. Without one the caret takes the text's own color and the selection the theme's `selection` band, as static text's does.

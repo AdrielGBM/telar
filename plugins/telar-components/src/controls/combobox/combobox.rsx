@@ -85,10 +85,10 @@ pub struct Props<T: RowKey> {
     /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// What sits in the frame before the tags and the text, in the frame's ink: a glyph, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
+    /// What sits in the frame before the tags and the text, in the frame's ink: a mark, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
     #[props(default)]
     pub leading: telar::Children,
-    /// What sits in the frame after the text, and after the clear button where there is one, before the mark that says it drops a list, in the frame's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    /// What sits in the frame after the text, and after the clear button where there is one, before the mark that says it drops a list, in the frame's ink: a mark, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: telar::Children,
     /// Whether the combobox is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, does not open, is skipped by Tab, is announced as disabled, and draws muted.

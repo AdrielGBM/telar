@@ -35,10 +35,10 @@ pub struct Props {
     /// Leaves the caption undrawn while it stays the name a reader hears. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// What sits in the frame before the name of what was picked, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    /// What sits in the frame before the name of what was picked, in the input's ink: a mark, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
     #[props(default)]
     pub leading: Children,
-    /// What sits in the frame after the name of what was picked, before the buttons that clear it and open the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    /// What sits in the frame after the name of what was picked, before the buttons that clear it and open the picker, in the input's ink: a mark, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the soft button that opens the picker is drawn in. `ink` (the default) draws it in the ink of the place, as the frame's other buttons are.

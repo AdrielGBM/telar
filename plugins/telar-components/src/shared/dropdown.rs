@@ -43,7 +43,7 @@ pub(crate) fn offset(size: ControlSize, token: Option<f32>) -> f32 {
 pub(crate) fn before_chevron(size: ControlSize, trailing: Children) -> Children {
     Children::new(move || {
         let mut built = trailing.build()?;
-        built.push(shared::mark(
+        built.push(shared::drawn_mark(
             size,
             shared::MarkBeside::Control,
             || shared::Mark::ChevronDown,

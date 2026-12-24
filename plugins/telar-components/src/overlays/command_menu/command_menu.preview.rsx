@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
@@ -25,27 +25,27 @@ command_menu label:"Command menu" open:open size:size on_activate:(|_| {}) on_op
     button slot:"trigger" label:"Command menu" size:size
     group label:"Edit"
         item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
-            picture slot:"leading" icon:"lucide:copy"
+            icon_content slot:"leading" icon:"lucide:copy"
         item key:Command::Group label:"Group selection" shortcut:"Mod+G"
-            picture slot:"leading" icon:"lucide:group"
+            icon_content slot:"leading" icon:"lucide:group"
         item key:Command::Ungroup label:"Ungroup" shortcut:"Mod+Shift+G"
-            picture slot:"leading" icon:"lucide:ungroup"
+            icon_content slot:"leading" icon:"lucide:ungroup"
     separator
     group label:"View"
         item key:Command::DarkMode label:"Toggle dark mode" keywords:(["theme", "appearance"])
-            picture slot:"leading" icon:"lucide:moon"
+            icon_content slot:"leading" icon:"lucide:moon"
         item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
-            picture slot:"leading" icon:"lucide:zoom-in"
+            icon_content slot:"leading" icon:"lucide:zoom-in"
         item key:Command::ZoomOut label:"Zoom out" shortcut:"Mod+-"
-            picture slot:"leading" icon:"lucide:zoom-out"
+            icon_content slot:"leading" icon:"lucide:zoom-out"
         item key:Command::Grid label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
     group label:"File"
         item key:Command::Export label:"Export…" shortcut:"Mod+Shift+E"
-            picture slot:"leading" icon:"lucide:download"
+            icon_content slot:"leading" icon:"lucide:download"
         separator
         item key:Command::Print label:"Print…" disabled
-            picture slot:"leading" icon:"lucide:printer"
+            icon_content slot:"leading" icon:"lucide:printer"
 
 [play]
 let opener = by_role(Role::Button).named("Command menu");
@@ -101,17 +101,17 @@ command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
     group label:"Edit"
         item label:"Duplicate" shortcut:"Mod+D"
-            picture slot:"leading" icon:"lucide:copy"
+            icon_content slot:"leading" icon:"lucide:copy"
         item label:"Group selection" shortcut:"Mod+G"
-            picture slot:"leading" icon:"lucide:group"
+            icon_content slot:"leading" icon:"lucide:group"
     separator
     group label:"View"
         item label:"Zoom in" shortcut:"Mod+="
-            picture slot:"leading" icon:"lucide:zoom-in"
+            icon_content slot:"leading" icon:"lucide:zoom-in"
         item label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
     item label:"Delete" shortcut:"Delete" tone:danger
-        picture slot:"leading" icon:"lucide:trash"
+        icon_content slot:"leading" icon:"lucide:trash"
 
 [play]
 let menu = by_role(Role::Dialog).named("Commands");
@@ -185,11 +185,11 @@ canvas.expect_accessible()?;
 command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
     item label:"Duplicate" shortcut:"Mod+D"
-        picture slot:"leading" icon:"lucide:copy"
+        icon_content slot:"leading" icon:"lucide:copy"
     item label:"Group selection" shortcut:"Mod+G"
-        picture slot:"leading" icon:"lucide:group"
+        icon_content slot:"leading" icon:"lucide:group"
     item label:"Export…" shortcut:"Mod+Shift+E"
-        picture slot:"leading" icon:"lucide:download"
+        icon_content slot:"leading" icon:"lucide:download"
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Commands"))?;

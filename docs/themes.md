@@ -209,7 +209,7 @@ takes no `size`: its size is its text's.
 `control_height`, `control_pad_x`, `row_height`, `panel_pad`, `popup_offset`, `gap_xs/sm/md/lg/xl`, `spacing`, `icon_size`,
 `icon_pad`, `measure`, the radius roles and `pill`, `border_width(_strong)`, `focus_ring`, `hover_wash`/`held_wash`/
 `pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `control_text`, `ink_on` and
-`mark`, which draws a `telar_components::Mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
+`drawn_mark`, which draws a `telar_components::Mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
 theme's `FocusRing`, which a control of an application's own draws on the item its keyboard cursor rests on with
 `StyledContainer::keyboard_cursor` (`keyboard_cursor:` in a view), the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
@@ -226,7 +226,7 @@ The rules every catalog component follows, and a control of an application's own
 | Frames | A frame that is the control's shape — a checkbox's box, a radio's ring, an off switch's track, an outline button or a thumb — is `border_width_strong`; the frame of a field — a text input's, a number input's, a select's — is `border_width`. Whatever tells a control from the page while it is at rest — a field's frame, an unchecked box, an unselected radio or filter, an off switch, an unpressed toggle button — is drawn in `control_border`, which WCAG holds to 3:1, and a selection control takes its own color once it is on. A decorative hairline — a chip, a key cap, a panel's edge, a divider — is `border_width` in `border`, which nothing has to be seen through and may stay faint. |
 | Thumbs | A knob, a thumb or the ring round one is `thumb_on(fill)` over what it sits on: the theme's `thumb` wherever that stands out from the fill at 3:1, else the ink that reads on it. A toggle's knob, a slider's thumb, a handle and a color picker's thumbs all take it. |
 | Washes | A pointer resting on a control or a row lays `hover_wash` over it, the selected row or a control held open `held_wash`, a press `pressed_wash`. A filled control cannot take a wash over its own fill, so it darkens instead: `hovered_fill`, `pressed_fill`. A soft surface is its color at a wash's strength. |
-| Marks | A caret, a disclosure, a sort, a close, a tick, a magnifying glass, an external link's arrow or a window control is `mark`, strokes sized from `icon_size`, never a text glyph a face may not carry. A theme may draw any of them as an icon instead (see [marks](#a-components-marks)). |
+| Marks | A caret, a disclosure, a sort, a close, a tick, a magnifying glass, an external link's arrow or a window control is a `mark`, strokes sized from `icon_size`, never a text glyph a face may not carry. A theme may draw any of them as an icon instead (see [marks](#a-components-marks)). |
 
 ## A component's own tokens
 

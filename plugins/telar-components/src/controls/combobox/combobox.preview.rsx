@@ -129,7 +129,7 @@ canvas.expect_accessible()?;
 
 [preview "Groups and a leading icon" args(preset:signal(Some("png_2x"))) tags:[stateful] matrix:themes]
 combobox label:"Export preset" value:preset on_clear:(|| {})
-    glyph slot:"leading" shape:Mark::Search
+    mark slot:"leading" name:Mark::Search
     group label:"Raster"
         option value:"png_1x" label:"PNG 1x" detail:"72 dpi"
         option value:"png_2x" label:"PNG 2x" detail:"144 dpi"
@@ -161,7 +161,7 @@ canvas.expect_accessible()?;
 
 [preview "Leading and trailing" args(font:signal(Some("calder"))) tags:[stateful] matrix:themes]
 combobox label:"Heading font" value:font
-    glyph slot:"leading" shape:Mark::Search
+    mark slot:"leading" name:Mark::Search
     button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| font.set(Some("atlas")))
     option value:"atlas" label:"Atlas Sans"
     option value:"calder" label:"Calder Display"

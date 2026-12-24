@@ -15,16 +15,16 @@ use crate::test_support::fresh_layout_runtime;
 const ITEM: f32 = 100.0;
 const ROW: f32 = 40.0;
 
-type Drops = Rc<RefCell<Vec<(Slot, DropPlace<Slot>)>>>;
-type Detached = Rc<RefCell<Vec<(Slot, (f32, f32))>>>;
+type Drops = Rc<RefCell<Vec<(ZonePlace, DropPlace<ZonePlace>)>>>;
+type Detached = Rc<RefCell<Vec<(ZonePlace, (f32, f32))>>>;
 
 struct Board {
     tree: ComponentList,
     items: RwSignal<Vec<Vec<char>>>,
     drops: Drops,
     detached: Detached,
-    group: ReorderGroup<Slot>,
-    session: DragSession<Slot>,
+    group: ReorderGroup<ZonePlace>,
+    session: DragSession<ZonePlace>,
 }
 
 /// How wide what an item holds is drawn, so the item it stands in, padded as a list's row, is `ITEM` wide.
@@ -68,7 +68,7 @@ fn looped<K: RowKey + RowItem>(
 fn recording(
     items: RwSignal<Vec<Vec<char>>>,
     drops: &Drops,
-) -> impl Fn(Slot, DropPlace<Slot>) + use<> {
+) -> impl Fn(ZonePlace, DropPlace<ZonePlace>) + use<> {
     let drops = drops.clone();
     move |from, place| {
         drops.borrow_mut().push((from, place));
@@ -84,8 +84,8 @@ fn recording(
 fn board_with(
     detachable: bool,
     threshold: f32,
-    shape: impl FnOnce(ReorderGroup<Slot>) -> ReorderGroup<Slot>,
-    beneath: impl FnOnce(&DragSession<Slot>) -> Vec<Box<dyn LayoutItem>>,
+    shape: impl FnOnce(ReorderGroup<ZonePlace>) -> ReorderGroup<ZonePlace>,
+    beneath: impl FnOnce(&DragSession<ZonePlace>) -> Vec<Box<dyn LayoutItem>>,
 ) -> Board {
     fresh_layout_runtime();
     telar::focus::clear();
@@ -188,7 +188,10 @@ fn a_move_across_containers_is_reported_once() {
     board.drag((10.0, 20.0), &[(60.0, 20.0), (120.0, 60.0), (160.0, 60.0)]);
     assert_eq!(
         *board.drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(1, 2)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(1, 2))
+        )]
     );
     assert_eq!(
         board.items.peek(),
@@ -202,7 +205,10 @@ fn a_move_within_a_container_keeps_the_single_strip_rule() {
     board.drag((10.0, 20.0), &[(260.0, 20.0)]);
     assert_eq!(
         *board.drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(0, 3)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(0, 3))
+        )]
     );
     assert_eq!(board.items.peek()[0], vec!['b', 'c', 'a']);
 }
@@ -215,14 +221,14 @@ fn the_insertion_line_follows_the_gap_under_the_pointer() {
     board.event(moved(160.0, 60.0));
     assert_eq!(
         board.group.target(),
-        Some(DropPlace::Between(Slot::new(1, 2)))
+        Some(DropPlace::Between(ZonePlace::new(1, 2)))
     );
     assert!(board.draws_a_line());
 
     board.event(moved(110.0, 20.0));
     assert_eq!(
         board.group.target(),
-        Some(DropPlace::Between(Slot::new(0, 1)))
+        Some(DropPlace::Between(ZonePlace::new(0, 1)))
     );
     board.event(release(110.0, 20.0));
     assert!(
@@ -239,7 +245,7 @@ fn dragged_out_of_every_container_an_item_detaches() {
     assert!(board.drops.borrow().is_empty());
     assert_eq!(
         *board.detached.borrow(),
-        vec![(Slot::new(0, 1), (130.0, 150.0))]
+        vec![(ZonePlace::new(0, 1), (130.0, 150.0))]
     );
     assert_eq!(board.items.peek()[0], vec!['a', 'c']);
 }
@@ -270,7 +276,10 @@ fn slots_are_measured_against_the_rects_frozen_at_the_press() {
     board.event(release(260.0, 60.0));
     assert_eq!(
         *board.drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(1, 2)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(1, 2))
+        )]
     );
 }
 
@@ -294,7 +303,7 @@ fn escape_mid_drag_puts_the_item_back() {
 }
 
 /// The second row takes things dropped onto its items; the gaps take them everywhere.
-fn into_the_second_row(group: ReorderGroup<Slot>) -> ReorderGroup<Slot> {
+fn into_the_second_row(group: ReorderGroup<ZonePlace>) -> ReorderGroup<ZonePlace> {
     group.accepts(|_, place| match place {
         DropPlace::Inside(slot) => slot.zone == 1,
         DropPlace::Between(_) => true,
@@ -308,20 +317,23 @@ fn an_item_dropped_onto_one_that_accepts_it_is_reported_inside() {
     board.event(moved(50.0, 60.0));
     assert_eq!(
         board.group.target(),
-        Some(DropPlace::Inside(Slot::new(1, 0)))
+        Some(DropPlace::Inside(ZonePlace::new(1, 0)))
     );
     assert!(!board.draws_a_line(), "onto an item is shown on the item");
     board.event(moved(15.0, 60.0));
     assert_eq!(
         board.group.target(),
-        Some(DropPlace::Between(Slot::new(1, 0))),
+        Some(DropPlace::Between(ZonePlace::new(1, 0))),
         "the outer quarter of an item is still the gap beside it"
     );
     board.event(moved(50.0, 60.0));
     board.event(release(50.0, 60.0));
     assert_eq!(
         *board.drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Inside(Slot::new(1, 0)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Inside(ZonePlace::new(1, 0))
+        )]
     );
     assert_eq!(
         board.items.peek(),
@@ -336,7 +348,10 @@ fn over_an_item_that_refuses_it_the_drop_lands_in_the_gap_beside_it() {
     board.drag((10.0, 20.0), &[(60.0, 20.0), (240.0, 20.0)]);
     assert_eq!(
         *board.drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(0, 2)))],
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(0, 2))
+        )],
         "the first row takes nothing onto its items, so the middle of `c` is the gap before it"
     );
 }
@@ -353,20 +368,20 @@ fn an_item_is_never_dropped_onto_itself() {
     board.event(moved(50.0, 20.0));
     assert_ne!(
         board.group.target(),
-        Some(DropPlace::Inside(Slot::new(0, 0)))
+        Some(DropPlace::Inside(ZonePlace::new(0, 0)))
     );
     board.event(release(50.0, 20.0));
     assert!(board.drops.borrow().is_empty());
 }
 
-type Taken = Rc<RefCell<Vec<(Slot, DropPlace<usize>)>>>;
+type Taken = Rc<RefCell<Vec<(ZonePlace, DropPlace<usize>)>>>;
 type Held = Rc<RefCell<Vec<usize>>>;
 
 /// A 100x40 box under the rows, built apart from the group, that takes any payload onto itself, recording what it took and which of its items the pointer was held over.
 fn bin(
     taken: &Taken,
     held: &Held,
-) -> impl FnOnce(&DragSession<Slot>) -> Vec<Box<dyn LayoutItem>> + use<> {
+) -> impl FnOnce(&DragSession<ZonePlace>) -> Vec<Box<dyn LayoutItem>> + use<> {
     let (taken, held) = (taken.clone(), held.clone());
     move |session| {
         let bin = StyledContainer::new(
@@ -404,7 +419,7 @@ fn an_item_lands_on_an_area_another_widget_registered_in_the_same_session() {
     board.drag((110.0, 20.0), &[(120.0, 40.0), (50.0, 100.0)]);
     assert_eq!(
         *taken.borrow(),
-        vec![(Slot::new(0, 1), DropPlace::Inside(0))]
+        vec![(ZonePlace::new(0, 1), DropPlace::Inside(0))]
     );
     assert!(
         board.drops.borrow().is_empty(),
@@ -504,20 +519,20 @@ fn apply_zone_move_moves_between_and_within_containers() {
     let mut zones = vec![vec![1, 2, 3], vec![4]];
     assert!(apply_zone_move(
         &mut zones,
-        Slot::new(0, 0),
-        Slot::new(1, 1)
+        ZonePlace::new(0, 0),
+        ZonePlace::new(1, 1)
     ));
     assert_eq!(zones, vec![vec![2, 3], vec![4, 1]]);
     assert!(apply_zone_move(
         &mut zones,
-        Slot::new(0, 0),
-        Slot::new(0, 2)
+        ZonePlace::new(0, 0),
+        ZonePlace::new(0, 2)
     ));
     assert_eq!(zones, vec![vec![3, 2], vec![4, 1]]);
     assert!(!apply_zone_move(
         &mut zones,
-        Slot::new(1, 0),
-        Slot::new(1, 1)
+        ZonePlace::new(1, 0),
+        ZonePlace::new(1, 1)
     ));
 }
 
@@ -579,7 +594,10 @@ fn held_near_the_bottom_edge_the_list_scrolls_and_the_drop_lands_past_what_was_i
     route(&mut tree, &release(50.0, 195.0));
     assert_eq!(
         *drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(0, LONG)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(0, LONG))
+        )]
     );
     assert_eq!(items.peek()[0].last(), Some(&'a'));
 }
@@ -596,7 +614,10 @@ fn away_from_the_edges_the_list_stays_where_it_is() {
     route(&mut tree, &release(50.0, 100.0));
     assert_eq!(
         *drops.borrow(),
-        vec![(Slot::new(0, 0), DropPlace::Between(Slot::new(0, 3)))]
+        vec![(
+            ZonePlace::new(0, 0),
+            DropPlace::Between(ZonePlace::new(0, 3))
+        )]
     );
 }
 
@@ -653,7 +674,7 @@ const MANY: usize = 3000;
 const VIEW: f32 = 400.0;
 const ABOVE: f32 = 100.0;
 
-type KeyedDrops = Rc<RefCell<Vec<(u32, DropPlace<Slot>)>>>;
+type KeyedDrops = Rc<RefCell<Vec<(u32, DropPlace<ZonePlace>)>>>;
 
 struct VirtualBoard {
     tree: ComponentList,
@@ -678,7 +699,7 @@ fn virtual_board() -> VirtualBoard {
     let built = Rc::new(std::cell::Cell::new(0));
     let session = DragSession::new();
     let recorded = drops.clone();
-    let group = ReorderGroup::new(&session, move |slot: Slot| {
+    let group = ReorderGroup::new(&session, move |slot: ZonePlace| {
         items
             .with(|items| items.get(slot.index).copied())
             .filter(|key| !heads(*key))
@@ -921,7 +942,7 @@ fn sectioned_board() -> VirtualBoard {
     let items = signal((0..MANY as u32).collect::<Vec<u32>>());
     let drops: KeyedDrops = Rc::default();
     let recorded = drops.clone();
-    let group = ReorderGroup::new(&DragSession::new(), move |slot: Slot| {
+    let group = ReorderGroup::new(&DragSession::new(), move |slot: ZonePlace| {
         items.with(|items| items.get(slot.index).copied())
     })
     .accepts(move |key, place| match place {
@@ -1014,7 +1035,7 @@ fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
             .filter(|key| !folded.get() || heads(*key))
             .collect::<Vec<u32>>()
     });
-    let group = ReorderGroup::new(&DragSession::new(), move |slot: Slot| {
+    let group = ReorderGroup::new(&DragSession::new(), move |slot: ZonePlace| {
         items.with(|items| items.get(slot.index).copied())
     });
     let built = Rc::default();
@@ -1064,7 +1085,7 @@ fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
 /// The keys each item of a lone zone running along `orientation` declares, the group shaped by `shape`.
 fn items_declare(
     orientation: Axis,
-    shape: impl FnOnce(ReorderGroup<Slot>) -> ReorderGroup<Slot>,
+    shape: impl FnOnce(ReorderGroup<ZonePlace>) -> ReorderGroup<ZonePlace>,
 ) -> Vec<ConsumedKeys> {
     crate::test_support::declared_keys(Role::ListItem, || {
         fresh_layout_runtime();

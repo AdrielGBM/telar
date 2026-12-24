@@ -164,7 +164,7 @@ col role:form a11y_label:$props.label gap:(shared::gap_lg(size))
             row align:center gap:(shared::gap_sm(size))
                 if steps.has_previous()
                     button label:(previous.clone()) variant:ghost tone:Tone::Ink size:size on_press:(go_back.clone())
-                        glyph slot:"leading" shape:Mark::ChevronBack size:size
+                        mark slot:"leading" name:Mark::ChevronBack size:size
                 if resets
                     button label:(reset.clone()) variant:ghost tone:Tone::Ink size:size on_press:(start_over.clone())
             row align:center gap:(shared::gap_sm(size))
@@ -176,4 +176,4 @@ col role:form a11y_label:$props.label gap:(shared::gap_lg(size))
                 else
                     button label:(next.clone()) variant:variant tone:(props.tone.clone()) size:size
                             disabled:(props.next_disabled.clone()) on_press:(go_on.clone())
-                        glyph slot:"trailing" shape:Mark::ChevronForward size:size
+                        mark slot:"trailing" name:Mark::ChevronForward size:size

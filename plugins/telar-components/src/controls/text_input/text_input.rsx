@@ -81,7 +81,7 @@ pub struct Props {
     /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls it by: heard after what describes it.
     #[props(default)]
     pub label_note: Children,
-    /// Leaves the caption undrawn while it stays the name a reader hears, for an input whose meaning the place around it already shows: a search box beside its glyph. A component that takes a `label` and this flag means the same by it.
+    /// Leaves the caption undrawn while it stays the name a reader hears, for an input whose meaning the place around it already shows: a search box beside its mark. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
     /// How large the input is drawn: its height, padding, text, caption and counter, and the width it takes where what holds it leaves the room, as [`ControlSize`] works them out.
@@ -120,10 +120,10 @@ pub struct Props {
     /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and in a [`field`](crate::field) it is an error of the field's, which keeps a [`form`](crate::form) from being submitted.
     #[props(some, default)]
     pub max_length: Option<usize>,
-    /// What sits in the frame before the line typed into, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there, fixed text such as `https://`, reads in the direction its own first letter is written in, and in a field of a [`text_kind`](Self::text_kind) that reads left to right it stands at the field's left on a right-to-left page too, as the field's start.
+    /// What sits in the frame before the line typed into, in the input's ink: a mark, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there, fixed text such as `https://`, reads in the direction its own first letter is written in, and in a field of a [`text_kind`](Self::text_kind) that reads left to right it stands at the field's left on a right-to-left page too, as the field's start.
     #[props(default)]
     pub leading: Children,
-    /// What sits in the frame after the line typed into, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    /// What sits in the frame after the line typed into, in the input's ink: a mark, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
     /// What stands inside the frame above the lines typed into, across its whole width: the message being replied to, the files about to be sent. A control there is a member of the frame as one in [`leading`](Self::leading) is.
@@ -220,9 +220,9 @@ fn trailing_with_own(
 /// The button that shows a secret input's text and hides it again: a small ghost `button` named for what it will do, "Show password" or "Hide password", drawn as an open eye or one struck through. Its picture is redrawn in place, so the button keeps the keyboard as it changes.
 fn revealed_by(shown: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let eye = Children::one(move || {
-        shared::glyph(
-            shared::GlyphProps::props()
-                .shape(Reactive::of(move || match shown.get() {
+        shared::mark(
+            shared::MarkProps::props()
+                .name(Reactive::of(move || match shown.get() {
                     true => shared::Mark::EyeStruck,
                     false => shared::Mark::Eye,
                 }))

@@ -1194,9 +1194,9 @@ fn lone_mark(
 ) -> std::sync::Arc<telar::PathData> {
     fresh_layout_runtime();
     let tree = in_a_row(move || {
-        crate::glyph(
-            crate::GlyphProps::props()
-                .shape(shape)
+        crate::mark(
+            crate::MarkProps::props()
+                .name(shape)
                 .size(size)
                 .beside(beside)
                 .build(),

@@ -279,7 +279,7 @@ tokens, and "every sidebar" is a wrapper component. In `.rsx`, `surface:props.st
 Named content is a prop of type `Children` as well, `pub header: Children`; a call site fills it with a child marked
 `slot:"header"`, and the rest of its children go to `children`. In `.rsx` the component places each with
 `children props.header` and `children props.children`. A placeholder with an indented body places the body where the
-call handed nothing for that prop: `children props.children` over `glyph shape:Mark::Arc` is a spinner's arc unless its
+call handed nothing for that prop: `children props.children` over `mark name:Mark::Arc` is a spinner's arc unless its
 call nests something to turn.
 
 Content built from a value is a prop of type `Template<T>`, `pub row: Template<TreeNode<K>>`, declared with
@@ -290,7 +290,7 @@ closure inside them takes a copy of it, as a loop's body reads its item:
 ```rsx
 tree_view label:"Layers" items:layers
     row slot:"row" with:node gap:6
-        picture icon:(icon_of(&node))
+        icon_content icon:(icon_of(&node))
         text "{node.label}"
 ```
 
@@ -414,7 +414,7 @@ it, a class or `full` included, and `inset` says how far in from the frame's out
 stands. A control reads it as `button` does: it says how tall it stands with `stands`, and the frame keeps it that
 `inset` from its side as from its top and bottom; and it rounds its corners to `concentric(height)`, the frame's
 radius less that inset and never below 0, in place of its own radius, so the two curve about one center whatever
-radius a theme gives the control on its own. Content that says nothing, a glyph or a picture, stands where the
+radius a theme gives the control on its own. Content that says nothing, a mark or a picture, stands where the
 frame places content of its own. Every corner of the frame is rounded alike, so the rule needs no writing
 direction. Content shown in an overlay is built outside the membership. A button's own `leading` and `trailing` are
 no such edge: what they hold is part of its label's line, padded as the label is.
@@ -480,7 +480,7 @@ let press = { let opener = opener.clone(); move || opener.press() };
 row role:button track_focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
     text "{$props.label}"
     if opener.caret()
-        glyph shape:Mark::ChevronDown
+        mark name:Mark::ChevronDown
     if opener.discloses()
         disclosure_chevron open:(opener.is_open())
 ```
@@ -494,7 +494,7 @@ while it says so itself. A control that holds focus of its own hands
 draws the mark that says it drops something while `caret()` holds. While `discloses()` holds, in a
 `collapsible`'s trigger, it draws `disclosure_chevron` after itself, the one chevron every member of a disclosure
 shares (an accordion item's header, `button`, `tag`, a `list`'s rows), pointing down while what it shows is shut and
-up while it is open; `beside:MarkBeside::Caption` draws it, as it draws a `glyph`, at a caption's scale beside words
+up while it is open; `beside:MarkBeside::Caption` draws it, as it draws a `mark`, at a caption's scale beside words
 drawn as one, as a tag's are. `opens()` says whether it stands in a trigger at
 all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
 In the trigger of a `menubar`'s menu the control is one of the bar's items: `role(own)` answers the `menuitem` a reader

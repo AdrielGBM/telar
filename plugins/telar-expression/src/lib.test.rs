@@ -3,7 +3,7 @@
 use super::*;
 
 fn eval(input: &str) -> Option<String> {
-    calculate(input).ok().map(format_number)
+    calculate(input).ok().map(written_number)
 }
 
 #[test]
@@ -61,18 +61,22 @@ fn functions_and_constants_resolve() {
 fn results_hide_binary_float_noise() {
     assert_eq!(eval("0.1 + 0.2").as_deref(), Some("0.3"));
     assert_eq!(eval("1/3").as_deref(), Some("0.3333333333"));
-    assert_eq!(format_number(4.0), "4", "a whole result has no trailing .0");
-    assert_eq!(format_number(-0.5), "-0.5");
+    assert_eq!(
+        written_number(4.0),
+        "4",
+        "a whole result has no trailing .0"
+    );
+    assert_eq!(written_number(-0.5), "-0.5");
 }
 
 #[test]
 fn a_huge_number_formats_as_itself() {
     assert_ne!(
-        format_number(1e300),
+        written_number(1e300),
         "inf",
         "scaling to hide noise must not overflow"
     );
-    assert_eq!(format_number(1e300).parse::<f64>().ok(), Some(1e300));
+    assert_eq!(written_number(1e300).parse::<f64>().ok(), Some(1e300));
 }
 
 #[test]

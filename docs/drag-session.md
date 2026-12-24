@@ -105,7 +105,7 @@ the right as the keyboard steps them. On that line, with the pointer at a point 
 
 Areas drawn inside other areas are asked first, and an area that takes nothing at the pointer lets the one
 around it answer. The drop is told to the area with the place, in the area's own count; a widget that has its
-own way of counting items maps it (`ReorderGroup` reports a `DropPlace<Slot>`).
+own way of counting items maps it (`ReorderGroup` reports a `DropPlace<ZonePlace>`).
 
 `on_hold(f)` is told which item of the area the pointer has rested on, once it has rested there for the
 session's hold delay (700 ms unless `DragSession::hold_delay` says otherwise): once per stay, whatever the area
@@ -143,7 +143,7 @@ left the scroll area that clips its item. How it shows a gap is its `drop_previe
   containers and across the lines of one that wraps. A payload from another widget is shown with the rule.
 
 A `reorder_zone` or a `reorderable` written with `wrap_items:true` runs its items on into further lines, `gap` apart both
-ways; one kept to its own container (`Reach::OwnZone`) is then carried across its lines rather than along one. A tree does the same for its rows, with
+ways; one kept to its own container (`DropReach::OwnZone`) is then carried across its lines rather than along one. A tree does the same for its rows, with
 the line set in to the level of the nodes the gap lies among, and always shows its own row's label.
 
 ## A tree
@@ -203,7 +203,7 @@ renderer and the accessibility tree on every frame.
 
 ```rust
 use telar::{DragSession, DropPlace, Memo, RwSignal};
-use telar_components::{ReorderGroup, Slot};
+use telar_components::{ReorderGroup, ZonePlace};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Line {
@@ -213,7 +213,7 @@ enum Line {
 
 /// Sentences move between and into sections; a heading stays where it is.
 fn long_text(session: &DragSession<Carried>, lines: Memo<Vec<Line>>) -> ReorderGroup<Carried> {
-    let line_at = move |slot: Slot| lines.with(|lines| lines.get(slot.index).copied());
+    let line_at = move |slot: ZonePlace| lines.with(|lines| lines.get(slot.index).copied());
     ReorderGroup::new(session, move |slot| match line_at(slot) {
         Some(Line::Sentence(id)) => Some(Carried::Segment(id)),
         _ => None,

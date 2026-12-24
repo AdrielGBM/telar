@@ -146,7 +146,7 @@ fn an_item_drawn_as_an_icon_is_a_picture_named_by_its_label() {
 
 #[test]
 fn a_done_a_pending_and_a_failed_item_are_no_live_region() {
-    for status in [WorkStatus::Done, WorkStatus::Pending, WorkStatus::Error] {
+    for status in [WorkStatus::Done, WorkStatus::Pending, WorkStatus::Failed] {
         let mounted = Mounted::new(|| item("Export “Poster”", status));
         assert!(mounted.live_regions().is_empty(), "{status:?}");
     }
@@ -358,7 +358,7 @@ fn less_motion_holds_a_running_label_still_in_its_ink() {
 fn a_failed_item_is_drawn_in_the_error_ink_and_a_pending_one_muted() {
     let ink_of = |status| Mounted::new(move || item("Export “Poster”", status)).inks()[0];
     let done = ink_of(WorkStatus::Done);
-    let failed = ink_of(WorkStatus::Error);
+    let failed = ink_of(WorkStatus::Failed);
     let pending = ink_of(WorkStatus::Pending);
     assert_eq!(failed, Paint::Solid(crate::shared::error_ink()));
     assert_eq!(pending, Paint::Solid(crate::shared::muted()));

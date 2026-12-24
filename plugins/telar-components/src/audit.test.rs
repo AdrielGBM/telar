@@ -13,9 +13,9 @@ use telar::{
     markup,
 };
 use telar_components::{
-    ButtonProps, CheckboxProps, GlyphProps, ItemProps, LinkProps, Mark, NumberInputProps,
-    OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button, checkbox, glyph, item,
-    link as text_link, number_input, option, select, tab, tabs, text_input,
+    ButtonProps, CheckboxProps, ItemProps, LinkProps, Mark, MarkProps, NumberInputProps,
+    OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button, checkbox, item,
+    link as text_link, mark, number_input, option, select, tab, tabs, text_input,
 };
 use telar_components::{
     CommandMenuProps, DialogProps, GroupProps, MenuProps, NoKey, Rows, SubmenuProps, command_menu,
@@ -1321,7 +1321,7 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .label_hidden(true)
             .placeholder("Search")
             .leading(telar::Children::one(|| {
-                glyph(GlyphProps::props().shape(Mark::Search).build())
+                mark(MarkProps::props().shape(Mark::Search).build())
             }))
             .on_clear(|| {})
             .value(telar::signal("buttons".to_string()))

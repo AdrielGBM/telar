@@ -135,7 +135,7 @@ impl fmt::Debug for Compiled {
     }
 }
 
-/// The longest source [`compile`] accepts, in bytes. The tree it builds, and the literals and list items the evaluator copies out of it, grow with the source, so bounding it keeps both small beside [`crate::MEMORY_BUDGET`].
+/// The longest source [`compile`] accepts, in bytes. The tree it builds, and the literals and list items the evaluator copies out of it, grow with the source, so bounding it keeps both small beside [`crate::MEMORY_BUDGET_BYTES`].
 pub const MAX_SOURCE_BYTES: usize = 1 << 14;
 
 /// Parses and type-checks `source`: references against `environment`, calls and constants against `registry`.

@@ -3,7 +3,7 @@
 //! [`Navigator`] is the state: a `Vec<R>` behind a reactive signal, with push/pop history. [`nav_host`] is the view: it builds each page from its `page` template on first visit, shows only the active one, and reconciles navigation whenever it is asked for an event or a view.
 //!
 //! ```rsx
-//! nav_host nav:nav transition:NavTransition::SlideHorizontal
+//! nav_host navigator:nav transition:NavTransition::SlideHorizontal
 //!     col slot:"page" with:screen
 //!         match screen
 //!             Screen::Inbox =>

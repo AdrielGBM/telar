@@ -83,7 +83,7 @@ pub enum Mark {
     /// A triangle round an exclamation mark: what is worth a look before it becomes a problem.
     Warning,
     /// A ring round a cross: what failed.
-    Error,
+    Danger,
 }
 
 impl Mark {
@@ -120,7 +120,7 @@ impl Mark {
             | Self::Info
             | Self::Success
             | Self::Warning
-            | Self::Error => ARC_RATIO,
+            | Self::Danger => ARC_RATIO,
         }
     }
 
@@ -128,7 +128,7 @@ impl Mark {
     fn is_round(self) -> bool {
         matches!(
             self,
-            Self::Info | Self::Success | Self::Warning | Self::Error | Self::Ellipsis
+            Self::Info | Self::Success | Self::Warning | Self::Danger | Self::Ellipsis
         )
     }
 
@@ -586,7 +586,7 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .move_to(at((w / 2.0, dot)))
                 .line_to(at((w / 2.0, dot + DOT * h)))
         }
-        (Mark::Error, _) => {
+        (Mark::Danger, _) => {
             let (near, far) = (SIGN_INSET.0 * w, SIGN_INSET.1 * w);
             ring(rect)
                 .move_to(at((near, near)))
@@ -769,7 +769,7 @@ impl LayoutItem for MarkLeaf {
 }
 
 /// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it, or the icon the theme in force draws it as ([`MarkTokens`]). Strokes are sized from the icon size at `size`, at the share of it the words it stands `beside` take. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
-pub fn mark(
+pub fn drawn_mark(
     size: ControlSize,
     beside: MarkBeside,
     shape: impl Fn() -> Mark + Clone + 'static,
@@ -778,7 +778,7 @@ pub fn mark(
     mark_at(move || beside.icon_size(size), shape, ink)
 }
 
-/// A [`mark`] sized from the icon size `icon` reads, followed as it changes: for a mark standing in running text, whose size is the text's.
+/// A [`drawn_mark`] sized from the icon size `icon` reads, followed as it changes: for a mark standing in running text, whose size is the text's.
 pub(crate) fn mark_at(
     icon: impl Fn() -> f32 + 'static,
     shape: impl Fn() -> Mark + Clone + 'static,
@@ -797,7 +797,7 @@ pub(crate) fn mark_at(
 }
 
 /// A mark whose strokes fill the box it is laid out in, which its caller sizes, at its shape's proportions: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon.
-pub(crate) fn fitted_mark(
+pub(crate) fn filling_mark(
     shape: impl Fn() -> Mark + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {

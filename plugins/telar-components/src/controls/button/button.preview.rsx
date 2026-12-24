@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{self, GlyphProps, Mark, glyph};
+use crate::shared::{self, Mark, MarkProps, mark};
 use telar::preview::by_role;
 use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 
@@ -45,11 +45,11 @@ row gap:(shared::gap_md(ControlSize::Regular))
 [preview "Leading and trailing" matrix:themes]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Find layers" variant:soft
-        glyph slot:"leading" shape:Mark::Search
+        mark slot:"leading" name:Mark::Search
     button label:"Group selection" tone:neutral variant:outline
         kbd slot:"trailing" shortcut:"Mod+G"
     button label:"Copy as CSS" tone:ink variant:ghost
-        glyph slot:"trailing" shape:Mark::External
+        mark slot:"trailing" name:Mark::External
 
 [preview "Loading" signals(exporting:true) tags:[stateful] matrix:themes]
 button label:"Export" loading:exporting on_press:(|_| {})

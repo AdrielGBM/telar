@@ -1,8 +1,8 @@
 use telar::Color;
 
 use crate::{
-    Closed, ErrorCode, ErrorKind, HostError, MAX_SOURCE_BYTES, MEMORY_BUDGET, Pattern, Reference,
-    Registry, Signature, Span, Type, Value, compile,
+    Closed, ErrorCode, ErrorKind, HostError, MAX_SOURCE_BYTES, MEMORY_BUDGET_BYTES, Pattern,
+    Reference, Registry, Signature, Span, Type, Value, compile,
 };
 
 fn run(source: &str) -> Result<Value, crate::Error> {
@@ -120,7 +120,7 @@ fn fmt_fills_placeholders_in_order_or_by_position() {
 }
 
 const OVER_BUDGET: ErrorCode = ErrorCode::TooMuchMemory {
-    budget: MEMORY_BUDGET,
+    budget: MEMORY_BUDGET_BYTES,
 };
 
 /// `"aaaaaaaa"` with eight more `a`s put between every character and at both ends, `times` over: each pass multiplies the text about ninefold.
@@ -167,7 +167,7 @@ fn a_list_as_long_as_the_source_allows_still_evaluates() {
 fn rendering_a_list_stops_where_it_crosses_the_budget() {
     let item = "x".repeat(1024);
     let reading =
-        Value::list((0..2 * MEMORY_BUDGET / item.len()).map(|_| Value::text(item.as_str())));
+        Value::list((0..2 * MEMORY_BUDGET_BYTES / item.len()).map(|_| Value::text(item.as_str())));
     let environment = |_: &Reference| Ok(Type::list(Type::Text));
     let registry = Registry::standard();
     for source in ["fmt(\"{}\", $items)", "join($items, \"\")"] {

@@ -204,9 +204,9 @@ let toggle_word = move || match playing.get() {
     false => play.get(),
 };
 let toggle_face = IconContent::drawn(Children::one(move || {
-    shared::glyph(
-        shared::GlyphProps::props()
-            .shape(Reactive::of(move || match playing.get() {
+    shared::mark(
+        shared::MarkProps::props()
+            .name(Reactive::of(move || match playing.get() {
                 true => Mark::Pause,
                 false => Mark::Play,
             }))

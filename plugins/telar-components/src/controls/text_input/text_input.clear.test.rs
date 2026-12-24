@@ -31,11 +31,7 @@ impl Mounted {
                 .value(value)
                 .placeholder(SEARCH)
                 .leading(Children::one(|| {
-                    crate::glyph(
-                        crate::GlyphProps::props()
-                            .shape(crate::Mark::Search)
-                            .build(),
-                    )
+                    crate::mark(crate::MarkProps::props().name(crate::Mark::Search).build())
                 }))
                 .on_submit(move || {
                     submitted

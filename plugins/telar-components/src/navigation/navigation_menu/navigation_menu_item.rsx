@@ -252,4 +252,4 @@ box role:listitem
                 color:(if $props.disabled { shared::muted() } else { $text.ink }) surface:props.style
             text "{$props.label}" font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
             if leaves()
-                glyph shape:Mark::External size:size
+                mark name:Mark::External size:size

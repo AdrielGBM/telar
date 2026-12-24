@@ -41,7 +41,7 @@ canvas.expect_action("on_change", 7)?;
 
 [preview "Leading and trailing" signals(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:alarm hour_cycle:(HourCycle::Clock24)
-    glyph slot:"leading" shape:Mark::Clock
+    mark slot:"leading" name:Mark::Clock
     button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move |_| alarm.set(None))
 
 [play]

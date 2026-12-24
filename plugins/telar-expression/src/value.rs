@@ -1,4 +1,4 @@
-//! [`Value`]: what an expression evaluates to, and [`format_number`], how a number reads as text.
+//! [`Value`]: what an expression evaluates to, and [`written_number`], how a number reads as text.
 
 use std::fmt;
 use std::sync::Arc;
@@ -113,11 +113,11 @@ impl Value {
     }
 }
 
-/// How a value reads when it becomes text, in `fmt`, `join` or a text property: numbers through [`format_number`], colors as `#rrggbb` (`#rrggbbaa` when not opaque), lists as their items separated by `, `.
+/// How a value reads when it becomes text, in `fmt`, `join` or a text property: numbers through [`written_number`], colors as `#rrggbb` (`#rrggbbaa` when not opaque), lists as their items separated by `, `.
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Value::Number(n) => f.write_str(&format_number(*n)),
+            Value::Number(n) => f.write_str(&written_number(*n)),
             Value::Text(text) => f.write_str(text),
             Value::Bool(b) => write!(f, "{b}"),
             Value::Color(color) => {
@@ -172,7 +172,7 @@ impl From<Color> for Value {
 }
 
 /// A number the way a calculator shows it: no trailing `.0` on a whole number, and rounded to ten decimals so binary noise stays hidden (`0.1 + 0.2` reads `0.3`).
-pub fn format_number(value: f64) -> String {
+pub fn written_number(value: f64) -> String {
     let scaled = value * 1e10;
     let rounded = if scaled.is_finite() {
         scaled.round() / 1e10

@@ -8,7 +8,7 @@ tab you left several screens deep until you come back to it. How a stack follows
 ## One stack
 
 ```rsx
-nav_host nav:nav transition:NavTransition::SlideHorizontal
+nav_host navigator:nav transition:NavTransition::SlideHorizontal
     col slot:"page" with:screen
         match screen
             Screen::Inbox
@@ -17,7 +17,7 @@ nav_host nav:nav transition:NavTransition::SlideHorizontal
                 message id:id
 ```
 
-`nav` is the stack, made in the caller's code with `Navigator::new(Screen::Inbox)` and pushed and popped from
+`navigator` is the stack, made in the caller's code with `Navigator::new(Screen::Inbox)` and pushed and popped from
 anywhere that holds a copy. The `page` template is built from a route on its first visit; every page fills the
 host. `policy` says how long a built page is kept: one per route for the host's life (`PagePolicy::KeepAlive`, the
 default), or one per stack entry, released when it is popped (`PagePolicy::Transient`). `on_navigate` runs when

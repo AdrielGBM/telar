@@ -4,7 +4,7 @@ use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, GlyphProps, Mark, MarkBeside, glyph};
+use crate::shared::{self, Mark, MarkBeside, MarkProps, mark};
 use telar::focus::FocusId;
 use telar::{Binding, ControlSize, LayoutError, Rect, Tone, Variant, use_membership};
 
@@ -191,12 +191,12 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
             hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))
         if let Some(selected) = filter.clone()
             row shown:$selected
-                glyph shape:Mark::Check size:size beside:MarkBeside::Caption
+                mark name:Mark::Check size:size beside:MarkBeside::Caption
         children leading
         text "{$props.label}"
         children trailing
         if caret
-            glyph shape:Mark::ChevronDown size:size beside:MarkBeside::Caption
+            mark name:Mark::ChevronDown size:size beside:MarkBeside::Caption
         if chevron
             disclosure_chevron open:(opener.is_open()) size:size beside:MarkBeside::Caption
     // The ink is declared on each part rather than on the tag, so every part reads the ink of the place the tag sits in rather than the one it works out from it.

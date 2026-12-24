@@ -97,7 +97,7 @@ canvas.expect_accessible()?;
 
 [preview "Leading and trailing" signals(copied:false) matrix:themes]
 text_input label:"Share link" value:(signal(String::from(SHARE_LINK))) width:300
-    glyph slot:"leading" shape:Mark::External
+    mark slot:"leading" name:Mark::External
     button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move |_| copied.set(true))
 
 [play]
@@ -112,7 +112,7 @@ canvas.expect_text(SHARE_LINK)?;
 
 [preview "Search" signals(query:String::new()) tags:[stateful] matrix:themes]
 text_input label:(strings::text(strings::SEARCH)) label_hidden value:query placeholder:(strings::text(strings::SEARCH)) width:280 on_submit:(|| {}) on_clear:(|| {})
-    glyph slot:"leading" shape:Mark::Search
+    mark slot:"leading" name:Mark::Search
 
 [play]
 canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
@@ -345,7 +345,7 @@ canvas.expect_accessible()?;
 
 [preview "A shortcut" matrix:themes]
 text_input label:"Find layers" label_hidden placeholder:"Find layers" width:300
-    glyph slot:"leading" shape:Mark::Search
+    mark slot:"leading" name:Mark::Search
     kbd slot:"trailing" shortcut:"Mod+K"
 
 [play]
@@ -356,7 +356,7 @@ canvas.expect_accessible()?;
 
 [preview "A menu in the frame" args(scope:signal(Scope::Layers)) tags:[stateful] matrix:themes]
 text_input label:"Search" label_hidden placeholder:"Search" width:320
-    glyph slot:"leading" shape:Mark::Search
+    mark slot:"leading" name:Mark::Search
     menu slot:"trailing" on_activate:(move |picked: Scope| scope.set(picked))
         button slot:"trigger" label:(scope.get().label()) variant:ghost tone:ink size:small
         item key:Scope::Layers label:"Layers"

@@ -419,7 +419,7 @@ fn edge(
             }
         }
     };
-    let chevron = shared::mark(
+    let chevron = shared::drawn_mark(
         size,
         shared::MarkBeside::Control,
         move || match end {

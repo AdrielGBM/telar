@@ -5,7 +5,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, GlyphProps, IconContent, Mark, PictureProps, glyph, picture};
+use crate::shared::{self, IconContent, IconContentProps, Mark, MarkProps, icon_content, mark};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
@@ -162,7 +162,7 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
         children leading
     row align:center shrink:1 min_width:0 color:(ink($text.ink))
         if let Some(icon) = icon.clone()
-            picture icon:icon size:size
+            icon_content icon:icon size:size
         else
             text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_size:(size.text_scale())em
                     shimmer:(running())
@@ -170,8 +170,8 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
         row_detail text:detail size:size
     children trailing
     if caret
-        glyph shape:Mark::ChevronDown size:size
+        mark name:Mark::ChevronDown size:size
     if chevron
         disclosure_chevron open:(opener.is_open()) size:size
     if leaves
-        glyph shape:Mark::External size:size
+        mark name:Mark::External size:size

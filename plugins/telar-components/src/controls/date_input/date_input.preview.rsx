@@ -164,7 +164,7 @@ date_input label:"Delivery date" value:picked disabled:true
 
 [preview "Leading and trailing" signals(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_input label:"Delivery date" value:picked
-    glyph slot:"leading" shape:Mark::Calendar
+    mark slot:"leading" name:Mark::Calendar
     button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move |_| picked.set(None))
 
 [play]

@@ -1244,7 +1244,7 @@ fn each_row_of_a_list_in_a_collapsible_s_trigger_draws_the_disclosure_chevron() 
         crate::test_support::fresh_layout_runtime();
         let tree = telar::testing::scoped(|| {
             let mark =
-                crate::glyph(crate::GlyphProps::props().shape(Mark::ChevronDown).build()).unwrap();
+                crate::mark(crate::MarkProps::props().name(Mark::ChevronDown).build()).unwrap();
             lay_out(mark.layout_node(), 100.0, 100.0);
             ComponentList::new(mark)
         });

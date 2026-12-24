@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::previews::sample::expect_names;
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::{Play, PlayResult, Query, by_role};
 use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggle};
 
@@ -349,9 +349,9 @@ canvas.expect_accessible()?;
 tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" width:260 height:300
     row slot:"row" with:node gap:6 grow:1 min_width:0 align:center
         if node.is_branch()
-            picture icon:"lucide:layout-grid"
+            icon_content icon:"lucide:layout-grid"
         else
-            picture icon:"lucide:square"
+            icon_content icon:"lucide:square"
         text "{node.label}" grow:1
         if let Some(kind) = node.detail.clone()
             tag label:(kind.to_string()) size:small

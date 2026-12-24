@@ -1537,9 +1537,9 @@ fn opened_with(rows: Rows<NoKey>) -> Scoped<ComponentList> {
 
 fn icon() -> Children {
     Children::one(|| {
-        crate::shared::glyph(
-            crate::shared::GlyphProps::props()
-                .shape(crate::shared::Mark::Check)
+        crate::shared::mark(
+            crate::shared::MarkProps::props()
+                .name(crate::shared::Mark::Check)
                 .build(),
         )
     })

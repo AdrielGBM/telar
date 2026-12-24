@@ -63,7 +63,7 @@ impl<'a> Arguments<'a> {
         self.values.is_empty()
     }
 
-    /// What the evaluation may still build. A function that makes a text or a list charges it here before allocating it, so no expression can grow one past [`crate::MEMORY_BUDGET`] through that function.
+    /// What the evaluation may still build. A function that makes a text or a list charges it here before allocating it, so no expression can grow one past [`crate::MEMORY_BUDGET_BYTES`] through that function.
     pub fn budget(&self) -> &'a Budget {
         self.budget
     }

@@ -5,7 +5,7 @@ use telar::{
 };
 
 use crate::layout::reorder_zones::reorder_zones::{
-    DropPreview, Reach, ReorderGroup, ReorderItems, ReorderZoneProps, Slot, reorder_zone,
+    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderZoneProps, ZonePlace, reorder_zone,
 };
 use crate::shared::rows::RowKey;
 
@@ -61,11 +61,11 @@ pub fn reorderable<K: RowKey>(
         size,
     } = props;
     let group = ReorderGroup::new(&DragSession::new(), Some)
-        .reach(Reach::OwnZone)
+        .reach(DropReach::OwnZone)
         .drop_preview(drop_preview)
         .size(size)
         .drag_threshold(drag_threshold)
-        .on_drop(move |from: Slot, to| {
+        .on_drop(move |from: ZonePlace, to| {
             if let (DropPlace::Between(to), Some(on_move)) = (to, &on_move) {
                 on_move.run(from.index, to.index);
             }

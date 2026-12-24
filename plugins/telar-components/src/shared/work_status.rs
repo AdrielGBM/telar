@@ -17,7 +17,7 @@ pub enum WorkStatus {
     /// Waiting its turn: muted.
     Pending,
     /// Failed: in the theme's error color.
-    Error,
+    Failed,
 }
 
 impl WorkStatus {
@@ -31,7 +31,7 @@ impl WorkStatus {
         match self {
             Self::Done | Self::Running => around,
             Self::Pending => shared::muted(),
-            Self::Error => shared::error_ink(),
+            Self::Failed => shared::error_ink(),
         }
     }
 }

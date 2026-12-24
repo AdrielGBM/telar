@@ -39,7 +39,7 @@ use telar::{
 };
 
 pub(crate) use intent::Intent;
-pub use marks::{Mark, MarkBeside, MarkTokens, mark};
+pub use marks::{Mark, MarkBeside, MarkTokens, drawn_mark};
 pub use telar::MIN_TARGET;
 
 use telar::ControlSize;
@@ -419,7 +419,7 @@ pub(crate) const QUIET_ALPHA: f32 = 0.7;
 
 /// The text a control of `size` draws: whatever the tree above it says, at this control's own ratio to the body size around it.
 ///
-/// The ratio is how a component says "a caption" or "a close glyph" — a proportion of the text beside it rather than a number of its own, so a field's label and a plain label next to it cannot be two sizes.
+/// The ratio is how a component says "a caption" or "a close mark" — a proportion of the text beside it rather than a number of its own, so a field's label and a plain label next to it cannot be two sizes.
 pub fn control_text(size: ControlSize, inherited: TextStyle, ratio: f32) -> TextStyle {
     let font_size = inherited.font_size * size.text_scale() * ratio;
     inherited.with_font_size(font_size)
@@ -517,12 +517,12 @@ pub(crate) fn error_ink() -> Color {
     readable_on(use_theme_tokens().error(), surface())
 }
 
-/// What [`glyph`] draws.
+/// What [`mark`] draws.
 #[derive(telar::Props)]
-pub struct GlyphProps {
+pub struct MarkProps {
     /// Which of the catalog's marks it draws, redrawn in place when what it reads changes: maximize's square, two offset squares once the window is maximized.
     #[props(into)]
-    pub shape: Reactive<Mark>,
+    pub name: Reactive<Mark>,
     /// How large it is drawn: an icon of this size, as [`ControlSize`] works it out.
     #[props(default)]
     pub size: ControlSize,
@@ -532,27 +532,23 @@ pub struct GlyphProps {
 }
 
 /// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as the icon the theme maps the mark to where [`MarkTokens`] names one.
-pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let GlyphProps {
-        shape,
-        size,
-        beside,
-    } = props;
-    mark(size, beside, move || shape.get(), |text| text.color)
+pub fn mark(props: MarkProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let MarkProps { name, size, beside } = props;
+    drawn_mark(size, beside, move || name.get(), |text| text.color)
 }
 
-/// What [`fitted_glyph`] draws.
+/// What [`fitted_mark`] draws.
 #[derive(telar::Props)]
-pub(crate) struct FittedGlyphProps {
+pub(crate) struct FittedMarkProps {
     /// Which of the catalog's marks it draws, redrawn in place when what it reads changes.
     #[props(into)]
-    pub shape: Reactive<Mark>,
+    pub name: Reactive<Mark>,
 }
 
-/// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon, as [`glyph`] is.
-pub(crate) fn fitted_glyph(props: FittedGlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let FittedGlyphProps { shape } = props;
-    marks::fitted_mark(move || shape.get(), |text| text.color)
+/// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon, as [`mark`] is.
+pub(crate) fn fitted_mark(props: FittedMarkProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let FittedMarkProps { name } = props;
+    marks::filling_mark(move || name.get(), |text| text.color)
 }
 
 /// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`IconContent::drawn`].
@@ -585,16 +581,16 @@ impl From<Mark> for IconContent {
     }
 }
 
-/// How large a [`picture`] is drawn.
+/// How large a [`icon_content`] is drawn.
 #[derive(Clone)]
-pub(crate) enum PictureSize {
+pub(crate) enum IconContentSize {
     /// As a control of this size draws one, at the theme's icon size for it.
     Control(ControlSize),
     /// As an icon set in running text, whose size in px this reads: the theme's icon size where the text is the body's, and as much larger or smaller as the text is.
     InText(Reactive<f32>),
 }
 
-impl PictureSize {
+impl IconContentSize {
     /// The side of the square the picture stands in.
     fn side(&self) -> f32 {
         match self {
@@ -604,30 +600,30 @@ impl PictureSize {
     }
 }
 
-impl Default for PictureSize {
+impl Default for IconContentSize {
     fn default() -> Self {
         Self::Control(ControlSize::default())
     }
 }
 
-impl From<ControlSize> for PictureSize {
+impl From<ControlSize> for IconContentSize {
     fn from(size: ControlSize) -> Self {
         Self::Control(size)
     }
 }
 
-/// What [`picture`] draws.
+/// What [`icon_content`] draws.
 #[derive(telar::Props)]
-pub(crate) struct PictureProps {
+pub(crate) struct IconContentProps {
     #[props(into)]
     pub icon: IconContent,
     #[props(into, default)]
-    pub size: PictureSize,
+    pub size: IconContentSize,
 }
 
 /// A picture as a control of `size` draws one, at the theme's icon size, or as an icon in running text draws one, at the text's size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
-pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let PictureProps { icon, size } = props;
+pub(crate) fn icon_content(props: IconContentProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let IconContentProps { icon, size } = props;
     match icon {
         IconContent::Icon(icon) => drawn(icon, size),
         IconContent::Mark(shape) => {
@@ -652,7 +648,7 @@ fn centered(content: telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError
 }
 
 #[cfg(feature = "icons")]
-fn drawn(icon: IconName, size: PictureSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_icons::{IconProps, icon as draw};
 
     draw(
@@ -664,12 +660,12 @@ fn drawn(icon: IconName, size: PictureSize) -> Result<Box<dyn LayoutItem>, Layou
 }
 
 #[cfg(not(feature = "icons"))]
-fn drawn(icon: IconName, size: PictureSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar::{Accessible, JustifyContent, Text, TextWrap, children};
 
     let text = match &size {
-        PictureSize::Control(size) => *size,
-        PictureSize::InText(_) => ControlSize::Regular,
+        IconContentSize::Control(size) => *size,
+        IconContentSize::InText(_) => ControlSize::Regular,
     };
     let glyph = Text::declaring(
         move || glyph_for(&icon.id()).to_string(),

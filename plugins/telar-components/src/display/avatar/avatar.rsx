@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::display::avatar::avatar_group::AvatarGroupContext;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, IconContent, PictureProps, picture};
+use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -252,7 +252,7 @@ row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
                 image src:(picture_now()) alt:"" fit:cover width:100% height:100%
             Face::StandIn
                 if let Some(icon) = props.icon.clone()
-                    picture icon:icon size:size
+                    icon_content icon:icon size:size
                 else
                     text "{$initials}" text_wrap:nowrap
             Face::Waiting
@@ -267,4 +267,4 @@ row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
                 align:center justify:center radius:(BorderRadius::FULL) a11y:hidden
                 fill:(mark.fill($text.ink)) color:(mark.ink($text.ink)) stroke:(shared::surface()) stroke_width:(ring())
             if let Some(icon) = mark_icon.clone()
-                picture icon:icon size:(indicator_icon_size(size))
+                icon_content icon:icon size:(indicator_icon_size(size))

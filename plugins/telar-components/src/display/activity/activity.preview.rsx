@@ -21,9 +21,9 @@ What happened, is happening or will, an `activity_item` each, in a column: an ag
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 activity size:regular width:300
     activity_item label:"Activity" detail:"3 steps"
-        glyph slot:"leading" shape:Mark::Check
+        mark slot:"leading" name:Mark::Check
     activity_item label:"Grouped the layers"
-        glyph slot:"leading" shape:Mark::Check
+        mark slot:"leading" name:Mark::Check
     activity_item label:"Exporting “Poster”…" status:WorkStatus::Running
         spinner slot:"leading" label:"Exporting" label_hidden
 
@@ -40,14 +40,14 @@ activity width:320
         activity_item slot:"trigger" label:"Updated the poster" detail:"3 steps"
         activity
             activity_item label:"Read “Poster.fig”"
-                glyph slot:"leading" shape:Mark::Check
+                mark slot:"leading" name:Mark::Check
             collapsible open:step
                 activity_item slot:"trigger" label:"Ran the export" detail:"2.1 s"
-                    glyph slot:"leading" shape:Mark::Check
+                    mark slot:"leading" name:Mark::Check
                 activity
                     activity_item label:"Exported 3 frames to “Exports”" status:WorkStatus::Pending
             activity_item label:"Shared it with the print team"
-                glyph slot:"leading" shape:Mark::Check
+                mark slot:"leading" name:Mark::Check
 
 [play]
 let summary = by_role(Role::Button).named("Updated the poster");
@@ -71,7 +71,7 @@ col gap:12 width:300
     activity announced
         for step in STEPS.iter().copied().take($count) key *step
             activity_item label:"{step}"
-                glyph slot:"leading" shape:Mark::Check
+                mark slot:"leading" name:Mark::Check
     button label:"Next step" variant:outline align_self:start disabled:($count == STEPS.len())
             on_press:(move |_| count.update(|count| *count = (*count + 1).min(STEPS.len())))
 
@@ -94,7 +94,7 @@ col gap:16 width:340
     separator
         text "Today"
     col align:center gap:4 text_align:center
-        glyph shape:Mark::Info size:ControlSize::Large
+        mark name:Mark::Info size:ControlSize::Large
         text "Conversation compacted"
     separator
         button label:"Restore checkpoint" size:small variant:ghost tone:ink

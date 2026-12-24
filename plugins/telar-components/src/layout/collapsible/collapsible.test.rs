@@ -108,7 +108,7 @@ fn paths(tree: &ComponentList) -> Vec<std::sync::Arc<telar::PathData>> {
 fn lone_mark(shape: crate::Mark) -> std::sync::Arc<telar::PathData> {
     crate::test_support::fresh_layout_runtime();
     let tree = telar::testing::scoped(|| {
-        let mark = crate::glyph(crate::GlyphProps::props().shape(shape).build()).unwrap();
+        let mark = crate::mark(crate::MarkProps::props().name(shape).build()).unwrap();
         telar::testing::lay_out(mark.layout_node(), 100.0, 100.0);
         ComponentList::new(mark)
     });

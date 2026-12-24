@@ -4,7 +4,7 @@ use std::sync::Arc;
 use crate::display::attachment::thumbnail;
 use crate::look::ToneLook;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
-use crate::shared::{self, IconContent, PictureProps, picture};
+use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use telar::files::PickedFile;
 use telar::{ControlSize, ImageData, ImageSource, Rect, RwSignal, Size, Tone, Variant};
 
@@ -69,7 +69,7 @@ if props.across
         if let Some(src) = $shown
             image src:src alt:"" fit:cover width:100% height:100%
         else
-            picture icon:(props.icon.clone()) size:band_icon
+            icon_content icon:(props.icon.clone()) size:band_icon
 else if let Some(src) = $shown
     image src:src alt:"" fit:cover width:($tile.side(size)) height:($tile.side(size)) shrink:0 radius:(shared::radius_control())
 else

@@ -1,6 +1,6 @@
 [logic]
 use crate::HoverTokens;
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -197,16 +197,16 @@ menubar label:"Editor"
     menu
         button slot:"trigger" label:"Edit" variant:ghost tone:ink
         item label:"Duplicate" shortcut:"Mod+D"
-            picture slot:"leading" icon:"lucide:copy"
+            icon_content slot:"leading" icon:"lucide:copy"
         item label:"Group selection" shortcut:"Mod+G"
-            picture slot:"leading" icon:"lucide:group"
+            icon_content slot:"leading" icon:"lucide:group"
         separator
         item label:"Delete" tone:danger
-            picture slot:"leading" icon:"lucide:trash"
+            icon_content slot:"leading" icon:"lucide:trash"
     menu
         button slot:"trigger" label:"Arrange" variant:ghost tone:ink
         item label:"Show layers"
-            picture slot:"leading" icon:"lucide:layers"
+            icon_content slot:"leading" icon:"lucide:layers"
 
 [play]
 canvas.click(by_role(Role::MenuItem).named("Edit"))?;

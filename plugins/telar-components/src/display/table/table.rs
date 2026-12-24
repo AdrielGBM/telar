@@ -727,8 +727,9 @@ fn header_content<K: RowKey>(
                     Some(SortDirection::Descending) => shared::Mark::ChevronDown,
                     _ => shared::Mark::ChevronUp,
                 };
-                let mark =
-                    shared::mark(size, shared::MarkBeside::Control, point, |text| text.color)?;
+                let mark = shared::drawn_mark(size, shared::MarkBeside::Control, point, |text| {
+                    text.color
+                })?;
                 let spaced = Container::new(
                     LayoutStyle::row()
                         .align_items(AlignItems::CENTER)

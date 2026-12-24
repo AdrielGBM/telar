@@ -77,7 +77,7 @@ struct Seen<R> {
 #[derive(Props)]
 pub struct NavHostProps<R: Clone + Debug + Eq + 'static> {
     /// The stack whose top the host shows. Navigating is done on it, from anywhere that holds a copy.
-    pub nav: Navigator<R>,
+    pub navigator: Navigator<R>,
     /// What a route's page holds, built from the route on its first visit, and again only as [`policy`](Self::policy) says. Every page fills the host.
     #[props(default)]
     pub page: Template<R>,
@@ -99,14 +99,14 @@ pub fn nav_host<R: Clone + Debug + Eq + 'static>(
     props: NavHostProps<R>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let NavHostProps {
-        nav,
+        navigator,
         page,
         transition,
         policy,
         on_navigate,
     } = props;
     let host = NavHost::new(
-        nav,
+        navigator,
         move |route: &R| filled(page.build(route.clone())?),
         policy,
     )?

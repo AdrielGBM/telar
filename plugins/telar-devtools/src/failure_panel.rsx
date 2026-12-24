@@ -7,7 +7,7 @@ use telar::{
     memo, run_after, set_clipboard_text, untrack,
 };
 use telar_components::{
-    ButtonProps, CodeMark, CodeViewProps, CopyTokens, LineMark, button, code_view,
+    ButtonProps, CodeNote, CodeViewProps, CopyTokens, LineMark, button, code_view,
 };
 
 use crate::strings::{
@@ -148,7 +148,7 @@ col shrink:1 min_height:0
                             text "{place(&spot)}" color:$theme.muted
                     if let Some(excerpt) = error.excerpt.clone()
                         code_view label:(strings::text(ERROR_SOURCE)) code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
-                                marks:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeMark::new(spot.line, columns))).collect::<Vec<_>>())
+                                notes:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeNote::new(spot.line, columns))).collect::<Vec<_>>())
                                 line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
                     for note in error.notes.clone()
                         text "{note_kind(note.kind)}: {note.message}" color:$theme.muted

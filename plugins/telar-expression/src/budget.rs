@@ -6,19 +6,19 @@ use std::fmt::{self, Write};
 use crate::{CallError, ErrorCode, Value};
 
 /// The bytes one evaluation may build in all: every text it makes counts its length, every list it makes its items. Going past it is an evaluation error, so an expression from a shared bundle cannot make its host allocate without bound, however it nests `replace`, `fmt` or lists.
-pub const MEMORY_BUDGET: usize = 1 << 20;
+pub const MEMORY_BUDGET_BYTES: usize = 1 << 20;
 
-/// What remains of one evaluation's [`MEMORY_BUDGET`]. A function's implementation reaches it through [`crate::Arguments::budget`] and draws on it before it allocates.
+/// What remains of one evaluation's [`MEMORY_BUDGET_BYTES`]. A function's implementation reaches it through [`crate::Arguments::budget`] and draws on it before it allocates.
 #[derive(Debug)]
 pub struct Budget {
     remaining: Cell<usize>,
 }
 
 impl Budget {
-    /// A whole [`MEMORY_BUDGET`], as each evaluation starts with.
+    /// A whole [`MEMORY_BUDGET_BYTES`], as each evaluation starts with.
     pub fn new() -> Self {
         Self {
-            remaining: Cell::new(MEMORY_BUDGET),
+            remaining: Cell::new(MEMORY_BUDGET_BYTES),
         }
     }
 
@@ -56,7 +56,7 @@ impl Default for Budget {
 
 fn exhausted() -> CallError {
     CallError::new(ErrorCode::TooMuchMemory {
-        budget: MEMORY_BUDGET,
+        budget: MEMORY_BUDGET_BYTES,
     })
 }
 

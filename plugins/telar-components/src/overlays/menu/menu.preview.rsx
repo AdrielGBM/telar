@@ -1,6 +1,6 @@
 [logic]
 use crate::HoverTokens;
-use crate::shared::{PictureProps, picture};
+use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
 use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 
@@ -210,21 +210,21 @@ menu
     button slot:"trigger" label:"Layer" variant:outline
     group label:"Layer"
         item label:"Duplicate" shortcut:"Mod+D"
-            picture slot:"leading" icon:"lucide:copy"
+            icon_content slot:"leading" icon:"lucide:copy"
         item label:"Add to favorites"
-            picture slot:"leading" icon:"lucide:star"
+            icon_content slot:"leading" icon:"lucide:star"
         item label:"Rename"
     separator
     group label:"Arrange"
         item label:"Move to folder…"
-            picture slot:"leading" icon:"lucide:folder"
+            icon_content slot:"leading" icon:"lucide:folder"
         submenu label:"Align"
-            picture slot:"leading" icon:"lucide:layout-grid"
+            icon_content slot:"leading" icon:"lucide:layout-grid"
             item label:"Left"
             item label:"Center"
     separator
     item label:"Delete" shortcut:"Delete" tone:danger
-        picture slot:"leading" icon:"lucide:x"
+        icon_content slot:"leading" icon:"lucide:x"
 
 [play]
 let layer = by_role(Role::Button).named("Layer");

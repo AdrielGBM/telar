@@ -116,7 +116,7 @@ canvas.expect_toggled(week.clone(), false)?;
 popover open:open label:"Delivery date" align:(AnchorAlign::Center)
     button slot:"trigger" variant:outline
             label:(picked.get().map_or_else(|| "Pick a date".to_string(), |date| format_date(date, Length::Long)))
-        glyph slot:"leading" shape:Mark::Calendar
+        mark slot:"leading" name:Mark::Calendar
     date_picker label:"Delivery date" value:picked on_change:(move |_| open.set(false))
 
 [play]

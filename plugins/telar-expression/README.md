@@ -12,9 +12,9 @@ if($media.playing, mix($theme.accent, #ffffff, 20%), #888)
 
 **Typed before it runs.** `compile` checks an expression against the application's `Environment` (the type of every `$reference`) and a `Registry` of functions. The standard registry has text (`fmt`, `upper`, `replace`, …), math (the calculator's functions and constants, `round`, `min`, `max`, `pow`), lists (`len`, `at`, `join`) and color (`mix` in Oklch, `alpha`, `contrast`); an application adds its own families with typed signatures.
 
-**Reactive.** `bind` turns a compiled expression and a resolver that reads the application's signals into a `Memo` whose dependencies are exactly what the last evaluation read: an `if` subscribes only to the branch it took. `bind_held` keeps the last good value through an error.
+**Reactive.** `bind` turns a compiled expression and a resolver that reads the application's signals into a `Memo` whose dependencies are exactly what the last evaluation read: an `if` subscribes only to the branch it took. `bind_last_good` keeps the last good value through an error.
 
-**A calculator, too.** `calculate("2^3^2")` answers `512`, strictly enough that `2 + 3 firefox` is an error rather than `5`, and `format_number` prints the result without binary noise.
+**A calculator, too.** `calculate("2^3^2")` answers `512`, strictly enough that `2 + 3 firefox` is an error rather than `5`, and `written_number` prints the result without binary noise.
 
 ```toml
 telar-expression = "0.2.4"

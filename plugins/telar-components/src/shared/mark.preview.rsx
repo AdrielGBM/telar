@@ -48,11 +48,11 @@ fn icon_marks() -> EditorTheme {
     }
 }
 
-[previews "Display/Glyph" layout:padded]
+[previews "Display/Mark" layout:padded]
 One of the catalog's marks as a component, in the ink of the text around it: a chevron, a check, the magnifying glass a search field leads with. Every mark is drawn by default; a theme draws any of them as an icon of its set instead through `MarkTokens`, and every control that wears the mark follows.
 
 [preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-glyph shape:Mark::Search size:regular
+mark name:Mark::Search size:regular
 
 [preview "Drawn as icons" matrix:themes]
 col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap_lg(ControlSize::Regular))
@@ -73,7 +73,7 @@ col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap
         accordion_item title:"Stroke"
             text "Inside, 1 px"
     text_input label:"Search layers" on_clear:(|| {}) value:(signal("Logo".to_string()))
-        glyph slot:"leading" shape:Mark::Search
+        mark slot:"leading" name:Mark::Search
     link label:"Open in browser" to:(external("https://example.com/prototype"))
 
 [play]

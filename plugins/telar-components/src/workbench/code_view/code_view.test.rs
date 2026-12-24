@@ -14,7 +14,7 @@ use crate::CopyTokens;
 use crate::workbench::code_view::code_view::CodeViewPropsBuilder;
 use crate::workbench::code_view::listing::{self, Row};
 use crate::{
-    ButtonProps, CodeLanguage, CodeMark, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
+    ButtonProps, CodeLanguage, CodeNote, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
     TokenKind, button, code_view,
 };
 
@@ -29,8 +29,8 @@ fn spans() -> Vec<CodeSpan> {
     ]
 }
 
-fn rows(code: &str, spans: &[CodeSpan], marks: &[CodeMark]) -> Vec<Row> {
-    listing::rows(code, spans, marks, &[], 1)
+fn rows(code: &str, spans: &[CodeSpan], notes: &[CodeNote]) -> Vec<Row> {
+    listing::rows(code, spans, notes, &[], 1)
 }
 
 fn texts(rows: &[Row]) -> Vec<&str> {
@@ -91,7 +91,7 @@ fn a_mark_underlines_the_columns_it_names_however_the_line_is_drawn() {
     let rows = rows(
         "\tlé x = 1;\n",
         &[],
-        &[CodeMark::new(1, 5..6).tone(Tone::Warning)],
+        &[CodeNote::new(1, 5..6).tone(Tone::Warning)],
     );
     assert_eq!(rows[0].marked, [(8..9, Tone::Warning)]);
     assert_eq!(&rows[0].text[8..9], "x");
@@ -104,9 +104,9 @@ fn a_mark_s_message_stands_under_its_line_from_its_column() {
         "let x = y;\nz\n",
         &[],
         &[
-            CodeMark::new(1, 9..10).message("not found"),
-            CodeMark::new(1, 5..6).message("unused").tone(Tone::Warning),
-            CodeMark::new(2, 1..2),
+            CodeNote::new(1, 9..10).message("not found"),
+            CodeNote::new(1, 5..6).message("unused").tone(Tone::Warning),
+            CodeNote::new(2, 1..2),
         ],
     );
     assert_eq!(
@@ -124,14 +124,14 @@ fn a_mark_s_message_stands_under_its_line_from_its_column() {
 /// A compiler points past the end of a line for what is missing there; the block underlines a space set after the line for it.
 #[test]
 fn a_mark_at_the_end_of_a_line_underlines_a_space_after_it() {
-    let rows = rows("let x = 1\n", &[], &[CodeMark::new(1, 10..10)]);
+    let rows = rows("let x = 1\n", &[], &[CodeNote::new(1, 10..10)]);
     assert_eq!(rows[0].text, "let x = 1 ");
     assert_eq!(rows[0].marked, [(9..10, Tone::Danger)]);
 }
 
 #[test]
 fn a_mark_on_a_line_the_block_does_not_show_is_left_out() {
-    let rows = rows("a\n", &[], &[CodeMark::new(7, 1..2).message("elsewhere")]);
+    let rows = rows("a\n", &[], &[CodeNote::new(7, 1..2).message("elsewhere")]);
     assert_eq!(texts(&rows), ["a"]);
 }
 
@@ -156,7 +156,7 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
     let rows = rows(
         "let x;",
         &[CodeSpan::new(0..3, TokenKind::Keyword)],
-        &[CodeMark::new(1, 2..6)],
+        &[CodeNote::new(1, 2..6)],
     );
     let styler: listing::TokenStyler = Rc::new(listing::theme_token_style);
     let spans = listing::row_spans(
@@ -496,7 +496,7 @@ fn only_the_marked_lines_that_exist_are_washed() {
 fn a_mark_s_message_is_drawn_and_heard_under_its_line() {
     let mounted = Mounted::new(
         source_props()
-            .marks(vec![CodeMark::new(2, 9..10).message("expected `u8`")])
+            .notes(vec![CodeNote::new(2, 9..10).message("expected `u8`")])
             .build(),
     );
     assert!(
@@ -1078,8 +1078,8 @@ fn each_row_says_where_it_stands_among_all_the_rows() {
         "let x = y;\nz\n",
         &[],
         &[
-            CodeMark::new(1, 9..10).message("not found"),
-            CodeMark::new(9, 1..2).message("elsewhere"),
+            CodeNote::new(1, 9..10).message("not found"),
+            CodeNote::new(9, 1..2).message("elsewhere"),
         ],
     )
     .iter()

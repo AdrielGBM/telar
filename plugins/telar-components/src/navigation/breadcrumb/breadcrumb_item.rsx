@@ -190,11 +190,11 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words
     if caret
-        glyph shape:Mark::ChevronDown size:size
+        mark name:Mark::ChevronDown size:size
     if chevron
         disclosure_chevron open:(opener.is_open()) size:size
     if leaves
-        glyph shape:Mark::External size:size
+        mark name:Mark::External size:size
 
 [view "words"]
 row track_rect:words_rect shrink:1 min_width:0
@@ -209,4 +209,4 @@ row a11y:hidden align:center pad_end:(shared::gap_sm(size)) color:(shared::muted
     if let Some(separator) = separator.clone()
         children separator
     else
-        glyph shape:Mark::ChevronForward size:size
+        mark name:Mark::ChevronForward size:size

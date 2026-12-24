@@ -65,9 +65,9 @@ fn searching(
         .label_hidden(true)
         .placeholder("Search")
         .leading(Children::one(move || {
-            crate::glyph(
-                crate::GlyphProps::props()
-                    .shape(crate::Mark::Search)
+            crate::mark(
+                crate::MarkProps::props()
+                    .name(crate::Mark::Search)
                     .size(size)
                     .build(),
             )

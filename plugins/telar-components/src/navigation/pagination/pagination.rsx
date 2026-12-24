@@ -246,7 +246,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
             box role:listitem
                 pagination_control name:(previous_name()) to:(step_target(false)) current:false
                         disabled:(!can_back()) on_press:(stepping(false)) held:previous_held words:(!narrow()) size:size
-                    glyph shape:Mark::ChevronBack size:size
+                    mark name:Mark::ChevronBack size:size
                     if !narrow()
                         text "{previous_words()}"
         if numbers
@@ -267,4 +267,4 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
                         disabled:(!can_forward()) on_press:(stepping(true)) held:next_held words:(!narrow()) size:size
                     if !narrow()
                         text "{next_words()}"
-                    glyph shape:Mark::ChevronForward size:size
+                    mark name:Mark::ChevronForward size:size

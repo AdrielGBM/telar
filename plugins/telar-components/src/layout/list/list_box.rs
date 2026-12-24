@@ -951,7 +951,7 @@ impl<K: RowKey> Options<K> {
         if let Host::List(opener) = &self.host
             && opener.caret()
         {
-            drawn.push(shared::mark(
+            drawn.push(shared::drawn_mark(
                 size,
                 shared::MarkBeside::Control,
                 || Mark::ChevronDown,
@@ -970,7 +970,7 @@ impl<K: RowKey> Options<K> {
             )?);
         }
         if leaves {
-            drawn.push(shared::mark(
+            drawn.push(shared::drawn_mark(
                 size,
                 shared::MarkBeside::Control,
                 || Mark::External,

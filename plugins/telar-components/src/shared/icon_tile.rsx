@@ -1,6 +1,6 @@
 [logic]
 use crate::look::ToneLook;
-use crate::shared::{self, IconContent, PictureProps, picture};
+use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use telar::{ControlSize, Tone, Variant};
 
 /// The tile an icon stands on before a title, which a theme supplies through a `#[theme(extension)]` field: a [`card`](crate::card)'s, a [`control_card`](crate::control_card)'s, a [`dialog`](crate::dialog)'s and a [`drawer`](crate::drawer)'s, an [`empty_state`](crate::empty_state)'s, a [`notice`](crate::notice)'s and a toast's, so every icon of the catalog that pictures what it stands beside is set alike.
@@ -31,4 +31,4 @@ let tokens = memo(TileTokens::current);
 [view]
 col shrink:0 width:($tokens.side(size)) height:($tokens.side(size)) radius:(shared::radius_control()) align:center justify:center
         fill:(look.fill($text.ink)) color:(look.ink($text.ink)) a11y:hidden
-    picture icon:(props.icon.clone()) size:size
+    icon_content icon:(props.icon.clone()) size:size

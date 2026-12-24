@@ -134,10 +134,10 @@ fn a_binding_notifies_onward_only_when_its_result_changes() {
 fn a_held_binding_keeps_its_last_good_value_through_an_error() {
     reset_runtime();
     let readings = Readings::new();
-    let bound = bind_held(Readings::compile("10 / $a"), readings.resolver());
+    let bound = bind_last_good(Readings::compile("10 / $a"), readings.resolver());
     assert_eq!(
         bound.get(),
-        Held {
+        LastGood {
             value: Some(Value::Number(10.0)),
             error: None
         }
@@ -158,7 +158,7 @@ fn a_held_binding_keeps_its_last_good_value_through_an_error() {
     readings.a.set(4.0);
     assert_eq!(
         bound.get(),
-        Held {
+        LastGood {
             value: Some(Value::Number(2.5)),
             error: None
         }
@@ -170,7 +170,7 @@ fn a_held_binding_that_never_succeeded_has_no_value() {
     reset_runtime();
     let readings = Readings::new();
     readings.a.set(0.0);
-    let held = bind_held(Readings::compile("1 / $a"), readings.resolver()).get();
+    let held = bind_last_good(Readings::compile("1 / $a"), readings.resolver()).get();
     assert_eq!(held.value, None);
     assert!(held.error.is_some());
 }

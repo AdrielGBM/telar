@@ -1,7 +1,7 @@
 [logic]
 use crate::strings;
 use crate::workbench::code_view::listing::{
-    CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind,
+    CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind,
 };
 use telar::preview::{by_role, by_text};
 use telar::{Role, Tone};
@@ -90,7 +90,7 @@ code_view label:"Change to frame.rs" code:RESIZE_DIFF line_marks:(vec![(2, LineM
 canvas.expect(by_text("Added"))?;
 
 [preview "What a checker said" matrix:themes]
-code_view label:"Rotate function" code:BROKEN first_line:12 marks:(vec![CodeMark::new(13, 32..32).message("expected `;`"), CodeMark::new(13, 19..31).tone(Tone::Warning).message("an integer turned into an angle in degrees")])
+code_view label:"Rotate function" code:BROKEN first_line:12 notes:(vec![CodeNote::new(13, 32..32).message("expected `;`"), CodeNote::new(13, 19..31).tone(Tone::Warning).message("an integer turned into an angle in degrees")])
 
 [play]
 canvas.expect(by_text("expected `;`"))?;

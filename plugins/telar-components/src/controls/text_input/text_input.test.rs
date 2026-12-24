@@ -852,9 +852,9 @@ fn the_slots_stand_in_the_frame_either_side_of_the_line() {
         TextInputProps::props()
             .label("Share link")
             .leading(telar::Children::one(|| {
-                shared::glyph(
-                    shared::GlyphProps::props()
-                        .shape(shared::Mark::External)
+                shared::mark(
+                    shared::MarkProps::props()
+                        .name(shared::Mark::External)
                         .build(),
                 )
             }))
@@ -1040,9 +1040,9 @@ fn what_a_slot_holds_stands_as_far_from_the_side_as_from_the_top() {
                     .label_hidden(true)
                     .size(size)
                     .leading(telar::Children::one(move || {
-                        crate::glyph(
-                            crate::GlyphProps::props()
-                                .shape(crate::Mark::Search)
+                        crate::mark(
+                            crate::MarkProps::props()
+                                .name(crate::Mark::Search)
                                 .size(size)
                                 .build(),
                         )

@@ -216,8 +216,16 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
-                        tag: "picture",
+                        tag: "icon_content",
                         prop: "icon",
+                    },
+                    IdProp {
+                        tag: "number_input",
+                        prop: "decrement_icon",
+                    },
+                    IdProp {
+                        tag: "number_input",
+                        prop: "increment_icon",
                     },
                     IdProp {
                         tag: "tab",

@@ -6,7 +6,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, GlyphProps, IconContent, Mark, glyph};
+use crate::shared::{self, IconContent, Mark, MarkProps, mark};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -243,7 +243,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
                                         text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
                                         if leaves()
-                                            glyph shape:Mark::External size:size
+                                            mark name:Mark::External size:size
                                 else if outlined
                                     heading text:title level:heading_level shimmer:(running())
                                 else
@@ -255,7 +255,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                     text "{description}" color:(shared::muted())
                         if caret
                             row shrink:0 align_self:center
-                                glyph shape:Mark::ChevronDown size:size
+                                mark name:Mark::ChevronDown size:size
                         if chevron
                             row shrink:0 align_self:center
                                 disclosure_chevron open:(opener.is_open()) size:size

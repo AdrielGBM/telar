@@ -3,7 +3,7 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::navigation::navigation_menu::context;
-use crate::shared::{self, IconContent, Mark, PictureProps, PictureSize, picture};
+use crate::shared::{self, IconContent, IconContentProps, IconContentSize, Mark, icon_content};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{BoxText, ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
@@ -75,7 +75,7 @@ let tokens = memo(LinkTokens::current);
 let framed = use_membership::<FramedContext>();
 let laid = signal(telar::Rect::default());
 let around = signal(BoxText::initial());
-let in_text = move || PictureSize::InText(Reactive::of(move || around.get().em));
+let in_text = move || IconContentSize::InText(Reactive::of(move || around.get().em));
 let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
 let pressed = {
@@ -100,10 +100,10 @@ tooltip text:hint names_trigger
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading
             if let Some(icon) = icon.clone()
-                picture icon:icon size:(in_text())
+                icon_content icon:icon size:(in_text())
             else
                 text "{$props.label}" underline font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
             children props.trailing
         if to.leaves() && icon.is_none()
             row align:center pad_start:(shared::gap_sm(ControlSize::Regular))
-                picture icon:Mark::External size:(in_text())
+                icon_content icon:Mark::External size:(in_text())

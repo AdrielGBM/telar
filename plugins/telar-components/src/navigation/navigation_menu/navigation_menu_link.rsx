@@ -51,7 +51,7 @@ row role:link to:props.to current:$props.current on_press:(move |_| follow()) de
         row align:center gap:(shared::gap_sm(size))
             text "{$props.label}" font_weight:$theme.font_weight_strong
             if leaves()
-                glyph shape:Mark::External size:size
+                mark name:Mark::External size:size
         if let Some(description) = $props.description
             col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
                 text "{description}"

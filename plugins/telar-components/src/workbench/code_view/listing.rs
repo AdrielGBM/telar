@@ -162,7 +162,7 @@ impl LineMark {
 
 /// What is said about a stretch of one line, as a compiler points at it: the line, numbered as the block numbers it, and the columns, counted from 1 in characters of the line as written (a tab is one), the end not included. Drawn with a wavy underline in its `tone`, and its message, if any, on a row of its own under the line.
 #[derive(Clone, Debug, PartialEq)]
-pub struct CodeMark {
+pub struct CodeNote {
     /// The line it points at, numbered as the block numbers its lines.
     pub line: u32,
     /// The columns it covers, counted from 1, the end not included.
@@ -173,8 +173,8 @@ pub struct CodeMark {
     pub message: Option<String>,
 }
 
-impl CodeMark {
-    /// A mark in the danger tone with no message.
+impl CodeNote {
+    /// A note in the danger tone with no message.
     pub fn new(line: u32, columns: Range<u32>) -> Self {
         Self {
             line,
@@ -264,11 +264,11 @@ pub(crate) struct Row {
     pub place: SetPosition,
 }
 
-/// The rows `code` is drawn as, numbered from `first_line`: one per line, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a mark on it carries, in the order of their columns.
+/// The rows `code` is drawn as, numbered from `first_line`: one per line, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a note on it carries, in the order of their columns.
 pub(crate) fn rows(
     code: &str,
     spans: &[CodeSpan],
-    marks: &[CodeMark],
+    notes: &[CodeNote],
     line_marks: &[(u32, LineMark)],
     first_line: u32,
 ) -> Vec<Row> {
@@ -285,9 +285,9 @@ pub(crate) fn rows(
         .collect();
     let lines = kept.split('\n').count();
     let shown = first_line..first_line.saturating_add(lines as u32);
-    let messages = marks
+    let messages = notes
         .iter()
-        .filter(|mark| mark.message.is_some() && shown.contains(&mark.line))
+        .filter(|note| note.message.is_some() && shown.contains(&note.line))
         .count();
     let place = placing(lines + messages);
     let mut rows = Vec::with_capacity(lines + messages);
@@ -322,15 +322,15 @@ pub(crate) fn rows(
             })
             .collect();
         let mut text = drawn.text.clone();
-        let mut on_line: Vec<(Range<usize>, &CodeMark)> = marks
+        let mut on_line: Vec<(Range<usize>, &CodeNote)> = notes
             .iter()
-            .filter(|mark| mark.line == number)
-            .map(|mark| (drawn.columns(written, &mark.columns), mark))
+            .filter(|note| note.line == number)
+            .map(|note| (drawn.columns(written, &note.columns), note))
             .collect();
         on_line.sort_by_key(|(range, _)| range.start);
         let marked = on_line
             .iter()
-            .map(|(range, mark)| {
+            .map(|(range, note)| {
                 let range = match range.is_empty() {
                     true => range.start..next_char(&text, range.start),
                     false => range.clone(),
@@ -338,7 +338,7 @@ pub(crate) fn rows(
                 if range.end > text.len() {
                     text.push(' ');
                 }
-                (range, mark.tone)
+                (range, note.tone)
             })
             .collect();
         rows.push(Row {

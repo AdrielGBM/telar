@@ -20,13 +20,13 @@ canvas.expect_accessible()?;
 [preview "Statuses" matrix:themes]
 col width:300
     activity_item label:"Exported “Poster”" detail:"1.2 s"
-        glyph slot:"leading" shape:Mark::Check
+        mark slot:"leading" name:Mark::Check
     activity_item label:"Exporting “Logo”…" status:WorkStatus::Running
         spinner slot:"leading" label:"Exporting" label_hidden
     activity_item label:"Upload to “Brand”" status:WorkStatus::Pending
-        glyph slot:"leading" shape:Mark::Ring
-    activity_item label:"Failed to export “Cover”" detail:"no fonts" status:WorkStatus::Error
-        glyph slot:"leading" shape:Mark::Error
+        mark slot:"leading" name:Mark::Ring
+    activity_item label:"Failed to export “Cover”" detail:"no fonts" status:WorkStatus::Failed
+        mark slot:"leading" name:Mark::Danger
 
 [play]
 canvas.expect(by_role(Role::Status).named("Exporting “Logo”…"))?;
@@ -137,7 +137,7 @@ canvas.expect_accessible()?;
 
 [preview "A button" matrix:themes]
 activity_item label:"Restore to here" detail:"3 min ago" on_press:(move |_| actions.log("restore", Vec::new())) width:300
-    glyph slot:"leading" shape:Mark::Clock
+    mark slot:"leading" name:Mark::Clock
 
 [play]
 let restore = by_role(Role::Button).named("Restore to here");
@@ -154,7 +154,7 @@ canvas.expect_accessible()?;
 [preview "Disabled" matrix:themes]
 col gap:4 width:300
     activity_item label:"Restore to here" detail:"3 min ago" disabled on_press:(move |_| actions.log("restore", Vec::new()))
-        glyph slot:"leading" shape:Mark::Clock
+        mark slot:"leading" name:Mark::Clock
     activity_item label:"Open the diff" detail:"+12 −3" on_press:(move |_| actions.log("diff", Vec::new()))
 
 [play]

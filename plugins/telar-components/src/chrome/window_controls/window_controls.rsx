@@ -1,5 +1,5 @@
 [logic]
-use crate::shared::{GlyphProps, IconContent, Mark, glyph};
+use crate::shared::{IconContent, Mark, MarkProps, mark};
 use crate::strings;
 use telar::{ControlSize, Handler};
 
@@ -22,9 +22,9 @@ pub struct Props {
 let size = props.size;
 let maximized = || telar::window::is_maximized();
 let maximize_mark = IconContent::drawn(Children::one(move || {
-    glyph(
-        GlyphProps::props()
-            .shape(Reactive::of(move || match maximized() {
+    mark(
+        MarkProps::props()
+            .name(Reactive::of(move || match maximized() {
                 true => Mark::Restore,
                 false => Mark::Maximize,
             }))

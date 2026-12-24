@@ -52,8 +52,8 @@ fn name_of(entries: RwSignal<Vec<Entry>>, key: &'static str) -> String {
 }
 
 /// Files dropped between entries move there, and a file dropped onto a folder goes into it.
-fn folders(entries: RwSignal<Vec<Entry>>) -> ReorderGroup<Slot> {
-    let is_folder = move |slot: Slot| {
+fn folders(entries: RwSignal<Vec<Entry>>) -> ReorderGroup<ZonePlace> {
+    let is_folder = move |slot: ZonePlace| {
         entries.with(|entries| matches!(entries.get(slot.index), Some(Entry::Folder(..))))
     };
     ReorderGroup::new(&DragSession::new(), Some)
@@ -165,10 +165,12 @@ fn long_text(
     sections: RwSignal<Vec<Vec<usize>>>,
     lines: Memo<Vec<Line>>,
 ) -> ReorderGroup<usize> {
-    let line_at = move |slot: Slot| lines.with(|lines| lines.get(slot.index).copied());
-    ReorderGroup::new(&DragSession::new(), move |slot: Slot| match line_at(slot) {
-        Some(Line::Sentence(id)) => Some(id),
-        _ => None,
+    let line_at = move |slot: ZonePlace| lines.with(|lines| lines.get(slot.index).copied());
+    ReorderGroup::new(&DragSession::new(), move |slot: ZonePlace| {
+        match line_at(slot) {
+            Some(Line::Sentence(id)) => Some(id),
+            _ => None,
+        }
     })
     .accepts(move |_, place| match place {
         DropPlace::Between(to) => to.index > 0,
@@ -215,7 +217,7 @@ fn move_sentence(
     sections: &mut [Vec<usize>],
     lines: &[Line],
     id: usize,
-    place: DropPlace<Slot>,
+    place: DropPlace<ZonePlace>,
 ) {
     let target = match place {
         DropPlace::Inside(onto) => match lines.get(onto.index) {
@@ -281,7 +283,7 @@ fn expect_place(canvas: &mut Play, query: &Query, place: u32) -> PlayResult {
     }
 }
 
-[previews "Layout/Reorder zones" layout:centered tags:[stateful] props:(ReorderZoneProps<Slot, &'static str>)]
+[previews "Layout/Reorder zones" layout:centered tags:[stateful] props:(ReorderZoneProps<ZonePlace, &'static str>)]
 Containers of one `ReorderGroup` whose items are dragged within and between them, dropped between two items or onto one the group accepts, and to and from the other areas of the same `DragSession`. Each `reorder_zone` names its group and writes its items as the rows of a `for … key` loop, each kept under its key while it moves; around a `virtual` loop inside a `scroll`, it builds only the items the scroll shows. The group writes nothing itself: `on_drop` is told what landed where. From the keyboard, Alt with an arrow along a container moves the focused item one gap earlier or later, across the containers in their order, and Alt+Home and Alt+End to its container's first or last gap; `on_activate` takes a click or Enter on an item.
 
 [preview "Default" args(zones:signal(vec![vec!["Design", "Review"], vec!["Build", "Test", "Ship"]]), group:ReorderGroup::new(&DragSession::new(), Some).drop_preview(DropPreview::Line).on_drop(move |from, place| { if let DropPlace::Between(to) = place { zones.update(|zones| { apply_zone_move(zones, from, to); }); } })) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
@@ -316,7 +318,7 @@ expect_names(
     &["Drafts (1)", "Inbox (0)", "notes.txt"],
 )?;
 
-[preview "Onto another widget" args(tags:signal(vec!["Draft", "Review", "Ship"]), binned:signal(0usize), session:DragSession::new(), group:ReorderGroup::new(&session, |slot: Slot| Some(slot.index)).on_drop(move |from, place| { if let DropPlace::Between(to) = place { tags.update(|tags| { telar::apply_move(tags, from, to.index); }); } }))]
+[preview "Onto another widget" args(tags:signal(vec!["Draft", "Review", "Ship"]), binned:signal(0usize), session:DragSession::new(), group:ReorderGroup::new(&session, |slot: ZonePlace| Some(slot.index)).on_drop(move |from, place| { if let DropPlace::Between(to) = place { tags.update(|tags| { telar::apply_move(tags, from, to.index); }); } }))]
 col gap:24
     reorder_zone group:(group.clone()) orientation:horizontal gap:8
         for tag in tags.get() key *tag

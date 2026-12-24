@@ -351,7 +351,7 @@ pub enum ErrorCode {
     NoRealResult,
     /// An arithmetic result beyond what a number can hold.
     ResultTooLarge,
-    /// The evaluation would build more than [`crate::MEMORY_BUDGET`] bytes of texts and lists; `budget` is that bound.
+    /// The evaluation would build more than [`crate::MEMORY_BUDGET_BYTES`] bytes of texts and lists; `budget` is that bound.
     TooMuchMemory {
         /// The most the evaluation may build, in bytes.
         budget: usize,

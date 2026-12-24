@@ -27,14 +27,14 @@ type ItemBuilder<K> = Rc<dyn Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 /// An item's place: which container, and where in it. As a drop place, `index` counts slots in that container before the move, the frame [`telar::apply_move`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Slot {
+pub struct ZonePlace {
     /// Which container: the `zone` number its [`reorder_zone`] was given.
     pub zone: usize,
     /// Where in that container, counted from 0 as the list reads.
     pub index: usize,
 }
 
-impl Slot {
+impl ZonePlace {
     /// The place at `index` in container `zone`.
     pub fn new(zone: usize, index: usize) -> Self {
         Self { zone, index }
@@ -53,7 +53,7 @@ pub enum DropPreview {
 
 /// Where a [`ReorderGroup`] lets an item in hand go.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Reach {
+pub enum DropReach {
     /// Anywhere the pointer goes: it lands in whichever container or other area of the session is under it, and outside them all it detaches.
     #[default]
     AnyZone,
@@ -62,7 +62,7 @@ pub enum Reach {
 }
 
 /// Moves the item at `from` into the slot `to` across `zones`, the storage-side twin of a [`ReorderGroup`] drop between two items. Returns whether anything moved.
-pub fn apply_zone_move<T>(zones: &mut [Vec<T>], from: Slot, to: Slot) -> bool {
+pub fn apply_zone_move<T>(zones: &mut [Vec<T>], from: ZonePlace, to: ZonePlace) -> bool {
     if from.zone == to.zone {
         return zones
             .get_mut(from.zone)
@@ -176,11 +176,11 @@ impl Zone {
     }
 }
 
-type Accepts<P> = Rc<dyn Fn(&P, DropPlace<Slot>) -> bool>;
-type OnDrop<P> = Handler<fn(P, DropPlace<Slot>)>;
+type Accepts<P> = Rc<dyn Fn(&P, DropPlace<ZonePlace>) -> bool>;
+type OnDrop<P> = Handler<fn(P, DropPlace<ZonePlace>)>;
 type OnDetach<P> = Handler<fn(P, (f32, f32))>;
-type Label = Rc<dyn Fn(Slot) -> String>;
-type OnActivate = Handler<fn(Slot)>;
+type Label = Rc<dyn Fn(ZonePlace) -> String>;
+type OnActivate = Handler<fn(ZonePlace)>;
 
 /// What a group asks and tells its caller.
 struct Reports<P> {
@@ -205,24 +205,24 @@ impl<P> Default for Reports<P> {
 
 struct Group<P: Clone + 'static> {
     session: DragSession<P>,
-    payload: Rc<dyn Fn(Slot) -> Option<P>>,
+    payload: Rc<dyn Fn(ZonePlace) -> Option<P>>,
     zones: RefCell<Vec<(usize, Rc<Zone>)>>,
     /// Each built item's box with where it stands and its control: what the keyboard is given back to once a step has moved an item.
     items: RefCell<Vec<(NodeId, Place, Option<FocusId>)>>,
     /// The box and the slot of the item last picked up: how the group knows its own item in hand, built or not, while the session carries it from that box.
-    picked: Cell<Option<(NodeId, Slot)>>,
+    picked: Cell<Option<(NodeId, ZonePlace)>>,
     /// The containers as they were when an item of the group was picked up, so the slots the pointer is measured against are the ones the user saw, and a gap the stroke opens cannot move the slot that opened it.
     frozen: RefCell<Rc<Vec<FrozenZone>>>,
     reports: RefCell<Reports<P>>,
     threshold: Cell<f32>,
     drop_preview: Cell<DropPreview>,
     size: Cell<ControlSize>,
-    reach: Cell<Reach>,
+    reach: Cell<DropReach>,
 }
 
 /// A set of containers, each a [`reorder_zone`] naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
 ///
-/// An item carries what `payload` makes of its [`Slot`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. An item keeps exactly these chords from a host that shares the keyboard, both arrows of a row whichever way it is written, so a document does not also go through its history or to its home page on them. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
+/// An item carries what `payload` makes of its [`ZonePlace`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. An item keeps exactly these chords from a host that shares the keyboard, both arrows of a row whichever way it is written, so a document does not also go through its history or to its home page on them. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
 ///
 /// The options are read as each container is built, so they are set before the first container.
 pub struct ReorderGroup<P: Clone + 'static>(Rc<Group<P>>);
@@ -235,7 +235,10 @@ impl<P: Clone + 'static> Clone for ReorderGroup<P> {
 
 impl<P: Clone + 'static> ReorderGroup<P> {
     /// A group whose items are carried in `session`, each as what `payload` makes of its slot. An item whose payload is `None` stays where it is, from the pointer and the keyboard: a heading among the items of a list, which a drop still lands before, after or onto as [`accepts`](Self::accepts) says.
-    pub fn new(session: &DragSession<P>, payload: impl Fn(Slot) -> Option<P> + 'static) -> Self {
+    pub fn new(
+        session: &DragSession<P>,
+        payload: impl Fn(ZonePlace) -> Option<P> + 'static,
+    ) -> Self {
         Self(Rc::new(Group {
             session: session.clone(),
             payload: Rc::new(payload),
@@ -247,18 +250,18 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             threshold: Cell::new(4.0),
             drop_preview: Cell::new(DropPreview::default()),
             size: Cell::new(ControlSize::Regular),
-            reach: Cell::new(Reach::default()),
+            reach: Cell::new(DropReach::default()),
         }))
     }
 
-    /// Whether a payload may land at a place in the group. Without it every gap takes any payload and no item takes one onto it. Either way an item is never dropped onto itself, and under [`Reach::OwnZone`] nothing lands outside the container it came from.
-    pub fn accepts(self, accepts: impl Fn(&P, DropPlace<Slot>) -> bool + 'static) -> Self {
+    /// Whether a payload may land at a place in the group. Without it every gap takes any payload and no item takes one onto it. Either way an item is never dropped onto itself, and under [`DropReach::OwnZone`] nothing lands outside the container it came from.
+    pub fn accepts(self, accepts: impl Fn(&P, DropPlace<ZonePlace>) -> bool + 'static) -> Self {
         self.0.reports.borrow_mut().accepts = Some(Rc::new(accepts));
         self
     }
 
     /// Told what landed where. An item put back in the gap it came out of is not reported.
-    pub fn on_drop(self, on_drop: impl Fn(P, DropPlace<Slot>) + 'static) -> Self {
+    pub fn on_drop(self, on_drop: impl Fn(P, DropPlace<ZonePlace>) + 'static) -> Self {
         self.0.reports.borrow_mut().on_drop = Some(Handler::from(on_drop));
         self
     }
@@ -270,13 +273,13 @@ impl<P: Clone + 'static> ReorderGroup<P> {
     }
 
     /// What an item is called, shown beside the pointer while it is carried: what keeps a payload readable once it has left the container that clips its item.
-    pub fn label(self, label: impl Fn(Slot) -> String + 'static) -> Self {
+    pub fn label(self, label: impl Fn(ZonePlace) -> String + 'static) -> Self {
         self.0.reports.borrow_mut().label = Some(Rc::new(label));
         self
     }
 
     /// Told which item a click or Enter opened: a press that never traveled past the drag threshold, or Enter on the focused item. Without it the group takes neither, and Enter stays with whatever is around it.
-    pub fn on_activate(self, on_activate: impl Fn(Slot) + 'static) -> Self {
+    pub fn on_activate(self, on_activate: impl Fn(ZonePlace) + 'static) -> Self {
         self.0.reports.borrow_mut().on_activate = Some(Handler::from(on_activate));
         self
     }
@@ -299,19 +302,19 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         self
     }
 
-    /// Where an item in hand may go. [`Reach::AnyZone`] by default.
-    pub fn reach(self, reach: Reach) -> Self {
+    /// Where an item in hand may go. [`DropReach::AnyZone`] by default.
+    pub fn reach(self, reach: DropReach) -> Self {
         self.0.reach.set(reach);
         self
     }
 
     /// Where in the group the payload in hand would land, reactively: `None` with nothing in hand or while it would land anywhere else.
-    pub fn target(&self) -> Option<DropPlace<Slot>> {
+    pub fn target(&self) -> Option<DropPlace<ZonePlace>> {
         self.0.target()
     }
 
     /// Which item of the group is in hand, reactively.
-    pub fn carried(&self) -> Option<Slot> {
+    pub fn carried(&self) -> Option<ZonePlace> {
         self.0.carried()
     }
 
@@ -541,14 +544,14 @@ struct ItemLayout {
 }
 
 /// Where an item stands now, read through the keys of its container, so an item kept across a move knows its new place.
-type Place = Rc<dyn Fn() -> Slot>;
+type Place = Rc<dyn Fn() -> ZonePlace>;
 
 /// The place of the item named `key` in container `zone`, whose items are `items`.
 fn placed<K: RowKey>(zone: usize, items: &Reactive<Vec<K>>, key: K) -> Place {
     let items = items.clone();
     Rc::new(move || {
         let at = items.get().iter().position(|item| *item == key);
-        Slot::new(zone, at.unwrap_or_default())
+        ZonePlace::new(zone, at.unwrap_or_default())
     })
 }
 
@@ -603,7 +606,7 @@ impl<P: Clone + 'static> Group<P> {
                 group.admits(
                     group.carried(),
                     payload,
-                    place.map(|index| Slot::new(zone, index)),
+                    place.map(|index| ZonePlace::new(zone, index)),
                 )
             }
         };
@@ -613,7 +616,7 @@ impl<P: Clone + 'static> Group<P> {
                 group.report(
                     group.carried(),
                     payload,
-                    place.map(|index| Slot::new(zone, index)),
+                    place.map(|index| ZonePlace::new(zone, index)),
                 )
             }
         };
@@ -754,7 +757,7 @@ impl<P: Clone + 'static> Group<P> {
         if let Some(on_detach) = self.reports.borrow().on_detach.clone() {
             picked = picked.on_detach(move |payload, at| on_detach.run(payload, at));
         }
-        if self.reach.get() == Reach::OwnZone {
+        if self.reach.get() == DropReach::OwnZone {
             let group = Rc::clone(self);
             picked = picked.within(move || group.bounds(place()));
             if !wrap {
@@ -775,7 +778,7 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// The group's own item in hand, reactively: known by the box the session carries it from, which a container that builds only what its scroll shows may have dropped since.
-    fn carried(&self) -> Option<Slot> {
+    fn carried(&self) -> Option<ZonePlace> {
         let from = self.session.carried_from()?;
         self.picked
             .get()
@@ -792,7 +795,7 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Gives focus to the item the keyboard stepped once the caller has moved it: wherever the caller's update put the item whose key hashes to `key`, which may be further than one slot from where it was, as when the items under a heading move with it, or at `landed`, where the step put it, while no item has that key.
-    fn follow_step(self: &Rc<Self>, key: Option<u64>, landed: Slot) {
+    fn follow_step(self: &Rc<Self>, key: Option<u64>, landed: ZonePlace) {
         let group = Rc::downgrade(self);
         after_settle(move || {
             let Some(group) = group.upgrade() else {
@@ -807,7 +810,7 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Tells a reader where the item the keyboard stepped stands now, `slot`, through its container's status: the item keeps focus where it goes, so a reader hears nothing else of the step.
-    fn say_where(&self, slot: Slot) {
+    fn say_where(&self, slot: ZonePlace) {
         let Some(zone) = self.zone(slot.zone) else {
             return;
         };
@@ -821,17 +824,17 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Where the item whose key hashes to `key` stands now among the containers of keyed items, looked for in container `first` before the others.
-    fn keyed(&self, key: u64, first: usize) -> Option<Slot> {
+    fn keyed(&self, key: u64, first: usize) -> Option<ZonePlace> {
         let mut zones = self.zones.borrow().clone();
         zones.sort_by_key(|(index, _)| *index != first);
         zones
             .iter()
-            .find_map(|(index, zone)| zone.position_of(key).map(|at| Slot::new(*index, at)))
+            .find_map(|(index, zone)| zone.position_of(key).map(|at| ZonePlace::new(*index, at)))
     }
 
     /// Gives focus to the item that stands at `slot`, once the move that put something there has been built.
     /// In a container that builds only what its scroll shows, the item is brought into view first, so that it is built to be given focus.
-    fn focus_at(self: &Rc<Self>, slot: Slot) {
+    fn focus_at(self: &Rc<Self>, slot: ZonePlace) {
         let rows = self.zone(slot.zone).and_then(|zone| match &zone.extent {
             Extent::Rows { rows, .. } => Some(rows.clone()),
             Extent::Built(_) => None,
@@ -856,7 +859,7 @@ impl<P: Clone + 'static> Group<P> {
         });
     }
 
-    fn target(&self) -> Option<DropPlace<Slot>> {
+    fn target(&self) -> Option<DropPlace<ZonePlace>> {
         let (area, place) = self.session.over()?;
         let zone = self
             .zones
@@ -864,7 +867,7 @@ impl<P: Clone + 'static> Group<P> {
             .iter()
             .find(|(_, zone)| zone.area.get() == Some(area))
             .map(|(index, _)| *index)?;
-        Some(place.map(|index| Slot::new(zone, index)))
+        Some(place.map(|index| ZonePlace::new(zone, index)))
     }
 
     /// Container `zone` as the pointer is measured against it: as it was when the group's own item in hand was picked up, or as it is now.
@@ -883,13 +886,13 @@ impl<P: Clone + 'static> Group<P> {
         Some(live.freeze(zone))
     }
 
-    fn measured_item(&self, slot: Slot) -> Option<Rect> {
+    fn measured_item(&self, slot: ZonePlace) -> Option<Rect> {
         self.measured(slot.zone)?.items.get(slot.index).copied()
     }
 
     /// Whether `payload`, carried from `from` when it is an item of the group, may land at `place`.
-    fn admits(&self, from: Option<Slot>, payload: &P, place: DropPlace<Slot>) -> bool {
-        if self.reach.get() == Reach::OwnZone
+    fn admits(&self, from: Option<ZonePlace>, payload: &P, place: DropPlace<ZonePlace>) -> bool {
+        if self.reach.get() == DropReach::OwnZone
             && from.is_none_or(|from| from.zone != place.at().zone)
         {
             return false;
@@ -905,7 +908,7 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Tells the caller `payload` landed at `place`, unless it is an item of the group put back in the gap it came out of.
-    fn report(&self, from: Option<Slot>, payload: P, place: DropPlace<Slot>) {
+    fn report(&self, from: Option<ZonePlace>, payload: P, place: DropPlace<ZonePlace>) {
         if let (Some(from), DropPlace::Between(to)) = (from, place)
             && to.zone == from.zone
             && (to.index == from.index || to.index == from.index + 1)
@@ -919,7 +922,13 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// Moves the item at `slot` of a container running along `axis` as `key` asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. A step with nowhere to go, at an end of the list, tells a reader again where the item stands, so the key is heard to have arrived. An item in the pointer's hand is left to the pointer.
-    fn step_key(self: &Rc<Self>, slot: Slot, axis: Axis, direction: Direction, key: &Key) -> bool {
+    fn step_key(
+        self: &Rc<Self>,
+        slot: ZonePlace,
+        axis: Axis,
+        direction: Direction,
+        key: &Key,
+    ) -> bool {
         let Some(step) = Step::asked(axis, direction, key) else {
             return false;
         };
@@ -935,7 +944,7 @@ impl<P: Clone + 'static> Group<P> {
                 .and_then(|zone| zone.key_at(slot.index));
             self.report(Some(slot), payload, DropPlace::Between(to));
             let landed = match to.zone == slot.zone && to.index > slot.index {
-                true => Slot::new(to.zone, to.index - 1),
+                true => ZonePlace::new(to.zone, to.index - 1),
                 false => to,
             };
             self.follow_step(key, landed);
@@ -946,19 +955,19 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// The gap `step` reaches from the one `from` stands in, in reading order across the containers it may reach, passing over the gaps it is refused and the one just after it, which is where it already is.
-    fn stepped(&self, from: Slot, step: Step, payload: &P) -> Option<Slot> {
+    fn stepped(&self, from: ZonePlace, step: Step, payload: &P) -> Option<ZonePlace> {
         let mut zones: Vec<(usize, usize)> = self
             .zones
             .borrow()
             .iter()
-            .filter(|(index, _)| self.reach.get() == Reach::AnyZone || *index == from.zone)
+            .filter(|(index, _)| self.reach.get() == DropReach::AnyZone || *index == from.zone)
             .map(|(index, zone)| (*index, zone.count.get()))
             .collect();
         zones.sort_by_key(|(index, _)| *index);
-        let gaps: Vec<Slot> = zones
+        let gaps: Vec<ZonePlace> = zones
             .into_iter()
-            .flat_map(|(zone, len)| (0..=len).map(move |index| Slot::new(zone, index)))
-            .filter(|slot| *slot != Slot::new(from.zone, from.index + 1))
+            .flat_map(|(zone, len)| (0..=len).map(move |index| ZonePlace::new(zone, index)))
+            .filter(|slot| *slot != ZonePlace::new(from.zone, from.index + 1))
             .filter(|slot| {
                 *slot == from || self.admits(Some(from), payload, DropPlace::Between(*slot))
             })
@@ -975,17 +984,17 @@ impl<P: Clone + 'static> Group<P> {
         to.filter(|to| *to != from)
     }
 
-    /// The box an item of `slot` may be carried in under [`Reach::OwnZone`]: its container, in the space the item is laid out in.
+    /// The box an item of `slot` may be carried in under [`DropReach::OwnZone`]: its container, in the space the item is laid out in.
     ///
     /// Read off the frozen container once a stroke is running: a gap moves the items and grows the live box, which would move the clamped point, which moves the gap, and at the edge the item would swap with its neighbor for ever on a pointer standing still.
-    fn bounds(&self, slot: Slot) -> Rect {
+    fn bounds(&self, slot: ZonePlace) -> Rect {
         self.measured(slot.zone)
             .map(|zone| zone.rect)
             .unwrap_or_default()
     }
 
     /// The group's own item in hand under [`DropPreview::Gap`], which travels with the pointer lifted out of its container, reactively.
-    fn lifted(&self) -> Option<Slot> {
+    fn lifted(&self) -> Option<ZonePlace> {
         match self.drop_preview.get() {
             DropPreview::Gap => self.carried(),
             DropPreview::Line => None,
@@ -993,7 +1002,7 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// The one gap the containers make room in for the item lifted out of them, reactively: the gap of the group the pointer would drop it in, or the one it came out of while it would land in none.
-    fn room(&self) -> Option<Slot> {
+    fn room(&self) -> Option<ZonePlace> {
         let from = self.lifted()?;
         match self.target() {
             Some(DropPlace::Between(to)) => Some(to),
