@@ -62,22 +62,24 @@ impl Parser {
         let after_sigil = content[1..].to_string();
         self.pos += 1;
 
-        if let Some((name, rest)) = split_once_colon(&after_sigil) {
-            let name = name.trim().to_string();
+        let (name, inline) = match split_once_colon(&after_sigil) {
+            Some((name, rest)) => (name, Some(rest)),
+            None => (after_sigil.as_str(), None),
+        };
+        let name = name.trim().to_string();
+        if name.is_empty() {
+            return Err(ParseError {
+                message: "style class is missing a name after `@`".to_string(),
+                line: header_line,
+            });
+        }
+        if let Some(rest) = inline {
             let props = parse_inline_props(rest.trim(), header_line)?;
             return Ok(StyleClass {
                 name,
                 props,
                 line: header_line,
                 public,
-            });
-        }
-
-        let name = after_sigil.trim().to_string();
-        if name.is_empty() {
-            return Err(ParseError {
-                message: "style class is missing a name after `@`".to_string(),
-                line: header_line,
             });
         }
 

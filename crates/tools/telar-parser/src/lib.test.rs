@@ -1218,3 +1218,12 @@ fn a_gap_without_a_value_is_refused() {
     assert_eq!(error.line, 2);
     assert!(error.message.contains("gap:"), "{}", error.message);
 }
+
+#[test]
+fn an_inline_class_without_a_name_is_refused_as_one_over_lines_is() {
+    for src in ["[style]\n@: pad:1\n", "[style]\n@\n    pad: 1\n"] {
+        let error = parse_err(src);
+        assert_eq!(error.line, 2, "{src:?}");
+        assert!(error.message.contains("name"), "{}", error.message);
+    }
+}
