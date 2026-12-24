@@ -21,6 +21,7 @@ use crate::lexer::{self, Line, Section};
 pub struct Parser {
     lines: Vec<Line>,
     pos: usize,
+    late_view: Option<usize>,
 }
 
 impl Parser {
@@ -28,6 +29,7 @@ impl Parser {
         Self {
             lines: lexer::lex(source),
             pos: 0,
+            late_view: lexer::late_view_header(source),
         }
     }
 
@@ -40,6 +42,12 @@ impl Parser {
             return Err(ParseError {
                 line: line.number,
                 message: "content before [logic]: add a [logic] section header".into(),
+            });
+        }
+        if let Some(line) = self.late_view {
+            return Err(ParseError {
+                line,
+                message: "`[view]` comes before the named views and the previews: under one of them its lines would be read as part of it".into(),
             });
         }
         let logic = self.parse_logic();

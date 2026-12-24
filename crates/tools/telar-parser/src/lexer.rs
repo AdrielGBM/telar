@@ -124,6 +124,19 @@ pub fn line_sections(source: &str) -> Vec<Section> {
         .collect()
 }
 
+/// The 1-based line of the first `[view]` header under a named view or a preview, whose markup nothing would tell from theirs once lexed.
+pub(crate) fn late_view_header(source: &str) -> Option<usize> {
+    let mut is_late = false;
+    source.lines().zip(1..).find_map(|(line, number)| {
+        let (own, _) = classify_header(line.trim())?;
+        is_late |= matches!(
+            own,
+            Section::NamedView | Section::Preview | Section::Previews
+        );
+        (is_late && own == Section::View).then_some(number)
+    })
+}
+
 /// Splits `source` into classified lines, switching sections on every header.
 pub fn lex(source: &str) -> Vec<Line> {
     let mut lines = Vec::new();

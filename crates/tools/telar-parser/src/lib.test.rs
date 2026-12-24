@@ -1239,3 +1239,12 @@ fn a_value_left_open_ends_at_its_last_word() {
         Value::Expr("(|| go()\n    text".into())
     );
 }
+
+#[test]
+fn a_view_after_what_follows_the_view_is_refused_rather_than_read_as_part_of_it() {
+    for before in ["[preview \"A\"]", "[view]\n[view \"part\"]"] {
+        let error = parse_err(&format!("{before}\nrow\n\n[view]\ncol\n"));
+        assert_eq!(error.line, 3 + before.lines().count());
+        assert!(error.message.contains("[view]"), "{}", error.message);
+    }
+}
