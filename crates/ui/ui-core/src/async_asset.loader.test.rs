@@ -648,3 +648,138 @@ fn a_request_canceled_by_its_id_gives_its_place_to_the_next_and_is_asked_again_a
         assert_eq!(again.get().as_ready().map(|text| &**text), Some("logo"));
     });
 }
+
+/// A loader of one place with 20 ids asked of it, the first of them at the transport.
+fn a_queue_of_twenty() -> (Arc<GatedTransport>, AssetLoader<Arc<str>>) {
+    let transport = Arc::new(GatedTransport::default());
+    let loader = AssetLoader::new(
+        Arc::clone(&transport) as Arc<dyn AssetTransport>,
+        None,
+        Arc::new(EchoDecoder),
+    );
+    for icon in 0..20 {
+        loader.get(&format!("icon-{icon}"));
+    }
+    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
+    (transport, loader)
+}
+
+/// How many requests reached `transport` once nothing is left that could still ask it.
+fn asked_in_all(transport: &Arc<GatedTransport>) -> usize {
+    wait_until(|| Arc::strong_count(transport) == 1, Duration::from_secs(5));
+    transport.call_count()
+}
+
+#[test]
+fn a_reset_that_ends_a_request_asks_for_none_of_those_in_line() {
+    let (transport, loader) = a_queue_of_twenty();
+    reactive_core::reset_runtime();
+    drop(loader);
+    assert_eq!(asked_in_all(&transport), 1);
+}
+
+#[test]
+fn a_thread_that_lets_go_of_what_it_holds_asks_for_none_of_those_in_line() {
+    let (transport, loader) = a_queue_of_twenty();
+    reactive_core::thread_exit::release_thread();
+    drop(loader);
+    assert_eq!(asked_in_all(&transport), 1);
+}
+
+#[test]
+fn a_reset_that_ends_a_request_runs_no_effect_of_whoever_shows_it() {
+    held(|| {
+        let loader = echoing(&Arc::new(Scripted::default()));
+        let logo = loader.get("logo");
+        let runs = Rc::new(Cell::new(0));
+        let counting = Rc::clone(&runs);
+        effect(move || {
+            logo.get();
+            counting.set(counting.get() + 1);
+        });
+        reactive_core::reset_runtime();
+        assert_eq!(runs.get(), 1);
+    });
+}
+
+#[test]
+fn requests_canceled_as_they_start_all_end_however_many_are_in_line() {
+    held(|| {
+        let loader = echoing(&Arc::new(Scripted::default()));
+        let last = {
+            for icon in 0..5_000 {
+                loader.get(&format!("icon-{icon}"));
+            }
+            loader.get("last")
+        };
+        let _canceling = reactive_core::observe_tasks(|event| {
+            if let reactive_core::TaskEvent::Started(started) = event {
+                reactive_core::cancel_task(started.id);
+            }
+        });
+        reactive_core::cancel_task(reactive_core::running_tasks()[0].id);
+        assert!(matches!(last.get(), AssetState::Failed(_)));
+        assert!(reactive_core::running_tasks().is_empty());
+    });
+}
+
+#[test]
+fn a_view_that_panics_on_a_failure_does_not_stop_those_in_line() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        let logo = loader.get("logo");
+        let icon = loader.get("icon");
+        effect(move || assert!(!matches!(logo.get(), AssetState::Failed(_)), "no logo"));
+        let canceling = std::panic::AssertUnwindSafe(|| {
+            reactive_core::cancel_task(reactive_core::running_tasks()[0].id)
+        });
+        assert!(std::panic::catch_unwind(canceling).is_err());
+
+        transport.answers(Ok("the logo nobody waits for"));
+        transport.answers(Ok("icon"));
+        run_work();
+        assert!(icon.get().is_ready());
+    });
+}
+
+/// Panics when this thread wakes the loop, as it does to set the wait of a request that failed, until dropped.
+struct WakerThatPanics;
+
+impl WakerThatPanics {
+    fn set() -> Self {
+        let here = std::thread::current().id();
+        reactive_core::set_task_waker(move || {
+            assert_ne!(std::thread::current().id(), here, "the loop is gone");
+        });
+        Self
+    }
+}
+
+impl Drop for WakerThatPanics {
+    fn drop(&mut self) {
+        reactive_core::set_task_waker(|| {});
+    }
+}
+
+#[test]
+fn a_request_whose_failure_cannot_be_waited_out_has_failed_all_the_same_and_is_asked_again() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader = echoing(&transport);
+        let logo = loader.get("logo");
+        transport.answers(Err(AssetError::transient("busy")));
+        run_held_tasks(current_surface().expect("the test runs in a held window"));
+        let waker = WakerThatPanics::set();
+        let draining = std::panic::AssertUnwindSafe(drain_tasks);
+        assert!(std::panic::catch_unwind(draining).is_err());
+        drop(waker);
+        assert!(matches!(logo.get(), AssetState::Failed(_)));
+
+        pass(DEFAULT_RETRY_MAX);
+        transport.answers(Ok("logo"));
+        let again = loader.get("logo");
+        run_work();
+        assert!(again.get().is_ready());
+    });
+}

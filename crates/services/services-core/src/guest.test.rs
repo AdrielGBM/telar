@@ -835,6 +835,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own tasks, which its host drains through the boundary's exports",
     ),
     (
+        "crates/reactive/reactive-core/src/task/registry.rs",
+        "REFUSING",
+        "whether this copy is ending every task it runs",
+    ),
+    (
         "crates/reactive/reactive-core/src/task/mod.rs",
         "HELD",
         "the app's own background work, held while a script drives one of its surfaces",

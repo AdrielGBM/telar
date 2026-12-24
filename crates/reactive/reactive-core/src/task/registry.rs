@@ -1,6 +1,7 @@
 //! What is running: an entry for every task and stream from the call that starts it to its ending, holding its callback meanwhile, and what is told as each starts and ends.
 
 use std::any::Any;
+use std::cell::Cell;
 use std::marker::PhantomData;
 use std::panic::Location;
 use std::rc::Rc;
@@ -174,8 +175,6 @@ struct TaskRegistry {
     mailbox: Arc<Mailbox>,
     observers: Vec<Observer>,
     next_observer: u64,
-    /// Whether every task is being ended, when one started is ended already: see [`with_every_task_ended`].
-    ending_all: bool,
 }
 
 impl TaskRegistry {
@@ -200,8 +199,36 @@ impl TaskRegistry {
     }
 }
 
+impl Drop for TaskRegistry {
+    fn drop(&mut self) {
+        let _refusing = Refusing::enter();
+        self.pending.clear();
+    }
+}
+
 crate::dropless_thread_local! {
     static TASKS: released TaskRegistry = TaskRegistry::default();
+    static REFUSING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Refuses every task started until it drops, while all there are end.
+struct Refusing(bool);
+
+impl Refusing {
+    fn enter() -> Self {
+        Self(REFUSING.with(|refusing| refusing.replace(true)))
+    }
+}
+
+impl Drop for Refusing {
+    fn drop(&mut self) {
+        REFUSING.with(|refusing| refusing.set(self.0));
+    }
+}
+
+/// Whether a task started now runs: not while [`reset_runtime`](crate::reset_runtime), [`reset_tasks`](crate::reset_tasks) or the release of this thread ends every one there is, when [`spawn_task`](crate::spawn_task) and the others drop the work and the callback unrun. For whoever starts the next piece of work as one ends, which must not then.
+pub fn accepts_tasks() -> bool {
+    !REFUSING.with(Cell::get)
 }
 
 /// The worker's end of a task. Posting `End` from `Drop` is what releases the callback on *both* exits — a normal return and an unwind — so work that panics abandons its task instead of leaving it pending forever.
@@ -234,11 +261,20 @@ impl Drop for WorkerEnd {
     }
 }
 
+/// Enters a task started now and answers its worker's end, or only its id when it [is refused](accepts_tasks): there is then no work to dispatch, and nobody is told of it, or whoever starts another as each ends would never let the ending finish.
 pub(super) fn register(
     kind: TaskKind,
     at: &'static Location<'static>,
     callback: Callback,
-) -> WorkerEnd {
+) -> Result<WorkerEnd, TaskId> {
+    let id = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        registry.next_id += 1;
+        TaskId(registry.next_id)
+    });
+    if !accepts_tasks() {
+        return Err(id);
+    }
     let task = PendingTask {
         callback: Some(callback),
         home: Home::here(),
@@ -248,28 +284,19 @@ pub(super) fn register(
         started: thread_clock_now(),
         delivered: 0,
     };
-    let (end, started) = TASKS.with(|t| {
+    let (end, info) = TASKS.with(|t| {
         let mut registry = t.borrow_mut();
-        let id = TaskId(registry.next_id);
-        registry.next_id += 1;
         let end = WorkerEnd {
             id,
             mailbox: Arc::clone(&registry.mailbox),
             canceled: Arc::clone(&task.canceled),
         };
-        if registry.ending_all {
-            task.canceled.store(true, Ordering::Relaxed);
-            return (end, Err(task));
-        }
         let info = task.info(id);
         registry.insert(id, task);
-        (end, Ok(info))
+        (end, info)
     });
-    // A refused one is dropped here, outside the borrow, and nobody is told of it: whoever starts another as each ends would otherwise never let the ending finish.
-    if let Ok(info) = started {
-        report(TaskEvent::Started(info));
-    }
-    end
+    report(TaskEvent::Started(info));
+    Ok(end)
 }
 
 /// Changes what the task `id` says started it, if it is still running.
@@ -478,16 +505,9 @@ pub(crate) fn end_owned_by(owners: &[OwnerKey], panicked: &mut Option<PanicPaylo
     }
 }
 
-/// Ends every task there is, detached ones included, then runs `f`, with any started from the first ending until `f` returns ended already.
+/// Ends every task there is, detached ones included, then runs `f`, refusing any started from the first ending until `f` returns.
 pub(crate) fn with_every_task_ended(f: impl FnOnce()) {
-    struct Restore(bool);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            TASKS.with(|t| t.borrow_mut().ending_all = self.0);
-        }
-    }
-
-    let _restore = Restore(TASKS.with(|t| std::mem::replace(&mut t.borrow_mut().ending_all, true)));
+    let _refusing = Refusing::enter();
     let running: Vec<TaskId> = TASKS.with(|t| t.borrow().pending.keys().copied().collect());
     let mut panicked = None;
     for id in running {

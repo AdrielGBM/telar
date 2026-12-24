@@ -30,8 +30,8 @@ use crate::runtime::{SurfaceHandle, current_surface};
 
 use registry::{Callback, Message, WorkerEnd};
 pub use registry::{
-    TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, cancel_task,
-    observe_tasks, running_tasks,
+    TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, accepts_tasks,
+    cancel_task, observe_tasks, running_tasks,
 };
 pub(crate) use registry::{end_owned_by, with_every_task_ended};
 
@@ -188,13 +188,13 @@ where
             on_done(*value);
         }
     }));
-    let end = registry::register(kind, at, callback);
-    let id = end.id();
-    let answer = Answer::<T> {
-        end,
-        _value: PhantomData,
-    };
-    dispatch(Box::new(move || work(answer)));
+    let id = started(registry::register(kind, at, callback), |end| {
+        let answer = Answer::<T> {
+            end,
+            _value: PhantomData,
+        };
+        Box::new(move || work(answer))
+    });
     Task {
         id,
         _ui_thread_only: PhantomData,
@@ -262,13 +262,14 @@ where
         }),
         end: Box::new(on_end),
     };
-    let end = registry::register(TaskKind::Stream, Location::caller(), callback);
-    let id = end.id();
-    let emitter = Emitter::<T> {
-        end: Arc::new(end),
-        _item: PhantomData,
-    };
-    dispatch(Box::new(move || work(emitter)));
+    let registered = registry::register(TaskKind::Stream, Location::caller(), callback);
+    let id = started(registered, |end| {
+        let emitter = Emitter::<T> {
+            end: Arc::new(end),
+            _item: PhantomData,
+        };
+        Box::new(move || work(emitter))
+    });
     Task {
         id,
         _ui_thread_only: PhantomData,
@@ -312,6 +313,18 @@ pub fn release_tasks(surface: SurfaceHandle) {
     }
 }
 
+/// Dispatches the work of a task just registered, unless it was refused, and answers its id.
+fn started(registered: Result<WorkerEnd, TaskId>, work: impl FnOnce(WorkerEnd) -> Work) -> TaskId {
+    match registered {
+        Ok(end) => {
+            let id = end.id();
+            dispatch(work(end));
+            id
+        }
+        Err(refused) => refused,
+    }
+}
+
 /// Hands `job` to a worker, or keeps it while the active surface's work is held.
 fn dispatch(job: Work) {
     let unheld = HELD.with(|held| {
@@ -340,8 +353,6 @@ pub fn reset_tasks() {
         registry::forget();
         let held = HELD.with(|held| std::mem::take(&mut *held.borrow_mut()));
         drop(held);
-        // Again, for the work of whatever was started as those ended, which got a worker of its own.
-        pool::shutdown_and_join();
     });
 }
 

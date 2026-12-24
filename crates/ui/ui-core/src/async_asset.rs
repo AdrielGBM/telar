@@ -12,9 +12,9 @@ use std::time::Duration;
 use web_time::Instant;
 
 use reactive_core::{
-    Emitter, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Timer, current_surface, detached,
-    dispose_owner, enter_surface, owner_is_alive, root_scope, run_after, signal, spawn_stream,
-    thread_clock_now, with_owner,
+    Emitter, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Timer, accepts_tasks, batch,
+    current_surface, detached, dispose_owner, enter_surface, owner_is_alive, root_scope, run_after,
+    signal, spawn_stream, thread_clock_now, with_owner,
 };
 
 /// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
@@ -194,6 +194,8 @@ struct Inner<V: Clone + Send + 'static> {
     queue: RefCell<VecDeque<Waiting>>,
     in_flight: Cell<usize>,
     max_in_flight: Cell<usize>,
+    /// Whether [`start_waiting`](Self::start_waiting) is at it further up the stack.
+    starting: Cell<bool>,
 }
 
 /// An id waiting for a place, and the surface it was asked for in, where its work is handed over once it has one.
@@ -202,7 +204,7 @@ struct Waiting {
     asked_in: Option<SurfaceHandle>,
 }
 
-/// One request in flight, held by what hears its answer and so dropped however it ends: answered, unanswered, canceled or cut short by a panic. Its place then goes to the next in line, and an id left without an answer has failed, for now.
+/// One request in flight, held by what hears its answer and so dropped however it ends: answered, unanswered, canceled or cut short by a panic. Its place then goes to the next in line, and an id left without an answer has failed, for now; neither where everything is being ended and it with the rest.
 struct Request<V: Clone + Send + 'static> {
     loader: Rc<Inner<V>>,
     id: String,
@@ -211,8 +213,10 @@ struct Request<V: Clone + Send + 'static> {
 
 impl<V: Clone + Send + 'static> Request<V> {
     fn answer(&self, outcome: Result<V, AssetError>) {
-        self.answered.set(true);
-        self.loader.settle(&self.id, outcome);
+        batch(|| {
+            self.loader.settle(&self.id, outcome);
+            self.answered.set(true);
+        });
     }
 }
 
@@ -221,17 +225,17 @@ impl<V: Clone + Send + 'static> Drop for Request<V> {
         let loader = &self.loader;
         loader.in_flight.set(loader.in_flight.get() - 1);
         // The loader itself is going, and every signal and request of its with it.
-        if !owner_is_alive(loader.owner) {
+        if !accepts_tasks() || !owner_is_alive(loader.owner) {
             return;
         }
-        if !self.answered.get() {
-            let error = AssetError::transient("the request ended without an answer");
-            loader.settle(&self.id, Err(error));
-        }
-        let next = loader.queue.borrow_mut().pop_front();
-        if let Some(Waiting { id, asked_in }) = next {
-            enter_surface(asked_in, || loader.start(id));
-        }
+        // One batch, so a view that panics on the failure does so with the next one started.
+        batch(|| {
+            loader.start_waiting();
+            if !self.answered.get() {
+                let error = AssetError::transient("the request ended without an answer");
+                loader.settle(&self.id, Err(error));
+            }
+        });
     }
 }
 
@@ -254,49 +258,54 @@ impl Backoff {
 struct Entry<V: Clone + Send + 'static> {
     signal: RwSignal<AssetState<V>>,
     failures: u32,
-    retry: Option<Retry>,
-}
-
-/// When an id that failed transiently may be asked for again, and the timer that asks by itself if it is on screen then.
-struct Retry {
-    due: Instant,
-    _timer: Timer,
+    /// When it may be asked for again, for one that failed transiently.
+    due: Option<Instant>,
+    /// What asks for it by itself once it is due, if it is on screen then.
+    retry: Option<Timer>,
 }
 
 impl<V: Clone + Send + 'static> Inner<V> {
+    /// Writes what came of `id` before anything else that may panic, so it never stays loading.
     fn settle(self: &Rc<Self>, id: &str, outcome: Result<V, AssetError>) {
-        let mut states = self.states.borrow_mut();
-        let Some(entry) = states.get_mut(id) else {
-            return;
-        };
-        let state = match outcome {
-            Ok(value) => {
-                entry.failures = 0;
-                AssetState::Ready(value)
-            }
-            Err(error) => {
-                entry.failures = entry.failures.saturating_add(1);
-                if error.is_transient() {
-                    entry.retry = Some(self.retry_after(id, entry.failures));
+        let mut wait = None;
+        let (signal, state) = {
+            let mut states = self.states.borrow_mut();
+            let Some(entry) = states.get_mut(id) else {
+                return;
+            };
+            let state = match outcome {
+                Ok(value) => {
+                    entry.failures = 0;
+                    AssetState::Ready(value)
                 }
-                AssetState::Failed(error)
-            }
+                Err(error) => {
+                    entry.failures = entry.failures.saturating_add(1);
+                    if error.is_transient() {
+                        wait = Some(self.backoff.get().delay(entry.failures));
+                    }
+                    AssetState::Failed(error)
+                }
+            };
+            entry.due = wait.map(|wait| thread_clock_now() + wait);
+            entry.retry = None;
+            (entry.signal, state)
         };
-        let signal = entry.signal;
-        drop(states);
-        signal.set(state);
+        batch(|| {
+            signal.set(state);
+            if let Some(wait) = wait {
+                self.retry_after(id, wait);
+            }
+        });
     }
 
-    fn retry_after(self: &Rc<Self>, id: &str, failures: u32) -> Retry {
-        let wait = self.backoff.get().delay(failures);
+    fn retry_after(self: &Rc<Self>, id: &str, wait: Duration) {
         let loader = Rc::downgrade(self);
-        let id = id.to_string();
+        let shown = id.to_string();
         let timer = with_owner(Some(self.owner), || {
-            run_after(wait, move || Self::retry_shown(&loader, id))
+            run_after(wait, move || Self::retry_shown(&loader, shown))
         });
-        Retry {
-            due: thread_clock_now() + wait,
-            _timer: timer,
+        if let Some(entry) = self.states.borrow_mut().get_mut(id) {
+            entry.retry = Some(timer);
         }
     }
 
@@ -321,6 +330,7 @@ impl<V: Clone + Send + 'static> Inner<V> {
             let Some(entry) = states.get_mut(&id) else {
                 return;
             };
+            entry.due = None;
             entry.retry = None;
             entry.signal
         };
@@ -329,12 +339,34 @@ impl<V: Clone + Send + 'static> Inner<V> {
     }
 
     fn enqueue(self: &Rc<Self>, id: String) {
-        if self.in_flight.get() < self.max_in_flight.get() {
-            self.start(id);
-        } else {
-            let asked_in = current_surface();
-            self.queue.borrow_mut().push_back(Waiting { id, asked_in });
+        let asked_in = current_surface();
+        self.queue.borrow_mut().push_back(Waiting { id, asked_in });
+        self.start_waiting();
+    }
+
+    /// Starts those in line for as long as there is a place. One loop for however many requests end as they start, each of which calls this again and leaves the rest to it.
+    fn start_waiting(self: &Rc<Self>) {
+        struct Started<'a>(&'a Cell<bool>);
+        impl Drop for Started<'_> {
+            fn drop(&mut self) {
+                self.0.set(false);
+            }
         }
+
+        if self.starting.replace(true) {
+            return;
+        }
+        let _started = Started(&self.starting);
+        while let Some(Waiting { id, asked_in }) = self.next_in_line() {
+            enter_surface(asked_in, || self.start(id));
+        }
+    }
+
+    fn next_in_line(&self) -> Option<Waiting> {
+        if !accepts_tasks() || self.in_flight.get() >= self.max_in_flight.get() {
+            return None;
+        }
+        self.queue.borrow_mut().pop_front()
     }
 
     /// Resolves `id` through the cache, then the transport, and writes whichever lands first into its signal.
@@ -442,6 +474,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
                 queue: RefCell::new(VecDeque::new()),
                 in_flight: Cell::new(0),
                 max_in_flight: Cell::new(DEFAULT_MAX_IN_FLIGHT),
+                starting: Cell::new(false),
             }),
         }
     }
@@ -461,10 +494,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
     /// A reactive handle to the asset named `id`. Reading it subscribes the caller and, on first ask, starts resolving it; a later call for the same id returns the same signal instead of asking the transport again — unless the id failed transiently and its backoff has passed, in which case the same signal goes back to `Loading` and the request is repeated.
     pub fn get(&self, id: &str) -> ReadSignal<AssetState<V>> {
         let known = self.inner.states.borrow().get(id).map(|entry| {
-            let due = entry
-                .retry
-                .as_ref()
-                .is_some_and(|retry| retry.due <= thread_clock_now());
+            let due = entry.due.is_some_and(|due| due <= thread_clock_now());
             (entry.signal, due)
         });
         if let Some((signal, due)) = known {
@@ -479,6 +509,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
             Entry {
                 signal: handle,
                 failures: 0,
+                due: None,
                 retry: None,
             },
         );

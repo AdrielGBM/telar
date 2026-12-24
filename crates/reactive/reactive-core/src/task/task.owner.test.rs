@@ -1,7 +1,12 @@
 use std::cell::Cell;
 use std::num::NonZeroU64;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
+use web_time::Instant;
+
+use super::tests::serial;
 use super::*;
 use crate::runtime::set_current_surface;
 use crate::{
@@ -421,4 +426,48 @@ fn whoever_starts_work_as_each_ends_does_not_keep_a_reset_from_ending() {
     crate::reset_runtime();
 
     assert!(running_tasks().is_empty());
+}
+
+/// Starts one task of each kind as it is dropped, whose work says that it ran.
+struct StartsEachAsItDrops(Arc<AtomicUsize>);
+
+impl Drop for StartsEachAsItDrops {
+    fn drop(&mut self) {
+        let work = || {
+            let ran = Arc::clone(&self.0);
+            move || {
+                ran.fetch_add(1, Ordering::Relaxed);
+            }
+        };
+        let (task, answer, stream) = (work(), work(), work());
+        spawn_task(task, |()| {});
+        spawn_answer(move |_: Answer<()>| answer(), |()| {});
+        spawn_stream(move |_: Emitter<()>| stream(), |()| {}, || {});
+    }
+}
+
+fn no_work_runs_of_what_starts_as_everything_ends(end_everything: fn()) {
+    let _serial = serial();
+    let ran = Arc::new(AtomicUsize::new(0));
+    let starts = StartsEachAsItDrops(Arc::clone(&ran));
+    spawn_task(|| (), move |()| drop(starts));
+
+    end_everything();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Arc::strong_count(&ran) > 1 {
+        assert!(Instant::now() < deadline, "the work was never let go of");
+        std::thread::yield_now();
+    }
+    assert_eq!(ran.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn work_started_as_a_reset_ends_the_rest_never_runs() {
+    no_work_runs_of_what_starts_as_everything_ends(crate::reset_runtime);
+}
+
+#[test]
+fn work_started_as_a_thread_lets_go_of_what_it_holds_never_runs() {
+    no_work_runs_of_what_starts_as_everything_ends(crate::thread_exit::release_thread);
 }
