@@ -1,25 +1,13 @@
 [logic]
 use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content};
 use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
-use crate::overlays::toast::toast::{
-    Hold, Notice, Toast, ToastEnd, ToastId, Toasts, keep_time,
-};
+use crate::overlays::toast::toast::{Hold, Notice, ToastId, Toasts, keep_time};
+use crate::overlays::toast::toast_action::action_of;
 use crate::shared;
 use crate::strings;
 use std::cell::RefCell;
 use std::rc::Rc;
-use telar::{ControlSize, Handler, Side, Tone};
-
-/// What a notice's action builds, handed the handler that puts the notice away: nothing for a notice with no action.
-fn action_of(toast: &Toast, dismiss: impl Fn() + Clone + 'static) -> Children {
-    match &toast.end {
-        ToastEnd::Action(action) => {
-            let action = action.clone();
-            Children::new(move || action.build(Handler::from(dismiss.clone())))
-        }
-        ToastEnd::After(_) | ToastEnd::Dismissed | ToastEnd::Loading => Children::default(),
-    }
-}
+use telar::{ControlSize, OwnerId, Side, Tone};
 
 /// One notice of a [`toaster`](crate::toaster), which shows what the notice `id` of its `queue` says now and keeps its clock.
 ///
@@ -31,6 +19,8 @@ pub(crate) struct Props {
     pub queue: Toasts,
     /// What holds its clock.
     pub hold: Hold,
+    /// The owner of the toaster showing it, which what its action builds belongs to.
+    pub toaster: Option<OwnerId>,
     /// How many of the newest notices are in view.
     pub max_visible: usize,
     /// How large it is drawn.
@@ -49,6 +39,7 @@ let size = props.size;
 let max_visible = props.max_visible;
 let side = props.side;
 let hold = props.hold;
+let toaster = props.toaster;
 // Kept once the notice is taken down, so the card still says it while it fades out.
 let last = Rc::new(RefCell::new(None::<Notice>));
 let notice = memo(move || match queue.notice(id) {
@@ -86,6 +77,6 @@ col revealed:revealed shown:($in_view) presence:(shared::motion::posted(side))
             Some(notice)
                 notice_content tone:(notice.toast.drawn_tone()) loading:(notice.toast.is_loading())
                         title:(notice.toast.title.as_deref().map(str::to_string)) message:(notice.toast.message.to_string())
-                        live:(notice.toast.role()) action:(action_of(&notice.toast, dismiss)) size:size
+                        live:(notice.toast.role()) action:(action_of(&notice.toast, dismiss, toaster, size)) size:size
             None
                 row

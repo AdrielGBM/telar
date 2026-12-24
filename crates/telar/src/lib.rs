@@ -250,9 +250,9 @@ pub use reactive_core::{
     TaskRegistration, Timer, Transaction, TransactionError, advance_clock, after_settle, batch,
     cancel_task, clock_now, current_owner, derive, derive_pair, detached, dispose_owner,
     drain_tasks, effect, event_time, fire_timers, memo, next_timer_due, observe_tasks, on_cleanup,
-    owner_in_force, owner_is_alive, owner_scope, reads_state, released_static, reset_runtime,
-    reset_tasks, reset_timers, run_after, running_tasks, set_task_waker, signal, spawn_answer,
-    spawn_stream, spawn_task, threads, untrack, with_owner,
+    owner_in_force, owner_is_alive, owner_scope, owner_within, reads_state, released_static,
+    reset_runtime, reset_tasks, reset_timers, run_after, running_tasks, set_task_waker, signal,
+    spawn_answer, spawn_stream, spawn_task, threads, untrack, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};

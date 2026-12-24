@@ -8,7 +8,7 @@ use rustc_hash::FxHashMap;
 use geometry_core::BorderRadius;
 use layout_core::{LayoutError, NodeId};
 use platform_core::Event;
-use reactive_core::{OwnerId, context_provided_here, owner_in_force};
+use reactive_core::OwnerId;
 use services_core::{AsContext, AsMembership, Provided};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -133,14 +133,6 @@ impl<T: 'static> Template<T> {
             Some(recipe) => recipe(value),
             None => Ok(Vec::new()),
         }
-    }
-
-    /// The same recipe, with the handlers written straight in it belonging to the component this is called in rather than to whatever builds it: for content that goes as one of its controls is pressed, a notice's action, whose work would otherwise end there. What the recipe builds still belongs to where it is built, and so do the handlers written inside a branch or a component of it.
-    pub fn handled_here(self) -> Self {
-        let (Some(recipe), Some(writer)) = (self.0.clone(), owner_in_force()) else {
-            return self;
-        };
-        Self::new(move |value| within(HandledBy(writer), || recipe(value)))
     }
 
     /// Whether the call handed a recipe, which a component draws in place of what it would draw itself.
@@ -307,17 +299,6 @@ pub(crate) fn outside_memberships(
     build: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     within(Memberships::default(), build)
-}
-
-/// Whom the handlers written straight under the owner providing it belong to: see [`Template::handled_here`].
-struct HandledBy(OwnerId);
-
-/// The owner a handler written right now belongs to.
-pub(crate) fn handler_owner() -> Option<OwnerId> {
-    match context_provided_here::<Held<HandledBy>>() {
-        true => reactive_core::with_context(|by: &Held<HandledBy>| by.0.0),
-        false => owner_in_force(),
-    }
 }
 
 /// What a context or the memberships in force are stored as on an owner: a type of this module's own, so neither is found but through [`use_context`] and [`use_membership`].

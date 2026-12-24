@@ -78,7 +78,9 @@ impl Toast {
         self
     }
 
-    /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed. What the control does belongs to the component this is called in, so work it starts is not cut short by the notice going.
+    /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed.
+    ///
+    /// What `action` builds, the state it makes and the work its controls start belong to the toaster showing the notice, not to the notice nor to the component that posted it: once the notice is gone they are kept until that work has arrived, and an "Undo" offered by a dialog that closes as it offers it works all the same. Work may then arrive after the component that posted the notice is gone, so have it write what outlives that component, or state made in `action`.
     ///
     /// ```ignore
     /// show_toast(Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
@@ -89,7 +91,7 @@ impl Toast {
     /// })));
     /// ```
     pub fn with_action(mut self, action: Template<Handler>) -> Self {
-        self.end = ToastEnd::Action(action.handled_here());
+        self.end = ToastEnd::Action(action);
         self
     }
 

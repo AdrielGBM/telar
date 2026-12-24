@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use telar::ShapeStyle;
 use telar::focus::Role;
-use telar::testing::{advance_time, center, finger_tap, moved, route, texts};
+use telar::testing::{advance_time, center, finger_tap, live_node_count, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, Handler, LayoutError,
     LayoutItem, LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Template, Text, Tone,
@@ -701,18 +701,92 @@ fn work_posted_with_its_notice_ends_it_after_the_page_that_started_it_is_gone() 
     assert!(mounted.once_drawn("3 images uploaded"));
 }
 
-/// "Undo" acts and puts its notice away, and what it started belongs to the page that offered it.
+/// A toast whose "Undo" says it is busy in a signal of its own, does what it does on another thread, writes `restored` with what comes of it and puts the notice away.
+fn undoing(restored: RwSignal<u32>) -> Toast {
+    Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
+        let busy = signal(false);
+        button(
+            ButtonProps::props()
+                .label("Undo")
+                .loading(busy)
+                .on_press(move |_| {
+                    busy.set(true);
+                    telar::spawn_task(
+                        || 1u32,
+                        move |layers| {
+                            busy.set(false);
+                            restored.update(|restored| *restored += layers);
+                        },
+                    );
+                    dismiss.run();
+                })
+                .build(),
+        )
+    }))
+}
+
+/// Presses "Undo" and lets its card go, with the work it started still to arrive.
+fn undone_with_its_card_gone(mounted: &mut Mounted) {
+    mounted.settle();
+    mounted.press("Undo");
+    assert!(mounted.queue.is_empty());
+    mounted.after(Toast::DEFAULT_DURATION);
+    assert!(mounted.buttons("Undo").is_empty(), "the card is gone");
+    assert_eq!(telar::running_tasks().len(), 1);
+}
+
+fn until_nothing_runs(mounted: &mut Mounted) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !telar::running_tasks().is_empty() {
+        assert!(Instant::now() < deadline, "the work never ended");
+        std::thread::sleep(Duration::from_millis(1));
+        drain_tasks();
+    }
+    mounted.settle();
+}
+
 #[test]
-fn work_a_notice_s_action_starts_arrives_though_the_notice_is_gone_and_ends_with_its_page() {
+fn work_a_notice_s_action_starts_arrives_and_writes_the_action_s_own_state_though_its_card_is_gone()
+{
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    let page = owner_scope();
     let restored = signal(0u32);
-    let undo = Template::one(move |dismiss: Handler| {
+    mounted.settle();
+    let before = live_node_count();
+    for undone in 1..=3 {
+        mounted.queue.push(undoing(restored));
+        undone_with_its_card_gone(&mut mounted);
+        until_nothing_runs(&mut mounted);
+        assert_eq!(restored.get(), undone);
+    }
+    assert_eq!(
+        live_node_count(),
+        before,
+        "what the action built is let go of"
+    );
+}
+
+/// The first of an action's two tasks to arrive cancels the other and starts a third, which is the only one to say what came of it.
+#[test]
+fn work_started_by_what_an_action_s_work_arrives_with_arrives_too() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let restored = signal(0u32);
+    let retry = Template::one(move |dismiss: Handler| {
+        let tried = signal(0u32);
         button(
             ButtonProps::props()
                 .label("Undo")
                 .on_press(move |_| {
-                    telar::spawn_task(|| 1u32, move |layers| restored.set(layers));
+                    let (never, waits) = mpsc::channel::<()>();
+                    let slow = telar::spawn_task(move || waits.recv().is_ok(), |_| {}).id();
+                    telar::spawn_task(
+                        || (),
+                        move |()| {
+                            telar::cancel_task(slow);
+                            drop(never);
+                            tried.set(1);
+                            telar::spawn_task(|| 1u32, move |by| restored.set(tried.get() + by));
+                        },
+                    );
                     dismiss.run();
                 })
                 .build(),
@@ -720,24 +794,38 @@ fn work_a_notice_s_action_starts_arrives_though_the_notice_is_gone_and_ends_with
     });
     mounted
         .queue
-        .push(Toast::new("Layer deleted").with_action(undo.clone()));
-    let left = page.id();
-    drop(page);
+        .push(Toast::new("Layer deleted").with_action(retry));
     mounted.settle();
     mounted.press("Undo");
-    assert!(mounted.queue.is_empty());
     mounted.after(Toast::DEFAULT_DURATION);
     assert!(mounted.buttons("Undo").is_empty(), "the card is gone");
-    let started = telar::running_tasks();
-    assert_eq!(started.len(), 1);
-    assert_eq!(started[0].owner, Some(left));
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while restored.get() == 0 {
-        assert!(Instant::now() < deadline, "what it restored never arrived");
-        std::thread::sleep(Duration::from_millis(1));
-        drain_tasks();
-    }
-    dispose_owner(left);
+    until_nothing_runs(&mut mounted);
+    assert_eq!(restored.get(), 2);
+}
+
+/// A dialog's "Delete" offers the notice as it closes, so whoever wrote the action is gone before it is even shown.
+#[test]
+fn a_notice_offered_by_what_closed_with_it_does_its_action_all_the_same() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let restored = signal(0u32);
+    let dialog = owner_scope();
+    let closed = dialog.id();
+    mounted.queue.push(undoing(restored));
+    drop(dialog);
+    dispose_owner(closed);
+    undone_with_its_card_gone(&mut mounted);
+    until_nothing_runs(&mut mounted);
+    assert_eq!(restored.get(), 1);
+}
+
+#[test]
+fn a_toaster_that_goes_takes_along_the_work_of_the_actions_it_showed() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let restored = signal(0u32);
+    mounted.queue.push(undoing(restored));
+    undone_with_its_card_gone(&mut mounted);
+    drop(mounted);
+    assert!(telar::running_tasks().is_empty());
 }
 
 /// A toaster on a surface whose pointer can hover or not, showing one notice that waits to be dismissed.

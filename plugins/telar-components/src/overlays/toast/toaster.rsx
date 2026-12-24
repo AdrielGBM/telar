@@ -109,6 +109,7 @@ let max_visible = props.max_visible as usize;
 let toast_width = props.toast_width;
 let queue = props.toasts.unwrap_or_else(toasts);
 let hold = Hold::new();
+let toaster = telar::owner_in_force();
 let engaged = hold.engaged();
 let posted = memo(move || queue.ids(placement.is_top()));
 let tokens = memo(ToastTokens::current);
@@ -126,5 +127,5 @@ layer align:(placement.across()) justify:(placement.along())
     col role:status a11y_label:(name()) engaged:engaged node_id:stack
             width:(width()) max_width:100% gap:(shared::gap_md(size))
         for id in $posted key *id
-            toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style
+            toast_card id:id queue:queue hold:hold toaster:toaster max_visible:max_visible size:size style:props.style
                     side:(placement.side())
