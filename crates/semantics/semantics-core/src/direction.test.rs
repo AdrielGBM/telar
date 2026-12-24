@@ -45,3 +45,18 @@ fn everything_else_is_left_to_right() {
         assert_eq!(direction(tag), Direction::Ltr, "{tag}");
     }
 }
+
+#[test]
+fn text_reads_in_the_direction_of_its_first_strong_letter() {
+    assert_eq!(Direction::of_text("https://"), Some(Direction::Ltr));
+    assert_eq!(Direction::of_text(".example.com"), Some(Direction::Ltr));
+    assert_eq!(Direction::of_text("١٢ بريد"), Some(Direction::Rtl));
+    assert_eq!(Direction::of_text("(بريد) mail"), Some(Direction::Rtl));
+}
+
+#[test]
+fn text_without_a_strong_letter_has_no_direction_of_its_own() {
+    for text in ["", "42", "://", "\u{2013}\u{2013}"] {
+        assert_eq!(Direction::of_text(text), None, "{text:?}");
+    }
+}

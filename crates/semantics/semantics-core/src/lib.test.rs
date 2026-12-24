@@ -191,6 +191,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
         role: None,
         lang: Some(crate::locale_tag!("es")),
         direction: None,
+        direction_from_text: false,
         hidden: false,
         decorative: false,
         anchor: Some("logo".into()),

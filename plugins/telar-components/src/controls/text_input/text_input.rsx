@@ -84,7 +84,7 @@ pub struct Props {
     /// Hides what is typed, a dot drawn in place of each character, for a password: what is held is never copied or cut out of the input, and a ghost button at the end of the frame, after any [`on_clear`](Self::on_clear) button, shows it and hides it again, named "Show password" or "Hide password" for what it will do and drawn as an eye, open or struck through. The button is a Tab stop after the line, and keeps the keyboard when pressed. One line only: a [`multiline`](Self::multiline) input that is masked is an error when the input is built.
     #[props(default)]
     pub masked: bool,
-    /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. An email address, a web address or a phone number also lets the platform offer the person's own to fill it with. Every kind but [`TextKind::Text`] reads left to right on a right-to-left page too, so `https://` stays at its start. Any character still goes in: the kind checks nothing.
+    /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. An email address, a web address or a phone number also lets the platform offer the person's own to fill it with. Every kind but [`TextKind::Text`] reads left to right on a right-to-left page too, so `https://` stays at its start: its line and what stands at its ends, the clear button and fixed text among them, are laid out left to right, while its caption and frame keep the page's direction. Any character still goes in: the kind checks nothing.
     #[props(default)]
     pub text_kind: TextKind,
     /// How many lines tall a [`multiline`](Self::multiline) input is with nothing in it. Three by default.
@@ -102,7 +102,7 @@ pub struct Props {
     /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and in a [`field`](crate::field) it is an error of the field's, which keeps a [`form`](crate::form) from being submitted.
     #[props(some, default)]
     pub max_length: Option<usize>,
-    /// What sits in the frame before the line typed into, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    /// What sits in the frame before the line typed into, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there, fixed text such as `https://`, reads in the direction its own first letter is written in, and in a field of a [`text_kind`](Self::text_kind) that reads left to right it stands at the field's left on a right-to-left page too, as the field's start.
     #[props(default)]
     pub leading: Children,
     /// What sits in the frame after the line typed into, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
@@ -497,7 +497,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
 
 [view "frame"]
 input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) header:(header.clone()) footer:(footer.clone())
-        focus:line lines:frame_lines
+        focus:line lines:frame_lines reads:(kind.direction())
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)

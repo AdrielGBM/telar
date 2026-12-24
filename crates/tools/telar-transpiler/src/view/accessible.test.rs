@@ -58,6 +58,17 @@ fn a_box_says_its_own_direction() {
     );
 }
 
+/// A box reads each text under it in the direction of its own first strong letter, as fixed text beside a field does.
+#[test]
+fn a_box_reads_its_texts_in_their_own_direction() {
+    let code = transpile("row dir:auto\n    text \"https://\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".dir_auto()"),
+        "the row reads its texts in their own direction:\n{code}"
+    );
+}
+
 /// A box takes its direction from an expression where it is worked out, as the way a locale writes a date is.
 #[test]
 fn a_box_takes_its_direction_from_an_expression() {
@@ -66,7 +77,7 @@ fn a_box_takes_its_direction_from_an_expression() {
     assert!(code.contains(".dir(reads())"), "{code}");
 }
 
-/// Only `ltr` and `rtl` name a direction, and only a box, a row, a column or a grid takes one.
+/// Only `ltr`, `rtl` and `auto` name a direction, and only a box, a row, a column or a grid takes one.
 #[test]
 fn dir_takes_only_the_directions_it_knows_and_only_on_a_box() {
     for view in ["box dir:sideways\n", "text \"x\" dir:ltr\n"] {

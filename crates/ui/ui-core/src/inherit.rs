@@ -369,6 +369,31 @@ pub(crate) fn paragraph_direction(node: Option<NodeId>) -> i18n_core::Direction 
     node.map_or_else(layout_reactive::use_direction, direction_at)
 }
 
+/// `style` read in the direction a text laid out at `node` holding `text` reads in: its own, as its first strong letter says, under a box that says so with [`Accessible::dir_auto`](crate::Accessible::dir_auto) nearer than any that says a direction, and its box's otherwise ([`paragraph_direction`]). Reactive like `direction_at`; `text` is read only where it decides.
+pub(crate) fn text_read_at(
+    node: Option<NodeId>,
+    style: TextStyle,
+    text: impl FnOnce() -> String,
+) -> TextStyle {
+    let style = style.with_direction(paragraph_direction(node));
+    let own = node.is_some_and(|node| {
+        lineage(node)
+            .find_map(|at| {
+                let annotation = crate::annotation::of(at)?;
+                match (annotation.direction_from_text, annotation.direction) {
+                    (true, _) => Some(true),
+                    (false, Some(_)) => Some(false),
+                    (false, None) => None,
+                }
+            })
+            .unwrap_or(false)
+    });
+    match own {
+        true => style.with_direction_of(&text()),
+        false => style,
+    }
+}
+
 /// The text style `node` inherits from the nodes above it, read in the direction its box is laid out in.
 pub fn inherited_text_style(node: NodeId) -> TextStyle {
     context(node)

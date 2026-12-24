@@ -1375,40 +1375,89 @@ fn enter_sends_an_area_that_sends_and_shift_enter_breaks_its_line() {
     assert_eq!((sent.get(), value.get().as_str()), (1, "hi\n"));
 }
 
-/// How a field of `kind` holding an address reads on a right-to-left surface: the direction a reader is told its text reads in, and whether its clear button stands at the left, the end of the frame there.
-fn read_right_to_left(kind: telar::TextKind) -> (Option<telar::Direction>, bool) {
+/// How a field of `kind` reads on a right-to-left surface with fixed text at its ends: the direction a reader is told its text reads in, what stands in it from left to right (`prefix`, the field, the clear button, `suffix`), and the direction each fixed text is drawn in.
+struct ReadRightToLeft {
+    direction: Option<telar::Direction>,
+    from_the_left: Vec<String>,
+    drawn: Vec<(String, telar::Direction)>,
+}
+
+fn read_right_to_left(kind: telar::TextKind, prefix: &str, suffix: &str) -> ReadRightToLeft {
     crate::test_support::fresh_layout_runtime();
     telar::set_direction(telar::Direction::Rtl);
+    let (prefix, suffix) = (prefix.to_string(), suffix.to_string());
     let tree = scoped(|| {
+        let (prefix, suffix) = (prefix.clone(), suffix.clone());
         let input = text_input(
             TextInputProps::props()
                 .label("Contact")
                 .label_hidden(true)
                 .text_kind(kind)
-                .value(signal(String::from("https://example.com")))
+                .value(signal(String::from("logo")))
                 .on_clear(|| {})
+                .leading(telar::Children::one(move || {
+                    Ok(telar::box_item({
+                        let shown = prefix.clone();
+                        telar::Text::new(
+                            move || shown.clone(),
+                            LayoutStyle::new(),
+                            || telar::TextStyle::new(12.0, telar::Color::BLACK),
+                        )?
+                    }))
+                }))
+                .trailing(telar::Children::one(move || {
+                    Ok(telar::box_item({
+                        let shown = suffix.clone();
+                        telar::Text::new(
+                            move || shown.clone(),
+                            LayoutStyle::new(),
+                            || telar::TextStyle::new(12.0, telar::Color::BLACK),
+                        )?
+                    }))
+                }))
                 .build(),
         )
         .unwrap();
         telar::testing::lay_out(input.layout_node(), 400.0, 200.0);
         ComponentList::new(input)
     });
-    let read = telar::inspect::snapshot(&tree.commands());
+    let commands = tree.commands();
+    let read = telar::inspect::snapshot(&commands);
     telar::set_direction(telar::Direction::Ltr);
     let field = read
         .iter()
         .find(|node| node.role == telar::Role::TextInput && node.name == "Contact")
         .expect("the field is read");
-    let clear = read
+    let mut placed: Vec<(f32, String)> = read
         .iter()
-        .find(|node| node.role == telar::Role::Button && node.name == "Clear")
-        .expect("the clear button is read");
-    (field.direction, clear.rect.x < field.rect.x)
+        .filter(|node| {
+            node.role == telar::Role::TextInput
+                || (node.role == telar::Role::Button && node.name == "Clear")
+                || node.name == prefix
+                || node.name == suffix
+        })
+        .map(|node| (node.rect.x, node.name.to_string()))
+        .collect();
+    placed.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut drawn = Vec::new();
+    for command in commands.iter() {
+        if let DrawCommand::Text { text, style, .. } = command
+            && (**text == *prefix || **text == *suffix)
+        {
+            drawn.push((text.to_string(), style.direction));
+        }
+    }
+    ReadRightToLeft {
+        direction: field.direction,
+        from_the_left: placed.into_iter().map(|(_, name)| name).collect(),
+        drawn,
+    }
 }
 
-/// An email address, a web address, a phone number or a number reads left to right on a right-to-left page, whatever the frame around it does: its clear button stays at the frame's end, on the left; words read in the page's direction.
+/// An email address, a web address, a phone number or a number reads left to right on a right-to-left page, the fixed text at its ends with it: `https://` at its left, the suffix and the clear button at its right, so the whole address reads left to right.
 #[test]
-fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_left_page() {
+fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_with_its_ends_on_a_right_to_left_page()
+ {
     use telar::{Direction, TextKind};
     for kind in [
         TextKind::Email,
@@ -1418,13 +1467,44 @@ fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_l
         TextKind::Decimal,
         TextKind::Number,
     ] {
+        let read = read_right_to_left(kind, "https://", ".example.com");
+        assert_eq!(read.direction, Some(Direction::Ltr), "{kind:?}");
         assert_eq!(
-            read_right_to_left(kind),
-            (Some(Direction::Ltr), true),
+            read.from_the_left,
+            ["https://", "Contact", "Clear", ".example.com"],
+            "{kind:?}"
+        );
+        assert_eq!(
+            read.drawn,
+            [
+                ("https://".to_string(), Direction::Ltr),
+                (".example.com".to_string(), Direction::Ltr)
+            ],
             "{kind:?}"
         );
     }
-    let (words, clear_at_the_end) = read_right_to_left(TextKind::Text);
-    assert_ne!(words, Some(Direction::Ltr));
-    assert!(clear_at_the_end);
+}
+
+/// A field of words reads in the page's direction, its start at the right, while each fixed text at its ends reads in the direction its own first letter is written in: a Latin `https://` is not mirrored into `//:https`, an Arabic word reads right to left, and text with no letter reads in the page's direction.
+#[test]
+fn fixed_text_beside_a_field_of_words_reads_in_its_own_direction() {
+    use telar::{Direction, TextKind};
+    let read = read_right_to_left(TextKind::Text, "https://", "بريد");
+    assert_ne!(read.direction, Some(Direction::Ltr));
+    assert_eq!(read.from_the_left, ["بريد", "Clear", "Contact", "https://"]);
+    assert_eq!(
+        read.drawn,
+        [
+            ("https://".to_string(), Direction::Ltr),
+            ("بريد".to_string(), Direction::Rtl)
+        ]
+    );
+    let unlettered = read_right_to_left(TextKind::Text, "#", "%");
+    assert_eq!(
+        unlettered.drawn,
+        [
+            ("#".to_string(), Direction::Rtl),
+            ("%".to_string(), Direction::Rtl)
+        ]
+    );
 }

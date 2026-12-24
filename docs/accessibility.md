@@ -34,7 +34,8 @@ A `box`, `row`, `col` or `grid` can say the direction it and everything under it
 of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust). Code, a number or a phone field
 keeps reading left to right inside a right-to-left page this way, while everything around it keeps the surface's
 direction. An `input` of an email address, a web address, a phone number or a number (`text_kind:`) reads left to
-right by itself. The nearest one wins. Beneath the box:
+right by itself, and a `text_input` of one lays out the fixed text and buttons at its ends left to right with it, so
+`https://` stands at its left. The nearest one wins. Beneath the box:
 
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
 - `stroke_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;
@@ -47,6 +48,13 @@ right by itself. The nearest one wins. Beneath the box:
 Text inside the box is read in its direction on every target: a paragraph's start is the box's start edge, the right
 one right to left, and its runs written in either direction are ordered as the box reads, whatever its first letter
 is written in, as a document sets a paragraph by its element's direction.
+
+A box can instead read each text under it in the direction that text's own first strong letter is written in, with
+`dir:auto` (`.dir_auto()` from Rust), as a document's `dir="auto"` reads a field: a text with no such letter, digits or
+punctuation alone, reads in the direction around it, and the box's rows, edges and arrow keys keep that direction too,
+while a box under it saying `dir:ltr` or `dir:rtl` wins. The ends of an input frame read so, so fixed text such as
+`https://` beside a field of words is never mirrored into `//:https` on a right-to-left page. A document is told the
+direction on the text itself (its `direction`), every other target lays the paragraph out in it.
 
 A call may also say what that item is with `role:`, but only in words that describe the item from outside and
 ask nothing of what it holds:

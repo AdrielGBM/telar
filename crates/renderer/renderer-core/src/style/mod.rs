@@ -242,8 +242,10 @@ pub struct TextStyle {
     pub font_style: FontStyle,
     /// How lines sit between the box's left and right edges. See [`TextAlign`].
     pub text_align: TextAlign,
-    /// The direction the paragraph is read in, its box's: the edge [`TextAlign::Start`] puts its lines against, and the order its runs written in either direction are set in, whatever its first letter is written in.
+    /// The direction the paragraph is read in, its box's unless [`direction_from_text`](Self::direction_from_text): the edge [`TextAlign::Start`] puts its lines against, and the order its runs written in either direction are set in, whatever its first letter is written in.
     pub direction: Direction,
+    /// Whether [`direction`](Self::direction) is the paragraph's own, taken from its first strong letter by [`with_direction_of`](Self::with_direction_of), rather than its box's: a target that sets text in the direction of the boxes around it is told it on the text.
+    pub direction_from_text: bool,
     /// How the text ends when it does not fit, or `None` for text that takes every line it needs. See [`Clamp`].
     pub clamp: Option<Clamp>,
     /// The height of a line, as a multiple of `font_size`. See [`LineHeight`].
@@ -280,6 +282,7 @@ impl TextStyle {
             font_style: FontStyle::Normal,
             text_align: TextAlign::Start,
             direction: Direction::Ltr,
+            direction_from_text: false,
             clamp: None,
             line_height: LineHeight::Natural,
             letter_spacing: 0.0,
@@ -447,6 +450,14 @@ impl TextStyle {
     /// Reads the paragraph in `direction`; see [`direction`](Self::direction).
     pub fn with_direction(mut self, direction: Direction) -> Self {
         self.direction = direction;
+        self.direction_from_text = false;
+        self
+    }
+
+    /// Reads the paragraph in the direction `text`'s first strong letter is written in ([`Direction::of_text`]), as a document's `dir="auto"` does, and in the one it has where `text` has no such letter: a Latin `https://` stays left to right on a right-to-left page, and an Arabic hint right to left in a field that reads left to right.
+    pub fn with_direction_of(mut self, text: &str) -> Self {
+        self.direction = Direction::of_text(text).unwrap_or(self.direction);
+        self.direction_from_text = true;
         self
     }
 

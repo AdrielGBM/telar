@@ -355,9 +355,9 @@ impl Text {
         let node_cell = Rc::new(std::cell::Cell::new(None::<layout_core::NodeId>));
         let as_placed = |styled: Rc<dyn Fn() -> TextStyle>| -> Rc<dyn Fn() -> TextStyle> {
             let cell = Rc::clone(&node_cell);
+            let content = Rc::clone(&content_fn);
             Rc::new(move || {
-                let style =
-                    styled().with_direction(crate::inherit::paragraph_direction(cell.get()));
+                let style = crate::inherit::text_read_at(cell.get(), styled(), || content());
                 if style.lang.is_some() {
                     return style;
                 }

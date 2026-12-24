@@ -314,3 +314,14 @@ fn a_span_s_size_in_pixels_is_written_in_rem_and_one_in_em_stays_em() {
     );
     assert_eq!(css(renderer_core::TextLength::Em(1.5)), "font-size:1.5em;");
 }
+
+/// A paragraph reading in the direction of its own first letter says so on the text, since the document would otherwise set it in the direction of the boxes around it; one reading in its box's says nothing and keeps the document's.
+#[test]
+fn text_reading_in_its_own_direction_declares_it() {
+    let boxed = TextStyle::new(12.0, Color::BLACK).with_direction(semantics_core::Direction::Rtl);
+    assert!(!css_of(&boxed).contains("direction"), "{}", css_of(&boxed));
+    let own = css_of(&boxed.clone().with_direction_of("https://"));
+    assert!(own.contains("direction:ltr;"), "{own}");
+    let unlettered = css_of(&boxed.with_direction_of("42"));
+    assert!(unlettered.contains("direction:rtl;"), "{unlettered}");
+}

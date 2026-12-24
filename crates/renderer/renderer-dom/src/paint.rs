@@ -350,6 +350,9 @@ pub fn text_style(style: &TextStyle, root_font_size: f32, out: &mut String) {
     if let Some(family) = font_family_list(&style.font_family) {
         declare(out, "font-family", &family);
     }
+    if style.direction_from_text {
+        declare(out, "direction", style.direction.as_str());
+    }
     match style.text_align {
         renderer_core::TextAlign::Start => {}
         renderer_core::TextAlign::Center => declare(out, "text-align", "center"),

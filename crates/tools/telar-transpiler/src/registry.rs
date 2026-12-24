@@ -156,12 +156,15 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
-/// `dir:` — the direction a box and everything under it is laid out and read in, paired with the `Direction` variant it names.
-pub const DIR_VALUES: &[(&str, &str)] = &[("ltr", "Ltr"), ("rtl", "Rtl")];
+/// `dir:` — the direction a box and everything under it is laid out and read in, paired with the `Direction` variant it names, or `auto`, the texts under it each reading in their own.
+pub const DIR_VALUES: &[(&str, &str)] = &[("ltr", "Ltr"), ("rtl", "Rtl"), ("auto", AUTO_DIR)];
+
+/// What `dir:auto` stands for among [`DIR_VALUES`]: no `Direction`, the texts under the box each reading in the direction of their own first strong letter.
+pub const AUTO_DIR: &str = "Auto";
 
 /// `dir:` on a `box`, `row`, `col` or `grid`.
 const DIR: AttrSpec = AttrSpec::keywords_or_expression("dir", DIR_VALUES).doc(
-    "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`, or an expression yielding a `Direction`, read once as the box is built, as a date laid out the way its locale writes one in numbers is. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
+    "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`, or an expression yielding a `Direction` (or an `Option<Direction>`, `None` saying none of its own), read once as the box is built, as a date laid out the way its locale writes one in numbers is. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. `auto` instead reads each `text` under the box in the direction its own first strong letter is written in, and one with no such letter in the direction around it, as a document's `dir=\"auto\"` reads a field, while the box's rows, edges and keys keep the direction around it: fixed text beside a field, `https://`, stays left to right on a right-to-left page. The nearest one wins.",
 );
 
 /// The flag that makes the text of a `text`, `box`, `row`, `col`, `grid` or `scroll` and of everything inside it one block a person selects and copies.

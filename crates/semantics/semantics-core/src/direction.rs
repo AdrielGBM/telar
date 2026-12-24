@@ -49,6 +49,15 @@ impl Direction {
         };
         if rtl { Direction::Rtl } else { Direction::Ltr }
     }
+
+    /// The direction `text` is written in, as its first strong letter says, the way a document's `dir="auto"` reads it: `https://` is left to right and an Arabic word right to left. `None` for text with no such letter, digits and punctuation alone, which takes the direction of the place it stands in.
+    pub fn of_text(text: &str) -> Option<Self> {
+        match unicode_bidi::get_base_direction(text) {
+            unicode_bidi::Direction::Ltr => Some(Direction::Ltr),
+            unicode_bidi::Direction::Rtl => Some(Direction::Rtl),
+            unicode_bidi::Direction::Mixed => None,
+        }
+    }
 }
 
 #[cfg(test)]

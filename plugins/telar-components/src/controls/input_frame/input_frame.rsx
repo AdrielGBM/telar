@@ -3,7 +3,7 @@ use crate::TextInputTokens;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::shared::row_cells::ActionCellContext;
-use telar::{BoxText, ControlSize, FocusId, Rect, SizeDimension};
+use telar::{BoxText, ControlSize, Direction, FocusId, Rect, SizeDimension};
 
 /// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
 ///
@@ -15,7 +15,7 @@ pub struct Props {
     /// What is typed into: an `input`, as tall as the frame for one line.
     #[props(default)]
     pub children: Children,
-    /// What sits in the frame before what is typed into, in the frame's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    /// What sits in the frame before what is typed into, in the frame's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide. A text there reads in the direction its own first letter is written in, so a Latin `https://` stays left to right on a right-to-left page.
     #[props(default)]
     pub leading: Children,
     /// What sits in the frame after what is typed into: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
@@ -39,6 +39,9 @@ pub struct Props {
     /// Whether what it holds fails its checks: the frame is drawn in the danger tone.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
+    /// The direction the line typed into and what stands at its ends are laid out and read in, in place of the place's around it: a field of a web address reads left to right on a right-to-left page with its `https://` at its left. `None` (the default) keeps the place's; the header, the footer and the frame keep it either way.
+    #[props(default)]
+    pub reads: Option<Direction>,
     /// The width the frame takes where what holds it leaves the room, never wider than what holds it, when it is the box its call places. `None` (the default) takes the width of the box around it.
     #[props(some, into, default)]
     pub preferred_width: Option<Reactive<f32>>,
@@ -134,16 +137,16 @@ col align:stretch
                 children header member_of:header_edge
     row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
             align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
-            gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
+            gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size)) dir:(props.reads)
             pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
             pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
             pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
         if leads
-            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center dir:auto
                 children leading member_of:leading_edge
         children props.children
         if trails
-            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center dir:auto
                     margin_start:(room_before_trailing(size, standing(&trailing_edge)))
                 children trailing member_of:trailing_edge
     if foots

@@ -317,10 +317,14 @@ canvas.expect_value(by_role(Role::TextInput).named("Email"), "ada@example.com")?
 canvas.expect_value(by_role(Role::TextInput).named("Rotation"), "-45")?;
 canvas.expect_accessible()?;
 
-[preview "Fixed text at the ends" args(site:String::from("logo")) tags:[stateful] matrix:themes]
-text_input label:"Website" value:site width:300
-    text "https://" slot:"leading"
-    text ".example.com" slot:"trailing"
+[preview "Fixed text at the ends" args(site:String::from("logo"), price:String::from("12")) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+col gap:12 width:300
+    text_input label:"Website" text_kind:TextKind::Url value:site
+        text "https://" slot:"leading"
+        text ".example.com" slot:"trailing"
+    text_input label:"Price" value:price
+        text "US$" slot:"leading"
+        text "/ month" slot:"trailing"
 
 [play]
 let site = by_role(Role::TextInput).named("Website");

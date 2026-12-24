@@ -49,6 +49,9 @@ impl ViewGen<'_> {
                 self.theme_access,
             )
         }) {
+            Some(Ok(crate::style::Spelled::Keyword(crate::registry::AUTO_DIR))) => {
+                calls.push_str(".dir_auto()");
+            }
             Some(Ok(crate::style::Spelled::Keyword(direction))) => {
                 calls.push_str(&format!(".dir(::telar::Direction::{direction})"));
             }

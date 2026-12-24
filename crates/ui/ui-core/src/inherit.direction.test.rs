@@ -156,3 +156,64 @@ fn a_reader_is_told_which_way_each_row_reads() {
         Direction::Rtl
     );
 }
+
+/// What each text in a row says it is drawn in, on a right-to-left surface: the row reading its texts in their own direction, around a row of its own that says it reads right to left.
+fn texts_read_in_their_own_direction() -> (Vec<(String, Direction)>, Vec<f32>) {
+    reset_layout_runtime();
+    set_direction(Direction::Rtl);
+    let text = |words: &'static str| {
+        box_item(
+            crate::text::Text::new(
+                move || words.to_string(),
+                LayoutStyle::new(),
+                || renderer_core::TextStyle::new(14.0, renderer_core::Color::BLACK),
+            )
+            .unwrap(),
+        )
+    };
+    let said = Container::new(LayoutStyle::row(), vec![text("Ref: 12")])
+        .unwrap()
+        .dir(Direction::Rtl);
+    let row = Container::new(
+        LayoutStyle::row().width(400.0),
+        vec![text("https://"), text("بريد"), text("42"), box_item(said)],
+    )
+    .unwrap()
+    .dir_auto();
+    let row_node = row.layout_node();
+    compute_layout(
+        row_node,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let tree = ComponentList::new(row);
+    let mut drawn = Vec::new();
+    for command in tree.commands().iter() {
+        if let renderer_core::DrawCommand::Text { text, style, .. } = command {
+            drawn.push((text.to_string(), style.direction));
+        }
+    }
+    let xs = layout_reactive::children(row_node)
+        .into_iter()
+        .map(|child| absolute_rect(child).unwrap().x)
+        .collect();
+    set_direction(Direction::Ltr);
+    (drawn, xs)
+}
+
+/// Under a box that reads its texts in their own direction, a Latin `https://` reads left to right on a right-to-left surface and an Arabic word right to left, while text with no letter, and text inside a box that says a direction, read in the direction around them; the row itself keeps running from the right.
+#[test]
+fn a_box_reading_its_texts_in_their_own_direction_reads_each_by_its_first_letter() {
+    let (drawn, xs) = texts_read_in_their_own_direction();
+    assert_eq!(
+        drawn,
+        [
+            ("https://".to_string(), Direction::Ltr),
+            ("بريد".to_string(), Direction::Rtl),
+            ("42".to_string(), Direction::Rtl),
+            ("Ref: 12".to_string(), Direction::Rtl),
+        ]
+    );
+    assert!(xs.iter().rev().is_sorted(), "{xs:?}");
+}

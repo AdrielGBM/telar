@@ -186,6 +186,7 @@ wire_struct!(TextStyle {
     font_style,
     text_align,
     direction,
+    direction_from_text,
     clamp,
     line_height,
     letter_spacing,

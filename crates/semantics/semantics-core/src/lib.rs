@@ -728,6 +728,8 @@ pub struct Annotation {
     pub lang: Option<LocaleTag>,
     /// The direction the box and everything under it is laid out and read in. `None` leaves the one around it.
     pub direction: Option<Direction>,
+    /// Whether each text under the box reads in the direction its own first strong letter is written in ([`Direction::of_text`]), and in the one around it where it has none, while the boxes keep the one around them. `false` leaves the one around it.
+    pub direction_from_text: bool,
     /// Whether readers skip the box and everything under it, as [`Semantics::hidden`] says it.
     pub hidden: bool,
     /// Skipped by readers while it goes by no `label`: artwork that only decorates until whoever places it says what it means.
@@ -750,6 +752,7 @@ impl Annotation {
             && self.role_description.is_none()
             && self.lang.is_none()
             && self.direction.is_none()
+            && !self.direction_from_text
             && !self.hidden
             && !self.decorative
             && self.anchor.is_none()

@@ -234,11 +234,22 @@ pub trait Accessible: LayoutItem + Sized {
     }
 
     /// The direction this box and everything under it is laid out and read in, in place of the surface's: code, a number or a phone field reads left to right inside a right-to-left page. Nearer boxes win, and its rows, logical edges, arrow keys and what a reader is told all follow it.
-    fn dir(self, direction: Direction) -> Self {
+    ///
+    /// `None` says none of its own, so a widget that reads in a direction only for some of what it is handed, a field of an address among fields of words, passes its own along.
+    fn dir(self, direction: impl Into<Option<Direction>>) -> Self {
+        let Some(direction) = direction.into() else {
+            return self;
+        };
         let node = self.layout_node();
         slot(node).update(|annotation| annotation.direction = Some(direction));
         layout_reactive::set_own_direction(node, Some(direction));
         reactive_core::on_cleanup(move || layout_reactive::set_own_direction(node, None));
+        self
+    }
+
+    /// Reads each text under this box in the direction its own first strong letter is written in ([`Direction::of_text`]), as a document's `dir="auto"` reads a field, and a text with no such letter in the direction around it: a Latin `https://` beside a field stays left to right on a right-to-left page, and an Arabic word right to left on a left-to-right one. The box's rows, logical edges and arrow keys keep the direction around it, and a box under it saying [`dir`](Self::dir) wins there.
+    fn dir_auto(self) -> Self {
+        slot(self.layout_node()).update(|annotation| annotation.direction_from_text = true);
         self
     }
 
