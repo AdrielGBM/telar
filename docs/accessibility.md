@@ -407,8 +407,9 @@ A `carousel` is a region named by its `label` that a reader calls a carousel (`r
 of view is `inert:`, which takes it out of input and out of what a reader hears, as a document's `inert` does, so
 Tab and a reader meet only the slides in view. Previous and Next are real buttons, unavailable at either end
 unless the carousel loops, their arrows turned with the line; the optional dots are buttons named "Go to slide
-3", the one in view current; autoplay adds a Pause and Play button drawn with its word. The arrow keys walk the
-carousel while the keyboard is on those controls, turned with the line as well, and leave the keys of what a
+3", the one in view current; autoplay adds a Pause and Play button drawn with its word. Previous and Next stand under the slides or over them
+at their edges (`arrows`), and are left out only where the dots are drawn, so the keyboard always has a control to
+walk the carousel from. The arrow keys walk the carousel while the keyboard is on those controls, turned with the line as well, and leave the keys of what a
 slide holds to it.
 
 Each move the person makes is announced through a status, "Slide 2 of 5" or "Slides 3 to 4 of 5"; a move

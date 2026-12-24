@@ -308,7 +308,7 @@ pub use display::bubble::bubble::{
     BubbleAlign, BubbleProps, BubbleTokens, ReactionsAlign, ReactionsSide, bubble,
 };
 pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
-pub use display::carousel::carousel::{CarouselProps, carousel};
+pub use display::carousel::carousel::{CarouselArrows, CarouselProps, carousel};
 pub use display::carousel::carousel_item::{CarouselItemProps, carousel_item};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{

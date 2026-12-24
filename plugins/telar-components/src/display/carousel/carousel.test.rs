@@ -9,7 +9,9 @@ use telar::{
 };
 
 use crate::test_support::fresh_layout_runtime;
-use crate::{ButtonProps, CarouselItemProps, CarouselProps, button, carousel, carousel_item};
+use crate::{
+    ButtonProps, CarouselArrows, CarouselItemProps, CarouselProps, button, carousel, carousel_item,
+};
 
 const PLACES: [&str; 5] = ["Harbor", "Orchard", "Quarry", "Meadow", "Lighthouse"];
 
@@ -292,6 +294,93 @@ fn the_indicator_has_a_dot_for_each_position_that_goes_there() {
     play.expect_current(action("Go to slide 4"), true).unwrap();
     play.expect_current(action("Go to slide 1"), false).unwrap();
     play.expect_absent(action("Go to slide 6")).unwrap();
+}
+
+/// Previous and Next over the slides stand inside the slide in view, Previous at its start and Next at its end, mirrored right to left, and move it, the arrow keys walking it from them.
+#[test]
+fn arrows_over_the_slides_stand_at_their_edges_and_move_them() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut play = played_with(
+            |_| {
+                shown(
+                    CarouselProps::props()
+                        .label("Places")
+                        .children(places(3))
+                        .arrows(CarouselArrows::Over)
+                        .build(),
+                )
+            },
+            match direction {
+                Direction::Ltr => |entry| entry,
+                Direction::Rtl => |entry| {
+                    let env = entry.env.direction(Direction::Rtl);
+                    entry.env(env)
+                },
+            },
+        );
+        let shown = play.find(&slide("1 of 3")).unwrap().rect;
+        let previous = play.find(&action("Previous")).unwrap().rect;
+        let next = play.find(&action("Next")).unwrap().rect;
+        for (name, rect) in [("Previous", previous), ("Next", next)] {
+            assert!(
+                rect.x >= shown.x
+                    && rect.x + rect.width <= shown.x + shown.width
+                    && rect.y >= shown.y
+                    && rect.y + rect.height <= shown.y + shown.height,
+                "{name} stands over the slide in view, {direction:?}: {rect:?} in {shown:?}"
+            );
+        }
+        assert_eq!(
+            previous.x < next.x,
+            direction == Direction::Ltr,
+            "{direction:?}"
+        );
+        play.click(action("Next")).unwrap();
+        play.expect(slide("2 of 3")).unwrap();
+        let forward = match direction {
+            Direction::Ltr => NamedKey::ArrowRight,
+            Direction::Rtl => NamedKey::ArrowLeft,
+        };
+        play.press(Key::Named(forward)).unwrap();
+        play.expect(slide("3 of 3")).unwrap();
+    }
+}
+
+/// A carousel moved by its dots draws no Previous or Next, and the arrow keys walk it from the dots; with neither, no control would be left to move it from the keyboard, so it is refused when it is built.
+#[test]
+fn arrows_are_hidden_only_where_the_dots_are_drawn() {
+    let mut play = played(|_| {
+        shown(
+            CarouselProps::props()
+                .label("Places")
+                .children(places(5))
+                .arrows(CarouselArrows::Hidden)
+                .dots(true)
+                .build(),
+        )
+    });
+    play.expect_absent(action("Previous")).unwrap();
+    play.expect_absent(action("Next")).unwrap();
+    play.tab().unwrap();
+    play.tab().unwrap();
+    play.expect_focused(action("Go to slide 1")).unwrap();
+    play.press(Key::Named(NamedKey::ArrowRight)).unwrap();
+    play.expect(slide("2 of 5")).unwrap();
+    play.click(action("Go to slide 4")).unwrap();
+    play.expect(slide("4 of 5")).unwrap();
+
+    fresh_layout_runtime();
+    let refused = telar::testing::scoped(|| {
+        carousel(
+            CarouselProps::props()
+                .label("Places")
+                .children(places(3))
+                .arrows(CarouselArrows::Hidden)
+                .build(),
+        )
+        .map(|_| ())
+    });
+    assert!(refused.is_err());
 }
 
 thread_local! {

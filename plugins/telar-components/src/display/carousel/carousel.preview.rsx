@@ -1,4 +1,5 @@
 [logic]
+use crate::CarouselArrows;
 use crate::strings;
 use std::time::Duration;
 use telar::preview::by_role;
@@ -14,7 +15,7 @@ fn slide(at: usize) -> String {
 A row of slides shown a few at a time, with Previous and Next under them and an optional row of dots, one to each position. A finger, a mouse dragging the slides, a touchpad and the wheel slide them along and come to rest at a position; it loops round past the ends when asked, fades in place of sliding, and plays on its own with a button that stops it. A reader hears a carousel named by its label, each slide in view as "2 of 5", and each move the person makes; the slides out of view are out of Tab's reach and unheard.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-carousel label:"Carousel" size:size per_view:1 gap:0.0 orientation:Axis::Horizontal align:SnapAlign::Start free:false contain:true loops:false dots:false fade:false auto_height:false on_change:(|_| {}) width:360
+carousel label:"Carousel" size:size per_view:1 gap:0.0 orientation:Axis::Horizontal align:SnapAlign::Start free:false contain:true loops:false dots:false arrows:CarouselArrows::Beside fade:false auto_height:false on_change:(|_| {}) width:360
     carousel_item
         col height:160 pad:16 radius:8 fill:$theme.surface_alt justify:end
             text "Carousel"
@@ -122,6 +123,41 @@ canvas.click(by_role(Role::Button).named("Go to slide 4"))?;
 canvas.expect(by_role(Role::NamedGroup).named("4 of 5"))?;
 canvas.expect_current(by_role(Role::Button).named("Go to slide 4"), true)?;
 canvas.expect_current(by_role(Role::Button).named("Go to slide 1"), false)?;
+
+[preview "Arrows over the slides" tags:[stateful] matrix:themes]
+carousel label:"Places" arrows:CarouselArrows::Over dots width:360
+    for place in PLACES
+        carousel_item
+            col height:160 pad:16 radius:8 fill:$theme.surface_alt justify:end
+                text "{place}"
+
+[play]
+let (forward, _) = canvas.line_arrows();
+canvas.expect_disabled(by_role(Role::Button).named("Previous"), true)?;
+canvas.click(by_role(Role::Button).named("Next"))?;
+canvas.expect(by_role(Role::NamedGroup).named("2 of 5"))?;
+canvas.press(Key::Named(forward))?;
+canvas.expect(by_role(Role::NamedGroup).named("3 of 5"))?;
+canvas.expect_accessible()?;
+
+[preview "Arrows hidden" tags:[stateful] matrix:themes]
+carousel label:"Places" arrows:CarouselArrows::Hidden dots width:360
+    for place in PLACES
+        carousel_item
+            col height:160 pad:16 radius:8 fill:$theme.surface_alt justify:end
+                text "{place}"
+
+[play]
+canvas.expect_absent(by_role(Role::Button).named("Next"))?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Go to slide 1"))?;
+let (forward, _) = canvas.line_arrows();
+canvas.press(Key::Named(forward))?;
+canvas.expect(by_role(Role::NamedGroup).named("2 of 5"))?;
+canvas.click(by_role(Role::Button).named("Go to slide 4"))?;
+canvas.expect(by_role(Role::NamedGroup).named("4 of 5"))?;
+canvas.expect_accessible()?;
 
 [preview "Held from outside" values(at:signal(2usize), count:signal(0usize)) tags:[stateful] matrix:themes]
 col gap:12 width:360
