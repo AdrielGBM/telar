@@ -1486,6 +1486,10 @@ fn agrees_with(operations: Vec<Operation>, mistake: Mistake, reached: &Reaches) 
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 fn whatever_starts_ends_and_goes_work_is_delivered_once_while_its_owner_lives_and_ends_once() {
     let reached = Reaches::default();
     law(1024, operations(), |operations| {
@@ -1504,6 +1508,10 @@ fn whatever_starts_ends_and_goes_work_is_delivered_once_while_its_owner_lives_an
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 #[should_panic(expected = "does not hold for this input")]
 fn a_model_whose_tasks_outlive_their_owner_is_refuted() {
     law(256, operations(), |operations| {
@@ -1516,6 +1524,10 @@ fn a_model_whose_tasks_outlive_their_owner_is_refuted() {
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 #[should_panic(expected = "does not hold for this input")]
 fn a_model_whose_timers_end_with_their_owner_is_refuted() {
     law(256, operations(), |operations| {
@@ -1528,6 +1540,10 @@ fn a_model_whose_timers_end_with_their_owner_is_refuted() {
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 #[should_panic(expected = "does not hold for this input")]
 fn a_model_that_loses_the_first_value_of_a_task_is_refuted() {
     law(256, operations(), |operations| {

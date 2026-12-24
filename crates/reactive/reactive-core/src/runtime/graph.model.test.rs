@@ -1086,6 +1086,10 @@ fn agrees_with(operations: Vec<Operation>, mistake: Mistake, reached: &Reaches) 
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 fn whatever_is_made_written_and_disposed_every_memo_and_effect_follows_what_it_reads() {
     let reached = Reaches::default();
     law(2048, operations(), |operations| {
@@ -1104,6 +1108,10 @@ fn whatever_is_made_written_and_disposed_every_memo_and_effect_follows_what_it_r
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 #[should_panic(expected = "does not hold for this input")]
 fn a_model_that_takes_a_write_of_the_same_value_for_none_is_refuted() {
     law(256, operations(), |operations| {
@@ -1116,6 +1124,10 @@ fn a_model_that_takes_a_write_of_the_same_value_for_none_is_refuted() {
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "takes Miri minutes, and what it runs the other tests run there too"
+)]
 #[should_panic(expected = "does not hold for this input")]
 fn a_model_whose_disposal_leaves_the_owners_below_is_refuted() {
     law(256, operations(), |operations| {
