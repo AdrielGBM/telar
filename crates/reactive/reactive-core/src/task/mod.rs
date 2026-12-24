@@ -368,3 +368,7 @@ mod tests;
 #[cfg(test)]
 #[path = "task.owner.test.rs"]
 mod owner_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "owned.model.test.rs"]
+mod model_tests;

@@ -141,9 +141,9 @@ fn operations() -> impl Strategy<Value = Vec<Operation>> {
             .prop_map(|(owner, gate, victim)| Operation::Disposer { owner, gate, victim }),
         3 => (any::<Pick>(), any::<Pick>(), collection::vec(makes(), 1..4))
             .prop_map(|(owner, gate, inside)| Operation::Branch { owner, gate, inside }),
-        1 => (any::<Pick>(), any::<Pick>())
+        3 => (any::<Pick>(), any::<Pick>())
             .prop_map(|(owner, victim)| Operation::CleanupThatDisposes { owner, victim }),
-        1 => any::<Pick>().prop_map(Operation::Dispose),
+        2 => any::<Pick>().prop_map(Operation::Dispose),
     ];
     let written = prop_oneof![
         8 => (any::<Pick>(), 0..VALUES)
@@ -162,7 +162,7 @@ fn operations() -> impl Strategy<Value = Vec<Operation>> {
         1 => any::<Pick>().prop_map(Operation::Commit),
         1 => any::<Pick>().prop_map(Operation::Revert),
     ];
-    collection::vec(prop_oneof![5 => made, 4 => written, 2 => edited], 0..120)
+    collection::vec(prop_oneof![5 => made, 4 => written, 2 => edited], 0..200)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
