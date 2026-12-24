@@ -479,6 +479,22 @@ fn the_memos_above_one_that_never_settles_wait_for_it_instead_of_running_over_an
 }
 
 #[test]
+fn a_memo_whose_first_run_writes_what_it_reads_holds_what_it_works_out_after() {
+    let scope = owner_scope();
+    let level = signal(12);
+    let bounded = memo(move || {
+        let read = level.get();
+        if read > 10 {
+            level.set(read - 1);
+        }
+        read
+    });
+
+    assert_eq!((level.get(), bounded.get()), (10, 10));
+    drop(scope);
+}
+
+#[test]
 fn a_memo_read_by_the_one_it_used_to_read_is_worked_out_without_it() {
     let scope = owner_scope();
     let level = signal(0);
@@ -509,6 +525,57 @@ fn a_memo_read_by_the_one_it_used_to_read_is_worked_out_without_it() {
     });
 
     assert_eq!((level.get(), bounded.get()), (10, 10));
+    drop(scope);
+}
+
+#[test]
+fn a_memo_is_worth_the_same_whether_its_first_run_writes_in_a_flush_or_outside_one() {
+    let scope = owner_scope();
+    let made = |in_a_flush: bool| {
+        let level = signal(1);
+        let tenfold = memo(move || level.get() * 10);
+        let make = move || {
+            memo(move || {
+                level.set(5);
+                untrack(|| tenfold.get())
+            })
+        };
+        if !in_a_flush {
+            return make().get();
+        }
+        let held = Rc::new(Cell::new(0));
+        let asked = signal(false);
+        let kept = Rc::clone(&held);
+        effect(move || {
+            if asked.get() {
+                kept.set(untrack(|| make().get()));
+            }
+        });
+        asked.set(true);
+        held.get()
+    };
+
+    assert_eq!((made(false), made(true)), (50, 50));
+    drop(scope);
+}
+
+#[test]
+fn what_a_memo_writes_in_a_first_run_that_panics_reaches_its_effects() {
+    let scope = owner_scope();
+    let level = signal(0);
+    let seen = Rc::new(Cell::new(0));
+    let heard = Rc::clone(&seen);
+    effect(move || heard.set(level.get()));
+
+    let raised = catch_unwind(AssertUnwindSafe(|| {
+        memo(move || -> i32 {
+            level.set(5);
+            panic!("no value")
+        })
+    }));
+
+    assert!(raised.is_err());
+    assert_eq!(seen.get(), 5);
     drop(scope);
 }
 

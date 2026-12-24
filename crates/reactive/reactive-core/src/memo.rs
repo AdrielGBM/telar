@@ -19,6 +19,8 @@ struct MemoNode<T> {
     state: SiteCell<MemoState<T>>,
     /// A recompute found the value lent to a read and could not run, so the value is stale until the next one does.
     missed: Cell<bool>,
+    /// How many times it was worked out, for a run to know whether another began after it.
+    runs: Cell<u64>,
     recompute: Cell<Option<EffectId>>,
 }
 
@@ -191,6 +193,7 @@ pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
     let node = Rc::new(MemoNode {
         state: SiteCell::new(MemoState::Dirty),
         missed: Cell::new(false),
+        runs: Cell::new(0),
         recompute: Cell::new(None),
     });
     // Stored as a signal, so the owner disposes it and its readers subscribe and compare versions as they do with a signal.
@@ -212,10 +215,18 @@ pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
             }
         };
         node.missed.set(false);
-        let new_value = match catch_unwind(AssertUnwindSafe(&f)) {
-            Ok(value) => value,
+        let run = node.runs.get() + 1;
+        node.runs.set(run);
+        let worked_out = catch_unwind(AssertUnwindSafe(&f));
+        // Outside a flush, a write of its own runs it again at once: that one read what is newer, so what it left stands.
+        let is_last = node.runs.get() == run;
+        let new_value = match worked_out {
+            Ok(value) if is_last => value,
+            Ok(_) => return,
             Err(payload) => {
-                node.set_state(MemoState::Dirty);
+                if is_last {
+                    node.set_state(MemoState::Dirty);
+                }
                 resume_unwind(payload);
             }
         };
