@@ -32,7 +32,7 @@ fn button(label: &'static str, pressed: Rc<Cell<u32>>) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(move || pressed.set(pressed.get() + 1))
+    .on_press(move |_| pressed.set(pressed.get() + 1))
 }
 
 /// `before`, `held`, then `after`, as one paragraph.

@@ -223,7 +223,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
             role:(role.clone()) disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
             reached_by:reach
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
-            to:props.to on_key:answer consumes_keys:(kept()) on_press:press
+            to:props.to on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
         if $props.loading
             spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
         else

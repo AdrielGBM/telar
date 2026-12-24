@@ -55,7 +55,7 @@ impl EmbeddedApp for Form {
         )
         .expect("the button builds")
         .stop(Role::Button)
-        .on_press(move || presses.update(|presses| *presses += 1));
+        .on_press(move |_| presses.update(|presses| *presses += 1));
         let form = Container::new(
             LayoutStyle::new()
                 .flex_column()

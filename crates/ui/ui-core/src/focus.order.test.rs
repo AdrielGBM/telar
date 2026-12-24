@@ -17,7 +17,7 @@ fn control(height: f32) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn block(height: f32) -> Box<dyn LayoutItem> {

@@ -29,7 +29,7 @@ fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> St
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(pressed)
+    .on_press(move |_| pressed())
 }
 
 /// A 400 by 300 window holding, across its top, a button that discloses a panel of two links pinned to the window's right edge, and a wide button under it; the panel is declared after the wide button, as a menu declares its panel after its bar.

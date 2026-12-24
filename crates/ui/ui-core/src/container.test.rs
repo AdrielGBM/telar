@@ -178,7 +178,7 @@ fn a_click_that_rerenders_the_widget_it_landed_on_does_not_panic() {
         vec![],
     )
     .unwrap()
-    .on_press(move || s_cb.update(|n| *n += 1));
+    .on_press(move |_| s_cb.update(|n| *n += 1));
     let btn_node = btn.layout_node();
     let s_txt = s;
     let txt = crate::text::Text::new(
@@ -245,7 +245,7 @@ fn pressable_container_publishes_rect_to_interactive_registry_and_withdraws_on_d
     let baseline = interactive_rects().len();
     let container = Container::new(LayoutStyle::new().width(120.0).height(40.0), vec![])
         .unwrap()
-        .on_press(|| {});
+        .on_press(|_| {});
     let node = container.layout_node();
     assert_eq!(
         interactive_rects().len(),

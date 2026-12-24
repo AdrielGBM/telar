@@ -243,7 +243,10 @@ pub(super) fn cell(
     )?
     .role(Role::Article)
     .a11y_label(move || label.clone())
-    .on_press(focus_this.clone());
+    .on_press({
+        let focus_this = focus_this.clone();
+        move |_| focus_this()
+    });
     let card = std::cell::Cell::new(Some(box_item(card)));
     let menu = context_menu(
         ContextMenuProps::props()
@@ -294,7 +297,7 @@ fn focus_toggle(
     .stop(Role::Button)
     .toggled(move || focused.get())
     .a11y_label(move || strings::text_with(FOCUS_CELL, &label))
-    .on_press(focus);
+    .on_press(move |_| focus());
     Ok(box_item(toggle))
 }
 

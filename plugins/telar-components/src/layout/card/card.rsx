@@ -206,7 +206,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                     row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
                                             color:(if unavailable() { shared::muted() } else { $text.ink })
-                                            on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
+                                            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
                                         text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong
                                         if leaves()
                                             glyph shape:Mark::External size:size

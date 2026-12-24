@@ -20,7 +20,7 @@ fn filled(rgb: (u8, u8, u8), flag: RwSignal<bool>) -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .on_press(move || flag.set(true))
+    .on_press(move |_| flag.set(true))
 }
 
 fn press(x: f64, y: f64) -> Event {

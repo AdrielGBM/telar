@@ -94,7 +94,7 @@ fn pane(layout: LayoutStyle, heard: &Rc<Heard>, kind: Pane) -> StyledContainer {
         .on_scroll(move |_, _| wheeled.wheels.set(wheeled.wheels.get() + 1))
         .on_hover(move |inside| hovered.hovered.set(inside));
     match kind {
-        Pane::Pressed => pane.on_press(move || pressed.presses.set(pressed.presses.get() + 1)),
+        Pane::Pressed => pane.on_press(move |_| pressed.presses.set(pressed.presses.get() + 1)),
         Pane::Watching => pane,
     }
 }
@@ -296,7 +296,7 @@ fn a_reader_meets_a_grown_control_where_it_is_drawn() {
         )
         .unwrap()
         .stop(focus::Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .hit_outset(Insets::all(outset))
     };
     let root = Container::new(

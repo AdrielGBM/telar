@@ -57,7 +57,7 @@ fn button() -> StyledContainer {
         vec![],
     )
     .expect("the button builds")
-    .on_press(|| ())
+    .on_press(|_| ())
     .stop(Role::Button)
 }
 

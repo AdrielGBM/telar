@@ -873,7 +873,7 @@ impl<K: RowKey> Menu<K> {
             .on_pointer_move(move |_x, _y| pointer.moved())
             .disabled(move || disabled.get())
             .declaring(ink)
-            .on_press(press)
+            .on_press(move |_| press())
             // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
             .presented(role, reach)
             .positioned(place(rows, index));

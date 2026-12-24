@@ -94,7 +94,7 @@ let in_month = props.in_month;
 [view]
 if in_month
     box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen.get()) disabled:(unavailable())
-            roving:(roving.clone()) focus_id:held on_press:press
+            roving:(roving.clone()) focus_id:held on_press:(move |_| press())
             min_width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
             radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:1
             hover_style:(shared::hover_wash())

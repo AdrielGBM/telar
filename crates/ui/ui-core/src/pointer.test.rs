@@ -81,7 +81,7 @@ fn a_box_of_no_size_does_not_swallow_what_it_holds() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let layer = Container::new(
         LayoutStyle::new().absolute().width(0.0).height(0.0),
         vec![Box::new(mark)],
@@ -327,7 +327,7 @@ fn pressed_through(
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let panel = panel();
     gate(panel.layout_node());
     let mut root = Container::new(

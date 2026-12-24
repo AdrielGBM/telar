@@ -89,7 +89,7 @@ fn stateful_control(
         |_| RectStyle::default(),
         vec![box_item(words(glyph)?)],
     )?
-    .on_press(|| {})
+    .on_press(|_| {})
     .stop(role)
     .toggled(move || on)
     .a11y_label(move || name);

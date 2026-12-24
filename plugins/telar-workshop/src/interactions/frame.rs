@@ -122,7 +122,7 @@ pub(super) fn thumbnail(
         },
         vec![picture],
     )?
-    .on_press(pick);
+    .on_press(move |_| pick());
     Ok(box_item(framed))
 }
 

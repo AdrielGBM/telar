@@ -180,14 +180,14 @@ mod transactions {
             vec![],
         )
         .unwrap()
-        .on_press(|| {});
+        .on_press(|_| {});
         let card = StyledContainer::new(
             LayoutStyle::new().flex_column().width(100.0).height(100.0),
             |_r| RectStyle::default(),
             vec![box_item(panel)],
         )
         .unwrap()
-        .on_press(move || open.set(false));
+        .on_press(move |_| open.set(false));
         compute_layout(
             card.layout_node(),
             AvailableSpace::Definite(100.0),

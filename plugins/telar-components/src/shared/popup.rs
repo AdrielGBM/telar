@@ -258,7 +258,7 @@ pub(crate) fn popup(
                 .styled_by(panel_box)
                 .anchored(move || anchored())?
                 .presence(shared::motion::emerging())
-                .on_press(|| {})
+                .on_press(|_| {})
                 .role(Role::Group);
             (
                 box_item(panel),
@@ -274,7 +274,7 @@ pub(crate) fn popup(
             let body = Movable::new(move || {
                 let body = StyledContainer::new(shrunk_box(), |_| RectStyle::default(), parts)?
                     .styled_by(shrunk_box)
-                    .on_press(|| {})
+                    .on_press(|_| {})
                     .role(Role::Group);
                 Ok(box_item(body))
             })?;

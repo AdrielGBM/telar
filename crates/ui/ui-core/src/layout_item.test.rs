@@ -45,7 +45,7 @@ fn a_press_outside_the_clip_never_reaches_what_it_hides() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(true));
+    .on_press(move |_| sink.set(true));
     let mut clipped = ClippedItem::new(
         Box::new(
             StyledContainer::new(
@@ -205,7 +205,7 @@ fn a_paint_only_clip_lets_the_pointer_through() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(true));
+    .on_press(move |_| sink.set(true));
     let mut clipped = ClippedItem::new(
         Box::new(
             StyledContainer::new(
@@ -280,7 +280,7 @@ fn switchable_clip<T: IntoClip>(clip: impl Fn() -> T + 'static) -> (ClippedItem,
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(true));
+    .on_press(move |_| sink.set(true));
     let clipped = ClippedItem::following(
         Box::new(
             StyledContainer::new(

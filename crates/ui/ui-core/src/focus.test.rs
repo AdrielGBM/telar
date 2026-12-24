@@ -171,7 +171,7 @@ fn a_field_shown_and_focused_in_one_event_gets_the_focus() {
         vec![],
     )
     .unwrap()
-    .on_press(move || {
+    .on_press(move |_| {
         shown.set(true);
         request(field_id);
     });

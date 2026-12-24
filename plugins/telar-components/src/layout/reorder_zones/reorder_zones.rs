@@ -691,7 +691,7 @@ impl<P: Clone + 'static> Group<P> {
         let mut kept = Step::chords(axis);
         if let Some(on_activate) = self.reports.borrow().on_activate.clone() {
             let place = Rc::clone(&place);
-            wrapper = wrapper.on_press(move || on_activate(place()));
+            wrapper = wrapper.on_press(move |_| on_activate(place()));
             kept = kept | ConsumedKeys::ENTER;
         }
         wrapper = wrapper.consumes_keys(move || kept);

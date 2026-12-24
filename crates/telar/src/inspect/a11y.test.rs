@@ -41,7 +41,7 @@ fn button(text: Option<&'static str>, width: f32, height: f32) -> Box<dyn Layout
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {}),
+        .on_press(|_| {}),
     )
 }
 
@@ -252,7 +252,7 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
                 vec![box_item(square()), label("Save", 12.0, INK)],
             )?
             .stop(Role::Button)
-            .on_press(|| {}),
+            .on_press(|_| {}),
         )])
     }
     fn inside_a_control_under_a_dialog(_: &PreviewCtx) -> Built {
@@ -262,7 +262,7 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
             vec![box_item(square()), label("Save", 12.0, INK)],
         )?
         .stop(Role::Button)
-        .on_press(|| {});
+        .on_press(|_| {});
         let dialog = crate::Overlay::new(LayoutStyle::new().flex_column(), || {
             Ok(vec![button(Some("Close"), 48.0, 48.0)])
         })?;
@@ -759,7 +759,7 @@ fn tab_list() -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Tab)
-    .on_press(|| {});
+    .on_press(|_| {});
     StyledContainer::new(
         LayoutStyle::new().flex_row(),
         |_| RectStyle::default(),
@@ -927,7 +927,7 @@ fn ringed(ring: fn(Rect) -> RectStyle) -> Box<dyn LayoutItem> {
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .focus_style(ring),
     )
 }
@@ -1031,7 +1031,7 @@ fn a_stop_pointing_into_a_list_beside_it_is_judged_by_its_own_ring() {
             vec![label("Find", 12.0, INK)],
         )?
         .stop(Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .active_descendant(move || cursor);
         column(vec![box_item(field), box_item(list)])
     }

@@ -70,7 +70,7 @@ impl Page {
             .unwrap()
             .stop(Role::Button)
             .a11y_label(|| "Panel")
-            .on_press(move || presses.set(presses.get() + 1));
+            .on_press(move |_| presses.set(presses.get() + 1));
             match declared {
                 Declared::PresenceFirst => panel.presence(transition).styled_by(panel_style),
                 Declared::ShownFirst => panel.styled_by(panel_style).presence(transition),

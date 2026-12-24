@@ -8,8 +8,9 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive, ReactiveList, Rect,
-    RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item, direction_at,
+    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive,
+    ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList,
+    box_item, direction_at,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack,
 };
@@ -652,9 +653,9 @@ impl<K: RowKey> Options<K> {
     }
 
     /// What a press on the row `id` does: in a list, chooses it as the modifiers held ask, its content's cell taking the cursor, and opens or shuts what the component whose `trigger` slot the list stands in shows; in a list dropped from a control, picks it.
-    fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn() + 'static {
+    fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn(Press) + 'static {
         let (options, id) = (self.clone(), id.clone());
-        move || match &options.host {
+        move |_| match &options.host {
             Host::List(opener) => {
                 let stop = RowCell::content(id.clone());
                 options.state.put_cursor(&stop);
@@ -784,11 +785,11 @@ impl<K: RowKey> Options<K> {
         let acted = action.is_handed();
         let drawn = self.content(&id, item, leaves)?;
         let named = label.clone();
-        let (drawn, press): (_, Handler) = match to {
+        let (drawn, press): (_, Handler<fn(Press)>) = match to {
             Some(to) => {
                 let link = self.link(&id, to, leaves, label.clone(), drawn)?;
                 let followed = link.focus_id();
-                let follow = move || {
+                let follow = move |_: Press| {
                     if let Some(link) = followed {
                         focus::perform(link, AccessAction::Activate);
                     }
@@ -815,7 +816,7 @@ impl<K: RowKey> Options<K> {
             .presented(Role::GridCell, self.reach(&stop))
             .a11y_label(move || label.get())
             .described(move || detail.as_ref().map(Reactive::get))
-            .on_press(press)
+            .maybe_on_press(Some(press))
             .on_double_press(self.double_press(&stop));
         self.claimed(stop.clone(), &content);
         let mut cells = vec![box_item(content)];

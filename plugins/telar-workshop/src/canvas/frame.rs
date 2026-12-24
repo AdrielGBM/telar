@@ -296,7 +296,7 @@ impl SizeLabel {
         )?
         .stop(Role::Button)
         .a11y_label(|| strings::text(VIEWPORT_RESET))
-        .on_press(move || {
+        .on_press(move |_| {
             settings.update(|settings| {
                 settings.size = CanvasSize::Preview;
                 settings.rotated = false;

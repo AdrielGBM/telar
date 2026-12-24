@@ -36,7 +36,7 @@ fn button(label: Option<&'static str>) -> Result<Box<dyn LayoutItem>, LayoutErro
             children,
         )?
         .stop(Role::Button)
-        .on_press(|| {}),
+        .on_press(|_| {}),
     ))
 }
 

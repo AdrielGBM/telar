@@ -70,7 +70,7 @@ let tokens = memo(AccordionTokens::current);
 [view]
 col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_top:(if $props.ruled { $tokens.border_width() } else { 0.0 })
     row role:disclosure disabled:(unavailable()) a11y_label:$props.title described:($props.description)
-            on_press:press on_hover:(move |inside| hovered.set(inside)) roving:(props.roving.clone()) focus_id:held
+            on_press:(move |_| press()) on_hover:(move |inside| hovered.set(inside)) roving:(props.roving.clone()) focus_id:held
             align:start gap:(shared::gap_md(size)) pad_y:($tokens.pad_y(size))
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style
         if props.leading.is_handed()

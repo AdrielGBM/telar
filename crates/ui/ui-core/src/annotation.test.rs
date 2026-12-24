@@ -136,7 +136,7 @@ fn a_said_role_makes_a_group_a_region_and_leaves_a_control_alone() {
     assert_eq!(region[0].semantics.role, Role::Navigation);
     let pressed = Container::new(LayoutStyle::new(), vec![box_item(letter("y"))])
         .unwrap()
-        .on_press(|| ())
+        .on_press(|_| ())
         .a11y_role(Role::Navigation);
     let pressed = as_document(|| captured(&pressed.view()));
     assert_eq!(pressed[0].semantics.role, Role::Button);

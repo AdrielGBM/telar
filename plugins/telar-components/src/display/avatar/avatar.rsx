@@ -156,7 +156,7 @@ let answer = opener.on_key();
 let kept = opener.consumes();
 let press = opens.then(|| {
     let opener = opener.clone();
-    Handler::from(move || opener.press())
+    Handler::from(move |_: Press| opener.press())
 });
 let lies_over = {
     let group = group.clone();

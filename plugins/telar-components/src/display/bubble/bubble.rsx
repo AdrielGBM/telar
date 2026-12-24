@@ -256,7 +256,7 @@ else
 [view "surface"]
 if pressable
     col @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
-            on_press:press on_key:answer consumes_keys:(kept()) look:look surface:props.style
+            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) look:look surface:props.style
         view words
 else
     col @face look:look surface:props.style

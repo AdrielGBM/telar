@@ -37,5 +37,5 @@
 36	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-179..256	1338	`|| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() })`
-369..373	1743	`mood`
+179..257	1338	`|_| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() })`
+370..374	1744	`mood`

@@ -11,7 +11,7 @@ pub(super) fn panel_with_a_button(
     )
     .expect("a box builds")
     .stop(ui_core::focus::Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     id.set(button.focus_id());
     Box::new(
         ui_core::Container::new(

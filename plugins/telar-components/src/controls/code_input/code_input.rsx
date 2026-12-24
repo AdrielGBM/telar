@@ -232,7 +232,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 on_submit:submit
                 described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
         row gap:(shared::gap_sm(size)) align:center a11y:hidden
-                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(length) } })
+                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move |_| if !disabled() { pick(length) } })
             for (at, group) in cells.clone().into_iter().enumerate()
                 if at > 0
                     text "–" color:(shared::muted())
@@ -244,7 +244,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                                 surface:props.style
                                 stroke_width:($tokens.border_width()) radius:($tokens.radius())
                                 color:(if disabled() { shared::muted() } else { $text.ink })
-                                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(cell) } })
+                                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move |_| if !disabled() { pick(cell) } })
                             if let Some(c) = shown(cell)
                                 text "{c}" grow:1 text_align:center
                             box absolute inset_top:(-ring_depth()) inset_bottom:(-ring_depth()) inset_start:(-ring_depth()) inset_end:(-ring_depth())

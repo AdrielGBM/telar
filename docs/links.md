@@ -27,7 +27,7 @@ handed a target, and a link when it is: the link wins over the role. Every other
 a method, a path or an operator expression, is read as it changes.
 
 ```rsx
-box role:button to:props.to on_press:props.on_press
+box role:button to:props.to on_press:(move |_| pressed())
     text "{$props.label}"
 ```
 
@@ -107,7 +107,9 @@ on a surface whose app allows it.
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
 which scrolls the page a link sits on), and on a middle press, which opens it beside; it keeps no keys from a host
 page, and is announced with its address. An `on_press` on the same box runs once on every activation, a tap, a
-key, a reader's or one a document reports back, before the link is followed. A disabled link goes nowhere. Only `box` is a
+key, a reader's or one a document reports back, before the link is followed, handed a `Press` whose `opens` says
+how the link then opens, `InPlace` or `Beside`: what moves with the view the link leaves, such as the page a
+pagination shows, moves only where it opens in place, since a view opened beside leaves this one as it was. A disabled link goes nowhere. Only `box` is a
 link host in Rust (`StyledContainer::to`); a `col`, `row` or `grid` with `to:` is built as one, since a link has
 to be focusable and show a focus ring. An item its owner presents (`reached_by:`, `StyledContainer::presented`)
 can be a link too: it stays no Tab stop of its own, is walked to with the owner's keys, and is announced and

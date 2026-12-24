@@ -33,7 +33,7 @@ fn bar(taps: Rc<Cell<u32>>) -> Container {
         vec![],
     )
     .unwrap()
-    .on_press(move || taps.set(taps.get() + 1))
+    .on_press(move |_| taps.set(taps.get() + 1))
 }
 
 fn press(x: f64, y: f64) -> Event {
@@ -328,7 +328,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
     .unwrap()
     .stop(focus::Role::Switch)
     .toggled(move || on.get())
-    .on_press(move || on.set(!on.peek()));
+    .on_press(move |_| on.set(!on.peek()));
     let mut layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![Box::new(switch)])).unwrap();
     let above = focus::next_id();
     relayout_if_dirty();
@@ -383,7 +383,7 @@ fn a_box_in_a_layer_scaled_from_its_start_takes_the_pointer_where_it_is_drawn() 
     )
     .unwrap()
     .with_transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let badge_node = badge.layout_node();
     let mut page = ScrollPage::new_with(|_| {
         let layer = FixedLayer::new(

@@ -14,7 +14,6 @@ use super::{ChildEmit, ChildMode, ViewGen, expr_marker, forces_child_vec};
 
 const POINTER_HANDLERS: &[&str] = &[
     "on_press",
-    "on_press_in_place",
     "on_alt_press",
     "on_context_menu",
     "on_long_press",
@@ -683,7 +682,6 @@ impl ViewGen<'_> {
         let on_scroll = self.event_call(el, "on_scroll");
         let on_focus = self.event_call(el, "on_focus");
         let on_long_press = self.event_call(el, "on_long_press");
-        let on_press_in_place = self.event_call(el, "on_press_in_place");
         let on_alt_press = self.event_call(el, "on_alt_press");
         let on_context_menu = self.event_call(el, "on_context_menu");
         let consumes_keys = keys_call(self, el, "consumes_keys", &mut errors);
@@ -713,7 +711,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_press_in_place}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}{current}"

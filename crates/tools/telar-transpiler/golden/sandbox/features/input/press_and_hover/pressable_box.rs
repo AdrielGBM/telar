@@ -25,7 +25,7 @@ pub fn pressable_box(props: PressableBoxProps) -> Result<Box<dyn LayoutItem>, La
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(20.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?.on_press({ let presses = presses.clone(); move || presses.update(|__v| *__v += 1) })
+        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(20.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?.on_press({ let presses = presses.clone(); move |_| presses.update(|__v| *__v += 1) })
     };
     Ok(Box::new(__sbox_0))
 }

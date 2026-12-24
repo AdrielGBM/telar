@@ -5,7 +5,7 @@ use std::rc::Rc;
 use telar::{
     Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Container,
     Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
-    Overlay, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
+    Overlay, Press, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
     StyledContainer, Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
@@ -506,10 +506,10 @@ pub(crate) fn list_box<T: RowKey>(
     };
     let toggle = {
         let open_at = open_at.clone();
-        Handler::from(move || match open.peek() {
+        move |_: Press| match open.peek() {
             true => open.set(false),
             false => open_at(Landing::Chosen),
-        })
+        }
     };
     let press_cursor = move |key: ConsumedKeys| {
         let row = shown

@@ -329,7 +329,7 @@ fn route(tree: &mut ComponentList, event: &Event) {
 fn pressable(flag: RwSignal<bool>) -> Container {
     Container::new(LayoutStyle::new().width(400.0).height(400.0), vec![])
         .unwrap()
-        .on_press(move || flag.set(true))
+        .on_press(move |_| flag.set(true))
 }
 
 #[test]
@@ -366,7 +366,7 @@ fn overlay_receives_tap_and_blocks_background() {
         .unwrap()
         .on_press({
             let s = overlay_clicked;
-            move || s.set(true)
+            move |_| s.set(true)
         });
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
     let root = Container::new(
@@ -416,7 +416,7 @@ fn hoisted_overlay_blocks_background() {
         .unwrap()
         .on_press({
             let s = overlay_clicked;
-            move || s.set(true)
+            move |_| s.set(true)
         });
     let _overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(scrim)])).unwrap();
     relayout_if_dirty();
@@ -445,7 +445,7 @@ fn click_through_overlay_lets_background_tap_through() {
         .unwrap()
         .on_press({
             let s = panel_clicked;
-            move || s.set(true)
+            move |_| s.set(true)
         });
     let overlay = Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
     let root = Container::new(

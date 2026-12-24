@@ -42,7 +42,7 @@ fn button(height: f32) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn column(children: Vec<Box<dyn LayoutItem>>) -> Container {

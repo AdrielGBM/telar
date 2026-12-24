@@ -46,7 +46,7 @@ fn button(caption: &'static str) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn row(items: Vec<Box<dyn LayoutItem>>) -> Container {

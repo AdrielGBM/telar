@@ -436,7 +436,7 @@ fn a_click_inside_scrolled_content_that_rerenders_it_does_not_panic() {
         vec![],
     )
     .unwrap()
-    .on_press(move || s_cb.update(|n| *n += 1));
+    .on_press(move |_| s_cb.update(|n| *n += 1));
     let btn_node = btn.layout_node();
     let s_txt = s;
     let txt = crate::text::Text::new(
@@ -516,7 +516,7 @@ fn scroll_gesture_over_button_does_not_click() {
         vec![],
     )
     .unwrap()
-    .on_press(move || s_cb.update(|n| *n += 1));
+    .on_press(move |_| s_cb.update(|n| *n += 1));
     let btn_node = btn.layout_node();
     let content = Container::new(
         LayoutStyle::new().flex_column().width(400.0).height(1000.0),
@@ -1068,7 +1068,7 @@ fn a_release_over_content_scrolled_out_of_view_fires_no_tap() {
         vec![],
     )
     .unwrap()
-    .on_press(move || pressed.update(|n| *n += 1));
+    .on_press(move |_| pressed.update(|n| *n += 1));
     let node = tall.layout_node();
     let mut sa = ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(tall));
     compute_layout(

@@ -53,7 +53,7 @@ fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> St
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(pressed)
+    .on_press(move |_| pressed())
 }
 
 /// A 400 by 300 window holding, across its top, a button that opens a modeless layer declared right after it, and a wide button, under a shortcut table that counts the Escapes it hears; the layer pins a panel of two buttons to the window's right edge, over the wide button's end, and fades in and out.

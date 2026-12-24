@@ -216,6 +216,7 @@ pub use pointer::{
     reset_pointer, set_pointer_hover, transform_pointer, use_pointer_hover,
 };
 pub use presence::{Presence, Transition, exits_in_flight};
+pub use press::Press;
 pub use press_count::count_press;
 pub use reactive_list::ReactiveList;
 pub use rect::Rectangle;

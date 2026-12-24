@@ -333,9 +333,10 @@ impl telar::Look for ChipLook {
 ```rsx
 [logic]
 let look = ChipLook { tone: props.tone.clone() };
+let pressed = props.on_press.clone().map(|pressed| Handler::from(move |_: Press| pressed.run()));
 
 [view]
-row look:look stroke_width:1 radius:(use_chip_tokens().radius) on_press:props.on_press surface:props.style
+row look:look stroke_width:1 radius:(use_chip_tokens().radius) on_press:pressed surface:props.style
     text "{$props.label}"
 ```
 
@@ -428,7 +429,7 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
 
 [view]
-col role:switch focus_id:held reached_by:reach toggled:(on.get()) on_press:press
+col role:switch focus_id:held reached_by:reach toggled:(on.get()) on_press:(move |_| press())
     text "{$props.label}"
 ```
 
@@ -470,7 +471,7 @@ let kept = opener.consumes();
 let press = { let opener = opener.clone(); move || opener.press() };
 
 [view]
-row role:button focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:press
+row role:button focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
     text "{$props.label}"
     if opener.caret()
         glyph shape:Mark::ChevronDown
@@ -512,7 +513,7 @@ draws no caret or chevron of the trigger's:
 let leading = TriggerMember::slot(&props.leading);
 
 [view]
-row role:button focus_id:held on_press:press
+row role:button focus_id:held on_press:(move |_| press())
     children leading
     text "{$props.label}"
 ```

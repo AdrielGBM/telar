@@ -38,7 +38,7 @@ fn fill() -> LayoutStyle {
 }
 
 fn counting_scrim(hits: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let scrim = Container::new(fill(), vec![])?.on_press(move || hits.set(hits.get() + 1));
+    let scrim = Container::new(fill(), vec![])?.on_press(move |_| hits.set(hits.get() + 1));
     Ok(Box::new(Overlay::new(LayoutStyle::new(), || {
         Ok(vec![Box::new(scrim)])
     })?))
@@ -78,7 +78,7 @@ fn dispatch_maps_the_pointer_back_through_the_placement() {
             |_| RectStyle::default().with_fill(Color::BLACK),
             vec![],
         )?
-        .on_press(move || pressed.set(pressed.get() + 1));
+        .on_press(move |_| pressed.set(pressed.get() + 1));
         Ok(Box::new(Container::new(fill(), vec![Box::new(target)])?) as Box<dyn LayoutItem>)
     })
     .unwrap();
@@ -123,7 +123,7 @@ fn the_pointer_reads_in_the_surface_s_own_coordinates_while_an_event_crosses_it(
                 |_| RectStyle::default().with_fill(Color::BLACK),
                 vec![],
             )?
-            .on_press(move || seen.set(crate::pointer_position()));
+            .on_press(move |_| seen.set(crate::pointer_position()));
             Ok(Box::new(Container::new(fill(), vec![Box::new(target)])?) as Box<dyn LayoutItem>)
         })
         .unwrap()
@@ -217,7 +217,7 @@ fn a_host_routes_overlays_before_its_tree() {
     let canvas = {
         let modal_hits = modal_hits.clone();
         SurfaceCanvas::new(Size::new(100.0, 100.0), move || {
-            let page = Container::new(fill(), vec![])?.on_press(move || behind.set(1));
+            let page = Container::new(fill(), vec![])?.on_press(move |_| behind.set(1));
             let modal = counting_scrim(modal_hits)?;
             Ok(
                 Box::new(Container::new(fill(), vec![Box::new(page), modal])?)

@@ -74,7 +74,7 @@ fn button(presses: Rc<Cell<u32>>) -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .on_press(move || presses.set(presses.get() + 1))
+    .on_press(move |_| presses.set(presses.get() + 1))
 }
 
 #[test]

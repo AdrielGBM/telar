@@ -74,7 +74,7 @@ fn stateful(
         |_| RectStyle::default(),
         vec![box_item(text)],
     )?
-    .on_press(move || on.set(!on.get()))
+    .on_press(move |_| on.set(!on.get()))
     .stop(role)
     .toggled(move || on.get())
     .a11y_label(move || name);
@@ -97,7 +97,7 @@ fn disabled_wrapper(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutErr
         |_| RectStyle::default(),
         vec![],
     )?
-    .on_press(|| {})
+    .on_press(|_| {})
     .stop(Role::Button)
     .a11y_label(move || name);
     let wrapper = StyledContainer::new(

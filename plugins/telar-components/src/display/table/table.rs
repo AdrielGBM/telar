@@ -815,7 +815,7 @@ fn sort_button<K: RowKey>(
     )?
     .hover_style(paint(true))
     .stop(Role::Button)
-    .on_press(press)
+    .on_press(move |_| press())
     .a11y_label(move || name.get());
     Ok(box_item(button))
 }
@@ -909,7 +909,7 @@ fn presented_cell<K: RowKey>(
         .styled_by(shape)
         .keyboard_cursor(cursor)
         .presented(role, reach)
-        .on_press(press)
+        .on_press(move |_| press())
         .on_double_press(double_press);
     if let Some(focus_id) = cell.focus_id() {
         table.grid().built().track(at, focus_id);

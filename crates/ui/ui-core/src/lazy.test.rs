@@ -212,7 +212,7 @@ fn a_child_handler_that_re_runs_the_effect_does_not_collide_with_the_dispatch() 
                     |_| RectStyle::default(),
                     vec![],
                 )?
-                .on_press(move || pokes.set(pokes.peek() + 1)),
+                .on_press(move |_| pokes.set(pokes.peek() + 1)),
             )])
         },
     )

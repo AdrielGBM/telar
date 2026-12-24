@@ -146,7 +146,7 @@ row min_width:0 role:(around_control)
 if pressable
     row @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
             a11y_label:(shared::link_name($props.label, leaves)) described:(described())
-            on_press:press on_key:answer consumes_keys:(kept()) surface:props.style
+            on_press:(move |_| press()) on_key:answer consumes_keys:(kept()) surface:props.style
             hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
         view content
 else

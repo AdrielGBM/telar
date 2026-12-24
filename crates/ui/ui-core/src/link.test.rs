@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::convert::identity;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -140,7 +140,7 @@ fn a_press_that_moves_where_the_link_points_goes_where_it_pointed_when_pressed()
     let page_of = |page: usize| projects().with_param("page", page.to_string());
     let (mut link, _built) = link_reading(
         move || Destination::Route(page_of(page.get() + 1)),
-        |link| link.on_press(move || page.set(page.get() + 1)),
+        |link| link.on_press(move |_| page.set(page.get() + 1)),
     );
     tap(&mut link, Delivery::Direct);
     assert_eq!(location_history(), vec![Location::root(), page_of(2)]);
@@ -814,7 +814,7 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
 /// A canvas holding, at its top, a link 100 wide and `height` tall that also does something, presented by an owner when `presented`, and how often it did.
 struct PressedLink {
     canvas: crate::SurfaceCanvas,
-    presses: Rc<Cell<u32>>,
+    opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>>,
     node: Rc<Cell<Option<NodeId>>>,
     focus: Rc<Cell<Option<focus::FocusId>>>,
 }
@@ -823,10 +823,10 @@ impl PressedLink {
     fn new(height: f32, presented: bool) -> Self {
         reset_layout_runtime();
         receive_location_history(vec![Location::root()]);
-        let presses = Rc::new(Cell::new(0));
+        let opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>> = Rc::default();
         let node = Rc::new(Cell::new(None));
         let focus = Rc::new(Cell::new(None));
-        let (counted, built, focused) = (presses.clone(), node.clone(), focus.clone());
+        let (heard, built, focused) = (opens.clone(), node.clone(), focus.clone());
         let size = geometry_core::Size::new(100.0, 60.0);
         let canvas = crate::SurfaceCanvas::new(size, move || {
             let mut link = StyledContainer::new(
@@ -834,7 +834,7 @@ impl PressedLink {
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .on_press(move || counted.set(counted.get() + 1));
+            .on_press(move |press| heard.borrow_mut().push(press.opens));
             if presented {
                 link = link.presented(Role::Button, || {});
             }
@@ -852,7 +852,7 @@ impl PressedLink {
         canvas.lay_out(size);
         Self {
             canvas,
-            presses,
+            opens,
             node,
             focus,
         }
@@ -894,8 +894,8 @@ impl PressedLink {
     }
 
     /// How often the link did what it does, and how often it was followed.
-    fn activations(&self) -> (u32, usize) {
-        (self.presses.get(), location_history().len() - 1)
+    fn activations(&self) -> (usize, usize) {
+        (self.opens.borrow().len(), location_history().len() - 1)
     }
 }
 
@@ -951,6 +951,48 @@ fn a_middle_press_on_a_link_that_does_something_does_it_once_and_opens_it_beside
         (1, 0),
         "the secondary button activates nothing"
     );
+}
+
+#[test]
+fn a_link_s_on_press_is_told_whether_the_link_then_opens_in_place_or_beside() {
+    opened();
+    let link = PressedLink::new(40.0, false);
+    link.press((10.0, 10.0), PointerButton::Primary, Delivery::Direct);
+    link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Direct);
+    in_document(|| link.reported(platform_core::FollowedBy::Surface));
+    assert_eq!(
+        *link.opens.borrow(),
+        [
+            Some(platform_core::Opening::InPlace),
+            Some(platform_core::Opening::Beside),
+            Some(platform_core::Opening::Beside),
+        ]
+    );
+}
+
+#[test]
+fn a_press_on_a_box_that_is_no_link_is_told_it_opens_nothing() {
+    reset_layout_runtime();
+    focus::clear();
+    let opens: Rc<RefCell<Vec<Option<platform_core::Opening>>>> = Rc::default();
+    let heard = opens.clone();
+    let (mut pressed, _built) = OwnedBuild::run(|| {
+        StyledContainer::new(
+            LayoutStyle::new().width(100.0).height(40.0),
+            |_| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .on_press(move |press| heard.borrow_mut().push(press.opens))
+    });
+    compute_layout(
+        pressed.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(40.0),
+    )
+    .unwrap();
+    tap(&mut pressed, Delivery::Direct);
+    assert_eq!(*opens.borrow(), [None]);
 }
 
 #[test]

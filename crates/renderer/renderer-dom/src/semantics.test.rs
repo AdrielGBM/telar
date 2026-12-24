@@ -294,7 +294,7 @@ fn a_role_said_from_outside_is_the_element_a_group_becomes_and_never_a_controls(
         )
         .expect("the button builds")
         .stop(Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .a11y_role(Role::Navigation);
         let column = Container::new(
             LayoutStyle::new().flex_column(),
@@ -610,7 +610,7 @@ fn button(caption: &'static str) -> ui_core::StyledContainer {
     )
     .expect("the button builds")
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn boxed(role: Role, held: Vec<Box<dyn ui_core::LayoutItem>>) -> ui_core::Container {

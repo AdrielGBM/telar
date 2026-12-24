@@ -115,7 +115,7 @@ fn a_child_that_panics_mid_build_leaves_its_siblings_and_no_registrations() {
                     |_| RectStyle::default(),
                     vec![],
                 )?
-                .on_press(|| {})
+                .on_press(|_| {})
                 .stop(focus::Role::Button);
                 focus::focus_next();
                 assert!(focus::current().is_some(), "the button took focus");
@@ -343,7 +343,7 @@ fn a_failure_raised_from_a_handler_inside_waits_for_the_dispatch() {
                         |_| RectStyle::default(),
                         vec![],
                     )?
-                    .on_press(move || {
+                    .on_press(move |_| {
                         ticks.set(1);
                         presses.set(presses.get() + 1);
                     }),

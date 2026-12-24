@@ -85,14 +85,14 @@ fn header_over_rows(
         Vec::new(),
     )
     .unwrap()
-    .on_press(move || header_pressed.set(header_pressed.get() + 1));
+    .on_press(move |_| header_pressed.set(header_pressed.get() + 1));
     let rows = crate::StyledContainer::new(
         LayoutStyle::new().height(1000.0),
         |_| RectStyle::default().with_fill(Color::BLACK),
         Vec::new(),
     )
     .unwrap()
-    .on_press(move || rows_pressed.set(rows_pressed.get() + 1));
+    .on_press(move |_| rows_pressed.set(rows_pressed.get() + 1));
     let content = crate::container::Container::new(
         LayoutStyle::new().flex_column(),
         vec![Box::new(header) as Box<dyn LayoutItem>, Box::new(rows)],

@@ -358,7 +358,7 @@ fn the_text_of_a_control_inside_a_block_stays_the_control_s() {
     .stop(crate::focus::Role::Button)
     .on_press({
         let pressed = Rc::clone(&pressed);
-        move || pressed.set(pressed.get() + 1)
+        move |_| pressed.set(pressed.get() + 1)
     });
     let (outro, outro_node) = paragraph("And this");
     let mut page = Page::new(block(vec![intro, box_item(button), outro]));
@@ -384,7 +384,7 @@ fn a_press_on_a_selectable_card_is_still_the_card_s_tap() {
     .unwrap()
     .on_press({
         let taps = Rc::clone(&taps);
-        move || taps.set(taps.get() + 1)
+        move |_| taps.set(taps.get() + 1)
     })
     .selectable();
     let mut page = Page::new(card);
@@ -407,7 +407,7 @@ fn a_finger_held_on_a_word_selects_it_and_lifting_it_taps_nothing_around() {
     .unwrap()
     .on_press({
         let taps = Rc::clone(&taps);
-        move || taps.set(taps.get() + 1)
+        move |_| taps.set(taps.get() + 1)
     })
     .selectable();
     let mut page = Page::new(card);
@@ -556,7 +556,7 @@ fn search_button() -> Box<dyn LayoutItem> {
         StyledContainer::new(LayoutStyle::row(), |_| RectStyle::default(), vec![label])
             .unwrap()
             .stop(renderer_core::Role::Button)
-            .on_press(|| {}),
+            .on_press(|_| {}),
     )
 }
 

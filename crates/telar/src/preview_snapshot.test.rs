@@ -341,7 +341,7 @@ fn counter(p: &PreviewCtx) -> Built {
             vec![box_item(label)],
         )?
         .stop(Role::Button)
-        .on_press(move || presses.update(|count| *count += 1)),
+        .on_press(move |_| presses.update(|count| *count += 1)),
     ))
 }
 

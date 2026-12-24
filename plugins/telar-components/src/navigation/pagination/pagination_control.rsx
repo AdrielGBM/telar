@@ -1,7 +1,7 @@
 [logic]
 use crate::shared;
 use telar::focus::{self, FocusId};
-use telar::{ControlSize, LinkTarget, Memo};
+use telar::{ControlSize, LinkTarget, Memo, Opening};
 
 /// Hands the keyboard to `id` from the control holding it, showing it there only where it showed on the control it left, so a press by the pointer draws no ring.
 pub(crate) fn hand_keyboard_to(id: FocusId) {
@@ -41,10 +41,13 @@ pub(crate) struct Props {
     pub children: Children,
 }
 
-let (on_press, on_press_in_place) = match props.to.is_some() {
-    true => (None, props.on_press),
-    false => (props.on_press, None),
-};
+let on_press = props.on_press.map(|on_press| {
+    Handler::from(move |press: Press| {
+        if press.opens != Some(Opening::Beside) {
+            on_press.run();
+        }
+    })
+});
 let size = props.size;
 let held = props.held;
 if let Some(stranded) = props.stranded {
@@ -57,7 +60,7 @@ if let Some(stranded) = props.stranded {
 }
 
 [view]
-row role:button to:props.to current:$props.current disabled:$props.disabled on_press:on_press on_press_in_place:on_press_in_place focus_id:held
+row role:button to:props.to current:$props.current disabled:$props.disabled on_press:on_press focus_id:held
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
         min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
         pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })

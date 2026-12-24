@@ -27,7 +27,7 @@ fn button(
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(on_press),
+        .on_press(move |_| on_press()),
     )
 }
 
@@ -150,7 +150,7 @@ fn doubled(p: &PreviewCtx) -> Built {
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .on_double_press(move || actions.log("on_double_press", Vec::new())),
     ))
 }
@@ -360,7 +360,7 @@ fn volume(_: &PreviewCtx) -> Built {
     )?
     .stop(Role::Slider)
     .valued(move || crate::NumericValue::new(0.0..=1.0, level.get()).ok())
-    .on_press(move || level.set(0.75));
+    .on_press(move |_| level.set(0.75));
     let more = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -368,7 +368,7 @@ fn volume(_: &PreviewCtx) -> Built {
     )?
     .stop(Role::Button)
     .expanded(move || open.get())
-    .on_press(move || open.update(|open| *open = !*open));
+    .on_press(move |_| open.update(|open| *open = !*open));
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_column().gap(8.0),
         vec![box_item(slider), box_item(more)],
@@ -403,7 +403,7 @@ fn ticked_rows(_: &PreviewCtx) -> Built {
     .stop(Role::TreeItem)
     .toggled(|| true)
     .checked(move || ticked.get())
-    .on_press(move || ticked.set(Toggle::On));
+    .on_press(move |_| ticked.set(Toggle::On));
     let all = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -451,7 +451,7 @@ fn licensed(_: &PreviewCtx) -> Built {
     )?
     .stop(Role::CheckBox)
     .toggled(move || accepted.get())
-    .on_press(move || accepted.update(|on| *on = !*on))
+    .on_press(move |_| accepted.update(|on| *on = !*on))
     .described(move || (!accepted.get()).then(|| String::from("Accept it to export")))
     .invalid(move || !accepted.get())
     .required(|| true);

@@ -28,7 +28,7 @@ use crate::styles::{card, mono};
 row @card node_id:node align:center gap:(WORKBENCH_GRID * 0.75) pad_y:(WORKBENCH_GRID / 2.0) pad_x:(WORKBENCH_GRID * 0.75)
         fill:(use_workbench_tokens().panel_background) hover_style(fill:$theme.surface_alt) input_opaque role:button
         toggled:(model.panel_open.get()) a11y_label:(strings::text(TOGGLE_PANEL)) described:(Some(place.description()))
-        on_press:(move || model.panel_open.toggle()) drag_threshold:DRAG_THRESHOLD on_drag:(move |_, _| place.drag())
+        on_press:(move |_| model.panel_open.toggle()) drag_threshold:DRAG_THRESHOLD on_drag:(move |_, _| place.drag())
         on_drag_end:(move |_, _| place.let_go()) consumes_keys:(Place::kept_keys()) on_key:(move |key: &Key| place.key(key))
     tag label:(strings::text(DEV)) tone:success
     text @mono "{fps_label(model)}" font_weight:semibold

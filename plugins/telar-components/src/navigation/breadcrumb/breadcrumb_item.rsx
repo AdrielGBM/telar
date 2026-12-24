@@ -185,7 +185,7 @@ row node_id:node align:center min_width:0 shrink:(if current() && width.get().is
 
 [view "control"]
 row @face role:button to:props.to current:(current()) disabled:(unavailable())
-        a11y_label:(shared::link_name($props.label, leaves)) focus_id:held on_press:press on_key:answer consumes_keys:(kept())
+        a11y_label:(shared::link_name($props.label, leaves)) focus_id:held on_press:(move |_| press()) on_key:answer consumes_keys:(kept())
         shrink:1 min_width:0 color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style track_rect:face_rect
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words

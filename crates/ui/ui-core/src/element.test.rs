@@ -56,7 +56,7 @@ fn a_box_out_of_flow_draws_nothing_and_nothing_in_it_is_heard() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let aside = Container::new(LayoutStyle::new(), vec![words("Banana")]).unwrap();
     style_follows(aside.layout_node(), move || {
         LayoutStyle::new().shown(shown.get())

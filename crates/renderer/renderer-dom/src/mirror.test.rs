@@ -297,7 +297,7 @@ fn mount() {
         vec![],
     )
     .expect("the button builds")
-    .on_press(move || pressed.set(pressed.get() + 1))
+    .on_press(move |_| pressed.set(pressed.get() + 1))
     .stop(Role::Button)
     .a11y_label(|| "Publish");
     let column = Container::new(LayoutStyle::new().flex_column(), vec![box_item(button)])

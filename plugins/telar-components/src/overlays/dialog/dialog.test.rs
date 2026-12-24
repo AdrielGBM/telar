@@ -78,7 +78,7 @@ fn opener_and_dialog(open: telar::RwSignal<bool>) -> (ComponentList, telar::focu
         vec![],
     )
     .unwrap()
-    .on_press(|| {})
+    .on_press(|_| {})
     .stop(Role::Button);
     let opener_id = opener.focus_id().expect("a control");
     let dialog = dialog(

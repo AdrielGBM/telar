@@ -73,7 +73,7 @@ fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
     )
     .unwrap()
     .stop(focus::Role::CheckBox)
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(80.0),
@@ -126,7 +126,7 @@ fn pressable_control(
             )
             .unwrap(),
         )
-        .on_press(move || sink.set(sink.get() + 1))
+        .on_press(move |_| sink.set(sink.get() + 1))
     });
     compute_layout(
         card.layout_node(),
@@ -239,7 +239,7 @@ fn a_press_handler_alone_is_not_a_control() {
         vec![],
     )
     .unwrap()
-    .on_press(|| {});
+    .on_press(|_| {});
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(80.0),
@@ -294,7 +294,7 @@ fn a_child_that_takes_the_press_does_not_take_the_drag_with_it() {
         vec![],
     )
     .unwrap()
-    .on_press(|| {});
+    .on_press(|_| {});
     let mut strip = StyledContainer::new(
         LayoutStyle::new().flex_row().width(100.0).height(30.0),
         |_r| RectStyle::default(),
@@ -335,7 +335,7 @@ fn a_stroke_that_became_a_drag_presses_nothing_inside_the_box_however_short() {
         vec![],
     )
     .unwrap()
-    .on_press(move || press_sink.set(press_sink.get() + 1));
+    .on_press(move |_| press_sink.set(press_sink.get() + 1));
     let mut panel = StyledContainer::new(
         LayoutStyle::new().flex_row().width(100.0).height(30.0),
         |_r| RectStyle::default(),
@@ -386,7 +386,7 @@ fn a_box_that_holds_the_stroke_keeps_it_from_whatever_contains_it() {
         vec![],
     )
     .unwrap()
-    .on_press(|| {})
+    .on_press(|_| {})
     .holds_stroke();
     let mut band = StyledContainer::new(
         LayoutStyle::new().flex_row().width(200.0).height(30.0),
@@ -826,7 +826,7 @@ fn a_theme_button_click_that_repaints_the_tree_does_not_panic() {
         vec![],
     )
     .unwrap()
-    .on_press(move || set_theme(TestTheme(Color::GREEN)));
+    .on_press(move |_| set_theme(TestTheme(Color::GREEN)));
     let btn_node = btn.layout_node();
     let inner = Container::new(
         LayoutStyle::new().flex_column().width(200.0).height(100.0),
@@ -892,7 +892,7 @@ fn on_press_fires_on_tap_not_press() {
         vec![],
     )
     .unwrap()
-    .on_press(move || f.set(true));
+    .on_press(move |_| f.set(true));
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(200.0),
@@ -933,7 +933,7 @@ fn double_pressed_pair() -> (StyledContainer, Rc<Cell<u32>>, Rc<Cell<u32>>) {
             vec![],
         )
         .unwrap()
-        .on_press(|| {})
+        .on_press(|_| {})
         .on_double_press(move || count.set(count.get() + 1))
     };
     let (first, second) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
@@ -997,7 +997,7 @@ fn a_double_press_is_the_pointers_alone() {
         vec![],
     )
     .unwrap()
-    .on_press(move || activations.set(activations.get() + 1))
+    .on_press(move |_| activations.set(activations.get() + 1))
     .on_double_press(move || count.set(count.get() + 1));
     let activate = card.press.activation();
     activate();
@@ -1125,7 +1125,7 @@ fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button()
         [Role::Group, Role::Group]
     );
     assert_eq!(
-        roles_on_every_target(&laid_out_box(|card| card.on_press(|| ()).on_alt_press(|_| ())).0),
+        roles_on_every_target(&laid_out_box(|card| card.on_press(|_| ()).on_alt_press(|_| ())).0),
         [Role::Button, Role::Button]
     );
 }
@@ -1134,7 +1134,7 @@ fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button()
 fn a_document_backend_does_not_cost_a_box_its_press() {
     let tapped = Rc::new(Cell::new(false));
     let sink = tapped.clone();
-    let (mut card, _built) = laid_out_box(|card| card.on_press(move || sink.set(true)));
+    let (mut card, _built) = laid_out_box(|card| card.on_press(move |_| sink.set(true)));
     settle(&mut card);
     let previous = ui_tree::set_element_capture(true);
     let _ = card.view();
@@ -1151,7 +1151,7 @@ fn a_document_backend_does_not_cost_a_box_its_press() {
 fn a_plain_pressable_box_still_ignores_non_primary_buttons() {
     let tapped = Rc::new(Cell::new(false));
     let sink = tapped.clone();
-    let (mut card, _built) = laid_out_box(|card| card.on_press(move || sink.set(true)));
+    let (mut card, _built) = laid_out_box(|card| card.on_press(move |_| sink.set(true)));
     settle(&mut card);
 
     assert_eq!(
@@ -1170,7 +1170,7 @@ fn releasing_a_different_button_than_armed_completes_nothing() {
     let tapped = Rc::new(Cell::new(false));
     let tap_sink = tapped.clone();
     let (mut card, _built) = laid_out_box(|card| {
-        card.on_press(move || tap_sink.set(true))
+        card.on_press(move |_| tap_sink.set(true))
             .on_alt_press(move |b| sink.set(Some(b)))
     });
     settle(&mut card);
@@ -1222,7 +1222,7 @@ fn inner_button_press_wins_over_box() {
         vec![],
     )
     .unwrap()
-    .on_press(move || bf.set(true));
+    .on_press(move |_| bf.set(true));
     let btn_node = btn.layout_node();
     let mut card = StyledContainer::new(
         LayoutStyle::new().flex_column().width(200.0).height(100.0),
@@ -1230,7 +1230,7 @@ fn inner_button_press_wins_over_box() {
         vec![Box::new(btn)],
     )
     .unwrap()
-    .on_press(move || cf.set(true));
+    .on_press(move |_| cf.set(true));
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(200.0),
@@ -1380,7 +1380,7 @@ fn a_disabled_box_neither_lights_up_nor_fires() {
     )
     .unwrap()
     .hover_style(|_r| RectStyle::default().with_fill(Color::rgba(0.9, 0.9, 0.9, 1.0)))
-    .on_press(move || sink.set(sink.get() + 1))
+    .on_press(move |_| sink.set(sink.get() + 1))
     .disabled(move || !flag.get());
     compute_layout(
         card.layout_node(),
@@ -1599,7 +1599,7 @@ fn a_disabled_wrapper_shields_its_children() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let mut wrapper = StyledContainer::new(
         LayoutStyle::new().flex_column().width(200.0).height(100.0),
         |_r| RectStyle::default(),
@@ -1946,7 +1946,7 @@ fn scroll_drag_does_not_press_box() {
         vec![],
     )
     .unwrap()
-    .on_press(move || f.set(true));
+    .on_press(move |_| f.set(true));
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(200.0),
@@ -2022,7 +2022,7 @@ fn a_threshold_splits_a_click_from_a_drag_on_the_same_button() {
             )
             .unwrap()
             .drag_threshold(4.0)
-            .on_press(move || c.set(c.get() + 1))
+            .on_press(move |_| c.set(c.get() + 1))
             .on_drag(move |x, y| d.borrow_mut().push((x, y)))
         });
         compute_layout(
@@ -2344,7 +2344,7 @@ fn pressable_publishes_rect_to_interactive_registry_and_withdraws_on_drop() {
         vec![],
     )
     .unwrap()
-    .on_press(|| {});
+    .on_press(|_| {});
     let node = card.layout_node();
     assert_eq!(
         interactive_rects().len(),
@@ -2507,7 +2507,7 @@ fn a_control_s_element_says_how_the_keyboard_reaches_it() {
 
 #[test]
 fn a_box_that_cannot_hold_focus_says_nothing_about_keys() {
-    let (mut card, _built) = laid_out_box(|card| card.on_press(|| {}));
+    let (mut card, _built) = laid_out_box(|card| card.on_press(|_| {}));
     settle(&mut card);
     assert_eq!(keyboard_of(&card), None);
 }
@@ -2569,7 +2569,7 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
             .toggled(|| true)
             .expanded(move || open.get())
             .positioned(place)
-            .on_press(move || sink.set(true))
+            .on_press(move |_| sink.set(true))
     });
     settle(&mut row);
 
@@ -3196,7 +3196,7 @@ fn a_box_that_paints_nothing_draws_nothing_and_declares_its_frame_to_a_document(
     )
     .unwrap()
     .hover_style(move |_| ghost(Color::BLACK.with_alpha(0.1)))
-    .on_press(|| {});
+    .on_press(|_| {});
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(80.0),
@@ -3376,7 +3376,7 @@ fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(sink.get() + 1))
+    .on_press(move |_| sink.set(sink.get() + 1))
     .stop(focus::Role::Button);
     let inner = control.focus_id().expect("a control");
     let mut frame = StyledContainer::new(
@@ -3422,7 +3422,7 @@ fn a_caption_passes_a_tap_to_its_control_as_focus_alone() {
         vec![],
     )
     .unwrap()
-    .on_press(move || sink.set(sink.get() + 1))
+    .on_press(move |_| sink.set(sink.get() + 1))
     .stop(focus::Role::ComboBox);
     let inner = control.focus_id().expect("a control");
     let _control = control.view();
@@ -3464,7 +3464,7 @@ fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
         vec![],
     )
     .unwrap()
-    .on_press(|| ())
+    .on_press(|_| ())
     .stop(focus::Role::ComboBox)
     .ringed_by_frame(|| true);
     let inner = control.focus_id().expect("a control");
@@ -3690,7 +3690,7 @@ impl Region {
         )
         .unwrap()
         .stop(focus::Role::Button)
-        .on_press(|| {});
+        .on_press(|_| {});
         let id = control.focus_id().expect("a control takes focus");
         let (engaged, revealed) = (signal(false), signal(false));
         let region = StyledContainer::new(

@@ -47,7 +47,7 @@ fn a_control_is_named_by_the_text_it_draws() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(button)]).unwrap();
     compute_layout(
         root.layout_node(),
@@ -308,7 +308,7 @@ fn a_named_control_is_not_renamed_by_its_icon() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
     .a11y_label(|| "Close");
     let node = close.layout_node();
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(close)]).unwrap();
@@ -346,7 +346,7 @@ fn a_hidden_box_takes_its_controls_with_it() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let button_node = button.layout_node();
     let decoration = Container::new(LayoutStyle::new(), vec![box_item(button)])
         .unwrap()
@@ -451,7 +451,7 @@ fn a_label_moved_into_place_by_a_matrix_names_its_control() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let root = Container::new(
         LayoutStyle::new().flex_column(),
         vec![box_item(pad), box_item(button)],
@@ -665,7 +665,7 @@ fn a_menu_with_no_name_of_its_own_is_called_what_the_control_opening_it_is() {
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {})
+        .on_press(|_| {})
         .controls(move || Some(controlled));
         match popup {
             Some(popup) => button.has_popup(popup),
@@ -708,7 +708,7 @@ fn a_control_inside_a_scrolled_area_is_named_where_it_is_drawn() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let spacer = Container::new(LayoutStyle::new().height(300.0), vec![]).unwrap();
     let content = Container::new(
         LayoutStyle::new().flex_column(),
@@ -1009,7 +1009,7 @@ fn a_frame_reading_says_which_pictures_are_read_and_by_what_name() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
     .a11y_label(|| "Close");
     let button_node = button.layout_node();
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(button)]).unwrap();
@@ -1073,7 +1073,7 @@ fn text_a_control_is_drawn_over_is_not_part_of_its_name() {
     )
     .unwrap()
     .stop(Role::MenuItem)
-    .on_press(|| {});
+    .on_press(|_| {});
     let node = item.layout_node();
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(item)]).unwrap();
     compute_layout(
@@ -1119,7 +1119,7 @@ fn a_named_box_under_an_overlay_control_is_not_part_of_its_name() {
     )
     .unwrap()
     .stop(Role::MenuItem)
-    .on_press(|| {});
+    .on_press(|_| {});
     let node = overlay.layout_node();
     let status = StyledContainer::new(
         LayoutStyle::new().width(200.0).height(20.0),
@@ -1271,7 +1271,7 @@ fn a_modal_layer_holding(role: Role) {
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {});
+        .on_press(|_| {});
         let opener_node = opener.layout_node();
         let dialog_role = role.clone();
         let layer = crate::ReactiveList::new(
@@ -1356,7 +1356,7 @@ fn a_live_region_behind_a_modal_layer_is_still_read() {
             )
             .unwrap()
             .stop(Role::Button)
-            .on_press(|| {});
+            .on_press(|_| {});
             let region = StyledContainer::new(
                 LayoutStyle::new().flex_column(),
                 |_r| RectStyle::default(),
@@ -1420,7 +1420,7 @@ fn a_control_is_named_by_its_text_wherever_scrolling_put_it() {
         )
         .unwrap()
         .stop(role)
-        .on_press(|| {})
+        .on_press(|_| {})
     };
     let item = control(Role::Option, 120.0, 30.0);
     let hidden_item = control(Role::Option, 120.0, 30.0);
@@ -1485,7 +1485,7 @@ fn header_cell(caption: &'static str) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::ColumnHeader)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn header_row(cells: Vec<StyledContainer>) -> StyledContainer {
@@ -1823,7 +1823,7 @@ fn a_dialog_holds_its_content() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let dialog = StyledContainer::new(
         LayoutStyle::new().flex_column(),
         |_r| RectStyle::default(),
@@ -1871,7 +1871,7 @@ fn a_dialog_taking_focus(role: Role) {
         )
         .unwrap()
         .stop(Role::Button)
-        .on_press(|| {});
+        .on_press(|_| {});
         let dialog = StyledContainer::new(
             LayoutStyle::new().flex_column(),
             |_r| RectStyle::default(),
@@ -1976,7 +1976,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let opener_node = opener.layout_node();
     let item = |name| {
         StyledContainer::new(
@@ -1986,7 +1986,7 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
         )
         .unwrap()
         .stop(Role::MenuItem)
-        .on_press(|| {})
+        .on_press(|_| {})
     };
     let menu = StyledContainer::new(
         LayoutStyle::new().flex_column(),
@@ -2153,7 +2153,7 @@ fn pressable(caption: &'static str) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 fn heading_of(level: HeadingLevel, held: Vec<Box<dyn LayoutItem>>) -> Container {
@@ -2488,7 +2488,7 @@ fn a_role_said_from_outside_is_read_over_a_group_and_never_over_a_control() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
     .a11y_role(Role::Status);
     let root = Container::new(
         LayoutStyle::new().flex_column(),
@@ -2670,7 +2670,7 @@ fn a_live_region_with_no_size_over_a_control_is_not_part_of_its_name() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
     .a11y_label(|| "Show");
     let status = Container::new(LayoutStyle::new().absolute(), vec![])
         .unwrap()
@@ -2746,7 +2746,7 @@ fn a_focusable_list_item_is_named_by_its_words_and_keeps_what_it_holds() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let heading = item(vec![
         box_item(fold),
         box_item(words("Chapter").a11y_role(Role::Heading(HeadingLevel::Two))),
@@ -2972,7 +2972,7 @@ fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let opener_node = opener.layout_node();
     let dialog = StyledContainer::new(
         LayoutStyle::new().width(200.0).height(100.0),
@@ -3062,7 +3062,7 @@ fn a_control_says_a_named_box_drawn_after_its_words_after_them() {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {});
+    .on_press(|_| {});
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(link)]).unwrap();
 
     let nodes = snapshot_of(root);

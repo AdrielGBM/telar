@@ -208,11 +208,11 @@ ticked, or a toggle button whose selection is partly bold. Only checked and pres
 that reads `Mixed` is said as not selected.
 
 ```text
-box role:button a11y_label:"Add one" on_press:(|| $count += 1)
+box role:button a11y_label:"Add one" on_press:(|_| $count += 1)
     text "+1"
-box role:switch toggled:$calm a11y_label:"Reduce motion" on_press:(|| calm.set(!calm.get()))
+box role:switch toggled:$calm a11y_label:"Reduce motion" on_press:(|_| calm.set(!calm.get()))
     text "≈"
-box role:button toggled:$bold a11y_label:"Bold" on_press:(|| bold.set(!bold.get()))
+box role:button toggled:$bold a11y_label:"Bold" on_press:(|_| bold.set(!bold.get()))
     text "B"
 ```
 
@@ -298,7 +298,7 @@ what it wraps, writes its new id. `reached_by:` without a `role:`, and `focus_id
 focus (no role a person operates, no `reached_by:`, `to:` or `focus_style`), are build errors.
 
 ```text
-box role:button reached_by:(props.reach.clone()) focus_id:held on_press:(props.on_press.clone())
+box role:button reached_by:(props.reach.clone()) focus_id:held on_press:(move |_| press())
     icon name:"lucide:bold"
 ```
 

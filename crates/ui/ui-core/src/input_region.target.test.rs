@@ -54,7 +54,7 @@ fn button(width: f32, height: f32, presses: &Rc<Cell<u32>>) -> StyledContainer {
     StyledContainer::new(sized(width, height), |_| RectStyle::default(), vec![])
         .unwrap()
         .stop(focus::Role::Button)
-        .on_press(move || presses.set(presses.get() + 1))
+        .on_press(move |_| presses.set(presses.get() + 1))
 }
 
 fn space(width: f32) -> Box<dyn LayoutItem> {
@@ -205,7 +205,7 @@ fn a_mark_is_pressed_around_itself_inside_the_row_it_is_drawn_in() {
         )
         .unwrap()
         .stop(focus::Role::Button)
-        .on_press(move || row_presses.set(row_presses.get() + 1));
+        .on_press(move |_| row_presses.set(row_presses.get() + 1));
         vec![box_item(pressed_row)]
     });
     click(&mut root, 20.0 - REACH + 1.0, TOP + 20.0);

@@ -28,7 +28,7 @@ use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, ShownFollower, Stance, Transition};
-use crate::press::PressGesture;
+use crate::press::{Press, PressGesture};
 use crate::surface_context::HomeSurface;
 
 /// The bool is [`KeyAnswer::took`], resolved at the builder so dispatch has one shape to call.
@@ -1502,7 +1502,7 @@ impl StyledContainer {
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn presses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        self.press.pass_on(Handler::from(move || {
+        self.press.pass_on(Handler::from(move |_: Press| {
             if let Some(id) = target()
                 && !focus::perform(id, focus::AccessAction::Activate)
             {
@@ -1515,7 +1515,7 @@ impl StyledContainer {
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads by focusing it, opening nothing, as a caption takes the keyboard to the control it names: a select is focused and stays shut, a file input's button is focused and picks nothing. The control shows its ring, since the tap landed somewhere else. The box is no target of its own: it is found only where it is laid out, and takes no point from the grown area of a control beside it, a slider's thumb under a caption. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn focuses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        self.press.pass_on(Handler::from(move || {
+        self.press.pass_on(Handler::from(move |_: Press| {
             if let Some(id) = target() {
                 focus::perform(id, focus::AccessAction::Focus);
             }
@@ -1749,30 +1749,15 @@ impl StyledContainer {
         self
     }
 
-    /// Make the box itself pressable. The callback fires on a tap (release, not press) inside the box; a child widget that handles the press wins, and a scroll gesture started on the box does not fire it.
-    pub fn on_press(self, on_press: impl Into<Handler>) -> Self {
-        self.maybe_on_press(Some(on_press.into()))
-    }
-
-    /// Runs `on_press_in_place` on an activation that opens the box's link in place of what is shown, after [`on_press`](Self::on_press) and before the link is followed, and on none that opens it beside: what a link moves in the view it leaves, such as the page a pagination shows, which a view left behind keeps as it was.
-    pub fn on_press_in_place(self, on_press_in_place: impl Into<Handler>) -> Self {
-        self.maybe_on_press_in_place(Some(on_press_in_place.into()))
-    }
-
-    /// [`on_press_in_place`](Self::on_press_in_place) for a handler the caller may not have supplied.
-    pub fn maybe_on_press_in_place(mut self, on_press_in_place: Option<Handler>) -> Self {
-        let Some(on_press_in_place) = on_press_in_place else {
-            return self;
-        };
-        self.press.set_in_place(on_press_in_place);
-        self.mark_interactive(Answering::Operated);
-        self
+    /// Make the box itself pressable: `f(press)` fires on a tap (release, not press) inside the box; a child widget that handles the press wins, and a scroll gesture started on the box does not fire it. [`Press`] tells whether the press opens the box's link once `f` has run, in place of what is shown or beside it.
+    pub fn on_press(self, f: impl Fn(Press) + 'static) -> Self {
+        self.maybe_on_press(Some(Handler::from(f)))
     }
 
     /// [`on_press`](Self::on_press) for a handler the caller may not have supplied.
     ///
     /// What a wrapper component needs to forward an optional callback. A box whose press handler is a no-op still reports the tap `Handled`, so "no handler" would become "swallows the click" — a display-only chip eating a press instead of letting it through. `None` leaves the box exactly as it was; the `maybe_*` pairs below say the same for every other event whose absence the box can observe.
-    pub fn maybe_on_press(mut self, on_press: Option<Handler>) -> Self {
+    pub fn maybe_on_press(mut self, on_press: Option<Handler<fn(Press)>>) -> Self {
         let Some(on_press) = on_press else {
             return self;
         };

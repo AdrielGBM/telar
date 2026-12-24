@@ -129,9 +129,9 @@ fn lifting_the_finger_after_a_long_press_taps_nothing_it_held_or_sat_in() {
     let (inner_taps, on_inner) = counter();
     let (outer_taps, on_outer) = counter();
     let (menus, on_context_menu) = asked();
-    let button = plain(60.0, 40.0, vec![]).on_press(on_inner);
+    let button = plain(60.0, 40.0, vec![]).on_press(move |_| on_inner());
     let area = plain(200.0, 100.0, vec![Box::new(button)]).on_context_menu(on_context_menu);
-    let mut card = plain(200.0, 100.0, vec![Box::new(area)]).on_press(on_outer);
+    let mut card = plain(200.0, 100.0, vec![Box::new(area)]).on_press(move |_| on_outer());
     lay_out(&card);
 
     send(
@@ -171,7 +171,7 @@ fn a_short_press_taps_and_asks_for_nothing() {
     let (taps, on_press) = counter();
     let (menus, on_context_menu) = asked();
     let mut area = plain(200.0, 100.0, vec![])
-        .on_press(on_press)
+        .on_press(move |_| on_press())
         .on_context_menu(on_context_menu);
     lay_out(&area);
 
@@ -304,7 +304,7 @@ fn a_mouse_held_still_is_a_press_like_any_other() {
     let (long_presses, on_long_press) = counter();
     let (menus, on_context_menu) = asked();
     let mut area = plain(200.0, 100.0, vec![])
-        .on_press(on_press)
+        .on_press(move |_| on_press())
         .on_long_press(on_long_press)
         .on_context_menu(on_context_menu);
     lay_out(&area);
@@ -330,7 +330,7 @@ fn a_box_answering_only_context_menus_leaves_a_primary_press_to_the_box_around()
     let (taps, on_press) = counter();
     let (_, on_context_menu) = asked();
     let area = plain(200.0, 100.0, vec![]).on_context_menu(on_context_menu);
-    let mut card = plain(200.0, 100.0, vec![Box::new(area)]).on_press(on_press);
+    let mut card = plain(200.0, 100.0, vec![Box::new(area)]).on_press(move |_| on_press());
     lay_out(&card);
 
     for source in [PointerSource::Mouse, FINGER] {

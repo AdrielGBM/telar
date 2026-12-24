@@ -49,7 +49,7 @@ impl Probe {
                 vec![],
             )?
             .stop(Role::Button)
-            .on_press(move || presses.update(|count| *count += 1));
+            .on_press(move |_| presses.update(|count| *count += 1));
             let id = button.focus_id().expect("a control has a focus id");
             probe.control.set(Some((id, button.layout_node())));
             probe.presses.set(Some(presses));
@@ -560,7 +560,7 @@ fn what_an_owner_provides_is_read_where_the_subtree_was_made_wherever_it_is_show
                     |_| RectStyle::default(),
                     vec![],
                 )?
-                .on_press(move || read.set(with_context(|place: &Place| *place))),
+                .on_press(move |_| read.set(with_context(|place: &Place| *place))),
             ))
         })
         .unwrap()
@@ -670,7 +670,7 @@ fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_fr
                 |_| RectStyle::default(),
                 vec![],
             )?
-            .on_press(move || {
+            .on_press(move |_| {
                 drop(keeping.borrow_mut().take());
                 presses.update(|count| *count += 1);
                 seeing.set(Some(presses.get()));

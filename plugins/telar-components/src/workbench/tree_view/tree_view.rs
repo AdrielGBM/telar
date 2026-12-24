@@ -8,9 +8,9 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, Clip, ClippedItem, ConsumedKeys,
     Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Rect,
-    RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle,
-    Tone, Transform, box_item, direction_at, effect,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, Props, Reactive,
+    Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
+    Toggle, Tone, Transform, box_item, direction_at, effect,
     focus::{self, ReachedBy, Role, SetPosition},
     memo, signal, spawn_task, track_layout,
 };
@@ -1343,9 +1343,9 @@ fn selected<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() -> bool + 'stati
     move || tree.state.selection().is_selected(&id)
 }
 
-fn press<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() + 'static {
+fn press<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn(Press) + 'static {
     let (tree, id) = (tree.clone(), id.clone());
-    move || tree.press(&id)
+    move |_| tree.press(&id)
 }
 
 fn double_press<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {
@@ -1521,7 +1521,7 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
     })?;
     let toggle = {
         let (tree, id) = (tree.clone(), row.node.id.clone());
-        move || {
+        move |_: Press| {
             tree.toggle_id(&id);
             tree.state.take_focus();
         }
@@ -1551,7 +1551,7 @@ fn check_box<K: RowKey>(
     )?;
     let toggle = {
         let (tree, id) = (tree.clone(), row.node.id.clone());
-        move || {
+        move |_: Press| {
             tree.toggle_check_id(&id);
             tree.state.take_focus();
         }

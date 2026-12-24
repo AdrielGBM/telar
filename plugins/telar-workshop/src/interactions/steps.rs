@@ -350,7 +350,7 @@ fn line(
         .roving(&rows.framed, member)
         .toggled(picked.clone())
         .a11y_label(label)
-        .on_press(move || match picked() {
+        .on_press(move |_| match picked() {
             true => interactions.back_to_live(),
             false => interactions.pick(Some(index)),
         })

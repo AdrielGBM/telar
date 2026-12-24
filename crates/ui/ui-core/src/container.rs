@@ -13,7 +13,7 @@ use crate::context::{new_container, track_layout};
 use crate::input_region::{self, Answering, InputHandle, InputMode};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
-use crate::press::PressGesture;
+use crate::press::{Press, PressGesture};
 
 /// The plain flex box: children, an optional tap gesture, and nothing painted.
 pub struct Container {
@@ -116,15 +116,15 @@ impl Container {
         self
     }
 
-    /// Make the container itself pressable. The callback fires on a tap (release, not press) inside it; a child widget that handles the press wins, and a scroll gesture started on it does not fire it.
-    pub fn on_press(self, on_press: impl Into<Handler>) -> Self {
-        self.maybe_on_press(Some(on_press.into()))
+    /// Make the container itself pressable: `f(press)` fires on a tap (release, not press) inside it; a child widget that handles the press wins, and a scroll gesture started on it does not fire it. [`Press`] tells whether the press opens a link, which a plain container never does.
+    pub fn on_press(self, f: impl Fn(Press) + 'static) -> Self {
+        self.maybe_on_press(Some(Handler::from(f)))
     }
 
     /// [`on_press`](Self::on_press) for a handler the caller may not have supplied.
     ///
     /// Markup hands this form any `on_press:` whose value is not a closure literal, through [`IntoHandler`](crate::IntoHandler), which is how a wrapper component forwards its own handler. `None` leaves the container untouched: a no-op handler would still report the tap `Handled`, turning a display-only row into one that swallows it.
-    pub fn maybe_on_press(mut self, on_press: Option<Handler>) -> Self {
+    pub fn maybe_on_press(mut self, on_press: Option<Handler<fn(Press)>>) -> Self {
         let Some(on_press) = on_press else {
             return self;
         };

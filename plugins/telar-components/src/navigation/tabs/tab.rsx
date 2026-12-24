@@ -150,7 +150,7 @@ let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_beside_items(orientation))
-    row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:press
+    row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
             roving:(roving.clone()) focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)

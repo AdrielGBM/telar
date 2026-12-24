@@ -38,7 +38,7 @@ let leaves = {
 let follow = context::link_followed();
 
 [view]
-row role:link to:props.to current:$props.current on_press:follow described:($props.description)
+row role:link to:props.to current:$props.current on_press:(move |_| follow()) described:($props.description)
         a11y_label:(shared::link_name($props.label, leaves()))
         align:start gap:(shared::gap_md(size)) pad:(shared::gap_md(size)) radius:(shared::radius_item())
         fill:(if $props.current { shared::held_wash() } else { Color::TRANSPARENT })

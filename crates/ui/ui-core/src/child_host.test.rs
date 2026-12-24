@@ -162,7 +162,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
                     move |_| RectStyle::default(),
                     vec![],
                 )?
-                .on_press(move || sink.set(id));
+                .on_press(move |_| sink.set(id));
                 Ok(Box::new(chip) as Box<dyn LayoutItem>)
             },
             8.0,

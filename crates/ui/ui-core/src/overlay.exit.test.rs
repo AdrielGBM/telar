@@ -40,7 +40,7 @@ fn button(caption: &'static str) -> StyledContainer {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(|| {})
+    .on_press(|_| {})
 }
 
 /// A page holding a button that opens a dialog, which fades in and out over a black scrim filling the window.

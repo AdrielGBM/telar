@@ -335,7 +335,7 @@ fn what_a_loading_box_holds_takes_no_press_until_its_content_arrives() {
     let presses = Rc::new(Cell::new(0));
     let counted = presses.clone();
     let shown = shown(LoadingMotion::Pulse, move || {
-        let control = own_box(vec![]).on_press(move || counted.set(counted.get() + 1));
+        let control = own_box(vec![]).on_press(move |_| counted.set(counted.get() + 1));
         own_box(vec![box_item(control)]).loading(move || loading.get())
     });
     shown.tap(20.0, 20.0);

@@ -59,7 +59,7 @@ fn focused_list() -> Listed {
         )
         .unwrap()
         .presented(Role::Option, move || cursor.set(index))
-        .on_press(move || log.borrow_mut().push(index));
+        .on_press(move |_| log.borrow_mut().push(index));
         rows.push(row.focus_id().expect("a presented row has an id"));
         built.push(box_item(row));
     }
@@ -186,7 +186,7 @@ fn space_presses_only_a_row_that_keeps_it() {
     .unwrap()
     .presented(Role::Option, || {})
     .consumes_keys(|| ConsumedKeys::ENTER)
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let id = row.focus_id().expect("a presented row has an id");
     let list = StyledContainer::new(
         LayoutStyle::new().flex_column(),
@@ -216,7 +216,7 @@ fn counted_button(disabled: bool) -> (StyledContainer, Rc<Cell<u32>>) {
     .unwrap()
     .stop(Role::Button)
     .disabled(move || disabled)
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     laid_out(&button);
     (button, presses)
 }
@@ -268,7 +268,7 @@ fn button_in_a_disabled_box() -> Fieldset {
     )
     .unwrap()
     .stop(Role::Button)
-    .on_press(move || sink.set(sink.get() + 1));
+    .on_press(move |_| sink.set(sink.get() + 1));
     let save = button.focus_id().expect("a control has an id");
     let wrapper = StyledContainer::new(
         LayoutStyle::new().width(100.0).height(40.0),

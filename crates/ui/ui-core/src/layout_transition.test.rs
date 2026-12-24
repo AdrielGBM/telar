@@ -31,7 +31,7 @@ fn button(presses: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             |_| RectStyle::default(),
             vec![],
         )?
-        .on_press(move || presses.set(presses.get() + 1)),
+        .on_press(move |_| presses.set(presses.get() + 1)),
     ))
 }
 

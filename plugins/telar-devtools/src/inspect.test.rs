@@ -146,7 +146,7 @@ fn canvas() -> Rc<SurfaceCanvas> {
             Vec::new(),
         )?
         .stop(Role::Button)
-        .on_press(|| {});
+        .on_press(|_| {});
         Ok(box_item(Container::new(
             LayoutStyle::new()
                 .width(SizeDimension::Percent(1.0))

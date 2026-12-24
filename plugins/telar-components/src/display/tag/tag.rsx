@@ -138,7 +138,7 @@ let action_end = {
 };
 let press = pressable.then(|| {
     let (toggle, opener) = (toggle.clone(), opener.clone());
-    Handler::from(move || {
+    Handler::from(move |_: Press| {
         if let Some(selected) = &toggle {
             shared::flip(selected, on_toggle.as_ref());
         }

@@ -243,7 +243,7 @@ fn a_source_starts_the_drag_only_past_a_taps_slop_and_hears_how_it_ended() {
         vec![],
     )
     .unwrap()
-    .on_press(move || tapped.set(tapped.get() + 1))
+    .on_press(move |_| tapped.set(tapped.get() + 1))
     .drag_source(
         || {
             Some(OutgoingDrag::new(

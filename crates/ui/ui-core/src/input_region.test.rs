@@ -137,10 +137,10 @@ fn an_opaque_box_keeps_the_press_from_everything_beneath_it() {
     let (outer_taps, outer_tap) = counter();
     let dragged = Rc::new(Cell::new(false));
     let drag_sink = dragged.clone();
-    let pane = boxed(full(), vec![]).on_press(pane_tap);
+    let pane = boxed(full(), vec![]).on_press(move |_| pane_tap());
     let card = boxed(placed(0.0, 0.0, 100.0), vec![]).input_opaque();
     let mut outer = boxed(full(), vec![Box::new(pane), Box::new(card)])
-        .on_press(outer_tap)
+        .on_press(move |_| outer_tap())
         .on_drag(move |_x, _y| drag_sink.set(true));
     lay_out(&outer);
 
@@ -220,7 +220,7 @@ fn hiding_an_opaque_box_takes_it_out_of_the_region_and_the_hit_test() {
     reset_layout_runtime();
     let (taps, on_tap) = counter();
     let card_rect = Rect::new(0.0, 0.0, 100.0, 100.0);
-    let pane = boxed(pane_style(), vec![]).on_press(on_tap);
+    let pane = boxed(pane_style(), vec![]).on_press(move |_| on_tap());
     let card = boxed(placed(0.0, 0.0, 100.0), vec![]).input_opaque();
     let card_node = card.layout_node();
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(card)]).unwrap();
@@ -261,9 +261,9 @@ fn a_disabled_box_consumes_the_press_it_claims() {
     let card_rect = Rect::new(0.0, 0.0, 100.0, 100.0);
     let (pane_taps, pane_tap) = counter();
     let (card_taps, card_tap) = counter();
-    let pane = boxed(pane_style(), vec![]).on_press(pane_tap);
+    let pane = boxed(pane_style(), vec![]).on_press(move |_| pane_tap());
     let card = boxed(placed(0.0, 0.0, 100.0), vec![])
-        .on_press(card_tap)
+        .on_press(move |_| card_tap())
         .disabled(|| true);
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(card)]).unwrap();
     lay_out(&root);
@@ -296,7 +296,7 @@ fn a_box_faded_to_nothing_claims_nothing_and_covers_nothing() {
     let (taps, on_tap) = counter();
     let card_rect = Rect::new(0.0, 0.0, 100.0, 100.0);
     let opacity = signal(0.0f32);
-    let pane = boxed(pane_style(), vec![]).on_press(on_tap);
+    let pane = boxed(pane_style(), vec![]).on_press(move |_| on_tap());
     let card = boxed(placed(0.0, 0.0, 100.0), vec![])
         .with_opacity(move || opacity.get())
         .input_opaque();
@@ -361,7 +361,7 @@ fn named_button(name: &'static str, on_press: impl Fn() + 'static) -> StyledCont
     .unwrap();
     boxed(LayoutStyle::new().padding_all(4.0), vec![Box::new(words)])
         .stop(focus::Role::Button)
-        .on_press(on_press)
+        .on_press(move |_| on_press())
 }
 
 /// A plain box at opacity 0 holding the button `Hidden` at the left, and one kept reachable holding the button `Copy` at the right, each counting its presses.
@@ -453,7 +453,7 @@ fn the_pointer_reaches_a_box_faded_but_reachable() {
 fn a_transparent_box_cuts_its_rect_out_of_the_opaque_box_around_it() {
     reset_layout_runtime();
     let (_, on_tap) = counter();
-    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(on_tap);
+    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(move |_| on_tap());
     let hole = boxed(placed(50.0, 50.0, 100.0), vec![Box::new(button)]).input_transparent();
     let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).input_opaque();
     let root = Container::new(full(), vec![Box::new(panel)]).unwrap();
@@ -479,9 +479,9 @@ fn the_pointer_passes_through_a_transparent_box_to_what_its_opaque_parent_covers
     let at: Rc<Cell<Option<(f32, f32)>>> = Rc::new(Cell::new(None));
     let sink = at.clone();
     let pane = boxed(full(), vec![])
-        .on_press(pane_tap)
+        .on_press(move |_| pane_tap())
         .on_pointer_move(move |x, y| sink.set(Some((x, y))));
-    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(button_tap);
+    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(move |_| button_tap());
     let hole = boxed(placed(50.0, 50.0, 100.0), vec![Box::new(button)]).input_transparent();
     let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).input_opaque();
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(panel)]).unwrap();
@@ -534,7 +534,7 @@ fn a_transparent_box_does_not_pierce_the_plain_box_around_it() {
     let sink = at.clone();
     let (mut root, _built) = OwnedBuild::run(|| {
         let pane = boxed(full(), vec![])
-            .on_press(on_tap)
+            .on_press(move |_| on_tap())
             .on_pointer_move(move |x, y| sink.set(Some((x, y))));
         let hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
         let plain = Container::new(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).unwrap();
@@ -581,7 +581,10 @@ fn listening(log: &Rc<RefCell<Vec<String>>>, name: &'static str) -> StyledContai
         heard("focus"),
     );
     boxed(LayoutStyle::new().width(100.0).height(100.0), vec![])
-        .on_press(heard("press"))
+        .on_press({
+            let pressed = heard("press");
+            move |_| pressed()
+        })
         .on_hover(move |inside| {
             if inside {
                 hovered();
@@ -784,7 +787,7 @@ fn toggling_inert_adds_and_removes_the_rect_and_the_dispatch_at_once() {
     reset_layout_runtime();
     let locked = signal(false);
     let (taps, on_tap) = counter();
-    let button = boxed(placed(0.0, 0.0, 100.0), vec![]).on_press(on_tap);
+    let button = boxed(placed(0.0, 0.0, 100.0), vec![]).on_press(move |_| on_tap());
     let pane = boxed(full(), vec![Box::new(button)]).inert(move || locked.get());
     let mut root = Container::new(full(), vec![Box::new(pane)]).unwrap();
     lay_out(&root);
@@ -834,7 +837,7 @@ fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_t
     let (taps, on_tap) = counter();
     let button = boxed(LayoutStyle::new().width(80.0).height(40.0), vec![])
         .stop(focus::Role::Button)
-        .on_press(on_tap);
+        .on_press(move |_| on_tap());
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(button)])).unwrap();
     let content = overlay.content_node();
     let pane = boxed(full(), vec![Box::new(overlay)]).inert(move || locked.get());
@@ -925,7 +928,8 @@ fn a_box_scrolled_half_out_of_its_viewport_claims_only_its_visible_half() {
     let offset = (signal(0.0f32), signal(0.0f32));
     let (taps, on_tap) = counter();
     let spacer = Container::new(LayoutStyle::new().width(300.0).height(250.0), vec![]).unwrap();
-    let button = boxed(LayoutStyle::new().width(300.0).height(100.0), vec![]).on_press(on_tap);
+    let button =
+        boxed(LayoutStyle::new().width(300.0).height(100.0), vec![]).on_press(move |_| on_tap());
     let button_node = button.layout_node();
     let mut scroll = scrolled_list(offset, vec![Box::new(spacer), Box::new(button)]);
     compute_layout(
@@ -996,7 +1000,7 @@ fn a_transformed_box_claims_and_takes_the_pointer_where_it_is_drawn() {
     let (taps, on_tap) = counter();
     let moved_box = boxed(placed(0.0, 0.0, 100.0), vec![])
         .with_transform(|_r| Some(Transform::translate(200.0, 0.0)))
-        .on_press(on_tap);
+        .on_press(move |_| on_tap());
     let mut root = Container::new(full(), vec![Box::new(moved_box)]).unwrap();
     lay_out(&root);
 
@@ -1020,7 +1024,7 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     let (root, built) = OwnedBuild::run(|| {
         let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
             .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
-            .on_press(on_tap);
+            .on_press(move |_| on_tap());
         Container::new(full(), vec![Box::new(turned)]).unwrap()
     });
     lay_out(&root);
@@ -1039,10 +1043,10 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     let (pane_taps, pane_tap) = counter();
     let (card_taps, card_tap) = counter();
     let (mut root, _built) = OwnedBuild::run(|| {
-        let pane = boxed(full(), vec![]).on_press(pane_tap);
+        let pane = boxed(full(), vec![]).on_press(move |_| pane_tap());
         let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
             .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
-            .on_press(card_tap);
+            .on_press(move |_| card_tap());
         Container::new(full(), vec![Box::new(pane), Box::new(turned)]).unwrap()
     });
     lay_out(&root);
@@ -1076,7 +1080,7 @@ fn an_anchored_panel_claims_and_takes_the_pointer_where_it_is_drawn() {
     laid.set(Rect::new(100.0, 100.0, 50.0, 20.0));
     let button = beside(
         trigger,
-        boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(on_tap),
+        boxed(LayoutStyle::new().width(80.0).height(40.0), vec![]).on_press(move |_| on_tap()),
     );
     let overlay =
         Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(button)])).unwrap();
@@ -1102,7 +1106,7 @@ fn an_anchored_panel_opens_beside_a_trigger_where_a_transform_drew_it() {
     let (_, on_tap) = counter();
     let bubble = beside(
         trigger_node,
-        boxed(LayoutStyle::new().width(40.0).height(20.0), vec![]).on_press(on_tap),
+        boxed(LayoutStyle::new().width(40.0).height(20.0), vec![]).on_press(move |_| on_tap()),
     );
     let _overlay =
         Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(bubble)])).unwrap();
@@ -1123,7 +1127,7 @@ fn a_gate_is_withdrawn_with_its_box() {
     let frozen_node = frozen.layout_node();
     drop(frozen);
     let (_, on_tap) = counter();
-    let button = boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(on_tap);
+    let button = boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(move |_| on_tap());
     set_children(frozen_node, &[button.layout_node()]).unwrap();
     compute_layout(
         frozen_node,
@@ -1147,7 +1151,7 @@ fn a_reset_forgets_what_a_recycled_node_id_would_inherit() {
     reset_layout_runtime();
     let (_, on_tap) = counter();
     let (fresh, _built) =
-        OwnedBuild::run(|| boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(on_tap));
+        OwnedBuild::run(|| boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(move |_| on_tap()));
     assert_eq!(
         fresh.layout_node(),
         stale_node,
@@ -1260,7 +1264,7 @@ fn a_box_scaled_from_its_start_claims_where_it_is_drawn() {
         .with_transform(|r| {
             box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0)
         })
-        .on_press(on_tap);
+        .on_press(move |_| on_tap());
     let mut root = Container::new(full(), vec![Box::new(grown)]).unwrap();
     lay_out(&root);
 
@@ -1284,7 +1288,7 @@ fn a_box_scaled_from_its_start_claims_where_it_is_drawn() {
 fn a_transparent_container_cuts_its_rect_out_of_the_opaque_box_around_it() {
     reset_layout_runtime();
     let (_, on_tap) = counter();
-    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(on_tap);
+    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(move |_| on_tap());
     let hole = Container::new(placed(50.0, 50.0, 100.0), vec![Box::new(button)])
         .unwrap()
         .input_transparent();
@@ -1305,8 +1309,8 @@ fn the_pointer_passes_through_a_transparent_container_to_what_its_opaque_parent_
     reset_layout_runtime();
     let (pane_taps, pane_tap) = counter();
     let (button_taps, button_tap) = counter();
-    let pane = boxed(full(), vec![]).on_press(pane_tap);
-    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(button_tap);
+    let pane = boxed(full(), vec![]).on_press(move |_| pane_tap());
+    let button = boxed(placed(0.0, 0.0, 20.0), vec![]).on_press(move |_| button_tap());
     let hole = Container::new(placed(50.0, 50.0, 100.0), vec![Box::new(button)])
         .unwrap()
         .input_transparent();

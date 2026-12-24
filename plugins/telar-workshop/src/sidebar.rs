@@ -228,7 +228,7 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
         )?
         .stop(Role::Button)
         .a11y_label(|| strings::text(CLEAR_SEARCH))
-        .on_press(move || search.set(String::new()));
+        .on_press(move |_| search.set(String::new()));
         children.push(box_item(clear));
     }
     let column = Container::new(

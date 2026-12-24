@@ -148,7 +148,7 @@ fn arrow(
         .styled_by(arrow_box)
         .hover_style(wash(shared::hover_wash))
         .active_style(wash(shared::pressed_wash))
-        .on_press(move || {
+        .on_press(move |_| {
             if !pressed() {
                 walked.step(toward_end);
             }

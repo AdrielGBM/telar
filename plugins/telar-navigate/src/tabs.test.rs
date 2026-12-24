@@ -437,7 +437,7 @@ fn rail_beside_host() -> telar::ComponentList {
             )
             .unwrap()
             .stop(telar::Role::Button)
-            .on_press(move || stacks.select(tab))
+            .on_press(move |_| stacks.select(tab))
             .a11y_label(move || TAB_NAMES[usize::from(tab)])
         })
         .collect::<Vec<_>>();

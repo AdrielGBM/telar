@@ -101,7 +101,7 @@ impl Window {
     ) -> Self {
         let content = Container::new(fill().flex_column(), Self::rows(frame, before, after))
             .unwrap()
-            .on_press(on_press);
+            .on_press(move |_| on_press());
         Self::of(boxed(content))
     }
 
@@ -206,7 +206,7 @@ struct Modal {
 fn page_with_modal(modal: &Modal) -> impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError> {
     let (open, hits, behind) = (modal.open, modal.hits.clone(), modal.behind.clone());
     move || {
-        let page = swatch(Color::WHITE, fill())?.on_press(move || behind.set(behind.get() + 1));
+        let page = swatch(Color::WHITE, fill())?.on_press(move |_| behind.set(behind.get() + 1));
         let overlay = crate::ReactiveList::new(
             move || vec![open.get()],
             |open: &bool| *open,
@@ -221,7 +221,7 @@ fn page_with_modal(modal: &Modal) -> impl FnOnce() -> Result<Box<dyn LayoutItem>
                     }
                     let hits = hits.clone();
                     let scrim =
-                        swatch(Color::BLACK, fill())?.on_press(move || hits.set(hits.get() + 1));
+                        swatch(Color::BLACK, fill())?.on_press(move |_| hits.set(hits.get() + 1));
                     Ok(boxed(Overlay::new(LayoutStyle::new(), || {
                         Ok(vec![boxed(scrim)])
                     })?))
@@ -341,7 +341,7 @@ fn pointer_events_reach_the_frame_in_its_own_coordinates_and_scale() {
         Rc::new(
             NestedCanvas::new(Size::new(50.0, 40.0), move || {
                 let target = swatch(Color::BLACK, LayoutStyle::new().width(20.0).height(20.0))?
-                    .on_press(move || pressed.set(pressed.get() + 1));
+                    .on_press(move |_| pressed.set(pressed.get() + 1));
                 Ok(boxed(Probe {
                     inner: boxed(Container::new(
                         fill().padding_all(10.0),
@@ -1354,7 +1354,7 @@ fn a_reader_hears_a_frames_controls_by_their_own_names_where_the_frame_shows_the
                 ))],
             )?
             .stop(focus::Role::Button)
-            .on_press(|| {});
+            .on_press(|_| {});
             built.set(Some(button.layout_node()));
             let secret = StyledContainer::new(
                 LayoutStyle::new().width(60.0).height(16.0),
@@ -1536,7 +1536,7 @@ fn a_readers_action_on_a_control_in_a_frame_reaches_it_in_the_frames_world() {
                 ))],
             )?
             .stop(focus::Role::Button)
-            .on_press(move || pressed.set(pressed.get() + 1));
+            .on_press(move |_| pressed.set(pressed.get() + 1));
             Ok(boxed(Container::new(fill(), vec![boxed(button)])?))
         })
         .unwrap(),

@@ -492,7 +492,7 @@ fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
         }
     });
     cursor_drawn_by(rows, stop, held);
-    cell.on_press(move || {
+    cell.on_press(move |_| {
         if let Some(control) = held.peek() {
             focus::perform(control, AccessAction::Activate);
         }
@@ -533,7 +533,7 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
         move || rows.cells().reach(&stop)
     };
     cursor_drawn_by(rows, stop, entry);
-    cell.entered(leave).on_press(move || {
+    cell.entered(leave).on_press(move |_| {
         focus::enter(node);
     })
 }

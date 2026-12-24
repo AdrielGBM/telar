@@ -736,7 +736,7 @@ fn filled(heard: &[Rc<Heard>; 2], pressed: bool) -> [Children; 2] {
             .on_scroll(move |_, _| wheeled.wheels.set(wheeled.wheels.get() + 1));
             let fill = match pressed {
                 true => {
-                    fill.on_press(move || pressed_pane.presses.set(pressed_pane.presses.get() + 1))
+                    fill.on_press(move |_| pressed_pane.presses.set(pressed_pane.presses.get() + 1))
                 }
                 false => fill,
             };
@@ -840,7 +840,7 @@ fn buttons() -> [Children; 2] {
                 vec![],
             )?
             .stop(Role::Button)
-            .on_press(|| {})
+            .on_press(|_| {})
             .a11y_label(move || name);
             Ok(box_item(button))
         })
