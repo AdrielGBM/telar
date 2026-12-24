@@ -82,6 +82,14 @@ impl OwnerEntry {
             ..OwnerEntry::new(None, surface)
         }
     }
+
+    /// Drops what this owner holds in itself and not in an arena, its cleanups without running them.
+    pub(super) fn drop_held(self, panicked: &mut Option<PanicPayload>) {
+        drop_each(self.cleanups, panicked);
+        drop_each(self.kept, panicked);
+        drop_each(self.context.into_values(), panicked);
+        drop_each(self.catch, panicked);
+    }
 }
 
 /// The owner of the active scope, or `None` outside every one, where what is created falls to the surface: see [`owner_in_force`].
@@ -489,17 +497,20 @@ pub(crate) fn contain(first: &mut Option<PanicPayload>, f: impl FnOnce()) {
 }
 
 /// Drops `values` one at a time, keeping the first panic: a second one out of values dropped together aborts the process.
-fn drop_each<T>(values: impl IntoIterator<Item = T>, panicked: &mut Option<PanicPayload>) {
+pub(super) fn drop_each<T>(
+    values: impl IntoIterator<Item = T>,
+    panicked: &mut Option<PanicPayload>,
+) {
     for value in values {
         contain(panicked, || drop(value));
     }
 }
 
 /// Raised for as long as a teardown is mid-flight (owner entries removed but effects and signals not yet cleared), so nothing flushes against a half-torn-down tree; counted rather than a flag because disposal nests.
-struct Disposing;
+pub(super) struct Disposing;
 
 impl Disposing {
-    fn enter() -> Self {
+    pub(super) fn enter() -> Self {
         RUNTIME.with(|rt| rt.borrow_mut().disposing += 1);
         Disposing
     }

@@ -6,6 +6,7 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use super::effects::run_effect;
+use super::owner::{Disposing, resume_unless_unwinding};
 use super::wakes::{WATCHED_ROUNDS, Wakes};
 use super::{EffectId, FlushNotifyHandle, RUNTIME, Runtime, SurfaceHandle};
 
@@ -204,7 +205,7 @@ pub(crate) fn flush_when_settled() {
     run_settled();
 }
 
-/// Drops every signal, effect and owner, and ends every background task, whose callback would write them, what one of those starts as it is dropped included. A handle from before names nothing after it. For tests, and for a hot-reload swap.
+/// Drops every signal, effect and owner, and ends every background task, whose callback would write them, what one of those starts as it is dropped included. A handle from before names nothing after it, and what is dropped may still write through one, which does nothing. A panic out of a value as it drops resumes once all of them are gone. For tests, and for a hot-reload swap.
 ///
 /// # Panics
 ///
@@ -228,12 +229,18 @@ pub fn reset_runtime() {
             }
             let mut old = unsafe { Box::from_raw(old_ptr) }.into_inner();
             let held = old.empty();
-            // Put in place BEFORE the old one drops: a re-entrant RUNTIME access from its drop glue (drop_signal, etc.) reaches this one, where its key names nothing — no borrow conflict, no double-free.
+            // Put in place BEFORE what the old one held drops, so whatever that reaches as it goes is this one, where its keys name nothing.
             cell.ptr
                 .set(Box::into_raw(Box::new(RefCell::new(Runtime::after(
                     &mut old,
                 )))));
-            drop((held, old));
+            let mut panicked = None;
+            {
+                let _disposing = Disposing::enter();
+                held.drop_each(&mut panicked);
+            }
+            flush_when_settled();
+            resume_unless_unwinding(panicked);
         });
     });
 }

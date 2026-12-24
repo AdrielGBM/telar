@@ -167,14 +167,40 @@ impl Runtime {
     }
 }
 
+/// What a runtime held for the app, out of its reach.
+struct Emptied {
+    owners: Vec<owner::OwnerEntry>,
+    effects: Vec<EffectEntry>,
+    cells: Vec<Rc<dyn std::any::Any>>,
+    signals: Vec<SignalStorage>,
+    flush_callbacks: Vec<(u64, Rc<dyn Fn()>)>,
+    settle_queue: Vec<flush::Settle>,
+}
+
+impl Emptied {
+    fn drop_each(self, panicked: &mut Option<PanicPayload>) {
+        for owner in self.owners {
+            owner.drop_held(panicked);
+        }
+        owner::drop_each(self.effects, panicked);
+        owner::drop_each(self.cells, panicked);
+        owner::drop_each(self.signals, panicked);
+        owner::drop_each(self.flush_callbacks, panicked);
+        owner::drop_each(self.settle_queue, panicked);
+    }
+}
+
 impl Runtime {
-    /// Takes everything the arenas hold out of them, for dropping once this runtime is no longer the one in use.
-    fn empty(&mut self) -> impl Sized + use<> {
-        let owners: Vec<_> = self.owners.drain().collect();
-        let effects: Vec<_> = self.effects.drain().collect();
-        let cells: Vec<_> = self.cells.drain().collect();
-        let signals: Vec<_> = self.signals.drain().collect();
-        (owners, effects, cells, signals)
+    /// Takes everything the app put in it out, for dropping once this runtime is no longer the one in use.
+    fn empty(&mut self) -> Emptied {
+        Emptied {
+            owners: self.owners.drain().map(|(_, owner)| owner).collect(),
+            effects: self.effects.drain().map(|(_, effect)| effect).collect(),
+            cells: self.cells.drain().map(|(_, cell)| cell).collect(),
+            signals: self.signals.drain().map(|(_, signal)| signal).collect(),
+            flush_callbacks: std::mem::take(&mut self.flush_callbacks),
+            settle_queue: std::mem::take(&mut self.settle_queue),
+        }
     }
 
     /// The runtime that follows `old`, already [emptied](Self::empty), on the same arenas: a key of theirs is never handed out twice, so none that outlived `old` names what this one makes, and the same goes for the flush callbacks' ids.

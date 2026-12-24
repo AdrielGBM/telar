@@ -197,3 +197,82 @@ fn a_flush_that_does_not_end_names_what_keeps_waking_what_by_where_each_was_made
         "a source that did not move woke nothing:\n{message}"
     );
 }
+
+struct OnDrop<F: FnMut()>(F);
+
+impl<F: FnMut()> Drop for OnDrop<F> {
+    fn drop(&mut self) {
+        (self.0)();
+    }
+}
+
+#[test]
+fn what_a_reset_drops_may_write_what_goes_with_it() {
+    let (count, kept) = (crate::signal(0), crate::OwnerCell::new(0));
+    let dropped = std::rc::Rc::new(Cell::new(0));
+    let writing = || {
+        let dropped = std::rc::Rc::clone(&dropped);
+        OnDrop(move || {
+            count.set(1);
+            kept.update(|kept| *kept += 1);
+            dropped.set(dropped.get() + 1);
+        })
+    };
+    for _ in 0..2 {
+        crate::signal(writing());
+        crate::OwnerCell::new(writing());
+        let held = writing();
+        crate::on_cleanup(move || drop(held));
+    }
+    reset_runtime();
+    assert_eq!(dropped.get(), 6);
+}
+
+#[test]
+fn a_reset_drops_everything_whatever_panics_and_leaves_a_runtime_that_works() {
+    let dropped = std::rc::Rc::new(Cell::new(0));
+    let bad = || {
+        let dropped = std::rc::Rc::clone(&dropped);
+        OnDrop(move || {
+            dropped.set(dropped.get() + 1);
+            panic!("dropped badly");
+        })
+    };
+    let source = crate::signal(0);
+    for _ in 0..2 {
+        crate::signal(bad());
+        crate::OwnerCell::new(bad());
+        let cleanup = bad();
+        crate::on_cleanup(move || drop(cleanup));
+        let kept = bad();
+        crate::effect(move || {
+            let _ = &kept;
+        });
+        let following = bad();
+        crate::effect(move || {
+            let _ = &following;
+            source.get();
+        });
+        let notified = bad();
+        std::mem::forget(set_flush_notify(move || {
+            let _ = &notified;
+        }));
+    }
+    crate::provide_context(bad());
+    crate::provide_context((bad(), ()));
+
+    let reset = std::panic::catch_unwind(std::panic::AssertUnwindSafe(reset_runtime));
+    assert!(reset.is_err(), "the first panic comes out");
+    assert_eq!(dropped.get(), 14);
+    assert_eq!(
+        (live_signal_count(), live_effect_count(), live_owner_count()),
+        (0, 0, 0)
+    );
+
+    let seen = std::rc::Rc::new(Cell::new(0));
+    let sink = std::rc::Rc::clone(&seen);
+    let count = crate::signal(1);
+    crate::effect(move || sink.set(count.get()));
+    count.set(2);
+    assert_eq!(seen.get(), 2);
+}
