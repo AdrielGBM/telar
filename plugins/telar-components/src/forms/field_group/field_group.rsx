@@ -45,19 +45,11 @@ pub struct Props {
     pub size: ControlSize,
 }
 
-/// The space between the members: a row of them stands apart as controls do, while a column already stands a control height to each.
 /// How large a legend is drawn, as a share of the text of the group's size: a title over a group inside no other, and the size of the members' own labels for one nested in another, which reads as a part of it.
 fn legend_scale(depth: usize) -> f32 {
     match depth {
         0 => shared::heading_scale(HeadingLevel::Three),
         _ => 1.0,
-    }
-}
-
-fn member_gap(orientation: Axis, size: ControlSize) -> f32 {
-    match orientation {
-        Axis::Horizontal => shared::gap_md(size),
-        Axis::Vertical => shared::gap_sm(size),
     }
 }
 
@@ -111,8 +103,13 @@ col node_id:node role:namedgroup a11y_label:$props.label described:(described())
         col font_size:(caption)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             text "{description}"
     col
-        col axis:(props.orientation) gap:(member_gap(props.orientation, size)) wrap
-            children props.children member_of:group
+        // Only a row wraps: a column that did would break into several where its height runs out, each as wide as its widest member rather than as the group.
+        if props.orientation == Axis::Horizontal
+            row gap:(shared::gap_md(size)) wrap
+                children props.children member_of:group
+        else
+            col gap:(shared::gap_sm(size))
+                children props.children member_of:group
         // Always present, so a reader already follows it when an error arrives in it.
         col role:status font_size:(caption)em
             for error in shown_errors()

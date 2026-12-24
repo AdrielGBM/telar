@@ -1,6 +1,9 @@
-use telar::{Children, ComponentList, DrawCommand, LayoutItem, Role, focus, signal};
+use telar::{Axis, Children, ComponentList, DrawCommand, LayoutItem, Role, focus, signal};
 
-use crate::{CheckboxProps, FieldGroupProps, checkbox, field_group};
+use crate::{
+    CheckboxProps, FieldGroupProps, ToggleGroupProps, ToggleItemProps, checkbox, field_group,
+    toggle_group, toggle_item,
+};
 
 fn group_of(props: FieldGroupProps, labels: &'static [&'static str]) -> ComponentList {
     let members = Children::new(move || {
@@ -113,6 +116,83 @@ fn legend_style(tree: &ComponentList, words: &str) -> (f32, u16) {
             _ => None,
         })
         .unwrap_or_else(|| panic!("{words:?} is drawn"))
+}
+
+/// Twelve toggles set apart, wider together than the 400 px the group is given, in a group running along `orientation`: how far along the furthest of them ends.
+fn furthest_toggle(orientation: Axis) -> f32 {
+    crate::test_support::fresh_layout_runtime();
+    let toggles = Children::one(|| {
+        toggle_group(
+            ToggleGroupProps::<usize>::props()
+                .label("Theme")
+                .spacing(8.0)
+                .children(Children::new(|| {
+                    (0..12_usize)
+                        .map(|at| {
+                            toggle_item(
+                                ToggleItemProps::props()
+                                    .value(at)
+                                    .label(format!("Palette number {at}"))
+                                    .build(),
+                            )
+                        })
+                        .collect()
+                }))
+                .build(),
+        )
+    });
+    let tree = telar::testing::scoped(|| {
+        let item = field_group(
+            FieldGroupProps::props()
+                .label("Appearance")
+                .orientation(orientation)
+                .children(toggles)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 600.0);
+        ComponentList::new(item)
+    });
+    let _drawn = tree.commands();
+    let ends: Vec<f32> = crate::test_support::drawn(Role::Button)
+        .into_iter()
+        .map(|toggle| toggle.x + toggle.width)
+        .collect();
+    assert_eq!(ends.len(), 12);
+    ends.into_iter().fold(0.0, f32::max)
+}
+
+#[test]
+fn a_member_that_wraps_does_so_inside_a_group_either_way_it_runs() {
+    for orientation in [Axis::Vertical, Axis::Horizontal] {
+        let end = furthest_toggle(orientation);
+        assert!(end <= 400.0, "{orientation:?}: {end}");
+    }
+}
+
+#[test]
+fn a_column_of_members_taller_than_its_room_stays_one_column() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let item = field_group(
+        FieldGroupProps::props()
+            .label("Layers")
+            .children(Children::new(|| {
+                (0..20)
+                    .map(|at| checkbox(CheckboxProps::props().label(format!("Layer {at}")).build()))
+                    .collect()
+            }))
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 100.0);
+    let _tree = ComponentList::new(item);
+    let starts: Vec<f32> = crate::test_support::drawn(Role::CheckBox)
+        .into_iter()
+        .map(|drawn| drawn.x)
+        .collect();
+    assert_eq!(starts.len(), 20);
+    assert!(starts.iter().all(|start| *start == starts[0]), "{starts:?}");
 }
 
 /// A group inside no other draws its legend as a title, at the outline's third step in the strong weight; a group nested in its members draws its legend at the size its members' labels are, in the same weight, knowing it is nested from the group around it.
