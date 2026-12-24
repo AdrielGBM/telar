@@ -2,7 +2,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::testing::{center, press, release};
-use telar::{BorderRadius, Color, Component, ControlSize, LayoutItem, NodeId, RectStyle, signal};
+use telar::{
+    BorderRadius, Color, Component, ControlSize, Direction, LayoutItem, NodeId, RectStyle,
+    ShapeStyle, signal,
+};
 
 use crate::{SwitchProps, SwitchTokens, switch};
 
@@ -405,4 +408,57 @@ fn its_own_description_is_said_before_the_field_s() {
         heard(&tree).description.as_deref(),
         Some("A summary of the day's comments Sent every morning at nine")
     );
+}
+
+const TRACK: Color = Color::rgba(0.0, 0.5, 0.25, 1.0);
+
+#[test]
+fn the_knob_moves_inside_its_track_either_way_the_words_run() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_direction(direction);
+        let on = signal(false);
+        let tree = telar::testing::scoped(|| {
+            let item = switch(
+                SwitchProps::props()
+                    .label("Wi-Fi")
+                    .selected(on)
+                    .style(Rc::new(|paint: RectStyle, _: telar::Rect| {
+                        paint.with_fill(TRACK)
+                    }))
+                    .build(),
+            )
+            .unwrap();
+            telar::testing::lay_out(item.layout_node(), 200.0, 100.0);
+            telar::ComponentList::new(item)
+        });
+        let boxes = || {
+            let filled = |track: bool| {
+                telar::testing::drawn_where(&tree, |command| match command {
+                    telar::DrawCommand::Rect { rect, style } => style
+                        .fill
+                        .filter(|fill| (fill.solid_color() == TRACK) == track)
+                        .map(|_| *rect),
+                    _ => None,
+                })
+                .unwrap()
+                .rect
+            };
+            (filled(true), filled(false))
+        };
+        let (track, off) = boxes();
+        on.set(true);
+        let (_, lit) = boxes();
+        let (left, right) = match direction {
+            Direction::Ltr => (off, lit),
+            Direction::Rtl => (lit, off),
+        };
+        assert!(track.x < left.x, "{direction:?}: {left:?} in {track:?}");
+        assert!(left.x < right.x, "{direction:?}: {left:?} then {right:?}");
+        assert!(
+            right.x + right.width < track.x + track.width,
+            "{direction:?}: {right:?} in {track:?}"
+        );
+    }
+    telar::set_direction(Direction::Ltr);
 }

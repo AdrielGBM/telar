@@ -10,7 +10,7 @@ use crate::shared;
 use crate::shared::field_member::FieldMember;
 use telar::{
     AlignItems, Binding, Border, BorderRadius, ControlSize, Handler, LayoutError, RectStyle,
-    StyledContainer, amend_surface, box_transform, children, use_membership,
+    StyledContainer, amend_surface, box_transform, children, direction_at, use_membership,
 };
 
 /// A switch's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -151,12 +151,18 @@ pub(crate) fn switch_track(
                 .with_radius(SwitchTokens::current().knob_radius(r, size().inset))
         },
         vec![],
-    )?
-    .styled_by(move || knob_box(size()))
-    .with_transform(move |r| {
-        let travel = if travel_on() { size().knob } else { 0.0 };
-        box_transform(r, 0.0, 1.0, 1.0, travel, 0.0)
-    });
+    )?;
+    let node = knob.layout_node();
+    let knob = knob
+        .styled_by(move || knob_box(size()))
+        .with_transform(move |r| {
+            let travel = match (travel_on(), direction_at(node).is_rtl()) {
+                (false, _) => 0.0,
+                (true, false) => size().knob,
+                (true, true) => -size().knob,
+            };
+            box_transform(r, 0.0, 1.0, 1.0, travel, 0.0)
+        });
 
     Ok(StyledContainer::new(
         track_box(size()),
