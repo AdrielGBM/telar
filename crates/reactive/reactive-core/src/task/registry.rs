@@ -14,7 +14,7 @@ use web_time::Instant;
 
 use crate::home::Home;
 use crate::runtime::{
-    OwnerId, OwnerKey, PanicPayload, SurfaceHandle, contain, enter_surface,
+    OwnerId, OwnerKey, PanicPayload, SurfaceHandle, batch_contained, contain, enter_surface,
     resume_unless_unwinding, untracked,
 };
 use crate::thread_clock_now;
@@ -315,25 +315,32 @@ pub(super) fn is_pending(id: TaskId) -> bool {
 /// Ends the task `id`, answering whether it was still running.
 pub(super) fn end(id: TaskId, how: TaskEnding) -> bool {
     let mut panicked = None;
-    let ended = finish(id, how, None, &mut panicked);
+    let ended = end_contained(id, how, &mut panicked);
     resume_unless_unwinding(panicked);
     ended
+}
+
+/// [`end`] keeping in `panicked` the first panic out of what the task held or of whoever observes.
+fn end_contained(id: TaskId, how: TaskEnding, panicked: &mut Option<PanicPayload>) -> bool {
+    let Some(ended) = finish(id, how, None, panicked) else {
+        return false;
+    };
+    contain(panicked, || report(ended));
+    true
 }
 
 /// What a callback runs as its task ends.
 type Last = Box<dyn FnOnce()>;
 
-/// The one way a task ends, whatever ends it: it leaves the registry, its worker is told, `last` runs and what the task still held is dropped where it delivers, and whoever observes is told how it went. Answers whether it was still running.
+/// The one way a task ends, whatever ends it: it leaves the registry, its worker is told, `last` runs and what the task still held is dropped where it delivers, its first panic kept in `panicked`. Answers what to tell whoever observes, or `None` when it had ended already.
 fn finish(
     id: TaskId,
     how: TaskEnding,
     last: Option<Last>,
     panicked: &mut Option<PanicPayload>,
-) -> bool {
+) -> Option<TaskEvent> {
     // Outside the borrow from here on: what a callback captured may start or end tasks as it is dropped.
-    let Some(task) = TASKS.with(|t| t.borrow_mut().remove(id)) else {
-        return false;
-    };
+    let task = TASKS.with(|t| t.borrow_mut().remove(id))?;
     task.canceled.store(true, Ordering::Relaxed);
     let info = task.info(id);
     let completed = last.is_none_or(|last| completes(task.home, last, panicked));
@@ -342,8 +349,7 @@ fn finish(
         true => how,
         false => TaskEnding::CallbackPanicked,
     };
-    contain(panicked, || report(TaskEvent::Ended(info, how)));
-    true
+    Some(TaskEvent::Ended(info, how))
 }
 
 /// Drops `callback` in the surface it delivers in, even one coming down, whose worlds what it captured may still withdraw from.
@@ -362,26 +368,24 @@ fn completes(home: Home, f: impl FnOnce(), panicked: &mut Option<PanicPayload>) 
     completed
 }
 
-/// Hands every value posted since the last call to the task it is for, all inside one batch, resuming the first panic out of a callback once the rest have run.
+/// Hands every value posted since the last call to the task it is for, all inside one batch.
 pub(super) fn drain() {
     let posted = TASKS.with(|t| t.borrow().mailbox.take());
     if posted.is_empty() {
         return;
     }
-    let mut early = Vec::new();
-    let mut panicked = None;
-    crate::batch(|| {
+    batch_contained(|panicked| {
+        let mut early = Vec::new();
         for (id, message) in posted {
-            if let Some(message) = deliver(id, message, &mut panicked) {
+            if let Some(message) = deliver(id, message, panicked) {
                 early.push((id, message));
             }
         }
+        if !early.is_empty() {
+            TASKS.with(|t| t.borrow().mailbox.put_back(early));
+            super::wake_loop();
+        }
     });
-    if !early.is_empty() {
-        TASKS.with(|t| t.borrow().mailbox.put_back(early));
-        super::wake_loop();
-    }
-    resume_unless_unwinding(panicked);
 }
 
 /// Hands `message` to the task `id`, or back to the caller while that task's callback is running further up the stack, which drained from inside it: a stream cannot be re-entered.
@@ -396,7 +400,16 @@ fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) ->
         // Ended already, so whatever its worker posts since is discarded.
         None => {}
         Some((_, None)) => return Some(message),
-        Some((home, Some(callback))) => run(id, home, callback, message, panicked),
+        Some((home, Some(callback))) => {
+            let mut raised = None;
+            let ended = run(id, home, callback, message, &mut raised);
+            if let Some(ended) = ended {
+                contain(panicked, || report(ended));
+            }
+            if let Some(payload) = raised {
+                home.offer(payload, panicked);
+            }
+        }
     }
     if worker_is_done {
         contain(panicked, || report(TaskEvent::WorkerDone(id)));
@@ -404,38 +417,36 @@ fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) ->
     None
 }
 
-/// Runs what `message` asks of `callback`, taken out of the entry of `id`.
+/// Runs what `message` asks of `callback`, taken out of the entry of `id`, keeping in `raised` its first panic. Answers what to tell whoever observes when that ends the task.
 fn run(
     id: TaskId,
     home: Home,
     callback: Callback,
     message: Message,
-    panicked: &mut Option<PanicPayload>,
-) {
+    raised: &mut Option<PanicPayload>,
+) -> Option<TaskEvent> {
     match (callback, message) {
         (Callback::Once(on_value), Message::Item(value)) => {
             count_delivery(id);
             let last: Last = Box::new(move || on_value(value));
-            finish(id, TaskEnding::Delivered, Some(last), panicked);
+            finish(id, TaskEnding::Delivered, Some(last), raised)
         }
         (Callback::Stream { mut item, end }, Message::Item(value)) => {
             count_delivery(id);
-            let mut raised = None;
+            let mut broke = None;
             // Given back inside its owner's scope, whose signals a component it disposed leaves standing until that closes: what it holds may write one as it is dropped.
-            contain(panicked, || {
+            contain(raised, || {
                 home.run(|| {
-                    contain(&mut raised, || item(value));
+                    contain(&mut broke, || item(value));
                     give_back(id, Callback::Stream { item, end });
                 });
             });
-            if let Some(payload) = raised {
-                panicked.get_or_insert(payload);
-                finish(id, TaskEnding::CallbackPanicked, None, panicked);
-            }
+            raised.get_or_insert(broke?);
+            finish(id, TaskEnding::CallbackPanicked, None, raised)
         }
         (unanswered @ Callback::Once(_), Message::End { panicked: unwound }) => {
             give_back(id, unanswered);
-            finish(id, ending(unwound, TaskEnding::Unanswered), None, panicked);
+            finish(id, ending(unwound, TaskEnding::Unanswered), None, raised)
         }
         (Callback::Stream { item, end }, Message::End { panicked: unwound }) => {
             let last: Last = Box::new(move || {
@@ -446,8 +457,8 @@ fn run(
                 id,
                 ending(unwound, TaskEnding::Delivered),
                 Some(last),
-                panicked,
-            );
+                raised,
+            )
         }
     }
 }
@@ -494,7 +505,7 @@ pub(crate) fn end_owned_by(owners: &[OwnerKey], panicked: &mut Option<PanicPaylo
     });
     for id in owned {
         let origin = TASKS.with(|t| t.borrow().pending.get(&id).map(|task| task.origin));
-        if finish(id, TaskEnding::OwnerGone, None, panicked)
+        if end_contained(id, TaskEnding::OwnerGone, panicked)
             && let Some(origin) = origin
         {
             tracing::debug!(
@@ -511,7 +522,7 @@ pub(crate) fn with_every_task_ended(f: impl FnOnce()) {
     let running: Vec<TaskId> = TASKS.with(|t| t.borrow().pending.keys().copied().collect());
     let mut panicked = None;
     for id in running {
-        finish(id, TaskEnding::OwnerGone, None, &mut panicked);
+        end_contained(id, TaskEnding::OwnerGone, &mut panicked);
     }
     contain(&mut panicked, f);
     resume_unless_unwinding(panicked);

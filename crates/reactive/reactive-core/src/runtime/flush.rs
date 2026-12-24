@@ -6,7 +6,7 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use super::effects::run_effect;
-use super::owner::{Disposing, resume_unless_unwinding};
+use super::owner::{Disposing, PanicPayload, contain, resume_unless_unwinding};
 use super::wakes::{WATCHED_ROUNDS, Wakes};
 use super::{EffectId, FlushNotifyHandle, RUNTIME, Runtime, SurfaceHandle};
 
@@ -147,6 +147,14 @@ pub fn batch<R>(f: impl FnOnce() -> R) -> R {
     let result = f();
     open.close();
     result
+}
+
+/// [`batch`] for running what was kept for later, one after another: `f` is handed where to keep the panics of what it runs, and the first of them, or else one out of the flush, is raised once everything has run and been flushed.
+pub(crate) fn batch_contained(f: impl FnOnce(&mut Option<PanicPayload>)) {
+    let mut panicked = None;
+    let mut flushing = None;
+    contain(&mut flushing, || batch(|| f(&mut panicked)));
+    resume_unless_unwinding(panicked.or(flushing));
 }
 
 /// [`batch`] held by a value instead of a closure, for a batch spanning calls or a `#[track_caller]` body; [`close`](Self::close) ends it and flushes when it was the outermost, while dropping it unclosed, as an unwind does, only ends it, so a panic cannot leave every later flush suppressed.

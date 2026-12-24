@@ -1,12 +1,13 @@
 use std::cell::{Cell, RefCell};
 use std::num::NonZeroU64;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use super::*;
 use crate::runtime::{current_surface, set_current_surface, set_surface_enter_hook};
 use crate::{
-    advance_clock, advance_surface_clock, clock_now, dispose_owner, effect, owner_scope,
-    provide_context, signal, with_context,
+    PanicCatch, advance_clock, advance_surface_clock, clock_now, dispose_owner, effect,
+    owner_scope, provide_context, set_panic_catch, signal, with_context,
 };
 
 const DELAY: Duration = Duration::from_millis(500);
@@ -435,4 +436,42 @@ fn a_wait_set_from_another_window_for_a_page_outlives_that_window() {
     cancel_timers_for(handle(3));
     pass(DELAY);
     assert_eq!(fired.get(), 1);
+}
+
+#[test]
+fn a_timer_that_panics_is_answered_for_as_its_component_s_effects_are_and_stops_no_other() {
+    let caught = Rc::new(RefCell::new(Vec::new()));
+    let component = owner_scope();
+    let sink = Rc::clone(&caught);
+    set_panic_catch(
+        component.id(),
+        Some(PanicCatch::Handle(Rc::new(move |payload| {
+            sink.borrow_mut()
+                .extend(payload.downcast_ref::<&str>().copied());
+            Ok(())
+        }))),
+    );
+    let _broken = run_after(DELAY, || panic!("the wait"));
+    drop(component);
+    let (fired, done) = counter();
+    let _after = run_after(DELAY * 2, done);
+
+    pass(DELAY * 2);
+
+    assert_eq!(*caught.borrow(), ["the wait"]);
+    assert_eq!(fired.get(), 1);
+}
+
+#[test]
+fn a_timer_s_panic_nobody_answers_for_reaches_whoever_fires_once_every_one_due_has_run() {
+    let _first = run_after(DELAY, || panic!("the first"));
+    let (fired, done) = counter();
+    let _between = run_after(DELAY * 2, done);
+    let _second = run_after(DELAY * 3, || panic!("the second"));
+
+    let raised = catch_unwind(AssertUnwindSafe(|| pass(DELAY * 3))).expect_err("nobody answered");
+
+    assert_eq!(raised.downcast_ref(), Some(&"the first"));
+    assert_eq!(fired.get(), 1);
+    assert_eq!(pending_timer_count(), 0);
 }

@@ -1,9 +1,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Duration;
 
 use layout_core::AvailableSpace;
 use platform_core::{Delivery, PointerButton, PointerSource};
-use reactive_core::effect;
+use reactive_core::{
+    advance_clock, drain_tasks, effect, fire_timers, on_cleanup, run_after, running_tasks,
+    spawn_task,
+};
 use renderer_core::RectStyle;
 
 use super::*;
@@ -473,4 +477,48 @@ fn a_boundary_whose_build_fails_keeps_nothing_of_it() {
             "only the boundary and its fallback remain"
         );
     }
+}
+
+/// What a component starts for later is its own: when it fails, the boundary around the component shows its fallback and the frame that ran it goes on.
+#[test]
+fn a_timer_or_a_background_result_that_panics_is_replaced_like_the_content_that_started_it() {
+    reset_layout_runtime();
+    let failing = |start: fn()| {
+        let failure: Rc<RefCell<Option<String>>> = Rc::default();
+        let boundary = {
+            let failure = Rc::clone(&failure);
+            ErrorBoundary::new(
+                move || {
+                    start();
+                    leaf()
+                },
+                move |why| {
+                    *failure.borrow_mut() = Some(why.to_string());
+                    leaf()
+                },
+            )
+            .unwrap()
+        };
+        assert!(!boundary.has_failed());
+        advance_clock(Duration::from_secs(1));
+        fire_timers();
+        while !running_tasks().is_empty() {
+            drain_tasks();
+            std::thread::yield_now();
+        }
+        assert!(boundary.has_failed());
+        assert_eq!(group_len(&boundary.view()), 1, "the fallback is mounted");
+        failure.take()
+    };
+
+    let timer = failing(|| {
+        let timer = run_after(Duration::from_secs(1), || panic!("the wait"));
+        on_cleanup(move || drop(timer));
+    });
+    assert_eq!(timer.as_deref(), Some("build panicked: the wait"));
+
+    let task = failing(|| {
+        spawn_task(|| (), |()| panic!("the result"));
+    });
+    assert_eq!(task.as_deref(), Some("build panicked: the result"));
 }

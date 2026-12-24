@@ -12,7 +12,7 @@ use web_time::Instant;
 
 use crate::clock::{forget_surface_clock, now_on, surface_lead};
 use crate::home::Home;
-use crate::runtime::{SurfaceHandle, is_surface_disposed};
+use crate::runtime::{SurfaceHandle, batch_contained, contain, is_surface_disposed};
 
 type TimerId = u64;
 
@@ -195,7 +195,7 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
 
 /// Runs the callback of every timer that has come due, earliest first, dropping those of a surface already disposed rather than running them under another's world. The runner calls this once per frame, on the UI thread, before `App::on_frame`.
 ///
-/// Callbacks run inside a batch, so a frame's worth of them costs one flush. One scheduled by a callback here waits for the next call even when it is already due.
+/// Callbacks run inside a batch, so a frame's worth of them costs one flush. One scheduled by a callback here waits for the next call even when it is already due. A panic out of one goes to the nearest [`PanicCatch`](crate::PanicCatch) above its owner, as an effect's does, and stops none of the others: the first nobody answers for is raised once they have run.
 pub fn fire_timers() {
     let due = TIMERS.with(|t| {
         let registry = t.borrow();
@@ -214,7 +214,7 @@ pub fn fire_timers() {
     if due.is_empty() {
         return;
     }
-    crate::batch(|| {
+    batch_contained(|panicked| {
         for (_, id) in due {
             // Re-checked one by one, because a callback that ran before this one may have canceled or paused it.
             let timer = TIMERS.with(|t| {
@@ -230,7 +230,11 @@ pub fn fire_timers() {
             if is_surface_disposed(timer.home.surface) {
                 continue;
             }
-            timer.home.run(timer.callback);
+            let mut raised = None;
+            contain(&mut raised, || timer.home.run(timer.callback));
+            if let Some(payload) = raised {
+                timer.home.offer(payload, panicked);
+            }
         }
     });
 }

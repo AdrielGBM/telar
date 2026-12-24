@@ -279,7 +279,7 @@ where
 
 /// Runs the callback of every value posted since the last call whose task has not ended. The runner calls this once per frame, on the UI thread, before `App::on_frame`.
 ///
-/// Callbacks run inside a batch, so a frame's worth of deliveries costs one flush.
+/// Callbacks run inside a batch, so a frame's worth of deliveries costs one flush. A panic out of one goes to the nearest [`PanicCatch`](crate::PanicCatch) above its owner, as an effect's does, and stops none of the others: the first nobody answers for is raised once they have run.
 pub fn drain_tasks() {
     registry::drain();
 }

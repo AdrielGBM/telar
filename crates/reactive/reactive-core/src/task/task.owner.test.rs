@@ -1,5 +1,6 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::num::NonZeroU64;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -10,8 +11,8 @@ use super::tests::serial;
 use super::*;
 use crate::runtime::set_current_surface;
 use crate::{
-    OwnerGuard, dispose_owner, dispose_surface, on_cleanup, owner_scope, provide_context, signal,
-    with_context, with_owner,
+    OwnerGuard, PanicCatch, dispose_owner, dispose_surface, on_cleanup, owner_scope,
+    provide_context, set_panic_catch, signal, with_context, with_owner,
 };
 
 const HELD: SurfaceHandle = SurfaceHandle::from_raw(NonZeroU64::MIN);
@@ -470,4 +471,116 @@ fn work_started_as_a_reset_ends_the_rest_never_runs() {
 #[test]
 fn work_started_as_a_thread_lets_go_of_what_it_holds_never_runs() {
     no_work_runs_of_what_starts_as_everything_ends(crate::thread_exit::release_thread);
+}
+
+type Endings = Rc<RefCell<Vec<(TaskId, TaskEnding)>>>;
+
+fn observed_endings() -> (Endings, TaskRegistration) {
+    let endings = Endings::default();
+    let sink = Rc::clone(&endings);
+    let registration = observe_tasks(move |event| {
+        if let TaskEvent::Ended(task, how) = event {
+            sink.borrow_mut().push((task.id, *how));
+        }
+    });
+    (endings, registration)
+}
+
+type Caught = Rc<RefCell<Vec<&'static str>>>;
+
+/// A component inside another, which answers for the panics below it.
+fn caught_component() -> (OwnerGuard, OwnerGuard, Caught) {
+    let caught = Caught::default();
+    let answering = owner_scope();
+    let sink = Rc::clone(&caught);
+    set_panic_catch(
+        answering.id(),
+        Some(PanicCatch::Handle(Rc::new(move |payload| {
+            sink.borrow_mut().extend(payload.downcast_ref::<&str>());
+            Ok(())
+        }))),
+    );
+    let component = owner_scope();
+    (answering, component, caught)
+}
+
+#[test]
+fn a_callback_that_panics_is_answered_for_as_its_component_s_effects_are_and_loses_no_other_result()
+{
+    hold_work();
+    let (told, _registration) = observed_endings();
+    let (answering, component, caught) = caught_component();
+    let once = spawn_task(|| (), |()| panic!("the result")).id();
+    let item = spawn_stream(
+        |out| {
+            out.emit(());
+            out.emit(());
+        },
+        |()| panic!("the item"),
+        || unreachable!("the stream ended as its item panicked"),
+    );
+    let item = item.id();
+    let end = spawn_stream(|_: Emitter<()>| {}, |()| {}, || panic!("the end")).id();
+    drop(component);
+    drop(answering);
+    let (elsewhere, add) = counting();
+    let delivered = spawn_task(|| 3, add).id();
+
+    run_work();
+
+    assert_eq!(*caught.borrow(), ["the result", "the item", "the end"]);
+    assert_eq!(elsewhere.get(), 3);
+    assert_eq!(
+        *told.borrow(),
+        [
+            (once, TaskEnding::CallbackPanicked),
+            (item, TaskEnding::CallbackPanicked),
+            (end, TaskEnding::CallbackPanicked),
+            (delivered, TaskEnding::Delivered),
+        ]
+    );
+}
+
+#[test]
+fn what_answers_for_a_callback_s_panic_may_end_the_rest_of_the_component_s_work() {
+    hold_work();
+    let (told, _registration) = observed_endings();
+    let component = owner_scope();
+    let id = component.id();
+    set_panic_catch(
+        id,
+        Some(PanicCatch::Handle(Rc::new(move |_| {
+            dispose_owner(id);
+            Ok(())
+        }))),
+    );
+    let refused = spawn_task(|| (), |()| panic!("the result")).id();
+    let (delivered, add) = counting();
+    let after = spawn_task(|| 1, add).id();
+    drop(component);
+
+    run_work();
+
+    assert_eq!(delivered.get(), 0);
+    assert_eq!(
+        *told.borrow(),
+        [
+            (refused, TaskEnding::CallbackPanicked),
+            (after, TaskEnding::OwnerGone),
+        ]
+    );
+}
+
+#[test]
+fn a_panic_nobody_answers_for_reaches_whoever_drains_once_every_result_is_delivered() {
+    hold_work();
+    spawn_task(|| (), |()| panic!("the first"));
+    let (delivered, add) = counting();
+    spawn_task(|| 1, add);
+    spawn_task(|| (), |()| panic!("the second"));
+
+    let raised = catch_unwind(AssertUnwindSafe(run_work)).expect_err("nobody answered for it");
+
+    assert_eq!(raised.downcast_ref(), Some(&"the first"));
+    assert_eq!(delivered.get(), 1);
 }

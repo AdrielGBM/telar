@@ -440,7 +440,7 @@ pub fn on_cleanup(f: impl FnOnce() + 'static) {
 /// What `catch_unwind` hands back for a panic.
 pub type PanicPayload = Box<dyn Any + Send>;
 
-/// What an owner does with a panic unwinding out of an effect it holds, or one held by an owner below it — the nearest owner above the effect with a catch answers for that subtree, since the write that re-runs the effect is not where the panic belongs.
+/// What an owner does with a panic unwinding out of an effect, a timer or a background task's callback it holds, or one held by an owner below it — the nearest owner above it with a catch answers for that subtree, since the write that re-runs the effect is not where the panic belongs.
 #[derive(Clone)]
 pub enum PanicCatch {
     /// Keep unwinding: a build of this scope is still on the stack and catches the panic itself, and handling it here would tear the scope down underneath that build.
@@ -449,7 +449,7 @@ pub enum PanicCatch {
     Handle(Rc<dyn Fn(PanicPayload) -> Result<(), PanicPayload>>),
 }
 
-/// Sets what `owner` does with a panic out of an effect at or below it. `None` passes such a panic on to its parent.
+/// Sets what `owner` does with a panic out of an effect, a timer or a background task's callback at or below it. `None` passes such a panic on to its parent.
 pub fn set_panic_catch(owner: OwnerId, catch: Option<PanicCatch>) {
     let replaced = RUNTIME.with(|rt| match rt.borrow_mut().owners.get_mut(owner.key) {
         Some(entry) => std::mem::replace(&mut entry.catch, catch),
@@ -458,12 +458,12 @@ pub fn set_panic_catch(owner: OwnerId, catch: Option<PanicCatch>) {
     drop(replaced);
 }
 
-/// Offers a panic out of an effect held by `owner` to the nearest owner that catches, resuming the unwind when none does; inside another effect's run it always resumes, since the catching owner may hold that still-executing outer effect.
-pub(crate) fn deliver_panic(owner: Option<OwnerKey>, mut payload: PanicPayload) {
+/// Offers a panic out of an effect or a callback held by `owner` to the nearest owner that catches, resuming the unwind when none does; inside another effect's run it always resumes, since the catching owner may hold that still-executing outer effect.
+pub(crate) fn deliver_panic(owner: Option<OwnerId>, mut payload: PanicPayload) {
     if RUNTIME.with(|rt| rt.borrow().running_effects > 0) {
         resume_unwind(payload);
     }
-    let mut from = owner;
+    let mut from = owner.map(|owner| owner.key);
     loop {
         let found = RUNTIME.with(|rt| {
             let rt = rt.borrow();

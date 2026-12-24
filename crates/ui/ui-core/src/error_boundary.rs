@@ -23,7 +23,7 @@ use crate::pointer::dispatch_container_event;
 pub enum BuildFailure {
     /// The build returned an error.
     Failed(LayoutError),
-    /// The build, or an effect of the subtree it built, panicked. Holds the panic message.
+    /// The build, or an effect, a timer or a background task's callback of the subtree it built, panicked. Holds the panic message.
     Panicked(String),
 }
 
@@ -48,7 +48,7 @@ struct BoundaryState {
     fallback: Option<Fallback>,
 }
 
-/// Builds a subtree in its own reactive scope and mounts `fallback` in its place when the subtree fails: an `Err` from the build, or a panic during the build or any later effect it owns; nested boundaries catch at the innermost, and disposal waits for an event dispatch already in progress.
+/// Builds a subtree in its own reactive scope and mounts `fallback` in its place when the subtree fails: an `Err` from the build, or a panic during the build or out of any later effect, timer or background task's callback it owns; nested boundaries catch at the innermost, and disposal waits for an event dispatch already in progress.
 pub struct ErrorBoundary {
     node: NodeId,
     rect: RwSignal<Rect>,
