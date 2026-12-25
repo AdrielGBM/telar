@@ -82,6 +82,28 @@ fn jobs_submitted_at_once_do_not_wait_for_each_other_on_the_one_idle_worker() {
     assert!(second_ran, "the second job runs while the first blocks");
 }
 
+/// More jobs than there may be workers, so the last ones wait for a worker that a job already panicked on.
+#[test]
+fn jobs_in_line_behind_ones_that_panic_still_run() {
+    let _serial = serial();
+    let started = Arc::new(std::sync::Barrier::new(MAX_WORKERS + 1));
+    for _ in 0..MAX_WORKERS {
+        let started = Arc::clone(&started);
+        submit(Box::new(move || {
+            started.wait();
+            std::panic::resume_unwind(Box::new("a job that panics"));
+        }));
+    }
+    let (ran, last) = mpsc::channel();
+    submit(Box::new(move || {
+        let _ = ran.send(());
+    }));
+    started.wait();
+    let last_ran = last.recv_timeout(Duration::from_secs(5)).is_ok();
+    shutdown_and_join();
+    assert!(last_ran, "a worker outlives the panic of its job");
+}
+
 /// A guest that panicked is quiesced all the same, so the join must not trip on a lock its panic poisoned.
 #[test]
 fn joining_survives_a_poisoned_pool_lock() {

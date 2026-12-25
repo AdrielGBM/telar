@@ -3,6 +3,7 @@
 //! Task work is expected to *block* — a query, a file read, a network call — so a fixed-size pool is the wrong shape: it deadlocks the moment as many tasks as there are workers sit waiting on I/O, and nothing can free one. This pool is elastic instead: a job goes to an idle thread if there is one, grows a new thread if there is not, and a thread that has been idle for [`KEEP_ALIVE`] retires. So the steady state for bursty small work is thread reuse, while blocking work still always makes progress.
 
 use std::collections::VecDeque;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Condvar, Mutex, MutexGuard, Once};
 use std::time::Duration;
 
@@ -87,8 +88,8 @@ fn run_jobs() {
     loop {
         if let Some(job) = state.queue.pop_front() {
             drop(state);
-            // An unwinding job takes this thread with it. `WorkerEnd` has already released the task by then, and the next `submit` reaps the handle and grows a replacement.
-            job();
+            // Whoever started the job hears of the panic from its `WorkerEnd`; the jobs still in line would have no worker if it took this thread along.
+            let _ = catch_unwind(AssertUnwindSafe(job));
             state = lock();
             continue;
         }
