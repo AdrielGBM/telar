@@ -139,6 +139,23 @@ struct Entry {
     text_selection: Option<Rc<dyn Fn() -> TextSelection>>,
     /// Where the lines of a field's text begin as it is laid out. See [`set_line_starts`].
     line_starts: Option<Rc<dyn Fn() -> Vec<usize>>>,
+    /// Where it stands among the words of the paragraph on `node`, for a link there, which has no box of its own. See [`register_among_words`].
+    among_words: Option<Rc<dyn AmongWords>>,
+}
+
+/// Where a link among a paragraph's words is, asked of the paragraph as it stands now. See [`register_among_words`].
+pub(crate) trait AmongWords {
+    /// Which of the paragraph's links it is.
+    fn nth(&self) -> usize;
+
+    /// How many boxes are set among the words before it.
+    fn boxes_before(&self) -> usize;
+
+    /// Its index among the paragraph's spans, as a document names it.
+    fn run(&self) -> u32;
+
+    /// Where its words are drawn, a rect for each line they are broken over, in the space the paragraph is laid out in.
+    fn rects(&self) -> Vec<Rect>;
 }
 
 /// Whether Tab stops at an entry, and whether the entry may hold focus at all.
@@ -735,7 +752,7 @@ fn give(id: FocusId, from_pointer: bool) {
     }
 }
 
-/// Brings the box `id` stands on into view in every scroll it sits in, as focus arriving from the keyboard or from the application does: a control the pointer pressed is already under it. A box not laid out yet has nowhere to be brought to, and is left where it is.
+/// Brings the box `id` stands on, or the words of a link that has none, into view in every scroll it sits in, as focus arriving from the keyboard or from the application does: a control the pointer pressed is already under it. A box not laid out yet has nowhere to be brought to, and is left where it is.
 ///
 /// A box larger than a view that already shows part of it is left where it is in that view: what of it the keyboard is on, such as an editor's caret, is the box's own to bring into view.
 fn reveal_focused(id: FocusId) {
@@ -743,9 +760,13 @@ fn reveal_focused(id: FocusId) {
         return;
     };
     reactive_core::untrack(|| {
+        let mut words = words_of(id);
         let mut item = node;
         for viewport in crate::scroll_viewports_of(node) {
-            let Some(placed) = layout_reactive::layout_signal(item).map(|rect| rect.peek()) else {
+            let Some(placed) = words
+                .take()
+                .or_else(|| layout_reactive::layout_signal(item).map(|rect| rect.peek()))
+            else {
                 return;
             };
             if placed.width <= 0.0 && placed.height <= 0.0 {
@@ -756,11 +777,17 @@ fn reveal_focused(id: FocusId) {
             let window = Rect::new(x, y, view.width, view.height);
             let fits = placed.width <= view.width && placed.height <= view.height;
             if fits || placed.intersect(window).is_none() {
-                viewport.reveal(item, 0.0);
+                viewport.reveal_rect(placed, 0.0);
             }
             item = viewport.area();
         }
     });
+}
+
+/// The bounds of the words of the link `id`, in the space its paragraph is laid out in; `None` for a control with a box of its own, and for a link drawn nowhere.
+fn words_of(id: FocusId) -> Option<Rect> {
+    let link = with_focus_ref(|s| s.entry(id).and_then(|e| e.among_words.clone()))?;
+    link.rects().into_iter().reduce(Rect::union)
 }
 
 /// The layout node the control `id` stands on, while it is registered.
@@ -913,17 +940,24 @@ pub fn blur_from_pointer(x: f32, y: f32) {
         return;
     }
     // Collected before the rects are asked for: reading layout under the focus borrow would hold one runtime across a call into another. A scroll area is left out: one that is a stop takes focus from the press itself, as it reaches it. So is a region announced around content, such as a tab panel, which nobody presses.
-    let nodes: Vec<NodeId> = with_focus_ref(|s| {
+    let shapes: Vec<(NodeId, Option<Rc<dyn AmongWords>>)> = with_focus_ref(|s| {
         s.order
             .iter()
             .filter(|entry| entry.scrolls.is_none())
             .filter(|entry| entry.stop.holds_focus() || entry.role.is_control())
-            .filter_map(|entry| entry.node)
+            .filter_map(|entry| Some((entry.node?, entry.among_words.clone())))
             .collect()
     });
-    let on_a_focusable = nodes
-        .into_iter()
-        .any(|node| crate::input_region::pointable(node, x, y));
+    let on_a_focusable = shapes.into_iter().any(|(node, link)| match link {
+        None => crate::input_region::pointable(node, x, y),
+        Some(link) => {
+            crate::input_region::pointable(node, x, y)
+                && link
+                    .rects()
+                    .into_iter()
+                    .any(|rect| crate::input_region::is_drawn_at(node, rect, x, y))
+        }
+    });
     if !on_a_focusable {
         clear();
     }
@@ -1055,18 +1089,63 @@ pub fn perform(id: FocusId, action: AccessAction) -> bool {
         AccessAction::SetSelection(selection) => {
             actions.select.is_some_and(|select| select(selection))
         }
-        AccessAction::ScrollIntoView => node.is_some_and(scroll_into_view),
+        AccessAction::ScrollIntoView => {
+            node.is_some_and(|node| scroll_into_view(node, words_of(id)))
+        }
     }
 }
 
-/// Brings `node` into view in the innermost scroll it sits in, then that scroll into view in the next one out, each moving no further than it has to.
-fn scroll_into_view(node: NodeId) -> bool {
+/// Brings `node`, or its `words` where only they are asked for, into view in the innermost scroll it sits in, then that scroll into view in the next one out, each moving no further than it has to.
+fn scroll_into_view(node: NodeId, words: Option<Rect>) -> bool {
+    let mut words = words;
     let mut item = node;
     for viewport in crate::scroll_viewports_of(node) {
-        viewport.reveal(item, 0.0);
+        match words.take() {
+            Some(words) => viewport.reveal_rect(words, 0.0),
+            None => viewport.reveal(item, 0.0),
+        }
         item = viewport.area();
     }
     true
+}
+
+/// Registers a link among the words of the paragraph on `node`, a stop in the place `among_words` says it stands in. It is a link of the document's own rather than a control the paragraph is, so the paragraph stays words to a selection and to a reader, which meets the link among them.
+pub(crate) fn register_among_words(id: FocusId, node: NodeId, among_words: Rc<dyn AmongWords>) {
+    let link = Role::Link(renderer_core::Link::default());
+    register_node(id, FocusKind::Widget, Some(node), link, Stop::Always);
+    with_focus(|s| {
+        if let Some(entry) = s.entry_mut(id) {
+            entry.among_words = Some(among_words);
+        }
+    });
+}
+
+/// The link the document's own focus landed on among the words of the text whose box is `box_id`, at its span `run`, as [`follow_box`] follows a box (see [`Event::RunFocused`]), reporting whether Telar's focus changed.
+pub fn follow_run(box_id: renderer_core::ElementId, run: u32) -> bool {
+    let found = with_focus_ref(|s| {
+        s.order
+            .iter()
+            .filter(|e| e.node.is_some_and(|node| u64::from(node) == box_id.0))
+            .find(|e| e.among_words.as_ref().is_some_and(|link| link.run() == run))
+            .map(|e| e.id)
+    });
+    match found {
+        Some(id) if focused_signal().peek() != Some(id) => {
+            request(id);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Every link among the words of a paragraph in the order, by that paragraph's box and which of its links it is.
+pub(crate) fn links_among_words() -> FxHashMap<(NodeId, usize), FocusId> {
+    with_focus_ref(|s| {
+        s.order
+            .iter()
+            .filter_map(|e| Some(((e.node?, e.among_words.as_ref()?.nth()), e.id)))
+            .collect()
+    })
 }
 
 /// Registers a scroll area as a stop of its own, so the keyboard can scroll it — but only while `scrolls` reads true and no stop inside `node` is reachable, or while it holds focus.
@@ -1158,6 +1237,7 @@ fn register_node(id: FocusId, kind: FocusKind, node: Option<NodeId>, role: Role,
                         ime_target: None,
                         text_selection: None,
                         line_starts: None,
+                        among_words: None,
                     },
                 );
                 true
@@ -1788,7 +1868,17 @@ fn in_document_order(mut order: Vec<TabStop>) -> Vec<TabStop> {
     });
     let mut roots: Vec<NodeId> = Vec::new();
     order.sort_by_cached_key(|stop| match stop.node {
-        Some(node) => walked_place(node, &layers, &mut roots, 0),
+        Some(node) => {
+            let (past_page, rank, mut steps) = walked_place(node, &layers, &mut roots, 0);
+            let link = with_focus_ref(|s| s.entry(stop.id).and_then(|e| e.among_words.clone()));
+            if let Some(link) = link {
+                steps.push(Level::AmongWords {
+                    boxes_before: link.boxes_before(),
+                    nth: link.nth(),
+                });
+            }
+            (past_page, rank, steps)
+        }
         None => (true, usize::MAX, Vec::new()),
     });
     order
@@ -1801,11 +1891,36 @@ enum Over {
     Owner(NodeId),
 }
 
-/// One level of where a stop is walked: where a box falls among what the box around it holds, or past everything a control holds, where what it discloses is walked.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// One level of where a stop is walked: where a box falls among what the box around it holds, the link `nth` of a paragraph's words after `boxes_before` of the boxes set among them, or past everything a control holds, where what it discloses is walked.
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Level {
     At(crate::input_region::Rank),
+    AmongWords { boxes_before: usize, nth: usize },
     PastOwner,
+}
+
+impl Level {
+    /// Content linked to the box, in the order it was linked; the boxes inside it, each after the links among the words before it; then what is past them all.
+    fn rank(self) -> (u8, u64, u8, usize) {
+        match self {
+            Self::At(crate::input_region::Rank::Linked(order)) => (0, order, 0, 0),
+            Self::AmongWords { boxes_before, nth } => (1, boxes_before as u64, 0, nth),
+            Self::At(crate::input_region::Rank::Child(at)) => (1, at as u64, 1, 0),
+            Self::PastOwner => (2, 0, 0, 0),
+        }
+    }
+}
+
+impl PartialOrd for Level {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Level {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.rank().cmp(&other.rank())
+    }
 }
 
 /// Where Tab walks `node`: past the page or not, the rank of the root it hangs from, and its steps down from that root, a layer walked after its owner taking the owner's place and stepping past it. `depth` counts the owners climbed, bounded by the layers there are, so an owner inside its own layer reads after the page rather than climbing for ever.
@@ -2278,7 +2393,7 @@ pub struct Exposed {
     pub described_by: Option<NodeId>,
 }
 
-/// The focusables a screen reader should be told about, in the order they registered; a scroll area only while it is a stop of its own.
+/// The focusables a screen reader should be told about, in the order they registered; a scroll area only while it is a stop of its own. A link among a paragraph's words is left out, since it is read with those words.
 ///
 /// Deliberately the same `reachable` the keyboard walks, so the two can never disagree about what is on screen — with one distinction Tab has no use for: a control kept out of reach by being *disabled* is reported as present and unavailable, where one inside a closed dialog is not reported at all.
 pub fn exposed() -> Vec<Exposed> {
@@ -2297,6 +2412,7 @@ pub fn exposed() -> Vec<Exposed> {
         );
         s.order
             .iter()
+            .filter(|e| e.among_words.is_none())
             .map(|e| {
                 (
                     e.id,
@@ -2856,7 +2972,9 @@ pub fn follow_box(box_id: renderer_core::ElementId) -> bool {
         s.order
             .iter()
             .find(|e| {
-                e.stop.holds_focus() && e.node.is_some_and(|node| u64::from(node) == box_id.0)
+                e.stop.holds_focus()
+                    && e.among_words.is_none()
+                    && e.node.is_some_and(|node| u64::from(node) == box_id.0)
             })
             .map(|e| e.id)
     });
@@ -2870,12 +2988,12 @@ pub fn follow_box(box_id: renderer_core::ElementId) -> bool {
     true
 }
 
-/// The box of every registered control, reachable now or not: a picture drawn inside one is that control's, even while a dialog over it keeps the keyboard and a reader away from it.
+/// The box of every registered control that is one, so not the paragraph a link stands in, reachable now or not: a picture drawn inside one is that control's, even while a dialog over it keeps the keyboard and a reader away from it.
 pub fn control_nodes() -> Vec<NodeId> {
     with_focus_ref(|s| {
         s.order
             .iter()
-            .filter(|e| e.role.is_control())
+            .filter(|e| e.role.is_control() && e.among_words.is_none())
             .filter_map(|e| e.node)
             .collect()
     })

@@ -129,6 +129,11 @@ pub(crate) fn painted_box(
     )
 }
 
+/// The element for a text, carrying how the keyboard reaches the links among its words. See [`renderer_core::Element::links`].
+pub(crate) fn of_words(node: NodeId, links: Option<renderer_core::WordLinks>) -> Arc<Element> {
+    Arc::new(element_of(node, Semantics::group()).with_links(links))
+}
+
 /// The element for a field, carrying what it shows while it holds the keyboard. See [`renderer_core::Element::editing`].
 pub(crate) fn editing(node: NodeId, semantics: Semantics, editing: Editing) -> Arc<Element> {
     Arc::new(element_of(node, semantics).editing(Some(editing)))

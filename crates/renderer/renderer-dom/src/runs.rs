@@ -1,6 +1,7 @@
 //! A paragraph with spans as a document writes it: one inline element per span, an `<a href>` for a span that links, a `<ruby>` for a span with a reading, and plain text between them.
 
-use renderer_core::{Destination, Span, SurfaceLinks, TextStyle};
+use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
+use renderer_core::{ConsumedKeys, Destination, Span, SurfaceLinks, TextStyle};
 
 use crate::inline::{Inline, InlineElement, push_text};
 
@@ -29,6 +30,8 @@ pub(crate) struct RunLink {
     pub opens_beside: bool,
     /// Whether the paragraph is on a surface that keeps the links followed on it.
     pub caught: bool,
+    /// The keys the app keeps while the link holds the keyboard, as its element declares them.
+    pub keys: String,
     pub run: u32,
 }
 
@@ -51,13 +54,14 @@ impl Run {
     }
 }
 
-/// `text` cut at its spans, in order, with the gaps between them as plain runs. A link's `run` is its span's index in `spans`. A link on a surface whose `links` are caught is marked so. A size in pixels is written in `rem` of `root_font_size`, as the paragraph's is, and a reading is fitted to its base in the run's style over `style`, the paragraph's, as `width_of` measures the two (see [`renderer_core::RubyStyle::fit`]).
+/// `text` cut at its spans, in order, with the gaps between them as plain runs. A link's `run` is its span's index in `spans`. A link on a surface whose `links` are caught is marked so, and each says the keys the app `consumes` while it holds the keyboard. A size in pixels is written in `rem` of `root_font_size`, as the paragraph's is, and a reading is fitted to its base in the run's style over `style`, the paragraph's, as `width_of` measures the two (see [`renderer_core::RubyStyle::fit`]).
 pub(crate) fn runs_of(
     text: &str,
     spans: &[Span],
     style: &TextStyle,
     root_font_size: f32,
     links: SurfaceLinks,
+    consumes: ConsumedKeys,
     width_of: &mut dyn FnMut(&str, &TextStyle) -> f32,
 ) -> Vec<Run> {
     renderer_core::span_segments(text, spans)
@@ -79,6 +83,7 @@ pub(crate) fn runs_of(
                 external: matches!(destination, Destination::External(_)),
                 opens_beside: matches!(destination, Destination::External(uri) if uri.is_web()),
                 caught: links == SurfaceLinks::Caught,
+                keys: consumes.to_names(),
                 run: index as u32,
             });
             let ruby = span.ruby.as_deref().map(|reading| {
@@ -161,6 +166,9 @@ fn around(run: &Run, owner: crate::box_key::BoxKey) -> Option<InlineElement> {
     }
     if link.caught {
         element = element.with(crate::document::CAUGHT_ATTRIBUTE, "");
+    }
+    if !link.keys.is_empty() {
+        element = element.with(CONSUMED_KEYS_ATTRIBUTE, &*link.keys);
     }
     Some(
         element

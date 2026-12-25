@@ -109,6 +109,7 @@ mod text;
 mod text_edit;
 mod text_editor;
 mod text_fit;
+mod text_links;
 mod text_metrics;
 mod text_place;
 mod text_runs;

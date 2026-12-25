@@ -54,6 +54,7 @@ fn runs_with(
         &TextStyle::new(20.0, Color::BLACK),
         crate::document::DEFAULT_ROOT_FONT_SIZE,
         SurfaceLinks::Out,
+        ConsumedKeys::EMPTY,
         width_of,
     )
 }

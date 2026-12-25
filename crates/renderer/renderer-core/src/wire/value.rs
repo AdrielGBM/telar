@@ -13,7 +13,7 @@ use crate::{
     ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
     PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollMotion,
     ScrollSnap, ScrollTo, Selecting, Shadow, Span, Stroke, SurfaceLinks, TextAlign, TextCase,
-    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
+    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame, WordLinks,
 };
 
 wire_enum!(TextAlign {
@@ -37,6 +37,7 @@ wire_enum!(Selecting {
     Nothing = 2,
     Whole = 3
 });
+wire_struct!(WordLinks { focused, consumes });
 wire_enum!(TextWrap {
     Wrap = 0,
     NoWrap = 1
@@ -466,6 +467,7 @@ wire_struct!(Element {
     owns_context_menu,
     raised,
     selecting,
+    links,
 });
 
 impl Shaped for Editing {

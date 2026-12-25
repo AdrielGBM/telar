@@ -50,14 +50,15 @@ impl LayoutLeaf {
         self.at_layout_position_as(Role::Group, content)
     }
 
-    /// As [`Self::at_layout_position`], for a leaf that holds boxes of its own, as text holds boxes among its words: `held`, each drawn where layout put it, after `content` and inside the leaf, where a document sets them among what it lays out.
-    pub(crate) fn at_layout_position_holding(
+    /// As [`Self::at_layout_position`], for text: `links`, how the keyboard reaches the links among its words, and `held`, the boxes set among them, each drawn where layout put it, after `content` and inside the leaf, where a document sets them among what it lays out.
+    pub(crate) fn words_at_layout_position(
         &self,
         content: RenderNode,
+        links: Option<renderer_core::WordLinks>,
         held: impl IntoIterator<Item = RenderNode>,
     ) -> RenderNode {
         if ui_tree::element_capture() {
-            let element = crate::element::with_semantics(self.node, Semantics::of(Role::Group));
+            let element = crate::element::of_words(self.node, links);
             return crate::element::holding(element, std::iter::once(content).chain(held));
         }
         let r = self.rect.get();

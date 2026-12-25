@@ -269,6 +269,7 @@ wire_enum!(Event {
     PointerHoverChanged { hover } = 32,
     DocumentSelected { selection } = 33,
     Copy = 34,
+    RunFocused { box_id, run } = 35,
 });
 
 wire_struct!(crate::DocumentSelection { start, end });

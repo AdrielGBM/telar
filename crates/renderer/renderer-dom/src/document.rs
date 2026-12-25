@@ -19,9 +19,9 @@ use platform_core::{
     Positioning, SetPosition, SortDirection,
 };
 use renderer_core::{
-    BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt, Focusable,
-    ForcedColors, ImageData, Modal, Picture, Role, Selecting, SurfaceKey, SurfaceLinks, TextStyle,
-    ToggleKind, Toggled, Utterance, Value,
+    BlendMode, Color, ConsumedKeys, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt,
+    Focusable, ForcedColors, ImageData, Modal, Picture, Role, Selecting, SurfaceKey, SurfaceLinks,
+    TextStyle, ToggleKind, Toggled, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -354,6 +354,8 @@ pub(crate) struct Described {
     pub busy: bool,
     /// Part of the record even though it writes no attribute: a box that has just become the focused one is a box the reconcile has to act on, and comparing without it made the acting unreachable.
     pub focused: bool,
+    /// The span of the box's text whose link holds the keyboard, part of the record as [`focused`](Self::focused) is.
+    pub focused_run: Option<u32>,
     pub control: bool,
     pub focusable: Option<Focusable>,
     /// Whether the element is an `<img>`, which is named by its `alt` rather than a label.
@@ -1173,6 +1175,8 @@ struct Open {
     picture: bool,
     /// Set on a layer the frame draws after the page that the document reads in the page: where, which the element goes to once the frame is walked.
     fixed: Option<ReadAt>,
+    /// The keys the app keeps while a link among the box's words holds the keyboard.
+    links_consume: ConsumedKeys,
     /// Whether a surface nested in the frame is drawn in this box, which is then what that surface's boxes are placed against.
     holds_surface: bool,
     /// Set on a box that scrolls and comes to rest at its items: where each of them comes to rest, which the boxes it holds look up as they open.
@@ -1196,6 +1200,7 @@ impl Open {
             primary: false,
             picture: false,
             fixed: None,
+            links_consume: ConsumedKeys::EMPTY,
             holds_surface: false,
             snap: None,
         }
@@ -1439,6 +1444,7 @@ impl Walk<'_> {
                                 style,
                                 root_font_size,
                                 links,
+                                open.links_consume,
                                 &mut |run, style| self.surface.text_width(run, style),
                             )
                         }),
@@ -1651,6 +1657,9 @@ impl Walk<'_> {
             primary,
             picture: element.picture.is_some(),
             fixed,
+            links_consume: element
+                .links
+                .map_or(ConsumedKeys::EMPTY, |links| links.consumes),
             holds_surface: false,
             snap: element.snap.clone().filter(|_| scrolls),
         });
@@ -2152,6 +2161,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         readonly: semantics.readonly,
         busy: semantics.busy,
         focused: semantics.focused,
+        focused_run: element.links.and_then(|links| links.focused),
         control: semantics.role.is_control(),
         focusable: semantics.focusable,
         picture,
@@ -2232,6 +2242,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         readonly: node.readonly,
         busy: node.busy,
         focused: node.focused,
+        focused_run: None,
         control: node.id.is_some(),
         focusable: None,
         picture: false,

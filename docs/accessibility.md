@@ -1366,5 +1366,5 @@ element's own.
 A prerendered page stays what a reader reads until the mirror has something to say. From then on the page the
 host was served with is `inert` and `aria-hidden`, and it is taken away once the first frame is drawn over it.
 
-A link run, which the snapshot names but gives no id, is read as a link and cannot be followed from the mirror,
-as on the desktop; a link box, which is a control, can.
+A link run is read as a link where it stands among the words and is focused and followed from the mirror, as on the
+desktop, exactly as a link on a box is.

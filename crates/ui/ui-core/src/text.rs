@@ -18,6 +18,7 @@ use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::Granularity;
 use crate::text_fit::Fitting;
+use crate::text_links::TextLinks;
 use crate::text_runs::{Runs, TextRun};
 use crate::text_selection::Paragraph;
 
@@ -56,6 +57,8 @@ pub struct Text {
     paragraph: Rc<Paragraph>,
     home: HomeSurface,
     runs_token: Option<u64>,
+    /// Its links as the keyboard reaches them, where its words may link.
+    links: Option<Rc<TextLinks>>,
     cached_content: RefCell<(String, Arc<str>)>,
     leaf: LayoutLeaf,
     pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
@@ -357,19 +360,32 @@ impl Text {
         if let Some(held) = &held {
             held.laid_in(node)?;
         }
+        let paragraph = Paragraph::new(
+            node,
+            rect,
+            Rc::clone(&content_fn),
+            drawn_spans.clone(),
+            style,
+        );
+        let links = drawn_spans
+            .is_some()
+            .then(|| TextLinks::of(&paragraph, node));
         // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a color change, would otherwise cost a shaping pass and a relayout for nothing.
         let dirty_content = Rc::clone(&content_fn);
         let dirty_style = Rc::clone(&declared);
         let dirty_spans = spans_fn.clone();
         let dirty_fit = fitting;
         let measured = RefCell::new(Option::<Measured>::None);
+        let followed = links.as_ref().map(Rc::downgrade);
         effect(move || {
+            let spans = dirty_spans.as_ref().map(|spans| spans());
+            if let Some(links) = followed.as_ref().and_then(std::rc::Weak::upgrade) {
+                links.follow(spans.as_deref().unwrap_or_default());
+            }
             let next = (
                 (dirty_content)(),
                 (dirty_style)(),
-                dirty_spans
-                    .as_ref()
-                    .map(|spans| spans().into_iter().map(extent_of).collect()),
+                spans.map(|spans| spans.into_iter().map(extent_of).collect()),
                 dirty_fit.as_ref().map(|fitting| fitting.watched()),
             );
             let unchanged =
@@ -394,12 +410,12 @@ impl Text {
                 Rc::new(move |run| spans().get(run).and_then(|span| span.link.clone())),
             )
         });
-        let paragraph = Paragraph::new(node, rect, content_fn, drawn_spans, style);
         crate::text_selection::register(&paragraph);
         Ok(Self {
             paragraph,
             home: HomeSurface::here(),
             runs_token,
+            links,
             cached_content: RefCell::new((String::new(), Arc::from(""))),
             leaf: LayoutLeaf { node, rect },
             pressed_run: None,
@@ -516,6 +532,11 @@ impl Text {
                 match self.link_under(*x as f32, *y as f32) {
                     Some((run, _)) => {
                         self.pressed_run = Some((run, *button, (*x as f32, *y as f32)));
+                        if let Some(links) = &self.links
+                            && *button == PointerButton::Primary
+                        {
+                            links.pressed(run);
+                        }
                         EventResult::Handled
                     }
                     None => EventResult::Ignored,
@@ -684,6 +705,9 @@ impl Drop for Text {
         if let Some(token) = self.runs_token {
             crate::link::unregister_runs(self.home, self.leaf.node, token);
         }
+        if let Some(links) = &self.links {
+            links.close();
+        }
     }
 }
 
@@ -728,21 +752,27 @@ impl Component for Text {
             Some(shimmer) => shimmer.text_style(style, drawn_in, self.leaf.node),
             None => style,
         };
-        let text = RenderNode::spanned_text(
-            text,
-            spans.unwrap_or_else(|| std::sync::Arc::from([].as_slice())),
-            drawn_in,
-            style,
-        );
-        let drawn = match band {
-            Some(band) => RenderNode::group([band, text]),
-            None => text,
+        let spans = spans.unwrap_or_else(|| std::sync::Arc::from([].as_slice()));
+        // A document shows the ring of its own `<a>`, which holds its focus.
+        let (in_a_document, ring) = match &self.links {
+            None => (None, None),
+            Some(links) if ui_tree::element_capture() => (links.in_a_document(&spans), None),
+            Some(links) => (None, links.ring()),
         };
-        if held.is_empty() {
-            return self.leaf.at_layout_position(drawn);
-        }
-        self.leaf
-            .at_layout_position_holding(drawn, held.iter().map(|held| held.segment.boundary()))
+        let text = RenderNode::spanned_text(text, spans, drawn_in, style);
+        let (under, over) = ring.unzip();
+        let drawn = match (band, under, over) {
+            (None, None, None) => text,
+            (band, under, over) => {
+                let under = band.into_iter().chain(under);
+                RenderNode::group(under.chain([text]).chain(over))
+            }
+        };
+        self.leaf.words_at_layout_position(
+            drawn,
+            in_a_document,
+            held.iter().map(|held| held.segment.boundary()),
+        )
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
@@ -760,6 +790,11 @@ impl Component for Text {
         );
         if boxes == EventResult::Handled && !passes_on {
             return boxes;
+        }
+        if let Some(links) = &self.links
+            && links.key(event) == EventResult::Handled
+        {
+            return EventResult::Handled;
         }
         let links = self.follow_runs(event);
         if links == EventResult::Handled && matches!(event, Event::PointerPressed { .. }) {

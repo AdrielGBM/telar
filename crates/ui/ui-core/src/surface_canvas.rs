@@ -561,6 +561,7 @@ pub fn follow_box_event(event: &Event, dispatch: impl FnOnce(&Event)) -> Option<
             run,
             followed_by,
         } => crate::activate_run(*box_id, *run, *followed_by),
+        Event::RunFocused { box_id, run } => crate::focus::follow_run(*box_id, *run),
         Event::FocusLeftBoxes => {
             let held = crate::focus::current().is_some();
             crate::focus::clear();

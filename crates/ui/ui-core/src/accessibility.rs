@@ -220,6 +220,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 origin: whole(named.node),
                 control: None,
                 slot: None,
+                link: None,
             })
         })
         .chain(
@@ -287,6 +288,8 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .unwrap_or_default();
                 let node = help.said_on(
                     AccessNode {
+                        id: piece.link.map(AccessId::own),
+                        focused: piece.link.is_some() && focused == piece.link,
                         lang: piece.lang.clone(),
                         direction: piece.direction,
                         position: piece.position,
@@ -1113,6 +1116,8 @@ struct Piece {
     control: Option<NodeId>,
     /// For a run of the words of a paragraph holding boxes among them, the paragraph's element and the run's place among its stretches and boxes: see [`Found::slot`].
     slot: Option<(NodeId, u32)>,
+    /// The place in the tab order of a link among a paragraph's words.
+    link: Option<focus::FocusId>,
 }
 
 #[derive(Clone)]
@@ -1471,6 +1476,7 @@ impl Reading {
     fn of(commands: &[DrawCommand], controls: &FxHashSet<NodeId>) -> Self {
         let mut reading = Self::default();
         let mut open: Vec<Open> = Vec::new();
+        let links_among_words = focus::links_among_words();
         let mut index = 0usize;
         let mut nested = 0usize;
         let mut clipped_away: Vec<bool> = Vec::new();
@@ -1806,6 +1812,7 @@ impl Reading {
                             },
                             control,
                             slot: slot_of(stretch),
+                            link: None,
                         };
                         match titled.filter(|_| drawn != Drawn::Names) {
                             Some(title)
@@ -1825,12 +1832,8 @@ impl Reading {
                             None => reading.text.push(piece),
                         }
                     }
-                    let mut stretch = 0usize;
-                    for span in spans.iter().flat_map(|spans| spans.iter()) {
-                        if span.inline.is_some() {
-                            stretch += 1;
-                            continue;
-                        }
+                    let read_spans = spans.as_deref().unwrap_or_default();
+                    for (place, span) in crate::text_links::links_of(read_spans) {
                         let (Some(link), Some(words)) = (
                             &span.link,
                             text.get(span.range.start as usize..span.range.end as usize),
@@ -1854,7 +1857,12 @@ impl Reading {
                             drawn_in: innermost,
                             origin,
                             control,
-                            slot: slot_of(stretch),
+                            slot: slot_of(place.boxes_before),
+                            link: innermost
+                                .and_then(|node| {
+                                    links_among_words.get(&(node, origin.nth as usize))
+                                })
+                                .copied(),
                         });
                     }
                 }

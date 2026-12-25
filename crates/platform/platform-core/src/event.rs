@@ -405,6 +405,15 @@ pub enum Event {
         /// Who goes where the span's link points.
         followed_by: crate::FollowedBy,
     },
+    /// The surface moved focus to a link inside a text by itself — a document walking its own Tab order onto the `<a>` for a run of a paragraph — and this is the text's box, and which of its spans it was.
+    ///
+    /// The run's counterpart of [`BoxFocused`](Self::BoxFocused).
+    RunFocused {
+        /// The text's box.
+        box_id: ElementId,
+        /// The index of the span that took focus.
+        run: u32,
+    },
     /// A box event about a box inside a surface nested in this one, which the frame it is drawn in passes on into it.
     ///
     /// Each surface numbers its boxes from its own counter, so a box id alone would name a box of this surface as readily as one of the frame's: the event carries the surface the frame drew, as the `PushSurface` marker around the box named it, and `event` is the box event in that surface's own terms. A surface nested deeper is reached the same way, by the frames along the way.

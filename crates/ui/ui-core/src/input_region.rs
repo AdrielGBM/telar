@@ -1132,6 +1132,11 @@ pub(crate) fn pointable(node: NodeId, x: f32, y: f32) -> bool {
         || (target_area(node, laid) != laid && grown_at(layer_of(node), || (x, y)).wins(node))
 }
 
+/// Whether `(x, y)`, on the surface, is on `rect`, in the space `node` is laid out in, where it is drawn.
+pub(crate) fn is_drawn_at(node: NodeId, rect: Rect, x: f32, y: f32) -> bool {
+    drawn(node, rect).is_some_and(|shape| shape.contains(x, y))
+}
+
 /// How much nearer one grown target has to be than another to win a point over it rather than tie.
 const SAME_DISTANCE: f32 = 1e-3;
 

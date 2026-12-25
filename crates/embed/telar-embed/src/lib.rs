@@ -191,6 +191,7 @@ impl EmbedInstance {
             Event::BoxFocused { .. }
             | Event::BoxActivated { .. }
             | Event::RunActivated { .. }
+            | Event::RunFocused { .. }
             | Event::FocusLeftBoxes
             | Event::DocumentSelected { .. }
             | Event::Copy

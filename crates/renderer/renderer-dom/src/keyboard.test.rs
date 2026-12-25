@@ -135,6 +135,19 @@ fn control(id: u64, role: Role, tab_stop: bool, consumes: ConsumedKeys, focused:
 
 /// The frame a screen of controls would emit, with the keyboard on `focused` (`0` for nothing).
 fn render(focused: u64) {
+    render_with_links(focused, None);
+}
+
+/// The same frame with the keyboard on the link inside the paragraph, which keeps `consumes` for the app.
+fn render_with_the_link_focused(consumes: ConsumedKeys) {
+    let links = renderer_core::WordLinks {
+        focused: Some(0),
+        consumes,
+    };
+    render_with_links(0, Some(links));
+}
+
+fn render_with_links(focused: u64, links: Option<renderer_core::WordLinks>) {
     mount();
     let plain = Element::new(
         ElementId(PLAIN),
@@ -202,7 +215,7 @@ fn render(focused: u64) {
         });
         commands.push(DrawCommand::PopElement);
     }
-    commands.extend(paragraph());
+    commands.extend(paragraph(links));
     SURFACE.with(|surface| {
         let mut surface = surface.borrow_mut();
         let surface = surface.as_mut().expect("mounted");
@@ -213,8 +226,8 @@ fn render(focused: u64) {
     });
 }
 
-/// A paragraph with a link inside it, which the browser puts in its own Tab order and Telar does not.
-fn paragraph() -> [DrawCommand; 3] {
+/// A paragraph with a link inside it, reached by the keyboard as `links` says.
+fn paragraph(links: Option<renderer_core::WordLinks>) -> [DrawCommand; 3] {
     let spans: Arc<[renderer_core::Span]> = Arc::from(vec![
         renderer_core::Span::new(5..9, renderer_core::Declared::default()).linking_to(
             platform_core::Destination::Route(platform_core::Location::root().segment("docs")),
@@ -222,12 +235,15 @@ fn paragraph() -> [DrawCommand; 3] {
     ]);
     [
         DrawCommand::PushElement {
-            element: Arc::new(Element::new(
-                ElementId(PARAGRAPH),
-                Semantics::group(),
-                "width:300px;height:20px",
-                Rect::new(0.0, 0.0, 300.0, 20.0),
-            )),
+            element: Arc::new(
+                Element::new(
+                    ElementId(PARAGRAPH),
+                    Semantics::group(),
+                    "width:300px;height:20px",
+                    Rect::new(0.0, 0.0, 300.0, 20.0),
+                )
+                .with_links(links),
+            ),
         },
         DrawCommand::Text {
             text: Arc::from("Read docs first"),
@@ -578,7 +594,7 @@ async fn focus_moved_between_boxes_stays_the_app_s() {
 }
 
 #[wasm_bindgen_test]
-async fn focus_on_a_link_inside_a_paragraph_leaves_no_box_holding_it() {
+async fn focus_on_a_link_inside_a_paragraph_is_reported_as_the_run_it_is() {
     render(BUTTON);
     next_frames().await;
     recorded();
@@ -586,9 +602,35 @@ async fn focus_on_a_link_inside_a_paragraph_leaves_no_box_holding_it() {
     next_frames().await;
     let events = recorded();
     assert!(
-        events.contains(&Event::FocusLeftBoxes),
+        events.contains(&Event::RunFocused {
+            box_id: renderer_core::ElementId(PARAGRAPH),
+            run: 0
+        }),
         "the button would keep its ring and its Enter: {events:?}"
     );
+    assert!(!events.contains(&Event::FocusLeftBoxes), "{events:?}");
+}
+
+#[wasm_bindgen_test]
+async fn a_link_the_app_focuses_inside_a_paragraph_holds_the_document_s_focus_through_the_frames_after()
+ {
+    render(BUTTON);
+    next_frames().await;
+    element(BUTTON).focus().expect("the button takes focus");
+
+    for _ in 0..2 {
+        render_with_the_link_focused(ConsumedKeys::TAB);
+        next_frames().await;
+        assert_eq!(active(), Some(link_run().into()));
+    }
+
+    assert!(
+        press_on_focus("Tab"),
+        "inside a modal the browser would walk out of it"
+    );
+    render_with_the_link_focused(ConsumedKeys::EMPTY);
+    next_frames().await;
+    assert!(!press_on_focus("Tab"));
 }
 
 #[wasm_bindgen_test]

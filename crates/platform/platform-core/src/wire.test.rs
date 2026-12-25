@@ -174,6 +174,10 @@ fn every_event() -> Vec<Event> {
             run: 2,
             followed_by: FollowedBy::Surface,
         },
+        Event::RunFocused {
+            box_id: ElementId(5),
+            run: 2,
+        },
         Event::InSurface {
             surface: key(9),
             event: Box::new(Event::InSurface {
@@ -306,12 +310,12 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 35);
+    assert_eq!(tags.len(), 36);
     assert_eq!(
-        decode::<Event>(&[35]),
+        decode::<Event>(&[36]),
         Err(WireError::Tag {
             of: "Event",
-            tag: 35
+            tag: 36
         })
     );
 }

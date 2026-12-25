@@ -255,9 +255,16 @@ rather than inheriting one) when the spans are found by scanning the text and th
 | Target | A link run is |
 | --- | --- |
 | Web, document | An `<a href>` inside the paragraph's element, the other runs `<span>`s with only what they declare. The browser activates it like any link, and the activation is taken back and reported as `Event::RunActivated { box_id, run, opening }`, which the app follows, as a box's is (see [the document target](#the-document-target)). |
-| Web canvas, desktop, Android, headless | Followed on a tap on its glyphs, found with `TextMetrics::index_at`; the mouse pointer takes the link shape over it. Ctrl, Cmd or Shift, or the middle button, ask for a view beside this one, as on a box. |
+| Web canvas, desktop, Android, headless | Followed on a tap on its glyphs, found with `TextMetrics::index_at`, and on Enter while the keyboard is on it; the mouse pointer takes the link shape over it. Ctrl, Cmd or Shift, or the middle button, ask for a view beside this one, as on a box. |
 | Terminal | Its style on its cells, and an OSC 8 hyperlink over them when it links outside the app. |
-| Accessibility (AccessKit) | A `Link` node after its paragraph, named by its words and carrying its URL. |
+| Accessibility (AccessKit) | A `Link` node after its paragraph, named by its words and carrying its URL, which a reader focuses and follows as it does a link on a box. |
+
+Each link run is a stop of its own on every target, where it stands among the words: Tab goes through the links of a
+paragraph and the boxes set among them in the order they are read. The keyboard's ring goes around its words, one on
+each line they are broken over, and a link reached by the keyboard is brought into view, not the whole paragraph. The
+document leaves the ring to the browser, whose `<a>` holds its focus. A link stays the one the keyboard is on by its
+place among the paragraph's links, so words and links added after it, as an answer is written, never move the keyboard;
+one that no longer links lets it go.
 
 ## Per target
 
@@ -318,9 +325,6 @@ capturing on every press would keep every native `<a>` from activating.
   without them.
 - A route opened beside the app exists only on the web; elsewhere a modified press follows it in place.
 - Windows and macOS openers are compiled only on those systems and have not been exercised on a device.
-- A link run is reached by the pointer on every target and by Tab only in a document, whose `<a>` the browser
-  puts in its own order. Elsewhere a reader announces it, but it is not a focus stop: a link the keyboard must
-  reach on every target belongs on a box with `to:`.
 - A synthetic pointer event is untrusted, so the browser test checks that a press does not capture the
   pointer and that a click is taken back, not that a real drag is captured past the slop.
 - The browser's context menu still opens a link where the browser takes it, on every surface: "open in new tab" on

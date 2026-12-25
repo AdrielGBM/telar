@@ -1125,8 +1125,8 @@ mod from_a_screen {
         assert_eq!(run.role(), AkRole::Link);
         assert_eq!(run.url(), Some("/guide"));
         assert!(
-            !focusable(run),
-            "a link run is announced, but Tab reaches it only in a document"
+            focusable(run),
+            "Tab reaches it where it stands in the words"
         );
     }
 
@@ -1215,7 +1215,7 @@ mod from_a_screen {
             "nothing focused is the window"
         );
         let mut walked = Vec::new();
-        for _ in 0..8 {
+        for _ in 0..9 {
             focus::focus_next();
             let update = published(&tree);
             walked.push(
@@ -1234,6 +1234,7 @@ mod from_a_screen {
                 "Send me the newsletter",
                 "Reduce motion",
                 "Bold",
+                "the guide",
                 "Save"
             ]
         );

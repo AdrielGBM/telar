@@ -301,6 +301,14 @@ impl Paragraph {
         (!range.is_empty()).then_some(range)
     }
 
+    /// Where the words of its link `nth` are drawn, a rect for each stretch of a line they take, in the space the paragraph is laid out in.
+    pub(crate) fn link_rects(&self, nth: usize) -> Vec<Rect> {
+        let words = self
+            .spans()
+            .and_then(|spans| crate::text_links::words_of_link(&spans, nth));
+        words.map_or_else(Vec::new, |words| self.laid().bands(words))
+    }
+
     fn laid(&self) -> Laid {
         let r = self.set_in();
         let text = self.text();

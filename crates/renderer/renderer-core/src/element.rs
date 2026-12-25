@@ -70,6 +70,17 @@ pub struct Element {
     pub raised: bool,
     /// What of the text of this box and of everything inside it a person selects: a document lets its own selection into a box that says [`Selecting::Text`], where it keeps it off every other. Every other target ignores it, since the kernel selects the text it draws itself.
     pub selecting: Selecting,
+    /// How the keyboard reaches the links among the words of a text, each a stop of its own: a document has the browser stop at them, and its `<a>` holds its focus while the link holds the app's. `None` on a box whose words link nowhere, and ignored by every other target, where the kernel draws the ring itself.
+    pub links: Option<WordLinks>,
+}
+
+/// The links among the words of a text, as a document's keyboard is told of them. See [`Element::links`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct WordLinks {
+    /// The index among the text's spans of the link that holds the keyboard.
+    pub focused: Option<u32>,
+    /// The keys the app keeps while a link holds the keyboard: Tab inside a modal, whose focus the browser would walk out of.
+    pub consumes: ConsumedKeys,
 }
 
 /// What of the text of a box, and of everything inside it, a person selects. The nearest box that says anything wins.
@@ -346,7 +357,14 @@ impl Element {
             owns_context_menu: false,
             raised: false,
             selecting: Selecting::default(),
+            links: None,
         }
+    }
+
+    /// Says how the keyboard reaches the links among the words of the box; see [`Element::links`].
+    pub fn with_links(mut self, links: Option<WordLinks>) -> Self {
+        self.links = links;
+        self
     }
 
     /// Says whether the app answers a long press or a context menu request on the box itself; see [`Element::owns_context_menu`].

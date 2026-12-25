@@ -192,7 +192,7 @@ pub struct Reconciler {
     /// The field that holds the keyboard this frame, measured once everything is in the document.
     entry_target: Option<EntryTarget>,
     /// The box that holds the keyboard this frame, when it is not a field; focused once it is in the document.
-    focus_target: Option<web_sys::HtmlElement>,
+    focus_target: Option<FocusTarget>,
     _follows_focus: Option<FocusFollower>,
     _follows_links: Option<crate::links::LinkFollower>,
     _keeps_menus: Option<crate::menus::MenuKeeper>,
@@ -665,7 +665,10 @@ impl Reconciler {
         }
         if let Some(target) = focus_target {
             let active = self.document.active_element();
-            if ours && active.as_ref() != Some(target.as_ref()) {
+            if ours
+                && let Some(target) = target.element()
+                && active.as_ref() != Some(target.as_ref())
+            {
                 let _ = target.focus();
             }
         }
@@ -711,8 +714,12 @@ impl Reconciler {
                 });
             } else {
                 // The document has a focus of its own, and two that disagree is one interface the keyboard and the screen reader read differently.
-                self.focus_target = element.clone().dyn_into::<web_sys::HtmlElement>().ok();
+                self.focus_target = Some(FocusTarget::Box(element.clone()));
             }
+        }
+        if let Some(run) = node.described.focused_run {
+            self.claimed_focus = true;
+            self.focus_target = Some(FocusTarget::Run(element.clone(), run));
         }
         let Some(live) = self.live.get_mut(&node.key) else {
             return;
@@ -1010,11 +1017,39 @@ fn post_focused(key: BoxKey) {
     }));
 }
 
+/// What to report where `element` is the `<a>` for a link among a paragraph's words.
+fn run_focused(element: &web_sys::Element) -> Option<platform_core::Event> {
+    let run = element.get_attribute(crate::runs::RUN_ATTRIBUTE)?;
+    let owner = BoxKey::parse(&element.get_attribute(crate::runs::RUN_BOX_ATTRIBUTE)?)?;
+    Some(owner.event(platform_core::Event::RunFocused {
+        box_id: owner.element(),
+        run: run.parse().ok()?,
+    }))
+}
+
+/// Where the document's focus goes for the app's: a box's element, or the `<a>` inside it for one of its text's spans, found once the frame is written since the words may have changed with it.
+enum FocusTarget {
+    Box(web_sys::Element),
+    Run(web_sys::Element, u32),
+}
+
+impl FocusTarget {
+    fn element(self) -> Option<web_sys::HtmlElement> {
+        let element = match self {
+            Self::Box(element) => element,
+            Self::Run(paragraph, run) => paragraph
+                .query_selector(&format!("[{}=\"{run}\"]", crate::runs::RUN_ATTRIBUTE))
+                .ok()??,
+        };
+        element.dyn_into().ok()
+    }
+}
+
 /// Reports where the document moves focus on its own — its own Tab order — so the app's focus follows it.
 ///
 /// A box the document focuses becomes the app's focused box; Telar's own focus comes back through here too, and is answered as a move to where focus already is. Focus leaving the app for content beside it, or for the browser's own interface, leaves no box holding it.
 ///
-/// So does focus landing inside the app on something that is no box: a link inside a paragraph, a scroll area the browser made focusable. The box Telar had focused would otherwise keep its ring and keep answering keys, and Enter on the link would press it too.
+/// So does focus landing inside the app on something that is no box, such as a scroll area the browser made focusable; a link inside a paragraph is no box either, and is followed by the span it stands for. The box Telar had focused would otherwise keep its ring and keep answering keys, and Enter on the link would press it too.
 fn follow_focus(host: &web_sys::HtmlElement) -> Option<FocusFollower> {
     let own_host = host.clone();
     let into = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
@@ -1024,6 +1059,10 @@ fn follow_focus(host: &web_sys::HtmlElement) -> Option<FocusFollower> {
         else {
             return;
         };
+        if let Some(landed) = run_focused(&element) {
+            platform_core::post_event(landed);
+            return;
+        }
         match focus_box_of(&element) {
             Some(key) => post_focused(key),
             None if !parks_telars_focus(&element, &own_host) => {
