@@ -1495,7 +1495,7 @@ impl ScrollViewport {
         (self.set_x.peek(), self.set_y.peek())
     }
 
-    /// Scrolls the minimum distance needed to bring `item` fully into view, leaving `margin` px of breathing room at whichever edge it entered from. A no-op when the item is already visible.
+    /// Scrolls the minimum distance needed to bring `item` fully into view, leaving `margin` px of breathing room at whichever edge it entered from. A no-op when the item is already visible, or short of it by no more than the pixel a laid-out viewport can lose to its content.
     ///
     /// The view's edges are the ones the [`arrival_margin`](Self::arrival_margin) leaves, so a selection followed up a list never ends under a bar drawn over its top.
     ///
@@ -1514,10 +1514,11 @@ impl ScrollViewport {
 
         let reveal_axis =
             |offset: f32, span: f32, start: f32, size: f32, (before, after): (f32, f32)| -> f32 {
+                let end = start + size + margin + after;
                 if start - margin - before < offset {
                     start - margin - before
-                } else if start + size + margin + after > offset + span {
-                    start + size + margin + after - span
+                } else if scroll_range(span, end - offset) > 0.0 {
+                    end - span
                 } else {
                     offset
                 }

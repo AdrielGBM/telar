@@ -102,7 +102,7 @@ element group
                 element group
                   element scrollarea
                     clip 252,301 296x50
-                      matrix 1,0,0,1,252,300.6
+                      matrix 1,0,0,1,252,301
                         element textbox
                           matrix 1,0,0,1,0,0
                             clip 0,0 296x50

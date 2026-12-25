@@ -202,6 +202,37 @@ fn a_viewport_command_run_from_an_effect_does_not_undo_the_users_own_scrolling()
     );
 }
 
+/// A viewport's edges are snapped to whole pixels and its content's are not, so a last row can end a fraction past a view that has nowhere to scroll.
+#[test]
+fn a_reveal_leaves_the_view_still_over_content_that_only_a_fraction_of_a_pixel_overflows() {
+    reset_layout_runtime();
+    let content = Canvas::new(LayoutStyle::new().width(300.0).height(200.4), |_| {
+        RenderNode::Empty
+    })
+    .unwrap();
+    let captured: Rc<RefCell<Option<ScrollViewport>>> = Rc::new(RefCell::new(None));
+    let sink = Rc::clone(&captured);
+    let scroll = LayoutScrollArea::new_with(
+        LayoutStyle::new().width(300.0).height(200.0),
+        move |viewport| {
+            *sink.borrow_mut() = Some(viewport);
+            Ok(Box::new(content) as Box<dyn LayoutItem>)
+        },
+    )
+    .unwrap();
+    compute_layout(
+        scroll.layout_node(),
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let viewport = captured.borrow().clone().expect("the builder ran");
+
+    viewport.reveal_rect(Rect::new(0.0, 160.0, 300.0, 40.4), 0.0);
+
+    assert_eq!(viewport.peek_offset(), (0.0, 0.0));
+}
+
 /// The same rule from the other side: the content stayed, the window grew.
 #[test]
 fn a_taller_viewport_pulls_the_view_back_into_the_content() {
