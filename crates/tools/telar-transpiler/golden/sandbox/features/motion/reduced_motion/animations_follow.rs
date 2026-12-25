@@ -31,6 +31,7 @@ pub fn animations_follow(props: AnimationsFollowProps) -> Result<Box<dyn LayoutI
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(12.0).width(260.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(6.0)) }, children![__sbox_1])?
         };
+        let __sbox_0 = __sbox_0.dir(::telar::Direction::Ltr);
         Container::new(LayoutStyle::new().flex_column().gap(12.0), children![__row_0, __sbox_0])?
     };
     Ok(Box::new(__col_0))

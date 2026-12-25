@@ -2630,7 +2630,7 @@ fn a_text_describes_itself_as_a_heading_by_name_or_by_expression() {
         ),
         (
             "[logic]\nlet level = HeadingLevel::Three;\n[view]\ntext \"x\" role:(Role::Heading(level))\n",
-            ".a11y_role(Role::Heading(level))",
+            ".a11y_role(Reactive::follow(move || ::std::clone::Clone::clone(&(Role::Heading(level)))))",
         ),
     ] {
         let code = crate::transpile_source(src, "demo", None, None)

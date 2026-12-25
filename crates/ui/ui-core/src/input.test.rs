@@ -1728,7 +1728,10 @@ fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_l
 }
 
 /// The direction the hint of an empty field of `kind` is drawn in on a right-to-left surface.
-fn hint_read_on_a_right_to_left_surface(kind: TextKind, hint: &str) -> i18n_core::Direction {
+fn hint_read_on_a_right_to_left_surface(
+    kind: TextKind,
+    hint: &'static str,
+) -> i18n_core::Direction {
     reset_layout_runtime();
     crate::context::set_direction(i18n_core::Direction::Rtl);
     let value = signal(String::new());
@@ -1797,4 +1800,33 @@ fn the_hint_of_a_field_written_left_to_right_reads_in_its_own_direction() {
         hint_read_on_a_right_to_left_surface(TextKind::Text, "Search"),
         Direction::Rtl
     );
+}
+
+#[test]
+fn a_hint_and_the_limits_of_a_field_follow_the_state_they_read() {
+    let (input, value, _built) = focused_input("");
+    let long = signal(false);
+    let mut input = input
+        .placeholder(Reactive::of(move || match long.get() {
+            true => "Up to four letters".to_string(),
+            false => "Two letters".to_string(),
+        }))
+        .max_chars(Reactive::of(move || if long.get() { 4 } else { 2 }));
+    let hint = |input: &Input| {
+        let mut drawn = None;
+        walk_view(&input.view(), &mut |command| {
+            if let DrawCommand::Text { text, .. } = command {
+                drawn = Some(text.to_string());
+            }
+        });
+        drawn
+    };
+    assert_eq!(hint(&input).as_deref(), Some("Two letters"));
+
+    long.set(true);
+    assert_eq!(hint(&input).as_deref(), Some("Up to four letters"));
+    for c in "abcdef".chars() {
+        input.on_event(&key(Key::Char(c)));
+    }
+    assert_eq!(value.get(), "abcd");
 }

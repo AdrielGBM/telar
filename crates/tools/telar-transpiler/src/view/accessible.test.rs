@@ -69,12 +69,15 @@ fn a_box_reads_its_texts_in_their_own_direction() {
     );
 }
 
-/// A box takes its direction from an expression where it is worked out, as the way a locale writes a date is.
+/// A box takes its direction from an expression and follows it, as the way a locale writes a date is.
 #[test]
-fn a_box_takes_its_direction_from_an_expression() {
+fn a_box_follows_the_direction_an_expression_yields() {
     let code = transpile("row dir:(reads())\n    text \"x\"\n");
     assert!(!code.contains("compile_error!"), "{code}");
-    assert!(code.contains(".dir(reads())"), "{code}");
+    assert!(
+        code.contains(".dir(Reactive::follow(move ||") && code.contains("::into(reads())"),
+        "{code}"
+    );
 }
 
 /// Only `ltr`, `rtl` and `auto` name a direction, and only a box, a row, a column or a grid takes one.

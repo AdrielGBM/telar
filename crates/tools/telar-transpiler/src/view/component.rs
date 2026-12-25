@@ -608,13 +608,7 @@ impl ViewGen<'_> {
                 code: String::new(),
             };
         };
-        let layout: Vec<Attr> = el
-            .attributes
-            .iter()
-            .filter(|a| a.key != "paint")
-            .cloned()
-            .collect();
-        let style = self.make_layout_style(&el.tag, &layout);
+        let style = self.make_layout_style(&el.tag, &el.attributes);
         // Deliberately not the prop ladder: that resolves a bare lowercase name against the theme, so a drawing called `draw_paths` came out as a color constant.
         let text = paint.value.text().trim();
         let closure = match text.starts_with('|') || text.starts_with("move |") {
@@ -624,7 +618,8 @@ impl ViewGen<'_> {
                 self.by_value(text, written.clone()).unwrap_or(written)
             }
         };
-        let code = format!("{pad}let {var} = Canvas::new({style}, {closure})?;");
+        let follows = self.style_follows_call(&var, &el.tag, &el.attributes, &style, &pad);
+        let code = format!("{pad}let {var} = Canvas::new({style}, {closure})?;{follows}");
         ChildEmit::Simple { name: var, code }
     }
 }

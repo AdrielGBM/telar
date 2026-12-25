@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
-use reactive_core::{RwSignal, signal};
+use reactive_core::{IntoReactive, Reactive, RwSignal, signal};
 use renderer_core::{Annotation, Modal, Role, Utterance};
 use rustc_hash::FxHashMap;
 
@@ -117,6 +117,30 @@ pub(crate) fn modal_opened_from(node: NodeId, owner: Option<NodeId>) {
     });
 }
 
+/// What [`Accessible::dir`] takes: a direction, an `Option` of one, whose `None` says none of its own, or a [`Reactive`] of that.
+pub trait IntoDirection {
+    /// The direction, held as it is or read as it changes.
+    fn into_direction(self) -> Reactive<Option<Direction>>;
+}
+
+impl IntoDirection for Direction {
+    fn into_direction(self) -> Reactive<Option<Direction>> {
+        Reactive::Const(Some(self))
+    }
+}
+
+impl IntoDirection for Option<Direction> {
+    fn into_direction(self) -> Reactive<Option<Direction>> {
+        Reactive::Const(self)
+    }
+}
+
+impl IntoDirection for Reactive<Option<Direction>> {
+    fn into_direction(self) -> Reactive<Option<Direction>> {
+        self
+    }
+}
+
 /// Keeps one part of `node`'s annotation in step with what `amend` reads.
 fn follow(node: NodeId, amend: impl Fn(&mut Annotation) + 'static) {
     let annotation = slot(node);
@@ -213,14 +237,16 @@ pub trait Accessible: LayoutItem + Sized {
     /// What this box is, said from outside the widget that made it: a region, an article, a heading, a live region, an item of the list around it, or a plain group ([`Role::is_annotatable`]).
     ///
     /// Taken only by a box that is no more than a group or a region and that the keyboard does not reach ([`Role::annotated`]): a control, a list or anything else the widget made it keeps that role on every target, since what a box is decides how it is reached and what pressing it does.
-    fn a11y_role(self, role: Role) -> Self {
-        debug_assert!(
-            role.is_annotatable(),
-            "`{}` is not a role that can be said from outside a widget",
-            role.as_str()
-        );
+    fn a11y_role(self, role: impl IntoReactive<Role>) -> Self {
+        let role = role.into_reactive();
         follow(self.layout_node(), move |annotation| {
-            annotation.role = Some(role.clone());
+            let role = role.get();
+            debug_assert!(
+                role.is_annotatable(),
+                "`{}` is not a role that can be said from outside a widget",
+                role.as_str()
+            );
+            annotation.role = Some(role);
         });
         self
     }
@@ -235,14 +261,25 @@ pub trait Accessible: LayoutItem + Sized {
 
     /// The direction this box and everything under it is laid out and read in, in place of the surface's: code, a number or a phone field reads left to right inside a right-to-left page. Nearer boxes win, and its rows, logical edges, arrow keys and what a reader is told all follow it.
     ///
-    /// `None` says none of its own, so a widget that reads in a direction only for some of what it is handed, a field of an address among fields of words, passes its own along.
-    fn dir(self, direction: impl Into<Option<Direction>>) -> Self {
-        let Some(direction) = direction.into() else {
-            return self;
-        };
+    /// `None` says none of its own, so a widget that reads in a direction only for some of what it is handed, a field of an address among fields of words, passes its own along. A reading of either is followed as it changes.
+    fn dir(self, direction: impl IntoDirection) -> Self {
         let node = self.layout_node();
-        slot(node).update(|annotation| annotation.direction = Some(direction));
-        layout_reactive::set_own_direction(node, Some(direction));
+        let direction = direction.into_direction();
+        if matches!(direction, Reactive::Const(None)) {
+            return self;
+        }
+        let annotation = slot(node);
+        let turn = move |direction: Option<Direction>| {
+            if annotation.peek().direction == direction {
+                return;
+            }
+            annotation.update(|annotation| annotation.direction = direction);
+            layout_reactive::set_own_direction(node, direction);
+        };
+        match direction {
+            Reactive::Const(direction) => turn(direction),
+            Reactive::Read(read) => reactive_core::effect(move || turn(read())),
+        }
         reactive_core::on_cleanup(move || layout_reactive::set_own_direction(node, None));
         self
     }

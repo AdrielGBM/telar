@@ -170,6 +170,7 @@ Insets
 IntoAnchorTarget
 IntoClip
 IntoDestination
+IntoDirection
 IntoHandler
 IntoLinkTarget
 IntoOverlayOwner

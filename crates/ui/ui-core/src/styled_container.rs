@@ -450,7 +450,7 @@ pub struct StyledContainer {
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: BoxHelp,
     // The axis a box that is no control runs along, such as a rule; a control keeps it in the focus order.
-    orientation: Option<Axis>,
+    orientation: Option<Reactive<Axis>>,
     loading: Option<crate::loading::Loading>,
     joined_registrations: Vec<crate::joined::Registration>,
     surface_probe: Option<Rc<crate::joined::SurfaceProbe>>,
@@ -583,7 +583,7 @@ impl StyledContainer {
             Some(id) => focus::describe(id, &mut semantics),
             None => {
                 semantics.disabled = focus::disabled_at(self.node);
-                semantics.orientation = self.orientation;
+                semantics.orientation = self.orientation.as_ref().map(Reactive::get);
                 semantics = self.help.said_on(semantics);
             }
         }
@@ -1391,8 +1391,9 @@ impl StyledContainer {
         self.once_registered(move |id| focus::set_assignment(id, assign))
     }
 
-    /// Declares the axis this box runs along, so a reader hears a splitter's direction or a separator's. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter), [`Role::Separator`](renderer_core::Role::Separator) and the other roles with an axis. A control keeps it in the focus order, so declare it once the box is a control; a box that is none keeps it itself.
-    pub fn oriented(mut self, orientation: Axis) -> Self {
+    /// Declares the axis this box runs along, re-read as it changes, so a reader hears a splitter's direction or a separator's. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter), [`Role::Separator`](renderer_core::Role::Separator) and the other roles with an axis. A control keeps it in the focus order, so declare it once the box is a control; a box that is none keeps it itself.
+    pub fn oriented(mut self, orientation: impl IntoReactive<Axis>) -> Self {
+        let orientation = orientation.into_reactive();
         match self.focusable.id {
             Some(id) => focus::set_orientation(id, orientation),
             None => self.orientation = Some(orientation),
@@ -1877,13 +1878,13 @@ impl StyledContainer {
         self
     }
 
-    /// How far the pointer must travel before this box counts as being dragged.
+    /// How far the pointer must travel before this box counts as being dragged, read as each stroke goes.
     ///
     /// Without it a press *is* a drag from its first instant, which is right for a slider — pressing the track is how you set the value — and wrong for anything where a click and a drag mean different things on the same button. A viewport is the case: a click picks what is under it, a drag orbits, and telling them apart is the difference between selecting something and nudging the camera by a pixel.
     ///
     /// Set it and the two stop overlapping: a stroke that never travels this far fires only [`on_press`](Self::on_press), one that does fires only the drag handlers, and neither fires both.
-    pub fn drag_threshold(mut self, px: f32) -> Self {
-        self.drag.set_threshold(px);
+    pub fn drag_threshold(mut self, px: impl IntoReactive<f32>) -> Self {
+        self.drag.set_threshold(px.into_reactive());
         self
     }
 
@@ -1896,11 +1897,11 @@ impl StyledContainer {
             .on_drag(|_, _| platform_core::push_window_command(WindowCommand::Drag))
     }
 
-    /// Holds the drag to one axis: the other coordinate is reported as it stood when the press landed.
+    /// Holds the drag to one axis, read on each report: the other coordinate is reported as it stood when the press landed.
     ///
     /// What a gesture with one meaning owes its reader. A strip reordered along its own axis, a slider, a splitter — each takes one number and throws the other away, and the ones that forget let what they are dragging wander off the line it lives on.
-    pub fn drag_axis(mut self, axis: crate::drag::DragAxis) -> Self {
-        self.drag.lock_to(axis);
+    pub fn drag_axis(mut self, axis: impl IntoReactive<crate::drag::DragAxis>) -> Self {
+        self.drag.lock_to(axis.into_reactive());
         self
     }
 
@@ -2252,7 +2253,7 @@ impl StyledContainer {
                         position: self.position.as_ref().map(|read| read()),
                         sort: self.sort.as_ref().and_then(|read| read()),
                         value: self.value.as_ref().and_then(|read| read()),
-                        orientation: self.orientation,
+                        orientation: self.orientation.as_ref().map(Reactive::get),
                         current: self.is_current(),
                         ..semantics
                     })

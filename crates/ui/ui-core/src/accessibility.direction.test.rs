@@ -151,3 +151,36 @@ fn a_grafted_snapshot_joins_the_top_of_a_right_to_left_surface_from_its_right() 
     let names: Vec<&str> = nodes.iter().map(|node| node.name.as_str()).collect();
     assert_eq!(names, ["Start", "Middle", "End"]);
 }
+
+#[test]
+fn a_direction_that_reads_state_lays_the_box_out_the_way_it_reads_now() {
+    reset_layout_runtime();
+    focus::clear();
+    let reversed = reactive_core::signal(false);
+    let ((first, root), _built) = crate::OwnedBuild::run(|| {
+        let first = words("one");
+        let node = first.layout_node();
+        let line = row(vec![box_item(first), box_item(words("two"))]).dir(
+            reactive_core::Reactive::of(move || {
+                Some(match reversed.get() {
+                    true => Direction::Rtl,
+                    false => Direction::Ltr,
+                })
+            }),
+        );
+        (node, box_item(line))
+    });
+    let space = AvailableSpace::Definite(400.0);
+    compute_layout(root.layout_node(), space, space).unwrap();
+    let left = || {
+        crate::context::layout_signal(first)
+            .expect("laid out")
+            .get()
+            .x
+    };
+    assert_eq!(left(), 0.0);
+
+    reversed.set(true);
+    crate::context::relayout_if_dirty();
+    assert!(left() > 0.0, "the first word starts at the right");
+}

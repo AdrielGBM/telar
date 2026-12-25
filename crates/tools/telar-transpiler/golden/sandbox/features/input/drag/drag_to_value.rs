@@ -30,6 +30,7 @@ pub fn drag_to_value(props: DragToValueProps) -> Result<Box<dyn LayoutItem>, Lay
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(14.0).width(TRACK), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(7.0)) }, children![__sbox_1])?.on_drag(move |x, _y| value.set((x / TRACK).clamp(0.0, 1.0))).cursor(Cursor::Grab)
         };
+        let __sbox_0 = __sbox_0.dir(::telar::Direction::Ltr);
         let __text_0 = {
             Text::declaring(
                 { let percent = percent.clone(); move || format!("value · {}%", percent.get()) },

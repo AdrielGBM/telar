@@ -223,20 +223,20 @@ fn role_contradictions(
     errors
 }
 
-/// `key:` as `.key(…)`, read once, when the box is built: a word of `values`, or an expression yielding what the word stands for. Empty without the attribute.
-fn axis_call(
-    el: &Element,
-    key: &str,
-    values: &'static [(&'static str, &'static str)],
-    theme: ThemeAccess,
-    errors: &mut Vec<String>,
-) -> String {
-    let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
+/// `.moves_window(…)` for a box that is the band the window is moved by, bare or by an expression read as the box is built.
+fn moves_window_call(el: &Element, theme: ThemeAccess, errors: &mut Vec<String>) -> String {
+    const KEY: &str = "moves_window";
+    let Some(attr) = el.attributes.iter().find(|a| a.key == KEY) else {
         return String::new();
     };
-    match crate::style::keyword_or_expression(key, attr.value.text(), values, theme) {
-        Ok(crate::style::Spelled::Keyword(axis)) => format!(".{key}({axis})"),
-        Ok(crate::style::Spelled::Expression(axis)) => format!(".{key}({axis})"),
+    match crate::style::keyword_or_expression(
+        KEY,
+        attr.value.text(),
+        crate::registry::FLAG_VALUES,
+        theme,
+    ) {
+        Ok(crate::style::Spelled::Keyword(moves)) => format!(".{KEY}({moves})"),
+        Ok(crate::style::Spelled::Expression(moves)) => format!(".{KEY}({moves})"),
         Err(message) => {
             errors.push(message);
             String::new()
@@ -390,13 +390,7 @@ impl ViewGen<'_> {
                     Some(variant) => format!(".cursor({variant})"),
                     None => format!(
                         ".cursor({})",
-                        self.owning(
-                            &[value],
-                            &format!(
-                                "Reactive::follow(move || {})",
-                                substitute_reads(value, self.theme_access)
-                            )
-                        )
+                        self.followed(value, &substitute_reads(value, self.theme_access))
                     ),
                 }
             })
@@ -422,10 +416,9 @@ impl ViewGen<'_> {
             .map(|a| a.value.text().trim().to_string())
             .filter(|value| !value.is_empty())
             .map(|value| {
-                format!(
-                    ".drag_threshold({})",
-                    crate::style::number_or(&value, "0.0", self.theme_access)
-                )
+                let px = crate::style::number_or(&value, "0.0", self.theme_access);
+                let written = super::redundant_parens(&value).unwrap_or(&value);
+                format!(".drag_threshold({})", self.followed(written, &px))
             })
             .unwrap_or_default();
         // Only meaningful on a `StyledContainer`, so a plain `col`/`row` this promotes still gets it: `has_paint` (see `signals.rs`) counts `blend` among what forces the upgrade.
@@ -575,11 +568,10 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let invalid = self.predicate_call(el, "invalid");
-        let oriented = axis_call(
+        let oriented = self.axis_call(
             el,
             "oriented",
             crate::registry::ORIENTED_VALUES,
-            self.theme_access,
             &mut errors,
         );
         let required = self.predicate_call(el, "required");
@@ -603,13 +595,7 @@ impl ViewGen<'_> {
             .find(|a| a.key == "holds_stroke")
             .map(|_| ".holds_stroke()".to_string())
             .unwrap_or_default();
-        let moves_window = axis_call(
-            el,
-            "moves_window",
-            crate::registry::FLAG_VALUES,
-            self.theme_access,
-            &mut errors,
-        );
+        let moves_window = moves_window_call(el, self.theme_access, &mut errors);
         let on_press = self.event_call(el, "on_press");
         let presses = self.reading_call(
             el,
@@ -664,11 +650,10 @@ impl ViewGen<'_> {
         let on_drag = self.event_call(el, "on_drag");
         let on_drag_end = self.event_call(el, "on_drag_end");
         let on_drag_cancel = self.event_call(el, "on_drag_cancel");
-        let drag_axis = axis_call(
+        let drag_axis = self.axis_call(
             el,
             "drag_axis",
             crate::registry::DRAG_AXIS_VALUES,
-            self.theme_access,
             &mut errors,
         );
         let drag_transaction = self.passed_call(el, "drag_transaction");
@@ -917,9 +902,15 @@ impl ViewGen<'_> {
             .iter()
             .find(|a| a.key == "owned_by")
             .map(|attr| {
-                let value = attr.value.text().trim();
-                let value = super::redundant_parens(value).unwrap_or(value);
-                format!(".owned_by({})", substitute_reads(value, self.theme_access))
+                let (value, _) = super::unparenthesized(attr);
+                if crate::rust::is_place(value) {
+                    return format!(".owned_by({value})");
+                }
+                let owner = substitute_reads(value, self.theme_access);
+                let read = format!(
+                    "Reactive::of(move || ::telar::IntoOverlayOwner::overlay_owner(&({owner})))"
+                );
+                format!(".owned_by({})", self.owning(&[value], &read))
             })
             .unwrap_or_default();
         let mut errors = Vec::new();
@@ -1247,12 +1238,37 @@ impl ViewGen<'_> {
         format!(".maybe_{}({})", key, self.forwarded_handler(attr))
     }
 
+    /// `key:` as `.key(…)`, by one of `values`' names or as an expression followed as what it reads changes.
+    fn axis_call(
+        &self,
+        el: &Element,
+        key: &str,
+        values: &'static [(&'static str, &'static str)],
+        errors: &mut Vec<String>,
+    ) -> String {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
+            return String::new();
+        };
+        match crate::style::keyword_or_expression(key, attr.value.text(), values, self.theme_access)
+        {
+            Ok(crate::style::Spelled::Keyword(axis)) => format!(".{key}({axis})"),
+            Ok(crate::style::Spelled::Expression(axis)) => {
+                let (written, _) = super::unparenthesized(attr);
+                format!(".{key}({})", self.followed(written, &axis))
+            }
+            Err(message) => {
+                errors.push(message);
+                String::new()
+            }
+        }
+    }
+
     /// The handle an attribute names bare: a binding or a `props` place, with no `$` and with or without redundant parentheses, marked so a cursor on it maps to the generated code and cloned where it is still needed after. `None` for anything else, which is read as it changes.
     fn bare_handle(&self, attr: &Attr) -> Option<String> {
         if attr.value.is_flag() || attr.value.text().contains('$') {
             return None;
         }
-        let (inner, offset) = unparenthesized(attr);
+        let (inner, offset) = super::unparenthesized(attr);
         let marker = expr_marker(attr.value_start + offset, inner.len());
         self.by_value(inner, format!("{marker}{inner}"))
     }
@@ -1260,7 +1276,7 @@ impl ViewGen<'_> {
     /// The expression a non-closure event attribute forwards, marked so a cursor on it maps to the generated code, and cloned where it is still needed after.
     pub(super) fn forwarded_handler(&self, attr: &Attr) -> String {
         self.bare_handle(attr).unwrap_or_else(|| {
-            let (inner, offset) = unparenthesized(attr);
+            let (inner, offset) = super::unparenthesized(attr);
             let marker = expr_marker(attr.value_start + offset, inner.len());
             format!("{marker}{inner}")
         })
@@ -1542,11 +1558,3 @@ fn origin_expr(value: &str, theme: ThemeAccess) -> String {
 #[cfg(test)]
 #[path = "container.test.rs"]
 mod tests;
-
-fn unparenthesized(attr: &Attr) -> (&str, usize) {
-    let text = attr.value.text().trim();
-    match super::redundant_parens(text) {
-        Some(inner) => (inner, 1),
-        None => (text, 0),
-    }
-}

@@ -1,12 +1,16 @@
 //! [`LayoutLeaf`]: the shared base for a widget that measures its own content and draws at its laid-out rect.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, MeasureInput, NodeId};
-use reactive_core::ReadSignal;
+use reactive_core::{ReadSignal, reads_state};
 use renderer_core::{Role, Semantics};
 use ui_tree::RenderNode;
 
 use crate::context;
+use crate::styled_container::style_follows;
 
 /// A layout node and the rect layout last gave it: what a widget that draws its own content stands on.
 ///
@@ -115,7 +119,7 @@ impl LayoutLeaf {
 }
 
 /// Resolves the `auto` sides of a media leaf (img/svg) against an intrinsic size: both auto → the intrinsic size; one auto with the other a px length → derive the auto side from the intrinsic aspect ratio; a percent side is left untouched. `intrinsic` is only evaluated when needed.
-pub(crate) fn resolve_intrinsic_size(
+fn resolve_intrinsic_size(
     style: LayoutStyle,
     intrinsic: impl FnOnce() -> (f32, f32),
 ) -> LayoutStyle {
@@ -147,5 +151,52 @@ pub(crate) fn resolve_intrinsic_size(
             None => style,
         },
         (false, false) => style,
+    }
+}
+
+/// The box of a picture: the style it declares, an `auto` side worked out from the picture's own size.
+pub(crate) struct PictureBox {
+    declared: RefCell<Rc<dyn Fn() -> LayoutStyle>>,
+    natural_size: Box<dyn Fn() -> (f32, f32)>,
+}
+
+impl PictureBox {
+    /// The box declaring `style` around a picture of `natural_size`.
+    pub(crate) fn new(
+        style: LayoutStyle,
+        natural_size: impl Fn() -> (f32, f32) + 'static,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            declared: RefCell::new(Rc::new(move || style.clone())),
+            natural_size: Box::new(natural_size),
+        })
+    }
+
+    /// The style a node drawn in the box is laid out by.
+    pub(crate) fn style(&self) -> LayoutStyle {
+        let declared = Rc::clone(&self.declared.borrow());
+        resolve_intrinsic_size(declared(), &self.natural_size)
+    }
+
+    /// Restyles `node` whenever what the box read of the picture's size changes: a box that read no state keeps the style it was built with, and costs no effect.
+    pub(crate) fn follow_picture(self: &Rc<Self>, node: NodeId) {
+        if reads_state(|| self.style()).1 {
+            self.follow(node);
+        }
+    }
+
+    /// Declares `style` in place of the one the box was built with, and restyles `node` whenever what it reads changes.
+    pub(crate) fn styled_by(
+        self: &Rc<Self>,
+        node: NodeId,
+        style: impl Fn() -> LayoutStyle + 'static,
+    ) {
+        *self.declared.borrow_mut() = Rc::new(style);
+        self.follow(node);
+    }
+
+    fn follow(self: &Rc<Self>, node: NodeId) {
+        let picture_box = Rc::clone(self);
+        style_follows(node, move || picture_box.style());
     }
 }

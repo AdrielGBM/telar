@@ -31,7 +31,7 @@ is `lang:` on every tag, `.lang(|| locale_tag!("es"))` from Rust, and never a co
 ### A box's own direction
 
 A `box`, `row`, `col` or `grid` can say the direction it and everything under it is laid out and read in, in place
-of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust). Code, a number or a phone field
+of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust), or an expression it follows. Code, a number or a phone field
 keeps reading left to right inside a right-to-left page this way, while everything around it keeps the surface's
 direction. An `input` of an email address, a web address, a phone number or a number (`text_kind:`) reads left to
 right by itself, its placeholder in the direction of its own first letter as in a document's `dir="auto"` field (an
@@ -193,7 +193,9 @@ with such a role becomes a styled box, since only a styled box can be one.
 A role a component works out from its props is written as an expression, `role:(Role::Heading(level))`, yielding a
 `Role` or an `Option` of one, and is decided when the box is built (`StyledContainer::maybe_role`, through
 `IntoRole`): a role a person operates makes the box a control just as its name does, any other describes it, and
-`None` leaves the box with no role and nothing to operate. One markup is then a static label or a button as its
+`None` leaves the box with no role and nothing to operate. A `$` in it is refused, since a box does not turn into a
+control: write one box for each role, in an `if` or a `match`. The role that only describes a `text` or what a
+component returns is followed instead. One markup is then a static label or a button as its
 caller says: `row role:(props.filter.then_some(Role::Button)) toggled:props.selected`.
 
 Only what a box declares to answer the pointer belongs to the control and applies only while it is one: pointer

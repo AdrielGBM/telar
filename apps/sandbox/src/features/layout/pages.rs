@@ -29,6 +29,8 @@ pub const SIZING: Page = Page {
             "width and height take pixels, or a percentage of the parent's size.";
         layout/sizing/min_and_max(MinAndMaxProps) "Floors and ceilings" =>
             "min_width keeps a growing box from shrinking below it, so the row wraps instead; min_height is a floor a box keeps even when its content is smaller. max_width and max_height are the ceilings.";
+        layout/sizing/follow_state(FollowStateProps) "Sizes that follow state" =>
+            "A size reads state on every tag, on a picture or a drawing as on a box: the button changes one signal and each of these is laid out again.";
         layout/sizing/grid_columns(GridColumnsProps) "A grid of columns" =>
             "grid cols:3 lays its children out in three equal columns; span makes a cell cover several.";
         layout/sizing/grid_tracks(GridTracksProps) "Fractional tracks" =>

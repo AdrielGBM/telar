@@ -18,6 +18,7 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let first = telar::signal_auto!(Rect::default());
     let second = telar::signal_auto!(Rect::default());
+    let line = telar::signal_auto!(Rect::default());
     let tab = telar::signal_auto!(0i32);
     let marker_x = memo(move || {
         if tab.get() == 0 {
@@ -84,7 +85,19 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         };
         let __sbox_2 = {
             let __sbox_3 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(2.0)) }, children![])?.styled_by({ let marker_x = marker_x.clone(); let marker_w = marker_w.clone(); move || LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)) })
+                let __built = StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(2.0)) }, children![])?.transform({ let marker_x = marker_x.clone(); let line = line.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, ((marker_x.get() - line.get().x)) as f32, (0) as f32) }).styled_by({ let marker_w = marker_w.clone(); move || LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)) });
+                let __rect = layout_signal(__built.layout_node()).expect("a container registers its rect");
+                let line = line.clone();
+                effect(move || {
+                    let __now = __rect.get();
+                    // Guarded, and not as an optimization: a signal notifies on every write, and the layout
+                    // runs every frame something moves — so an unguarded copy would wake every reader of
+                    // this rect sixty times a second for a rectangle that did not change.
+                    if line.peek() != __now {
+                        line.set(__now);
+                    }
+                });
+                __built
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).width(SizeDimension::Percent(1.0)), move |_| RectStyle::default(), children![__sbox_3])?
         };

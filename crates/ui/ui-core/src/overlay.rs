@@ -544,6 +544,12 @@ impl IntoOverlayOwner for RwSignal<Option<NodeId>> {
     }
 }
 
+impl IntoOverlayOwner for reactive_core::Reactive<Option<NodeId>> {
+    fn overlay_owner(&self) -> Option<NodeId> {
+        self.get()
+    }
+}
+
 impl IntoOverlayOwner for reactive_core::Memo<Option<NodeId>> {
     fn overlay_owner(&self) -> Option<NodeId> {
         self.get()

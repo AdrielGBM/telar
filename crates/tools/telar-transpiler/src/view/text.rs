@@ -180,7 +180,7 @@ impl ViewGen<'_> {
             errors.extend(
                 span.attributes
                     .iter()
-                    .filter_map(|attr| super::gradient_error("span", &attr.key, attr.value.text())),
+                    .filter_map(|attr| self.refused_value("span", attr)),
             );
             errors.extend(self.class_messages(span));
             let span = self.with_classes_written(span);
@@ -469,14 +469,18 @@ impl ViewGen<'_> {
             modifiers.push_str(&format!(".with_font_style({variant})"));
         }
         if let Some(align) = attrs.iter().find(|a| a.key == "text_align").and_then(|a| {
-            let written = a.value.text().trim();
-            registry::keyword(registry::TEXT_ALIGN_VALUES, written)
-                .map(str::to_string)
-                .or_else(|| {
-                    super::redundant_parens(written)
-                        .map(|inner| super::substitute_reads(inner, self.theme_access))
-                })
+            crate::style::keyword_or_expression(
+                "text_align",
+                a.value.text(),
+                registry::TEXT_ALIGN_VALUES,
+                self.theme_access,
+            )
+            .ok()
         }) {
+            let align = match align {
+                crate::style::Spelled::Keyword(variant) => variant.to_string(),
+                crate::style::Spelled::Expression(expr) => expr,
+            };
             modifiers.push_str(&format!(".with_text_align({align})"));
         }
         if let Some(variant) = attrs
@@ -618,9 +622,14 @@ impl ViewGen<'_> {
 pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
     [
         "color",
+        "font_size",
+        "font_family",
         "font_weight",
         "font_variation",
         "font_features",
+        "letter_spacing",
+        "line_height",
+        "text_align",
         "underline",
         "strikethrough",
         "underline_offset",
@@ -629,9 +638,14 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
     ]
     .iter()
     .filter_map(|key| attrs.iter().find(|a| a.key == *key))
-    .filter(|a| !is_gradient(a))
+    .filter(|a| !is_gradient(a) && !is_fit(a))
     .map(|a| a.value.text())
     .collect()
+}
+
+/// Whether `attr` is a `font_size:fit(…)`, which a text reads in a closure of its own rather than through its style.
+fn is_fit(attr: &Attr) -> bool {
+    attr.key == "font_size" && font_fit(attr.value.text()).is_some()
 }
 
 /// Whether `attr` is a `linear(…)` or `radial(…)`, which a text paints with `.gradient(…)` rather than through its style.

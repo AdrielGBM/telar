@@ -51,7 +51,7 @@ fn a_radius_clips_the_picture_whatever_the_fit() {
         data,
         ObjectFit::Contain,
         Look {
-            radius: BorderRadius::all(6.0),
+            radius: Reactive::Const(BorderRadius::all(6.0)),
             ..Look::default()
         },
     );
@@ -238,4 +238,46 @@ fn shown_picture(node: &RenderNode) -> Option<Picture> {
         | RenderNode::Group { children } => children.iter().find_map(shown_picture),
         _ => None,
     }
+}
+
+/// The size `node` was last laid out at.
+fn laid_out(node: NodeId) -> (f32, f32) {
+    let rect = crate::context::layout_signal(node)
+        .expect("the image is laid out")
+        .get();
+    (rect.width, rect.height)
+}
+
+#[test]
+fn a_size_that_reads_state_resizes_the_image_and_keeps_its_ratio() {
+    reset_layout_runtime();
+    let data = Arc::new(
+        ImageData::new(vec![0u8; 40 * 20 * 4], 40, 20).expect("the pixels fill the image"),
+    );
+    let width = reactive_core::signal(100.0f32);
+    let ((node, root), _built) = OwnedBuild::run(|| {
+        let image = Image::new(
+            LayoutStyle::new().width(100.0),
+            move || ImageSource::Ready(Arc::clone(&data)),
+            String::new,
+            || Raster::Smooth,
+            || ObjectFit::Contain,
+        )
+        .unwrap()
+        .styled_by(move || LayoutStyle::new().width(width.get()));
+        let node = image.layout_node();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(300.0).height(300.0),
+            &[node],
+        )
+        .unwrap();
+        (node, root)
+    });
+    let space = AvailableSpace::Definite(300.0);
+    compute_layout(root, space, space).unwrap();
+    assert_eq!(laid_out(node), (100.0, 50.0));
+
+    width.set(60.0);
+    crate::context::relayout_if_dirty();
+    assert_eq!(laid_out(node), (60.0, 30.0));
 }

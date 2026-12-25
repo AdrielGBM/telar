@@ -103,7 +103,8 @@ impl ViewGen<'_> {
              {err_lines}\
              {pad}    let __path_data = std::sync::Arc::new({data_chain});\n\
              {pad}    {widget}?\n\
-             {pad}}};"
+             {pad}}};{}",
+            self.style_follows_call(&var, &el.tag, &el.attributes, &layout, &pad)
         );
         ChildEmit::Simple { name: var, code }
     }

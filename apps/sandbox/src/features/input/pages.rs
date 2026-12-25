@@ -59,5 +59,7 @@ pub const TEXT_ENTRY: Page = Page {
     concepts: concepts![
         input/text_entry/text_fields(TextFieldsProps) "Fields bound to signals" =>
             "Each input writes what is typed into its signal and shows what the signal holds; Tab moves between them, the arrows, Home, End and Backspace edit, and Escape lets go of focus.";
+        input/text_entry/follows_state(FollowsStateProps) "A field that follows state" =>
+            "What a field takes, its case, its cap and its hint all read state: the button turns the same field from a name into a code of four digits.";
     ],
 };

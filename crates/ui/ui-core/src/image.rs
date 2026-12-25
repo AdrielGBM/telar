@@ -19,10 +19,10 @@ use crate::annotation::Accessible;
 use crate::impl_leaf_widget;
 use crate::input_region::control_height;
 use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
-use crate::layout_leaf::LayoutLeaf;
+use crate::layout_leaf::{LayoutLeaf, PictureBox};
 use crate::loading::Loading;
 use crate::region::Region;
-use crate::styled_container::{StyledContainer, style_follows};
+use crate::styled_container::StyledContainer;
 use crate::text::Text;
 
 /// How much smaller than the text around it the words of a picture that could not be had are drawn.
@@ -118,9 +118,22 @@ impl ImageSource {
 /// How the picture is drawn, which the builder methods set after [`Image::new`] built what it shows, so each leaf reads it as it draws.
 #[derive(Default)]
 struct Look {
-    radius: BorderRadius,
+    radius: Reactive<BorderRadius>,
     priority: bool,
     slice: Option<Rc<dyn Fn() -> ImageSlice>>,
+}
+
+impl Look {
+    /// The radius of each corner, none under zero: a negative corner is no shape the clip can answer.
+    fn rounded(&self) -> BorderRadius {
+        let radius = self.radius.get();
+        BorderRadius {
+            top_left: radius.top_left.max(0.0),
+            top_right: radius.top_right.max(0.0),
+            bottom_right: radius.bottom_right.max(0.0),
+            bottom_left: radius.bottom_left.max(0.0),
+        }
+    }
 }
 
 /// A picture, named for a reader by `alt`: what it shows, in words, or nothing at all for a picture that only decorates, which a reader then steps over.
@@ -128,6 +141,7 @@ struct Look {
 /// While the picture loads it is the theme's loading placeholder at the size it will take, moving as the theme's loading motion says; where it cannot be had, a quiet box that shows `alt` instead. Its size is the picture's, or a control's height square while there is no picture yet; a single side placed in pixels has the other worked out from the picture's proportions. Place its size before the picture arrives and the page does not move when it does.
 pub struct Image {
     shown: Region,
+    picture_box: Rc<PictureBox>,
     look: Rc<RefCell<Look>>,
 }
 
@@ -145,20 +159,16 @@ impl Image {
         let raster: Rc<dyn Fn() -> Raster> = Rc::new(raster_fn);
         let fit: Rc<dyn Fn() -> ObjectFit> = Rc::new(fit_fn);
         let look = Rc::new(RefCell::new(Look::default()));
-        let own_box = {
-            let layout_style = layout_style.clone();
-            move |source: &ImageSource| {
-                crate::layout_leaf::resolve_intrinsic_size(layout_style.clone(), || {
-                    source.natural_size()
-                })
-            }
+        let picture_box = {
+            let source = Rc::clone(&source);
+            PictureBox::new(layout_style, move || source().natural_size())
         };
         let shown = {
             let source = Rc::clone(&source);
             let look = Rc::clone(&look);
             // A new picture is a new leaf, since its fitted rect is worked out from the picture.
             Region::new(
-                own_box(&source()),
+                picture_box.style(),
                 move || source(),
                 move |shown| {
                     let item: Box<dyn LayoutItem> = match shown {
@@ -176,8 +186,18 @@ impl Image {
                 },
             )?
         };
-        style_follows(shown.layout_node(), move || own_box(&source()));
-        Ok(Self { shown, look })
+        picture_box.follow_picture(shown.layout_node());
+        Ok(Self {
+            shown,
+            picture_box,
+            look,
+        })
+    }
+
+    /// Keeps the image's layout style, the one [`new`](Self::new) took, in step with the reactive state it was built from, as [`StyledContainer::styled_by`](crate::StyledContainer::styled_by) keeps a box's: a side it leaves out is still worked out from the picture.
+    pub fn styled_by(self, style: impl Fn() -> LayoutStyle + 'static) -> Self {
+        self.picture_box.styled_by(self.shown.layout_node(), style);
+        self
     }
 
     /// Draws the picture nine-sliced across the whole box: its corners at their own size, its edges stretched along the sides and its middle over the rest, the way a frame or a panel skin is drawn. Takes the place of the fit, which has nothing left to place.
@@ -192,15 +212,9 @@ impl Image {
         self
     }
 
-    /// Rounds the picture's own corners, and its stand-in's, each by its own radius.
-    pub fn radius(self, radius: BorderRadius) -> Self {
-        // A negative corner is not a shape the clip can answer, and it reaches here from a `radius:` the author typed.
-        self.look.borrow_mut().radius = BorderRadius {
-            top_left: radius.top_left.max(0.0),
-            top_right: radius.top_right.max(0.0),
-            bottom_right: radius.bottom_right.max(0.0),
-            bottom_left: radius.bottom_left.max(0.0),
-        };
+    /// Rounds the picture's own corners, and its stand-in's, each by its own radius, re-read as it changes.
+    pub fn radius(self, radius: impl IntoReactive<BorderRadius>) -> Self {
+        self.look.borrow_mut().radius = radius.into_reactive();
         self
     }
 }
@@ -269,7 +283,7 @@ fn stand_in(
         move |_| {
             RectStyle::default()
                 .with_fill(use_theme_tokens().surface_alt())
-                .with_radius(look.borrow().radius)
+                .with_radius(look.borrow().rounded())
         },
         content,
     )?;
@@ -355,8 +369,9 @@ impl Component for Bitmap {
             fill,
         });
         // Cover overflows the box. The renderer maps clip rects through the active matrix, so a local (0,0,w,h) clip composes with this widget's transform and any scroll. A radius clips a `Contain` fit too.
-        let node = if clip || !look.radius.is_zero() {
-            RenderNode::clip(r_local, look.radius, [image])
+        let radius = look.rounded();
+        let node = if clip || !radius.is_zero() {
+            RenderNode::clip(r_local, radius, [image])
         } else {
             image
         };

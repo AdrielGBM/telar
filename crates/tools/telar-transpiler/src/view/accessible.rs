@@ -42,23 +42,33 @@ impl ViewGen<'_> {
             ));
         }
         match find("dir").map(|a| {
-            crate::style::keyword_or_expression(
+            let spelled = crate::style::keyword_or_expression(
                 "dir",
                 a.value.text(),
                 crate::registry::DIR_VALUES,
                 self.theme_access,
-            )
+            );
+            (a, spelled)
         }) {
-            Some(Ok(crate::style::Spelled::Keyword(crate::registry::AUTO_DIR))) => {
+            Some((_, Ok(crate::style::Spelled::Keyword(crate::registry::AUTO_DIR)))) => {
                 calls.push_str(".dir_auto()");
             }
-            Some(Ok(crate::style::Spelled::Keyword(direction))) => {
+            Some((_, Ok(crate::style::Spelled::Keyword(direction)))) => {
                 calls.push_str(&format!(".dir(::telar::Direction::{direction})"));
             }
-            Some(Ok(crate::style::Spelled::Expression(direction))) => {
-                calls.push_str(&format!(".dir({direction})"));
+            Some((attr, Ok(crate::style::Spelled::Expression(direction)))) => {
+                let (written, _) = super::unparenthesized(attr);
+                let read = match crate::rust::is_fixed_expr(written) {
+                    true => direction,
+                    false => format!(
+                        "::core::convert::Into::<Option<::telar::Direction>>::into({direction})"
+                    ),
+                };
+                calls.push_str(&format!(".dir({})", self.followed(written, &read)));
             }
-            Some(Err(message)) => calls.push_str(&format!(".dir(compile_error!({message:?}))")),
+            Some((_, Err(message))) => {
+                calls.push_str(&format!(".dir(compile_error!({message:?}))"))
+            }
             None => {}
         }
         if el.tag == "text" {
@@ -135,7 +145,14 @@ impl ViewGen<'_> {
             Ok(crate::style::Spelled::Keyword(variant)) => {
                 format!(".a11y_role(::telar::Role::{variant})")
             }
-            Ok(crate::style::Spelled::Expression(role)) => format!(".a11y_role({role})"),
+            Ok(crate::style::Spelled::Expression(role)) => {
+                let (written, _) = super::unparenthesized(attr);
+                let read = match crate::rust::is_fixed_expr(written) {
+                    true => role,
+                    false => format!("::std::clone::Clone::clone(&({role}))"),
+                };
+                format!(".a11y_role({})", self.followed(written, &read))
+            }
             Err(_) => String::new(),
         }
     }

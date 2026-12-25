@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
-use reactive_core::{Binding, RwSignal, effect, untrack};
+use reactive_core::{Binding, IntoReactive, Reactive, RwSignal, effect, untrack};
 use renderer_core::{Autofill, Characters, LetterCase, TextKind, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -65,36 +65,38 @@ impl Input {
         self
     }
 
-    /// Takes only `characters`: any other typed, pasted, composed by an input method or set by a reader is left out. The keyboard a platform raises follows the field's [`text_kind`](Self::text_kind), not these.
-    pub fn characters(self, characters: Characters) -> Self {
-        self.editor.set_characters(characters);
+    /// Takes only `characters`, read as each arrives: any other typed, pasted, composed by an input method or set by a reader is left out. The keyboard a platform raises follows the field's [`text_kind`](Self::text_kind), not these.
+    pub fn characters(self, characters: impl IntoReactive<Characters>) -> Self {
+        self.editor.set_characters(characters.into_reactive());
         self
     }
 
     /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise. A kind that is written left to right whatever the language ([`TextKind::direction`]) lays the field out and reads it that way on a right-to-left page too, as a box with its own [`dir`](crate::Accessible::dir) does, while its [`placeholder`](Self::placeholder), being words, reads in the direction of its own first letter, as a document's `dir="auto"` field shows one.
-    pub fn text_kind(self, kind: TextKind) -> Self {
-        self.editor.set_kind(kind);
-        match kind.direction() {
-            Some(direction) => crate::Accessible::dir(self, direction),
-            None => self,
-        }
+    pub fn text_kind(self, kind: impl IntoReactive<TextKind>) -> Self {
+        let kind = kind.into_reactive();
+        self.editor.set_kind(kind.clone());
+        let direction = match kind {
+            Reactive::Const(kind) => Reactive::Const(kind.direction()),
+            Reactive::Read(kind) => Reactive::of(move || kind().direction()),
+        };
+        crate::Accessible::dir(self, direction)
     }
 
-    /// Takes no more than `max` characters: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead.
-    pub fn max_chars(self, max: usize) -> Self {
-        self.editor.set_max_chars(max);
+    /// Takes no more than `max` characters, read as each arrives, what the field already holds staying as it is: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead.
+    pub fn max_chars(self, max: impl IntoReactive<usize>) -> Self {
+        self.editor.set_max_chars(max.into_reactive());
         self
     }
 
     /// Keeps letters in `letter_case`: a letter typed, pasted, composed by an input method or set by a reader in another goes in turned into it, so the value holds what the field shows, and a platform raises the keyboard that types it, as a document raises capitals for [`LetterCase::Upper`].
-    pub fn letter_case(self, letter_case: LetterCase) -> Self {
-        self.editor.set_letter_case(letter_case);
+    pub fn letter_case(self, letter_case: impl IntoReactive<LetterCase>) -> Self {
+        self.editor.set_letter_case(letter_case.into_reactive());
         self
     }
 
     /// Lets the platform offer `autofill`, as a one-time code it received, which a document names in the field's `autocomplete`.
-    pub fn autofill(self, autofill: Autofill) -> Self {
-        self.editor.set_autofill(autofill);
+    pub fn autofill(self, autofill: impl IntoReactive<Autofill>) -> Self {
+        self.editor.set_autofill(autofill.into_reactive());
         self
     }
 
@@ -209,9 +211,9 @@ impl Input {
         self.editor.caret_handle()
     }
 
-    /// A muted hint shown while the value is empty (the field stays tappable/focusable, unlike a swapped-in placeholder widget).
-    pub fn placeholder(self, p: impl Into<String>) -> Self {
-        self.editor.set_placeholder(p.into());
+    /// A muted hint shown while the value is empty, re-read as it changes (the field stays tappable/focusable, unlike a swapped-in placeholder widget).
+    pub fn placeholder(self, placeholder: impl IntoReactive<String>) -> Self {
+        self.editor.set_placeholder(placeholder.into_reactive());
         self
     }
 

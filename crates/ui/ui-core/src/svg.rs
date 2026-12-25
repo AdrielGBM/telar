@@ -1,5 +1,6 @@
 //! [`Svg`]: a vector-artwork leaf, sized by `object-fit` and optionally tinted.
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::{ObjectFit, Rect};
@@ -10,37 +11,48 @@ use renderer_core::{BorderRadius, Color};
 use ui_tree::{Component, EventResult, NodeVec, RenderNode};
 
 use crate::impl_leaf_widget;
-use crate::layout_leaf::LayoutLeaf;
+use crate::layout_item::LayoutItem;
+use crate::layout_leaf::{LayoutLeaf, PictureBox};
 
 /// A vector-artwork leaf, sized by `object-fit` and optionally tinted.
 pub struct Svg {
-    data: Box<dyn Fn() -> Arc<SvgData>>,
+    data: Rc<dyn Fn() -> Arc<SvgData>>,
     tint: Box<dyn Fn() -> Option<Color>>,
     stroke: Box<dyn Fn() -> Option<f32>>,
     fit: Box<dyn Fn() -> ObjectFit>,
     leaf: LayoutLeaf,
+    picture_box: Rc<PictureBox>,
 }
 
 impl Svg {
-    /// An SVG laid out by `layout_style` that draws what `data_fn` gives, tinted by `tint_fn`.
+    /// An SVG laid out by `layout_style` that draws what `data_fn` gives, tinted by `tint_fn`. A side left at `auto` is the picture's own, or worked out from its proportions where the other is set in pixels, and follows the picture as `data_fn` gives another.
     pub fn new(
         layout_style: LayoutStyle,
         data_fn: impl Fn() -> Arc<SvgData> + 'static,
         tint_fn: impl Fn() -> Option<Color> + 'static,
         fit_fn: impl Fn() -> ObjectFit + 'static,
     ) -> Result<Self, LayoutError> {
-        // A side left at `auto` falls back to the intrinsic size, a single px side derives the other from the intrinsic aspect ratio, and a percent side is left untouched.
-        let layout_style =
-            crate::layout_leaf::resolve_intrinsic_size(layout_style, || data_fn().intrinsic_size());
-
-        let leaf = LayoutLeaf::register(layout_style)?;
+        let data: Rc<dyn Fn() -> Arc<SvgData>> = Rc::new(data_fn);
+        let picture_box = {
+            let data = Rc::clone(&data);
+            PictureBox::new(layout_style, move || data().intrinsic_size())
+        };
+        let leaf = LayoutLeaf::register(picture_box.style())?;
+        picture_box.follow_picture(leaf.node);
         Ok(Self {
-            data: Box::new(data_fn),
+            data,
             tint: Box::new(tint_fn),
             stroke: Box::new(|| None),
             fit: Box::new(fit_fn),
             leaf,
+            picture_box,
         })
+    }
+
+    /// Keeps the picture's layout style, the one [`new`](Self::new) took, in step with the reactive state it was built from, as [`StyledContainer::styled_by`](crate::StyledContainer::styled_by) keeps a box's: a side it leaves out is still worked out from the picture.
+    pub fn styled_by(self, style: impl Fn() -> LayoutStyle + 'static) -> Self {
+        self.picture_box.styled_by(self.layout_node(), style);
+        self
     }
 
     /// Overrides every stroked path's width (SVG userspace units, e.g. Lucide's `2`) — the theme's icon-stroke token. Reactive like `tint`: re-read on every `view()`, so a live theme change restrokes the glyph. `None` keeps the SVG's own widths.

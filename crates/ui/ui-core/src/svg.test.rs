@@ -277,3 +277,62 @@ fn path_fill(view: &RenderNode) -> Paint {
         })
         .expect("expected a filled Path primitive")
 }
+
+/// An svg following `style` that draws `data`, laid out in a 200px column.
+fn mounted(
+    data: impl Fn() -> Arc<SvgData> + 'static,
+    style: Option<Rc<dyn Fn() -> LayoutStyle>>,
+) -> (Svg, crate::OwnedBuild) {
+    reset_layout_runtime();
+    let ((svg, root), built) = crate::OwnedBuild::run(|| {
+        let svg = Svg::new(LayoutStyle::new(), data, || None, || ObjectFit::Contain).unwrap();
+        let svg = match style {
+            Some(style) => svg.styled_by(move || style()),
+            None => svg,
+        };
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(200.0).height(200.0),
+            &[svg.layout_node()],
+        )
+        .unwrap();
+        (svg, root)
+    });
+    let space = AvailableSpace::Definite(200.0);
+    compute_layout(root, space, space).unwrap();
+    (svg, built)
+}
+
+fn size_of(svg: &Svg) -> (f32, f32) {
+    let rect = svg.leaf.rect.get();
+    (rect.width, rect.height)
+}
+
+#[test]
+fn a_size_that_reads_state_resizes_the_svg_and_keeps_its_ratio() {
+    let width = reactive_core::signal(48.0f32);
+    let data = make_svg_data(24.0, 16.0);
+    let (svg, _built) = mounted(
+        move || Arc::clone(&data),
+        Some(Rc::new(move || LayoutStyle::new().width(width.get()))),
+    );
+    assert_eq!(size_of(&svg), (48.0, 32.0));
+
+    width.set(96.0);
+    crate::context::relayout_if_dirty();
+    assert_eq!(size_of(&svg), (96.0, 64.0));
+}
+
+#[test]
+fn an_svg_with_no_size_of_its_own_takes_the_one_of_the_artwork_it_draws_now() {
+    let wide = reactive_core::signal(false);
+    let (small, large) = (make_svg_data(24.0, 16.0), make_svg_data(60.0, 20.0));
+    let (svg, _built) = mounted(
+        move || Arc::clone(if wide.get() { &large } else { &small }),
+        None,
+    );
+    assert_eq!(size_of(&svg), (24.0, 16.0));
+
+    wide.set(true);
+    crate::context::relayout_if_dirty();
+    assert_eq!(size_of(&svg), (60.0, 20.0));
+}

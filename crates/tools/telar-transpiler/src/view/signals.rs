@@ -284,6 +284,21 @@ fn dollar_spans(s: &str) -> impl Iterator<Item = (usize, usize)> {
     })
 }
 
+/// Whether working `value` out reads state with a `$`, rather than a closure in it that runs later.
+pub(crate) fn reads_as_worked_out(value: &str) -> bool {
+    const READ: &str = "__read_";
+    let mut named = String::with_capacity(value.len());
+    let mut copied = 0;
+    for (marker, end) in dollar_spans(value) {
+        named.push_str(&value[copied..marker]);
+        named.push_str(READ);
+        named.push_str(&value[marker + 1..end]);
+        copied = end;
+    }
+    named.push_str(&value[copied..]);
+    copied > 0 && crate::rust::names_outside_closures(&named, READ)
+}
+
 /// The distinct names a `move` closure reading `snippets` clones in: every `$name` signal they reference, then every one of `loop_variables` and `locals` they use, deduped. A name a snippet's own scope binds is the closure's, not a capture.
 ///
 /// A binding that is not `Clone` cannot be copied into a closure that needs its own, and saying so at the clone is the honest place: the alternative is a move-out-of-`Fn` error pointing at generated code the author never wrote.
@@ -502,6 +517,14 @@ impl ViewGen<'_> {
         let snippets = unscoped(raw_values);
         let (idents, copies, closure) = self.captures(&snippets, closure);
         capture_block(&idents, &copies, closure)
+    }
+
+    /// What an attribute hands a prop that takes a value or a reading of one, for `value` worked out as `read`: `read` itself where it is fixed, and otherwise followed as what it reads changes.
+    pub(super) fn followed(&self, value: &str, read: &str) -> String {
+        match crate::rust::is_fixed_expr(value) {
+            true => read.to_string(),
+            false => self.owning(&[value], &format!("Reactive::follow(move || {read})")),
+        }
     }
 
     /// [`Self::owning`] for a closure that builds a subtree, from the subtree's scoped `snippets`, with its clones on lines of their own at `pad`.

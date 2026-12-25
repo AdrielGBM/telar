@@ -1,0 +1,30 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 16,16 240x41 fill=#eef1f8ff radius=8
+            element textbox
+              matrix 1,0,0,1,28,26
+                clip 0,0 216x21
+                  text 0,2 216x18 "1234" size=15 family=sans-serif weight=400 color=#14161fff align=center line-height=1.2 wrap=none
+                  rect 125.1,2 1.5x18 fill=#14161fff
+                end
+              end
+            end
+          end
+          element button
+            element group
+              matrix 1,0,0,1,37,67
+                text 0,14 139x16.8 "Change what it takes" size=14 family=sans-serif weight=400 color=#3b5bdbff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

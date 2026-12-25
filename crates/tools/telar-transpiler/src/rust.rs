@@ -198,6 +198,69 @@ pub(crate) fn is_const_expr(expr: &str) -> bool {
         .is_some_and(|parsed| fixed(&parsed))
 }
 
+/// Whether `expr` is fixed once the program is compiled, of any type: what [`is_const_expr`] counts, any other literal, a constant or a variant by its capital, and a variant holding only those (`Role::Heading(HeadingLevel::Two)`).
+pub(crate) fn is_fixed_expr(expr: &str) -> bool {
+    fn fixed(expr: &syn::Expr) -> bool {
+        match expr {
+            syn::Expr::Lit(_) => true,
+            syn::Expr::Path(path) => path.path.segments.last().is_some_and(|segment| {
+                segment.arguments.is_none()
+                    && segment.ident.to_string().starts_with(char::is_uppercase)
+            }),
+            syn::Expr::Call(call) => fixed(&call.func) && call.args.iter().all(fixed),
+            syn::Expr::Paren(inner) => fixed(&inner.expr),
+            syn::Expr::Group(inner) => fixed(&inner.expr),
+            _ => false,
+        }
+    }
+    is_const_expr(expr)
+        || Fallback::forced(|| syn::parse_str::<syn::Expr>(expr))
+            .ok()
+            .is_some_and(|parsed| fixed(&parsed))
+}
+
+/// Whether `expr` is a name or a field of one (`anchor`, `props.anchor`): a value handed over as it is, with nothing worked out.
+pub(crate) fn is_place(expr: &str) -> bool {
+    fn place(expr: &syn::Expr) -> bool {
+        match expr {
+            syn::Expr::Path(_) => true,
+            syn::Expr::Field(field) => place(&field.base),
+            _ => false,
+        }
+    }
+    Fallback::forced(|| syn::parse_str::<syn::Expr>(expr))
+        .ok()
+        .is_some_and(|parsed| place(&parsed))
+}
+
+/// Whether `expr` names something beginning with `prefix` where working `expr` out runs it: outside every closure in it. An `expr` that does not parse, and a macro's tokens, count as naming what their text holds.
+pub(crate) fn names_outside_closures(expr: &str, prefix: &str) -> bool {
+    struct Named<'a> {
+        prefix: &'a str,
+        found: bool,
+    }
+    impl<'ast> Visit<'ast> for Named<'_> {
+        fn visit_expr_closure(&mut self, _: &'ast syn::ExprClosure) {}
+
+        fn visit_ident(&mut self, ident: &'ast Ident) {
+            self.found |= ident.to_string().starts_with(self.prefix);
+        }
+
+        fn visit_macro(&mut self, mac: &'ast syn::Macro) {
+            self.found |= mac.tokens.to_string().contains(self.prefix);
+        }
+    }
+    let Ok(parsed) = Fallback::forced(|| syn::parse_str::<syn::Expr>(expr)) else {
+        return expr.contains(prefix);
+    };
+    let mut named = Named {
+        prefix,
+        found: false,
+    };
+    named.visit_expr(&parsed);
+    named.found
+}
+
 /// Every field place rooted at the binding `root` that `code` reads, as byte ranges: `props.entry.file` in `open(props.entry.file)`, `props.items` in `props.items.len()`. A place is what a Rust 2021 closure captures, so it is what has to be copied in for the closure to leave the rest of `root` alone. A bare `root` is no place: there is no field to take.
 pub(crate) fn field_places(code: &str, root: &str) -> Vec<(usize, usize)> {
     let bytes = code.as_bytes();

@@ -730,21 +730,27 @@ impl<'a> ViewGen<'a> {
         el.attributes
             .iter()
             .filter(|attr| builtin || crate::registry::is_component_instance_attr(&attr.key))
-            .filter(|attr| component::class_list(&attr.value).is_none())
             .filter_map(|attr| {
                 let refused = (!builtin && attr.key == "role")
                     .then(|| crate::registry::refused_component_role(attr.value.text()))
                     .flatten();
                 refused
-                    .or_else(|| gradient_error(&el.tag, &attr.key, attr.value.text()))
-                    .or_else(|| {
-                        value_error(&el.tag, &attr.key, attr.value.text(), self.theme_access)
-                    })
+                    .or_else(|| self.refused_value(&el.tag, attr))
                     .map(|message| {
                         self.on_attr_line(attr, format!("{pad}compile_error!({message:?});\n"))
                     })
             })
             .collect()
+    }
+
+    /// Why `attr`'s value is not one `tag` takes there, a class list aside, whose own values are judged where the class is.
+    fn refused_value(&self, tag: &str, attr: &telar_parser::Attr) -> Option<String> {
+        if component::class_list(&attr.value).is_some() {
+            return None;
+        }
+        let value = attr.value.text();
+        gradient_error(tag, &attr.key, value)
+            .or_else(|| value_error(tag, &attr.key, value, self.theme_access))
     }
 }
 
@@ -753,6 +759,14 @@ pub(crate) fn value_error(tag: &str, key: &str, value: &str, theme: ThemeAccess)
     let value = value.trim();
     if let Some(message) = text_read_error(tag, key, value, theme) {
         return Some(message);
+    }
+    if let Some(crate::registry::StateRead::Refused(instead)) =
+        crate::registry::attr_spec(tag, key).map(|spec| spec.state)
+        && signals::reads_as_worked_out(value)
+    {
+        return Some(format!(
+            "`{key}:` is taken when the `{tag}` is built, so it cannot follow the state `{value}` reads: {instead}"
+        ));
     }
     let refused_as_layout = || match crate::style::layout_prop_call(key, value, theme) {
         crate::style::PropCall::Invalid(message) => Some(message),
@@ -1013,6 +1027,15 @@ pub(crate) fn forces_child_vec(node: &ViewNode) -> bool {
 #[cfg(test)]
 #[path = "view.test.rs"]
 mod tests;
+
+/// What an attribute's value says without the parentheses that only delimit it, and how far into the value it begins.
+pub(super) fn unparenthesized(attr: &telar_parser::Attr) -> (&str, usize) {
+    let text = attr.value.text().trim();
+    match redundant_parens(text) {
+        Some(inner) => (inner, 1),
+        None => (text, 0),
+    }
+}
 
 /// The expression inside a redundant paren pair, or `None` when the parens carry meaning.
 ///

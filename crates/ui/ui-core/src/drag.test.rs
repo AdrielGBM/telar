@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use platform_core::{Delivery, PointerSource};
+use reactive_core::IntoReactive;
 
 use super::*;
 
@@ -33,10 +34,10 @@ fn move_to(x: f32, y: f32) -> Event {
 /// Records every position the gesture reported, and what it said armed the stroke at the time.
 type Log = Rc<RefCell<Vec<((f32, f32), Option<DragStart>)>>>;
 
-fn logging(threshold: f32) -> (DragGesture, Log) {
+fn logging(threshold: impl IntoReactive<f32>) -> (DragGesture, Log) {
     let log: Log = Rc::new(RefCell::new(Vec::new()));
     let mut drag = DragGesture::default();
-    drag.set_threshold(threshold);
+    drag.set_threshold(threshold.into_reactive());
     let sink = log.clone();
     drag.set(Handler::from(move |x, y| {
         sink.borrow_mut().push(((x, y), drag_start()))
@@ -224,4 +225,31 @@ fn a_held_stroke_let_go_of_hears_nothing_more() {
     follow_held(&move_to(10.0, 20.0));
     assert!(!cancel_live(), "nothing is left for Escape to cancel");
     assert!(heard.borrow().is_empty());
+}
+
+#[test]
+fn an_axis_and_a_threshold_that_read_state_are_those_of_the_stroke_as_it_goes() {
+    let threshold = reactive_core::signal(4.0f32);
+    let axis = reactive_core::signal(DragAxis::Horizontal);
+    let (mut drag, log) = logging(threshold);
+    drag.lock_to(axis.into_reactive());
+
+    drag.press(&press_at(30.0, 40.0), RECT, RECT);
+    drag.moved(&move_to(40.0, 50.0), RECT);
+    assert_eq!(log.borrow().last().map(|(at, _)| *at), Some((40.0, 40.0)));
+
+    axis.set(DragAxis::Vertical);
+    drag.moved(&move_to(44.0, 60.0), RECT);
+    assert_eq!(log.borrow().last().map(|(at, _)| *at), Some((30.0, 60.0)));
+    drag.end(None);
+
+    threshold.set(50.0);
+    let reported = log.borrow().len();
+    drag.press(&press_at(30.0, 40.0), RECT, RECT);
+    drag.moved(&move_to(40.0, 50.0), RECT);
+    assert_eq!(
+        log.borrow().len(),
+        reported,
+        "fifty pixels were not crossed"
+    );
 }

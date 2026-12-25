@@ -58,6 +58,7 @@ impl ViewGen<'_> {
             "{pad}    Mask::new({style}, box_item({source}), box_item({content}))?"
         );
         let _ = write!(code, "{pad}}};");
+        code.push_str(&self.style_follows_call(&var, &el.tag, &el.attributes, &style, &pad));
         ChildEmit::Simple { name: var, code }
     }
 }

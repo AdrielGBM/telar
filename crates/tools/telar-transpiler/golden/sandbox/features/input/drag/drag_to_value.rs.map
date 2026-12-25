@@ -31,18 +31,19 @@
 30	11
 31	10
 32	10
-33	12
+33	10
 34	12
 35	12
 36	12
 37	12
 38	12
 39	12
-40	9
+40	12
 41	9
-42	.
+42	9
 43	.
+44	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-290..336	1773	`|x, _y| value.set((x / TRACK).clamp(0.0, 1.0))`
-440..447	1988	`percent`
+298..344	1773	`|x, _y| value.set((x / TRACK).clamp(0.0, 1.0))`
+448..455	2050	`percent`

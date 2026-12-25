@@ -347,13 +347,18 @@ impl ViewGen<'_> {
         expr
     }
 
+    /// Whether `attr` of `tag` is a literal, which cannot change.
+    pub(super) fn is_fixed_value(&self, tag: &str, attr: &Attr) -> bool {
+        attr.value.is_quoted() || is_literal_value(tag, &attr.key, attr.value.text())
+    }
+
     /// The raw values of this element's layout attributes that are not literals, so the caller can wrap the style expression in an effect. Empty means the style is a constant and the node needs none.
     ///
     /// **A literal is the only thing that cannot change**, and that is the whole of the test. The `$` sigil is sugar, not the reactivity rule, so `pad:gutter()` follows a theme switch as `pad:$theme.gutter` does: the runtime already tracks what a closure reads, and the closure is all it needs to be given.
     pub(super) fn reactive_layout_values(&self, tag: &str, attrs: &[Attr]) -> Vec<String> {
         attrs
             .iter()
-            .filter(|a| !a.value.is_quoted() && !is_literal_value(tag, &a.key, a.value.text()))
+            .filter(|a| !self.is_fixed_value(tag, a))
             .filter(|a| {
                 matches!(
                     layout_prop_call(&a.key, a.value.text(), self.theme_access),
@@ -373,7 +378,16 @@ impl ViewGen<'_> {
         )
     }
 
-    /// The statement that keeps `var`'s layout at `style` while it reads a value worked out at run time, for a widget built from a style it is handed once, as a field and a scroll are: empty when every layout value is a literal.
+    /// The `.styled_by(…)` that keeps a widget's layout at `style` while it reads a value worked out at run time: empty when every layout value is a literal.
+    pub(super) fn styled_by_read(&self, tag: &str, attrs: &[Attr], style: &str) -> String {
+        let reactive = self.reactive_layout_values(tag, attrs);
+        match reactive.is_empty() {
+            true => String::new(),
+            false => self.styled_by_call(&reactive, style),
+        }
+    }
+
+    /// The statement that keeps `var`'s layout at `style` while it reads a value worked out at run time, for a widget built from a style it is handed once, as a field and a path are: empty when every layout value is a literal.
     pub(super) fn style_follows_call(
         &self,
         var: &str,

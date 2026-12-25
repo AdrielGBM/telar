@@ -65,6 +65,7 @@ impl ViewGen<'_> {
         let _ = writeln!(code, "{build},");
         let _ = writeln!(code, "{pad}    )?");
         let _ = write!(code, "{pad}}};");
+        code.push_str(&self.style_follows_call(&var, &el.tag, &el.attributes, &style, &pad));
         ChildEmit::Simple { name: var, code }
     }
 }

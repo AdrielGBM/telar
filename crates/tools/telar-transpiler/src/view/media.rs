@@ -44,16 +44,17 @@ impl ViewGen<'_> {
         let fit = fit_closure(&el.attributes);
 
         let layout_style = self.make_layout_style("image", &el.attributes);
+        let styled_by = self.styled_by_read(&el.tag, &el.attributes, &layout_style);
 
         // The picture's own rounding, not a parent's: clipping to a rounded box would need a container per image, which costs most in a thumbnail grid.
-        let rounds = el
+        let corners: Vec<&Attr> = el
             .attributes
             .iter()
-            .any(|a| a.key == "radius" || super::signals::is_corner_key(&a.key));
-        let radius = if rounds {
-            format!(".radius({})", self.radius_expr(&el.attributes))
-        } else {
-            String::new()
+            .filter(|a| a.key == "radius" || super::signals::is_corner_key(&a.key))
+            .collect();
+        let radius = match corners.as_slice() {
+            [] => String::new(),
+            corners => format!(".radius({})", self.followed_radius(corners, &el.attributes)),
         };
 
         let priority = if el.attributes.iter().any(|a| a.key == "priority") {
@@ -70,11 +71,28 @@ impl ViewGen<'_> {
              {pad}        {alt_fn},\n\
              {pad}        move || {raster},\n\
              {pad}        {fit},\n\
-             {pad}    )?{radius}{priority}\n\
+             {pad}    )?{styled_by}{radius}{priority}\n\
              {pad}}};"
         );
 
         ChildEmit::Simple { name: var, code }
+    }
+
+    /// The radius `corners` name, followed while one is worked out at run time or is of a logical corner, whose side the writing direction decides.
+    fn followed_radius(&self, corners: &[&Attr], attributes: &[Attr]) -> String {
+        let radius = self.radius_expr(attributes);
+        let read: Vec<&str> = corners
+            .iter()
+            .filter(|a| !self.is_fixed_value("image", a))
+            .map(|a| a.value.text())
+            .collect();
+        let logical = corners
+            .iter()
+            .any(|a| matches!(a.key.as_str(), "radius_start" | "radius_end"));
+        match read.is_empty() && !logical {
+            true => radius,
+            false => self.owning(&read, &format!("Reactive::follow(move || {radius})")),
+        }
     }
 
     /// Builds an `svg`: the `src` resolves either to a build-time-baked static asset (quoted `src:"path"`) or a verbatim `Arc<SvgData>` expression (dynamic). `color` is optional and, unlike `src`, is embedded directly in its closure since a `Color` is cheap to recompute per call.
@@ -97,6 +115,7 @@ impl ViewGen<'_> {
         let fit = fit_closure(&el.attributes);
 
         let layout_style = self.make_layout_style("svg", &el.attributes);
+        let styled_by = self.styled_by_read(&el.tag, &el.attributes, &layout_style);
 
         let code = format!(
             "{pad}let {var} = {{\n\
@@ -106,7 +125,7 @@ impl ViewGen<'_> {
              {pad}        {data_fn},\n\
              {pad}        {color_fn},\n\
              {pad}        {fit},\n\
-             {pad}    )?{stroke_call}\n\
+             {pad}    )?{styled_by}{stroke_call}\n\
              {pad}}};"
         );
 

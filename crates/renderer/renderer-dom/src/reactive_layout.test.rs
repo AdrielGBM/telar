@@ -1,18 +1,18 @@
-//! A box whose `sticky` or `clip` follows state, switched on a live page: the document has to follow the switch on the element it already has, and without anything moving to tell it so.
+//! A box whose `sticky`, `clip` or size follows state, switched on a live page: the document has to follow the switch on the element it already has, and without anything moving to tell it so.
 
 #![cfg(target_arch = "wasm32")]
 
 use std::cell::RefCell;
 
-use geometry_core::Size;
+use geometry_core::{ObjectFit, Size};
 use layout_core::LayoutStyle;
 use platform_core::Event;
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Color, RectStyle, RenderBackend};
+use renderer_core::{Color, ImageData, Raster, RectStyle, RenderBackend};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
-    ClippedItem, ComponentList, Container, LayoutItem, NodeId, StyledContainer, WindowRoot,
-    box_item,
+    ClippedItem, ComponentList, Container, Image, ImageSource, LayoutItem, NodeId, StyledContainer,
+    WindowRoot, box_item,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -32,8 +32,10 @@ struct Page {
     renderer: DomRenderer,
     pinned: RwSignal<bool>,
     cut: RwSignal<bool>,
+    wide: RwSignal<f32>,
     stage: NodeId,
     strip: NodeId,
+    picture: NodeId,
 }
 
 fn document() -> web_sys::Document {
@@ -62,6 +64,7 @@ fn mount() {
     ui_core::set_surface_size(Size::new(WIDTH, HEIGHT));
     let pinned = signal(true);
     let cut = signal(true);
+    let wide = signal(24.0f32);
 
     let stage = StyledContainer::new(stage_style(true), |_| filled(), vec![])
         .expect("the stage builds")
@@ -88,9 +91,23 @@ fn mount() {
     let strip_node = strip.layout_node();
     let clipped = ClippedItem::following(box_item(strip), move || cut.get());
 
+    let data = std::sync::Arc::new(
+        ImageData::new(vec![200u8; 24 * 12 * 4], 24, 12).expect("the pixels fill the picture"),
+    );
+    let picture = Image::new(
+        LayoutStyle::new().width(24.0),
+        move || ImageSource::Ready(std::sync::Arc::clone(&data)),
+        String::new,
+        || Raster::Smooth,
+        || ObjectFit::Contain,
+    )
+    .expect("the picture builds")
+    .styled_by(move || LayoutStyle::new().width(wide.get()));
+    let picture_node = picture.layout_node();
+
     let page = Container::new(
         LayoutStyle::new().flex_column().gap(12.0).pad(16.0),
-        vec![box_item(clipped), box_item(track)],
+        vec![box_item(clipped), box_item(picture), box_item(track)],
     )
     .expect("the page builds");
     let mut tree = ComponentList::new(WindowRoot::new(box_item(page)));
@@ -116,8 +133,10 @@ fn mount() {
             renderer,
             pinned,
             cut,
+            wide,
             stage: stage_node,
             strip: strip_node,
+            picture: picture_node,
         })
     });
 }
@@ -212,4 +231,23 @@ fn clip_switches_on_the_clipped_box_itself() {
     with_page(|page| page.cut.set(true));
     render();
     assert_eq!(computed(&element_of(strip), "overflow-x"), "clip");
+}
+
+/// The document shows the picture at the size layout gave it, its height worked out from its own ratio, on the element it already has.
+#[wasm_bindgen_test]
+fn a_pictures_size_follows_state_on_the_element_it_already_has() {
+    render();
+    let picture = with_page(|page| page.picture);
+    let size = |element: &web_sys::Element| {
+        let rect = element.get_bounding_client_rect();
+        (rect.width(), rect.height())
+    };
+    let before = element_of(picture);
+    assert_eq!(size(&before), (24.0, 12.0));
+
+    with_page(|page| page.wide.set(80.0));
+    render();
+    let after = element_of(picture);
+    assert!(before.is_same_node(Some(&after)), "the element was kept");
+    assert_eq!(size(&after), (80.0, 40.0));
 }

@@ -264,7 +264,9 @@ fn a_scroll_declares_its_arrival_margin_in_the_shorthand_or_by_edge() {
         "[view]\nscroll keep:\"list\" arrival_margin_top:48 arrival_margin_bottom:$footer\n    text \"x\"\n",
     );
     assert!(
-        by_edge.contains("?.arrival_margin(move || Insets::new(48.0, 0.0, footer.get(), 0.0))"),
+        by_edge.contains(
+            "?.arrival_margin({ let footer = footer.clone(); move || Insets::new(48.0, 0.0, footer.get(), 0.0) })"
+        ),
         "{by_edge}"
     );
 }

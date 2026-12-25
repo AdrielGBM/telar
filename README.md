@@ -202,7 +202,9 @@ constants are, `gap:(GRID * 2.0)` — costs nothing to keep. An `if`, `match` or
 built once, and one whose condition read state is rebuilt as that state changes: `if link.leaves()` as much as
 `if $leaves`. A component's prop is handed a worked-out value as the closure working it out, and the prop's type
 decides: a `Reactive<T>` prop follows what the value read, any other takes it once, and a plain prop handed a value
-that read state is refused as the component is built rather than frozen in silence. The `$` reads and does nothing else:
+that read state is refused as the component is built rather than frozen in silence. On a built-in tag every value
+follows, a picture's `width:$side` as a box's, but the few that decide what is built, as a box's `role:` does: a
+`$` in one is refused with what to write. The `$` reads and does nothing else:
 `$count` is `count.get()`, and a signal handed on or written to is named bare, `selected:agree`, `on_press:(|_| count.set(0))`;
 a handler's `$count += 1` writes the signal it reads.
 A component's callback prop is a `Handler`, and a closure written on it takes its argument types from it,

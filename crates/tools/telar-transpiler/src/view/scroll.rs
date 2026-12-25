@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::Element;
+use telar_parser::{Attr, Element};
 
 use super::{ChildEmit, ChildMode, ViewGen, is_component_tag, wrap_as_single_content};
 
@@ -16,11 +16,20 @@ impl ViewGen<'_> {
             .attributes
             .iter()
             .find(|attr| attr.key == "keep")
-            .map(|attr| format!("{:?}", attr.value.text()));
+            .map(kept_name);
         // Only the closure forms hand over a live viewport, so the constructor's shape follows what the subtree asked for and every other scroll keeps the cheaper form.
         let viewport = wants_viewport(&el.children).then(|| "__viewport".to_string());
         let arrival = crate::edges::insets(&el.attributes, "arrival_margin", self.theme_access)
-            .map(|margin| format!(".arrival_margin(move || {margin})"))
+            .map(|margin| {
+                let written: Vec<&str> = el
+                    .attributes
+                    .iter()
+                    .filter(|attr| attr.key.starts_with("arrival_margin"))
+                    .map(|attr| attr.value.text())
+                    .collect();
+                let read = self.owning(&written, &format!("move || {margin}"));
+                format!(".arrival_margin({read})")
+            })
             .unwrap_or_default();
         let flag = |key: &str, call: &'static str| match el
             .attributes
@@ -36,7 +45,7 @@ impl ViewGen<'_> {
         let sideways = flag("wheel_scrolls_sideways", ".wheel_scrolls_sideways()");
         let tail = format!(
             "{arrival}{fade}{drags}{bare}{sideways}{}{}",
-            snap_calls(el),
+            self.snap_calls(el),
             place_calls(el, self.theme_access)
         );
         let bind = viewport.as_deref().unwrap_or("_");
@@ -113,6 +122,24 @@ impl ViewGen<'_> {
     }
 }
 
+/// The name `keep:` keeps the view under, as a string literal: a word or a quoted string, and nothing worked out, since the name is part of the program.
+fn kept_name(attr: &Attr) -> String {
+    let name = attr.value.text();
+    let word = |name: &str| {
+        name.chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ':' | '.' | '/'))
+    };
+    match attr.value.is_quoted() || word(name) && !name.is_empty() {
+        true => format!("{name:?}"),
+        false => format!(
+            "compile_error!({:?})",
+            format!(
+                "`keep:{name}`: a scroll keeps its place under a name, a word or a quoted string"
+            )
+        ),
+    }
+}
+
 /// Whether anything in this subtree may read the scroll it is built in: a `virtual` loop, or code the view does not see — a component call, a placed `children`, a `let` — any of which can call `use_scroll_viewport()`, so the enclosing `scroll` builds its content inside its viewport. A nested `scroll` is not descended into: its own content is its own to serve.
 fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
     use telar_parser::ViewNode;
@@ -132,63 +159,65 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
     })
 }
 
-/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snap_every:`, `snapped:` and `track_snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
-fn snap_calls(el: &Element) -> String {
-    let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
-    let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
-    let along: Vec<(&str, &str)> = [("snap_x", "Horizontal"), ("snap_y", "Vertical")]
-        .into_iter()
-        .filter_map(|(key, axis)| find(key).map(|attr| (axis, attr.value.text().trim())))
-        .collect();
-    let snap = match along.as_slice() {
-        [] => {
-            return match [
-                "snap_near",
-                "snap_several",
-                "snap_every",
-                "snapped",
-                "track_snap_count",
-            ]
+impl ViewGen<'_> {
+    /// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snap_every:`, `snapped:` and `track_snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
+    fn snap_calls(&self, el: &Element) -> String {
+        let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
+        let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
+        let along: Vec<(&str, &str)> = [("snap_x", "Horizontal"), ("snap_y", "Vertical")]
             .into_iter()
-            .find(|key| find(key).is_some())
-            {
-                Some(key) => refused(&format!(
-                    "`{key}` says how a scroll comes to rest at its snap points, and this one names none: give it `snap_x:` or `snap_y:`"
-                )),
-                None => String::new(),
-            };
-        }
-        [(axis, align)] => {
-            let align =
-                crate::registry::keyword(crate::registry::SNAP_VALUES, align).unwrap_or("Start");
-            let near = find("snap_near").map_or("", |_| ".near()");
-            let several = find("snap_several").map_or("", |_| ".several()");
-            let every = find("snap_every").map_or(String::new(), |attr| {
-                format!(".snap_every(move || {})", attr.value.text().trim())
-            });
-            format!(
-                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::Align::{align}){near}{several}){every}"
-            )
-        }
-        _ => {
-            return refused(
-                "a scroll comes to rest along one axis: give it `snap_x:` or `snap_y:`, not both",
-            );
-        }
-    };
-    let written = |key: &str| {
-        find(key).map_or(String::new(), |attr| {
-            match super::signals::written_handle(key, attr.value.text()) {
-                Ok(target) => format!(".{key}({target}.clone())"),
-                Err(message) => format!(".{key}(compile_error!({message:?}))"),
+            .filter_map(|(key, axis)| find(key).map(|attr| (axis, attr.value.text().trim())))
+            .collect();
+        let snap = match along.as_slice() {
+            [] => {
+                return match [
+                    "snap_near",
+                    "snap_several",
+                    "snap_every",
+                    "snapped",
+                    "track_snap_count",
+                ]
+                .into_iter()
+                .find(|key| find(key).is_some())
+                {
+                    Some(key) => refused(&format!(
+                        "`{key}` says how a scroll comes to rest at its snap points, and this one names none: give it `snap_x:` or `snap_y:`"
+                    )),
+                    None => String::new(),
+                };
             }
-        })
-    };
-    format!(
-        "{snap}{}{}",
-        written("snapped"),
-        written("track_snap_count")
-    )
+            [(axis, align)] => {
+                let align = crate::registry::keyword(crate::registry::SNAP_VALUES, align)
+                    .unwrap_or("Start");
+                let near = find("snap_near").map_or("", |_| ".near()");
+                let several = find("snap_several").map_or("", |_| ".several()");
+                let every = find("snap_every").map_or(String::new(), |attr| {
+                    format!(".snap_every({})", self.reading_closure(attr))
+                });
+                format!(
+                    ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::Align::{align}){near}{several}){every}"
+                )
+            }
+            _ => {
+                return refused(
+                    "a scroll comes to rest along one axis: give it `snap_x:` or `snap_y:`, not both",
+                );
+            }
+        };
+        let written = |key: &str| {
+            find(key).map_or(String::new(), |attr| {
+                match super::signals::written_handle(key, attr.value.text()) {
+                    Ok(target) => format!(".{key}({target}.clone())"),
+                    Err(message) => format!(".{key}(compile_error!({message:?}))"),
+                }
+            })
+        };
+        format!(
+            "{snap}{}{}",
+            written("snapped"),
+            written("track_snap_count")
+        )
+    }
 }
 
 /// What a scroll's `follow_end`, `following:`, `open_at:` and `track_page_anchors:` chain onto it: following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.

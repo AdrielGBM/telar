@@ -2,8 +2,6 @@
 
 use telar_parser::{Element, Value};
 
-use crate::style::{PropCall, layout_prop_call};
-
 use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
@@ -76,64 +74,20 @@ impl ViewGen<'_> {
             &super::text::raw_reactive_values(&el.attributes),
             &format!("move |__inherited: TextStyle| __inherited{modifiers}"),
         );
-        let mut extra = String::new();
-        for a in &el.attributes {
-            if matches!(
-                a.key.as_str(),
-                "value"
-                    | "font_size"
-                    | "font_family"
-                    | "color"
-                    | "on_submit"
-                    | "on_cancel"
-                    | "focus_when_built"
-                    | "track_focus_id"
-                    | "placeholder"
-                    | "secret"
-                    | "text_kind"
-                    | "content_hidden"
-                    | "select_on_focus"
-                    | "select_on_press"
-                    | "overwrites_when_full"
-                    | "lines"
-                    | "characters"
-                    | "max_chars"
-                    | "autofill"
-                    | "letter_case"
-                    | "on_key"
-                    | "consumes_keys"
-                    | "on_paste"
-                    | "described"
-                    | "invalid"
-                    | "required"
-                    | "active_descendant"
-                    | "controls"
-                    | "described_by"
-                    | "accent"
-                    | "track_text"
-                    | "role"
-                    | "valued"
-                    | "on_step"
-                    | "on_assign"
-                    | "on_scrub"
-            ) {
-                continue;
-            }
-            if let PropCall::Call(call) =
-                layout_prop_call(&a.key, a.value.text(), self.theme_access)
-            {
-                extra.push_str(&call);
-            }
-        }
         let placeholder = el
             .attributes
             .iter()
             .find(|a| a.key == "placeholder")
             .map(|a| match &a.value {
-                Value::Quoted(text) => format!("{text:?}.to_string()"),
+                Value::Quoted(text) if !text.contains(['{', '}']) => {
+                    format!("{text:?}.to_string()")
+                }
                 value => {
-                    let value = value.text().trim();
-                    super::redundant_parens(value).unwrap_or(value).to_string()
+                    let (written, _) = super::unparenthesized(a);
+                    match !value.is_quoted() && crate::rust::is_fixed_expr(written) {
+                        true => written.to_string(),
+                        false => format!("Reactive::follow({})", self.annotation_text(a)),
+                    }
                 }
             });
 
@@ -152,7 +106,7 @@ impl ViewGen<'_> {
             }
             None => "::telar::Lines::One".to_string(),
         };
-        let layout_style = format!("LayoutStyle::new(){extra}");
+        let layout_style = self.make_layout_style(&el.tag, &el.attributes);
         // Escape is eaten by a focused field, so without `on_cancel` an application cannot tell giving up from clicking away.
         let mut tail = [
             self.event_call(el, "on_submit"),
@@ -232,9 +186,9 @@ impl ViewGen<'_> {
                     errors.push(format!("`{key}:` needs {needs}"))
                 }
                 Some(attr) => {
-                    let value = attr.value.text().trim();
-                    let value = super::redundant_parens(value).unwrap_or(value);
-                    tail.push_str(&format!(".{key}({value})"));
+                    let (value, _) = super::unparenthesized(attr);
+                    let read = super::signals::substitute_reads(value, self.theme_access);
+                    tail.push_str(&format!(".{key}({})", self.followed(value, &read)));
                 }
             }
         }

@@ -28,11 +28,12 @@
 27	8
 28	7
 29	7
-30	9
-31	6
+30	7
+31	9
 32	6
-33	.
+33	6
 34	.
+35	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-323..343	1839	`|_| stepped.toggle()`
+331..351	1901	`|_| stepped.toggle()`
