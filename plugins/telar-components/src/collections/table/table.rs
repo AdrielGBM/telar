@@ -1,5 +1,6 @@
 //! [`table`]: rows of data under a header of columns, declared in its markup, sorted by a column and resized from its header's edge: read as a table, or, where its rows are chosen or acted on, walked cell by cell as a grid with only the rows on screen built.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
@@ -230,15 +231,11 @@ fn built<K: RowKey>(
     let columns = declared.columns;
     let ordered = {
         let (columns, setup) = (columns.clone(), setup.clone());
-        memo(move || {
-            let rows = listed().rows;
-            if !setup.sort_rows {
-                return rows;
-            }
-            let mut rows = rows.to_vec();
-            order(&mut rows, &columns, setup.sort.get().as_ref());
-            Collection::new(Rc::new(rows))
-        })
+        let order = memo(move || {
+            let sort = setup.sort_rows.then(|| setup.sort.get()).flatten();
+            Order::of(listed().rows, sorted_column(&columns, sort.as_ref()))
+        });
+        memo(move || order.with(Order::sorted))
     };
     let size = setup.size;
     let row_height = TableTokens::current().row_height(size);
@@ -339,28 +336,47 @@ fn line_place(line: usize, rows: usize) -> SetPosition {
     }
 }
 
-/// Sorts `rows` by `sort`'s column, stably, by what each row's cell in it sorts by.
-fn order<K: RowKey>(
-    rows: &mut [Rc<TableLine<K>>],
+/// Which of `columns` the rows are sorted by, and which way, while `sort` names one of them.
+fn sorted_column(
     columns: &[Rc<ColumnDecl>],
     sort: Option<&TableSort>,
-) {
-    let Some(sort) = sort else {
-        return;
-    };
-    let Some(index) = columns.iter().position(|column| column.id == sort.column) else {
-        return;
-    };
-    let none = SortKey::Text(String::new());
-    rows.sort_by(|a, b| {
-        let a = a.sort_key(index).unwrap_or(&none);
-        let b = b.sort_key(index).unwrap_or(&none);
-        let ascending = a.compare(b);
-        match sort.direction {
-            SortDirection::Ascending => ascending,
-            SortDirection::Descending => ascending.reverse(),
-        }
-    });
+) -> Option<(usize, SortDirection)> {
+    let sort = sort?;
+    let index = columns.iter().position(|column| column.id == sort.column)?;
+    Some((index, sort.direction))
+}
+
+/// The rows as the markup lists them, with what each one's cell in the sorted column sorts by, reading nothing of any other: equal while they would sort the same, so an edit that leaves the keys as they were sorts nothing again.
+#[derive(Clone, PartialEq)]
+struct Order<K: RowKey> {
+    rows: Collection<Rc<TableLine<K>>>,
+    by: Option<(Vec<SortKey>, SortDirection)>,
+}
+
+impl<K: RowKey> Order<K> {
+    fn of(rows: Collection<Rc<TableLine<K>>>, column: Option<(usize, SortDirection)>) -> Self {
+        let by = column.map(|(column, direction)| {
+            let key = |row: &Rc<TableLine<K>>| row.sort_key(column);
+            let none = || SortKey::Text(String::new());
+            let keys = rows.iter().map(|row| key(row).unwrap_or_else(none));
+            (keys.collect(), direction)
+        });
+        Self { rows, by }
+    }
+
+    /// The rows in that order, those that sort the same as they were listed.
+    fn sorted(&self) -> Collection<Rc<TableLine<K>>> {
+        let Some((keys, direction)) = &self.by else {
+            return self.rows.clone();
+        };
+        let mut places: Vec<usize> = (0..keys.len()).collect();
+        places.sort_by(|&a, &b| match direction {
+            SortDirection::Ascending => keys[a].compare(&keys[b]),
+            SortDirection::Descending => keys[b].compare(&keys[a]),
+        });
+        let rows = places.into_iter().map(|at| Rc::clone(&self.rows[at]));
+        Collection::new(rows.collect())
+    }
 }
 
 type Grid<K> = CollectionState<Rc<TableLine<K>>, GridCell<K>>;
@@ -918,40 +934,38 @@ fn presented_cell<K: RowKey>(
     Ok(cell)
 }
 
-/// A row of the table with where it stands among the rows as they are ordered now.
-type PlacedLine<K> = (Rc<TableLine<K>>, SetPosition);
-
-/// The rows of `table`, each with its place.
-fn placed_lines<K: RowKey>(table: &Table<K>) -> Vec<PlacedLine<K>> {
-    table.rows.with(|rows| {
-        rows.iter()
-            .enumerate()
-            .map(|(index, row)| (Rc::clone(row), line_place(index + 1, rows.len())))
-            .collect()
+/// Where the row `id` stands among the rows of `table` as they are ordered now, its header counted first: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
+fn place_of<K: RowKey>(table: &Table<K>, id: K) -> Memo<SetPosition> {
+    let rows = table.rows;
+    let last = Cell::new(line_place(0, 0));
+    memo(move || {
+        rows.with(|rows| {
+            if let Some(at) = rows.position(&id) {
+                last.set(line_place(at + 1, rows.len()));
+            }
+        });
+        last.get()
     })
 }
 
-/// What the row `line` reads says in the column at `index` now.
-fn cell_said<K: RowKey>(
-    line: ReadSignal<PlacedLine<K>>,
-    index: usize,
-) -> impl Fn() -> String + 'static {
-    move || line.with(|(row, _)| row.cell_text(index).to_string())
+/// What `row` says in the column at `index` now.
+fn cell_said<K: RowKey>(row: &Rc<TableLine<K>>, index: usize) -> impl Fn() -> String + 'static {
+    let row = Rc::clone(row);
+    move || row.cell_text(index)
 }
 
-/// What the cell in the column at `index` of the row `line` reads draws: what its declaration holds, else its text, wrapped where the column wraps.
+/// What the cell in the column at `index` of `row` draws: what its declaration holds, else its text, wrapped where the column wraps.
 fn cell_content<K: RowKey>(
     table: &Table<K>,
-    line: ReadSignal<PlacedLine<K>>,
+    row: &Rc<TableLine<K>>,
     index: usize,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let size = table.size();
     let column = &table.columns[index];
-    let (row, _) = line.peek();
     if let Some(content) = row.content(index) {
         return content.build();
     }
-    let text = cell_said(line, index);
+    let text = cell_said(row, index);
     let content = match column.wrap {
         true => wrapped_text(size, text, column.align)?,
         false => cell_text(text, move |t| shared::control_text(size, t, 1.0))?,
@@ -962,11 +976,11 @@ fn cell_content<K: RowKey>(
 /// Names a cell whose declaration draws something of its own by its text, as a reader would otherwise hear whatever it draws.
 fn named_by_text<K: RowKey>(
     cell: StyledContainer,
-    line: ReadSignal<PlacedLine<K>>,
+    row: &Rc<TableLine<K>>,
     index: usize,
 ) -> StyledContainer {
-    match line.peek().0.content(index) {
-        Some(_) => cell.a11y_label(cell_said(line, index)),
+    match row.content(index) {
+        Some(_) => cell.a11y_label(cell_said(row, index)),
         None => cell,
     }
 }
@@ -974,8 +988,8 @@ fn named_by_text<K: RowKey>(
 /// The rows of a grid: only those on screen and the cursor's built.
 fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let source = {
-        let table = table.clone();
-        move || placed_lines(&table)
+        let rows = table.rows;
+        move || rows.with(|rows| rows.to_vec())
     };
     let cursor = {
         let table = table.clone();
@@ -986,9 +1000,9 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
         table.places.clone().list(
             OVERSCAN,
             source,
-            |(row, _): &PlacedLine<K>| row.built_under(),
+            |row: &Rc<TableLine<K>>| row.built_under(),
             |_| None,
-            move |_, line| grid_row(&table, line),
+            move |_, row| grid_row(&table, &row.peek()),
             cursor,
         )?
     };
@@ -997,18 +1011,18 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
 
 fn grid_row<K: RowKey>(
     table: &Rc<Table<K>>,
-    line: ReadSignal<PlacedLine<K>>,
+    row: &Rc<TableLine<K>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let id = line.peek().0.id.clone();
+    let id = row.id.clone();
     let cells = (0..table.width())
         .map(|index| {
             let at = GridCell {
                 row: Line::Entry(id.clone()),
                 column: index,
             };
-            let content = cell_content(table, line, index)?;
+            let content = cell_content(table, row, index)?;
             let cell = presented_cell(table, at, index, Role::GridCell, content)?;
-            Ok(box_item(named_by_text(cell, line, index)))
+            Ok(box_item(named_by_text(cell, row, index)))
         })
         .collect::<Result<Vec<_>, LayoutError>>()?;
     let paint = |hovered: bool| {
@@ -1037,46 +1051,48 @@ fn grid_row<K: RowKey>(
             })
         }
     };
+    let place = place_of(table, id.clone());
     let height = (!table.places.is_measured()).then_some(table.row_height);
     let row_box = move || line_box(height);
     let built = StyledContainer::new(row_box(), paint(false), cells)?
         .styled_by(row_box)
         .hover_style(paint(true))
         .presented(Role::Row, reach)
-        .positioned_by(move || line.with(|(_, place)| *place))
+        .positioned_by(move || place.get())
         .toggled(selected);
     Ok(box_item(built))
 }
 
 /// The rows of a table: every one of them built, each saying where it stands among them as they are ordered now.
 fn table_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (source, table) = (table.clone(), table.clone());
+    let (rows, table) = (table.rows, table.clone());
     let body = ReactiveList::new(
         LayoutStyle::column(),
-        move || placed_lines(&source),
-        |(row, _): &PlacedLine<K>| row.built_under(),
-        move |line| table_row_built(&table, line),
+        move || rows.with(|rows| rows.to_vec()),
+        |row: &Rc<TableLine<K>>| row.built_under(),
+        move |row| table_row_built(&table, &row.peek()),
     )?;
     Ok(box_item(body))
 }
 
 fn table_row_built<K: RowKey>(
     table: &Rc<Table<K>>,
-    line: ReadSignal<PlacedLine<K>>,
+    row: &Rc<TableLine<K>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let cells = (0..table.width())
         .map(|index| {
-            let content = cell_content(table, line, index)?;
+            let content = cell_content(table, row, index)?;
             let cell = read_cell(table, index, false, Role::Cell, content)?;
-            Ok(box_item(named_by_text(cell, line, index)))
+            Ok(box_item(named_by_text(cell, row, index)))
         })
         .collect::<Result<Vec<_>, LayoutError>>()?;
+    let place = place_of(table, row.id.clone());
     let height = (!table.places.is_measured()).then_some(table.row_height);
     let row_box = move || line_box(height);
     let built = StyledContainer::new(row_box(), |_r| RectStyle::default(), cells)?
         .styled_by(row_box)
         .role(Role::Row)
-        .positioned_by(move || line.with(|(_, place)| *place));
+        .positioned_by(move || place.get());
     Ok(box_item(built))
 }
 

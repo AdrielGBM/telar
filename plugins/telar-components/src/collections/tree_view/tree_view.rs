@@ -1,5 +1,6 @@
 //! [`tree_view`]: a hierarchy of rows, opened, closed and walked from the keyboard, chosen one or several at a time and checked, with only the rows on screen built.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU32;
 use std::panic::Location;
@@ -380,11 +381,11 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         )),
     };
     let nodes = memo(move || Nodes(Rc::new(items.get())));
-    let flat = memo({
+    let shown = memo({
         let expanded = expanded.clone();
         move || {
             let nodes = nodes.get();
-            expanded.with(|open| Flat::of(&nodes.0, open))
+            expanded.with(|open| shown_rows(&nodes.0, open))
         }
     });
     let checks = checked.map(|checked| {
@@ -406,7 +407,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let places = RowPlaces::new(viewport, size, row_height, wrap).unfolding();
         let drag = drag.map(|drag| {
             drag.bind(TreeRows {
-                flat,
+                shown,
                 expanded: expanded.clone(),
                 places: places.clone(),
             })
@@ -415,9 +416,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let columns = ActionColumns::new(move |_: &Rc<Row<K>>| grid);
         let held = Rc::clone(&columns);
         let tree = Rc::new(Tree {
-            flat,
+            shown,
             state: CollectionState::new(
-                move || Collection::new(flat.with(|flat| flat.0.clone())),
+                move || shown.get(),
                 selection,
                 move |row: &Rc<Row<K>>| select_branches || !row.node.is_branch(),
                 places,
@@ -452,7 +453,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         made = Some(tree.clone());
         let source = {
             let tree = tree.clone();
-            move || tree.flat.with(|flat| flat.0.as_ref().clone())
+            move || tree.shown.with(|rows| rows.to_vec())
         };
         let builds = tree.clone();
         let cursor = {
@@ -566,27 +567,13 @@ pub(super) struct Row<K> {
     pub(super) parent: Option<usize>,
 }
 
-/// The rows the open branches show, in order. Equal only to itself, so the memo notifies on every rebuild instead of comparing whole trees.
-pub(super) struct Flat<K>(pub(super) Rc<Vec<Rc<Row<K>>>>);
+/// The rows the open branches show, in order.
+pub(super) type ShownRows<K> = Collection<Rc<Row<K>>>;
 
-impl<K> Clone for Flat<K> {
-    fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
-    }
-}
-
-impl<K> PartialEq for Flat<K> {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
-    }
-}
-
-impl<K: RowKey> Flat<K> {
-    pub(super) fn of(items: &[TreeNode<K>], open: &HashSet<K>) -> Self {
-        let mut rows = Vec::new();
-        push_level(&mut rows, items, open, NonZeroU32::MIN, None);
-        Self(Rc::new(rows))
-    }
+pub(super) fn shown_rows<K: RowKey>(items: &[TreeNode<K>], open: &HashSet<K>) -> ShownRows<K> {
+    let mut rows = Vec::new();
+    push_level(&mut rows, items, open, NonZeroU32::MIN, None);
+    Collection::new(rows)
 }
 
 fn push_level<K: RowKey>(
@@ -688,8 +675,8 @@ impl<K: RowKey> Entry for Row<K> {
         &self.node.id
     }
 
-    fn text(&self) -> &str {
-        &self.node.label
+    fn text(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.node.label)
     }
 
     fn disabled(&self) -> bool {
@@ -698,7 +685,7 @@ impl<K: RowKey> Entry for Row<K> {
 }
 
 struct Tree<K: RowKey> {
-    flat: Memo<Flat<K>>,
+    shown: Memo<ShownRows<K>>,
     state: CollectionState<Rc<Row<K>>, RowCell<K>>,
     expanded: Binding<HashSet<K>>,
     checks: Option<Checks<K>>,
@@ -756,8 +743,8 @@ impl<K: RowKey> Tree<K> {
         else {
             return false;
         };
-        self.flat
-            .with(|flat| flat.0.get(index).is_some_and(|row| row.node.id == *id))
+        self.shown
+            .with(|rows| rows.get(index).is_some_and(|row| row.node.id == *id))
     }
 
     /// Does what `gesture` asks of the row at `index`, answering whether it chose it: chooses it as the gesture says, or opens or shuts it when it is a branch the tree does not choose. A disabled row is left as it is.
@@ -1679,8 +1666,8 @@ fn drop_line<K: RowKey>(
             let size = tree.state.places().size();
             let level = gap()
                 .and_then(|index| {
-                    tree.flat
-                        .with(|flat| flat.0.get(index).map(|row| row.position.level))
+                    tree.shown
+                        .with(|rows| rows.get(index).map(|row| row.position.level))
                 })
                 .unwrap_or(NonZeroU32::MIN);
             let inset = TreeViewTokens::current().inset(size);
@@ -1709,7 +1696,7 @@ fn drop_line<K: RowKey>(
         let tree = Rc::clone(tree);
         move |rect| {
             let index = gap()?;
-            let count = tree.flat.with(|flat| flat.0.len());
+            let count = tree.shown.with(|rows| rows.len());
             let top = match index.checked_sub(1) {
                 Some(before) if index >= count => {
                     let (top, height) = tree.state.places().span(before);

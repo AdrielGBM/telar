@@ -6211,6 +6211,7 @@ dependencies = [
 name = "telar-components"
 version = "0.2.4"
 dependencies = [
+ "criterion",
  "image",
  "js-sys",
  "telar",

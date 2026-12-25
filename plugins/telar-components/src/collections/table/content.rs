@@ -1,5 +1,6 @@
 //! What a [`table`](crate::table) holds, declared in its markup rather than built: its columns, [`table_column`], and its rows, [`table_row`], each holding a [`cell`] per column. The table lists them from their props, orders the rows by what their cells say, and builds what a cell draws only while its row is shown.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -10,6 +11,7 @@ use std::sync::Arc;
 use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
     Align, Children, IntoReactive, LayoutError, Memo, Props, Reactive, ReadSignal, RowItem, memo,
+    untrack,
 };
 
 use crate::shared::collection::{Collection, Entry};
@@ -321,17 +323,9 @@ struct RowDecl<K> {
     cells: Vec<CellProps>,
 }
 
-/// What one cell says now.
-#[derive(PartialEq)]
-struct Said {
-    text: String,
-    sort: SortKey,
-}
-
-/// One row as its declaration says it now.
+/// One row as it is listed: what its cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
 pub(crate) struct TableLine<K: 'static> {
     pub(crate) id: K,
-    said: Vec<Said>,
     declared: Rc<RowDecl<K>>,
     /// The item of a loop or the branch it is declared in, which stays for as long as the row is shown.
     _within: Within<Declaration<K>>,
@@ -339,19 +333,8 @@ pub(crate) struct TableLine<K: 'static> {
 
 impl<K: RowKey> TableLine<K> {
     fn new(declared: &Rc<RowDecl<K>>, within: Within<Declaration<K>>) -> Self {
-        let said = declared.cells.iter().map(|cell| {
-            let text = cell.text.get();
-            Said {
-                sort: match &cell.sort {
-                    Some(sort) => sort.get(),
-                    None => SortKey::of_text(&text),
-                },
-                text,
-            }
-        });
         Self {
             id: declared.id.clone(),
-            said: said.collect(),
             declared: Rc::clone(declared),
             _within: within,
         }
@@ -363,14 +346,19 @@ impl<K: RowKey> TableLine<K> {
         (self.id.clone(), declared as usize)
     }
 
-    /// The text of the cell in column `index`, empty where the row has none.
-    pub(crate) fn cell_text(&self, index: usize) -> &str {
-        self.said.get(index).map_or("", |said| &said.text)
+    /// The text of the cell in column `index` now, empty where the row has none.
+    pub(crate) fn cell_text(&self, index: usize) -> String {
+        let cell = self.declared.cells.get(index);
+        cell.map_or_else(String::new, |cell| cell.text.get())
     }
 
-    /// What the cell in column `index` sorts by, `None` where the row has no cell there.
-    pub(crate) fn sort_key(&self, index: usize) -> Option<&SortKey> {
-        self.said.get(index).map(|said| &said.sort)
+    /// What the cell in column `index` sorts by now, `None` where the row has no cell there.
+    pub(crate) fn sort_key(&self, index: usize) -> Option<SortKey> {
+        let cell = self.declared.cells.get(index)?;
+        Some(match &cell.sort {
+            Some(sort) => sort.get(),
+            None => SortKey::of_text(&cell.text.get()),
+        })
     }
 
     /// What the cell in column `index` draws in place of its text, `None` where it draws that.
@@ -380,16 +368,10 @@ impl<K: RowKey> TableLine<K> {
     }
 }
 
-/// Equal where one declaration says the same of itself: what a cell draws is compared by its declaration, which follows what it reads by itself.
+/// Equal where one declaration made both: what it says is read where it is shown, never compared.
 impl<K> PartialEq for TableLine<K> {
     fn eq(&self, other: &Self) -> bool {
-        let Self {
-            id: _,
-            said,
-            declared,
-            _within: _,
-        } = self;
-        Rc::ptr_eq(declared, &other.declared) && *said == other.said
+        Rc::ptr_eq(&self.declared, &other.declared)
     }
 }
 
@@ -401,8 +383,8 @@ impl<K: RowKey> Entry for TableLine<K> {
         &self.id
     }
 
-    fn text(&self) -> &str {
-        self.cell_text(0)
+    fn text(&self) -> Cow<'_, str> {
+        self.cell_text(0).into()
     }
 
     fn disabled(&self) -> bool {
@@ -411,12 +393,12 @@ impl<K: RowKey> Entry for TableLine<K> {
 }
 
 /// The columns and the rows of a table as their markup declares them now. Equal only to itself, so a memo holding one notifies on every new listing rather than comparing whole tables, and cloned by its pointers.
-pub(crate) struct Declared<K: 'static> {
+pub(crate) struct Declared<K: RowKey> {
     pub(crate) columns: Rc<[Rc<ColumnDecl>]>,
     pub(crate) rows: Collection<Rc<TableLine<K>>>,
 }
 
-impl<K> Clone for Declared<K> {
+impl<K: RowKey> Clone for Declared<K> {
     fn clone(&self) -> Self {
         Self {
             columns: Rc::clone(&self.columns),
@@ -425,7 +407,7 @@ impl<K> Clone for Declared<K> {
     }
 }
 
-impl<K> PartialEq for Declared<K> {
+impl<K: RowKey> PartialEq for Declared<K> {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.columns, &other.columns) && self.rows == other.rows
     }
@@ -445,7 +427,7 @@ impl<K: RowKey> TableContent<K> {
         listing.finish()
     }
 
-    /// [`flatten`](Self::flatten) as a memo: listed again whenever anything the markup read changes, a cell's text, a loop's source or an `if`'s condition, and refused in words for the markup's author.
+    /// [`flatten`](Self::flatten) as a memo: listed again whenever a loop's source or an `if`'s condition changes, and not for what a cell says, and refused in words for the markup's author.
     pub(crate) fn declared(&self) -> Memo<Result<Declared<K>, Refused>> {
         let content = self.clone();
         memo(move || content.flatten())
@@ -517,21 +499,21 @@ impl<K: RowKey> Listing<K> {
             if !keys.insert(&row.id) {
                 return refused(format!(
                     "two rows share one key, the second of them saying \"{}\": give each its own",
-                    row.cell_text(0)
+                    untrack(|| row.cell_text(0))
                 ));
             }
-            if row.said.len() > self.columns.len() {
+            if row.declared.cells.len() > self.columns.len() {
                 return refused(format!(
                     "the row saying \"{}\" holds {} cells, and the table has {} columns: a row holds a cell per column, in their order",
-                    row.cell_text(0),
-                    row.said.len(),
+                    untrack(|| row.cell_text(0)),
+                    row.declared.cells.len(),
                     self.columns.len()
                 ));
             }
         }
         Ok(Declared {
             columns: self.columns.into(),
-            rows: Collection::new(Rc::new(self.rows)),
+            rows: Collection::new(self.rows),
         })
     }
 }

@@ -1,5 +1,6 @@
 //! [`Rows`], what a list, a select or a menu holds: rows declared rather than built, each saying from its own props what it is to its host — its key, its kind, its label and the words it is found by, whether it is disabled — and flattened, in the order the markup writes them, into the [`Collection`] the host walks, searches and builds only the shown rows of.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::mem;
@@ -481,8 +482,8 @@ impl<K: RowKey> Entry for Row<K> {
         &self.id
     }
 
-    fn text(&self) -> &str {
-        &self.text
+    fn text(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.text)
     }
 
     fn disabled(&self) -> bool {
@@ -786,7 +787,7 @@ impl<K: RowKey> Listing<K> {
                 )));
             }
         }
-        Ok(Collection::new(Rc::new(self.rows)))
+        Ok(Collection::new(self.rows))
     }
 }
 
@@ -1086,7 +1087,7 @@ impl<K: RowKey> RowCollection<K> {
             _within: Within::nothing(),
         };
         let rows = shown.iter().cloned().chain([Rc::new(offered)]).collect();
-        Collection::new(Rc::new(rows))
+        Collection::new(rows)
     }
 }
 

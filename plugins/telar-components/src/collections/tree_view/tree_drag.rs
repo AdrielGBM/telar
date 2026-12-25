@@ -9,7 +9,7 @@ use telar::{
     LayoutError, LayoutItem, Memo, NodeId, Rect, StyledContainer, layout_signal,
 };
 
-use super::tree_view::{Flat, Row, TreeNode};
+use super::tree_view::{Row, ShownRows, TreeNode};
 use crate::shared::drag_label::drag_label;
 use crate::shared::rows::{RowKey, RowPlaces};
 
@@ -31,7 +31,7 @@ pub enum TreeTarget<K> {
 
 /// What a tree hands its [`TreeDrag`] as it is built: the rows it shows, the branches it has open, and where the rows stand.
 pub(super) struct TreeRows<K: RowKey> {
-    pub(super) flat: Memo<Flat<K>>,
+    pub(super) shown: Memo<ShownRows<K>>,
     pub(super) expanded: Binding<HashSet<K>>,
     pub(super) places: RowPlaces,
 }
@@ -112,8 +112,8 @@ struct Bound<K: RowKey, P: Clone + 'static> {
 }
 
 impl<K: RowKey, P: Clone + 'static> Bound<K, P> {
-    fn shown(&self) -> Rc<Vec<Rc<Row<K>>>> {
-        self.rows.flat.with(|flat| Rc::clone(&flat.0))
+    fn shown(&self) -> ShownRows<K> {
+        self.rows.shown.get()
     }
 
     /// The node of this tree in hand, reactively.
@@ -127,7 +127,7 @@ impl<K: RowKey, P: Clone + 'static> Bound<K, P> {
     }
 
     fn layout(&self, bounds: Rect) -> AreaLayout {
-        let count = self.rows.flat.with(|flat| flat.0.len());
+        let count = self.rows.shown.with(|rows| rows.len());
         let items = (0..count)
             .map(|index| {
                 let (top, height) = self.rows.places.span(index);

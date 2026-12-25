@@ -1,9 +1,10 @@
 use std::collections::HashSet;
 
+use super::super::tree_view::shown_rows;
 use super::*;
 
 /// `inputs` holding `button` (holding `primary` and `ghost`) and `checkbox`, then `layout` holding `stack`, then `about`, with `inputs` and `button` open.
-fn shown() -> Rc<Vec<Rc<Row<&'static str>>>> {
+fn shown() -> ShownRows<&'static str> {
     let items = vec![
         TreeNode::new("inputs", "Inputs").with_children([
             TreeNode::new("button", "Button").with_children([
@@ -16,7 +17,7 @@ fn shown() -> Rc<Vec<Rc<Row<&'static str>>>> {
         TreeNode::new("about", "About"),
     ];
     let open: HashSet<&str> = ["inputs", "button"].into_iter().collect();
-    Flat::of(&items, &open).0
+    shown_rows(&items, &open)
 }
 
 fn between(

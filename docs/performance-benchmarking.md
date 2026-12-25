@@ -72,8 +72,12 @@ constructor takes them (windowed ones in `HardwareRendererConfig`); the criterio
 cargo bench -p renderer-core        # scale_commands (+ any core benches)
 cargo bench -p renderer-hardware    # render_frame_hw/dense_ui — full HW frame, needs a GPU adapter
 cargo bench -p ui-tree              # tree_flatten / scroll_tick
-cargo bench -p telar-ui-core        # row_edit: one edited item of a list, every row built or only those on screen
+cargo bench -p telar-ui-core        # row_edit: one edited item of a list, every row built or only those on screen; also a row put before them, and a scroll
+cargo bench -p telar-components     # table_edit: one edited cell of a table, unsorted or sorted by its column or by another
 ```
+
+A size measured after another reads slower for the memory the first one left, so measure each size in a process of its own:
+`cargo bench -p telar-components --bench table_edit -- "table_edit/unsorted/2000$"`.
 
 Results print to stdout and are saved under `target/criterion/`. The hardware bench builds a headless
 renderer via `HardwareRenderer::new_headless(...)`; it skips gracefully if no GPU adapter is available.

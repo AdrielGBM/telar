@@ -39,8 +39,8 @@ fn catalog() -> Vec<Node> {
     ]
 }
 
-fn ids(flat: &Flat<Arc<str>>) -> Vec<&str> {
-    flat.0.iter().map(|row| &*row.node.id).collect()
+fn ids(rows: &ShownRows<Arc<str>>) -> Vec<&str> {
+    rows.iter().map(|row| &*row.node.id).collect()
 }
 
 fn set(ids: &[&str]) -> HashSet<Arc<str>> {
@@ -266,10 +266,10 @@ fn pointed(tree: &Mounted) -> Option<String> {
 
 #[test]
 fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
-    let shut = Flat::of(&catalog(), &HashSet::new());
+    let shut = shown_rows(&catalog(), &HashSet::new());
     assert_eq!(ids(&shut), ["inputs", "layout", "about"]);
 
-    let open = Flat::of(&catalog(), &set(&["inputs", "button", "stack"]));
+    let open = shown_rows(&catalog(), &set(&["inputs", "button", "stack"]));
     assert_eq!(
         ids(&open),
         [
@@ -283,7 +283,7 @@ fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
         ],
         "a leaf named open shows nothing more, and a shut branch hides what it holds"
     );
-    let ghost = &open.0[3];
+    let ghost = &open[3];
     assert_eq!(ghost.position.level.get(), 3);
     assert_eq!(
         (ghost.position.position.get(), ghost.position.size.get()),

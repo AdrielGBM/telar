@@ -30,7 +30,7 @@ fn listed(content: &TableContent<&'static str>) -> Vec<(&'static str, Vec<String
         .iter()
         .map(|row| {
             let texts = (0..row.declared.cells.len())
-                .map(|at| row.cell_text(at).to_string())
+                .map(|at| row.cell_text(at))
                 .collect();
             (row.id, texts)
         })
@@ -124,7 +124,7 @@ fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
     let declared = content.flatten().unwrap();
     assert_eq!(
         declared.rows[0].sort_key(0),
-        Some(&SortKey::Number(1_200_000.0))
+        Some(SortKey::Number(1_200_000.0))
     );
 }
 

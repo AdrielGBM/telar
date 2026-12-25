@@ -55,6 +55,8 @@ image = { workspace = true, features = ["png"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 telar = { workspace = true, features = ["headless"] }
 
+criterion = { workspace = true }
+
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 
 js-sys = { workspace = true }
@@ -91,3 +93,7 @@ path = "src/play.test.rs"
 [[test]]
 name = "rows_from_data"
 path = "src/rows_from_data.test.rs"
+
+[[bench]]
+name = "table_edit"
+harness = false

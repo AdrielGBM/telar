@@ -118,14 +118,11 @@ fn content(columns: Vec<Col>, rows: impl Fn() -> Vec<Row> + 'static) -> TableCon
             move || rows(),
             |row: &Row| row.0.clone(),
             |table, row| {
-                let texts = row.peek().1;
+                let count = row.peek().1.len();
                 let cells: Cells = markup(move |cells| {
-                    for text in &texts {
-                        MarkupCall::call(
-                            cells,
-                            CellProps::props().text(text.clone()).build(),
-                            cell,
-                        )?;
+                    for at in 0..count {
+                        let text = Reactive::of(move || row.with(|row| row.1[at].clone()));
+                        MarkupCall::call(cells, CellProps::props().text(text).build(), cell)?;
                     }
                     Ok(())
                 });
@@ -1980,4 +1977,207 @@ fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
         2,
         "the app's write is no change of the person's"
     );
+}
+
+/// What each row of a table says of itself, its first cell and its place among the rows and out of how many, the header first and in the order of the places.
+fn placed(table: &Grid) -> Vec<(String, u32, u32)> {
+    let nodes = table.read();
+    let mut placed: Vec<_> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| node.role == Role::Row)
+        .filter_map(|(at, row)| {
+            let first = nodes
+                .iter()
+                .find(|node| node.parent == Some(at) && node.role != Role::Splitter)?;
+            let place = row.position?;
+            Some((first.name.clone(), place.position.get(), place.size.get()))
+        })
+        .collect();
+    placed.sort_by_key(|(_, place, _)| *place);
+    placed
+}
+
+/// A table over `rows` sorted by `sort`, walked as a grid or only read.
+fn over(
+    rows: RwSignal<Vec<Row>>,
+    sort: RwSignal<Option<TableSort>>,
+    walked: bool,
+) -> TableProps<Arc<str>> {
+    let props = TableProps::props()
+        .children(content(columns(), move || rows.get()))
+        .sort(sort)
+        .label("Files");
+    match walked {
+        true => props.on_activate(|_| ()).build(),
+        false => props.build(),
+    }
+}
+
+/// A cell whose text changes says the new one where it stands, in a table read and in one walked as a grid.
+#[test]
+fn a_text_changed_under_its_row_s_key_is_said_where_it_stands() {
+    for walked in [false, true] {
+        let rows = signal(files());
+        let mut table = Grid::mount(over(rows, signal(None), walked));
+        let role = if walked { Role::GridCell } else { Role::Cell };
+        rows.update(|rows| rows[1].1[2] = "Source".into());
+        table.settle();
+        assert_eq!(
+            table.names(role),
+            [
+                "beta.txt",
+                "12",
+                "Text",
+                "Alpha.rs",
+                "9",
+                "Source",
+                "gamma.png",
+                "100",
+                "Image"
+            ],
+            "walked as a grid: {walked}"
+        );
+    }
+}
+
+/// Every row says how many there are once one is added, in a table read and in one walked as a grid.
+#[test]
+fn every_row_says_the_new_count_once_one_is_added() {
+    for walked in [false, true] {
+        let rows = signal(files());
+        let mut table = Grid::mount(over(rows, signal(None), walked));
+        rows.update(|rows| rows.insert(0, table_row("d", ["delta.md", "3", "Text"])));
+        table.settle();
+        let says = |name: &str, place| (name.to_string(), place, 5);
+        assert_eq!(
+            placed(&table),
+            [
+                says("Name", 1),
+                says("delta.md", 2),
+                says("beta.txt", 3),
+                says("Alpha.rs", 4),
+                says("gamma.png", 5),
+            ],
+            "walked as a grid: {walked}"
+        );
+    }
+}
+
+/// An edit in the column the rows are sorted by takes its row to where the new text puts it, in a table read and in one walked as a grid.
+#[test]
+fn an_edit_in_the_sorted_column_moves_its_row() {
+    for walked in [false, true] {
+        let rows = signal(files());
+        let sort = signal(Some(TableSort {
+            column: "size".into(),
+            direction: SortDirection::Ascending,
+        }));
+        let mut table = Grid::mount(over(rows, sort, walked));
+        let order = |table: &Grid| -> Vec<String> {
+            placed(table)
+                .into_iter()
+                .skip(1)
+                .map(|(name, ..)| name)
+                .collect()
+        };
+        assert_eq!(order(&table), ["Alpha.rs", "beta.txt", "gamma.png"]);
+        rows.update(|rows| rows[2].1[1] = "10".into());
+        table.settle();
+        assert_eq!(
+            order(&table),
+            ["Alpha.rs", "gamma.png", "beta.txt"],
+            "walked as a grid: {walked}"
+        );
+    }
+}
+
+/// An edit in a column the rows are not sorted by reads no cell of the one they are.
+#[test]
+fn an_edit_in_another_column_sorts_nothing_again() {
+    let name = signal(String::from("One"));
+    let asked = Rc::new(std::cell::Cell::new(0));
+    let counted = asked.clone();
+    let rows: TableContent<Arc<str>> = markup(move |table| {
+        for column in ["name", "size"] {
+            Col::new(column, column).sortable(true).declare(table)?;
+        }
+        for (key, bytes) in [("a", 2u32), ("b", 1)] {
+            let asked = counted.clone();
+            let cells: Cells = markup(move |cells| {
+                let named = match key {
+                    "a" => Reactive::of(move || name.get()),
+                    _ => Reactive::Const(String::from("Two")),
+                };
+                MarkupCall::call(cells, CellProps::props().text(named).build(), cell)?;
+                let asked = asked.clone();
+                let sort = Reactive::of(move || {
+                    asked.set(asked.get() + 1);
+                    SortKey::from(bytes)
+                });
+                let sized = CellProps::props().text(format!("{bytes} B")).sort(sort);
+                MarkupCall::call(cells, sized.build(), cell)
+            });
+            let row = TableRowProps::props().key(Arc::from(key)).children(cells);
+            MarkupCall::call(table, row.build(), row_decl)?;
+        }
+        Ok(())
+    });
+    let sort = signal(Some(TableSort {
+        column: "size".into(),
+        direction: SortDirection::Ascending,
+    }));
+    let mut table = Grid::mount(
+        TableProps::props()
+            .children(rows)
+            .sort(sort)
+            .label("Files")
+            .build(),
+    );
+    assert_eq!(table.names(Role::Cell), ["Two", "1 B", "One", "2 B"]);
+    let before = asked.get();
+    name.set("Uno".into());
+    table.settle();
+    assert_eq!(table.names(Role::Cell), ["Two", "1 B", "Uno", "2 B"]);
+    assert_eq!(
+        asked.get(),
+        before,
+        "what the sorted column sorts by is read again"
+    );
+}
+
+/// A cell holding a field keeps what is typed in it, and the keyboard, while the cell's own text changes.
+#[test]
+fn a_cell_drawing_a_field_keeps_what_is_typed_while_its_text_changes() {
+    let named = signal(String::from("Note"));
+    let rows: TableContent<Arc<str>> = markup(move |table| {
+        Col::new("note", "Note").declare(table)?;
+        let cells: Cells = markup(move |cells| {
+            let field = Children::one(move || {
+                crate::text_input(
+                    crate::TextInputProps::props()
+                        .value(signal(String::new()))
+                        .label("Draft")
+                        .build(),
+                )
+            });
+            let props = CellProps::props()
+                .text(Reactive::of(move || named.get()))
+                .children(field);
+            MarkupCall::call(cells, props.build(), cell)
+        });
+        let row = TableRowProps::props().key(Arc::from("a")).children(cells);
+        MarkupCall::call(table, row.build(), row_decl)
+    });
+    let mut table = Grid::mount(TableProps::props().children(rows).label("Files").build());
+    table.focus(Role::TextInput);
+    for letter in ['h', 'i'] {
+        table.key(Key::Char(letter), plain());
+    }
+    named.set("Renamed".into());
+    table.settle();
+    assert_eq!(table.names(Role::Cell), ["Renamed"]);
+    let field = table.find(Role::TextInput, "Draft");
+    assert_eq!(field.value, Some(telar::Value::Text("hi".into())));
+    assert!(field.focused, "the keyboard stays in the field");
 }

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cell::RefCell;
 
 use telar::{Container, ControlSize, Handler, LayoutScrollArea, LayoutStyle, box_item};
@@ -18,8 +19,8 @@ impl Entry for Fruit {
         &self.name
     }
 
-    fn text(&self) -> &str {
-        self.name
+    fn text(&self) -> Cow<'_, str> {
+        Cow::Borrowed(self.name)
     }
 
     fn disabled(&self) -> bool {
@@ -42,7 +43,7 @@ fn fruit(names: &[&'static str]) -> Collection<Fruit> {
             },
         })
         .collect();
-    Collection::new(Rc::new(entries))
+    Collection::new(entries)
 }
 
 fn places() -> RowPlaces {

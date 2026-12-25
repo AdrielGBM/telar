@@ -1,6 +1,8 @@
 //! What a list, a long list, a tree or a table walked by a cursor keeps of its rows by key rather than in the rows it builds: the flat, ordered [`Collection`] of its entries, and over it the [`CollectionState`] of the stop the keyboard is on, the rows chosen and acted on and the letters typed, so building only the rows on screen never decides where the cursor can go.
 
+use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -29,7 +31,7 @@ pub(crate) trait Entry {
     fn key(&self) -> &Self::Key;
 
     /// What type-ahead matches the letters typed against.
-    fn text(&self) -> &str;
+    fn text(&self) -> Cow<'_, str>;
 
     /// Listed, but passed over by the cursor, type-ahead and the selection.
     fn disabled(&self) -> bool;
@@ -58,7 +60,7 @@ impl<E: Entry> Entry for Rc<E> {
         E::key(self)
     }
 
-    fn text(&self) -> &str {
+    fn text(&self) -> Cow<'_, str> {
         E::text(self)
     }
 
@@ -221,37 +223,53 @@ impl<K: RowKey> Stop<K> for RowCell<K> {
 }
 
 /// The entries a component shows, in order, as one flat list however it draws them. Equal only to itself, so a memo holding one notifies on every new list rather than comparing whole lists, and cloned by its pointer.
-pub(crate) struct Collection<E>(Rc<Vec<E>>);
+pub(crate) struct Collection<E: Entry>(Rc<Listed<E>>);
 
-impl<E> Clone for Collection<E> {
+struct Listed<E: Entry> {
+    entries: Vec<E>,
+    /// Where each key stands, worked out the first time one is asked for.
+    places: OnceCell<HashMap<E::Key, usize>>,
+}
+
+impl<E: Entry> Clone for Collection<E> {
     fn clone(&self) -> Self {
         Self(Rc::clone(&self.0))
     }
 }
 
-impl<E> PartialEq for Collection<E> {
+impl<E: Entry> PartialEq for Collection<E> {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
     }
 }
 
-impl<E> Deref for Collection<E> {
+impl<E: Entry> Deref for Collection<E> {
     type Target = [E];
 
     fn deref(&self) -> &[E] {
-        &self.0
+        &self.0.entries
     }
 }
 
 impl<E: Entry> Collection<E> {
     /// The collection of `entries`, in the order given.
-    pub(crate) fn new(entries: Rc<Vec<E>>) -> Self {
-        Self(entries)
+    pub(crate) fn new(entries: Vec<E>) -> Self {
+        Self(Rc::new(Listed {
+            entries,
+            places: OnceCell::new(),
+        }))
     }
 
     /// Where the entry `key` stands, while it is listed.
     pub(crate) fn position(&self, key: &E::Key) -> Option<usize> {
-        self.iter().position(|entry| entry.key() == key)
+        let places = self.0.places.get_or_init(|| {
+            let mut places = HashMap::with_capacity(self.len());
+            for (at, entry) in self.iter().enumerate() {
+                places.entry(entry.key().clone()).or_insert(at);
+            }
+            places
+        });
+        places.get(key).copied()
     }
 
     /// Where `stop` stands: on the head, or on its entry while that is listed.
@@ -413,9 +431,7 @@ impl<E: Entry> Collection<E> {
 impl<E: Entry + Clone> Collection<E> {
     /// The entries `keep` admits, in order, as a collection of their own: what a cursor walking only some of them steps over.
     pub(crate) fn view(&self, keep: impl Fn(&E) -> bool) -> Self {
-        Self::new(Rc::new(
-            self.iter().filter(|entry| keep(entry)).cloned().collect(),
-        ))
+        Self::new(self.iter().filter(|entry| keep(entry)).cloned().collect())
     }
 
     /// The entries among the rows of `parent`, or at the top for `None`: what one panel of a menu shows and walks.
