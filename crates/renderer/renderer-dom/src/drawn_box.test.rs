@@ -67,7 +67,7 @@ fn name() -> StyledContainer {
         vec![],
     )
     .expect("the name builds")
-    .with_transform(|rect| {
+    .transform(|rect| {
         box_transform_about(rect, TransformOrigin::start(), 0.0, SCALE, SCALE, 0.0, 0.0)
     })
 }

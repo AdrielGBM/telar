@@ -19,7 +19,7 @@ const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 2
 const INK: Color = Color::RED;
 
 fn laid_out(name: &'static str) -> ComponentList {
-    let item = icon(IconProps::props().name(name).size(24.0).build()).unwrap();
+    let item = icon(IconProps::props().name(name).icon_size(24.0).build()).unwrap();
     let root = new_container(
         LayoutStyle::new().width(100.0).height(100.0),
         &[item.layout_node()],

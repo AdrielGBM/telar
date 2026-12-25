@@ -1,4 +1,4 @@
-use telar::preview::{PreviewCtx, PreviewEntry};
+use telar::preview::{PreviewContext, PreviewEntry};
 use telar::testing::{
     Scoped, center, hold, key_with, mount, named, press, release, route, secondary_click,
 };
@@ -15,7 +15,7 @@ const WIDTH: u32 = 1600;
 const HEIGHT: u32 = 1000;
 const TAB_LIMIT: usize = 60;
 
-fn with_menu(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn with_menu(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     context_menu(
         ContextMenuProps::props()
             .target(Children::one(|| {

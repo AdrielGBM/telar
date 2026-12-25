@@ -8,7 +8,7 @@ pub fn marker() -> Result<Box<dyn LayoutItem>, LayoutError> {
     icon(
         IconProps::props()
             .name(telar_icons::icon!("fixture:square"))
-            .size(16.0)
+            .icon_size(16.0)
             .build(),
     )
 }

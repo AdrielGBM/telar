@@ -4,7 +4,7 @@ use std::cell::Cell;
 
 use telar::preview::host::Args;
 use telar::preview::{
-    ArgBinding, ArgValue, Layout, Matrix, PlayError, PreviewCtx, PreviewEntry, PreviewSurface,
+    ArgBinding, ArgValue, Layout, Matrix, PlayError, PreviewContext, PreviewEntry, PreviewSurface,
     preview,
 };
 use telar::{
@@ -43,7 +43,7 @@ fn primary() -> PreviewEntry {
     })
 }
 
-fn texts(entry: &PreviewEntry, ctx: &PreviewCtx) -> Vec<String> {
+fn texts(entry: &PreviewEntry, ctx: &PreviewContext) -> Vec<String> {
     reset_layout_runtime();
     testing::texts(&testing::mount(
         || entry.build_root(ctx).expect("the preview builds"),
@@ -120,7 +120,7 @@ fn a_component_without_derived_props_names_none() {
 #[test]
 fn the_args_the_body_reads_get_controls_and_follow_them() {
     let entry = primary();
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     assert_eq!(texts(&entry, &ctx), ["Apples · 3"]);
 
     let states = ctx.args().states();
@@ -144,7 +144,7 @@ fn a_signal_is_shared_with_its_control() {
         let count = p.signal("count", 0u32);
         tally(TallyProps::props().label("Presses").count(count).build())
     });
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     assert_eq!(texts(&entry, &ctx), ["Presses · 0"]);
     assert_eq!(ctx.args().states()[0].binding, ArgBinding::Live);
 
@@ -159,7 +159,7 @@ fn a_widget_constructor_is_a_body_too() {
         Vec::new()
     ));
     reset_layout_runtime();
-    assert!(entry.build_root(&PreviewCtx::default()).is_ok());
+    assert!(entry.build_root(&PreviewContext::default()).is_ok());
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn a_body_that_fails_fails_the_build() {
     let entry = preview!(tally, "Failing", |_| {
         Err::<Container, _>(LayoutError::Engine("refused".into()))
     });
-    assert!(entry.build_root(&PreviewCtx::default()).is_err());
+    assert!(entry.build_root(&PreviewContext::default()).is_err());
 }
 
 #[test]
@@ -219,10 +219,10 @@ fn a_decorator_wraps_the_root_and_its_context_reaches_it() {
         let frame = use_context::<Frame>().map_or("bare", |frame| frame.0);
         tally(TallyProps::props().label(frame).build())
     });
-    assert_eq!(texts(&entry, &PreviewCtx::default()), ["bare · 0"]);
+    assert_eq!(texts(&entry, &PreviewContext::default()), ["bare · 0"]);
 
     let entry = entry.decorator(framed);
-    assert_eq!(texts(&entry, &PreviewCtx::default()), ["framed · 0"]);
+    assert_eq!(texts(&entry, &PreviewContext::default()), ["framed · 0"]);
 }
 
 #[test]
@@ -242,7 +242,10 @@ fn the_decorator_builds_the_root_each_time_it_asks() {
         tally(TallyProps::props().label("x").build())
     })
     .decorator(twice);
-    assert_eq!(texts(&entry, &PreviewCtx::default()), ["x · 0", "x · 0"]);
+    assert_eq!(
+        texts(&entry, &PreviewContext::default()),
+        ["x · 0", "x · 0"]
+    );
     assert_eq!(BUILDS.with(Cell::get), 2);
 }
 
@@ -262,7 +265,7 @@ fn a_raw_tag_names_its_component_as_its_id_does() {
 #[test]
 fn an_arg_named_after_a_prop_is_described_by_it() {
     let entry = primary();
-    let ctx = PreviewCtx::from(Args::for_entry(&entry));
+    let ctx = PreviewContext::from(Args::for_entry(&entry));
     assert_eq!(texts(&entry, &ctx), ["Apples · 3"]);
     let count = ctx
         .args()
@@ -278,7 +281,7 @@ fn an_arg_named_after_a_prop_is_described_by_it() {
 #[test]
 fn a_surface_preview_builds_inside_its_surface() {
     let entry = primary().surface(PreviewSurface::new(200.0, 80.0));
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     reset_layout_runtime();
     let tree = testing::mount(|| entry.build_root(&ctx).unwrap(), 320, 120);
     assert_eq!(testing::texts(&tree), ["Apples · 3"]);

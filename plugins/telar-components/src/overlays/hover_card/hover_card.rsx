@@ -7,7 +7,7 @@ use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use telar::{
-    AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
+    Align, AlignItems, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
     OverlayOpen, PressAway, Rect, Role, Side, focus,
 };
 
@@ -61,7 +61,7 @@ pub struct Props {
     /// Which side of the trigger the card takes, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It still flips when that side has no room.
     pub side: Side = Side::Below,
     /// Which part of that side's edge the card lines up with: the trigger's middle, by default, its start or its end, following the way the surface reads.
-    pub align: AnchorAlign = AnchorAlign::Center,
+    pub align: Align = Align::Center,
     /// How large the card is drawn: its padding, the space between what it holds, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. What it holds and the trigger are sized where they are written.
     #[props(default)]
     pub size: ControlSize,

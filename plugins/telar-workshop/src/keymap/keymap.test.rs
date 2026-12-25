@@ -1,4 +1,4 @@
-use telar::preview::{Layout, PreviewCtx};
+use telar::preview::{Layout, PreviewContext};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Delivery, Event, Input,
@@ -15,12 +15,12 @@ use crate::test_support::{Shell, settle};
 const WIDTH: u32 = 1400;
 const HEIGHT: u32 = 900;
 
-fn blank(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn blank(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 
 /// A field filling the canvas, for the keyboard to type into.
-fn field(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn field(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let input = Input::declaring(
         signal(String::new()),
         Lines::One,
@@ -529,7 +529,7 @@ fn no_shortcut_fires_while_a_field_inside_the_canvas_has_the_caret() {
 }
 
 /// Three folders in a column, each stepped with Alt and the vertical arrows.
-fn folders(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn folders(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let folders = signal(vec!["Inbox", "Drafts", "Sent"]);
     let items = markup(move |list| {
         MarkupEach::each(

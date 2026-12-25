@@ -22,8 +22,8 @@ A feature highlighted on the landing page: an icon in the `icon` slot, a one-lin
 
 [preview "Fast"]
 feature_card title:"Fast" body:"Software and wgpu renderers with dirty-tracking and scroll-blit detection."
-    icon name:"lucide:zap" size:32 color:$theme.accent slot:"icon"
+    icon name:"lucide:zap" icon_size:32 color:$theme.accent slot:"icon"
 
 [preview "Long body" viewport:360x640]
 feature_card title:"Cross-platform" body:"One codebase targets desktop and Android with native event loops, plus a longer body to test how the card wraps multi-line text."
-    icon name:"lucide:smartphone" size:32 color:$theme.accent slot:"icon"
+    icon name:"lucide:smartphone" icon_size:32 color:$theme.accent slot:"icon"

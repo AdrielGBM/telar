@@ -76,7 +76,7 @@ pub fn carousel_item(props: CarouselItemProps) -> Result<Box<dyn LayoutItem>, La
         .styled_by(style)
         .role(Role::NamedGroup)
         .a11y_label(name)
-        .a11y_role_description(|| strings::text(strings::SLIDE))
+        .role_description(|| strings::text(strings::SLIDE))
         .inert({
             let shown = shown.clone();
             move || !shown()
@@ -94,7 +94,7 @@ pub fn carousel_item(props: CarouselItemProps) -> Result<Box<dyn LayoutItem>, La
                     false => opacity.retarget(to),
                 });
             });
-            item.with_opacity(move || opacity.get())
+            item.opacity(move || opacity.get())
         }
         false => item,
     };

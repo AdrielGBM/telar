@@ -13,9 +13,9 @@ use super::{ArgValue, ControlKind, PreviewArg, PreviewEntry, PropDefault, PropFi
 /// How a change to an arg reaches the preview.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArgBinding {
-    /// Read once per build, through [`PreviewCtx::arg`](super::PreviewCtx::arg): a change builds the preview again.
+    /// Read once per build, through [`PreviewContext::arg`](super::PreviewContext::arg): a change builds the preview again.
     Remount,
-    /// A two-way signal, through [`PreviewCtx::signal`](super::PreviewCtx::signal): a change reaches the tree as it runs, and the tree's own writes reach the control.
+    /// A two-way signal, through [`PreviewContext::signal`](super::PreviewContext::signal): a change reaches the tree as it runs, and the tree's own writes reach the control.
     Live,
     /// Passed through as it was written, because its type has no control.
     ReadOnly,
@@ -465,7 +465,7 @@ impl Args {
         }
     }
 
-    /// The value a control set for `name`, or its default. See [`PreviewCtx::arg`](super::PreviewCtx::arg).
+    /// The value a control set for `name`, or its default. See [`PreviewContext::arg`](super::PreviewContext::arg).
     pub(crate) fn arg<T: PreviewArg>(&self, name: &'static str, default: T) -> T {
         self.record(name, |slot| {
             slot.read = Some(Read::typed(ArgBinding::Remount, &default));
@@ -474,7 +474,7 @@ impl Args {
         self.override_or(name, default)
     }
 
-    /// A signal shared with `name`'s control. See [`PreviewCtx::signal`](super::PreviewCtx::signal).
+    /// A signal shared with `name`'s control. See [`PreviewContext::signal`](super::PreviewContext::signal).
     pub(crate) fn signal<T: PreviewArg>(&self, name: &'static str, default: T) -> RwSignal<T> {
         if let Some(existing) = self.live_signal::<T>(name) {
             return existing;

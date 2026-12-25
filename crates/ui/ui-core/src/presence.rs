@@ -415,7 +415,7 @@ impl Departure {
 
     /// The departure around the build running now, if a host opened one.
     pub(crate) fn current() -> Option<Self> {
-        services_core::try_inject::<Self>()
+        services_core::use_service::<Self>()
     }
 
     pub(crate) fn entering(&self) -> bool {

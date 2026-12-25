@@ -11,9 +11,10 @@ use crate::container::Container;
 use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime};
 use crate::input_region::visible_rect;
 use crate::layout_item::{LayoutItem, box_item};
-use crate::snap::{Snap, SnapAlign};
+use crate::snap::Snap;
 use crate::styled_container::StyledContainer;
 use crate::test_support::tick_at;
+use geometry_core::Align;
 
 const VIEW: (f32, f32) = (300.0, 200.0);
 const ITEM: f32 = 120.0;
@@ -67,7 +68,7 @@ fn row(drags: bool, own_drags: bool) -> Row {
         },
     )
     .unwrap()
-    .snap(Snap::new(crate::Axis::Horizontal, SnapAlign::Start));
+    .snap(Snap::new(crate::Axis::Horizontal, Align::Start));
     let area = match drags {
         true => area.drag_scrolls(),
         false => area,

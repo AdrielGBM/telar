@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
+    Accessible, Align, AlignItems, Anchored, Binding, Border, Children, Color, ConsumedKeys,
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
     LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint, Press, Props,
     Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle,
@@ -1221,7 +1221,7 @@ impl<K: RowKey> Menu<K> {
             // Its own padding above the row, so its first row lines up with the one it opened from.
             let anchor = Rect::new(side.x, row.y - padding, side.width, row.height);
             Anchored::new(anchor, Side::End)
-                .align(AnchorAlign::Start)
+                .align(Align::Start)
                 .within(config.within.as_ref().and_then(Reactive::get))
         })
     }

@@ -1,4 +1,4 @@
-//! What is still loading, drawn as the theme decides: a box filled as a placeholder ([`StyledContainer::loading`](crate::StyledContainer::loading)) and a text that shimmers ([`Text::shimmer`](crate::Text::shimmer)), both moving at the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) and pace, every one on a surface in step, and held still while the person asked for less motion.
+//! What is still loading, drawn as the theme decides: a box filled as a placeholder ([`StyledContainer::skeleton`](crate::StyledContainer::skeleton)) and a text that shimmers ([`Text::shimmer`](crate::Text::shimmer)), both moving at the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) and pace, every one on a surface in step, and held still while the person asked for less motion.
 
 use std::f32::consts::TAU;
 use std::rc::Rc;

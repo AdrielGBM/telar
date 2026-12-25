@@ -3,7 +3,7 @@ use crate::CarouselArrows;
 use crate::strings;
 use std::time::Duration;
 use telar::preview::by_role;
-use telar::{Axis, ControlSize, Key, NamedKey, Role, SnapAlign};
+use telar::{Align, Axis, ControlSize, Key, NamedKey, Role};
 
 const PLACES: [&str; 5] = ["Harbor", "Orchard", "Quarry", "Meadow", "Lighthouse"];
 
@@ -15,7 +15,7 @@ fn slide(at: usize) -> String {
 A row of slides shown a few at a time, with Previous and Next under them and an optional row of dots, one to each position. A finger, a mouse dragging the slides, a touchpad and the wheel slide them along and come to rest at a position; it loops round past the ends when asked, fades in place of sliding, and plays on its own with a button that stops it. A reader hears a carousel named by its label, each slide in view as "2 of 5", and each move the person makes; the slides out of view are out of Tab's reach and unheard.
 
 [preview "Default" args(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-carousel label:"Carousel" size:size per_view:1 gap:0.0 orientation:Axis::Horizontal align:SnapAlign::Start free:false contain:true loops:false dots:false arrows:CarouselArrows::Beside fade:false auto_height:false on_change:(|_| {}) width:360
+carousel label:"Carousel" size:size per_view:1 gap:0.0 orientation:Axis::Horizontal align:Align::Start free:false contain:true loops:false dots:false arrows:CarouselArrows::Beside fade:false auto_height:false on_change:(|_| {}) width:360
     carousel_item
         col height:160 pad:16 radius:8 fill:$theme.surface_alt justify:end
             text "Carousel"
@@ -69,7 +69,7 @@ canvas.expect(by_role(Role::NamedGroup).named("4 of 5"))?;
 canvas.expect_absent(by_role(Role::NamedGroup).named("1 of 5"))?;
 
 [preview "Gap" matrix:themes]
-carousel label:"Places" per_view:2 gap:24.0 align:SnapAlign::Center contain:false width:520
+carousel label:"Places" per_view:2 gap:24.0 align:Align::Center contain:false width:520
     for place in PLACES
         carousel_item
             col height:120 pad:12 radius:8 fill:$theme.surface_alt justify:end

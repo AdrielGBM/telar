@@ -1,6 +1,6 @@
 //! The `[previews]` meta section and its `[preview]` variants: a build fn per variant and the `{STEM}_PREVIEW_ENTRIES` table that lists them, inside `::telar::__previews!` so a build without the `previews` feature compiles none of it.
 //!
-//! A variant reads its inputs from the canvas's `PreviewCtx`, named `__preview` in its build fn:
+//! A variant reads its inputs from the canvas's `PreviewContext`, named `__preview` in its build fn:
 //!
 //! - each `signals(name:default)` becomes a two-way signal the body reads as `$name`, through `::telar::__preview_signal!`;
 //! - each `args(name:default)` becomes the arg's value the body reads as `$name`, through `::telar::__preview_arg!`, so a change of its control builds the preview again;
@@ -269,7 +269,7 @@ fn emit_build_fn(
     code.push("\n", None);
     code.push("#[allow(dead_code, unused_variables, unused_mut)]\n", None);
     code.push(
-        &format!("pub fn {component}_preview_{index}(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {{\n"),
+        &format!("pub fn {component}_preview_{index}(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {{\n"),
         None,
     );
     push_theme_binding(code, previews.theme_type);

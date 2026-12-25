@@ -92,8 +92,8 @@ impl Container {
         self
     }
 
-    /// Keeps `text` at what this box knows of its text — see [`StyledContainer::following_text`](crate::StyledContainer::following_text).
-    pub fn following_text(self, text: RwSignal<crate::BoxText>) -> Self {
+    /// Keeps `text` at what this box knows of its text — see [`StyledContainer::track_text`](crate::StyledContainer::track_text).
+    pub fn track_text(self, text: RwSignal<crate::BoxText>) -> Self {
         crate::styled_container::text_follows(self.node, text);
         self
     }

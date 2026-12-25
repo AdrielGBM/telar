@@ -700,7 +700,7 @@ impl<P: Clone + 'static> Group<P> {
         }
         wrapper = wrapper.consumes_keys(move || kept);
         let wrapper = wrapper
-            .with_transform({
+            .transform({
                 let group = Rc::clone(self);
                 let place = Rc::clone(&place);
                 move |laid| {
@@ -1128,7 +1128,7 @@ fn insertion_line<P: Clone + 'static>(
     )?
     .styled_by(line_box)
     .input_transparent()
-    .with_transform(move |rect| {
+    .transform(move |rect| {
         let rule = rule()?;
         Some(Transform::translate(rule.x - rect.x, rule.y - rect.y))
     });

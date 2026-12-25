@@ -27,7 +27,7 @@ pub fn fading(props: FadingProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 )?
             };
             let __transition_0 = motion::Animated::new(fade.get(), motion::tween(std::time::Duration::from_millis(300), motion::Easing::EaseInOut));
-            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![__text_0])?.with_opacity({ let fade = fade.clone(); move || { __transition_0.retarget(fade.get()); __transition_0.get() } })
+            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![__text_0])?.opacity({ let fade = fade.clone(); move || { __transition_0.retarget(fade.get()); __transition_0.get() } })
         };
         let __node_0 = button(ButtonProps::props().label("Toggle the opacity").on_press({ let fade = fade.clone(); move |_| { let v = fade.peek(); fade.set(if v > 0.5 { 0.15 } else { 1.0 }) } }).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_0, __node_0])?

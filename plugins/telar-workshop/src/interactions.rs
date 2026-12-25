@@ -9,7 +9,7 @@ mod steps;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::preview::{CaughtFailures, Frame, Play, PreviewCtx, PreviewEntry};
+use telar::preview::{CaughtFailures, Frame, Play, PreviewContext, PreviewEntry};
 use telar::{NestedCanvas, RwSignal, batch, on_cleanup, signal};
 
 pub(crate) use frame::frame_layer;
@@ -163,7 +163,7 @@ pub(crate) fn replay(state: &WorkshopState) {
 pub(crate) fn drive(
     state: &WorkshopState,
     entry: &PreviewEntry,
-    ctx: PreviewCtx,
+    ctx: PreviewContext,
     canvas: &Rc<NestedCanvas>,
     failures: CaughtFailures,
 ) {

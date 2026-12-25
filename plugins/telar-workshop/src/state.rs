@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use telar::focus::{self, FocusId};
 use telar::preview::host::{Args, PreviewRequest, docs_key, docs_path, mount_preview, title_path};
-use telar::preview::{ActionLog, ArgValue, PreviewCtx, PreviewEntry};
+use telar::preview::{ActionLog, ArgValue, PreviewContext, PreviewEntry};
 use telar::{
     Container, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, OwnerId, Route, RwSignal,
     Size, batch, box_item, effect, hot_signal, owner_scope, signal, with_owner,
@@ -602,7 +602,7 @@ impl WorkshopState {
         if !self.learned.borrow_mut().insert(entry.id) {
             return;
         }
-        let Ok(ctx) = PreviewCtx::for_entry_with(entry, self.args(entry)) else {
+        let Ok(ctx) = PreviewContext::for_entry_with(entry, self.args(entry)) else {
             return;
         };
         let ctx = ctx.with_actions(ActionLog::new());

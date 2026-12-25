@@ -184,7 +184,7 @@ const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE
     "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(ScaffoldPlace::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`, or an `Option` of one, whose `None` declares none. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
 );
 
-/// `snap_x:` and `snap_y:` on a `scroll` — which part of each item comes to rest at that part of the view, paired with the `SnapAlign` variant it names.
+/// `snap_x:` and `snap_y:` on a `scroll` — which part of each item comes to rest at that part of the view, paired with the `Align` variant it names.
 pub const SNAP_VALUES: &[(&str, &str)] =
     &[("start", "Start"), ("center", "Center"), ("end", "End")];
 
@@ -271,24 +271,6 @@ pub(crate) fn former_key(key: &str) -> Option<&'static str> {
         .find(|(former, _)| *former == key)
         .map(|(_, now)| *now)
         .or_else(|| telar_project::call_keys::former_placement_key(key))
-}
-
-/// The keys whose Rust setter has another name, each with it: every other handler, state and written signal is set by a method named as its key.
-const SETTERS: &[(&str, &str)] = &[
-    ("skeleton", "loading"),
-    ("track_engaged", "engaged"),
-    ("track_revealed", "revealed"),
-    ("on_step", "stepped"),
-    ("on_non_primary_press", "on_alt_press"),
-    ("on_scrub", "scrubbed"),
-];
-
-/// The method of the widget that `key` sets.
-pub(crate) fn setter(key: &str) -> &str {
-    SETTERS
-        .iter()
-        .find(|(spelled, _)| *spelled == key)
-        .map_or(key, |(_, setter)| *setter)
 }
 
 /// Why `former:` names nothing, where `now:` is what it is called.

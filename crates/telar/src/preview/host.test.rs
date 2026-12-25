@@ -1,8 +1,8 @@
 use super::*;
-use crate::preview::PreviewCtx;
+use crate::preview::PreviewContext;
 use crate::{Container, LayoutError, LayoutItem, LayoutStyle};
 
-fn empty(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn empty(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 
@@ -44,7 +44,7 @@ fn a_preview_with_no_file_is_named_instead() {
 fn a_canvas_for_an_entry_is_seeded_from_its_env() {
     let entry = PreviewEntry::new("demo--card--a", "card", "A", empty)
         .locale(const { &crate::locale_tag!("ar") });
-    let ctx = PreviewCtx::for_entry(&entry).unwrap();
+    let ctx = PreviewContext::for_entry(&entry).unwrap();
     assert_eq!(ctx.globals().locale().get(), Some(crate::locale_tag!("ar")));
     assert_eq!(ctx.globals().mode().get(), None);
     assert_eq!(ctx.actions().count(), 0);
@@ -54,7 +54,7 @@ fn a_canvas_for_an_entry_is_seeded_from_its_env() {
 fn a_host_shares_its_log_and_globals_with_every_canvas_it_builds() {
     let actions = crate::preview::ActionLog::new();
     let globals = crate::preview::Globals::new();
-    let ctx = PreviewCtx::default()
+    let ctx = PreviewContext::default()
         .with_actions(actions)
         .with_globals(globals);
     ctx.clone().actions().log("on_press", Vec::new());

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use geometry_core::{Axis, Insets, Rect};
+use geometry_core::{Align, Axis, Insets, Rect};
 
 use crate::UnpaintedFrame;
 
@@ -242,24 +242,13 @@ pub struct ScrollSnap {
     /// The axis the box comes to rest along.
     pub axis: Axis,
     /// Which part of each item comes to rest at the same part of the view.
-    pub align: SnapAlign,
+    pub align: Align,
     /// Whether the box always comes to rest at an item, rather than only when it stops near one.
     pub always: bool,
     /// Whether a fling stops at the next item, rather than carrying on past as many as its speed takes it.
     pub one_at_a_time: bool,
     /// The boxes the box comes to rest at.
     pub items: Arc<[ElementId]>,
-}
-
-/// Which part of an item a scroll that snaps brings to the same part of its view, the start and the end of a line read in its direction.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum SnapAlign {
-    /// The item's start at the view's start.
-    Start,
-    /// The item's middle at the view's middle.
-    Center,
-    /// The item's end at the view's end.
-    End,
 }
 
 /// How a box that scrolls fades toward its edges, as a document is told about it. See [`Element::edge_fade`].

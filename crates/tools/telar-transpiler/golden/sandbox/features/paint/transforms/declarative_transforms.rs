@@ -20,16 +20,16 @@ pub fn declarative_transforms(props: DeclarativeTransformsProps) -> Result<Box<d
             StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?
         };
         let __sbox_1 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform(__r, (20) as f32, (1) as f32, (1) as f32, (0) as f32, (0) as f32))
+            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (20) as f32, (1) as f32, (1) as f32, (0) as f32, (0) as f32))
         };
         let __sbox_2 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform(__r, (0) as f32, (1.3) as f32, (1.3) as f32, (0) as f32, (0) as f32))
+            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (0) as f32, (1.3) as f32, (1.3) as f32, (0) as f32, (0) as f32))
         };
         let __sbox_3 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform(__r, (15) as f32, (0.85) as f32, (0.85) as f32, (0) as f32, (0) as f32))
+            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (15) as f32, (0.85) as f32, (0.85) as f32, (0) as f32, (0) as f32))
         };
         let __sbox_4 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().ink).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform(__r, (-12) as f32, (1) as f32, (1) as f32, (0) as f32, (-8) as f32))
+            StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().ink).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (-12) as f32, (1) as f32, (1) as f32, (0) as f32, (-8) as f32))
         };
         Container::new(LayoutStyle::new().flex_row().gap(24.0).justify_content(JustifyContent::CENTER).padding_vertical(16.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
     };

@@ -136,7 +136,7 @@ impl Globals {
         }
     }
 
-    /// Builds `build`'s content on a new canvas of `size` already in this environment and following its links as `links` says, and keeps the canvas in step with these globals; see [`PreviewCtx::canvas`](super::PreviewCtx::canvas).
+    /// Builds `build`'s content on a new canvas of `size` already in this environment and following its links as `links` says, and keeps the canvas in step with these globals; see [`PreviewContext::canvas`](super::PreviewContext::canvas).
     pub(super) fn canvas(
         &self,
         size: Size,

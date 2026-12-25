@@ -189,12 +189,12 @@ fn a_point_anchor_opens_below_it_and_flips_above_it() {
 fn a_panel_beside_its_anchor_can_line_up_with_its_start() {
     let row = Rect::new(100.0, 250.0, 120.0, 30.0);
     let spot = Anchoring::new(row, Side::End, window(300.0), Direction::Ltr)
-        .align(AnchorAlign::Start)
+        .align(Align::Start)
         .place(Size::new(120.0, 30.0));
     assert_eq!((spot.x, spot.y), (220.0, 250.0));
 
     let spot = Anchoring::new(row, Side::End, window(300.0), Direction::Ltr)
-        .align(AnchorAlign::Start)
+        .align(Align::Start)
         .place(Size::new(120.0, 100.0));
     assert_eq!(
         spot.y + spot.height,
@@ -208,11 +208,11 @@ fn a_panel_beside_its_anchor_can_line_up_with_its_start() {
 fn a_panel_under_its_anchor_can_line_up_with_its_end() {
     let button = Rect::new(200.0, 0.0, 40.0, 36.0);
     let ltr = below(button, window(400.0))
-        .align(AnchorAlign::End)
+        .align(Align::End)
         .place(Size::new(180.0, 100.0));
     assert_eq!(ltr.x + ltr.width, 240.0);
     let rtl = Anchoring::new(button, Side::Below, window(400.0), Direction::Rtl)
-        .align(AnchorAlign::End)
+        .align(Align::End)
         .place(Size::new(180.0, 100.0));
     assert_eq!(rtl.x, 200.0);
 }
@@ -1067,7 +1067,7 @@ fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
     .unwrap();
     assert_eq!(focus::current(), dialog_id);
 
-    focus::focus_prev();
+    focus::focus_previous();
     assert_eq!(focus::current(), last_id);
 }
 

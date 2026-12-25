@@ -1,5 +1,5 @@
 use telar::focus::Role;
-use telar::preview::{Play, PreviewCtx, PreviewEntry, Query, by_role};
+use telar::preview::{Play, PreviewContext, PreviewEntry, Query, by_role};
 use telar::{
     Binding, Children, HeadingLevel, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Reactive,
     RwSignal, Text, signal,
@@ -11,7 +11,7 @@ use crate::{
     button, field, step, steps, text_input,
 };
 
-fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
+fn played(build: fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
     fresh_layout_runtime();
     let entry = PreviewEntry::new("test--steps--behavior", "steps", "behavior", build)
         .locale(const { &telar::locale_tag!("en") });
@@ -118,7 +118,7 @@ struct Setup {
 
 /// The steps called "Sign up" over `children`, with what their `track_progress` holds drawn under them, and `on_submit` and `on_change` logged.
 fn sign_up(
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     setup: Setup,
     children: Children,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -144,7 +144,7 @@ fn sign_up(
     Ok(telar::box_item(column))
 }
 
-fn three_acting(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn three_acting(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     sign_up(
         ctx,
         Setup::default(),
@@ -208,7 +208,7 @@ fn previous_goes_back_and_submit_ends_the_last_step() {
     play.expect_action("on_submit", 1).unwrap();
 }
 
-fn name_then_email(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn name_then_email(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = Asked::new("Your name", "Name", ctx.signal("name", String::new()));
     let email = Asked::new("Your email", "Email", ctx.signal("email", String::new()));
     sign_up(
@@ -254,7 +254,7 @@ fn the_step_in_view_is_invalid_once_its_errors_show_as_its_controls_are() {
     play.expect_text("invalid, not reached · 1 of 2").unwrap();
 }
 
-fn resumed_at_the_end(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn resumed_at_the_end(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = Asked::new("Your name", "Name", ctx.signal("name", String::new()));
     let email = Asked::new(
         "Your email",
@@ -289,7 +289,7 @@ fn submit_returns_to_a_step_still_wrong_with_its_errors_shown() {
     play.expect_action("on_change", 1).unwrap();
 }
 
-fn taken_on_sending(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn taken_on_sending(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = Asked::new("Your name", "Name", ctx.signal("name", String::from("ada")));
     let email = Asked::new(
         "Your email",
@@ -325,7 +325,7 @@ fn an_error_found_once_sent_returns_to_its_step() {
         .unwrap();
 }
 
-fn an_optional_middle(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn an_optional_middle(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut notes = Asked::new("Notes", "Notes", ctx.signal("notes", String::new()));
     notes.required = true;
     sign_up(
@@ -364,7 +364,7 @@ fn skip_leaves_an_optional_step_unanswered_and_unchecked() {
     play.expect_action("on_submit", 1).unwrap();
 }
 
-fn with_a_team_step(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn with_a_team_step(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let team = ctx.signal("team", false);
     sign_up(
         ctx,
@@ -418,7 +418,7 @@ fn a_step_that_does_not_apply_is_left_out_of_the_order_and_the_count() {
     play.expect_focused(group("Team")).unwrap();
 }
 
-fn held_until_answered(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn held_until_answered(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = Asked::new("Your name", "Name", ctx.signal("name", String::new()));
     let value = name.value;
     sign_up(
@@ -448,7 +448,7 @@ fn next_held_by_the_caller_takes_no_press_and_no_enter() {
     play.expect_focused(group("Done")).unwrap();
 }
 
-fn held_from_outside(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn held_from_outside(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let at = ctx.signal("at", 0usize);
     let steps = sign_up(
         ctx,
@@ -491,7 +491,7 @@ fn the_step_in_view_follows_the_value_the_caller_holds() {
     play.expect_action("on_change", 1).unwrap();
 }
 
-fn resumed_with_saved_answers(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn resumed_with_saved_answers(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let name = Asked::new("Your name", "Name", ctx.signal("name", String::from("Ada")));
     let saved = name.value;
     let actions = ctx.actions();

@@ -146,10 +146,10 @@ the scroll's direction, so in a right-to-left layout an item's start is its righ
 
 ```rust
 let area = LayoutScrollArea::new_with(style, content)?
-    .snap(Snap::new(Axis::Horizontal, SnapAlign::Start)) // always at a point, one at a time
-    .snapped(page)                                       // the point it rests at, both ways
-    .snap_count(pages);                                  // how many points it has
-viewport.snap_to(2);                                     // or asked for from the viewport
+    .snap(Snap::new(Axis::Horizontal, Align::Start)) // always at a point, one at a time
+    .snapped(page)                                   // the point it rests at, both ways
+    .track_snap_count(pages);                        // how many points it has
+viewport.snap_to(2);                                 // or asked for from the viewport
 ```
 
 In a view: `scroll snap_x:start snapped:page track_snap_count:pages`, `snap_y:` down, with `snap_near`,

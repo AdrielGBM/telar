@@ -430,7 +430,7 @@ fn a_standalone_canvas_takes_the_boundary_its_environment_states_and_a_nested_on
     let leaves_at_the_last_stop = |canvas: &SurfaceCanvas| {
         shown(canvas);
         canvas.with_entered(|| {
-            crate::focus::focus_prev();
+            crate::focus::focus_previous();
             crate::focus::tab_leaves().forward
         })
     };

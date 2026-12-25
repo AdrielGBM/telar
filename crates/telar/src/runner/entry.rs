@@ -15,7 +15,7 @@ use crate::app_identity::AppIdentity;
 /// A build with `prerender`, started by `cargo telar build --prerender`, writes the page it was asked for instead and exits (see `docs/prerender.md`).
 ///
 /// It draws no overlay. An application that declares `telar-devtools` as an optional dependency gets one through [`run_app_with_devtools`], which `telar::app!` names once `cargo telar dev` or `cargo telar preview` turns that feature on.
-pub fn run_app_with_name<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
+pub fn run_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
     run_app_with_devtools::<A, ()>(config, app, identity)
 }
 
@@ -35,7 +35,7 @@ pub fn run_app_with_devtools<A: App, D: crate::DevOverlay>(
     }
     #[cfg(feature = "tui")]
     if tui_selected() {
-        super::run_tui_app_with_name(config, super::TuiOptions::default(), app, identity);
+        super::run_tui_app(config, super::TuiOptions::default(), app, identity);
         return;
     }
     run_default_frontend::<A, D>(config, app, identity)
@@ -85,7 +85,7 @@ fn run_default_frontend<A: App, D: crate::DevOverlay>(
             not(target_arch = "wasm32")
         ))
     ))]
-    super::run_web_app_with_name(config, super::WebOptions::default(), app, identity);
+    super::run_web_app(config, super::WebOptions::default(), app, identity);
     #[cfg(not(any(
         all(
             feature = "desktop-bare",
@@ -105,7 +105,7 @@ fn run_default_frontend<A: App, D: crate::DevOverlay>(
 
 /// Installs what lays text out for the frontend a `cargo telar test` run stands in for, since no runner is going to.
 ///
-/// A terminal build measures in cells, exactly as [`run_tui_app_with_name`](super::run_tui_app_with_name) does. Anything else measures with the glyph shaper over the faces `config` declares (`[[telar.fonts]]` arrives here through `telar::app!`), so a preview's text takes the room it takes in the window rather than room from a stand-in that could hide an overflow.
+/// A terminal build measures in cells, exactly as [`run_tui_app`](super::run_tui_app) does. Anything else measures with the glyph shaper over the faces `config` declares (`[[telar.fonts]]` arrives here through `telar::app!`), so a preview's text takes the room it takes in the window rather than room from a stand-in that could hide an overflow.
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub(crate) fn install_preview_text_metrics(config: &AppConfig) {
     #[cfg(feature = "tui")]

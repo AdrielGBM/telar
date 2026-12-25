@@ -10,7 +10,7 @@
 pub use wire_core;
 pub mod access_audit;
 pub mod accessibility;
-pub mod app_ctx;
+pub mod app_context;
 pub mod app_id;
 pub mod asset_base;
 pub mod build_report;
@@ -48,7 +48,7 @@ pub use accessibility::{
     HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError, Positioning, Role,
     SetPosition, SortDirection, TextSelection, ToggleKind, Toggled, Utterance, Value,
 };
-pub use app_ctx::{AppCtx, RedrawWaker};
+pub use app_context::{AppContext, RedrawWaker};
 pub use app_id::{AppId, AppIdError};
 pub use asset_base::{asset_base, asset_url, set_asset_base};
 pub use chord::{

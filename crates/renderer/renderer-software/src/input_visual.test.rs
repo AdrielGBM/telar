@@ -120,7 +120,7 @@ fn slider_visual_png() {
         vec![],
     )
     .unwrap()
-    .with_transform(move |r| box_transform(r, 0.0, 1.0, 1.0, value * 264.0, 0.0));
+    .transform(move |r| box_transform(r, 0.0, 1.0, 1.0, value * 264.0, 0.0));
     let track = StyledContainer::new(
         LayoutStyle::new().flex_column().width(280.0).height(16.0),
         |_r| {

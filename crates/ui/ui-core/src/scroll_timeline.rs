@@ -113,7 +113,7 @@ pub fn use_scroll_viewport() -> Option<ScrollViewport> {
 /// Writes a box's scroll progress into a signal the author owns: what `track_view_progress:p view_range:contain` does in `.rsx`. Every widget with a layout node takes it.
 pub trait ScrollLinked: LayoutItem + Sized {
     /// Keeps `into` at how far this box is through `range` of its passage through the view; see [`scroll_progress_signal`].
-    fn view_progress(self, range: ViewRange, into: RwSignal<f32>) -> Self {
+    fn track_view_progress(self, range: ViewRange, into: RwSignal<f32>) -> Self {
         follow_progress(self.layout_node(), range, Axis::Vertical, into);
         self
     }

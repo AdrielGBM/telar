@@ -123,7 +123,7 @@ move || vec![wide.get()]
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn shell_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn shell_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
@@ -133,7 +133,7 @@ pub fn shell_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<d
 }
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn shell_preview_1(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn shell_preview_1(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
@@ -143,7 +143,7 @@ pub fn shell_preview_1(__preview: &::telar::preview::PreviewCtx) -> Result<Box<d
 }
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn shell_preview_2(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn shell_preview_2(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();

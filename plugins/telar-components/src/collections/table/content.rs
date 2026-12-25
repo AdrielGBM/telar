@@ -7,7 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Children, LayoutError, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Props, Reactive, memo,
+    Align, Children, LayoutError, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Props,
+    Reactive, memo,
 };
 
 use crate::shared::collection::{Collection, Entry};
@@ -24,18 +25,6 @@ pub enum ColumnWidth {
     Fixed(f32),
     /// A share of the width the fixed columns leave, against the other flexible columns' shares.
     Flex(f32),
-}
-
-/// Where a cell's content sits across its column.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum CellAlign {
-    /// At the start of the line: the left, or the right in a right-to-left region.
-    #[default]
-    Start,
-    /// In the middle of the line.
-    Center,
-    /// At the end of the line, where a column of figures lines up.
-    End,
 }
 
 /// What a column sorts a cell by: a number, compared as one, or words, compared as a reader expects them, case aside. Numbers come before words.
@@ -111,7 +100,7 @@ pub struct TableColumnProps {
     pub fixed: Option<f32>,
     /// Where its cells' content sits across it.
     #[props(default)]
-    pub align: CellAlign,
+    pub align: Align,
     /// Whether a press or Enter on its header sorts the rows by it, and again the other way.
     #[props(default)]
     pub sortable: bool,
@@ -286,7 +275,7 @@ pub(crate) struct ColumnDecl {
     pub(crate) id: Arc<str>,
     pub(crate) label: Reactive<String>,
     pub(crate) width: ColumnWidth,
-    pub(crate) align: CellAlign,
+    pub(crate) align: Align,
     pub(crate) sortable: bool,
     pub(crate) resizable: bool,
     pub(crate) min_width: f32,

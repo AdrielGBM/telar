@@ -7,7 +7,7 @@ use crate::{
     SegmentNodeInfo,
 };
 
-use super::PreviewCtx;
+use super::PreviewContext;
 
 /// Mounts `build` against `ctx`, inside an [`ErrorBoundary`] that shows `fallback` when it fails, and mounts it afresh each time [`super::host::Args::remounts`] moves.
 ///
@@ -15,8 +15,8 @@ use super::PreviewCtx;
 ///
 /// The mount fills the box its parent gives it, so a preview that fills its own parent — a fullscreen page, a shell — fills that box too. A parent that sizes it to its content, as a scrolling column does, gets the preview at its content size.
 pub fn remounting(
-    ctx: PreviewCtx,
-    build: impl Fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    ctx: PreviewContext,
+    build: impl Fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     fallback: impl Fn(BuildFailure) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let args = ctx.args().clone();

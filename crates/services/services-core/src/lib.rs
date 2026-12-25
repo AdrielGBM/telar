@@ -34,7 +34,7 @@ pub use registry::ServiceError;
 #[cfg(feature = "di")]
 pub use scope::{
     AsContext, AsMembership, AsService, Provided, ProvidedKind, Scope, Service, provide,
-    try_inject, with_service,
+    use_service, with_service,
 };
 pub use source::{SourceOpener, open_source, set_source_opener, source_opener};
 #[cfg(feature = "system-opener")]

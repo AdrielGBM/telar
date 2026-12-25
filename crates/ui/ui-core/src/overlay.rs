@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use geometry_core::{Rect, Size};
+use geometry_core::{Align, Rect, Size};
 use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
@@ -94,17 +94,6 @@ fn overlay_viewport() -> Rect {
     )
 }
 
-/// Which part of the anchor's edge a panel lines up with, across the side it opens on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AnchorAlign {
-    /// The anchor's leading edge: a menu under its button, a submenu level with its row.
-    Start,
-    /// The anchor's middle: a tooltip beside a button in a rail.
-    Center,
-    /// The anchor's trailing edge: a menu under a button at the end of a toolbar.
-    End,
-}
-
 /// How a panel is set beside the thing it belongs to and kept inside the area it may occupy: one rule for every anchored panel, whether a transform moves it there (a tooltip) or it is sized to the room it has (a dropdown's list, a context menu and its submenus).
 ///
 /// A panel is placed from its anchor and then kept on screen. It **flips** to the other side when the asked-for one is too small for it and the other has more room, it is **capped** to the room on the side it ends up on — which is what makes a long list scroll instead of running off the surface — and it **shifts** along the anchor's edge when it overflows across it. Without the second half a tooltip on the rightmost button of a toolbar runs past the window, which is not a rare case but the common one. An anchor standing at the area's edge or past it, under a bar the system keeps there, say, **holds** the panel off that edge, inside the area. The anchor is never covered: a flip moves the panel to its other side, a hold only moves it further away, and a shift only slides along the edge it is already on.
@@ -115,12 +104,12 @@ pub struct Anchoring {
     /// Which side of the anchor the panel opens on.
     pub side: Side,
     /// How the panel lines up along that side.
-    pub align: AnchorAlign,
+    pub align: Align,
     /// Between the anchor and the panel.
     pub gap: f32,
     /// The area the panel has to stay inside: for an [`Anchored`] panel, the part of the surface it is drawn on that the system leaves to the app.
     pub viewport: Rect,
-    /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`AnchorAlign::Start`] and [`AnchorAlign::End`] are resolved against.
+    /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`Align::Start`] and [`Align::End`] are resolved against.
     pub direction: Direction,
 }
 
@@ -128,8 +117,8 @@ impl Anchoring {
     /// No gap, and the alignment `side` reads as: a panel above or below its anchor starts where the anchor starts, one beside it is centered on it.
     pub fn new(anchor: Rect, side: Side, viewport: Rect, direction: Direction) -> Self {
         let align = match side.vertical() {
-            true => AnchorAlign::Start,
-            false => AnchorAlign::Center,
+            true => Align::Start,
+            false => Align::Center,
         };
         Self {
             anchor,
@@ -148,7 +137,7 @@ impl Anchoring {
     }
 
     /// The anchoring with the panel aligned to `align`.
-    pub fn align(mut self, align: AnchorAlign) -> Self {
+    pub fn align(mut self, align: Align) -> Self {
         self.align = align;
         self
     }
@@ -195,11 +184,11 @@ impl Anchoring {
         let across_size = across_size.min(across(v_cross_extent));
         let leads_from_right = vertical && self.direction == Direction::Rtl;
         let cross = match (self.align, leads_from_right) {
-            (AnchorAlign::Start, false) => a_cross,
-            (AnchorAlign::Start, true) => a_cross + a_cross_extent - across_size,
-            (AnchorAlign::Center, _) => a_cross + (a_cross_extent - across_size) / 2.0,
-            (AnchorAlign::End, false) => a_cross + a_cross_extent - across_size,
-            (AnchorAlign::End, true) => a_cross,
+            (Align::Start, false) => a_cross,
+            (Align::Start, true) => a_cross + a_cross_extent - across_size,
+            (Align::Center, _) => a_cross + (a_cross_extent - across_size) / 2.0,
+            (Align::End, false) => a_cross + a_cross_extent - across_size,
+            (Align::End, true) => a_cross,
         };
         // Slid along the edge rather than clamped blindly, so a panel wider than the viewport keeps its leading edge — where its content starts — visible: the clamp applied last wins.
         let (lowest, highest) = (
@@ -310,7 +299,7 @@ impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
 pub struct Anchored {
     target: Option<AnchorTarget>,
     side: Side,
-    align: Option<AnchorAlign>,
+    align: Option<Align>,
     gap: f32,
     within: Option<AnchorTarget>,
 }
@@ -344,7 +333,7 @@ impl Anchored {
     }
 
     /// The placement with the panel aligned to `align`.
-    pub fn align(mut self, align: AnchorAlign) -> Self {
+    pub fn align(mut self, align: Align) -> Self {
         self.align = Some(align);
         self
     }

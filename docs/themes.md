@@ -78,9 +78,9 @@ ordinary context still reach them. A membership shadows an enclosing one of the 
 force.
 
 A service is the third kind: its type derives `Service`, an owner provides it with `provide(value)` to everything
-built under it, and what is built there reads it with `try_inject::<T>()`. A type is one kind only, so a value handed
+built under it, and what is built there reads it with `use_service::<T>()`. A type is one kind only, so a value handed
 to or read by the way of another kind does not compile: a membership handed to `build_with`, `in:` or `use_context`,
-a context handed to `member_of:`, `use_membership` or `try_inject`, a service read with `use_context`.
+a context handed to `member_of:`, `use_membership` or `use_service`, a service read with `use_context`.
 
 Every target behaves the same: children are built when the tree is, before any backend sees it.
 
@@ -119,7 +119,7 @@ resized across the breakpoint moves an open menu from beside its button onto a s
 open, keeping what it holds and the keyboard inside it. A combobox's list, typed into beside its field, and a
 tooltip stay beside what they belong to at any width.
 
-A placeholder is a box drawn with `skeleton:` (`StyledContainer::loading` in Rust), and the stand-in of an `image` whose
+A placeholder is a box drawn with `skeleton:` (`StyledContainer::skeleton` in Rust), and the stand-in of an `image` whose
 source is still loading is one, as is every `telar-components` `skeleton`. It takes `loading_fill` whatever its
 own fill and moves as `loading_motion` says; a text drawn with `shimmer:` moves the same way in its own ink, pulsing
 lighter and back or crossed by the band of it lightened. Every one on a surface moves in step. All are held still

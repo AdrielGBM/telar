@@ -229,16 +229,16 @@
 1734..1740	4031	`chosen`
 1528..1533	4812	`start`
 1540..1560	4842	`t!("shell.contents")`
-2275..2287	9844	`mode.clone()`
-2296..2335	9910	`SandboxTheme::by_mode(mode.name()).name`
-2079..2096	10227	`t!("shell.theme")`
-2116..2128	10281	`theme_choice`
-2134..2139	10313	`small`
-2161..2191	10335	`|mode: ModeId| set_mode(&mode)`
-2497..2514	10755	`locale_tag!("en")`
-2554..2571	10896	`locale_tag!("es")`
-2612..2629	11038	`locale_tag!("ar")`
-2354..2374	11240	`t!("shell.language")`
-2394..2402	11297	`language`
-2408..2413	11325	`small`
-2435..2473	11347	`|locale: LocaleTag| set_locale(locale)`
+2280..2292	9849	`mode.clone()`
+2301..2340	9915	`SandboxTheme::by_mode(mode.name()).name`
+2084..2101	10232	`t!("shell.theme")`
+2121..2133	10286	`theme_choice`
+2139..2144	10318	`small`
+2166..2196	10340	`|mode: ModeId| set_mode(&mode)`
+2502..2519	10760	`locale_tag!("en")`
+2559..2576	10901	`locale_tag!("es")`
+2617..2634	11043	`locale_tag!("ar")`
+2359..2379	11245	`t!("shell.language")`
+2399..2407	11302	`language`
+2413..2418	11330	`small`
+2440..2478	11352	`|locale: LocaleTag| set_locale(locale)`

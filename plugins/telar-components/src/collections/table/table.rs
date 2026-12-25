@@ -6,18 +6,18 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys, Container,
-    Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, ReadSignal, Rect,
-    RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text,
-    TextAlign, TextWrap, Tone, box_item, children,
+    Accessible, Align, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys,
+    Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList,
+    ReadSignal, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
+    StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
     focus::{self, Role, SetPosition},
     layout_signal, memo, signal, untrack, use_direction_at,
 };
 
 use crate::EmptyContent;
 use crate::collections::table::content::{
-    CellAlign, ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
+    ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
@@ -551,9 +551,9 @@ fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutSt
     let style = LayoutStyle::row()
         .align_items(AlignItems::CENTER)
         .justify_content(match table.columns[index].align {
-            CellAlign::Start => JustifyContent::START,
-            CellAlign::Center => JustifyContent::CENTER,
-            CellAlign::End => JustifyContent::END,
+            Align::Start => JustifyContent::START,
+            Align::Center => JustifyContent::CENTER,
+            Align::End => JustifyContent::END,
         })
         .min_width(0.0)
         .padding_start(pad - if index > 0 { rule_off } else { 0.0 })
@@ -646,12 +646,12 @@ fn cell_text(
 fn wrapped_text(
     size: ControlSize,
     text: String,
-    align: CellAlign,
+    align: Align,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let align = match align {
-        CellAlign::Start => TextAlign::Start,
-        CellAlign::Center => TextAlign::Center,
-        CellAlign::End => TextAlign::End,
+        Align::Start => TextAlign::Start,
+        Align::Center => TextAlign::Center,
+        Align::End => TextAlign::End,
     };
     let text = Text::declaring(
         move || text.clone(),

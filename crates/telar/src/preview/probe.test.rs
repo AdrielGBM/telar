@@ -1,5 +1,5 @@
 use super::*;
-use crate::preview::{ArgBinding, ArgValue, PreviewCtx};
+use crate::preview::{ArgBinding, ArgValue, PreviewContext};
 
 #[derive(Debug, PartialEq)]
 struct Shown(u8);
@@ -29,7 +29,7 @@ fn a_type_without_one_is_read_only() {
 
 #[test]
 fn a_value_with_a_control_is_read_through_the_args() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     ctx.arg("label", "Save");
     ctx.args()
         .set("label", ArgValue::Text("Send".into()))
@@ -51,7 +51,7 @@ fn a_value_with_a_control_is_read_through_the_args() {
 /// A literal whose type is settled only by where it goes still takes the control tier.
 #[test]
 fn an_unsuffixed_literal_takes_the_control_tier() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let gap: u16 = crate::__preview_arg!(ctx, "gap", 8);
     assert_eq!(gap, 8);
     let row = ctx
@@ -65,7 +65,7 @@ fn an_unsuffixed_literal_takes_the_control_tier() {
 
 #[test]
 fn a_value_without_a_control_passes_through_and_is_listed_read_only() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let shown = crate::__preview_arg!(ctx, "shown", Shown(3));
     let opaque = crate::__preview_arg!(ctx, "opaque", Opaque(4));
     assert_eq!(shown, Shown(3));
@@ -82,7 +82,7 @@ fn a_value_without_a_control_passes_through_and_is_listed_read_only() {
 
 #[test]
 fn a_signal_with_a_control_is_shared_with_it() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let agree = crate::__preview_signal!(ctx, "agree", false);
     ctx.args().set("agree", ArgValue::Bool(true)).unwrap();
     assert!(agree.peek());
@@ -90,7 +90,7 @@ fn a_signal_with_a_control_is_shared_with_it() {
 
 #[test]
 fn a_signal_without_a_control_is_a_plain_signal() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let items = crate::__preview_signal!(ctx, "items", type Vec<Opaque>, Vec::new());
     items.update(|items| items.push(Opaque(1)));
     assert_eq!(items.with(Vec::len), 1);

@@ -5,7 +5,7 @@ use crate::shared::openings::Openings;
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
-    AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
+    Align, AlignItems, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
     OverlayOpen, PressAway, Role, Side,
 };
 
@@ -52,8 +52,8 @@ pub struct Props {
     #[props(default = Side::Below)]
     pub side: Side,
     /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
-    #[props(default = AnchorAlign::Start)]
-    pub align: AnchorAlign,
+    #[props(default = Align::Start)]
+    pub align: Align,
     /// How large the panel is drawn: its padding, the space between what it holds, and its distance from the trigger, as [`ControlSize`] works them out. What it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,

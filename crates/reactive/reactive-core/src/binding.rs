@@ -1,84 +1,9 @@
-//! Reading a value that may or may not be a signal.
+//! A value a control reads and writes without owning it.
 
 use std::rc::Rc;
 
+use crate::RwSignal;
 use crate::runtime::SignalId;
-use crate::{Memo, ReadSignal, RwSignal, memo};
-
-/// Anything a derivation — or a widget — can read reactively: either handle on a signal, or a value already derived once.
-///
-/// One trait rather than a `derive`/`derive_from`/`map` family, because the difference between them was never about behavior: a widget reading a service, a read handle, or something derived all want the same thing, and three spellings of it only meant picking the wrong one and chasing a type error.
-///
-/// A widget that takes `impl Source<Value = T>` instead of `RwSignal<T>` can be fed a derivation. One that takes the signal cannot, and that is how a catalog ends up re-implemented next to it — a card wanting a percentage computed from two services has nothing to hand a widget that insists on a signal it can write.
-pub trait Source {
-    /// What a read yields.
-    type Value;
-    /// Reads the value, subscribing the running derivation to whatever it came from.
-    fn read(&self) -> Self::Value;
-}
-
-impl<T: Clone + 'static> Source for RwSignal<T> {
-    type Value = T;
-    fn read(&self) -> T {
-        self.get()
-    }
-}
-
-impl<T: Clone + 'static> Source for ReadSignal<T> {
-    type Value = T;
-    fn read(&self) -> T {
-        self.get()
-    }
-}
-
-impl<T: Clone + 'static> Source for Memo<T> {
-    type Value = T;
-    fn read(&self) -> T {
-        self.get()
-    }
-}
-
-/// A plain value reads as itself, so a widget taking a [`Source`] still accepts a constant without the caller wrapping it in a signal that will never change.
-impl Source for f32 {
-    type Value = f32;
-    fn read(&self) -> f32 {
-        *self
-    }
-}
-
-impl Source for bool {
-    type Value = bool;
-    fn read(&self) -> bool {
-        *self
-    }
-}
-
-/// A value derived from another, recomputed when its source moves.
-///
-/// **A derivation is a [`Memo`], never a signal written by an effect**: a memo *is* the derived value, where a signal written by an effect is a second copy of it that has to be kept in step.
-#[cfg_attr(debug_assertions, track_caller)]
-pub fn derive<S, U>(source: S, map: impl Fn(S::Value) -> U + 'static) -> Memo<U>
-where
-    S: Source + 'static,
-    U: PartialEq + 'static,
-{
-    memo(move || map(source.read()))
-}
-
-/// [`derive`](fn@derive) over two sources, recomputed when either moves — a label that reads a level and whether it is charging, and has to follow both.
-#[cfg_attr(debug_assertions, track_caller)]
-pub fn derive_pair<A, B, U>(
-    first: A,
-    second: B,
-    map: impl Fn(A::Value, B::Value) -> U + 'static,
-) -> Memo<U>
-where
-    A: Source + 'static,
-    B: Source + 'static,
-    U: PartialEq + 'static,
-{
-    memo(move || map(first.read(), second.read()))
-}
 
 type Lend<T> = Rc<dyn Fn(&mut dyn FnMut(&T))>;
 type Change<T> = Rc<dyn Fn(&mut dyn FnMut(&mut T))>;
@@ -209,13 +134,6 @@ impl<T: 'static> From<RwSignal<T>> for Binding<T> {
     }
 }
 
-impl<T: Clone + 'static> Source for Binding<T> {
-    type Value = T;
-    fn read(&self) -> T {
-        self.get()
-    }
-}
-
 impl<T: 'static> Binding<T> {
     /// A part of the bound value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it. Reading it reads this binding, and writing it updates this binding in place.
     pub fn bind<U: 'static>(
@@ -302,5 +220,5 @@ impl<T: PartialEq + Clone + 'static> RwSignal<Vec<T>> {
 }
 
 #[cfg(test)]
-#[path = "source.test.rs"]
+#[path = "binding.test.rs"]
 mod tests;

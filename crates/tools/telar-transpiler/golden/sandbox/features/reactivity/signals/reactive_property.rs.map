@@ -41,7 +41,7 @@
 40	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-221..226	1341	`level`
-315..322	1677	`outline`
-333..375	1729	`|_| count.update(|n| *n = (*n - 1).max(0))`
-419..462	1902	`|_| count.update(|n| *n = (*n + 1).min(10))`
+221..226	1336	`level`
+315..322	1672	`outline`
+333..375	1724	`|_| count.update(|n| *n = (*n - 1).max(0))`
+419..462	1897	`|_| count.update(|n| *n = (*n + 1).min(10))`

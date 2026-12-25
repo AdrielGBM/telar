@@ -209,7 +209,7 @@ builder calls chained after it. Start from them rather than `LayoutStyle::new()`
 
 A box that only lays out is a `Container`, which takes `role`, `a11y_label`, `styled_by`, `on_press` and
 `input_transparent` (the pointer passes through it to what is beneath, its children still draw) like the painted one
-does. Reach for `StyledContainer` when the box paints, takes focus or fades (`with_opacity`), not to
+does. Reach for `StyledContainer` when the box paints, takes focus or fades (`opacity`), not to
 hand it `|_| RectStyle::default()`.
 
 `children![…]` boxes each widget it is given. An item that is already a `Box<dyn LayoutItem>` goes into a plain
@@ -864,7 +864,7 @@ pub struct Props {
 [view]
 row gap:8 pad:12 align:center fill:$theme.primary radius:$theme.radius
     svg src:"mark.svg" width:24 height:24
-    icon name:"fixture:dot" size:16
+    icon name:"fixture:dot" icon_size:16
     text "{t!(\"greeting\", name = props.name)}" font_size:14 color:$theme.on_primary
 ```
 

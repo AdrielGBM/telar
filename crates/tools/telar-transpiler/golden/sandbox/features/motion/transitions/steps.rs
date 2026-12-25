@@ -22,7 +22,7 @@ pub fn steps(props: StepsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_0 = {
             let __sbox_1 = {
                 let __transition_0 = motion::Animated::new((x.get()) as f32, motion::tween(std::time::Duration::from_millis(600), motion::Easing::Steps(6, motion::StepPosition::JumpEnd)));
-                StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.with_transform({ let x = x.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, { __transition_0.retarget((x.get()) as f32); __transition_0.get() }, (0) as f32) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.transform({ let x = x.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, { __transition_0.retarget((x.get()) as f32); __transition_0.get() }, (0) as f32) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().width(200.0).height(24.0), move |_| RectStyle::default(), children![__sbox_1])?
         };

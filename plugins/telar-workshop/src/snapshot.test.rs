@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use telar::preview::host::PreviewRequest;
 use telar::preview::snapshot::{SnapshotReport, SnapshotStatus};
 use telar::preview::test_run::{CellReport, CheckStatus, PreviewReport, TestReport, TestRun};
-use telar::preview::{PreviewCtx, PreviewEntry};
+use telar::preview::{PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem,
@@ -30,7 +30,7 @@ const PLAYED_START: &str = "review--badge--played--start";
 const CAPTURED_DRAW: &str = "frame 8x8\nrect 0,0 8x8 fill=#2255aaff\n";
 const GOLDEN_DRAW: &str = "frame 8x8\nrect 0,0 8x8 fill=#aa5522ff\n";
 
-fn plain(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn plain(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Text::new(
         || String::from("plain body"),
         LayoutStyle::new(),

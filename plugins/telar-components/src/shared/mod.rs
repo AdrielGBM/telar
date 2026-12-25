@@ -654,7 +654,7 @@ fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, L
     draw(
         IconProps::props()
             .name(icon)
-            .size(Reactive::of(move || size.side()))
+            .icon_size(Reactive::of(move || size.side()))
             .build(),
     )
 }

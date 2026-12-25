@@ -289,7 +289,7 @@ fn a_style_in_the_box_s_text_follows_the_size_it_declares() {
     let sized = Container::new(LayoutStyle::new(), vec![])
         .unwrap()
         .declaring(move || Declared::default().with_font_size(size.get()))
-        .following_text(text)
+        .track_text(text)
         .styled_by(move || {
             let text = text.get();
             LayoutStyle::new().width(text.em * 3.0).height(text.lh)
@@ -323,7 +323,7 @@ fn the_rows_of_the_box_s_text_follow_the_line_height_it_declares() {
                 .with_font_size(10.0)
                 .with_line_height(2.0)
         })
-        .following_text(text);
+        .track_text(text);
     let _root = Container::new(LayoutStyle::new(), vec![Box::new(held)]).unwrap();
     assert_eq!(text.get().line, 20.0);
     assert_eq!(text.get().lh, crate::single_line_box(10.0));
@@ -337,7 +337,7 @@ fn a_box_s_ink_is_the_one_around_it_and_not_its_own() {
     let inner = Container::new(LayoutStyle::new(), vec![])
         .unwrap()
         .declaring(|| Declared::default().with_color(Color::WHITE))
-        .following_text(text);
+        .track_text(text);
     let _outer = Container::new(LayoutStyle::new(), vec![Box::new(inner)])
         .unwrap()
         .declaring(|| Declared::default().with_color(Color::rgb(1.0, 0.0, 0.0)));

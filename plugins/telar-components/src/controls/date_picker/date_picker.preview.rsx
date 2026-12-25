@@ -2,7 +2,7 @@
 use crate::{DatePreset, DateRange, strings, today};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{AnchorAlign, Key, NamedKey, Role};
+use telar::{Align, Key, NamedKey, Role};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso, Length, format_date};
 
 fn day(month: u8, day: u8) -> Date<Iso> {
@@ -113,7 +113,7 @@ canvas.expect_toggled(today.clone(), true)?;
 canvas.expect_toggled(week.clone(), false)?;
 
 [preview "From a button" signals(picked:Some(day(3, 15))) args(open:signal(false)) tags:[stateful] matrix:themes]
-popover open:open label:"Delivery date" align:(AnchorAlign::Center)
+popover open:open label:"Delivery date" align:(Align::Center)
     button slot:"trigger" variant:outline
             label:(picked.get().map_or_else(|| "Pick a date".to_string(), |date| format_date(date, Length::Long)))
         mark slot:"leading" name:Mark::Calendar

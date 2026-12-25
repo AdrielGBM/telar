@@ -44,7 +44,7 @@ impl Svg {
     }
 
     /// Overrides every stroked path's width (SVG userspace units, e.g. Lucide's `2`) — the theme's icon-stroke token. Reactive like `tint`: re-read on every `view()`, so a live theme change restrokes the glyph. `None` keeps the SVG's own widths.
-    pub fn with_stroke(mut self, stroke_fn: impl Fn() -> Option<f32> + 'static) -> Self {
+    pub fn stroke_width(mut self, stroke_fn: impl Fn() -> Option<f32> + 'static) -> Self {
         self.stroke = Box::new(stroke_fn);
         self
     }

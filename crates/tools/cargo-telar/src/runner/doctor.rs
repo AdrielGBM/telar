@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 use telar_project::{MANIFEST_FILENAME, TelarManifest, TelarSection};
 
 use super::android::{android_sdk_root, installed_android_platforms, resolve_ndk_root};
@@ -236,7 +236,7 @@ pub(crate) fn run_doctor_cmd() -> ! {
     doc.section("Desktop");
     let backend = config
         .backend
-        .map(RendererBackend::as_str)
+        .map(RendererChoice::as_str)
         .unwrap_or("auto (default)");
     doc.info("configured backend", backend);
     doc.info("software renderer", "always available");

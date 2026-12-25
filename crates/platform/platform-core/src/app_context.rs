@@ -1,4 +1,4 @@
-//! [`AppCtx`]: what an application is handed each frame — its window handles, its redraw waker and its paths.
+//! [`AppContext`]: what an application is handed each frame — its window handles, its redraw waker and its paths.
 
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ impl RedrawWaker {
 }
 
 /// What an application is handed each frame: its window handles, its redraw waker and its paths.
-pub struct AppCtx<'a> {
+pub struct AppContext<'a> {
     redraw_requested: &'a mut bool,
     redraw_waker: Option<&'a RedrawWaker>,
     // Standard backend-agnostic types, for app code doing native platform integration. `None` on backends that cannot report them.
@@ -29,7 +29,7 @@ pub struct AppCtx<'a> {
     raw_display_handle: Option<RawDisplayHandle>,
 }
 
-impl<'a> AppCtx<'a> {
+impl<'a> AppContext<'a> {
     /// Assembles the context for one frame. A frontend driving its own loop builds one per frame from whatever its window can report; `None` handles are the honest answer for a surface that has none.
     pub fn new(
         redraw_requested: &'a mut bool,

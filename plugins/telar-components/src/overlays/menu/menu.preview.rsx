@@ -2,7 +2,7 @@
 use crate::HoverTokens;
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{AnchorAlign, Key, NamedKey, Role, Side};
+use telar::{Align, Key, NamedKey, Role, Side};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
@@ -238,7 +238,7 @@ canvas.expect_accessible()?;
 
 [preview "Lined up with the end of its button" layout:padded]
 row justify:end width:480
-    menu align:AnchorAlign::End
+    menu align:Align::End
         button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
         item label:"Duplicate" shortcut:"Mod+D"
         item label:"Group selection" shortcut:"Mod+G"

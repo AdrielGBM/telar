@@ -850,7 +850,7 @@ fn scrubbing(initial: &str) -> (Input, Rc<RefCell<Vec<crate::Scrub>>>, OwnedBuil
     let heard = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&heard);
     let (input, _, built) = field(initial, 300.0, move |input| {
-        input.scrubbed(move |scrub| log.borrow_mut().push(scrub))
+        input.on_scrub(move |scrub| log.borrow_mut().push(scrub))
     });
     focus::clear();
     (input, heard, built)

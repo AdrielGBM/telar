@@ -168,11 +168,11 @@ fn view_progress_writes_a_boxs_passage_into_a_signal() {
         .rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
-        code.contains(".view_progress(ViewRange::Contain, p.clone())"),
+        code.contains(".track_view_progress(ViewRange::Contain, p.clone())"),
         "the named range:\n{code}"
     );
     assert!(
-        code.contains(".view_progress(ViewRange::Cover, q.clone())"),
+        code.contains(".track_view_progress(ViewRange::Cover, q.clone())"),
         "cover when none is named:\n{code}"
     );
 }

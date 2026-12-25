@@ -133,7 +133,7 @@ middle click, Enter and a reader's activation of an `<a>` on a surface that keep
 the browser and handed to the catcher; see [the document target](#the-document-target).
 
 A canvas never takes this from the surface it is drawn in: whatever makes the canvas states it. A preview's canvas
-does, through `PreviewCtx::canvas`, which logs each link in its action log; see
+does, through `PreviewContext::canvas`, which logs each link in its action log; see
 [docs/previews.md](previews.md#play).
 
 ## Anchors

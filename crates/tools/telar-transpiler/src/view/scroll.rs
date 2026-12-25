@@ -167,7 +167,7 @@ fn snap_calls(el: &Element) -> String {
                 format!(".snap_every(move || {})", attr.value.text().trim())
             });
             format!(
-                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::SnapAlign::{align}){near}{several}){every}"
+                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::Align::{align}){near}{several}){every}"
             )
         }
         _ => {
@@ -176,18 +176,18 @@ fn snap_calls(el: &Element) -> String {
             );
         }
     };
-    let written = |key: &str, method: &str| {
+    let written = |key: &str| {
         find(key).map_or(String::new(), |attr| {
             match super::signals::written_handle(key, attr.value.text()) {
-                Ok(target) => format!(".{method}({target}.clone())"),
-                Err(message) => format!(".{method}(compile_error!({message:?}))"),
+                Ok(target) => format!(".{key}({target}.clone())"),
+                Err(message) => format!(".{key}(compile_error!({message:?}))"),
             }
         })
     };
     format!(
         "{snap}{}{}",
-        written("snapped", "snapped"),
-        written("track_snap_count", "snap_count")
+        written("snapped"),
+        written("track_snap_count")
     )
 }
 
@@ -230,8 +230,8 @@ fn place_calls(el: &Element, theme: crate::theme_access::ThemeAccess) -> String 
     }
     if let Some(attr) = find("track_page_anchors") {
         let call = match super::signals::written_handle("track_page_anchors", attr.value.text()) {
-            Ok(target) => format!(".in_view({target}.clone())"),
-            Err(message) => format!(".in_view(compile_error!({message:?}))"),
+            Ok(target) => format!(".track_page_anchors({target}.clone())"),
+            Err(message) => format!(".track_page_anchors(compile_error!({message:?}))"),
         };
         calls.push_str(&call);
     }

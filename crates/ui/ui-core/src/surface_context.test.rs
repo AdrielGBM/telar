@@ -129,14 +129,14 @@ fn provide_inject_is_per_surface_and_survives_into_effects() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use services_core::{AsService, Provided, provide, try_inject};
+    use services_core::{AsService, Provided, provide, use_service};
 
     #[derive(Clone, Default)]
     struct Label(String);
     impl Provided for Label {
         type Kind = AsService;
     }
-    let label = || try_inject::<Label>().unwrap_or_default().0;
+    let label = || use_service::<Label>().unwrap_or_default().0;
 
     let a = Surface::new();
     let b = Surface::new();

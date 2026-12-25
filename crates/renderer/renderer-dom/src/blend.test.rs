@@ -1,4 +1,4 @@
-//! `blend:<mode>` (`StyledContainer::with_blend`) in the document: `mix-blend-mode` on the box itself, and `isolation: isolate` on its parent so the blend does not reach past it to the page.
+//! `blend:<mode>` (`StyledContainer::blend`) in the document: `mix-blend-mode` on the box itself, and `isolation: isolate` on its parent so the blend does not reach past it to the page.
 //!
 //! Needs a browser, so it runs under `wasm-bindgen-test` rather than `cargo test` — see the crate README.
 

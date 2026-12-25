@@ -7,7 +7,7 @@ use telar::HeadingLevel;
 
 use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
-    Accessible, Children, Color, ComponentList, Container, Event, LayoutError, LayoutItem,
+    Accessible, Align, Children, Color, ComponentList, Container, Event, LayoutError, LayoutItem,
     LayoutStyle, Location, MarkupCall, Reactive, RectStyle, RenderBackend, Role, Size,
     StyledContainer, Text, TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
     markup,
@@ -1334,8 +1334,8 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     use telar::MarkupEach;
     use telar_components::{
-        CellAlign, CellProps, ItemProps, ListProps, Selection, TableColumnProps, TableContent,
-        TableProps, TableRowProps, cell, item, list, table, table_column, table_row,
+        CellProps, ItemProps, ListProps, Selection, TableColumnProps, TableContent, TableProps,
+        TableRowProps, cell, item, list, table, table_column, table_row,
     };
     let rows = markup(|rows| {
         MarkupEach::each(
@@ -1374,7 +1374,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .id("size")
             .label("Size")
             .fixed(80.0)
-            .align(CellAlign::End)
+            .align(Align::End)
             .sortable(true)
             .resizable(true)
             .build();

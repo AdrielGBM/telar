@@ -45,7 +45,7 @@ fn a_derived_reading_can_drive_the_bar() {
     crate::test_support::fresh_layout_runtime();
     let used = signal(3.0f32);
     let total = signal(4.0f32);
-    let fraction = telar::derive_pair(used, total, |u, t| u / t);
+    let fraction = telar::memo(move || used.get() / total.get());
     let _read = fraction;
     let bar = progress(
         ProgressProps::props()

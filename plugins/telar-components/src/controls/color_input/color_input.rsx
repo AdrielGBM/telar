@@ -7,7 +7,7 @@ use crate::shared::Mark;
 use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, TextInputTokens, shared, strings};
 use telar::focus::{self, FocusId};
-use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, NodeId};
+use telar::{Align, Characters, Key, ModifiersState, NamedKey, NodeId};
 
 /// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
@@ -180,7 +180,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         accent:(shared::toned(props.tone.as_ref()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children trailing slot:"trailing"
-            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size

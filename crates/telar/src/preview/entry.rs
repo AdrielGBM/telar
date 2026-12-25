@@ -17,15 +17,15 @@ use super::{ActionLog, ArgSpec, Globals, Matrix, PlayFn, PreviewArg, PropsSchema
 
 /// What a preview's build fn is handed: the canvas it is built for, which it reads its args from, logs its callbacks' calls to and takes its environment from.
 ///
-/// A host makes one for an entry with [`PreviewCtx::for_entry`], or from the canvas's [`Args`] with `PreviewCtx::from`, and hands it the action log and the globals it shares with its panels through [`with_actions`](Self::with_actions) and [`with_globals`](Self::with_globals). `PreviewCtx::default` holds everything in memory only.
+/// A host makes one for an entry with [`PreviewContext::for_entry`], or from the canvas's [`Args`] with `PreviewContext::from`, and hands it the action log and the globals it shares with its panels through [`with_actions`](Self::with_actions) and [`with_globals`](Self::with_globals). `PreviewContext::default` holds everything in memory only.
 #[derive(Clone, Debug, Default)]
-pub struct PreviewCtx {
+pub struct PreviewContext {
     args: Args,
     actions: ActionLog,
     globals: Globals,
 }
 
-impl PreviewCtx {
+impl PreviewContext {
     /// The canvas `entry` mounts in: its args persisted under its id, a fresh action log, and globals seeded from its [`canvas_env`](PreviewEntry::canvas_env), or why it cannot be: the env names a mode the application has not registered.
     pub fn for_entry(entry: &PreviewEntry) -> Result<Self, UnknownMode> {
         Self::for_entry_with(entry, Args::for_entry(entry))
@@ -101,7 +101,7 @@ impl PreviewCtx {
     }
 }
 
-impl From<Args> for PreviewCtx {
+impl From<Args> for PreviewContext {
     fn from(args: Args) -> Self {
         Self {
             args,
@@ -112,7 +112,7 @@ impl From<Args> for PreviewCtx {
 }
 
 /// Builds a preview's tree against the canvas it is mounted in.
-pub type BuildFn = fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>;
+pub type BuildFn = fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
 /// Wraps a preview's root, handed over as the children of whatever the decorator builds: a component call with its props fixed, `|children| card(CardProps::props().children(children).build())`.
 ///
@@ -540,7 +540,7 @@ impl PreviewEntry {
     }
 
     /// Builds the preview against `ctx`, inside its decorator when it has one, and mounted as a surface when it is one: what every host mounts.
-    pub fn build_root(&self, ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    pub fn build_root(&self, ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let root = match self.decorator {
             None => (self.build)(ctx)?,
             Some(decorator) => {

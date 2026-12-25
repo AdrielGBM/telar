@@ -31,7 +31,7 @@ fn button(
     )
 }
 
-fn counter(p: &PreviewCtx) -> Built {
+fn counter(p: &PreviewContext) -> Built {
     let presses = p.signal("presses", 0u32);
     let actions = p.actions();
     Ok(box_item(Container::new(
@@ -46,7 +46,7 @@ fn counter(p: &PreviewCtx) -> Built {
     )?))
 }
 
-fn two_buttons(_: &PreviewCtx) -> Built {
+fn two_buttons(_: &PreviewContext) -> Built {
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_row().gap(16.0),
         vec![
@@ -56,7 +56,7 @@ fn two_buttons(_: &PreviewCtx) -> Built {
     )?))
 }
 
-fn field(_: &PreviewCtx) -> Built {
+fn field(_: &PreviewContext) -> Built {
     let value = signal(String::new());
     let input = Input::new(
         value,
@@ -74,7 +74,7 @@ fn field(_: &PreviewCtx) -> Built {
     )?))
 }
 
-fn failing(_: &PreviewCtx) -> Built {
+fn failing(_: &PreviewContext) -> Built {
     Err(LayoutError::Engine(String::from("no tree today")))
 }
 
@@ -112,7 +112,7 @@ fn a_click_presses_the_control_a_reader_would_name() {
     );
 }
 
-fn asks_for_a_menu(p: &PreviewCtx) -> Built {
+fn asks_for_a_menu(p: &PreviewContext) -> Built {
     let (asked, pressed) = (p.actions(), p.actions());
     Ok(box_item(
         StyledContainer::new(
@@ -140,7 +140,7 @@ fn a_long_press_asks_for_a_menu_and_activates_nothing_under_the_finger() {
     assert_eq!(play.steps()[0].action, "long press button \"Inside\"");
 }
 
-fn doubled(p: &PreviewCtx) -> Built {
+fn doubled(p: &PreviewContext) -> Built {
     let actions = p.actions();
     Ok(box_item(
         StyledContainer::new(
@@ -288,7 +288,7 @@ fn a_preview_that_fails_to_build_does_not_mount() {
     assert!(error.message.contains("the preview failed"), "{error}");
 }
 
-fn ink_read_once(_: &PreviewCtx) -> Built {
+fn ink_read_once(_: &PreviewContext) -> Built {
     let ink = format!("{:?}", crate::use_theme_tokens().ink());
     Ok(label(move || ink.clone()))
 }
@@ -309,7 +309,7 @@ fn a_token_read_once_at_build_is_read_in_the_canvas_environment() {
     assert!(play.frame().texts().any(|text| text == dark));
 }
 
-fn notice(_: &PreviewCtx) -> Built {
+fn notice(_: &PreviewContext) -> Built {
     let shown = signal(true);
     let timer = crate::run_after(Duration::from_secs(3), move || shown.set(false));
     Ok(label(move || {
@@ -350,7 +350,7 @@ fn a_check_replaying_the_play_leaves_the_canvas_clock_where_it_was() {
     play.run().unwrap();
 }
 
-fn volume(_: &PreviewCtx) -> Built {
+fn volume(_: &PreviewContext) -> Built {
     let level = signal(0.5f64);
     let open = signal(false);
     let slider = StyledContainer::new(
@@ -393,7 +393,7 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
     assert!(error.message.contains("neither expands"), "{error}");
 }
 
-fn ticked_rows(_: &PreviewCtx) -> Built {
+fn ticked_rows(_: &PreviewContext) -> Built {
     let ticked = signal(Toggled::Mixed);
     let row = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
@@ -442,7 +442,7 @@ fn a_play_reads_the_check_a_row_carries_beside_its_selection() {
     assert!(error.message.contains("carries no check"), "{error}");
 }
 
-fn licensed(_: &PreviewCtx) -> Built {
+fn licensed(_: &PreviewContext) -> Built {
     let accepted = signal(false);
     let license = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
@@ -486,7 +486,7 @@ fn a_play_reads_what_describes_a_control_and_whether_it_is_invalid_required_or_d
     assert!(error.message.contains("it is not invalid"), "{error}");
 }
 
-fn grouped(_: &PreviewCtx) -> Built {
+fn grouped(_: &PreviewContext) -> Built {
     let logo = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -522,7 +522,7 @@ fn a_play_reads_which_node_holds_another() {
     assert!(error.message.contains("nothing holds it"), "{error}");
 }
 
-fn grip(_: &PreviewCtx) -> Built {
+fn grip(_: &PreviewContext) -> Built {
     let traveled = signal(None::<(f32, f32)>);
     let grip = StyledContainer::new(
         LayoutStyle::new().width(40.0).height(40.0),
@@ -568,9 +568,9 @@ fn a_drag_carries_the_pointer_from_the_node_and_lets_go_there() {
     );
 }
 
-fn hosted(entry: PreviewEntry, failures: &CaughtFailures) -> (PreviewCtx, Rc<NestedCanvas>) {
+fn hosted(entry: PreviewEntry, failures: &CaughtFailures) -> (PreviewContext, Rc<NestedCanvas>) {
     crate::open_default_text_metrics();
-    let ctx = PreviewCtx::for_entry_with(&entry, Args::in_memory_for(&entry)).unwrap();
+    let ctx = PreviewContext::for_entry_with(&entry, Args::in_memory_for(&entry)).unwrap();
     let (built, record) = (ctx.clone(), failures.clone());
     let size = Size::new(320.0, 240.0);
     let canvas = NestedCanvas::new(size, move || {
@@ -643,7 +643,7 @@ fn the_room_outside_a_node_is_the_widest_strip_beside_it() {
     );
 }
 
-fn hover_reader(_: &PreviewCtx) -> Built {
+fn hover_reader(_: &PreviewContext) -> Built {
     let over = signal(false);
     let target = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
@@ -743,7 +743,7 @@ fn link(name: &'static str, destination: crate::Destination) -> Box<dyn LayoutIt
     )
 }
 
-fn links(_: &PreviewCtx) -> Built {
+fn links(_: &PreviewContext) -> Built {
     Ok(box_item(Container::new(
         LayoutStyle::new().flex_row().gap(16.0),
         vec![
@@ -850,7 +850,7 @@ fn expecting_where_a_link_went_fails_when_the_last_one_went_elsewhere_or_none_wa
     assert_eq!(failed, ["expect followed /guide", "expect followed /guide"]);
 }
 
-fn modified(_: &PreviewCtx) -> Built {
+fn modified(_: &PreviewContext) -> Built {
     let last = signal(String::from("Not pressed"));
     Ok(button(
         move || last.get(),
@@ -902,7 +902,7 @@ fn a_press_or_a_click_holds_what_it_names_and_lets_it_go_after() {
 }
 
 /// A button that starts a fetch of a page count each press, saying the counts back in the order they arrive, and a fetch started as it is built.
-fn fetching(_: &PreviewCtx) -> Built {
+fn fetching(_: &PreviewContext) -> Built {
     let said = signal(String::from("Fetch"));
     let arrived = move |count: i32| {
         move |_: ()| {
@@ -945,7 +945,7 @@ fn background_work_comes_back_where_the_play_finishes_it_and_in_order() {
 }
 
 /// A press that starts work whose result starts more, without end.
-fn restless(_: &PreviewCtx) -> Built {
+fn restless(_: &PreviewContext) -> Built {
     fn again() {
         crate::spawn_task(|| (), |()| again());
     }
@@ -960,7 +960,7 @@ fn work_that_keeps_starting_more_fails_the_step_that_finishes_it() {
     assert!(error.message.contains("kept starting more"), "{error}");
 }
 
-fn working(_: &PreviewCtx) -> Built {
+fn working(_: &PreviewContext) -> Built {
     let busy = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -982,7 +982,7 @@ fn a_play_reads_a_control_at_work_as_busy() {
     assert!(error.message.contains("but it is busy"), "{error}");
 }
 
-fn chosen(_: &PreviewCtx) -> Built {
+fn chosen(_: &PreviewContext) -> Built {
     let chosen = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -1004,7 +1004,7 @@ fn a_play_reads_a_button_marked_current() {
     assert!(error.message.contains("but it is current"), "{error}");
 }
 
-fn current_item(_: &PreviewCtx) -> Built {
+fn current_item(_: &PreviewContext) -> Built {
     let item = StyledContainer::new(
         LayoutStyle::new().padding_all(8.0),
         |_| RectStyle::default(),
@@ -1023,7 +1023,7 @@ fn a_play_reads_a_list_item_marked_current() {
         .unwrap();
 }
 
-fn stacked(_: &PreviewCtx) -> Built {
+fn stacked(_: &PreviewContext) -> Built {
     let passed = signal(Vec::<&'static str>::new());
     let row = move |name: &'static str| -> Built {
         Ok(box_item(

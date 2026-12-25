@@ -9,7 +9,7 @@ box fill:$theme.surface backdrop_blur:$frost transition(backdrop_blur 250ms)
 ```
 
 ```rust
-StyledContainer::new(layout, paint, children)?.with_backdrop_blur(|| 20.0)
+StyledContainer::new(layout, paint, children)?.backdrop_blur(|| 20.0)
 ```
 
 The value is a radius in pixels, as `shadow_blur` is: the width of the whole falloff, where CSS's `blur()`

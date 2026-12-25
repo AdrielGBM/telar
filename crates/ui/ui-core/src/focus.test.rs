@@ -130,7 +130,7 @@ fn tab_order_steps_forward_and_back() {
     assert_eq!(current(), Some(b));
     focus_next();
     assert_eq!(current(), Some(c));
-    focus_prev();
+    focus_previous();
     assert_eq!(current(), Some(b));
 
     unregister(b);
@@ -840,7 +840,7 @@ fn a_wrapping_boundary_carries_tab_from_the_last_stop_to_the_first() {
     assert_eq!(tab_leaves(), TabLeaves::default());
     focus_next();
     assert_eq!(current(), Some(first));
-    focus_prev();
+    focus_previous();
     assert_eq!(current(), Some(last));
     assert_eq!(take_departure(), None);
     forget(&stops);
@@ -872,7 +872,7 @@ fn a_releasing_boundary_lets_tab_leave_past_either_end() {
             backward: true
         }
     );
-    focus_prev();
+    focus_previous();
     assert_eq!(current(), None);
     assert_eq!(take_departure(), Some(Travel::Backward));
 

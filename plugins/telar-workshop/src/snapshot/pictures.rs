@@ -107,7 +107,7 @@ fn overlay(
         |_| RectStyle::default(),
         vec![fitted(current)?],
     )?
-    .with_opacity(move || opacity.get());
+    .opacity(move || opacity.get());
     let pictures = area(vec![fitted(baseline)?, box_item(over)])?;
     with_slider(pictures, opacity, SNAPSHOT_OPACITY)
 }

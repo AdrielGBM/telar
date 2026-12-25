@@ -50,7 +50,7 @@ default_locale = "es"
         .expect("a full manifest parses")
         .telar;
     assert_eq!(telar.known_as("notes").as_str(), "org.example.Notes");
-    assert_eq!(telar.backend, Some(RendererBackend::Software));
+    assert_eq!(telar.backend, Some(RendererChoice::Software));
     assert_eq!(telar.assets_root(&root), root.join("art"));
     assert_eq!(telar.theme.as_deref(), Some("app::Theme"));
     assert_eq!(telar.dev.devtools, Some(false));
@@ -216,7 +216,7 @@ fn a_package_inherits_the_workspace_manifest_key_by_key() {
     let telar = TelarManifest::load(&package_root)
         .expect("both manifests parse")
         .telar;
-    assert_eq!(telar.backend, Some(RendererBackend::Software), "inherited");
+    assert_eq!(telar.backend, Some(RendererChoice::Software), "inherited");
     assert_eq!(telar.theme.as_deref(), Some("ui::Own"), "overridden");
 
     std::fs::remove_file(package_root.join(MANIFEST_FILENAME)).unwrap();
@@ -548,7 +548,7 @@ fn a_package_never_inherits_library_from_its_workspace() {
 
     assert!(!own.telar.library);
     assert!(!inherited.telar.library);
-    assert_eq!(inherited.telar.backend, Some(RendererBackend::Software));
+    assert_eq!(inherited.telar.backend, Some(RendererChoice::Software));
 }
 
 /// A library ships an artifact transpiled against its own manifest, so a workspace above it — its own while it is developed, or an application's once a copy is vendored into one — must not change what any reader answers for it.

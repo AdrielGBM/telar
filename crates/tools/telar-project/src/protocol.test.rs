@@ -388,14 +388,14 @@ fn a_line_that_is_no_reply_is_not_read_as_one() {
 
 #[test]
 fn every_renderer_backend_reads_back_from_its_own_spelling() {
-    for backend in RendererBackend::ALL {
-        assert_eq!(RendererBackend::parse(backend.as_str()), Ok(backend));
+    for backend in RendererChoice::ALL {
+        assert_eq!(RendererChoice::parse(backend.as_str()), Ok(backend));
     }
 }
 
 #[test]
 fn an_unknown_renderer_backend_is_refused_with_the_choices() {
-    let error = RendererBackend::parse("gpu").expect_err("not a backend");
+    let error = RendererChoice::parse("gpu").expect_err("not a backend");
     assert_eq!(
         error.to_string(),
         "unknown value `gpu`, expected `auto`, `hardware` or `software`"
@@ -404,13 +404,13 @@ fn an_unknown_renderer_backend_is_refused_with_the_choices() {
 
 #[test]
 fn a_build_names_each_renderer_backend_by_its_spelling_and_no_other() {
-    const NAMED: Option<RendererBackend> = RendererBackend::named("software");
-    assert_eq!(NAMED, Some(RendererBackend::Software));
-    for backend in RendererBackend::ALL {
-        assert_eq!(RendererBackend::named(backend.as_str()), Some(backend));
+    const NAMED: Option<RendererChoice> = RendererChoice::named("software");
+    assert_eq!(NAMED, Some(RendererChoice::Software));
+    for backend in RendererChoice::ALL {
+        assert_eq!(RendererChoice::named(backend.as_str()), Some(backend));
     }
-    assert_eq!(RendererBackend::named("soft"), None);
-    assert_eq!(RendererBackend::named("Software"), None);
+    assert_eq!(RendererChoice::named("soft"), None);
+    assert_eq!(RendererChoice::named("Software"), None);
 }
 
 #[test]

@@ -9,7 +9,7 @@ use crate::shared::openings::Openings;
 use crate::shared::popup;
 use crate::shared::rows::RowKey;
 use telar::{
-    AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
+    Align, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
     NamedKey, NodeId, Rect, Side, focus, layout_signal, memo, untrack,
 };
 
@@ -95,8 +95,8 @@ pub struct Props<K: RowKey = NoKey> {
     #[props(default = Side::Below)]
     pub side: Side,
     /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
-    #[props(default = AnchorAlign::Start)]
-    pub align: AnchorAlign,
+    #[props(default = Align::Start)]
+    pub align: Align,
     /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,

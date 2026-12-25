@@ -12,7 +12,7 @@ use std::sync::Arc;
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::{
-    App, AppConfig, AppCtx, AppPathsProvider, Color, Destination, HistorySink, LayoutItem,
+    App, AppConfig, AppContext, AppPathsProvider, Color, Destination, HistorySink, LayoutItem,
     Location, LocationFormat, NoPaths, SystemPreferences, address_of, follow_location_locale,
     location_history, peek_locale, run_with_platform, set_locale, store_preference,
     stored_preference, user_preferences::LOCALE_KEY,
@@ -49,7 +49,7 @@ impl App for Reader {
         self.fill.root()
     }
 
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {
+    fn on_frame(&mut self, _ctx: &mut AppContext) {
         if let Some(locale) = self.switches_to
             && !self.switched.replace(true)
         {

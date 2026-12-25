@@ -37,7 +37,7 @@ impl ViewGen<'_> {
         calls.push_str(&self.a11y_keyword_call(find("a11y")));
         if let Some(described) = find("role_description") {
             calls.push_str(&format!(
-                ".a11y_role_description({})",
+                ".role_description({})",
                 self.annotation_text(described)
             ));
         }
@@ -87,7 +87,7 @@ impl ViewGen<'_> {
                 })
                 .unwrap_or("Cover");
             calls.push_str(&format!(
-                ".view_progress(ViewRange::{range}, {target}.clone())"
+                ".track_view_progress(ViewRange::{range}, {target}.clone())"
             ));
         }
         self.chain_calls(emit, &calls)

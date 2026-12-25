@@ -10,7 +10,7 @@ use ui_tree::DevOverlay;
 
 #[cfg(feature = "runtime")]
 /// Starts an application on the Android backend, with no overlay.
-pub fn run_android_app_with_name<A: App>(
+pub fn run_android_app<A: App>(
     config: AppConfig,
     app: A,
     identity: AppIdentity,

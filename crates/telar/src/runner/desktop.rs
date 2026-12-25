@@ -62,7 +62,7 @@ fn run_desktop_with_overlay<A: App, D: DevOverlay>(
 }
 
 /// Starts an application on the desktop backend, with no overlay.
-pub fn run_desktop_app_with_name<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
+pub fn run_desktop_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
     run_desktop_app_with_devtools::<A, ()>(config, app, identity)
 }
 
@@ -121,7 +121,7 @@ pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
     SurfaceToken::new(Box::new(WinitSurfaceControl { close }))
 }
 
-/// Runs one app in a native window (like [`run_app_with_name`](crate::run_app_with_name)) but under the single-thread multi-surface runner — so the app can call [`open_window`] to move a live sub-app into a further top-level window that shares its one reactive runtime (e.g. a detached tab). The app may be `!Send`.
+/// Runs one app in a native window (like [`run_app`](crate::run_app)) but under the single-thread multi-surface runner — so the app can call [`open_window`] to move a live sub-app into a further top-level window that shares its one reactive runtime (e.g. a detached tab). The app may be `!Send`.
 pub fn run_multi_window_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
     let platform = start_desktop();
     let window = super::resolved_window(config.window.clone(), app.window_config(), &identity);

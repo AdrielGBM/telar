@@ -3,7 +3,7 @@
 use crate::{AppConfig, Size};
 
 use super::host::{Args, fail_duplicate_ids, file_stem};
-use super::{Matrices, Play, PreviewCtx, PreviewEntry};
+use super::{Matrices, Play, PreviewContext, PreviewEntry};
 
 /// Renders every preview, and every cell of its matrix, to a PNG of its own under `out_dir`, named by its id, then exits.
 ///
@@ -36,7 +36,7 @@ pub fn run_preview_png(
         failed: fail_duplicate_ids(&entries),
     };
     for entry in &entries {
-        let opening = PreviewCtx::for_entry_with(entry, Args::in_memory_for(entry))
+        let opening = PreviewContext::for_entry_with(entry, Args::in_memory_for(entry))
             .map_err(|error| error.to_string());
         tally.record(
             entry.id,
@@ -90,7 +90,7 @@ impl Tally {
 fn write_png(
     entry: &PreviewEntry,
     id: &str,
-    ctx: Result<PreviewCtx, String>,
+    ctx: Result<PreviewContext, String>,
     viewport: Size,
     out_dir: &std::path::Path,
 ) -> Result<std::path::PathBuf, String> {

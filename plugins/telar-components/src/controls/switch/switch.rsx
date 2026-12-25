@@ -156,7 +156,7 @@ pub(crate) fn switch_track(
     let node = knob.layout_node();
     let knob = knob
         .styled_by(move || knob_box(size()))
-        .with_transform(move |r| {
+        .transform(move |r| {
             let travel = match (travel_on(), use_direction_at(node).is_rtl()) {
                 (false, _) => 0.0,
                 (true, false) => size().knob,

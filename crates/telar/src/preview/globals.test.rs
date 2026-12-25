@@ -133,6 +133,6 @@ fn empty() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 
-fn in_globals(globals: Globals) -> crate::preview::PreviewCtx {
-    crate::preview::PreviewCtx::default().with_globals(globals)
+fn in_globals(globals: Globals) -> crate::preview::PreviewContext {
+    crate::preview::PreviewContext::default().with_globals(globals)
 }

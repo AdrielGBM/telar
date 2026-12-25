@@ -367,18 +367,15 @@ impl ViewGen<'_> {
             self.styled_by_call(&reactive, &style)
         };
         let styled_by = match reads_text {
-            true => format!(
-                ".following_text({}){styled_by}",
-                crate::style::BOX_TEXT_BINDING
-            ),
+            true => format!(".track_text({}){styled_by}", crate::style::BOX_TEXT_BINDING),
             false => styled_by,
         };
         let styled_by = match el.attributes.iter().find(|a| a.key == "track_text") {
             None => styled_by,
             Some(attr) => match super::signals::written_handle("track_text", attr.value.text()) {
                 Ok(target) if target.is_empty() => styled_by,
-                Ok(target) => format!("{styled_by}.following_text({target}.clone())"),
-                Err(message) => format!("{styled_by}.following_text(compile_error!({message:?}))"),
+                Ok(target) => format!("{styled_by}.track_text({target}.clone())"),
+                Err(message) => format!("{styled_by}.track_text(compile_error!({message:?}))"),
             },
         };
         // `cursor:pointer` names a variant; anything else is the expression it is, and a reactive value becomes a reading so the shape follows it the way a color does.
@@ -439,7 +436,7 @@ impl ViewGen<'_> {
             .and_then(|a| {
                 crate::registry::keyword(crate::registry::BLEND_VALUES, a.value.text().trim())
             })
-            .map(|variant| format!(".with_blend(|| {variant})"))
+            .map(|variant| format!(".blend(|| {variant})"))
             .unwrap_or_default();
         let (specs, mut errors) = self.parse_transitions(el);
         if el.tag == "grid" && !el.attributes.iter().any(|a| a.key == "cols") {
@@ -596,7 +593,7 @@ impl ViewGen<'_> {
             .into_iter()
             .filter_map(|key| {
                 written_target(el, key, &mut errors)
-                    .map(|target| format!(".{}({target}.clone())", crate::registry::setter(key)))
+                    .map(|target| format!(".{}({target}.clone())", key))
             })
             .collect::<String>();
         let hit_outset = self.hit_outset_call(el);
@@ -679,7 +676,7 @@ impl ViewGen<'_> {
         let on_scroll = self.event_call(el, "on_scroll");
         let on_focus = self.event_call(el, "on_focus");
         let on_long_press = self.event_call(el, "on_long_press");
-        let on_alt_press = self.event_call(el, "on_non_primary_press");
+        let on_non_primary_press = self.event_call(el, "on_non_primary_press");
         let on_context_menu = self.event_call(el, "on_context_menu");
         let consumes_keys = keys_call(self, el, "consumes_keys", &mut errors);
         let anchored = self.reading_call(
@@ -708,7 +705,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}{current}"
@@ -1122,13 +1119,13 @@ impl ViewGen<'_> {
         };
         let value = attr.value.text().trim();
         if attr.value.is_flag() {
-            return format!(".{}(|| true)", crate::registry::setter(key));
+            return format!(".{}(|| true)", key);
         }
         let value = super::redundant_parens(value).unwrap_or(value);
         let read = substitute_reads(value, self.theme_access);
         format!(
             ".{}({})",
-            crate::registry::setter(key),
+            key,
             self.owning(&[value], &format!("move || {read}"))
         )
     }
@@ -1216,15 +1213,11 @@ impl ViewGen<'_> {
             return String::new();
         };
         if attr.value.is_closure() {
-            return format!(
-                ".{}({})",
-                crate::registry::setter(event),
-                self.emit_closure_value(attr)
-            );
+            return format!(".{}({})", event, self.emit_closure_value(attr));
         }
         format!(
             ".maybe_{}(::telar::IntoHandler::into_handler({}))",
-            crate::registry::setter(event),
+            event,
             self.forwarded_handler(attr)
         )
     }
@@ -1235,16 +1228,8 @@ impl ViewGen<'_> {
             return String::new();
         };
         match attr.value.is_closure() {
-            true => format!(
-                ".{}({})",
-                crate::registry::setter(key),
-                self.emit_closure_value(attr)
-            ),
-            false => format!(
-                ".{}({})",
-                crate::registry::setter(key),
-                self.forwarded_handler(attr)
-            ),
+            true => format!(".{}({})", key, self.emit_closure_value(attr)),
+            false => format!(".{}({})", key, self.forwarded_handler(attr)),
         }
     }
 
@@ -1254,17 +1239,9 @@ impl ViewGen<'_> {
             return String::new();
         };
         if attr.value.is_closure() {
-            return format!(
-                ".{}({})",
-                crate::registry::setter(key),
-                self.emit_closure_value(attr)
-            );
+            return format!(".{}({})", key, self.emit_closure_value(attr));
         }
-        format!(
-            ".maybe_{}({})",
-            crate::registry::setter(key),
-            self.forwarded_handler(attr)
-        )
+        format!(".maybe_{}({})", key, self.forwarded_handler(attr))
     }
 
     /// The handle an attribute names bare: a binding or a `props` place, with no `$` and with or without redundant parentheses, marked so a cursor on it maps to the generated code and cloned where it is still needed after. `None` for anything else, which is read as it changes.
@@ -1298,7 +1275,7 @@ impl ViewGen<'_> {
         self.owning(&[attr.value.text()], &format!("move {marker}{closure}"))
     }
 
-    /// Builds the trailing `.with_transform(...)` from a box's declarative transform attributes (`rotate` in degrees, `scale`/`scale_x`/`scale_y`, `translate_x`/`translate_y`), or an empty string when there are none. `scale` sets both axes unless an axis-specific value overrides it. Values may be `$signal` reads (a `rotate:$angle` animates), so they are substituted and their signals cloned into the closure; every value is cast to `f32` so integer and float literals both type-check. `track_rect:sig` — mirror this element's laid-out rect into `sig`, so a sibling can be positioned or painted from where this one ended up.
+    /// Builds the trailing `.transform(...)` from a box's declarative transform attributes (`rotate` in degrees, `scale`/`scale_x`/`scale_y`, `translate_x`/`translate_y`), or an empty string when there are none. `scale` sets both axes unless an axis-specific value overrides it. Values may be `$signal` reads (a `rotate:$angle` animates), so they are substituted and their signals cloned into the closure; every value is cast to `f32` so integer and float literals both type-check. `track_rect:sig` — mirror this element's laid-out rect into `sig`, so a sibling can be positioned or painted from where this one ended up.
     ///
     /// `layout_signal` hands back the node's own rect signal; this copies it into the author's signal, which is what makes the value reachable from the rest of their `[view]` and `[logic]`. The mirroring effect belongs to the owner the view is built in, so it stops when that view is disposed rather than firing at a node that is gone.
     ///
@@ -1391,7 +1368,7 @@ impl ViewGen<'_> {
             .chain(origin_refs.iter().map(String::as_str))
             .collect();
         let call = self.owning(&refs, &format!("move |__r: Rect| {call}"));
-        format!(".with_transform({call})")
+        format!(".transform({call})")
     }
 
     /// The `Paint::Gradient(…)` a `fill:linear(…)` or `fill:radial(…)` builds, or `None` for a fill that is a plain color.

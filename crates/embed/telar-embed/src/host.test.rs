@@ -311,7 +311,7 @@ fn tab_walks_into_the_guest_through_its_stop_and_out_again() {
         "past its last, on through the host"
     );
 
-    focus::focus_prev();
+    focus::focus_previous();
     one_owner();
     assert!(focused(Role::Button), "Shift+Tab hands it its last");
 

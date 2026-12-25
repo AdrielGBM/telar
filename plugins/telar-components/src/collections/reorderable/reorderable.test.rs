@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role};
+use telar::preview::{Play, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{lay_out_row, moved, press, release, route};
 use telar::{
     Direction, Key, LayoutItem, LayoutStyle, MarkupCall, MarkupEach, NamedKey, RectStyle, RwSignal,
@@ -80,7 +80,7 @@ fn strip() -> Strip {
 
 /// A row of four named, fixed-width items over storage of the caller's, logging each move as `on_move`.
 fn named_strip(
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     drop_preview: DropPreview,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let items = signal(NAMES.to_vec());
@@ -109,15 +109,15 @@ fn named_strip(
     )
 }
 
-fn gap_strip(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn gap_strip(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     named_strip(ctx, DropPreview::Gap)
 }
 
-fn line_strip(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn line_strip(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     named_strip(ctx, DropPreview::Line)
 }
 
-fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
+fn played(build: fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
     fresh_layout_runtime();
     telar::focus::clear();
     let entry = PreviewEntry::new(

@@ -1,7 +1,7 @@
 use telar::ControlSize;
 use telar::preview::snapshot::SnapshotStatus;
 use telar::preview::{
-    ArgSpec, ArgValue, Axis, ControlKind, Globals, Matrices, Matrix, Play, PreviewCtx,
+    ArgSpec, ArgValue, Axis, ControlKind, Globals, Matrices, Matrix, Play, PreviewContext,
     PreviewEntry, PreviewEnv, ViewportPreset,
 };
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
@@ -51,7 +51,7 @@ fn register_modes() -> (ModeId, ModeId) {
     )
 }
 
-fn widget(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn widget(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Text::new(
         || "widget".to_string(),
         LayoutStyle::new(),
@@ -60,7 +60,7 @@ fn widget(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// A widget lit or not by an arg it reads as it builds, and declares nowhere else.
-fn lit(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn lit(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let on = ctx.signal("lit", false);
     Ok(box_item(Text::new(
         move || format!("lit {}", on.get()),
@@ -72,7 +72,7 @@ fn lit(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 const CONFIRM: telar::OverlayName = telar::OverlayName::new("confirm");
 
 /// A button that opens the dialog named `confirm`, and the dialog.
-fn confirming(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn confirming(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let opener = button(
         ButtonProps::props()
             .label("Ask")
@@ -86,7 +86,7 @@ fn confirming(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn counter(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let presses = telar::signal(0_u32);
     button(
         ButtonProps::props()
@@ -99,7 +99,7 @@ fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// A control that counts the times focus arrives on it, and says how many.
-fn focus_counting(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn focus_counting(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let arrivals = telar::signal(0_u32);
     let probe = telar::StyledContainer::new(
         LayoutStyle::new().width(80.0).height(32.0),

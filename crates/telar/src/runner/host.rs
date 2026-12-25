@@ -12,7 +12,7 @@ use std::sync::mpsc::{Receiver, SyncSender};
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use renderer_core::{DrawCommand, RenderBackend, RendererError, RendererFactory};
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 
 use super::frame_thread::{RenderMsg, spawn_render_thread};
 
@@ -50,7 +50,7 @@ pub(super) struct SurfaceRenderer<W> {
 }
 
 impl<W: SurfaceWindow> SurfaceRenderer<W> {
-    /// The renderers Telar ships, picked by [`RendererBackend`] and the one the user switched to.
+    /// The renderers Telar ships, picked by [`RendererChoice`] and the one the user switched to.
     pub(super) fn builtin() -> Self {
         Self {
             host: Box::new(BuiltinHost::new()),
@@ -89,7 +89,7 @@ impl RenderChannels {
 /// What a renderer is built from that the handler happens to own: the app's fonts, paths and surface facts.
 pub(super) struct RendererRequest<'a> {
     /// Which built-in to build. A host holding a factory ignores it — an installed renderer is not one of these.
-    pub(super) backend: RendererBackend,
+    pub(super) backend: RendererChoice,
     pub(super) transparent: bool,
     /// The faces this surface loads and the family it shapes in, from its own `AppConfig`.
     pub(super) fonts: &'a super::font_config::FontSetup,

@@ -10,8 +10,8 @@ use common::FillApp;
 use platform_headless::{HeadlessPlatform, TitleSink};
 use telar::i18n::{Catalog, Entry, Message};
 use telar::{
-    App, AppConfig, AppCtx, AppPathsProvider, Color, LayoutItem, Location, LocationFormat, NoPaths,
-    WindowConfig, effect, location_history, run_with_platform, set_catalog, set_locale,
+    App, AppConfig, AppContext, AppPathsProvider, Color, LayoutItem, Location, LocationFormat,
+    NoPaths, WindowConfig, effect, location_history, run_with_platform, set_catalog, set_locale,
     set_page_title,
 };
 
@@ -58,7 +58,7 @@ impl App for Titled {
         self.fill.root()
     }
 
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {
+    fn on_frame(&mut self, _ctx: &mut AppContext) {
         if let Some(locale) = self.switch_to
             && !self.switched.replace(true)
         {

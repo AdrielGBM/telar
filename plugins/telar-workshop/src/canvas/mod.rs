@@ -13,7 +13,7 @@ pub(crate) mod states;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::preview::{CaughtFailures, PreviewCtx, PreviewEntry};
+use telar::preview::{CaughtFailures, PreviewContext, PreviewEntry};
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Container, LayoutError, LayoutItem,
     LayoutStyle, ReactiveList, Rect, RectStyle, Role, RwSignal, ShapeStyle, SizeDimension,
@@ -78,7 +78,7 @@ fn mount(
     actions.clear();
     let args = state.args(&entry);
     args.restore();
-    let ctx = match PreviewCtx::for_entry_with(&entry, args) {
+    let ctx = match PreviewContext::for_entry_with(&entry, args) {
         Ok(ctx) => ctx.with_actions(actions),
         Err(error) => return states::unready(state, &entry, error),
     };

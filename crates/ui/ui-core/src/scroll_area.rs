@@ -2110,7 +2110,7 @@ impl LayoutScrollArea {
     }
 
     /// Keeps `shown` at the anchors whose boxes show in the view, in the order a reader comes to them. See [`ScrollViewport::page_anchors_in_view`].
-    pub fn in_view(self, shown: RwSignal<Vec<Arc<str>>>) -> Self {
+    pub fn track_page_anchors(self, shown: RwSignal<Vec<Arc<str>>>) -> Self {
         let viewport = self.viewport.clone();
         effect(move || {
             let now = viewport.page_anchors_in_view();
@@ -2191,7 +2191,7 @@ impl LayoutScrollArea {
     }
 
     /// Keeps `count` at how many snap points the view has. See [`ScrollViewport::snap_count`].
-    pub fn snap_count(self, count: RwSignal<usize>) -> Self {
+    pub fn track_snap_count(self, count: RwSignal<usize>) -> Self {
         let state = Rc::clone(&self.core.snap);
         effect(move || {
             let now = state.count();

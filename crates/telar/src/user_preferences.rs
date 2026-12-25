@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::sync::Once;
 
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 use theme_core::SchemePreference;
 
 /// The key the color scheme a person chose is kept under.
@@ -15,7 +15,7 @@ pub const LOCALE_KEY: &str = "telar.locale";
 /// The key the app's reduced-motion override is kept under (see [`set_reduced_motion_override`](crate::set_reduced_motion_override)): `true` or `false`, and absent while the app follows the system.
 pub const REDUCED_MOTION_KEY: &str = "telar.reduced_motion";
 
-/// The key the renderer backend a person switched to is kept under, as `RendererBackend::as_str` writes it.
+/// The key the renderer backend a person switched to is kept under, as `RendererChoice::as_str` writes it.
 pub const BACKEND_KEY: &str = "telar.backend";
 
 /// The key a command-line or terminal app's history is kept under when it last moved: one entry per line, root-first, each as `LocationFormat::root` writes it, which never leaves a raw line break in one.
@@ -44,12 +44,11 @@ pub(crate) fn install_store(app_name: &str) {
     });
 }
 
-pub(crate) fn stored_backend() -> Option<RendererBackend> {
-    services_core::stored_preference(BACKEND_KEY)
-        .and_then(|word| RendererBackend::parse(&word).ok())
+pub(crate) fn stored_backend() -> Option<RendererChoice> {
+    services_core::stored_preference(BACKEND_KEY).and_then(|word| RendererChoice::parse(&word).ok())
 }
 
-pub(crate) fn store_backend(backend: RendererBackend) {
+pub(crate) fn store_backend(backend: RendererChoice) {
     services_core::store_preference(BACKEND_KEY, Some(backend.as_str()));
 }
 

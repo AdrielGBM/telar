@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use telar::preview::host::PAGE_PADDING;
-use telar::preview::{ArgValue, Layout, PreviewCtx, PreviewEntry};
+use telar::preview::{ArgValue, Layout, PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, release, route};
 use telar::{
     Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
@@ -37,7 +37,7 @@ fn label(text: impl Into<String>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn body(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn body(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     label("preview body")
 }
 
@@ -238,7 +238,7 @@ fn a_build_error_shows_a_card_naming_where_the_preview_is_written() {
     }));
 }
 
-fn fails_once(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn fails_once(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     BUILDS.set(BUILDS.get() + 1);
     if BUILDS.get() == 1 {
         panic!("the first build always panics");
@@ -329,7 +329,7 @@ fn a_fullscreen_preview_fills_the_pane_with_no_frame() {
 
 const SHELL: Color = Color::rgba(0.1, 0.4, 0.7, 1.0);
 
-fn shell(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn shell(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(StyledContainer::new(
         LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
@@ -444,7 +444,7 @@ fn dragging_the_corner_handle_resizes_the_viewport_within_the_stage() {
     );
 }
 
-fn counted(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn counted(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     BUILDS.set(BUILDS.get() + 1);
     label(ctx.arg("label", "first body".to_string()))
 }

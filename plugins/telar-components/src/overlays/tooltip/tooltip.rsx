@@ -7,8 +7,8 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use telar::{
-    AnchorAlign, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId,
-    Side, focus, on_cleanup, use_theme_tokens,
+    Align, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
+    focus, on_cleanup, use_theme_tokens,
 };
 
 /// Leading for a bubble's lines, which wrap at its maximum width: at the default the lines of a long hint sit almost on top of each other.
@@ -73,7 +73,7 @@ pub struct Props {
     /// Which side of the trigger the bubble takes, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It still flips when that side has no room.
     pub side: Side = Side::Below,
     /// Which part of that side's edge the bubble lines up with: the trigger's middle, by default, its start or its end, following the way the surface reads.
-    pub align: AnchorAlign = AnchorAlign::Center,
+    pub align: Align = Align::Center,
     /// How long the pointer rests on the trigger before the bubble shows, for a hint that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`](crate::HoverTokens::open_delay); the keyboard, and the pointer coming from a neighboring hint, show it at once either way.
     #[props(some, default)]
     pub open_delay: Option<Duration>,

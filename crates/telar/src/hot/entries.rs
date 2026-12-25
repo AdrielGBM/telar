@@ -1,7 +1,7 @@
 //! [`HotEntries`]: the one table a hot-reload library exports, and the [`HOT_CONTRACT`] its host checks before reading it.
 
 use platform_core::guest::{
-    CWaker, ContractStamp, Entries, FrameCtx, Handle, LentBytes, Timestamp,
+    CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp,
 };
 
 use platform_core::{
@@ -28,7 +28,7 @@ platform_core::entry_table! {
         release: fn(Handle<GuestApp>);
         window_config: fn(Handle<GuestApp>, *mut LentBytes<Option<WindowConfig>>);
         clear_color: fn(Handle<GuestApp>, *mut LentBytes<Option<Color>>);
-        on_frame: fn(Handle<GuestApp>, *mut FrameCtx);
+        on_frame: fn(Handle<GuestApp>, *mut FrameContext);
         mount: fn(Handle<GuestApp>, *mut Handle<HotTree>);
         tree_release: fn(Handle<HotTree>);
         tree_on_event: fn(Handle<HotTree>, LentBytes<Event>, Timestamp, *mut bool);

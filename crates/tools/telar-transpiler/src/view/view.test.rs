@@ -930,15 +930,12 @@ fn reactive_for_single_child_item_is_not_wrapped() {
 }
 
 #[test]
-fn transform_attrs_emit_with_transform() {
+fn transform_attrs_emit_transform() {
     let src = "[view]\ncol\n    box fill:primary rotate:30 scale:1.2\n        text \"x\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(
-        code.contains(".with_transform("),
-        "emits with_transform:\n{code}"
-    );
+    assert!(code.contains(".transform("), "emits transform:\n{code}");
     assert!(
         code.contains("box_transform(__r,"),
         "calls the helper:\n{code}"
@@ -964,7 +961,7 @@ fn transform_promotes_plain_container() {
         "promoted to styled:\n{code}"
     );
     assert!(
-        code.contains(".with_transform("),
+        code.contains(".transform("),
         "carries the transform:\n{code}"
     );
 }
@@ -976,7 +973,7 @@ fn no_transform_no_call() {
         .unwrap()
         .rust_code;
     assert!(
-        !code.contains(".with_transform("),
+        !code.contains(".transform("),
         "no transform, no call:\n{code}"
     );
 }
@@ -1036,7 +1033,7 @@ fn a_splitter_s_gestures_and_steps_reach_the_widget() {
         assert!(code.contains(call), "emits {call}:\n{code}");
     }
     let control = code.find(".stop(").expect("a splitter is a control");
-    let stepped = code.find(".stepped(").expect("emits .stepped(");
+    let stepped = code.find(".on_step(").expect("emits .on_step(");
     assert!(
         control < stepped,
         "steps are declared on the control, after its role:\n{code}"
@@ -2446,7 +2443,7 @@ fn a_backdrop_blur_is_read_and_animated_like_opacity() {
         .unwrap()
         .rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
-    assert!(code.contains(".with_backdrop_blur(|| 20.0)"), "{code}");
+    assert!(code.contains(".backdrop_blur(|| 20.0)"), "{code}");
     assert!(
         code.contains("motion::Animated::new(frost.get(),"),
         "a transition animates it:\n{code}"
@@ -2893,7 +2890,7 @@ fn a_prop_read_by_several_paint_closures_of_one_box_is_copied_into_each() {
     );
     assert!(
         code.contains(
-            ".with_opacity({ let __props_tint = props.tint.clone(); move || __props_tint.get().a })"
+            ".opacity({ let __props_tint = props.tint.clone(); move || __props_tint.get().a })"
         ),
         "{code}"
     );
@@ -2995,7 +2992,7 @@ fn a_box_paints_from_the_ink_it_sits_in() {
         "{code}"
     );
     assert!(code.contains("dim(__text.get().ink)"), "{code}");
-    assert!(code.contains(".following_text(__text)"), "{code}");
+    assert!(code.contains(".track_text(__text)"), "{code}");
 }
 
 #[test]
@@ -3361,7 +3358,7 @@ fn an_input_mirrors_the_text_it_draws_into_a_signal() {
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(code.contains(".following_text(held.clone())"), "{code}");
+    assert!(code.contains(".track_text(held.clone())"), "{code}");
 }
 
 #[test]
@@ -3374,7 +3371,7 @@ fn an_input_is_a_spin_button_with_its_reading_steps_and_assignment() {
         code.contains(".spin_button(move || reading(), move "),
         "{code}"
     );
-    assert!(code.contains(".scrubbed(move "), "{code}");
+    assert!(code.contains(".on_scrub(move "), "{code}");
 }
 
 #[test]

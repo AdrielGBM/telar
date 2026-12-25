@@ -13,5 +13,5 @@ row gap:24 align:center font_size:12 color:$theme.muted
         svg src:blurred a11y_label:"A blurred red disc" width:88 height:88
         row gap:4 align:center
             text "feGaussianBlur"
-            icon name:"lucide:arrow-right" size:12 color:$theme.muted a11y:hidden
+            icon name:"lucide:arrow-right" icon_size:12 color:$theme.muted a11y:hidden
             text "raster"

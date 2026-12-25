@@ -20,7 +20,7 @@ pub fn reactive_property(props: ReactivePropertyProps) -> Result<Box<dyn LayoutI
 
     let __col_0 = {
         let __sbox_0 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?.with_opacity({ let level = level.clone(); move || level.get() })
+            StyledContainer::new(LayoutStyle::new().flex_column().height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?.opacity({ let level = level.clone(); move || level.get() })
         };
         let __text_0 = {
             Text::declaring(

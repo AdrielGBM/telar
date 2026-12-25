@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use platform_core::guest::{
-    CWaker, CallOutcome, FrameCtx, Handle, HostServices, LentBytes, Timestamp, guest_entry,
+    CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, Timestamp, guest_entry,
     host_epoch,
 };
 use platform_core::{AccessAudit, Event, Location, SystemPreferences, WindowCommand, WindowConfig};
@@ -103,10 +103,13 @@ pub(super) unsafe extern "C" fn clear_color(
     })
 }
 
-pub(super) unsafe extern "C" fn on_frame(app: Handle<GuestApp>, ctx: *mut FrameCtx) -> CallOutcome {
+pub(super) unsafe extern "C" fn on_frame(
+    app: Handle<GuestApp>,
+    ctx: *mut FrameContext,
+) -> CallOutcome {
     guest_entry(|| {
         let app = unsafe { app.get() };
-        unsafe { FrameCtx::enter(ctx, |ctx| app.0.on_frame(ctx)) };
+        unsafe { FrameContext::enter(ctx, |ctx| app.0.on_frame(ctx)) };
     })
 }
 

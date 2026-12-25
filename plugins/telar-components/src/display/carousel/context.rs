@@ -5,8 +5,8 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use telar::{
-    Announcement, Axis, Binding, Handler, MemberId, Members, Membership, Memo, NodeId, RwSignal,
-    SnapAlign, Timer, batch, effect, layout_signal, memo, run_after, signal, untrack,
+    Align, Announcement, Axis, Binding, Handler, MemberId, Members, Membership, Memo, NodeId,
+    RwSignal, Timer, batch, effect, layout_signal, memo, run_after, signal, untrack,
     use_reduced_motion, use_surface_width, use_theme_tokens,
 };
 
@@ -23,7 +23,7 @@ pub(crate) struct Arrangement {
     pub(crate) step: Option<usize>,
     pub(crate) gap: f32,
     pub(crate) axis: Axis,
-    pub(crate) align: SnapAlign,
+    pub(crate) align: Align,
     pub(crate) contain: bool,
     pub(crate) loops: bool,
     pub(crate) fade: bool,
@@ -55,7 +55,7 @@ struct Laid {
     per_view: usize,
     step: usize,
     gap: f32,
-    align: SnapAlign,
+    align: Align,
     padded: bool,
     shift: usize,
 }
@@ -76,9 +76,9 @@ impl Track {
         let free = (view - item).max(0.0);
         let (lead, trail) = match (padded, align) {
             (false, _) => (0.0, 0.0),
-            (true, SnapAlign::Start) => (0.0, free),
-            (true, SnapAlign::Center) => (free / 2.0, free / 2.0),
-            (true, SnapAlign::End) => (free, 0.0),
+            (true, Align::Start) => (0.0, free),
+            (true, Align::Center) => (free / 2.0, free / 2.0),
+            (true, Align::End) => (free, 0.0),
         };
         let groups = count.div_ceil(step);
         let size_of = |group: usize| step.min(count - group * step);
@@ -107,9 +107,9 @@ impl Track {
             .map(|slot| {
                 let start = track.start_of(first_column[group_in(slot)]);
                 let rest = match align {
-                    SnapAlign::Start => start,
-                    SnapAlign::Center => start + item / 2.0 - view / 2.0,
-                    SnapAlign::End => start + item - view,
+                    Align::Start => start,
+                    Align::Center => start + item / 2.0 - view / 2.0,
+                    Align::End => start + item - view,
                 };
                 rest.clamp(0.0, travel)
             })
@@ -342,9 +342,9 @@ impl Carousel {
     fn middle(&self, groups: usize) -> usize {
         let shown = per_view(&self.arrangement).div_ceil(step(&self.arrangement));
         match self.arrangement.align {
-            SnapAlign::Start => (groups - shown) / 2,
-            SnapAlign::Center => (groups - 1) / 2,
-            SnapAlign::End => groups - 1 - (groups - shown) / 2,
+            Align::Start => (groups - shown) / 2,
+            Align::Center => (groups - 1) / 2,
+            Align::End => groups - 1 - (groups - shown) / 2,
         }
     }
 

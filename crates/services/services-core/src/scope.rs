@@ -6,7 +6,7 @@ use std::any::Any;
 
 use crate::registry::ServiceError;
 
-/// A value provided to what an owner builds, and the one way it is found there: as a [`Service`] through [`provide`] and [`try_inject`], or as a context or a membership through the functions a widget kernel offers for each.
+/// A value provided to what an owner builds, and the one way it is found there: as a [`Service`] through [`provide`] and [`use_service`], or as a context or a membership through the functions a widget kernel offers for each.
 ///
 /// Implemented with telar's `#[derive(Service)]`, `#[derive(Context)]` or `#[derive(Membership)]`, which write this impl. A type implements it once, with one [`Kind`](Self::Kind), so no type is two of them: a value handed or read by a way its kind is not found by does not compile.
 pub trait Provided: Any {
@@ -37,12 +37,12 @@ mod sealed {
     impl Kind for super::AsMembership {}
 }
 
-/// A value an owner provides with [`provide`] to everything built under it, which reads it with [`try_inject`] or [`with_service`].
+/// A value an owner provides with [`provide`] to everything built under it, which reads it with [`use_service`] or [`with_service`].
 ///
 /// Derived with `#[derive(Service)]`, or written as the [`Provided`] impl that derive writes:
 ///
 /// ```
-/// use telar_services_core::{AsService, Provided, Scope, provide, try_inject};
+/// use telar_services_core::{AsService, Provided, Scope, provide, use_service};
 ///
 /// #[derive(Clone)]
 /// struct Desk(u8);
@@ -52,14 +52,14 @@ mod sealed {
 ///
 /// Scope::with(|| {
 ///     provide(Desk(7)).unwrap();
-///     assert!(try_inject::<Desk>().is_some());
+///     assert!(use_service::<Desk>().is_some());
 /// });
 /// ```
 ///
 /// A context or a membership is no service, so providing or reading one as a service does not compile:
 ///
 /// ```compile_fail,E0271
-/// use telar_services_core::{AsContext, Provided, try_inject};
+/// use telar_services_core::{AsContext, Provided, use_service};
 ///
 /// #[derive(Clone)]
 /// struct Locale(&'static str);
@@ -67,7 +67,7 @@ mod sealed {
 ///     type Kind = AsContext;
 /// }
 ///
-/// let _ = try_inject::<Locale>();
+/// let _ = use_service::<Locale>();
 /// ```
 ///
 /// ```compile_fail,E0271
@@ -83,7 +83,7 @@ mod sealed {
 /// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a service",
-    note = "derive `Service` for it to provide it with `provide` and read it with `try_inject`; a context is read with `use_context` and a membership with `use_membership`"
+    note = "derive `Service` for it to provide it with `provide` and read it with `use_service`; a context is read with `use_context` and a membership with `use_membership`"
 )]
 pub trait Service: Provided<Kind = AsService> {}
 
@@ -104,7 +104,7 @@ pub fn provide<T: Service>(service: T) -> Result<(), ServiceError> {
 struct Held<T>(T);
 
 /// The nearest `T` at or above the current owner, cloned.
-pub fn try_inject<T: Service + Clone>() -> Option<T> {
+pub fn use_service<T: Service + Clone>() -> Option<T> {
     reactive_core::with_context::<Held<T>, _>(|held| held.0.clone())
 }
 

@@ -1,7 +1,7 @@
 //! A preview as the Docs page shows it: on a canvas of its own, as wide as the page and as tall as what it draws, in the environment the toolbar sets, and mounted afresh on a remount.
 
 use telar::preview::host::mount_preview;
-use telar::preview::{Layout, PreviewCtx, PreviewEntry};
+use telar::preview::{Layout, PreviewContext, PreviewEntry};
 use telar::{
     Container, LayoutError, LayoutItem, LayoutStyle, Lazy, ReactiveList, SizeDimension,
     StyledContainer, SurfaceFrame, ViewRange, box_item, children, effect, scroll_progress_signal,
@@ -60,7 +60,7 @@ pub(super) fn eager(
 }
 
 fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let ctx = match PreviewCtx::for_entry_with(&entry, state.args(&entry)) {
+    let ctx = match PreviewContext::for_entry_with(&entry, state.args(&entry)) {
         Ok(ctx) => ctx.with_actions(state.actions()),
         Err(error) => return states::unready(state, &entry, error),
     };

@@ -43,12 +43,7 @@ pub(super) fn install_cell_measure(cell: CellSize) {
 /// Runs an app in the terminal it was launched from.
 ///
 /// The one thing that has to happen before anything else is the measurer: layout asks how wide a string is while the tree is being built, and the answer here is a count of cells rather than a shaped advance.
-pub fn run_tui_app_with_name<A: App>(
-    config: AppConfig,
-    options: TuiOptions,
-    app: A,
-    identity: AppIdentity,
-) {
+pub fn run_tui_app<A: App>(config: AppConfig, options: TuiOptions, app: A, identity: AppIdentity) {
     super::logging::install_file(&SystemPaths, identity.name());
     install_cell_measure(options.cell);
     services_core::set_clipboard(Arc::new(OscClipboard::new(std::io::stdout())));

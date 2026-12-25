@@ -30,7 +30,7 @@ fn framed(fill: Color) -> StyledContainer {
         vec![],
     )
     .unwrap()
-    .with_transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
+    .transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
 }
 
 /// How a box filled with `fill` is drawn: its frame's thicknesses, the matrix it is drawn under, and the box it was laid out as.

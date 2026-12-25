@@ -1,10 +1,9 @@
 //! Where something let go of comes to rest among the places it can rest at: a scroll at its snap points, a panel swiped toward its edge at its own.
 
+use geometry_core::Align;
 use theme_core::use_theme_tokens;
 
 use crate::Axis;
-
-pub use renderer_core::SnapAlign;
 
 /// Two places closer than this are one: nothing comes to rest at a place that moves nothing, and a throw goes on to a place further than this.
 pub(crate) const SAME_PLACE: f32 = 0.5;
@@ -15,7 +14,7 @@ pub struct Snap {
     /// The axis the scroll comes to rest along.
     pub axis: Axis,
     /// Which part of each item comes to rest at the same part of the view.
-    pub align: SnapAlign,
+    pub align: Align,
     /// Whether it always comes to rest at a point, or only when it stops near one.
     pub rest: SnapRest,
     /// Whether a fling carries it to the next point, or as far as its speed takes it.
@@ -24,7 +23,7 @@ pub struct Snap {
 
 impl Snap {
     /// Coming to rest along `axis` with each item's `align` part at that part of the view, always at a point, a fling carrying it to the next one.
-    pub fn new(axis: Axis, align: SnapAlign) -> Self {
+    pub fn new(axis: Axis, align: Align) -> Self {
         Self {
             axis,
             align,

@@ -10,7 +10,7 @@ use std::sync::Arc;
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::{
-    App, AppConfig, AppCtx, AppPathsProvider, Color, HistorySink, LayoutItem, Location,
+    App, AppConfig, AppContext, AppPathsProvider, Color, HistorySink, LayoutItem, Location,
     LocationFormat, NoPaths, location_history, push_location, run_with_platform,
 };
 
@@ -31,7 +31,7 @@ impl App for Walker {
         self.fill.root()
     }
 
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {
+    fn on_frame(&mut self, _ctx: &mut AppContext) {
         if let Some(location) = &self.goes_to
             && !self.went.replace(true)
         {

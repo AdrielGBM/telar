@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use geometry_core::{Insets, Rect};
+use geometry_core::{Align, Insets, Rect};
 use i18n_core::Direction;
 use layout_core::NodeId;
 use reactive_core::{ReadSignal, RwSignal, Timer, run_after};
@@ -16,9 +16,7 @@ use theme_core::use_theme_tokens;
 use crate::Axis;
 use crate::fling::{Settle, coast};
 use crate::scroll_area::{Commanded, Travel, command_offset, travels};
-use crate::snap::{
-    Landing, SAME_PLACE, Snap, SnapAlign, SnapFling, SnapRest, nearest, snap_landing,
-};
+use crate::snap::{Landing, SAME_PLACE, Snap, SnapFling, SnapRest, nearest, snap_landing};
 
 /// How long a wheel or a touchpad that reports no end of its gesture has to rest before the view comes to rest at a point: a pause this long is a stop, as it is to a fling's speed.
 const WHEEL_REST: Duration = Duration::from_millis(100);
@@ -91,9 +89,9 @@ impl Points {
                     false => (low_edge, high_edge),
                 };
                 let at = along(match snap.align {
-                    SnapAlign::Start => start,
-                    SnapAlign::End => end,
-                    SnapAlign::Center => low + size / 2.0 - (before + port / 2.0),
+                    Align::Start => start,
+                    Align::End => end,
+                    Align::Center => low + size / 2.0 - (before + port / 2.0),
                 });
                 let (from, to) = match size > port + SAME_PLACE {
                     true => (along(start), along(end)),

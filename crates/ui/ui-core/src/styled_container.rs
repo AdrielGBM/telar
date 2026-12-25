@@ -303,7 +303,7 @@ impl PointerHooks {
     }
 }
 
-/// Whether someone is at the box now, worked out once for whatever reads it: see [`StyledContainer::engaged`].
+/// Whether someone is at the box now, worked out once for whatever reads it: see [`StyledContainer::track_engaged`].
 #[derive(Clone, Copy)]
 struct Engagement {
     engaged: RwSignal<bool>,
@@ -894,7 +894,7 @@ impl StyledContainer {
     }
 
     /// Sets the box's opacity, from `0.0` to `1.0`, read each time it is drawn; it applies to the box and everything inside it. At `0.0` the box and everything in it take no pointer, are passed by Tab and are told to no reader, unless it is [`reachable_when_faded`](Self::reachable_when_faded).
-    pub fn with_opacity(mut self, opacity: impl Fn() -> f32 + 'static) -> Self {
+    pub fn opacity(mut self, opacity: impl Fn() -> f32 + 'static) -> Self {
         self.opacity = Some(Rc::new(opacity));
         self.publish_gate();
         self
@@ -908,13 +908,13 @@ impl StyledContainer {
     }
 
     /// Composites the box and everything inside it onto what is beneath through `blend`, as CSS `mix-blend-mode` does, for a texture overlay that multiplies or screens a wallpaper rather than covering it.
-    pub fn with_blend(mut self, blend: impl Fn() -> BlendMode + 'static) -> Self {
+    pub fn blend(mut self, blend: impl Fn() -> BlendMode + 'static) -> Self {
         self.blend = Some(Box::new(blend));
         self
     }
 
     /// Draws the box over a copy of what is beneath its own rect in the same surface, blurred `radius` px across, whatever the box itself paints: a frosted panel over a picture the same window draws. A radius, as a shadow's blur is, so CSS `backdrop-filter: blur(10px)`, which names the deviation, is a radius of 20. What lies beneath the surface itself is the compositor's to blur, not this.
-    pub fn with_backdrop_blur(mut self, radius: impl Fn() -> f32 + 'static) -> Self {
+    pub fn backdrop_blur(mut self, radius: impl Fn() -> f32 + 'static) -> Self {
         self.backdrop_blur = Some(Box::new(radius));
         self
     }
@@ -922,14 +922,14 @@ impl StyledContainer {
     /// Draws the box as a placeholder standing where content is still coming while `loading` reads true: filled with the theme's [`loading_fill`](theme_core::ThemeTokens::loading_fill), moving as its [`loading_motion`](theme_core::ThemeTokens::loading_motion) says at its [`loading_period`](theme_core::ThemeTokens::loading_period), and held still while the person asked for less motion. The fill replaces the box's own in every state and a caller's amendment's, which still shape its corners and frame; a placeholder takes no color of its own.
     ///
     /// What the box holds stays laid out, so the placeholder takes the size its content gives it, but is not drawn, takes no pointer and is passed by Tab, and the box and everything in it are told to no reader: what is loading says so once, as the region it is in, rather than each empty box saying it. Read again as `loading` changes, so the box shows its own paint and what it holds, and is heard, once its content is here.
-    pub fn loading(self, loading: impl Fn() -> bool + 'static) -> Self {
+    pub fn skeleton(self, loading: impl Fn() -> bool + 'static) -> Self {
         let loading = crate::loading::Loading::new(loading);
         let active = loading.active();
         crate::annotation::withdrawn_while(self.node, move || active());
         self.painted_loading(loading)
     }
 
-    /// The paint of [`loading`](Self::loading) alone, for a placeholder that stays heard because it carries the name of what it stands for, as an image's stand-in carries its words.
+    /// The paint of [`skeleton`](Self::skeleton) alone, for a placeholder that stays heard because it carries the name of what it stands for, as an image's stand-in carries its words.
     pub(crate) fn painted_loading(mut self, loading: crate::loading::Loading) -> Self {
         self.loading = Some(loading);
         self.publish_gate();
@@ -937,10 +937,7 @@ impl StyledContainer {
     }
 
     /// Sets the transform applied to the box and everything inside it, computed from the box's rect and read each time it is placed; `None` leaves it untransformed.
-    pub fn with_transform(
-        mut self,
-        transform: impl Fn(Rect) -> Option<Transform> + 'static,
-    ) -> Self {
+    pub fn transform(mut self, transform: impl Fn(Rect) -> Option<Transform> + 'static) -> Self {
         self.transform = Some(Rc::new(transform));
         self.place_matrix();
         self
@@ -1048,7 +1045,7 @@ impl StyledContainer {
             }
         })?;
         Ok(self
-            .with_transform(move |laid| {
+            .transform(move |laid| {
                 let spot = anchored()
                     .anchoring(node)?
                     .place(geometry_core::Size::new(laid.width, laid.height));
@@ -1385,12 +1382,12 @@ impl StyledContainer {
     }
 
     /// Declares how this value control moves one step up or down when a reader asks it to, reporting whether the value could move: the same code its arrow keys run, so the two cannot disagree on what a step is. See [`focus::set_stepping`].
-    pub fn stepped(self, step: impl Fn(focus::Step) -> bool + 'static) -> Self {
+    pub fn on_step(self, step: impl Fn(focus::Step) -> bool + 'static) -> Self {
         self.once_registered(move |id| focus::set_stepping(id, step))
     }
 
     /// Declares how this control takes a value a reader hands it whole, reporting whether it took it: the reading a slider is to stand at. See [`focus::set_assignment`].
-    pub fn assigned(self, assign: impl Fn(&Value) -> bool + 'static) -> Self {
+    pub fn on_assign(self, assign: impl Fn(&Value) -> bool + 'static) -> Self {
         self.once_registered(move |id| focus::set_assignment(id, assign))
     }
 
@@ -1738,7 +1735,7 @@ impl StyledContainer {
     }
 
     /// Keeps `text` at what this box knows of its text: the size it holds and the ink it sits in, as [`BoxText::of`](crate::BoxText::of) reads them. A layout, a paint or a state style written in the box's text reads the signal, so each follows a declaration as it follows any other state.
-    pub fn following_text(self, text: RwSignal<crate::BoxText>) -> Self {
+    pub fn track_text(self, text: RwSignal<crate::BoxText>) -> Self {
         text_follows(self.node, text);
         self
     }
@@ -1763,21 +1760,21 @@ impl StyledContainer {
     /// Fire `f(button)` on a tap with a **non-primary** button — `Secondary` (right) or `Auxiliary` (middle). Same tap-on-release semantics as [`Self::on_press`]: a child that handles the press wins, and travel past the tap slop cancels it.
     ///
     /// Opt-in per box rather than folded into `on_press`, because a non-primary press otherwise falls through to whatever is behind it — silently swallowing right-clicks on every pressable box would break that. It reports the button; a box that opens a menu about what it holds answers [`on_context_menu`](Self::on_context_menu) instead, which a finger asks for too.
-    pub fn on_alt_press(self, f: impl Fn(PointerButton) + 'static) -> Self {
-        self.maybe_on_alt_press(Some(Handler::from(f)))
+    pub fn on_non_primary_press(self, f: impl Fn(PointerButton) + 'static) -> Self {
+        self.maybe_on_non_primary_press(Some(Handler::from(f)))
     }
 
-    /// [`on_alt_press`](Self::on_alt_press) for a handler the caller may not have supplied.
-    pub fn maybe_on_alt_press(mut self, f: Option<Handler<fn(PointerButton)>>) -> Self {
+    /// [`on_non_primary_press`](Self::on_non_primary_press) for a handler the caller may not have supplied.
+    pub fn maybe_on_non_primary_press(mut self, f: Option<Handler<fn(PointerButton)>>) -> Self {
         let Some(f) = f else { return self };
         self.press.set_alt_press(f);
         self.mark_interactive(Answering::Operated);
         self
     }
 
-    /// Fire `f(x, y)` when the pointer asks for a context menu on the box, with where it asked in the surface's coordinates, which a menu anchored at the point opens at: a tap with the secondary button, as [`on_alt_press`](Self::on_alt_press) completes one, or a [long press](Self::on_long_press) by a finger or a pen. The keyboard's request, the context-menu key or Shift+F10, is the focused control's to answer, as a key is.
+    /// Fire `f(x, y)` when the pointer asks for a context menu on the box, with where it asked in the surface's coordinates, which a menu anchored at the point opens at: a tap with the secondary button, as [`on_non_primary_press`](Self::on_non_primary_press) completes one, or a [long press](Self::on_long_press) by a finger or a pen. The keyboard's request, the context-menu key or Shift+F10, is the focused control's to answer, as a key is.
     ///
-    /// Like `on_alt_press`, it takes no primary press from the box around: a box answering only this is no button, and a tap on it still reaches whatever holds it.
+    /// Like `on_non_primary_press`, it takes no primary press from the box around: a box answering only this is no button, and a tap on it still reaches whatever holds it.
     pub fn on_context_menu(self, f: impl Fn(f32, f32) + 'static) -> Self {
         self.maybe_on_context_menu(Some(Handler::from(f)))
     }
@@ -1963,14 +1960,14 @@ impl StyledContainer {
     }
 
     /// Writes into `engaged` whether someone is at the box: the mouse is over it, focus is shown inside it, or a finger pressed in it, which holds until a mouse moves or both a later press and focus are elsewhere. What holds a notice's clock while it is being read.
-    pub fn engaged(mut self, engaged: RwSignal<bool>) -> Self {
+    pub fn track_engaged(mut self, engaged: RwSignal<bool>) -> Self {
         let engagement = self.engagement();
         mirror(engaged, move || engagement.engaged.get());
         self
     }
 
-    /// Writes into `revealed` whether the box is revealed: it is [`engaged`](Self::engaged), or the pointer cannot hover at all, so a control drawn only while wanted, faded and [`reachable_when_faded`](Self::reachable_when_faded) otherwise, is drawn wherever hovering cannot bring it into view.
-    pub fn revealed(mut self, revealed: RwSignal<bool>) -> Self {
+    /// Writes into `revealed` whether the box is revealed: it is [`track_engaged`](Self::track_engaged), or the pointer cannot hover at all, so a control drawn only while wanted, faded and [`reachable_when_faded`](Self::reachable_when_faded) otherwise, is drawn wherever hovering cannot bring it into view.
+    pub fn track_revealed(mut self, revealed: RwSignal<bool>) -> Self {
         let engagement = self.engagement();
         mirror(revealed, move || {
             engagement.engaged.get()
@@ -2434,7 +2431,7 @@ impl StyledContainer {
                     && matches!(key, Key::Named(NamedKey::Tab))
                 {
                     if modifiers.is_shift {
-                        focus::focus_prev();
+                        focus::focus_previous();
                     } else {
                         focus::focus_next();
                     }

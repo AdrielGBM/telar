@@ -1583,7 +1583,7 @@ pub fn focus_next() {
 }
 
 /// Like [`focus_next`] but backwards (Shift+Tab).
-pub fn focus_prev() {
+pub fn focus_previous() {
     step(-1);
 }
 
@@ -3009,7 +3009,7 @@ pub fn tab(key: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> bool {
 
 pub(crate) fn step_toward(backwards: bool) {
     if backwards {
-        focus_prev();
+        focus_previous();
     } else {
         focus_next();
     }

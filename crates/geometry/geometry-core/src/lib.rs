@@ -5,6 +5,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod align;
 mod axis;
 mod bands;
 mod border_radius;
@@ -20,6 +21,7 @@ mod size;
 mod transform;
 mod wire;
 
+pub use align::Align;
 pub use axis::Axis;
 pub use bands::Bands;
 pub use border_radius::BorderRadius;

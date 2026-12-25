@@ -27,7 +27,7 @@ pub fn scroll_and_alt_press(props: ScrollAndAltPressProps) -> Result<Box<dyn Lay
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).width(SizeDimension::Percent(1.0)).padding_all(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.on_scroll({ let wheel = wheel.clone(); move |_dx, dy| wheel.set(wheel.get() + dy) }).on_alt_press({ let alt = alt.clone(); move |button| alt.set(format!("{button:?}")) })
+            StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).width(SizeDimension::Percent(1.0)).padding_all(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.on_scroll({ let wheel = wheel.clone(); move |_dx, dy| wheel.set(wheel.get() + dy) }).on_non_primary_press({ let alt = alt.clone(); move |button| alt.set(format!("{button:?}")) })
         };
         let __row_0 = {
             let __text_1 = {

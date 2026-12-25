@@ -8,7 +8,7 @@ use reactive_core::{FlushNotifyHandle, set_flush_notify};
 use renderer_core::RenderBackend;
 use services_core::AppPathsProvider;
 use std::sync::Arc;
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 use ui_core::EventResult;
 use ui_tree::{DevAction, DevOverlay};
 
@@ -43,7 +43,7 @@ where
     // The transparency the live renderer was built for. Only `remount` reads it: asking the app after a rebuild would compare the new answer with itself.
     pub(super) renderer_transparent: bool,
     pub(super) generation: FrameGeneration,
-    pub(super) backend: RendererBackend,
+    pub(super) backend: RendererChoice,
     pub(super) env: AppEnv,
     pub(super) pending_restart: bool,
     pub(super) recovery: RenderRecovery,
@@ -129,7 +129,7 @@ pub(super) fn build_app_handler<W, D>(
     app: Box<dyn AppRuntime>,
     paths: Arc<dyn AppPathsProvider>,
     fonts: super::font_config::FontSetup,
-    backend: RendererBackend,
+    backend: RendererChoice,
     debug: renderer_core::DebugSettings,
     app_name: String,
     renderer: SurfaceRenderer<W>,
@@ -780,7 +780,7 @@ where
     /// Asks the host to start a renderer. `false` means the surface cannot present at all; a build still in flight counts as success, because the frame its own wake asks for is what installs it.
     ///
     /// `backend` is passed rather than read from `self` because two callers want something else: the dev toggle asks for hardware before its saved preference is re-read, and the `Auto` fallback asks for software without giving up on hardware for the next restart.
-    fn start_renderer(&mut self, window: &W, backend: RendererBackend) -> bool {
+    fn start_renderer(&mut self, window: &W, backend: RendererChoice) -> bool {
         let transparent = self.is_transparent();
         let request = RendererRequest {
             backend,
@@ -819,10 +819,10 @@ where
             }
             RendererStart::Building => {}
             // Every path that builds a renderer arrives here, so an `Auto` app with a missing adapter gets software rather than a window that presents nothing. The backend stays `Auto`, so a later restart retries hardware.
-            RendererStart::Failed(e) if matches!(self.backend, RendererBackend::Auto) => {
+            RendererStart::Failed(e) if matches!(self.backend, RendererChoice::Auto) => {
                 tracing::warn!("HW renderer unavailable ({e}), falling back to SW");
                 self.renderer_host.retire();
-                self.start_renderer(window, RendererBackend::Software);
+                self.start_renderer(window, RendererChoice::Software);
             }
             RendererStart::Failed(e) => {
                 tracing::error!("Background HW renderer creation failed: {e}")
@@ -835,19 +835,19 @@ where
         match action {
             DevAction::Redraw => window.request_redraw(),
             DevAction::ToggleBackend => {
-                let next = match user_preferences::stored_backend().unwrap_or(RendererBackend::Auto)
+                let next = match user_preferences::stored_backend().unwrap_or(RendererChoice::Auto)
                 {
-                    RendererBackend::Hardware => RendererBackend::Software,
-                    _ => RendererBackend::Hardware,
+                    RendererChoice::Hardware => RendererChoice::Software,
+                    _ => RendererChoice::Hardware,
                 };
                 user_preferences::store_backend(next);
                 self.recovery = RenderRecovery::default();
                 match next {
-                    RendererBackend::Software => self.pending_restart = true,
+                    RendererChoice::Software => self.pending_restart = true,
                     // Straight to a background build, so the running renderer keeps presenting until the new one lands.
                     _ => {
                         self.backend = next;
-                        self.start_renderer(window, RendererBackend::Hardware);
+                        self.start_renderer(window, RendererChoice::Hardware);
                     }
                 }
             }
@@ -862,7 +862,7 @@ where
         self.pending_restart = false;
         self.renderer_transparent = self.is_transparent();
         self.backend = if self.recovery.software_forced() {
-            RendererBackend::Software
+            RendererChoice::Software
         } else {
             user_preferences::stored_backend().unwrap_or(config::COMPILE_TIME_BACKEND)
         };
@@ -1004,7 +1004,7 @@ where
                 .raw_handles
                 .map(|of| of(window))
                 .unwrap_or((None, None));
-            let mut ctx = platform_core::AppCtx::new(
+            let mut ctx = platform_core::AppContext::new(
                 &mut redraw_requested,
                 self.redraw_waker.as_ref(),
                 raw_window_handle,
@@ -1120,7 +1120,7 @@ where
     }
 
     fn recover_lost_render_thread(&mut self, window: &W) {
-        let running_software = matches!(self.backend, RendererBackend::Software);
+        let running_software = matches!(self.backend, RendererChoice::Software);
         match self.recovery.thread_lost(running_software) {
             Recovery::Restart => {
                 tracing::error!("the render thread is gone, rebuilding the renderer");

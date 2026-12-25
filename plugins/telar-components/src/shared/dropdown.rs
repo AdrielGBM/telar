@@ -448,7 +448,7 @@ pub(crate) fn drop_list<T: RowKey>(
             if let Some(way) = tabbed.peek() {
                 tabbed.set(None);
                 telar::after_settle(move || match way {
-                    Tabbed::Backward => telar::focus::focus_prev(),
+                    Tabbed::Backward => telar::focus::focus_previous(),
                     Tabbed::Forward => telar::focus::focus_next(),
                 });
             }

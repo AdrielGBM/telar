@@ -81,7 +81,7 @@ impl ViewGen<'_> {
         ))
     }
 
-    /// Builds the `(styling closure, .with_opacity(..) suffix)` for a styled container from paint attributes. The closure's param is `r` only when a gradient or a `surface:` amendment needs the rendered bounds. `transitions` maps an animated property to its `motion::` curve; any `fill`/`stroke`/`opacity` it names is wrapped in the animation retarget+get block and its `Animated` handle appended to `hoists`. Any `$ident` among the paint attrs (see `color_attr_keys`) is cloned into the closure so the outer signal binding stays usable elsewhere.
+    /// Builds the `(styling closure, .opacity(..) suffix)` for a styled container from paint attributes. The closure's param is `r` only when a gradient or a `surface:` amendment needs the rendered bounds. `transitions` maps an animated property to its `motion::` curve; any `fill`/`stroke`/`opacity` it names is wrapped in the animation retarget+get block and its `Animated` handle appended to `hoists`. Any `$ident` among the paint attrs (see `color_attr_keys`) is cloned into the closure so the outer signal binding stays usable elsewhere.
     ///
     /// `surface` is a `surface:` amendment, which the finished style passes through last, so the caller's say comes after the box's own; written bare it marks the box as a principal surface and amends nothing.
     ///
@@ -157,10 +157,7 @@ impl ViewGen<'_> {
             );
         }
         let mut layer_calls = String::new();
-        for (key, method) in [
-            ("opacity", "with_opacity"),
-            ("backdrop_blur", "with_backdrop_blur"),
-        ] {
+        for (key, method) in [("opacity", "opacity"), ("backdrop_blur", "backdrop_blur")] {
             if let Some(a) = pattrs.iter().find(|a| a.key == key) {
                 let closure = self.scalar_closure(a, transitions, hoists);
                 let _ = write!(layer_calls, ".{method}({closure})");
@@ -242,7 +239,7 @@ impl ViewGen<'_> {
         )
     }
 
-    /// Resolves the closure a `StyledContainer` re-reads a number through, `.with_opacity(..)` or `.with_backdrop_blur(..)`: a `$signal` becomes `move || sig.get()` (cloning captured signals), a bare number stays a static `|| 0.5`, and a `transition(<key> …)` wraps the value in the animation retarget+get block backed by a hoisted `Animated`.
+    /// Resolves the closure a `StyledContainer` re-reads a number through, `.opacity(..)` or `.backdrop_blur(..)`: a `$signal` becomes `move || sig.get()` (cloning captured signals), a bare number stays a static `|| 0.5`, and a `transition(<key> …)` wraps the value in the animation retarget+get block backed by a hoisted `Animated`.
     fn scalar_closure(
         &mut self,
         attr: &Attr,

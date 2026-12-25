@@ -1,7 +1,8 @@
 use std::cell::Cell;
 
 use telar::preview::{
-    ControlKind, Layout, PreviewCtx, PreviewEntry, PropDefault, PropField, PropsSchema, SourceSpan,
+    ControlKind, Layout, PreviewContext, PreviewEntry, PropDefault, PropField, PropsSchema,
+    SourceSpan,
 };
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
@@ -65,12 +66,12 @@ fn line(text: String) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn default(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn default(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label: String = ctx.arg("label", "Save".to_string());
     line(format!("label={label}"))
 }
 
-fn second(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn second(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let log = ctx.actions();
     button(
         ButtonProps::props()
@@ -80,7 +81,7 @@ fn second(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
-fn tall(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn tall(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let lines = (1..=TALL_LINES)
         .map(|n| line(format!("tall line {n}")))
         .collect::<Result<Vec<_>, _>>()?;
@@ -91,12 +92,12 @@ fn tall(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn last(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn last(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     LAST_BUILDS.with(|builds| builds.set(builds.get() + 1));
     line("last body".to_string())
 }
 
-fn other(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn other(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     line("other body".to_string())
 }
 

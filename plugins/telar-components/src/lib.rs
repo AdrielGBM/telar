@@ -166,9 +166,6 @@ mod menu_test;
 #[path = "overlays/menu/menubar.test.rs"]
 mod menubar_test;
 #[cfg(test)]
-#[path = "naming.test.rs"]
-mod naming_test;
-#[cfg(test)]
 #[path = "navigation/navigation_menu/navigation_menu.test.rs"]
 mod navigation_menu_test;
 #[cfg(test)]
@@ -283,9 +280,9 @@ pub use collections::reorder_zones::reorder_zones::{
 };
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::table::content::{
-    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,
-    LoopRows, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps,
-    TableSink, cell, table_column, table_row,
+    CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart, LoopRows,
+    MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps, TableSink,
+    cell, table_column, table_row,
 };
 pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};

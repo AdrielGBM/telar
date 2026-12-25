@@ -91,7 +91,7 @@ move || long
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn concept_frame_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn concept_frame_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();

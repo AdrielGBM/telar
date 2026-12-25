@@ -20,7 +20,7 @@ pub struct IconProps {
     pub name: IconName,
     /// The side of the box in px. Unset (`0`), the theme's `icon_size`.
     #[props(into, default)]
-    pub size: Reactive<f32>,
+    pub icon_size: Reactive<f32>,
     /// The color the icon is drawn in, as a silhouette. `None` (the default): a monochrome icon takes the color of the text around it, and one of a palette set keeps its own colors.
     #[props(some, into, default)]
     pub color: Option<Reactive<Color>>,
@@ -35,13 +35,17 @@ pub(crate) struct Glyph {
     pub monochrome: bool,
 }
 
-/// Draws the icon `name` in a `size`-px square, a monochrome one tinted like the text around it.
+/// Draws the icon `name` in a square `icon_size` px on a side, a monochrome one tinted like the text around it.
 ///
 /// An id that was not baked is resolved by the runtime source the application installed (the `runtime` feature); until it arrives, and when nothing can answer for it, the box is drawn empty at its full size, so nothing around it moves when it lands.
 ///
 /// It is decoration a screen reader skips until the call names it with `a11y_label`, `.a11y_label(…)` from Rust, which makes it a picture by that name: name the icon that is the only thing saying something, such as a button with no text.
 pub fn icon(props: IconProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let IconProps { name, size, color } = props;
+    let IconProps {
+        name,
+        icon_size,
+        color,
+    } = props;
 
     let glyph: Rc<dyn Fn() -> Option<Glyph>> = Rc::new(move || resolved(&name));
     let node: Rc<Cell<Option<NodeId>>> = Rc::new(Cell::new(None));
@@ -69,7 +73,7 @@ pub fn icon(props: IconProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     node.set(Some(artwork.layout_node()));
 
-    let side = move || match size.get() {
+    let side = move || match icon_size.get() {
         side if side > 0.0 => side,
         _ => use_theme_tokens().icon_size(),
     };

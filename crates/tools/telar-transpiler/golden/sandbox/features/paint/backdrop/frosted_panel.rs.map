@@ -85,4 +85,4 @@
 84	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-622..653	4959	`|_| frosted.set(!frosted.get())`
+622..653	4954	`|_| frosted.set(!frosted.get())`

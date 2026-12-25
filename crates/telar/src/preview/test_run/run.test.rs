@@ -1,8 +1,8 @@
 use super::*;
-use crate::preview::{Axis, Matrix, PreviewCtx};
+use crate::preview::{Axis, Matrix, PreviewContext};
 use crate::{Container, LayoutError, LayoutItem, LayoutStyle};
 
-fn empty(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn empty(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 
@@ -83,7 +83,7 @@ fn a_panic_becomes_the_message_it_panicked_with() {
     assert_eq!(formatted, Err(String::from("panicked: the layout broke")));
 }
 
-fn greeting(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn greeting(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let text = crate::Text::declaring(|| String::from("Hello"), LayoutStyle::new(), |t| t)?;
     Ok(Box::new(Container::new(
         LayoutStyle::new(),
@@ -119,7 +119,7 @@ fn a_run_keeps_the_language_the_app_chose() {
     assert_eq!(i18n_core::peek_locale(), Some(crate::locale_tag!("es")));
 }
 
-fn panics_when_torn_down(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn panics_when_torn_down(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     crate::on_cleanup(|| panic!("the subscription outlived its canvas"));
     empty(ctx)
 }

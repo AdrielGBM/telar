@@ -8,8 +8,7 @@ use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::focus::holds_focus_within;
 use telar::{
-    Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, SnapAlign, Tone,
-    use_direction_at,
+    Align, Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, Tone, use_direction_at,
 };
 
 /// Where a [`carousel`] draws Previous and Next.
@@ -65,8 +64,8 @@ pub struct Props {
     #[props(default = Axis::Horizontal)]
     pub orientation: Axis,
     /// Where a slide it comes to rest at stands in the view: at its start (the default), its center, or its end, read in the surface's direction.
-    #[props(default = SnapAlign::Start)]
-    pub align: SnapAlign,
+    #[props(default = Align::Start)]
+    pub align: Align,
     /// Lets a throw carry the slides past several positions, coming to rest near where it stops, and a slow drag leave them where it is let go of away from any.
     #[props(default)]
     pub free: bool,

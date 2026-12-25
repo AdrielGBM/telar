@@ -18,7 +18,7 @@ pub fn transform_origin(props: TransformOriginProps) -> Result<Box<dyn LayoutIte
     let __row_0 = {
         let __col_0 = {
             let __sbox_0 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform(__r, (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
+                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
             };
             let __text_0 = {
                 Text::declaring(
@@ -31,7 +31,7 @@ pub fn transform_origin(props: TransformOriginProps) -> Result<Box<dyn LayoutIte
         };
         let __col_1 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(0.0, 0.5), (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
+                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(0.0, 0.5), (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
             };
             let __text_1 = {
                 Text::declaring(
@@ -44,7 +44,7 @@ pub fn transform_origin(props: TransformOriginProps) -> Result<Box<dyn LayoutIte
         };
         let __col_2 = {
             let __sbox_2 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(1.0, 0.5), (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
+                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(1.0, 0.5), (0) as f32, (1.5) as f32, (1.5) as f32, (0) as f32, (0) as f32))
             };
             let __text_2 = {
                 Text::declaring(
@@ -57,7 +57,7 @@ pub fn transform_origin(props: TransformOriginProps) -> Result<Box<dyn LayoutIte
         };
         let __col_3 = {
             let __sbox_3 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.with_transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(0.0, 1.0), (30) as f32, (1) as f32, (1) as f32, (0) as f32, (0) as f32))
+                StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform_about(__r, TransformOrigin::new(0.0, 1.0), (30) as f32, (1) as f32, (1) as f32, (0) as f32, (0) as f32))
             };
             let __text_3 = {
                 Text::declaring(

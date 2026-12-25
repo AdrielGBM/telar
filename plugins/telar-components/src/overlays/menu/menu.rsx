@@ -18,8 +18,8 @@ use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
-    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
-    OverlayOpen, Side, effect, focus, layout_signal, memo, untrack, use_membership,
+    Align, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, OverlayOpen,
+    Side, effect, focus, layout_signal, memo, untrack, use_membership,
 };
 
 /// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
@@ -83,8 +83,8 @@ pub struct Props<K: RowKey = NoKey> {
     #[props(default = Side::Below)]
     pub side: Side,
     /// Which part of that side's edge it lines up with: its start, by default, its middle or its end, following the way the surface reads.
-    #[props(default = AnchorAlign::Start)]
-    pub align: AnchorAlign,
+    #[props(default = Align::Start)]
+    pub align: Align,
     /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,

@@ -80,7 +80,7 @@ pub mod user_preferences;
 #[cfg(feature = "runtime")]
 pub mod window;
 
-pub use telar_project::protocol::RendererBackend;
+pub use telar_project::protocol::RendererChoice;
 
 #[cfg(feature = "runtime")]
 pub mod inspect;
@@ -164,7 +164,7 @@ pub use app_config::AppConfig;
 pub use app_identity::AppIdentity;
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppCtx,
+    AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppContext,
     ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
 };
 // For a backend author driving a handler by hand. An application implements `App` and names neither.
@@ -172,8 +172,8 @@ pub use platform_core::{
 pub use app_runtime::{AppRuntime, LocalApp};
 #[cfg(feature = "runtime")]
 pub use geometry_core::{
-    BODY_TEXT_CONTRAST, CellSize, ENHANCED_TEXT_CONTRAST, Insets, NON_TEXT_CONTRAST, ObjectFit,
-    Point, Rect, Size, Transform,
+    Align, BODY_TEXT_CONTRAST, CellSize, ENHANCED_TEXT_CONTRAST, Insets, NON_TEXT_CONTRAST,
+    ObjectFit, Point, Rect, Size, Transform,
 };
 #[cfg(feature = "runtime")]
 pub use layout_core::{
@@ -254,14 +254,13 @@ pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
     Answer, Binding, Emitter, IntoReactive, Memo, OwnerCell, OwnerGuard, OwnerId, Reactive,
-    ReadSignal, RwSignal, Source, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind,
-    TaskOrigin, TaskRegistration, Timer, Transaction, TransactionError, advance_clock,
-    after_settle, batch, cancel_task, clock_now, current_owner, derive, derive_pair, detached,
-    dispose_owner, drain_tasks, effect, event_time, fire_timers, memo, next_timer_due,
-    observe_tasks, on_cleanup, owner_in_force, owner_is_alive, owner_scope, owner_within,
-    reads_state, released_static, reset_runtime, reset_tasks, reset_timers, run_after,
-    running_tasks, set_task_waker, signal, spawn_answer, spawn_stream, spawn_task, threads,
-    untrack, with_owner,
+    ReadSignal, RwSignal, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin,
+    TaskRegistration, Timer, Transaction, TransactionError, advance_clock, after_settle, batch,
+    cancel_task, clock_now, current_owner, detached, dispose_owner, drain_tasks, effect,
+    event_time, fire_timers, memo, next_timer_due, observe_tasks, on_cleanup, owner_in_force,
+    owner_is_alive, owner_scope, owner_within, reads_state, released_static, reset_runtime,
+    reset_tasks, reset_timers, run_after, running_tasks, set_task_waker, signal, spawn_answer,
+    spawn_stream, spawn_task, threads, untrack, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};
@@ -385,7 +384,7 @@ pub use preferences_core::{
 #[cfg(feature = "runtime")]
 pub use services_core::{
     AsContext, AsMembership, AsService, Provided, ProvidedKind, Scope, Service, provide,
-    try_inject, with_service,
+    use_service, with_service,
 };
 #[cfg(feature = "runtime")]
 pub use surface::{SurfaceControl, SurfaceToken};
@@ -440,41 +439,41 @@ pub use ui_core::{open_surface_font_family, set_font_family, use_font_family};
 // The seam and nothing behind it: `telar-dynamic` carries the decoders and transports that plug in here, and an application's own plug in exactly the same way.
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    Accessible, AnchorAlign, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout,
-    AuthoredText, Axis, BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children,
-    ChildrenSink, Clip, ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container,
-    Context, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart,
-    DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FINE_STEP,
-    FixedLayer, FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, HeightIndex,
-    Identified, Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler,
-    IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled,
-    ItemCursor, Joined, KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf,
-    LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look, LoopAlone,
-    LoopBeside, MIN_TARGET, Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode,
-    MarkupPositional, MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId,
-    Members, Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen,
-    PasteAnswer, PasteRequest, Path, PlacedIn, PointerButtons, Presence, Press, PressAway,
-    ReactiveList, Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowGroup, RowItem,
-    RowWindow, RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport,
-    ScrollbarStyle, Scrub, Selectable, Side, Snap, SnapAlign, SnapFling, SnapRest, StyledContainer,
-    SurfaceFade, SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun,
-    TransformOrigin, Transition, Underline, Unscrolled, VirtualList, VirtualRows, WindowRoot,
-    WindowedBy, anchor_rect, animate_layout, apply_move, box_item, box_transform,
-    box_transform_about, branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top,
-    control_height, declare, dismiss_top, dismiss_with_transaction,
-    dismiss_with_transaction_within, drag_start, drag_travel, exits_in_flight_signal, focus,
-    focus_ring, follow_theme, fragment, fragment_branches, fragment_keyed, fragment_positional,
-    insertion_index, interactive_rects, item_lines, kept, key_held, key_nav_apply,
-    key_nav_apply_grid, key_pressed, layout_signal, line_box, logical_border_radius,
-    logical_border_widths, logical_insets, mark_dirty, markup, modifiers, new_container, new_leaf,
-    observe_keyboard, observe_pointer, on_relayout, open_overlay, overlaid_boxes, overlay_signal,
-    peek_direction, peek_dismiss_depth, peek_hidden, peek_pointer_hover, place_item,
-    pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node,
-    requested_cursor, set_children, set_direction, set_display, set_min_height, set_pointer_hover,
-    shortcut_key, shortcut_keys, single_line_box, snap_landing, step_factor, style_follows,
-    transform_pointer, undeclare, use_absolute_rect, use_context, use_direction, use_direction_at,
-    use_dismiss_depth, use_hidden, use_inherited_text_style, use_inside, use_membership,
-    use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect, visible_window,
+    Accessible, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout, AuthoredText, Axis,
+    BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, ChildrenSink, Clip,
+    ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container, Context,
+    DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea,
+    DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FINE_STEP, FixedLayer,
+    FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, HeightIndex, Identified,
+    Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget,
+    IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, ItemCursor, Joined,
+    KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea,
+    LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look, LoopAlone, LoopBeside, MIN_TARGET,
+    Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional,
+    MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId, Members,
+    Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen, PasteAnswer,
+    PasteRequest, Path, PlacedIn, PointerButtons, Presence, Press, PressAway, ReactiveList,
+    Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowGroup, RowItem, RowWindow,
+    RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle,
+    Scrub, Selectable, Side, Snap, SnapFling, SnapRest, StyledContainer, SurfaceFade,
+    SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin,
+    Transition, Underline, Unscrolled, VirtualList, VirtualRows, WindowRoot, WindowedBy,
+    anchor_rect, animate_layout, apply_move, box_item, box_transform, box_transform_about,
+    branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top, control_height,
+    declare, dismiss_top, dismiss_with_transaction, dismiss_with_transaction_within, drag_start,
+    drag_travel, exits_in_flight_signal, focus, focus_ring, follow_theme, fragment,
+    fragment_branches, fragment_keyed, fragment_positional, insertion_index, interactive_rects,
+    item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
+    line_box, logical_border_radius, logical_border_widths, logical_insets, mark_dirty, markup,
+    modifiers, new_container, new_leaf, observe_keyboard, observe_pointer, on_relayout,
+    open_overlay, overlaid_boxes, overlay_signal, peek_direction, peek_dismiss_depth, peek_hidden,
+    peek_pointer_hover, place_item, pointer_buttons, pointer_position, provide_theme,
+    relayout_if_dirty, remove_node, requested_cursor, set_children, set_direction, set_display,
+    set_min_height, set_pointer_hover, shortcut_key, shortcut_keys, single_line_box, snap_landing,
+    step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect, use_context,
+    use_direction, use_direction_at, use_dismiss_depth, use_hidden, use_inherited_text_style,
+    use_inside, use_membership, use_pointer_hover, virtual_loop, virtual_loop_positional,
+    visible_rect, visible_window,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{
@@ -561,14 +560,14 @@ pub use runner::{SurfaceWindow, run_with_platform_and_renderer};
     not(target_os = "android"),
     not(target_arch = "wasm32")
 ))]
-pub use runner::{open_window, run_desktop_app_with_name, run_multi_window_app};
+pub use runner::{open_window, run_desktop_app, run_multi_window_app};
 #[cfg(all(feature = "android-bare", target_os = "android"))]
-pub use runner::{run_android_app_with_devtools, run_android_app_with_name};
+pub use runner::{run_android_app, run_android_app_with_devtools};
 // The frontend an app actually starts on. Not gated on `desktop`: choosing between the frontends a build has is the whole point of it, and a terminal-only build has no window to open.
 #[cfg(all(feature = "runtime", feature = "tui", not(target_os = "android")))]
-pub use runner::{TuiOptions, run_tui_app_with_name};
+pub use runner::{TuiOptions, run_tui_app};
 #[cfg(all(feature = "runtime", not(target_os = "android")))]
-pub use runner::{run_app_with_devtools, run_app_with_name};
+pub use runner::{run_app, run_app_with_devtools};
 
 // Always present, like `Props`: an enum derives it in every build, and the impl it expands to is gated behind `__previews!`.
 pub use telar_macros::{

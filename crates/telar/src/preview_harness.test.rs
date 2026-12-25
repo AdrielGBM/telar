@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use telar::preview::test_run::{CheckStatus, TestReport};
-use telar::preview::{Axis, Matrix, Play, PlayResult, PreviewCtx, PreviewEntry};
+use telar::preview::{Axis, Matrix, Play, PlayResult, PreviewContext, PreviewEntry};
 use telar::{
     AppConfig, Color, Direction, FontAsset, LayoutError, LayoutItem, LayoutStyle, RectStyle,
     StyledContainer, Text, TextStyle, box_item, font_families, font_family_available, try_run_test,
@@ -33,7 +33,7 @@ fn harness_in(own: &OwnProcess) -> (bool, String) {
     (output.status.success(), printed)
 }
 
-fn labeled(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn labeled(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     assert!(
         font_family_available(DECLARED_FAMILY),
         "the face the app config declares was not loaded before the preview was built"
@@ -72,7 +72,7 @@ fn a_preview_with_text_renders_without_an_installed_measurer() {
     );
 }
 
-fn plain(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn plain(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(telar::Container::new(
         LayoutStyle::new(),
         Vec::new(),
@@ -106,7 +106,7 @@ fn previews_that_share_an_id_fail_the_run() {
 const RUN_TEST: &str = "a_test_run_checks_each_preview_and_cell";
 const RUN_SET_VAR: &str = "TELAR_PREVIEW_HARNESS_RUN_SET";
 
-fn badge(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn badge(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = Text::new(
         || String::from("Badge"),
         LayoutStyle::new(),
@@ -119,7 +119,7 @@ fn badge(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn faint(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn faint(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = Text::new(
         || String::from("Faint"),
         LayoutStyle::new(),

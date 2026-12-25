@@ -207,8 +207,8 @@ pub use named_overlay::{
     OverlayName, OverlayOpen, close as close_overlay, open as open_overlay, state as overlay_signal,
 };
 pub use overlay::{
-    AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality,
-    Overlay, PressAway, Side, anchor_rect, overlaid_boxes,
+    AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality, Overlay,
+    PressAway, Side, anchor_rect, overlaid_boxes,
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;
@@ -234,7 +234,7 @@ pub use scroll_viewports::{
     enclosing_scroll_viewport, scroll_takes_stroke, scroll_viewports_of, use_primary_scroll,
 };
 pub use shortcut_keys::{kept_keys, shortcut_keys};
-pub use snap::{Landing, Snap, SnapAlign, SnapFling, SnapRest, snap_landing};
+pub use snap::{Landing, Snap, SnapFling, SnapRest, snap_landing};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
     IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,

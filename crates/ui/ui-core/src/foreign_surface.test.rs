@@ -425,7 +425,7 @@ fn tab_walks_into_the_foreign_surface_through_its_stop_and_out_again() {
     );
     assert_eq!(fake.focused.get(), None);
 
-    focus::focus_prev();
+    focus::focus_previous();
     assert!(focus::is_focused(stop.id()));
     assert_eq!(fake.focused.get(), Some(1), "Shift+Tab hands it the last");
 

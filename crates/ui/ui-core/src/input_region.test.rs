@@ -167,7 +167,7 @@ fn a_secondary_press_on_an_opaque_box_goes_no_further() {
     reset_layout_runtime();
     let heard = Rc::new(Cell::new(None));
     let sink = heard.clone();
-    let pane = boxed(full(), vec![]).on_alt_press(move |button| sink.set(Some(button)));
+    let pane = boxed(full(), vec![]).on_non_primary_press(move |button| sink.set(Some(button)));
     let card = boxed(placed(0.0, 0.0, 100.0), vec![]).input_opaque();
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(card)]).unwrap();
     lay_out(&root);
@@ -298,7 +298,7 @@ fn a_box_faded_to_nothing_claims_nothing_and_covers_nothing() {
     let opacity = signal(0.0f32);
     let pane = boxed(pane_style(), vec![]).on_press(move |_| on_tap());
     let card = boxed(placed(0.0, 0.0, 100.0), vec![])
-        .with_opacity(move || opacity.get())
+        .opacity(move || opacity.get())
         .input_opaque();
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(card)]).unwrap();
     lay_out(&root);
@@ -335,7 +335,7 @@ fn fading_to_nothing_lets_go_of_the_hover_and_the_focus_inside() {
     .unwrap()
     .focus_when_built();
     let mut faded = boxed(full(), vec![Box::new(field)])
-        .with_opacity(move || level.get())
+        .opacity(move || level.get())
         .on_hover(move |inside| sink.set(inside));
     lay_out(&faded);
 
@@ -372,12 +372,12 @@ fn faded_pair() -> (ui_tree::ComponentList, Rc<Cell<u32>>, Rc<Cell<u32>>) {
         placed(0.0, 0.0, 100.0),
         vec![Box::new(named_button("Hidden", on_hidden))],
     )
-    .with_opacity(|| 0.0);
+    .opacity(|| 0.0);
     let reachable = boxed(
         placed(200.0, 0.0, 100.0),
         vec![Box::new(named_button("Copy", on_copy))],
     )
-    .with_opacity(|| 0.0)
+    .opacity(|| 0.0)
     .reachable_when_faded();
     let root = Container::new(full(), vec![Box::new(plain), Box::new(reachable)]).unwrap();
     lay_out(&root);
@@ -999,7 +999,7 @@ fn a_transformed_box_claims_and_takes_the_pointer_where_it_is_drawn() {
     reset_layout_runtime();
     let (taps, on_tap) = counter();
     let moved_box = boxed(placed(0.0, 0.0, 100.0), vec![])
-        .with_transform(|_r| Some(Transform::translate(200.0, 0.0)))
+        .transform(|_r| Some(Transform::translate(200.0, 0.0)))
         .on_press(move |_| on_tap());
     let mut root = Container::new(full(), vec![Box::new(moved_box)]).unwrap();
     lay_out(&root);
@@ -1023,7 +1023,7 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     let (_, on_tap) = counter();
     let (root, built) = OwnedBuild::run(|| {
         let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
-            .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
+            .transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
             .on_press(move |_| on_tap());
         Container::new(full(), vec![Box::new(turned)]).unwrap()
     });
@@ -1045,7 +1045,7 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     let (mut root, _built) = OwnedBuild::run(|| {
         let pane = boxed(full(), vec![]).on_press(move |_| pane_tap());
         let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
-            .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
+            .transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
             .on_press(move |_| card_tap());
         Container::new(full(), vec![Box::new(pane), Box::new(turned)]).unwrap()
     });
@@ -1101,7 +1101,7 @@ fn an_anchored_panel_opens_beside_a_trigger_where_a_transform_drew_it() {
     let trigger = boxed(placed(0.0, 0.0, 20.0), vec![]);
     let trigger_node = trigger.layout_node();
     let card = boxed(placed(10.0, 10.0, 100.0), vec![Box::new(trigger)])
-        .with_transform(|_r| Some(Transform::translate(200.0, 50.0)));
+        .transform(|_r| Some(Transform::translate(200.0, 50.0)));
     let root = Container::new(full(), vec![Box::new(card)]).unwrap();
     lay_out(&root);
 
@@ -1234,7 +1234,7 @@ fn a_box_whose_transform_follows_its_own_drag_is_measured_from_its_press() {
     let reported = Rc::new(Cell::new((0.0f32, 0.0f32)));
     let sink = reported.clone();
     let carried = boxed(placed(0.0, 0.0, 100.0), vec![])
-        .with_transform(move |_r| Some(Transform::translate(offset.get(), 0.0)))
+        .transform(move |_r| Some(Transform::translate(offset.get(), 0.0)))
         .on_drag(move |x, y| {
             sink.set((x, y));
             offset.set(x - 50.0);
@@ -1263,9 +1263,7 @@ fn a_box_scaled_from_its_start_claims_where_it_is_drawn() {
     reset_layout_runtime();
     let (taps, on_tap) = counter();
     let grown = boxed(placed(100.0, 100.0, 100.0), vec![])
-        .with_transform(|r| {
-            box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0)
-        })
+        .transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
         .on_press(move |_| on_tap());
     let mut root = Container::new(full(), vec![Box::new(grown)]).unwrap();
     lay_out(&root);

@@ -179,24 +179,24 @@ impl Image {
     }
 
     /// Draws the picture nine-sliced across the whole box: its corners at their own size, its edges stretched along the sides and its middle over the rest, the way a frame or a panel skin is drawn. Takes the place of the fit, which has nothing left to place.
-    pub fn with_slice(self, slice_fn: impl Fn() -> ImageSlice + 'static) -> Self {
+    pub fn slice(self, slice_fn: impl Fn() -> ImageSlice + 'static) -> Self {
         self.look.borrow_mut().slice = Some(Rc::new(slice_fn));
         self
     }
 
     /// Marks the picture as wanted with the page, the way a hero or a cover is: a document fetches it first and at once rather than when it nears the view. Elsewhere the picture is in the binary and already there.
-    pub fn with_priority(self) -> Self {
+    pub fn priority(self) -> Self {
         self.look.borrow_mut().priority = true;
         self
     }
 
     /// Rounds the picture's own corners, and its stand-in's.
     pub fn with_radius(self, radius: f32) -> Self {
-        self.with_border_radius(BorderRadius::all(radius))
+        self.radius(BorderRadius::all(radius))
     }
 
     /// Rounds each corner separately, for a picture that meets an edge on one side only.
-    pub fn with_border_radius(self, radius: BorderRadius) -> Self {
+    pub fn radius(self, radius: BorderRadius) -> Self {
         // A negative corner is not a shape the clip can answer, and it reaches here from a `radius:` the author typed.
         self.look.borrow_mut().radius = BorderRadius {
             top_left: radius.top_left.max(0.0),

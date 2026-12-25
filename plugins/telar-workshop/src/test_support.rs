@@ -1,4 +1,4 @@
-use telar::preview::{PreviewCtx, PreviewEntry};
+use telar::preview::{PreviewContext, PreviewEntry};
 use telar::{
     AccessNode, App, ComponentList, DrawCommand, LayoutError, LayoutItem, Reactive, Rect, Role,
     for_each_with_matrix, relayout_if_dirty, transform_clip_rect,
@@ -87,7 +87,7 @@ pub fn setting_row(nodes: &[AccessNode], name: &str) -> AccessNode {
     })
 }
 
-fn sample_button(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn sample_button(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = ctx.arg("label", "Save".to_string());
     button(
         ButtonProps::props()
@@ -96,7 +96,7 @@ fn sample_button(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
-fn sample_badge(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn sample_badge(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let count = ctx.arg("count", 3_i64);
     tag(TagProps::props()
         .label(Reactive::of(move || count.to_string()))

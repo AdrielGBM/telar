@@ -37,9 +37,9 @@ pub fn entry(props: EntryProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).width(SizeDimension::Percent(1.0)).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.with_opacity({ let arrival = arrival.clone(); move || arrival.get() })
+                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).width(SizeDimension::Percent(1.0)).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.opacity({ let arrival = arrival.clone(); move || arrival.get() })
             };
-            let __sbox_1 = __sbox_1.view_progress(ViewRange::Entry, arrival.clone());
+            let __sbox_1 = __sbox_1.track_view_progress(ViewRange::Entry, arrival.clone());
             let __sbox_2 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)), move |_| RectStyle::default(), children![])?
             };

@@ -40,7 +40,7 @@ type Waker = Arc<dyn Fn() + Send + Sync>;
 /// Set by the runner so a finishing worker, or a timer due sooner than the loop meant to sleep, can wake the UI loop. Absent in headless and test contexts, where the caller drives [`drain_tasks`] itself.
 static TASK_WAKER: RwLock<Option<Waker>> = RwLock::new(None);
 
-/// Installs the process-global "wake the UI loop" used after a task posts a value, and when a [`run_after`](crate::run_after) is scheduled to come due before anything the loop was waiting for. The runner passes the same wake an app gets from `AppCtx::redraw_waker`.
+/// Installs the process-global "wake the UI loop" used after a task posts a value, and when a [`run_after`](crate::run_after) is scheduled to come due before anything the loop was waiting for. The runner passes the same wake an app gets from `AppContext::redraw_waker`.
 pub fn set_task_waker(wake: impl Fn() + Send + Sync + 'static) {
     let previous = TASK_WAKER
         .write()

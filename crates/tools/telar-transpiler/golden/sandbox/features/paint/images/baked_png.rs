@@ -23,7 +23,7 @@ pub fn baked_png(props: BakedPngProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 || "A baked dot",
                 move || Raster::Smooth,
                 move || ObjectFit::Contain,
-            )?.with_priority()
+            )?.priority()
         };
         let __image_1 = {
             Image::new(

@@ -37,7 +37,7 @@ fn handler() -> AppHandler<HeadlessWindow, ()> {
         Box::new(LocalApp(Unchanging)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "generation-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -113,7 +113,7 @@ fn new_commands_never_go_out_under_the_previous_generation() {
         Box::new(LocalApp(Tinted(tint))),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "generation-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -709,7 +709,7 @@ fn stateful_handler(app: Stateful, log: RendererLog) -> AppHandler<HeadlessWindo
         Box::new(LocalApp(app)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "presentation-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -869,7 +869,7 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
         Box::new(LocalApp(Handles)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "cursor-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -952,7 +952,7 @@ fn a_box_hovered_under_an_overlay_hears_the_pointer_move_onto_it() {
         Box::new(LocalApp(Handles)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "covered-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -1039,7 +1039,7 @@ fn a_dropped_handler_drops_its_tree_inside_its_surface() {
         Box::new(LocalApp(Witnessed)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "drop-order-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -1163,7 +1163,7 @@ impl AppRuntime for Woken {
         self.app.window_config()
     }
 
-    fn on_frame(&mut self, ctx: &mut platform_core::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         self.app.on_frame(ctx)
     }
 
@@ -1189,7 +1189,7 @@ fn a_runtime_swapped_in_by_a_reload_is_handed_the_loop_wake() {
         woken(&first),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "reload-waker-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -1246,7 +1246,7 @@ fn a_surface_opens_in_its_configured_family_and_follows_a_new_one() {
             faces: Vec::new(),
             family: Some(renderer_core::FontFamily::named("Telar Configured Face")),
         },
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "font-family-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -1331,7 +1331,7 @@ fn overlaid<D: DevOverlay>(app: Box<dyn AppRuntime>) -> AppHandler<HeadlessWindo
         app,
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "overlay-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -1560,7 +1560,7 @@ impl<A: App> AppRuntime for Counted<A> {
         self.app.window_config()
     }
 
-    fn on_frame(&mut self, ctx: &mut platform_core::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         self.app.on_frame(ctx)
     }
 
@@ -1855,7 +1855,7 @@ fn title_bar_handler() -> AppHandler<HeadlessWindow, ()> {
         Box::new(LocalApp(TitleBar)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "title-bar-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -2353,7 +2353,7 @@ fn the_window_is_told_where_the_focused_field_has_its_caret() {
         Box::new(LocalApp(OneField)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "text-input-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -2378,7 +2378,7 @@ fn a_tree_that_goes_takes_the_input_method_from_its_field() {
         Box::new(LocalApp(OneField)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "text-input-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -2433,7 +2433,7 @@ impl AppRuntime for Unloading {
         self.0.window_config()
     }
 
-    fn on_frame(&mut self, ctx: &mut platform_core::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         self.0.on_frame(ctx)
     }
 }
@@ -2511,7 +2511,7 @@ fn unloading_handler(window: &HeadlessWindow) -> AppHandler<HeadlessWindow, Forg
         Box::new(Unloading(LocalApp(Unchanging))),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "unload-test".to_string(),
         SurfaceRenderer::builtin(),
@@ -2635,7 +2635,7 @@ fn lose_the_thread(
     run_a_pass(handler, window);
 }
 
-fn handler_on(backend: RendererBackend) -> AppHandler<HeadlessWindow, ()> {
+fn handler_on(backend: RendererChoice) -> AppHandler<HeadlessWindow, ()> {
     let mut handler = handler();
     handler.backend = backend;
     crate::user_preferences::store_backend(backend);
@@ -2653,7 +2653,7 @@ fn a_thread_that_keeps_dying_is_replaced_by_software_and_then_given_up_on() {
         let window = HeadlessWindow::new(120, 80);
         let started = Rc::new(Cell::new(0));
         let retired = Rc::new(Cell::new(0));
-        let mut handler = handler_on(RendererBackend::Hardware);
+        let mut handler = handler_on(RendererChoice::Hardware);
 
         for _ in 0..3 {
             lose_the_thread(&mut handler, &window, &started, &retired);
@@ -2663,12 +2663,12 @@ fn a_thread_that_keeps_dying_is_replaced_by_software_and_then_given_up_on() {
             3,
             "the first three losses restart as configured"
         );
-        assert!(matches!(handler.backend, RendererBackend::Hardware));
+        assert!(matches!(handler.backend, RendererChoice::Hardware));
 
         lose_the_thread(&mut handler, &window, &started, &retired);
         assert_eq!(started.get(), 4);
         assert!(
-            matches!(handler.backend, RendererBackend::Software),
+            matches!(handler.backend, RendererChoice::Software),
             "the fourth loss in a row restarts on software"
         );
 
@@ -2702,7 +2702,7 @@ fn software_that_dies_from_the_start_is_given_up_on_without_a_switch() {
         let window = HeadlessWindow::new(120, 80);
         let started = Rc::new(Cell::new(0));
         let retired = Rc::new(Cell::new(0));
-        let mut handler = handler_on(RendererBackend::Software);
+        let mut handler = handler_on(RendererChoice::Software);
 
         for _ in 0..4 {
             lose_the_thread(&mut handler, &window, &started, &retired);
@@ -2722,7 +2722,7 @@ fn a_thread_that_survives_two_frames_resets_the_count() {
         let window = HeadlessWindow::new(120, 80);
         let started = Rc::new(Cell::new(0));
         let retired = Rc::new(Cell::new(0));
-        let mut handler = handler_on(RendererBackend::Hardware);
+        let mut handler = handler_on(RendererChoice::Hardware);
 
         for _ in 0..3 {
             lose_the_thread(&mut handler, &window, &started, &retired);
@@ -2734,7 +2734,7 @@ fn a_thread_that_survives_two_frames_resets_the_count() {
             lose_the_thread(&mut handler, &window, &started, &retired);
         }
         assert!(
-            matches!(handler.backend, RendererBackend::Hardware),
+            matches!(handler.backend, RendererChoice::Hardware),
             "a healthy stretch in between keeps the configured backend"
         );
         assert!(!handler.recovery.software_forced());
@@ -2751,7 +2751,7 @@ fn one_accepted_frame_before_the_thread_dies_again_does_not_reset_the_count() {
         let window = HeadlessWindow::new(120, 80);
         let started = Rc::new(Cell::new(0));
         let retired = Rc::new(Cell::new(0));
-        let mut handler = handler_on(RendererBackend::Hardware);
+        let mut handler = handler_on(RendererChoice::Hardware);
 
         for _ in 0..3 {
             lose_the_thread(&mut handler, &window, &started, &retired);
@@ -2772,7 +2772,7 @@ fn choosing_a_backend_by_hand_gives_it_a_fresh_set_of_restarts() {
         let window = HeadlessWindow::new(120, 80);
         let started = Rc::new(Cell::new(0));
         let retired = Rc::new(Cell::new(0));
-        let mut handler = handler_on(RendererBackend::Hardware);
+        let mut handler = handler_on(RendererChoice::Hardware);
 
         for _ in 0..4 {
             lose_the_thread(&mut handler, &window, &started, &retired);
@@ -2784,13 +2784,13 @@ fn choosing_a_backend_by_hand_gives_it_a_fresh_set_of_restarts() {
         assert!(handler.recovery.abandoned());
 
         handler.renderer_host = dead_host(&started, &retired);
-        crate::user_preferences::store_backend(RendererBackend::Software);
+        crate::user_preferences::store_backend(RendererChoice::Software);
         handler.apply_dev_action(DevAction::ToggleBackend, &window);
 
         assert!(!handler.recovery.abandoned());
         assert!(!handler.recovery.software_forced());
         assert!(
-            matches!(handler.backend, RendererBackend::Hardware),
+            matches!(handler.backend, RendererChoice::Hardware),
             "the choice is honored rather than kept on the forced software"
         );
         assert!(handler.frame_is_due(web_time::Instant::now()).is_some());
@@ -2830,7 +2830,7 @@ fn a_renderer_is_built_with_the_debug_settings_its_surface_was_started_with() {
         Box::new(LocalApp(Unchanging)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         settings,
         "debug-settings-test".to_string(),
         SurfaceRenderer::installed(SettingsSeen {
@@ -2905,7 +2905,7 @@ fn an_overlay_built_as_the_renderer_starts_measures_its_text() {
         Box::new(LocalApp(Unchanging)),
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "overlay-metrics-test".to_string(),
         SurfaceRenderer::installed(renderer_record::RecordingFactory::new(

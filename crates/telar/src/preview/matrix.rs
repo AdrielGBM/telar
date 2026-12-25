@@ -9,7 +9,7 @@ use crate::{Direction, LocaleTag, ModeId, Size, UnknownMode};
 
 use super::args::unbuilt_control;
 use super::host::{ArgError, Args};
-use super::{ArgValue, Globals, PreviewCtx, PreviewEntry};
+use super::{ArgValue, Globals, PreviewContext, PreviewEntry};
 
 /// How many cells a matrix view mounts before it stops and says how many it left out. Expanding a matrix is never capped: snapshots and the test runner take every cell.
 pub const MATRIX_CELL_CAP: usize = 64;
@@ -681,7 +681,7 @@ impl MatrixCell {
         &self,
         entry: &PreviewEntry,
         under: &[(&'static str, ArgValue)],
-    ) -> Result<PreviewCtx, CellError> {
+    ) -> Result<PreviewContext, CellError> {
         let args = Args::new();
         if let Some(props) = entry.props {
             args.link_props(props());
@@ -692,7 +692,7 @@ impl MatrixCell {
         }
         let globals = Globals::seeded(&entry.canvas_env())?;
         self.seed(&globals);
-        Ok(PreviewCtx::from(args).with_globals(globals))
+        Ok(PreviewContext::from(args).with_globals(globals))
     }
 }
 

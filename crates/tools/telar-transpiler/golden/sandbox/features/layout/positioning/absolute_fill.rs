@@ -24,7 +24,7 @@ pub fn absolute_fill(props: AbsoluteFillProps) -> Result<Box<dyn LayoutItem>, La
             )?
         };
         let __sbox_1 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().absolute_fill(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![])?.with_opacity(|| 0.35)
+            StyledContainer::new(LayoutStyle::new().flex_column().absolute_fill(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![])?.opacity(|| 0.35)
         };
         StyledContainer::new(LayoutStyle::new().flex_column().height(96.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __sbox_1])?
     };

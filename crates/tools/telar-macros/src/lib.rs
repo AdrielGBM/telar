@@ -230,7 +230,7 @@ pub fn derive_membership(input: TokenStream) -> TokenStream {
     }
 }
 
-/// Makes a type a service, which an owner provides with `telar::provide` to everything built under it and each reads with `telar::try_inject` or `telar::with_service`, by implementing `telar::Provided` with the kind `telar::AsService`. One deriving `Context` or `Membership` as well fails to compile.
+/// Makes a type a service, which an owner provides with `telar::provide` to everything built under it and each reads with `telar::use_service` or `telar::with_service`, by implementing `telar::Provided` with the kind `telar::AsService`. One deriving `Context` or `Membership` as well fails to compile.
 ///
 /// ```ignore
 /// #[derive(Clone, telar::Service)]

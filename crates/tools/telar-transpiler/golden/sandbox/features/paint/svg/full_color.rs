@@ -59,7 +59,7 @@ pub fn full_color(props: FullColorProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                let __node_0 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).size(::telar::Int(12)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build())?;
+                let __node_0 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::Int(12)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build())?;
                 let __node_0 = __node_0.a11y_hidden();
                 let __text_2 = {
                     Text::declaring(

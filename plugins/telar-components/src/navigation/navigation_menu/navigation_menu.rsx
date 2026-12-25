@@ -13,8 +13,7 @@ use crate::shared;
 use crate::shared::hover::HoverGroup;
 use telar::motion::Animated;
 use telar::{
-    AnchorAlign, Axis, ControlSize, MemberId, NodeId, Rect, RovingAxis, RovingGroup, Side,
-    focus,
+    Align, Axis, ControlSize, MemberId, NodeId, Rect, RovingAxis, RovingGroup, Side, focus,
 };
 
 /// A navigation menu's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -247,8 +246,8 @@ let owner = {
     })
 };
 let (side, align) = match orientation {
-    Axis::Horizontal => (Side::Below, AnchorAlign::Start),
-    Axis::Vertical => (Side::End, AnchorAlign::Start),
+    Axis::Horizontal => (Side::Below, Align::Start),
+    Axis::Vertical => (Side::End, Align::Start),
 };
 
 [view]

@@ -10,9 +10,9 @@ mod memo;
 mod owner_cell;
 mod reactive;
 pub use reactive_local::{reentry, thread_exit, threads};
+mod binding;
 mod runtime;
 mod signal;
-mod source;
 #[macro_use]
 mod surface_scoped;
 mod transaction;
@@ -20,6 +20,7 @@ mod transaction;
 mod task;
 mod timer;
 
+pub use binding::Binding;
 pub use clock::{
     advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event, event_time,
     thread_clock_now,
@@ -43,7 +44,6 @@ pub use runtime::{
     with_context, with_current_surface, with_owner,
 };
 pub use signal::{ReadSignal, RwSignal, signal};
-pub use source::{Binding, Source, derive, derive_pair};
 pub use surface_scoped::SurfaceScoped;
 pub use task::{
     Answer, Emitter, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin,

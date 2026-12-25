@@ -4,17 +4,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use telar::preview::{HasPropsSchema, PropField, PropsSchema};
-
-use crate::{
+use telar_components::{
     AccordionItemProps, BreadcrumbItemProps, CaptionedProps, CarouselItemProps, CellProps,
     DisclosureChevronProps, NavigationMenuItemProps, NavigationMenuLinkProps, OptionProps,
     RadioProps, ResizeHandleProps, StepProps, SubmenuProps, TabProps, TableColumnProps,
     TableRowProps, ToggleItemProps,
 };
+use telar_devtools::{
+    AccessibilityPanelProps, FailurePanelProps, InspectionMarksProps, InspectionTogglesProps,
+    InspectorPanelProps,
+};
+use telar_icons::IconProps;
+use telar_navigate::{NavHostProps, TabHostProps};
+use telar_project::AssetKind;
 
 /// The schemas of the props a preview shows, and of the parts no preview shows on their own.
 fn schemas() -> Vec<&'static PropsSchema> {
-    let previewed = crate::telar_all_previews()
+    let previewed = telar_components::telar_all_previews()
         .into_iter()
         .filter_map(|entry| entry.props)
         .map(|props| props());
@@ -36,6 +42,14 @@ fn schemas() -> Vec<&'static PropsSchema> {
         SubmenuProps::<&'static str>::schema(),
         TableColumnProps::schema(),
         TableRowProps::<&'static str>::schema(),
+        AccessibilityPanelProps::schema(),
+        FailurePanelProps::schema(),
+        InspectionMarksProps::schema(),
+        InspectionTogglesProps::schema(),
+        InspectorPanelProps::schema(),
+        IconProps::schema(),
+        NavHostProps::<bool>::schema(),
+        TabHostProps::<bool, bool>::schema(),
     ];
     previewed
         .chain(parts)
@@ -45,9 +59,9 @@ fn schemas() -> Vec<&'static PropsSchema> {
         .collect()
 }
 
-/// The names of the props structs the crate offers, read from its sources.
+/// The names of the props structs a crate's sources declare.
 fn props_structs(dir: &Path, found: &mut BTreeSet<String>) {
-    for entry in std::fs::read_dir(dir).expect("the crate's sources") {
+    for entry in std::fs::read_dir(dir).expect("a crate's sources") {
         let path = entry.expect("an entry of the sources").path();
         if path.is_dir() {
             props_structs(&path, found);
@@ -74,14 +88,38 @@ fn props_structs(dir: &Path, found: &mut BTreeSet<String>) {
     }
 }
 
+/// The library the packaging tests build, which offers nothing to an application.
+const LIBRARY_FIXTURE: &str = "telar-rsx-fixture";
+
+/// The props structs the first-party plugins offer: those a crate declares and its root names.
+fn offered() -> BTreeSet<String> {
+    let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+    let mut offered = BTreeSet::new();
+    for plugin in std::fs::read_dir(plugins).expect("the plugins") {
+        let plugin = plugin.expect("a plugin");
+        if plugin.file_name() == LIBRARY_FIXTURE {
+            continue;
+        }
+        let src = plugin.path().join("src");
+        let root = std::fs::read_to_string(src.join("lib.rs")).expect("a plugin's root");
+        let named: BTreeSet<&str> = root
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .collect();
+        let mut declared = BTreeSet::new();
+        props_structs(&src, &mut declared);
+        offered.extend(
+            declared
+                .into_iter()
+                .filter(|name| named.contains(name.as_str())),
+        );
+    }
+    offered
+}
+
 #[test]
 fn every_props_struct_is_held_to_the_rules() {
-    let mut offered = BTreeSet::new();
-    props_structs(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-        &mut offered,
-    );
     let read: BTreeSet<String> = schemas().iter().map(|s| s.name.to_string()).collect();
+    let offered = offered();
     let missing: Vec<&String> = offered.difference(&read).collect();
     assert!(missing.is_empty(), "read no schema of {missing:?}");
 }
@@ -223,4 +261,35 @@ fn a_suffix_keeps_its_promise() {
         };
         (!keeps).then(|| prop.to_string())
     }));
+}
+
+/// What the previews of the list components draw an icon with, which the crate keeps to itself.
+const LIST_PREVIEW_ICON: &str = "icon_content";
+
+/// A literal id is baked only where the build knows the prop takes an icon: one it does not know of draws nothing in a package that only bakes.
+#[test]
+fn every_prop_that_takes_an_icon_has_its_literal_ids_baked() {
+    let icons = AssetKind::Icon.component().expect("icons are named by id");
+    let tag = |component: &str| {
+        let name = component.strip_suffix("Props").unwrap_or(component);
+        name.char_indices()
+            .flat_map(|(at, c)| {
+                let word = c.is_uppercase() && at > 0;
+                word.then_some('_').into_iter().chain(c.to_lowercase())
+            })
+            .collect::<String>()
+    };
+    let offered = offered();
+    let taking: BTreeSet<String> = props()
+        .iter()
+        .filter(|prop| prop.ty == "IconContent" && offered.contains(prop.component))
+        .map(|prop| format!("{} {}", tag(prop.component), prop.name))
+        .collect();
+    let baked: BTreeSet<String> = icons
+        .carriers
+        .iter()
+        .filter(|carrier| carrier.tag != LIST_PREVIEW_ICON)
+        .map(|carrier| format!("{} {}", carrier.tag, carrier.prop))
+        .collect();
+    assert_eq!(baked, taking);
 }

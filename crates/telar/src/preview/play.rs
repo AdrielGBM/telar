@@ -17,7 +17,7 @@ use crate::{
 use super::a11y::{self, Severity};
 use super::actions::written_address;
 use super::host::{Args, mount_preview};
-use super::{ActionLog, Frame, PreviewCtx, PreviewEntry, Query};
+use super::{ActionLog, Frame, PreviewContext, PreviewEntry, Query};
 
 /// A mounted preview a play drives: what [`PreviewEntry::play`] is handed, and what a host or a test mounts to run it.
 ///
@@ -33,7 +33,7 @@ use super::{ActionLog, Frame, PreviewCtx, PreviewEntry, Query};
 /// ```
 pub struct Play {
     entry: PreviewEntry,
-    ctx: PreviewCtx,
+    ctx: PreviewContext,
     canvas: Option<Rc<NestedCanvas>>,
     failures: CaughtFailures,
     steps: Vec<PlayStep>,
@@ -157,7 +157,7 @@ impl Play {
     /// Mounts `entry` with its args at their defaults, held in memory only, so a play starts from the same canvas whatever ran before it; at the size its [`canvas_env`](PreviewEntry::canvas_env) declares, or [`DEFAULT_VIEWPORT`](Self::DEFAULT_VIEWPORT).
     pub fn mount(entry: &PreviewEntry) -> Result<Self, PlayError> {
         Self::mount_in_owner(entry, Self::DEFAULT_VIEWPORT, || {
-            PreviewCtx::for_entry_with(entry, Args::in_memory_for(entry))
+            PreviewContext::for_entry_with(entry, Args::in_memory_for(entry))
                 .map_err(|error| PlayError::new(error.to_string()))
         })
     }
@@ -165,7 +165,7 @@ impl Play {
     /// Mounts `entry` against `ctx`, sharing its args, action log and globals with whoever made it — a workshop running a play on the canvas its controls set. `viewport` is the size while the globals name none.
     pub fn mount_with(
         entry: &PreviewEntry,
-        ctx: PreviewCtx,
+        ctx: PreviewContext,
         viewport: Size,
     ) -> Result<Self, PlayError> {
         Self::mount_in_owner(entry, viewport, || Ok(ctx))
@@ -176,7 +176,7 @@ impl Play {
     /// The canvas is left as it is, neither resized nor settled, so a host runs the play once the canvas has the size it shows it at. A failure recorded before [`run`](Self::run) fails the run.
     pub fn attach(
         entry: &PreviewEntry,
-        ctx: PreviewCtx,
+        ctx: PreviewContext,
         canvas: Rc<NestedCanvas>,
         failures: CaughtFailures,
     ) -> Self {
@@ -195,7 +195,7 @@ impl Play {
     fn mount_in_owner(
         entry: &PreviewEntry,
         viewport: Size,
-        ctx: impl FnOnce() -> Result<PreviewCtx, PlayError>,
+        ctx: impl FnOnce() -> Result<PreviewContext, PlayError>,
     ) -> Result<Self, PlayError> {
         crate::open_default_text_metrics();
         let scope = owner_scope();
@@ -257,7 +257,7 @@ impl Play {
     }
 
     /// The canvas's args, action log and globals.
-    pub fn ctx(&self) -> &PreviewCtx {
+    pub fn ctx(&self) -> &PreviewContext {
         &self.ctx
     }
 
@@ -1143,7 +1143,7 @@ impl fmt::Debug for Play {
 
 fn canvas(
     entry: &PreviewEntry,
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     viewport: Size,
     failures: &CaughtFailures,
 ) -> Result<Rc<NestedCanvas>, PlayError> {

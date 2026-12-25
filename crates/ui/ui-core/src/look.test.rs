@@ -74,7 +74,7 @@ fn looked(look: impl Look + Clone + 'static, text: RwSignal<BoxText>) -> StyledC
         let around = text.get().ink;
         paint(press.pressed(around), press.frame(around))
     })
-    .following_text(text)
+    .track_text(text)
     .declaring(move || Declared::default().with_color(look.ink(text.get().ink)))
 }
 

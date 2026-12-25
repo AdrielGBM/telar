@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::preview::{ActionLog, PreviewActions, PreviewCtx, preview};
+use telar::preview::{ActionLog, PreviewActions, PreviewContext, preview};
 use telar::{
     Children, Container, Handler, LayoutError, LayoutItem, LayoutStyle, Props, box_item,
     reset_layout_runtime,
@@ -155,7 +155,7 @@ fn a_preview_logs_the_calls_of_a_defaulted_callback_it_does_not_set() {
         clicker(ClickerProps::props().build())
     });
     reset_layout_runtime();
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let pressed_before = PRESSED_BY_DEFAULT.with(Cell::get);
     entry.build_root(&ctx).expect("the preview builds");
     assert_eq!(calls(&ctx.actions()), [("on_press", Vec::new())]);
@@ -179,7 +179,7 @@ fn a_preview_logs_a_callback_it_sets_and_runs_it() {
         )
     });
     reset_layout_runtime();
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     entry.build_root(&ctx).expect("the preview builds");
     assert_eq!(ctx.signal("presses", 0u32).get(), 1);
     assert_eq!(
@@ -195,7 +195,7 @@ fn a_preview_without_props_logs_nothing() {
         clicker(ClickerProps::props().build())
     });
     reset_layout_runtime();
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     entry.build_root(&ctx).expect("the preview builds");
     assert_eq!(ctx.actions().count(), 0);
 }
@@ -226,7 +226,7 @@ fn a_preview_leaves_an_optional_callback_it_does_not_set_unset() {
         chip(ChipProps::props().on_remove(|| {}).build())
     });
     reset_layout_runtime();
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let root = bare.build_root(&ctx).expect("the preview builds");
     assert_eq!(
         ctx.actions().count(),
@@ -234,7 +234,7 @@ fn a_preview_leaves_an_optional_callback_it_does_not_set_unset() {
         "no `on_remove` was made up for it"
     );
     drop(root);
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     removable.build_root(&ctx).expect("the preview builds");
     assert_eq!(
         ctx.actions().count_of("on_remove"),

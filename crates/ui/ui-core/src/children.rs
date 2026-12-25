@@ -222,7 +222,7 @@ impl<T: 'static> Template<T> {
 /// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a context",
-    note = "derive `Context` for it to provide it with `build_with` and read it with `use_context`; a membership is provided with `build_with_membership` and read with `use_membership`, and a service with `provide` and `try_inject`"
+    note = "derive `Context` for it to provide it with `build_with` and read it with `use_context`; a membership is provided with `build_with_membership` and read with `use_membership`, and a service with `provide` and `use_service`"
 )]
 pub trait Context: Provided<Kind = AsContext> + Clone {}
 
@@ -261,7 +261,7 @@ impl<T: Provided<Kind = AsContext> + Clone> Context for T {}
 /// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a membership",
-    note = "derive `Membership` for it to provide it with `build_with_membership` and read it with `use_membership`; a context is provided with `build_with` and read with `use_context`, and a service with `provide` and `try_inject`"
+    note = "derive `Membership` for it to provide it with `build_with_membership` and read it with `use_membership`; a context is provided with `build_with` and read with `use_context`, and a service with `provide` and `use_service`"
 )]
 pub trait Membership: Provided<Kind = AsMembership> + Clone {}
 

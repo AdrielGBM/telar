@@ -82,7 +82,7 @@ fn words(said: &'static str) -> Text {
 }
 
 fn placeholder(motion: LoadingMotion, loading: impl Fn() -> bool + 'static) -> Shown {
-    shown(motion, move || own_box(vec![]).loading(loading))
+    shown(motion, move || own_box(vec![]).skeleton(loading))
 }
 
 fn shimmering_in(motion: LoadingMotion, shimmering: impl Fn() -> bool + 'static) -> Shown {
@@ -259,7 +259,7 @@ fn the_shimmer_sends_a_band_of_the_highlight_across_from_the_side_the_text_start
 fn right_to_left_the_shimmer_crosses_from_the_right() {
     let shown = shown(LoadingMotion::Shimmer, || {
         own_box(vec![])
-            .loading(|| true)
+            .skeleton(|| true)
             .dir(i18n_core::Direction::Rtl)
     });
     let middles = across(PERIOD - FRAME * 2, || band_middle(shown.fill()));
@@ -311,7 +311,7 @@ fn less_motion_holds_a_shimmer_still_in_the_fill() {
 fn a_loading_box_and_what_it_holds_are_told_to_no_reader_until_its_content_arrives() {
     let loading = signal(true);
     let shown = shown(LoadingMotion::Pulse, move || {
-        own_box(vec![box_item(words("Profile"))]).loading(move || loading.get())
+        own_box(vec![box_item(words("Profile"))]).skeleton(move || loading.get())
     });
     assert!(!shown.names().contains(&"Profile".to_string()));
     loading.set(false);
@@ -322,7 +322,7 @@ fn a_loading_box_and_what_it_holds_are_told_to_no_reader_until_its_content_arriv
 fn a_loading_box_draws_what_it_holds_once_its_content_arrives() {
     let loading = signal(true);
     let shown = shown(LoadingMotion::Pulse, move || {
-        own_box(vec![box_item(words("Profile"))]).loading(move || loading.get())
+        own_box(vec![box_item(words("Profile"))]).skeleton(move || loading.get())
     });
     assert!(!shown.draws("Profile"), "the placeholder stands alone");
     loading.set(false);
@@ -336,7 +336,7 @@ fn what_a_loading_box_holds_takes_no_press_until_its_content_arrives() {
     let counted = presses.clone();
     let shown = shown(LoadingMotion::Pulse, move || {
         let control = own_box(vec![]).on_press(move |_| counted.set(counted.get() + 1));
-        own_box(vec![box_item(control)]).loading(move || loading.get())
+        own_box(vec![box_item(control)]).skeleton(move || loading.get())
     });
     shown.tap(20.0, 20.0);
     assert_eq!(presses.get(), 0);
@@ -350,8 +350,8 @@ fn placeholders_that_started_loading_at_different_moments_move_in_step() {
     let later = signal(false);
     let shown = shown(LoadingMotion::Pulse, move || {
         own_box(vec![
-            box_item(own_box(vec![]).loading(|| true)),
-            box_item(own_box(vec![]).loading(move || later.get())),
+            box_item(own_box(vec![]).skeleton(|| true)),
+            box_item(own_box(vec![]).skeleton(move || later.get())),
         ])
     });
     let _ = across(PERIOD / 3, || ());
@@ -479,7 +479,7 @@ fn what_a_loading_box_holds_cannot_be_focused_until_its_content_arrives() {
     let _shown = shown(LoadingMotion::Pulse, move || {
         let field = own_box(vec![]);
         crate::focus::register_at(id, crate::focus::FocusKind::Widget, field.layout_node());
-        own_box(vec![box_item(field)]).loading(move || loading.get())
+        own_box(vec![box_item(field)]).skeleton(move || loading.get())
     });
     crate::focus::request(id);
     assert!(!crate::focus::is_focused(id));

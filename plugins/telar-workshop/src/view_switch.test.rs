@@ -1,5 +1,5 @@
 use telar::focus;
-use telar::preview::{PreviewCtx, PreviewEntry};
+use telar::preview::{PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, mount, named, press, release, route};
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, Container, Event, LayoutStyle, LocalApp, NamedKey,
@@ -9,7 +9,7 @@ use telar::{
 use super::*;
 use crate::test_support::{Shell, settle};
 
-fn blank(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn blank(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 

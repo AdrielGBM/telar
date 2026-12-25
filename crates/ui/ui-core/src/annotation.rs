@@ -192,7 +192,7 @@ pub trait Accessible: LayoutItem + Sized {
     }
 
     /// What a reader calls the kind of box this is, in place of the word its role carries, for a box whose role says too little of it: a region heard as a carousel, a group heard as one of its slides. Re-read when what `described` reads changes, so the word follows the locale; an empty one leaves the role's own word. It says what kind of box this is and nothing of its name, which a role description never replaces.
-    fn a11y_role_description<S: Into<Arc<str>>>(self, described: impl Fn() -> S + 'static) -> Self {
+    fn role_description<S: Into<Arc<str>>>(self, described: impl Fn() -> S + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
             annotation.role_description =
                 Some(described().into()).filter(|described| !described.is_empty());

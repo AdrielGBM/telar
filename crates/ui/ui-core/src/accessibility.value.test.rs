@@ -273,7 +273,7 @@ fn increment_on_a_slider_raises_its_value_by_one_step() {
     .stop(Role::Slider)
     .a11y_label(|| "Volume")
     .valued(move || NumericValue::new(0.0..=1.0, level.get()).ok())
-    .stepped({
+    .on_step({
         let stepped = stepped.clone();
         move |step| {
             stepped.set(stepped.get() + 1);

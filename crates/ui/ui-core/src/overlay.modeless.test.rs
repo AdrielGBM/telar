@@ -442,11 +442,11 @@ fn tab_walks_out_of_a_modeless_layer_into_the_page_and_back() {
         Some(page.opener),
         "past its last stop Tab reaches the page"
     );
-    focus::focus_prev();
+    focus::focus_previous();
     assert_eq!(focus::current(), page.last_inside(), "and comes back");
 
     focus::request(page.first_inside().expect("the layer holds a stop"));
-    focus::focus_prev();
+    focus::focus_previous();
     assert_eq!(
         focus::current(),
         Some(page.wide),

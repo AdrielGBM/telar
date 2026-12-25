@@ -384,7 +384,7 @@ fn waiting() -> (
 
 fn run_frame(inst: &mut EmbedInstance, waker: Option<&platform_core::RedrawWaker>) {
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, waker, None, None);
+    let mut ctx = AppContext::new(&mut redraw_requested, waker, None, None);
     inst.on_frame(&mut ctx);
 }
 
@@ -836,7 +836,7 @@ unsafe extern "C" fn create_waiting(
 fn run_embedded_frame(embed: &LoadedEmbed) {
     let waker = platform_core::RedrawWaker::new(|| panic!("the host's loop is gone"));
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, Some(&waker), None, None);
+    let mut ctx = AppContext::new(&mut redraw_requested, Some(&waker), None, None);
     embed.on_frame(&mut ctx);
 }
 
@@ -858,7 +858,7 @@ impl EmbeddedApp for WakesTheHost {
     fn on_event(&mut self, event: &Event) -> EventResult {
         self.0.on_event(event)
     }
-    fn on_frame(&mut self, ctx: &mut AppCtx) {
+    fn on_frame(&mut self, ctx: &mut AppContext) {
         if let Some(waker) = ctx.redraw_waker() {
             waker.wake();
         }
@@ -893,7 +893,7 @@ fn a_panic_in_the_host_waker_does_not_reach_the_guest() {
     let embed = embedded(create_waking).expect("the guest loads");
     let waker = platform_core::RedrawWaker::new(|| panic!("the host's loop is gone"));
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, Some(&waker), None, None);
+    let mut ctx = AppContext::new(&mut redraw_requested, Some(&waker), None, None);
     embed.on_frame(&mut ctx);
     assert_eq!(embed.stopped(), None, "the guest kept running");
     assert!(redraw_requested, "its redraw reaches the host");

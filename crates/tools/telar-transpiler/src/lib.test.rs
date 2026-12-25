@@ -283,7 +283,7 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     let across = emitted("[view]\nscroll snap_x:center\n    text \"x\"\n");
     assert!(
         across.contains(
-            ".snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::SnapAlign::Center))"
+            ".snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::Align::Center))"
         ),
         "{across}"
     );
@@ -293,7 +293,7 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     );
     assert!(
         down.contains(
-            ".snap(::telar::Snap::new(::telar::Axis::Vertical, ::telar::SnapAlign::Start).near().several()).snapped(page.clone()).snap_count(pages.clone())"
+            ".snap(::telar::Snap::new(::telar::Axis::Vertical, ::telar::Align::Start).near().several()).snapped(page.clone()).track_snap_count(pages.clone())"
         ),
         "{down}"
     );
@@ -317,7 +317,7 @@ fn a_scroll_snaps_at_every_few_boxes_and_takes_a_mouse_drag_only_when_asked_to()
     );
     assert!(
         paged.contains(
-            ".drag_scrolls().bars_hidden().snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::SnapAlign::Start)).snap_every(move || 3)"
+            ".drag_scrolls().bars_hidden().snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::Align::Start)).snap_every(move || 3)"
         ),
         "{paged}"
     );
@@ -389,7 +389,12 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
             .rust_code
     };
     let plain = emitted("[view]\nscroll\n    text \"x\"\n");
-    for call in [".follow_end()", ".following(", ".open_at(", ".in_view("] {
+    for call in [
+        ".follow_end()",
+        ".following(",
+        ".open_at(",
+        ".track_page_anchors(",
+    ] {
         assert!(!plain.contains(call), "{plain}");
     }
 
@@ -398,7 +403,7 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     );
     assert!(
         log.contains(
-            ".follow_end().following(live.clone()).open_at(::telar::OpenAt::End).in_view(seen.clone())"
+            ".follow_end().following(live.clone()).open_at(::telar::OpenAt::End).track_page_anchors(seen.clone())"
         ),
         "{log}"
     );
@@ -427,7 +432,10 @@ fn a_scroll_refuses_following_it_cannot_do() {
         "[view]\nscroll follow_end following:$live track_page_anchors:$seen\n    text \"x\"\n",
     );
     assert!(read.contains(".following(compile_error!("), "{read}");
-    assert!(read.contains(".in_view(compile_error!("), "{read}");
+    assert!(
+        read.contains(".track_page_anchors(compile_error!("),
+        "{read}"
+    );
     let unknown = emitted("[view]\nscroll open_at:middle\n    text \"x\"\n");
     assert!(unknown.contains(".open_at(compile_error!("), "{unknown}");
 }
@@ -1019,7 +1027,7 @@ fn preview_section_generates_build_fn_and_entry() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("pub fn demo_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>"),
+        code.contains("pub fn demo_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>"),
         "missing preview build fn:\n{code}"
     );
     assert!(
@@ -1582,7 +1590,7 @@ fn a_transform_can_be_transitioned() {
         "the value is retargeted through a persistent Animated:\n{code}"
     );
     assert!(
-        code.contains("with_transform("),
+        code.contains("transform("),
         "and still lands on the transform closure:\n{code}"
     );
 }
@@ -1647,7 +1655,7 @@ fn a_match_without_a_signal_follows_what_its_scrutinee_read() {
     );
 }
 
-/// `Svg::with_stroke` is how a theme draws every icon at one weight without editing the assets, and it was reachable only from Rust — which is one of the two reasons a themed icon could not be a `.rsx` component.
+/// `Svg::stroke_width` is how a theme draws every icon at one weight without editing the assets, and it was reachable only from Rust — which is one of the two reasons a themed icon could not be a `.rsx` component.
 #[test]
 fn svg_stroke_overrides_the_documents_own_weight() {
     let literal = transpile_source(
@@ -1658,7 +1666,7 @@ fn svg_stroke_overrides_the_documents_own_weight() {
     )
     .unwrap();
     assert!(
-        literal.rust_code.contains(".with_stroke("),
+        literal.rust_code.contains(".stroke_width("),
         "stroke reaches the builder:\n{}",
         literal.rust_code
     );
@@ -1670,7 +1678,7 @@ fn svg_stroke_overrides_the_documents_own_weight() {
         None)
     .unwrap();
     assert!(
-        live.rust_code.contains(".with_stroke(") && live.rust_code.contains("weight.get()"),
+        live.rust_code.contains(".stroke_width(") && live.rust_code.contains("weight.get()"),
         "and a signal is read inside the closure:\n{}",
         live.rust_code
     );
@@ -1678,7 +1686,7 @@ fn svg_stroke_overrides_the_documents_own_weight() {
     let none =
         transpile_source("[view]\ncol\n    svg src:props.icon\n", "demo", None, None).unwrap();
     assert!(
-        !none.rust_code.contains(".with_stroke("),
+        !none.rust_code.contains(".stroke_width("),
         "an svg that asks for no stroke keeps the document's own:\n{}",
         none.rust_code
     );
@@ -1900,7 +1908,7 @@ fn transition_opacity_hoists_animated_and_wraps_reactive_read() {
         "missing hoisted Animated:\n{code}"
     );
     assert!(
-        code.contains(".with_opacity({ let fade = fade.clone(); move || { __transition_0.retarget(fade.get()); __transition_0.get() } })"),
+        code.contains(".opacity({ let fade = fade.clone(); move || { __transition_0.retarget(fade.get()); __transition_0.get() } })"),
         "missing opacity retarget+get:\n{code}"
     );
 }
@@ -2025,7 +2033,7 @@ fn reactive_opacity_without_transition_reads_signal_each_run() {
     let src = "[logic]\nlet fade = signal(0.5f32);\n[view]\nbox opacity:$fade\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".with_opacity({ let fade = fade.clone(); move || fade.get() })"),
+        code.contains(".opacity({ let fade = fade.clone(); move || fade.get() })"),
         "reactive opacity should read the signal in a closure:\n{code}"
     );
     assert!(
@@ -2039,7 +2047,7 @@ fn static_opacity_still_supported_as_closure() {
     let src = "[view]\nbox fill:#3d78fa opacity:0.5\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".with_opacity(|| 0.5)"),
+        code.contains(".opacity(|| 0.5)"),
         "static opacity should emit a capture-free closure:\n{code}"
     );
 }
@@ -2375,7 +2383,7 @@ fn a_picture_takes_the_same_radius_forms_a_box_does() {
     let code = paint_code("image src:\"a.png\" alt:\"\" radius:\"8 8 0 0\"");
     assert!(
         code.contains(
-            ".with_border_radius(BorderRadius { top_left: 8.0, top_right: 8.0, bottom_right: 0.0, bottom_left: 0.0 })"
+            ".radius(BorderRadius { top_left: 8.0, top_right: 8.0, bottom_right: 0.0, bottom_left: 0.0 })"
         ),
         "an image takes the per-corner form:\n{code}"
     );
@@ -3025,7 +3033,7 @@ fn a_role_description_is_said_of_the_box_and_follows_what_it_reads() {
     let src = "[logic]\nlet word = signal(String::from(\"carousel\"));\n\n[view]\ncol role:section a11y_label:\"Templates\" role_description:$word\n    text \"Logo\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".a11y_role_description(") && code.contains("word.get()"),
+        code.contains(".role_description(") && code.contains("word.get()"),
         "{code}"
     );
 }
@@ -3045,12 +3053,12 @@ fn contradictory_input_declarations_are_refused() {
     }
 }
 
-/// `on_alt_press` was reachable from hand-written Rust but had no attribute key, so a `.rsx` author could not arm a right- or middle-click at all. The library was ahead of the grammar; the grammar caught up.
+/// `on_non_primary_press` was reachable from hand-written Rust but had no attribute key, so a `.rsx` author could not arm a right- or middle-click at all. The library was ahead of the grammar; the grammar caught up.
 #[test]
 fn an_rsx_box_can_arm_a_non_primary_press() {
     let src = "[view]\nbox width:20 on_non_primary_press:(|b| println!(\"{b:?}\"))\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(code.contains(".on_alt_press("), "{code}");
+    assert!(code.contains(".on_non_primary_press("), "{code}");
     assert!(
         code.contains("StyledContainer::"),
         "the handler lives on StyledContainer, so it must force the upgrade:\n{code}"
@@ -3063,7 +3071,7 @@ fn a_forwarded_alt_press_wires_the_maybe_form() {
     let src = "[logic]\nlet alt: Option<Handler<fn(PointerButton)>> = None;\n\n[view]\nbox width:20 on_non_primary_press:alt\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".maybe_on_alt_press(::telar::IntoHandler::into_handler("),
+        code.contains(".maybe_on_non_primary_press(::telar::IntoHandler::into_handler("),
         "{code}"
     );
 }
@@ -3341,7 +3349,7 @@ fn blend_on_a_nested_box_stays_the_inner_boxs_own() {
         "a valid nested blend should not error:\n{code}"
     );
     assert!(
-        code.contains(".with_blend(|| BlendMode::Multiply)"),
+        code.contains(".blend(|| BlendMode::Multiply)"),
         "the inner box should carry its own blend call:\n{code}"
     );
 }
@@ -3351,12 +3359,12 @@ fn blend_emits_with_blend_of_the_named_mode() {
     let src = "[view]\nbox fill:#3d78fa blend:multiply\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".with_blend(|| BlendMode::Multiply)"),
+        code.contains(".blend(|| BlendMode::Multiply)"),
         "blend:multiply should emit a static closure naming the mode:\n{code}"
     );
 }
 
-/// `blend:` alone, with no other paint attribute, still forces the `col`/`row` upgrade to a `StyledContainer` — `with_blend` is not a `Container` method.
+/// `blend:` alone, with no other paint attribute, still forces the `col`/`row` upgrade to a `StyledContainer` — `blend` is not a `Container` method.
 #[test]
 fn blend_alone_upgrades_a_plain_row_to_a_styled_container() {
     let src = "[view]\nrow blend:screen\n    text \"x\"\n";
@@ -3366,7 +3374,7 @@ fn blend_alone_upgrades_a_plain_row_to_a_styled_container() {
         "blend with no other paint attr should still upgrade the row:\n{code}"
     );
     assert!(
-        code.contains(".with_blend(|| BlendMode::Screen)"),
+        code.contains(".blend(|| BlendMode::Screen)"),
         "and the mode should still be wired:\n{code}"
     );
 }
@@ -3376,7 +3384,7 @@ fn blend_normal_is_the_default_and_still_emits_the_call() {
     let src = "[view]\nbox fill:#3d78fa blend:normal\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".with_blend(|| BlendMode::Normal)"),
+        code.contains(".blend(|| BlendMode::Normal)"),
         "an explicit `normal` still wires the call; the runtime treats it as a no-op composite:\n{code}"
     );
 }
@@ -3598,11 +3606,11 @@ fn transpile_in(root: &std::path::Path, src: &str) -> String {
 #[test]
 fn a_baked_icon_id_becomes_the_artifacts_pair() {
     let root = icon_package("pair", "baked");
-    let code = transpile_in(&root, "[view]\nicon name:\"mdi:home\" size:20\n");
+    let code = transpile_in(&root, "[view]\nicon name:\"mdi:home\" icon_size:20\n");
     let name = static_name_for_path("mdi:home");
     assert!(
         code.contains(&format!(
-            "IconProps::props().name((\"mdi:home\", crate::__rsx_assets::{name}.get(), false)).size(::telar::Int(20)).build()"
+            "IconProps::props().name((\"mdi:home\", crate::__rsx_assets::{name}.get(), false)).icon_size(::telar::Int(20)).build()"
         )),
         "{code}"
     );

@@ -79,7 +79,7 @@ fn chip<P: Clone + 'static>(session: &DragSession<P>) -> Result<Box<dyn LayoutIt
     )?
     .styled_by(chip_box)
     .input_transparent()
-    .with_transform(move |laid| {
+    .transform(move |laid| {
         let (x, y) = pointer.pointer()?;
         let past = shared::gap_lg(size);
         Some(Transform::translate(x + past - laid.x, y + past - laid.y))

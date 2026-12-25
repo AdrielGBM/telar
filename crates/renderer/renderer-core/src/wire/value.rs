@@ -12,8 +12,8 @@ use crate::{
     FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
     ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
     PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollMotion,
-    ScrollSnap, ScrollTo, Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase,
-    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
+    ScrollSnap, ScrollTo, Shadow, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration,
+    TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 wire_enum!(TextAlign {
@@ -503,12 +503,6 @@ impl Wire for Editing {
             .holding(Wire::take(r)?))
     }
 }
-
-wire_enum!(SnapAlign {
-    Start = 0,
-    Center = 1,
-    End = 2,
-});
 
 wire_enum!(ScrollMotion {
     Jump = 0,

@@ -1810,7 +1810,7 @@ fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {
 }
 
 /// A menu of two rows opened from a button centered in a row of the window, lined up with `align`: the button's rect and the menu's list's.
-fn opened_lined_up(align: telar::AnchorAlign) -> (Rect, Rect) {
+fn opened_lined_up(align: telar::Align) -> (Rect, Rect) {
     use telar::focus::Role;
     {
         crate::test_support::fresh_layout_runtime();
@@ -1843,7 +1843,7 @@ fn opened_lined_up(align: telar::AnchorAlign) -> (Rect, Rect) {
 /// A menu lined up with its button's end ends where the button ends, as one dropped from the end of a toolbar does.
 #[test]
 fn a_menu_lined_up_with_its_button_s_end_ends_where_it_ends() {
-    let (button, list) = opened_lined_up(telar::AnchorAlign::End);
+    let (button, list) = opened_lined_up(telar::Align::End);
     let pad = panel_pad(ControlSize::Regular);
     assert_eq!(list.x + list.width + pad, button.x + button.width);
 }
@@ -1851,7 +1851,7 @@ fn a_menu_lined_up_with_its_button_s_end_ends_where_it_ends() {
 /// By default a menu starts where its button starts.
 #[test]
 fn a_menu_starts_where_its_button_starts() {
-    let (button, list) = opened_lined_up(telar::AnchorAlign::Start);
+    let (button, list) = opened_lined_up(telar::Align::Start);
     assert_eq!(list.x - panel_pad(ControlSize::Regular), button.x);
 }
 

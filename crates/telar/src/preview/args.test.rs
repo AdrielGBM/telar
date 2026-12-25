@@ -336,7 +336,9 @@ fn an_arg_with_no_prop_of_its_name_has_none() {
     assert!(state(&args, "other").prop.is_none());
 }
 
-fn empty(_: &crate::preview::PreviewCtx) -> Result<Box<dyn crate::LayoutItem>, crate::LayoutError> {
+fn empty(
+    _: &crate::preview::PreviewContext,
+) -> Result<Box<dyn crate::LayoutItem>, crate::LayoutError> {
     Ok(Box::new(crate::Container::new(
         crate::LayoutStyle::new(),
         Vec::new(),

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use telar::preview::host::Args;
-use telar::preview::{PreviewCtx, PreviewEntry};
+use telar::preview::{PreviewContext, PreviewEntry};
 use telar::testing::scoped;
 use telar::{AvailableSpace, compute_layout};
 
@@ -9,7 +9,7 @@ use crate::telar_all_previews as previews;
 
 fn mount(entry: &PreviewEntry) {
     crate::test_support::fresh_layout_runtime();
-    let ctx = PreviewCtx::from(Args::for_entry(entry));
+    let ctx = PreviewContext::from(Args::for_entry(entry));
     let built = scoped(|| entry.build_root(&ctx));
     let root = built
         .as_ref()

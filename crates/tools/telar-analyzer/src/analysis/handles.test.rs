@@ -40,7 +40,7 @@ let twice = memo(move || 2);
 let selected: Binding<bool> = props
     .selected;
 let shade = Reactive::of(move || 1);
-let total = derive(open, |on| on as u8);
+let total = memo(move || open.get() as u8);
 let line: telar::RwSignal<Option<u8>> = make();
 let maybe: Option<Memo<u8>> = None;
 let plain: Vec<u8> = Vec::new();

@@ -3154,12 +3154,12 @@ fn a_role_description_is_said_in_place_of_the_role_word() {
     .unwrap()
     .role(Role::NamedGroup)
     .a11y_label(|| "1 of 3")
-    .a11y_role_description(|| "slide");
+    .role_description(|| "slide");
     let carousel = Container::new(LayoutStyle::new().flex_column(), vec![box_item(slide)])
         .unwrap()
         .role(Role::Section)
         .a11y_label(|| "Templates")
-        .a11y_role_description(|| "carousel");
+        .role_description(|| "carousel");
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(carousel)]).unwrap();
 
     let nodes = snapshot_of(root);

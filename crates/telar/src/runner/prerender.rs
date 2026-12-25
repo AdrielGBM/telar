@@ -159,7 +159,7 @@ fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool 
         });
         app.relayout();
         let mut redraw_requested = false;
-        app.on_frame(&mut platform_core::AppCtx::new(
+        app.on_frame(&mut platform_core::AppContext::new(
             &mut redraw_requested,
             None,
             None,

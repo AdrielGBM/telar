@@ -12,7 +12,7 @@ pub use entries::{CreateApp, HOT_CONTRACT, HotEntries};
 #[doc(hidden)]
 pub use platform_core::export_contract_stamp;
 use platform_core::guest::GuestStop;
-use platform_core::guest::{CWaker, FrameCtx, LentBytes, Timestamp};
+use platform_core::guest::{CWaker, FrameContext, LentBytes, Timestamp};
 #[doc(hidden)]
 pub use platform_core::guest::{CallOutcome, Handle, HostServices};
 use renderer_core::wire::FrameDecoder;
@@ -246,11 +246,11 @@ impl crate::app_runtime::AppRuntime for HotApp {
             .flatten()
     }
 
-    fn on_frame(&mut self, ctx: &mut platform_core::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         let Some(app) = self.app else {
             return;
         };
-        FrameCtx::lend(ctx, |frame| {
+        FrameContext::lend(ctx, |frame| {
             self.library()
                 .call(|entries| unsafe { (entries.on_frame)(app, frame) })
         });

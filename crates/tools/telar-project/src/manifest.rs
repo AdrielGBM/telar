@@ -14,7 +14,7 @@ use crate::fonts::FontDeclaration;
 use crate::icons::{IconMode, IconsSection};
 use crate::prelude::PreludeEntry;
 use crate::previews::PreviewsSection;
-use crate::protocol::RendererBackend;
+use crate::protocol::RendererChoice;
 use crate::web::{OgImage, ThemeColor, WebHost};
 
 /// The file this describes, in the package root.
@@ -277,7 +277,7 @@ pub struct TelarSection {
     /// Never inherited: two applications of a workspace under one id would be one application to the system. A library may not set it, since it is no application.
     pub app_id: Option<AppId>,
     /// The renderer backend this package builds for.
-    pub backend: Option<RendererBackend>,
+    pub backend: Option<RendererChoice>,
     /// The directory a baked `src:"…"` resolves against, joined onto the package root. Default `"assets"`.
     pub assets: Option<String>,
     /// The theme type this package's components resolve `use_theme` against. A library may not set it, since it cannot name the theme type of an application that depends on it.

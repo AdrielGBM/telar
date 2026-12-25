@@ -1,6 +1,6 @@
 //! Autoref specialization over [`PreviewArg`], so generated code can hand any value to a preview's args without knowing its type, and over [`IntoAction`], so it can log a prop's calls whatever the prop is.
 //!
-//! A type with [`PreviewArg`] is read through the [`PreviewCtx`] and gets its control. A type without one passes through unchanged and is listed read-only, shown by its `Debug` text when it has one. The choice is made by method resolution on `&&&Probe<T>`, where each tier implements its trait one reference shallower than the tier above, so the first that applies wins.
+//! A type with [`PreviewArg`] is read through the [`PreviewContext`] and gets its control. A type without one passes through unchanged and is listed read-only, shown by its `Debug` text when it has one. The choice is made by method resolution on `&&&Probe<T>`, where each tier implements its trait one reference shallower than the tier above, so the first that applies wins.
 //!
 //! Reach it through the macros, which import the tiers and keep a type error on the line that wrote the value:
 //!
@@ -16,7 +16,7 @@
 //! self.on_press = ::telar::__preview_action!(log, "on_press", self.on_press);
 //! ```
 //!
-//! The first argument is a `PreviewCtx` or a reference to one, or for `__preview_action!` the `ActionLog`.
+//! The first argument is a `PreviewContext` or a reference to one, or for `__preview_action!` the `ActionLog`.
 
 use std::borrow::Borrow;
 use std::fmt::Debug;
@@ -25,7 +25,7 @@ use std::sync::OnceLock;
 
 use reactive_core::{RwSignal, signal};
 
-use super::{ActionLog, ControlKind, IntoAction, PreviewArg, PreviewCtx};
+use super::{ActionLog, ControlKind, IntoAction, PreviewArg, PreviewContext};
 
 /// Carries the type under test. Built from a value with [`Probe::of`], or from a type alone with [`Probe::new`].
 pub struct Probe<T>(PhantomData<fn() -> T>);
@@ -50,10 +50,10 @@ impl<T> Default for Probe<T> {
 pub trait ViaPreviewArg {
     type Value;
     fn control(&self) -> ControlKind;
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: Self::Value) -> Self::Value;
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: Self::Value) -> Self::Value;
     fn signal(
         &self,
-        ctx: &PreviewCtx,
+        ctx: &PreviewContext,
         name: &'static str,
         value: Self::Value,
     ) -> RwSignal<Self::Value>;
@@ -66,11 +66,11 @@ impl<T: PreviewArg> ViaPreviewArg for &&Probe<T> {
         T::CONTROL
     }
 
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> T {
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: T) -> T {
         ctx.arg(name, value)
     }
 
-    fn signal(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> RwSignal<T> {
+    fn signal(&self, ctx: &PreviewContext, name: &'static str, value: T) -> RwSignal<T> {
         ctx.signal(name, value)
     }
 }
@@ -79,10 +79,10 @@ impl<T: PreviewArg> ViaPreviewArg for &&Probe<T> {
 pub trait ViaDebug {
     type Value: 'static;
     fn control(&self) -> ControlKind;
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: Self::Value) -> Self::Value;
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: Self::Value) -> Self::Value;
     fn signal(
         &self,
-        ctx: &PreviewCtx,
+        ctx: &PreviewContext,
         name: &'static str,
         value: Self::Value,
     ) -> RwSignal<Self::Value>;
@@ -95,12 +95,12 @@ impl<T: Debug + 'static> ViaDebug for &Probe<T> {
         ControlKind::ReadOnly
     }
 
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> T {
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: T) -> T {
         ctx.args().read_only(name, Some(format!("{value:?}")));
         value
     }
 
-    fn signal(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> RwSignal<T> {
+    fn signal(&self, ctx: &PreviewContext, name: &'static str, value: T) -> RwSignal<T> {
         ctx.args().read_only(name, Some(format!("{value:?}")));
         signal(value)
     }
@@ -110,10 +110,10 @@ impl<T: Debug + 'static> ViaDebug for &Probe<T> {
 pub trait ViaOpaque {
     type Value: 'static;
     fn control(&self) -> ControlKind;
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: Self::Value) -> Self::Value;
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: Self::Value) -> Self::Value;
     fn signal(
         &self,
-        ctx: &PreviewCtx,
+        ctx: &PreviewContext,
         name: &'static str,
         value: Self::Value,
     ) -> RwSignal<Self::Value>;
@@ -126,12 +126,12 @@ impl<T: 'static> ViaOpaque for Probe<T> {
         ControlKind::ReadOnly
     }
 
-    fn arg(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> T {
+    fn arg(&self, ctx: &PreviewContext, name: &'static str, value: T) -> T {
         ctx.args().read_only(name, None);
         value
     }
 
-    fn signal(&self, ctx: &PreviewCtx, name: &'static str, value: T) -> RwSignal<T> {
+    fn signal(&self, ctx: &PreviewContext, name: &'static str, value: T) -> RwSignal<T> {
         ctx.args().read_only(name, None);
         signal(value)
     }
@@ -200,8 +200,8 @@ pub fn refine(
     }
 }
 
-/// The [`PreviewCtx`] the macros were handed, by value or by reference.
-pub fn ctx_of<C: Borrow<PreviewCtx>>(ctx: &C) -> &PreviewCtx {
+/// The [`PreviewContext`] the macros were handed, by value or by reference.
+pub fn ctx_of<C: Borrow<PreviewContext>>(ctx: &C) -> &PreviewContext {
     ctx.borrow()
 }
 

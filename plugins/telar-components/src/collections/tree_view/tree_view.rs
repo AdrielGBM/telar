@@ -1554,7 +1554,7 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
                     .build(),
             )?],
         )?
-        .following_text(text)
+        .track_text(text)
         .declaring(move || {
             let ink = text.get().ink;
             Declared::default().with_color(ink.with_alpha(ink.a * shared::QUIET_ALPHA))
@@ -1714,7 +1714,7 @@ fn drop_line<K: RowKey>(
     )?
     .styled_by(line_box)
     .input_transparent()
-    .with_transform({
+    .transform({
         let tree = Rc::clone(tree);
         move |rect| {
             let index = gap()?;

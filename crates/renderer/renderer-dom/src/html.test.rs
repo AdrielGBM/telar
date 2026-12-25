@@ -283,7 +283,7 @@ fn snapping_row(always: bool, one_at_a_time: bool) -> Vec<DrawCommand> {
     )
     .snapping(Some(renderer_core::ScrollSnap {
         axis: geometry_core::Axis::Horizontal,
-        align: renderer_core::SnapAlign::Center,
+        align: geometry_core::Align::Center,
         always,
         one_at_a_time,
         items: Arc::from([ElementId(7), ElementId(8)]),

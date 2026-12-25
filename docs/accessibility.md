@@ -281,8 +281,8 @@ reader's `Click`) runs the control's activation, the code a tap on it runs, whic
 was built (`focus::set_activation`), so a control whose key handler answers Enter its own way is still
 pressed, and one that is disabled, by itself or by a box around it, or out of reach is not; `ScrollIntoView` brings it into view in every scroll
 it sits in. A value control steps by `Increment` and `Decrement` through the same code as its arrow keys
-(`focus::set_stepping`, `StyledContainer::stepped`), as the catalog's `slider` and `number_input` do,
-and one that takes a value whole registers `SetValue` (`focus::set_assignment`, `StyledContainer::assigned`),
+(`focus::set_stepping`, `StyledContainer::on_step`), as the catalog's `slider` and `number_input` do,
+and one that takes a value whole registers `SetValue` (`focus::set_assignment`, `StyledContainer::on_assign`),
 as the `slider` and the `number_input` do for a number. A field takes `SetValue` for its text and `SetSelection` for its caret or
 selection, counted in the characters it shows. A row that a list, tree, table, menu or toolbar walks
 with a cursor while it keeps the keyboard (`StyledContainer::presented`) never takes focus: `Focus` on it moves
@@ -487,7 +487,7 @@ Tab passes it by, focus inside it is let go, and a reader is told nothing of it.
 wanted, such as a copy button shown while the pointer is over a code block, still has to be found by the keyboard
 and a reader, so its box says `reachable_when_faded` (`StyledContainer::reachable_when_faded` from Rust): at any
 opacity, it and what it holds are hit by the pointer, reached by Tab and in the reader's tree. When it is wanted
-is the region's to say: a box that says `track_revealed:shown` (`StyledContainer::revealed` from Rust) writes into the
+is the region's to say: a box that says `track_revealed:shown` (`StyledContainer::track_revealed` from Rust) writes into the
 `bool` signal `shown` whether it is revealed, and what it holds fades by that:
 
 ```text
@@ -514,7 +514,7 @@ Where the surface's pointer cannot hover at all (`use_pointer_hover()` reads `Po
 a phone, the pointer could never bring the control into view, so the box is always revealed and the control
 always drawn.
 
-A box says `track_engaged:held` (`StyledContainer::engaged` from Rust) for the engagement alone, without that last rule:
+A box says `track_engaged:held` (`StyledContainer::track_engaged` from Rust) for the engagement alone, without that last rule:
 what keeps something from moving on while it is being read, as a toaster holds its notices' clocks while someone
 is at its stack. Both are worked out once per box, from the same reading.
 

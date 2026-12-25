@@ -7,14 +7,14 @@ use clap::ValueEnum;
 use serde::Deserialize;
 
 pub(crate) use telar_project::TelarSection;
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 use telar_project::{CargoManifest, TelarManifest};
 
 use super::cargo_args::selected_package;
 
 /// The three words the `--backend` flag takes.
 ///
-/// A CLI vocabulary, not a config one: [`RendererBackend`] is the same three words parsed by serde out of `telar.toml`, and this is what clap parses out of an argument. They convert; they are not one type because `ValueEnum` cannot be derived for a type from another crate.
+/// A CLI vocabulary, not a config one: [`RendererChoice`] is the same three words parsed by serde out of `telar.toml`, and this is what clap parses out of an argument. They convert; they are not one type because `ValueEnum` cannot be derived for a type from another crate.
 #[derive(Clone, Copy, ValueEnum)]
 pub(crate) enum BackendArg {
     Auto,
@@ -22,7 +22,7 @@ pub(crate) enum BackendArg {
     Software,
 }
 
-impl From<BackendArg> for RendererBackend {
+impl From<BackendArg> for RendererChoice {
     fn from(arg: BackendArg) -> Self {
         match arg {
             BackendArg::Auto => Self::Auto,

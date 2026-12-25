@@ -36,7 +36,7 @@ pub const POINTER_EVENTS: Page = Page {
         input/pointer_events/pointer_move(PointerMoveProps) "Every move over a box" =>
             "on_pointer_move runs on each move over the box, in its own coordinates, whether or not a button is down.";
         input/pointer_events/scroll_and_alt_press(ScrollAndAltPressProps) "The wheel and other buttons" =>
-            "on_scroll hears the wheel or a trackpad's deltas over the box; on_alt_press hears a press of a button other than the primary one.";
+            "on_scroll hears the wheel or a trackpad's deltas over the box; on_non_primary_press hears a press of a button other than the primary one.";
         input/pointer_events/track_rect(TrackRectProps) "A rect kept in a signal" =>
             "track_rect writes the box's laid-out rect into a signal after every layout pass, so the underline is placed and sized from the tab it marks without measuring anything by hand.";
     ],

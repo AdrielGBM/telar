@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::host::remounting;
-use telar::preview::{ArgBinding, ArgValue, ControlKind, PreviewArg, PreviewCtx};
+use telar::preview::{ArgBinding, ArgValue, ControlKind, PreviewArg, PreviewContext};
 use telar::{Container, LayoutError, LayoutItem, LayoutStyle, reset_layout_runtime};
 
 #[derive(Clone, Copy, Debug, PartialEq, telar::PreviewArg)]
@@ -57,7 +57,7 @@ fn a_derived_enum_round_trips_through_text() {
 
 #[test]
 fn an_override_picks_another_variant() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     ctx.arg("size", Size::Small);
     let args = ctx.args();
     args.set("size", ArgValue::Choice("Large".into())).unwrap();
@@ -68,7 +68,7 @@ fn an_override_picks_another_variant() {
 /// The case implicit `.rsx` args generate: a `Path::Variant` literal whose enum may or may not derive the trait.
 #[test]
 fn the_probe_tells_a_derived_enum_from_one_without_the_derive() {
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let size = telar::__preview_arg!(ctx, "size", Size::Medium);
     let undeclared = telar::__preview_arg!(ctx, "undeclared", Undeclared::One);
     assert_eq!(size, Size::Medium);
@@ -93,7 +93,7 @@ fn sized(width: f32) -> Result<Box<dyn LayoutItem>, LayoutError> {
 fn a_mounted_preview_is_built_again_only_for_an_arg_read_at_build() {
     reset_layout_runtime();
     let builds = Rc::new(Cell::new(0));
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let args = ctx.args().clone();
     let counted = Rc::clone(&builds);
     let _canvas = remounting(
@@ -132,7 +132,7 @@ fn a_preview_that_failed_for_one_value_is_tried_again_for_the_next() {
     reset_layout_runtime();
     let failures = Rc::new(Cell::new(0));
     let built = Rc::new(Cell::new(0));
-    let ctx = PreviewCtx::default();
+    let ctx = PreviewContext::default();
     let args = ctx.args().clone();
     let (failed, succeeded) = (Rc::clone(&failures), Rc::clone(&built));
     let _canvas = remounting(

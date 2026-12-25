@@ -1,4 +1,4 @@
-use telar::preview::PreviewCtx;
+use telar::preview::PreviewContext;
 use telar::testing::{
     Scoped, center, find_text, key_with, mount, named, press, release, route, texts,
 };
@@ -12,7 +12,7 @@ use crate::state::ViewMode;
 use crate::test_support::settle;
 use telar::PointerButton;
 
-fn blank(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn blank(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 

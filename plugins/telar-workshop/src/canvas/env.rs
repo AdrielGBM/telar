@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use telar::preview::{Layout, Matrices, PreviewCtx, PreviewEntry, PreviewEnv};
+use telar::preview::{Layout, Matrices, PreviewContext, PreviewEntry, PreviewEnv};
 use telar::{
     LayoutError, LayoutItem, NestedCanvas, RwSignal, Size, effect, set_reduced_motion_override,
     use_resolved_scheme,
@@ -16,7 +16,7 @@ use crate::state::WorkshopState;
 pub(super) fn canvas(
     state: &WorkshopState,
     entry: &PreviewEntry,
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     custom_room: RwSignal<Option<Size>>,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
@@ -34,7 +34,7 @@ pub(super) fn canvas(
 pub(crate) fn canvas_unframed(
     state: &WorkshopState,
     env: &PreviewEnv,
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {
     resolved_canvas(state, *env, false, ctx, None, build)
@@ -44,7 +44,7 @@ fn resolved_canvas(
     state: &WorkshopState,
     env: PreviewEnv,
     framed: bool,
-    ctx: &PreviewCtx,
+    ctx: &PreviewContext,
     custom_room: Option<RwSignal<Option<Size>>>,
     build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Result<Rc<NestedCanvas>, LayoutError> {

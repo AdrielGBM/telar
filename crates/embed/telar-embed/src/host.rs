@@ -6,8 +6,10 @@ use std::path::Path;
 use std::rc::Rc;
 
 use geometry_core::{Size, Transform};
-use platform_core::guest::{CWaker, CallOutcome, FrameCtx, Handle, LentBytes, Timestamp};
-use platform_core::{AppCtx, Event, PointerButton, PointerHover, SystemPreferences, WindowCommand};
+use platform_core::guest::{CWaker, CallOutcome, FrameContext, Handle, LentBytes, Timestamp};
+use platform_core::{
+    AppContext, Event, PointerButton, PointerHover, SystemPreferences, WindowCommand,
+};
 use renderer_core::Color;
 use renderer_core::wire::FrameDecoder;
 use services_core::guest::GuestLibrary;
@@ -417,7 +419,7 @@ impl LoadedEmbed {
     }
 
     /// Call once per frame. Hands the guest the host's loop waker for its tasks the first time there is one, runs the guest's due timers, its finished tasks and its own hook, then keeps the host's loop waking for the guest's next timer.
-    pub fn on_frame(&self, ctx: &mut AppCtx) {
+    pub fn on_frame(&self, ctx: &mut AppContext) {
         if !self.task_waker_installed.get()
             && let Some(waker) = ctx.redraw_waker()
         {
@@ -428,7 +430,7 @@ impl LoadedEmbed {
         }
         follow_clock(&self.library);
         let instance = self.instance;
-        FrameCtx::lend(ctx, |frame| {
+        FrameContext::lend(ctx, |frame| {
             self.library
                 .call(|entries| unsafe { (entries.on_frame)(instance, frame) })
         });

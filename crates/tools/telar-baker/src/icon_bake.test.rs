@@ -57,7 +57,7 @@ fn only_the_icons_the_view_names_are_baked() {
     let root = package(
         "used",
         "baked",
-        "[view]\ncol\n    icon name:\"demo:home\"\n    if true\n        icon name:\"demo:house\" size:32\n    icon name:\"demo:home\"\n",
+        "[view]\ncol\n    icon name:\"demo:home\"\n    if true\n        icon name:\"demo:house\" icon_size:32\n    icon name:\"demo:home\"\n",
     );
     let report = bake_package(&root, "test", VERSION).expect("the package has .rsx");
     assert!(!report.problems.has_errors(), "{:?}", report.problems);

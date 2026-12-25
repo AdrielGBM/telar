@@ -42,8 +42,15 @@ telar-workshop = { workspace = true, optional = true }
 
 [dev-dependencies]
 renderer-core = { workspace = true }
+telar = { workspace = true, features = ["previews"] }
+telar-icons = { workspace = true }
+telar-project = { workspace = true }
 
 criterion = { workspace = true }
+
+[[test]]
+name = "naming"
+path = "src/naming.test.rs"
 
 [[bench]]
 name = "boundary_codec"

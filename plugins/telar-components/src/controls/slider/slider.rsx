@@ -343,7 +343,7 @@ fn mark_labels(
             let line = move || LayoutStyle::new().height(caption_line(around.get(), size));
             box_item(
                 StyledContainer::new(line(), |_r| RectStyle::default(), vec![travel_items])?
-                    .following_text(around)
+                    .track_text(around)
                     .styled_by(line),
             )
         }
@@ -571,14 +571,14 @@ for index in 0..T::THUMBS {
             let (value, said) = (value.clone(), said.clone());
             move || said(value.get().thumb(index))
         })
-        .stepped({
+        .on_step({
             let shift = shift.clone();
             move |step| match step {
                 Step::Increment => shift(stride),
                 Step::Decrement => shift(-stride),
             }
         })
-        .assigned({
+        .on_assign({
             let commit = Rc::clone(&commit);
             move |assigned| {
                 assigned
@@ -748,7 +748,7 @@ let lane_node = lane.layout_node();
 let lane_rect = telar::layout_signal(lane_node).expect("the lane is registered");
 let grabbed: Rc<Cell<Option<usize>>> = Rc::default();
 let lane = lane
-    .following_text(around)
+    .track_text(around)
     .styled_by(lane_box)
     .hit_outset(Reactive::of(move || grab_outset(orientation, size)))
     .disabled({

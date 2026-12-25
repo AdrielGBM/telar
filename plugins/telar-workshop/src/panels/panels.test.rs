@@ -3,7 +3,8 @@ use std::rc::Rc;
 
 use telar::Variant;
 use telar::preview::{
-    ArgSpec, ArgValue, ControlKind, PreviewCtx, PreviewEntry, PropDefault, PropField, PropsSchema,
+    ArgSpec, ArgValue, ControlKind, PreviewContext, PreviewEntry, PropDefault, PropField,
+    PropsSchema,
 };
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
@@ -91,7 +92,7 @@ fn column(lines: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, Layout
     )?))
 }
 
-fn badge(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn badge(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label: String = ctx.arg("label", "Save".to_string());
     let count: u32 = ctx.arg("count", 3);
     let size: f32 = ctx.arg("size", 1.5);
@@ -122,7 +123,7 @@ thread_local! {
     static LIVE_BUILDS: Cell<u32> = const { Cell::new(0) };
 }
 
-fn live(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn live(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     LIVE_BUILDS.with(|builds| builds.set(builds.get() + 1));
     let on = ctx.signal("lit", false);
     Ok(box_item(Text::new(
@@ -132,11 +133,11 @@ fn live(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn bare(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn bare(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     line("bare body".to_string())
 }
 
-fn firing(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn firing(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let log = ctx.actions();
     let fired = Rc::new(Cell::new(0u32));
     let fire = button(
@@ -935,7 +936,7 @@ fn level_control() -> ControlKind {
 
 static LEVEL_ARGS: [ArgSpec; 1] = [ArgSpec::new("level").control(level_control)];
 
-fn level(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn level(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let level: f32 = ctx.arg("level", 0.5);
     line(format!("level={level}"))
 }

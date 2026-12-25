@@ -19,7 +19,7 @@ use telar::focus::FocusId;
 use telar::hot::{HotApp, load_hot_app};
 use telar::testing::{Scoped, scoped};
 use telar::{
-    AppCtx, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, Delivery,
+    AppContext, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, Delivery,
     DrawCommand, Event, EventResult, Ime, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
     NodeId, PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
     Transform, WindowCommand, compute_layout, focus,
@@ -188,7 +188,7 @@ fn an_embedded_guest_with_an_allocator_of_its_own_runs_and_unloads() {
             counting.fetch_add(1, Ordering::Relaxed);
         });
         let mut redraw_requested = false;
-        let mut ctx = AppCtx::new(&mut redraw_requested, Some(&waker), None, None);
+        let mut ctx = AppContext::new(&mut redraw_requested, Some(&waker), None, None);
         embed.on_frame(&mut ctx);
         assert!(redraw_requested, "its redraw crosses");
         assert!(
@@ -480,7 +480,7 @@ fn label(frame: &[DrawCommand]) -> String {
 /// Whether the guest's frame ran: the hot fixture asks for a redraw every time it does.
 fn runs_a_frame(app: &mut dyn AppRuntime) -> bool {
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, None, None, None);
+    let mut ctx = AppContext::new(&mut redraw_requested, None, None, None);
     app.on_frame(&mut ctx);
     redraw_requested
 }

@@ -339,7 +339,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         .described(member.group_description())
         .described_by(move || note.get())
         .invalid(member.invalid())
-        .with_opacity(move || match faded() {
+        .opacity(move || match faded() {
             true => DISABLED_OPACITY,
             false => 1.0,
         });
@@ -444,7 +444,7 @@ fn axis_control(
             )
             .ok()
         })
-        .stepped(move |direction| {
+        .on_step(move |direction| {
             let hsv = stepped.hsv.peek();
             let before = axis.of(hsv);
             let by = match direction {
@@ -546,7 +546,7 @@ fn area(
         },
         vec![],
     )?
-    .with_transform(move |r| {
+    .transform(move |r| {
         let Hsv { s, v, .. } = hsv.get();
         let area = area_rect.get();
         box_transform(

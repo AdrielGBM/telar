@@ -148,7 +148,7 @@ fn icon_alone(name: IconName) -> Scoped<ComponentList> {
         telar_icons::icon(
             telar_icons::IconProps::props()
                 .name(name)
-                .size(24.0)
+                .icon_size(24.0)
                 .build(),
         )
         .unwrap()

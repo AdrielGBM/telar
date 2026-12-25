@@ -51,13 +51,13 @@ impl ViewGen<'_> {
             .iter()
             .any(|a| a.key == "radius" || super::signals::is_corner_key(&a.key));
         let radius = if rounds {
-            format!(".with_border_radius({})", self.radius_expr(&el.attributes))
+            format!(".radius({})", self.radius_expr(&el.attributes))
         } else {
             String::new()
         };
 
         let priority = if el.attributes.iter().any(|a| a.key == "priority") {
-            ".with_priority()"
+            ".priority()"
         } else {
             ""
         };
@@ -90,7 +90,7 @@ impl ViewGen<'_> {
         let color_fn = self.svg_color_closure(el.attributes.iter().find(|a| a.key == "color"));
         let stroke = el.attributes.iter().find(|a| a.key == "stroke_width");
         let stroke_call = match stroke {
-            Some(_) => format!(".with_stroke({})", self.svg_stroke_closure(stroke)),
+            Some(_) => format!(".stroke_width({})", self.svg_stroke_closure(stroke)),
             None => String::new(),
         };
 

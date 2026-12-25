@@ -11,7 +11,7 @@ use telar::preview::snapshot::{
     SnapshotStatus, Snapshots, Tolerance,
 };
 use telar::preview::{
-    Axis, Layout, Matrices, Matrix, Play, PlayResult, PreviewCtx, PreviewEntry, PreviewSurface,
+    Axis, Layout, Matrices, Matrix, Play, PlayResult, PreviewContext, PreviewEntry, PreviewSurface,
     SnapshotAt, by_role,
 };
 use telar::{
@@ -41,15 +41,15 @@ fn badge(padding: f32) -> Built {
     )?))
 }
 
-fn padded_8(_: &PreviewCtx) -> Built {
+fn padded_8(_: &PreviewContext) -> Built {
     badge(8.0)
 }
 
-fn padded_12(_: &PreviewCtx) -> Built {
+fn padded_12(_: &PreviewContext) -> Built {
     badge(12.0)
 }
 
-fn entry(build: fn(&PreviewCtx) -> Built) -> PreviewEntry {
+fn entry(build: fn(&PreviewContext) -> Built) -> PreviewEntry {
     PreviewEntry::new(ID, "badge", "default", build).viewport(160.0, 80.0)
 }
 
@@ -327,7 +327,7 @@ fn each_matrix_cell_is_a_snapshot_of_its_own() {
     );
 }
 
-fn counter(p: &PreviewCtx) -> Built {
+fn counter(p: &PreviewContext) -> Built {
     let presses = p.signal("presses", 0u32);
     let label = Text::new(
         move || format!("Pressed {}", presses.get()),

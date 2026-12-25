@@ -31,7 +31,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_0 = {
             let __row_0 = {
                 let __row_1 = {
-                    let __node_0 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().dark }).build())?;
+                    let __node_0 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().dark }).build())?;
                     let __text_0 = {
                         Text::declaring(
                             || "rsx".to_string(),
@@ -229,7 +229,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -241,7 +241,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -253,7 +253,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -265,7 +265,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -392,7 +392,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             )?
                         };
                         let __row_9 = {
-                            let __node_12 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).size(::telar::Int(16)).__forward_color(PRIMARY).build())?;
+                            let __node_12 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::Int(16)).__forward_color(PRIMARY).build())?;
                             let __text_25 = {
                                 Text::declaring(
                                     || "signal, memo, effect".to_string(),
@@ -445,7 +445,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let __row_11 = {
                 let __col_16 = {
                     let __row_12 = {
-                        let __node_14 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).size(::telar::Int(18)).__follow_color({ let theme = theme.clone(); move || theme.get().on_primary }).build())?;
+                        let __node_14 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::Int(18)).__follow_color({ let theme = theme.clone(); move || theme.get().on_primary }).build())?;
                         let __text_29 = {
                             Text::declaring(
                                 || "rsx".to_string(),
@@ -525,7 +525,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn home_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn home_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
     let actions = __preview.actions();

@@ -9,14 +9,14 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use geometry_core::Size;
+use geometry_core::{Align, Size};
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{Delivery, Event, PointerButton, PointerSource};
 use renderer_core::{Color, RectStyle, RenderBackend};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
-    Axis, ComponentList, Container, LayoutItem, LayoutScrollArea, NodeId, Snap, SnapAlign,
-    StyledContainer, box_item,
+    Axis, ComponentList, Container, LayoutItem, LayoutScrollArea, NodeId, Snap, StyledContainer,
+    box_item,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -82,7 +82,7 @@ fn row(own_drags: bool) -> Row {
             box_item(content),
         )
         .expect("the row builds")
-        .snap(Snap::new(Axis::Horizontal, SnapAlign::Start))
+        .snap(Snap::new(Axis::Horizontal, Align::Start))
         .drag_scrolls();
         let node = area.layout_node();
         ui_core::compute_layout(

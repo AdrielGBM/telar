@@ -10,8 +10,8 @@ use std::sync::{Mutex, PoisonError};
 
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
-    AppCtx, AppRuntime, Chord, Color, Delivery, Event, EventResult, FontFamily, KeyboardConvention,
-    PointerButton, PointerSource, Size, SurfaceConventions, TextStyle,
+    AppContext, AppRuntime, Chord, Color, Delivery, Event, EventResult, FontFamily,
+    KeyboardConvention, PointerButton, PointerSource, Size, SurfaceConventions, TextStyle,
 };
 
 /// One at a time: both count what the process has mapped and what sits in the build directory.
@@ -437,7 +437,7 @@ fn mapped_guests() -> usize {
 /// Whether the guest's frame ran: it asks for a redraw every time it does.
 fn runs_a_frame(app: &mut dyn AppRuntime) -> bool {
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, None, None, None);
+    let mut ctx = AppContext::new(&mut redraw_requested, None, None, None);
     app.on_frame(&mut ctx);
     redraw_requested
 }

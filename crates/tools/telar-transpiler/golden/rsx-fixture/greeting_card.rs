@@ -27,7 +27,7 @@ pub fn greeting_card(props: GreetingCardProps) -> Result<Box<dyn LayoutItem>, La
             )?
         };
         let __svg_0 = __svg_0.a11y_hidden();
-        let __node_0 = icon(IconProps::props().name(("fixture:dot", crate::__rsx_assets::ASSET_6504A2AF.get(), true)).size(::telar::Int(16)).build())?;
+        let __node_0 = icon(IconProps::props().name(("fixture:dot", crate::__rsx_assets::ASSET_6504A2AF.get(), true)).icon_size(::telar::Int(16)).build())?;
         let __text_0 = {
             Text::declaring(
                 move || format!("{}", t!("greeting", name = props.name)),
@@ -43,7 +43,7 @@ pub fn greeting_card(props: GreetingCardProps) -> Result<Box<dyn LayoutItem>, La
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn greeting_card_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn greeting_card_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let actions = __preview.actions();
     let __node_0 = greeting_card(GreetingCardProps::props().name(::telar::__preview_arg!(__preview, "name", "Ada")).__preview_actions(&actions).build())?;
     Ok(Box::new(__node_0))

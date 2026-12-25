@@ -1082,14 +1082,14 @@ fn a_box_still_loading_stands_in_as_a_placeholder_whatever_its_role() {
     ] {
         let code = transpiled(source);
         assert!(code.contains("StyledContainer::"), "{code}");
-        assert!(code.contains(".loading("), "{code}");
+        assert!(code.contains(".skeleton("), "{code}");
         assert!(!code.contains("compile_error!"), "{code}");
     }
     let code = transpiled("row role:(props.role) skeleton:$loading\n    text \"x\"\n");
     let (controlled, uncontrolled) = role_arms(&code);
-    assert!(controlled.contains(".loading("), "{code}");
+    assert!(controlled.contains(".skeleton("), "{code}");
     assert!(uncontrolled.contains("StyledContainer::"), "{code}");
-    assert!(uncontrolled.contains(".loading("), "{code}");
+    assert!(uncontrolled.contains(".skeleton("), "{code}");
 }
 
 #[test]
@@ -1231,7 +1231,7 @@ fn a_box_frames_the_focus_of_the_control_it_reads() {
 #[test]
 fn a_box_mirrors_what_it_knows_of_its_text_into_a_signal() {
     let code = transpiled("col track_text:held\n    text \"x\"\n");
-    assert!(code.contains(".following_text(held.clone())"), "{code}");
+    assert!(code.contains(".track_text(held.clone())"), "{code}");
     let refused = transpiled("col track_text:$held\n    text \"x\"\n");
     assert!(refused.contains("compile_error!"), "{refused}");
 }
@@ -1239,7 +1239,7 @@ fn a_box_mirrors_what_it_knows_of_its_text_into_a_signal() {
 #[test]
 fn a_box_reads_the_rows_of_the_text_it_holds() {
     let code = transpiled("col min_height:($text.line * 3.0)\n    text \"x\"\n");
-    assert!(code.contains(".following_text("), "{code}");
+    assert!(code.contains(".track_text("), "{code}");
     assert!(code.contains(".line * 3.0"), "{code}");
 }
 
@@ -1283,16 +1283,14 @@ fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
     );
 }
 
-/// Each key with the method it sets.
-const ENGAGEMENT_KEYS: [(&str, &str); 2] =
-    [("track_engaged", "engaged"), ("track_revealed", "revealed")];
+const ENGAGEMENT_KEYS: [&str; 2] = ["track_engaged", "track_revealed"];
 
 #[test]
 fn a_box_writes_whether_it_is_engaged_or_revealed_into_the_signal_it_names() {
-    for (key, setter) in ENGAGEMENT_KEYS {
+    for key in ENGAGEMENT_KEYS {
         let code = transpiled(&format!("row {key}:open\n    text \"x\"\n"));
         assert!(code.contains("StyledContainer::new("), "{code}");
-        assert!(code.contains(&format!(".{setter}(open.clone())")), "{code}");
+        assert!(code.contains(&format!(".{key}(open.clone())")), "{code}");
         assert!(!code.contains("compile_error!"), "{code}");
 
         let read = transpiled(&format!("row {key}:$open\n    text \"x\"\n"));
@@ -1302,19 +1300,19 @@ fn a_box_writes_whether_it_is_engaged_or_revealed_into_the_signal_it_names() {
     }
     let both = transpiled("row track_engaged:open track_revealed:open\n    text \"x\"\n");
     assert!(
-        both.contains(".engaged(open.clone()).revealed(open.clone())"),
+        both.contains(".track_engaged(open.clone()).track_revealed(open.clone())"),
         "{both}"
     );
 }
 
 #[test]
 fn a_box_whose_role_only_describes_it_is_still_engaged_and_revealed() {
-    for (key, setter) in ENGAGEMENT_KEYS {
+    for key in ENGAGEMENT_KEYS {
         let code = transpiled(&format!(
             "col role:(Role::Group) {key}:open\n    text \"x\"\n"
         ));
         assert_eq!(
-            code.matches(&format!(".{setter}(open.clone())")).count(),
+            code.matches(&format!(".{key}(open.clone())")).count(),
             2,
             "as a control and as a described box: {code}"
         );
@@ -1323,7 +1321,7 @@ fn a_box_whose_role_only_describes_it_is_still_engaged_and_revealed() {
 
 #[test]
 fn an_engaged_or_revealed_box_claims_the_pointer_it_watches() {
-    for (key, _) in ENGAGEMENT_KEYS {
+    for key in ENGAGEMENT_KEYS {
         let code = transpiled(&format!(
             "row {key}:open input_transparent\n    text \"x\"\n"
         ));
@@ -1338,7 +1336,7 @@ fn an_engaged_or_revealed_box_claims_the_pointer_it_watches() {
 
 #[test]
 fn being_engaged_or_revealed_lays_no_hover_fill_from_a_look() {
-    for (key, _) in ENGAGEMENT_KEYS {
+    for key in ENGAGEMENT_KEYS {
         let src = format!(
             "[logic]\nlet look = shown();\nlet open = signal(false);\n[view]\nrow look:look {key}:open\n    text \"x\"\n"
         );

@@ -12,7 +12,7 @@ fn a_scope_opened_with_an_empty_stack_still_sees_the_surface_service() {
     reactive_core::reset_runtime();
     provide(Module("battery")).unwrap();
     let _scope = reactive_core::owner_scope();
-    assert_eq!(try_inject::<Module>(), Some(Module("battery")));
+    assert_eq!(use_service::<Module>(), Some(Module("battery")));
 }
 
 /// Two components saying different things about their own subtrees must not collide, which is what a scope *per component* buys and what nothing else does. Without one they share whoever built them: the second `provide` is refused as a repeat, and — worse than the error — it reads the first one's value.
@@ -29,7 +29,7 @@ fn two_sibling_scopes_each_provide_their_own() {
     let seen = |value: u8| {
         Scope::with(|| {
             provide(Module(value)).expect("a fresh scope has provided nothing");
-            try_inject::<Module>()
+            use_service::<Module>()
         })
     };
 
@@ -50,7 +50,7 @@ fn an_unset_service_is_absent() {
         type Kind = AsService;
     }
 
-    Scope::with(|| assert_eq!(try_inject::<Unset>(), None));
+    Scope::with(|| assert_eq!(use_service::<Unset>(), None));
 }
 
 /// The reason this phase exists. A handler runs long after the build that made it returned, and a call-stack scope has closed by then — so the value a component provided for its own subtree was readable everywhere except from the events that subtree raises.
@@ -67,7 +67,7 @@ fn a_service_provided_during_a_build_is_readable_from_a_handler_that_fires_later
     let scope = reactive_core::owner_scope();
     let owner = scope.id();
     provide(Desk(7)).unwrap();
-    let handler: Box<dyn Fn() -> Option<Desk>> = Box::new(try_inject::<Desk>);
+    let handler: Box<dyn Fn() -> Option<Desk>> = Box::new(use_service::<Desk>);
     drop(scope);
 
     assert_eq!(

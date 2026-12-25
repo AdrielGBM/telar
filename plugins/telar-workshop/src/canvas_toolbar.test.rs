@@ -1,4 +1,4 @@
-use telar::preview::{Layout, PreviewCtx, PreviewEntry};
+use telar::preview::{Layout, PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, Delivery,
@@ -33,7 +33,7 @@ fn line(text: impl Fn() -> String + 'static) -> Result<Box<dyn LayoutItem>, Layo
 }
 
 /// What the canvas reads, in a row that starts at whichever edge its direction starts rows at.
-fn environment(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn environment(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let read = line(|| {
         format!(
             "env {:?} {}",
@@ -51,7 +51,7 @@ fn environment(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 /// The color a box paints that nothing else in the workshop does.
 const PAINTED: Color = Color::rgb(1.0, 0.0, 1.0);
 
-fn painted(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn painted(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let painted = telar::StyledContainer::new(
         LayoutStyle::new().width(120.0).height(120.0),
         |_r| telar::RectStyle::default().with_fill(PAINTED),
@@ -63,7 +63,7 @@ fn painted(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-fn safe_area(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn safe_area(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     line(|| {
         let insets = use_safe_area_insets();
         format!(
@@ -74,7 +74,7 @@ fn safe_area(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// The safe area as the build finds it, read once and never again.
-fn safe_area_at_build(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn safe_area_at_build(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let insets = use_safe_area_insets();
     line(move || {
         format!(
@@ -84,13 +84,13 @@ fn safe_area_at_build(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError
     })
 }
 
-fn contrast(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn contrast(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     line(|| format!("contrast {:?}", use_high_contrast()))
 }
 
 /// The previews the toolbar is tried on. The second only lists its locale, which the toolbar then offers.
 fn entries(
-    build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>,
+    build: fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>,
 ) -> Vec<PreviewEntry> {
     vec![
         PreviewEntry::new("fake--probe--env", "probe", "Env", build),

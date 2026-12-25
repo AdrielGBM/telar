@@ -1,9 +1,9 @@
 [logic]
+use crate::TreeNode;
 use crate::metrics;
 use crate::previews::sample::portrait;
-use crate::{CellAlign, TreeNode};
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, HeadingLevel, Key, NamedKey, Role};
+use telar::{Align, ControlSize, HeadingLevel, Key, NamedKey, Role};
 
 /// The assets a search for “logo” finds: none.
 fn no_assets() -> Vec<&'static str> {
@@ -127,7 +127,7 @@ canvas.expect_accessible()?;
 table label:"Assets" width:440 height:280
     table_column id:"name" label:"Name"
     table_column id:"kind" label:"Kind"
-    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End)
+    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
     for asset in no_assets() key *asset
         table_row
             cell text:asset

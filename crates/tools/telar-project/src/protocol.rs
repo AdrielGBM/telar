@@ -71,7 +71,7 @@ fn one_of(words: &[&str]) -> String {
 /// Which renderer the built application selects at startup: what `telar.toml`'s `backend` says, what [`RENDERER_BACKEND_VAR`] carries into the build, and what the preference store keeps a person's switch as.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(try_from = "String")]
-pub enum RendererBackend {
+pub enum RendererChoice {
     /// Hardware, falling back to software where there is no adapter.
     #[default]
     Auto,
@@ -81,7 +81,7 @@ pub enum RendererBackend {
     Software,
 }
 
-impl RendererBackend {
+impl RendererChoice {
     /// Every backend, in a fixed order.
     pub const ALL: [Self; 3] = [Self::Auto, Self::Hardware, Self::Software];
 
@@ -126,7 +126,7 @@ const fn same_bytes(a: &[u8], b: &[u8]) -> bool {
     true
 }
 
-impl TryFrom<String> for RendererBackend {
+impl TryFrom<String> for RendererChoice {
     type Error = UnknownValue;
 
     fn try_from(word: String) -> Result<Self, Self::Error> {
@@ -142,7 +142,7 @@ macro_rules! renderer_backend_var {
     };
 }
 
-/// The env var every build `cargo telar` runs carries the configured [`RendererBackend`] in, which the runtime reads at compile time.
+/// The env var every build `cargo telar` runs carries the configured [`RendererChoice`] in, which the runtime reads at compile time.
 pub const RENDERER_BACKEND_VAR: &str = renderer_backend_var!();
 
 /// The env var naming the dylib a `cargo telar dev` host loads the app from.

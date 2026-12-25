@@ -1,6 +1,6 @@
 //! [`App`]: what an application answers for.
 
-use platform_core::{AppCtx, SystemPreferences, WindowConfig};
+use platform_core::{AppContext, SystemPreferences, WindowConfig};
 use renderer_core::Color;
 use ui_core::LayoutItem;
 
@@ -22,7 +22,7 @@ pub trait App: 'static {
     }
 
     /// Called once per frame before rendering. Use `ctx` to request a redraw, or to take a [`RedrawWaker`](crate::RedrawWaker) for a background thread.
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {}
+    fn on_frame(&mut self, _ctx: &mut AppContext) {}
 
     /// The user's system preferences changed; [`use_system_preferences`](crate::use_system_preferences) already answers the new ones when this runs, and this runtime's theme and motion already follow them. Override it to carry the snapshot somewhere this runtime does not reach.
     ///
@@ -41,7 +41,7 @@ impl<A: App + ?Sized> App for Box<A> {
     fn window_config(&self) -> Option<WindowConfig> {
         (**self).window_config()
     }
-    fn on_frame(&mut self, ctx: &mut AppCtx) {
+    fn on_frame(&mut self, ctx: &mut AppContext) {
         (**self).on_frame(ctx)
     }
     fn on_system_preferences(&self, preferences: &SystemPreferences) {

@@ -90,7 +90,7 @@ pub fn section_page(props: SectionPageProps) -> Result<Box<dyn LayoutItem>, Layo
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn section_page_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn section_page_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();

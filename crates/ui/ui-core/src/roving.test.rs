@@ -10,7 +10,7 @@ use crate::EventResult;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime, set_direction};
 use crate::focus::{
-    Role, clear, current, focus_next, focus_prev, focusable_of, request_from_pointer,
+    Role, clear, current, focus_next, focus_previous, focusable_of, request_from_pointer,
 };
 use crate::layout_item::{LayoutItem, box_item};
 use crate::styled_container::StyledContainer;
@@ -198,7 +198,7 @@ fn tab_enters_the_group_once_on_the_chosen_item_and_leaves_it_on_the_next_press(
         Some(page.after),
         "and the next Tab leaves the group"
     );
-    focus_prev();
+    focus_previous();
     assert_eq!(
         current(),
         Some(page.items[1]),
@@ -286,7 +286,7 @@ fn an_item_given_focus_is_the_group_s_stop() {
     assert_eq!(current(), Some(page.items[2]));
     focus_next();
     assert_eq!(current(), Some(page.after));
-    focus_prev();
+    focus_previous();
     assert_eq!(
         current(),
         Some(page.items[0]),

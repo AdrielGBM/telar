@@ -58,7 +58,7 @@ where
     if let Some(duplicates) = duplicate_ids(&entries) {
         refuse(&duplicates);
     }
-    crate::run_app_with_name(config, shell(entries), workshop());
+    crate::run_app(config, shell(entries), workshop());
     true
 }
 

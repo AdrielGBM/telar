@@ -1404,7 +1404,7 @@ fn a_field_s_text_follows_the_size_it_draws_at() {
         move || TextStyle::new(size.get(), Color::BLACK).with_line_height(2.0),
     )
     .unwrap()
-    .following_text(text);
+    .track_text(text);
     assert_eq!((text.get().em, text.get().line), (10.0, 20.0));
     size.set(12.0);
     assert_eq!((text.get().em, text.get().line), (12.0, 24.0));
@@ -1564,7 +1564,7 @@ fn the_document_hears_what_the_field_takes_and_offers() {
 #[test]
 fn an_undrawn_field_draws_nothing_and_still_takes_keys() {
     let (input, value, _built) = focused_input("12");
-    let mut input = input.undrawn();
+    let mut input = input.content_hidden();
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&key(Key::Char('3')));
     assert_eq!(value.get(), "13");

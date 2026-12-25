@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::a11y::Severity;
-use telar::preview::{Play, PreviewCtx, PreviewEntry, by_role, by_text};
+use telar::preview::{Play, PreviewContext, PreviewEntry, by_role, by_text};
 use telar::{
     Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, Delivery,
     DrawCommand, Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
@@ -116,7 +116,7 @@ fn in_scheme(scheme: ColorScheme) {
     telar::set_mode(&id);
 }
 
-fn played(build: fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
+fn played(build: fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>) -> Play {
     fresh_layout_runtime();
     let entry = PreviewEntry::new("test--tag--behavior", "tag", "behavior", build)
         .locale(const { &telar::locale_tag!("en") });
@@ -152,11 +152,11 @@ fn acting(name: &'static str, run: impl Into<telar::Handler>) -> telar::Children
     })
 }
 
-fn static_tag(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn static_tag(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     tag(TagProps::props().label("Saved").tone(Tone::Success).build())
 }
 
-fn with_an_action(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn with_an_action(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let actions = ctx.actions();
     tag(TagProps::props()
         .label("Logo")
@@ -166,14 +166,14 @@ fn with_an_action(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> 
         .build())
 }
 
-fn bound(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn bound(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     tag(TagProps::props()
         .label("Images")
         .selected(ctx.signal("on", false))
         .build())
 }
 
-fn uncontrolled(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn uncontrolled(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let actions = ctx.actions();
     tag(TagProps::props()
         .label("Images")
@@ -181,7 +181,7 @@ fn uncontrolled(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
         .build())
 }
 
-fn bound_and_told(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn bound_and_told(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let actions = ctx.actions();
     tag(TagProps::props()
         .label("Images")
@@ -190,7 +190,7 @@ fn bound_and_told(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> 
         .build())
 }
 
-fn filter_with_an_action(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn filter_with_an_action(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let on = ctx.signal("on", true);
     let actions = ctx.actions();
     tag(TagProps::props()

@@ -39,12 +39,7 @@ fn page_names() -> PageNames {
 /// Mounts an app on the page and returns, leaving it running on the browser's animation-frame loop.
 ///
 /// There is no filesystem behind [`NoPaths`], which is deliberate rather than a stub: the preferences file and the font directories a desktop build reads have no browser equivalent, and a provider that answered with paths nothing can open would only move the failure later.
-pub fn run_web_app_with_name<A: App>(
-    config: AppConfig,
-    options: WebOptions,
-    app: A,
-    identity: AppIdentity,
-) {
+pub fn run_web_app<A: App>(config: AppConfig, options: WebOptions, app: A, identity: AppIdentity) {
     platform_web::install_console_logging();
     let host = match platform_web::host_element(options.host.as_deref(), page_names().host_id) {
         Ok(host) => host,

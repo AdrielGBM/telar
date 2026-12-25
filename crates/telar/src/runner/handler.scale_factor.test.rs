@@ -39,7 +39,7 @@ impl AppRuntime for OwnStore {
         self.app.window_config()
     }
 
-    fn on_frame(&mut self, ctx: &mut platform_core::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         self.app.on_frame(ctx)
     }
 
@@ -53,7 +53,7 @@ fn handler(app: Box<dyn AppRuntime>) -> AppHandler<HeadlessWindow, ()> {
         app,
         Arc::new(services_core::NoPaths),
         crate::runner::font_config::FontSetup::default(),
-        RendererBackend::Software,
+        RendererChoice::Software,
         renderer_core::DebugSettings::default(),
         "scale-factor-test".to_string(),
         SurfaceRenderer::builtin(),

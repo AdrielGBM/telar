@@ -1,6 +1,6 @@
 //! Previews: components rendered in isolation, outside the application that uses them.
 //!
-//! A preview is written in Rust with [`preview!`], which returns a [`Preview`] to go on configuring with its setters, or generated from a `[preview]` block in `.rsx`. Its body reads its inputs from the [`PreviewCtx`] it is handed: [`PreviewCtx::arg`] for a value handed to a prop at build, [`PreviewCtx::signal`] for one the tree reads as it runs. Each arg's type decides its control through [`PreviewArg`], refined by the prop of the same name.
+//! A preview is written in Rust with [`preview!`], which returns a [`Preview`] to go on configuring with its setters, or generated from a `[preview]` block in `.rsx`. Its body reads its inputs from the [`PreviewContext`] it is handed: [`PreviewContext::arg`] for a value handed to a prop at build, [`PreviewContext::signal`] for one the tree reads as it runs. Each arg's type decides its control through [`PreviewArg`], refined by the prop of the same name.
 //!
 //! Everything here exists only under the `previews` feature, and items a crate declares for previews are gated with [`crate::__previews!`]. A crate lists every preview it carries from one fn at its root, `telar_all_previews`, which is how an application reaches a library's previews by name, through `[telar.previews] include` in its `telar.toml`.
 //!
@@ -59,7 +59,8 @@ pub use args::{ArgBinding, ArgSpec};
 pub use authoring::IntoPreviewRoot;
 pub use control::{ControlKind, NumberControl};
 pub use entry::{
-    BuildFn, Decorator, Layout, PreviewCtx, PreviewEntry, PreviewEnv, PreviewSurface, SourceSpan,
+    BuildFn, Decorator, Layout, PreviewContext, PreviewEntry, PreviewEnv, PreviewSurface,
+    SourceSpan,
 };
 pub use frame::{Frame, FrameAccess};
 pub use globals::Globals;

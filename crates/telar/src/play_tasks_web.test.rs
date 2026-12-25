@@ -2,7 +2,7 @@
 
 #![cfg(all(target_arch = "wasm32", feature = "previews"))]
 
-use telar::preview::{Layout, Play, PreviewCtx, PreviewEntry, by_role};
+use telar::preview::{Layout, Play, PreviewContext, PreviewEntry, by_role};
 use telar::{
     Accessible, Container, LayoutError, LayoutItem, LayoutStyle, RectStyle, Role, StyledContainer,
     box_item, signal, spawn_task,
@@ -12,7 +12,7 @@ use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 wasm_bindgen_test_configure!(run_in_browser);
 
 /// A button named for where its fetch stands, drawing no text: the harness's page has no fonts to shape any with.
-fn fetching(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn fetching(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let said = signal(String::from("Fetch"));
     let button = StyledContainer::new(
         LayoutStyle::new().width(80.0).height(32.0),

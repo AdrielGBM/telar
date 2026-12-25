@@ -67,7 +67,13 @@ fn path_fills(commands: &[DrawCommand]) -> Vec<Paint> {
 #[test]
 fn a_baked_icon_draws_its_path_in_the_text_color_around_it() {
     reset_layout_runtime();
-    let item = icon(IconProps::props().name(baked(MONOTONE)).size(24.0).build()).unwrap();
+    let item = icon(
+        IconProps::props()
+            .name(baked(MONOTONE))
+            .icon_size(24.0)
+            .build(),
+    )
+    .unwrap();
     let laid = lay_out(item, Color::RED);
     assert_eq!(
         path_fills(&laid.tree.commands()),
@@ -149,7 +155,13 @@ fn an_icon_whose_name_empties_is_decoration_again() {
 #[test]
 fn an_id_nothing_resolves_keeps_its_box_and_draws_nothing() {
     reset_layout_runtime();
-    let item = icon(IconProps::props().name("demo:unbaked").size(20.0).build()).unwrap();
+    let item = icon(
+        IconProps::props()
+            .name("demo:unbaked")
+            .icon_size(20.0)
+            .build(),
+    )
+    .unwrap();
     let laid = lay_out(item, Color::RED);
     assert!(path_fills(&laid.tree.commands()).is_empty());
     assert_eq!((laid.rect.width, laid.rect.height), (20.0, 20.0));
@@ -165,7 +177,7 @@ fn a_one_color_logo_of_a_palette_set_keeps_its_color() {
     let item = icon(
         IconProps::props()
             .name(baked_in_palette(BRAND))
-            .size(24.0)
+            .icon_size(24.0)
             .build(),
     )
     .unwrap();
@@ -181,7 +193,13 @@ fn a_one_color_logo_of_a_palette_set_keeps_its_color() {
 #[test]
 fn a_monochrome_icon_is_tinted_whatever_color_it_is_drawn_in() {
     reset_layout_runtime();
-    let item = icon(IconProps::props().name(baked(BRAND)).size(24.0).build()).unwrap();
+    let item = icon(
+        IconProps::props()
+            .name(baked(BRAND))
+            .icon_size(24.0)
+            .build(),
+    )
+    .unwrap();
     assert_eq!(
         path_fills(&lay_out(item, Color::RED).tree.commands()),
         vec![Paint::Solid(Color::RED)]

@@ -153,13 +153,13 @@
 152	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-626..644	1970	`t!("shell.search")`
-664..669	2054	`query`
-682..700	2091	`t!("shell.search")`
-1173..1210	3928	`Reactive::of(move || section.title())`
-977..1011	4499	`Reactive::of(move || area.title())`
-851..863	5306	`props.chosen`
-870..890	5343	`t!("shell.contents")`
-547..567	5894	`t!("shell.contents")`
-1470..1502	6387	`signal(Some(Section::Gradients))`
-1571..1577	6494	`chosen`
+626..644	1975	`t!("shell.search")`
+664..669	2059	`query`
+682..700	2096	`t!("shell.search")`
+1178..1215	3933	`Reactive::of(move || section.title())`
+982..1016	4504	`Reactive::of(move || area.title())`
+856..868	5311	`props.chosen`
+875..895	5348	`t!("shell.contents")`
+547..567	5899	`t!("shell.contents")`
+1475..1507	6396	`signal(Some(Section::Gradients))`
+1576..1582	6503	`chosen`

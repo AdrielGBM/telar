@@ -12,8 +12,9 @@ use common::assert_center_rgb;
 use platform_headless::{FrameSink, HeadlessPlatform};
 use telar::NoPaths;
 use telar::{
-    App, AppConfig, AppCtx, AppPathsProvider, Color, LayoutItem, LayoutStyle, RectStyle, Rectangle,
-    RwSignal, SizeDimension, reset_layout_runtime, run_with_platform, signal, spawn_task,
+    App, AppConfig, AppContext, AppPathsProvider, Color, LayoutItem, LayoutStyle, RectStyle,
+    Rectangle, RwSignal, SizeDimension, reset_layout_runtime, run_with_platform, signal,
+    spawn_task,
 };
 
 const INITIAL: [u8; 3] = [200, 40, 40];
@@ -51,7 +52,7 @@ impl App for TaskApp {
         Some(Color::rgba(0.0, 0.0, 0.0, 1.0))
     }
 
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {
+    fn on_frame(&mut self, _ctx: &mut AppContext) {
         if self.spawned {
             return;
         }

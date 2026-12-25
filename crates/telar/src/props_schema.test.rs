@@ -178,7 +178,7 @@ fn a_component_s_props_carry_its_docs() {
     );
 }
 
-fn build_dot(_: &telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn build_dot(_: &telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     dot(DotProps::props().build())
 }
 

@@ -14,7 +14,7 @@
 //! - **Every entry table starts with one [`Lifecycle`]**, declared with [`entry_table!`](crate::entry_table) as an [`Entries`] table: `loaded`, `adopt_epoch` and `install_services` run before anything else, and `unloading` then `quiesce` after every instance is released, the last calls before the library is unmapped.
 //! - **Every entry table carries one [`SurfaceReport`]** for the instances it builds, the same for both boundaries: what a screen reader and the input method are told about the surface an instance draws, in that surface's own coordinates and ids, a screen reader's action on it, and its keyboard behind the one focus stop the host keeps for it. The host places all of it where its frame shows the surface.
 //! - **Wakers cross as a [`CWaker`]**: data plus `wake`, `clone` and `release` pointing into the image that made it. Whoever holds one owns one reference and drops it before that image is unloaded.
-//! - **A frame's context crosses as a [`FrameCtx`]** in place of an `AppCtx`: the redraw the guest asks for written back, the host's loop waker borrowed for the call, and the window's raw handles as bytes.
+//! - **A frame's context crosses as a [`FrameContext`]** in place of an `AppContext`: the redraw the guest asks for written back, the host's loop waker borrowed for the call, and the window's raw handles as bytes.
 //! - **Time crosses as a [`Timestamp`]**, signed nanoseconds since an [`Epoch`] the host sets at load and the guest adopts through `adopt_epoch`, read back with [`host_epoch`]; durations and every other rich value cross as bytes.
 //! - **Process-global backends cross as one [`HostServices`] table**: the clipboard, the URI opener, the preference store, the location format, the asset base, the loop wake and the threads the guest starts, and, in its `upper` table of the layer above ([`UpperServices`]), file dialogs, the app's paths and name and the font database. Every entry types its request and answer, and the stamp holds their shapes. The host builds it over what it installed and keeps it until the guest is unloaded, or with the library for the rest of the process when the guest's threads could not be joined; the guest installs a backend of its own per entry, which asks the host through it, and frees those when it is unloaded like any other static of its own.
 //! - **What the platform says about a surface crosses with the surface**, as the [`SurfaceConventions`](crate::SurfaceConventions) of the host's surface the guest's is drawn in: its grid, keyboard convention, wheel and focus boundary, each a per-surface value of the guest's own copy rather than one of the process.
@@ -27,7 +27,7 @@
 
 mod clock;
 mod contract;
-mod frame_ctx;
+mod frame_context;
 mod lent;
 mod lifecycle;
 mod outcome;
@@ -47,8 +47,8 @@ pub use contract::{
 };
 #[cfg(all(feature = "dylib", not(target_arch = "wasm32")))]
 pub use contract::{OpenGuestError, open_guest};
-pub use frame_ctx::FrameCtx;
-pub(crate) use frame_ctx::RawHandles;
+pub use frame_context::FrameContext;
+pub(crate) use frame_context::RawHandles;
 pub use lent::{Handle, LentBytes, Utf8};
 pub use lifecycle::{Entries, Lifecycle, host_epoch};
 pub use outcome::{CallOutcome, guest_entry};

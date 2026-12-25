@@ -30,7 +30,7 @@ use std::rc::Rc;
 use web_time::Instant;
 
 use geometry_core::{Rect, Size, Transform};
-use platform_core::{AppCtx, Event, PointerHover, SystemPreferences, WindowCommand};
+use platform_core::{AppContext, Event, PointerHover, SystemPreferences, WindowCommand};
 #[doc(hidden)]
 pub use platform_core::{SurfaceConventions, UriSchemes};
 use renderer_core::{Color, DrawCommand};
@@ -87,7 +87,7 @@ pub trait EmbeddedApp: 'static {
     fn activate(&mut self) {}
 
     /// Drain background-work channels into signals (see [`platform_core::RedrawWaker`]); the host forwards its `ctx`.
-    fn on_frame(&mut self, _ctx: &mut AppCtx) {}
+    fn on_frame(&mut self, _ctx: &mut AppContext) {}
 
     /// The window/tab clear color, if the content wants one.
     fn clear_color(&self) -> Option<Color> {
@@ -252,7 +252,7 @@ impl EmbedInstance {
     }
 
     /// Run the guest's due timers, its finished tasks and then its per-frame background-work hook, forwarding the host's `ctx` (so a guest worker thread can wake the host loop via `ctx.redraw_waker()`, just as an in-process app does).
-    pub fn on_frame(&mut self, ctx: &mut AppCtx) {
+    pub fn on_frame(&mut self, ctx: &mut AppContext) {
         self.canvas.with_entered(|| {
             // The guest links its own reactive-core copy, so `spawn_task` and `run_after` inside it register in a runtime the host cannot reach: they are run here, in the runner's order.
             reactive_core::fire_timers();

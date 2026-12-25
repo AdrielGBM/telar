@@ -27,15 +27,15 @@ fn a_guest_frame_wakes_the_host_sees_its_window_and_carries_its_redraw_back() {
     });
     let (window, display) = wayland();
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(
+    let mut ctx = AppContext::new(
         &mut redraw_requested,
         Some(&waker),
         Some(window),
         Some(display),
     );
 
-    FrameCtx::lend(&mut ctx, |frame| unsafe {
-        FrameCtx::enter(frame, |guest_ctx| {
+    FrameContext::lend(&mut ctx, |frame| unsafe {
+        FrameContext::enter(frame, |guest_ctx| {
             assert_eq!(guest_ctx.raw_window_handle(), Some(window));
             assert_eq!(guest_ctx.raw_display_handle(), Some(display));
             guest_ctx
@@ -47,9 +47,9 @@ fn a_guest_frame_wakes_the_host_sees_its_window_and_carries_its_redraw_back() {
     assert!(woken.load(Ordering::SeqCst));
     assert!(!redraw_requested, "nothing asked for one yet");
 
-    let mut ctx = AppCtx::new(&mut redraw_requested, None, None, None);
-    FrameCtx::lend(&mut ctx, |frame| unsafe {
-        FrameCtx::enter(frame, |guest_ctx| {
+    let mut ctx = AppContext::new(&mut redraw_requested, None, None, None);
+    FrameContext::lend(&mut ctx, |frame| unsafe {
+        FrameContext::enter(frame, |guest_ctx| {
             assert!(guest_ctx.redraw_waker().is_none());
             assert_eq!(guest_ctx.raw_window_handle(), None);
             guest_ctx.request_redraw();
@@ -64,9 +64,9 @@ fn a_waker_the_guest_keeps_outlives_the_frame_it_came_with() {
     let flag = Arc::clone(&woken);
     let waker = RedrawWaker::new(move || flag.store(true, Ordering::SeqCst));
     let mut redraw_requested = false;
-    let mut ctx = AppCtx::new(&mut redraw_requested, Some(&waker), None, None);
-    let kept = FrameCtx::lend(&mut ctx, |frame| unsafe {
-        FrameCtx::enter(frame, |guest_ctx| guest_ctx.redraw_waker())
+    let mut ctx = AppContext::new(&mut redraw_requested, Some(&waker), None, None);
+    let kept = FrameContext::lend(&mut ctx, |frame| unsafe {
+        FrameContext::enter(frame, |guest_ctx| guest_ctx.redraw_waker())
     })
     .expect("the guest gets a waker");
     drop(waker);

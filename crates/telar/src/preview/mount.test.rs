@@ -6,7 +6,7 @@ use crate::{
 
 const SWATCH: Color = Color::rgba(0.2, 0.6, 0.3, 1.0);
 
-fn filling_swatch(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn filling_swatch(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(StyledContainer::new(
         LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
@@ -35,7 +35,12 @@ fn swatch_rect(tree: &ComponentList) -> Rect {
 
 fn laid_out_in(style: LayoutStyle) -> Rect {
     reset_layout_runtime();
-    let mount = remounting(PreviewCtx::default(), filling_swatch, unreachable_fallback).unwrap();
+    let mount = remounting(
+        PreviewContext::default(),
+        filling_swatch,
+        unreachable_fallback,
+    )
+    .unwrap();
     let parent = Container::new(style, vec![mount]).unwrap();
     compute_layout(
         parent.layout_node(),

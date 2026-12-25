@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use telar::preview::host::PreviewRequest;
-use telar::preview::{ArgValue, PreviewCtx};
+use telar::preview::{ArgValue, PreviewContext};
 use telar::{
     Color, LayoutError, LayoutItem, LayoutStyle, Text, TextStyle, box_item, effect,
     hot_restore_json, hot_snapshot_json,
@@ -11,7 +11,7 @@ use super::*;
 use crate::matrix::{CustomAxis, PickedAxis};
 use crate::settings::{CanvasSize, Zoom};
 
-fn body(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn body(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Text::new(
         || "body".to_string(),
         LayoutStyle::new(),

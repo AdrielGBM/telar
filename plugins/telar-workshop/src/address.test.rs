@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use telar::preview::host::PreviewRequest;
-use telar::preview::{ArgValue, PreviewCtx, PreviewEntry};
+use telar::preview::{ArgValue, PreviewContext, PreviewEntry};
 use telar::{
     Color, LayoutError, LayoutItem, LayoutStyle, Location, LocationFormat, Text, TextStyle,
     box_item, location_history, receive_location_history,
@@ -14,7 +14,7 @@ use crate::settings::CanvasSettings;
 use crate::settings::ModeChoice;
 use crate::state::ViewMode;
 
-fn body(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn body(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Text::new(
         || "body".to_string(),
         LayoutStyle::new(),

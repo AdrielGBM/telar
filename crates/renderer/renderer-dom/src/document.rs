@@ -634,11 +634,11 @@ fn snap_type(snap: &renderer_core::ScrollSnap) -> String {
 }
 
 /// The `scroll-snap-align` of an item that comes to rest with `align` at that part of the view, which a document reads in the scroller's direction as the snapping is.
-fn snap_align(align: renderer_core::SnapAlign) -> &'static str {
+fn snap_align(align: geometry_core::Align) -> &'static str {
     match align {
-        renderer_core::SnapAlign::Start => "start",
-        renderer_core::SnapAlign::Center => "center",
-        renderer_core::SnapAlign::End => "end",
+        geometry_core::Align::Start => "start",
+        geometry_core::Align::Center => "center",
+        geometry_core::Align::End => "end",
     }
 }
 

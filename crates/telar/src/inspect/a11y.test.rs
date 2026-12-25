@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::*;
-use crate::preview::{Play, PreviewCtx, PreviewEntry};
+use crate::preview::{Play, PreviewContext, PreviewEntry};
 use crate::{
     Accessible, Border, Clip, ClippedItem, Container, FixedLayer, LayoutError, LayoutItem,
     LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle, StyledContainer, Text,
@@ -69,11 +69,11 @@ fn row(style: LayoutStyle, children: Vec<Box<dyn LayoutItem>>) -> Built {
     Ok(box_item(Container::new(style, children)?))
 }
 
-fn report(build: fn(&PreviewCtx) -> Built) -> Report {
+fn report(build: fn(&PreviewContext) -> Built) -> Report {
     report_of(entry(build).locale(const { &crate::locale_tag!("en") }))
 }
 
-fn entry(build: fn(&PreviewCtx) -> Built) -> PreviewEntry {
+fn entry(build: fn(&PreviewContext) -> Built) -> PreviewEntry {
     PreviewEntry::new("a11y--case--default", "case", "Default", build).bg(PAPER)
 }
 
@@ -87,16 +87,16 @@ fn found(report: &Report, rule: Rule) -> usize {
 
 #[test]
 fn a_control_that_draws_no_words_is_unnamed() {
-    fn icon_only(_: &PreviewCtx) -> Built {
+    fn icon_only(_: &PreviewContext) -> Built {
         column(vec![button(None, 40.0, 40.0)])
     }
-    fn labeled(_: &PreviewCtx) -> Built {
+    fn labeled(_: &PreviewContext) -> Built {
         column(vec![button(Some("Save"), 40.0, 40.0)])
     }
-    fn named_by_the_app(_: &PreviewCtx) -> Built {
+    fn named_by_the_app(_: &PreviewContext) -> Built {
         column(vec![button(None, 40.0, 40.0).a11y_label(|| "Save")])
     }
-    fn inside_a_named_box(_: &PreviewCtx) -> Built {
+    fn inside_a_named_box(_: &PreviewContext) -> Built {
         let named = Container::new(LayoutStyle::new(), vec![button(None, 40.0, 40.0)])?
             .a11y_label(|| "Save");
         column(vec![box_item(named)])
@@ -144,7 +144,7 @@ fn heard(play: &Play) -> Vec<(Role, String)> {
 
 #[test]
 fn a_named_canvas_is_one_picture_whatever_it_draws() {
-    fn named(_: &PreviewCtx) -> Built {
+    fn named(_: &PreviewContext) -> Built {
         column(vec![box_item(chart().a11y_label(|| "Sales by month"))])
     }
     let entry = entry(named).locale(const { &crate::locale_tag!("en") });
@@ -159,7 +159,7 @@ fn a_named_canvas_is_one_picture_whatever_it_draws() {
 
 #[test]
 fn an_unnamed_canvas_is_reported_once_and_its_words_are_not_read() {
-    fn bare(_: &PreviewCtx) -> Built {
+    fn bare(_: &PreviewContext) -> Built {
         column(vec![box_item(chart())])
     }
     let entry = entry(bare).locale(const { &crate::locale_tag!("en") });
@@ -181,10 +181,10 @@ fn a_canvas_is_a_picture_whatever_shapes_it_paints() {
             ])
         })
     }
-    fn bare(_: &PreviewCtx) -> Built {
+    fn bare(_: &PreviewContext) -> Built {
         column(vec![box_item(meter()?)])
     }
-    fn named(_: &PreviewCtx) -> Built {
+    fn named(_: &PreviewContext) -> Built {
         column(vec![box_item(meter()?.a11y_label(|| "40% full"))])
     }
     assert_eq!(found(&report(bare), Rule::UnnamedPicture), 1);
@@ -194,7 +194,7 @@ fn a_canvas_is_a_picture_whatever_shapes_it_paints() {
 #[cfg(feature = "svg")]
 #[test]
 fn a_named_svg_is_one_picture() {
-    fn named(_: &PreviewCtx) -> Built {
+    fn named(_: &PreviewContext) -> Built {
         let shape = |points: &[Point]| crate::VectorCommand::Path {
             data: Arc::new(PathData::polygon(points)),
             style: Arc::new(PathStyle::default().with_fill(INK)),
@@ -230,21 +230,21 @@ fn a_named_svg_is_one_picture() {
 
 #[test]
 fn a_picture_needs_a_name_or_to_be_hidden() {
-    fn bare(_: &PreviewCtx) -> Built {
+    fn bare(_: &PreviewContext) -> Built {
         column(vec![box_item(square())])
     }
-    fn named(_: &PreviewCtx) -> Built {
+    fn named(_: &PreviewContext) -> Built {
         column(vec![box_item(square().a11y_label(|| "Logo"))])
     }
-    fn hidden(_: &PreviewCtx) -> Built {
+    fn hidden(_: &PreviewContext) -> Built {
         column(vec![box_item(square().a11y_hidden())])
     }
-    fn hidden_with_its_group(_: &PreviewCtx) -> Built {
+    fn hidden_with_its_group(_: &PreviewContext) -> Built {
         column(vec![box_item(
             Container::new(LayoutStyle::new(), vec![box_item(square())])?.a11y_hidden(),
         )])
     }
-    fn inside_a_control(_: &PreviewCtx) -> Built {
+    fn inside_a_control(_: &PreviewContext) -> Built {
         column(vec![box_item(
             StyledContainer::new(
                 LayoutStyle::new().width(48.0).height(48.0),
@@ -255,7 +255,7 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
             .on_press(|_| {}),
         )])
     }
-    fn inside_a_control_under_a_dialog(_: &PreviewCtx) -> Built {
+    fn inside_a_control_under_a_dialog(_: &PreviewContext) -> Built {
         let control = StyledContainer::new(
             LayoutStyle::new().width(48.0).height(48.0),
             |_| RectStyle::default(),
@@ -288,13 +288,13 @@ fn a_picture_needs_a_name_or_to_be_hidden() {
 
 #[test]
 fn faint_body_text_fails_contrast_where_the_same_ink_passes_as_large_text() {
-    fn faint_body(_: &PreviewCtx) -> Built {
+    fn faint_body(_: &PreviewContext) -> Built {
         column(vec![label("Fine print", 14.0, GRAY)])
     }
-    fn faint_large(_: &PreviewCtx) -> Built {
+    fn faint_large(_: &PreviewContext) -> Built {
         column(vec![label("Heading", 24.0, GRAY)])
     }
-    fn dark_body(_: &PreviewCtx) -> Built {
+    fn dark_body(_: &PreviewContext) -> Built {
         column(vec![label("Body", 14.0, INK)])
     }
     let report_of_faint = report(faint_body);
@@ -307,14 +307,14 @@ fn faint_body_text_fails_contrast_where_the_same_ink_passes_as_large_text() {
 
 #[test]
 fn contrast_is_measured_against_the_fill_behind_the_text() {
-    fn light_on_dark(_: &PreviewCtx) -> Built {
+    fn light_on_dark(_: &PreviewContext) -> Built {
         column(vec![box_item(StyledContainer::new(
             LayoutStyle::new().padding_all(8.0),
             |_| RectStyle::default().with_fill(INK),
             vec![label("Inverted", 14.0, PAPER)],
         )?)])
     }
-    fn gray_on_a_translucent_veil(_: &PreviewCtx) -> Built {
+    fn gray_on_a_translucent_veil(_: &PreviewContext) -> Built {
         column(vec![box_item(StyledContainer::new(
             LayoutStyle::new().padding_all(8.0),
             |_| RectStyle::default().with_fill(Color::rgba(0.0, 0.0, 0.0, 0.5)),
@@ -344,13 +344,13 @@ fn pair(side: f32, gap: f32, clipped: bool) -> Built {
 /// Two 16 px buttons 2 px apart each win only their own side of the gap, so the pointer finds neither across the minimum target, and each is within reach of the other.
 #[test]
 fn small_targets_fail_only_when_something_else_is_within_reach() {
-    fn crowded(_: &PreviewCtx) -> Built {
+    fn crowded(_: &PreviewContext) -> Built {
         pair(16.0, 2.0, false)
     }
-    fn spaced(_: &PreviewCtx) -> Built {
+    fn spaced(_: &PreviewContext) -> Built {
         pair(16.0, 40.0, false)
     }
-    fn large(_: &PreviewCtx) -> Built {
+    fn large(_: &PreviewContext) -> Built {
         pair(32.0, 0.0, false)
     }
     assert_eq!(found(&report(crowded), Rule::TargetSize), 2);
@@ -361,10 +361,10 @@ fn small_targets_fail_only_when_something_else_is_within_reach() {
 /// Two 16 px buttons 8 px apart each have room for the minimum target the pointer finds them across, unless a clip around them takes it away.
 #[test]
 fn a_small_control_is_measured_by_the_minimum_target_the_pointer_finds_it_across() {
-    fn room(_: &PreviewCtx) -> Built {
+    fn room(_: &PreviewContext) -> Built {
         pair(16.0, 8.0, false)
     }
-    fn clipped(_: &PreviewCtx) -> Built {
+    fn clipped(_: &PreviewContext) -> Built {
         pair(16.0, 8.0, true)
     }
     assert_eq!(found(&report(room), Rule::TargetSize), 0);
@@ -374,7 +374,7 @@ fn a_small_control_is_measured_by_the_minimum_target_the_pointer_finds_it_across
 /// A list a layer fixed over the page draws over the small control that opened it, as a select's long list opens over its trigger: the trigger is covered while the list is open, not crowded by it.
 #[test]
 fn a_list_drawn_over_its_trigger_does_not_crowd_it() {
-    fn open(_: &PreviewCtx) -> Built {
+    fn open(_: &PreviewContext) -> Built {
         let padding = crate::preview::host::PAGE_PADDING;
         let list = FixedLayer::new(
             LayoutStyle::new()
@@ -395,13 +395,13 @@ fn a_list_drawn_over_its_trigger_does_not_crowd_it() {
 
 #[test]
 fn a_tab_stop_hidden_from_readers_is_reported() {
-    fn hidden(_: &PreviewCtx) -> Built {
+    fn hidden(_: &PreviewContext) -> Built {
         column(vec![box_item(
             Container::new(LayoutStyle::new(), vec![button(Some("Ghost"), 40.0, 40.0)])?
                 .a11y_hidden(),
         )])
     }
-    fn shown(_: &PreviewCtx) -> Built {
+    fn shown(_: &PreviewContext) -> Built {
         column(vec![button(Some("Shown"), 40.0, 40.0)])
     }
     assert_eq!(found(&report(hidden), Rule::HiddenFocusable), 1);
@@ -410,7 +410,7 @@ fn a_tab_stop_hidden_from_readers_is_reported() {
 
 #[test]
 fn tab_moving_back_against_the_reading_order_is_reported() {
-    fn reversed(_: &PreviewCtx) -> Built {
+    fn reversed(_: &PreviewContext) -> Built {
         column(vec![row(
             LayoutStyle::new().flex_row_reverse(),
             vec![
@@ -419,7 +419,7 @@ fn tab_moving_back_against_the_reading_order_is_reported() {
             ],
         )?])
     }
-    fn in_order(_: &PreviewCtx) -> Built {
+    fn in_order(_: &PreviewContext) -> Built {
         column(vec![
             row(
                 LayoutStyle::new().flex_row(),
@@ -440,7 +440,7 @@ fn tab_moving_back_against_the_reading_order_is_reported() {
 
 #[test]
 fn right_to_left_reading_order_is_not_reported_as_backwards() {
-    fn row_of_two(_: &PreviewCtx) -> Built {
+    fn row_of_two(_: &PreviewContext) -> Built {
         column(vec![row(
             LayoutStyle::new().flex_row(),
             vec![
@@ -458,7 +458,7 @@ fn right_to_left_reading_order_is_not_reported_as_backwards() {
 /// A step between two stops is read in the direction of the innermost box holding both: here a left-to-right row, which holds a right-to-left pair after its first stop, inside a right-to-left page.
 #[test]
 fn each_step_of_tab_reads_in_the_direction_of_the_box_holding_both_stops() {
-    fn nested(_: &PreviewCtx) -> Built {
+    fn nested(_: &PreviewContext) -> Built {
         let pair = Container::new(
             LayoutStyle::new().flex_row(),
             vec![
@@ -483,7 +483,7 @@ fn each_step_of_tab_reads_in_the_direction_of_the_box_holding_both_stops() {
 
 #[test]
 fn a_canvas_with_text_and_no_language_is_reported() {
-    fn text(_: &PreviewCtx) -> Built {
+    fn text(_: &PreviewContext) -> Built {
         column(vec![label("Hello", 14.0, INK)])
     }
     assert_eq!(found(&report_of(entry(text)), Rule::MissingLang), 1);
@@ -492,7 +492,7 @@ fn a_canvas_with_text_and_no_language_is_reported() {
 
 #[test]
 fn a_clean_canvas_reports_nothing() {
-    fn form(_: &PreviewCtx) -> Built {
+    fn form(_: &PreviewContext) -> Built {
         column(vec![
             label("Sign in", 24.0, INK),
             row(
@@ -510,7 +510,7 @@ fn a_clean_canvas_reports_nothing() {
 
 #[test]
 fn ignoring_a_rule_drops_its_findings_and_keeps_the_rest() {
-    fn both(_: &PreviewCtx) -> Built {
+    fn both(_: &PreviewContext) -> Built {
         column(vec![
             button(None, 40.0, 40.0),
             label("Fine print", 14.0, GRAY),
@@ -557,10 +557,10 @@ fn layered(inside_top: f32) -> Built {
 
 #[test]
 fn focus_order_follows_tab_and_not_the_order_the_frame_draws_in() {
-    fn read_in_place(_: &PreviewCtx) -> Built {
+    fn read_in_place(_: &PreviewContext) -> Built {
         layered(76.0)
     }
-    fn read_out_of_place(_: &PreviewCtx) -> Built {
+    fn read_out_of_place(_: &PreviewContext) -> Built {
         layered(300.0)
     }
     let play =
@@ -616,7 +616,7 @@ fn focus_order_follows_tab_and_not_the_order_the_frame_draws_in() {
     );
 }
 
-fn troubled(_: &PreviewCtx) -> Built {
+fn troubled(_: &PreviewContext) -> Built {
     column(vec![
         box_item(square()),
         button(None, 40.0, 40.0),
@@ -635,7 +635,7 @@ fn troubled(_: &PreviewCtx) -> Built {
 }
 
 /// Product and Pricing side by side, and the panel Product discloses, holding Design, drawn under them: Tab goes from Product into the panel and from Design back up to Pricing, which follows Product.
-fn disclosing(_: &PreviewCtx) -> Built {
+fn disclosing(_: &PreviewContext) -> Built {
     let product = button(Some("Product"), 60.0, 40.0);
     let owner = product.layout_node();
     let panel = crate::Overlay::disclosed(
@@ -700,24 +700,24 @@ fn a_frame_made_from_commands_alone_is_read_against_the_surface_entered() {
 
 #[test]
 fn a_pressable_named_only_by_symbols_is_reported() {
-    fn close_glyph(_: &PreviewCtx) -> Built {
+    fn close_glyph(_: &PreviewContext) -> Built {
         column(vec![button(Some("\u{2715}"), 40.0, 40.0)])
     }
-    fn ellipsis(_: &PreviewCtx) -> Built {
+    fn ellipsis(_: &PreviewContext) -> Built {
         column(vec![button(Some("\u{22ef}"), 40.0, 40.0)])
     }
-    fn glyph_named_by_the_app(_: &PreviewCtx) -> Built {
+    fn glyph_named_by_the_app(_: &PreviewContext) -> Built {
         column(vec![
             button(Some("\u{2715}"), 40.0, 40.0).a11y_label(|| "Close"),
         ])
     }
-    fn word(_: &PreviewCtx) -> Built {
+    fn word(_: &PreviewContext) -> Built {
         column(vec![button(Some("Close"), 40.0, 40.0)])
     }
-    fn number(_: &PreviewCtx) -> Built {
+    fn number(_: &PreviewContext) -> Built {
         column(vec![button(Some("+1"), 40.0, 40.0)])
     }
-    fn icon_only(_: &PreviewCtx) -> Built {
+    fn icon_only(_: &PreviewContext) -> Built {
         column(vec![button(None, 40.0, 40.0)])
     }
     assert_eq!(found(&report(close_glyph), Rule::SymbolOnlyName), 1);
@@ -771,10 +771,10 @@ fn tab_list() -> StyledContainer {
 
 #[test]
 fn a_progress_bar_and_a_tab_list_need_a_name() {
-    fn unnamed(_: &PreviewCtx) -> Built {
+    fn unnamed(_: &PreviewContext) -> Built {
         column(vec![box_item(progress_bar()), box_item(tab_list())])
     }
-    fn named(_: &PreviewCtx) -> Built {
+    fn named(_: &PreviewContext) -> Built {
         column(vec![
             box_item(progress_bar().a11y_label(|| "Uploading")),
             box_item(tab_list().a11y_label(|| "Sections")),
@@ -805,20 +805,20 @@ fn field(paint: fn() -> RectStyle) -> Box<dyn LayoutItem> {
 
 #[test]
 fn a_field_needs_an_edge_or_a_fill_that_stands_out_from_the_page() {
-    fn faint_edge(_: &PreviewCtx) -> Built {
+    fn faint_edge(_: &PreviewContext) -> Built {
         column(vec![field(|| {
             RectStyle::default().with_border(Border::uniform(FAINT, 1.0))
         })])
     }
-    fn no_edge(_: &PreviewCtx) -> Built {
+    fn no_edge(_: &PreviewContext) -> Built {
         column(vec![field(RectStyle::default)])
     }
-    fn dark_edge(_: &PreviewCtx) -> Built {
+    fn dark_edge(_: &PreviewContext) -> Built {
         column(vec![field(|| {
             RectStyle::default().with_border(Border::uniform(INK, 1.0))
         })])
     }
-    fn dark_fill(_: &PreviewCtx) -> Built {
+    fn dark_fill(_: &PreviewContext) -> Built {
         column(vec![field(|| RectStyle::default().with_fill(INK))])
     }
     let faint = report(faint_edge);
@@ -865,10 +865,10 @@ fn dark_edged_field() -> Box<dyn LayoutItem> {
 
 #[test]
 fn a_field_scrolled_out_of_view_is_not_judged() {
-    fn dark_edge(_: &PreviewCtx) -> Built {
+    fn dark_edge(_: &PreviewContext) -> Built {
         below_in_a_scroll(600.0, dark_edged_field())
     }
-    fn no_edge(_: &PreviewCtx) -> Built {
+    fn no_edge(_: &PreviewContext) -> Built {
         below_in_a_scroll(600.0, field(RectStyle::default))
     }
     let dark = report(dark_edge);
@@ -879,10 +879,10 @@ fn a_field_scrolled_out_of_view_is_not_judged() {
 
 #[test]
 fn a_field_in_view_of_a_scroll_that_shows_no_edge_is_reported() {
-    fn no_edge(_: &PreviewCtx) -> Built {
+    fn no_edge(_: &PreviewContext) -> Built {
         below_in_a_scroll(0.0, field(RectStyle::default))
     }
-    fn dark_edge(_: &PreviewCtx) -> Built {
+    fn dark_edge(_: &PreviewContext) -> Built {
         below_in_a_scroll(0.0, dark_edged_field())
     }
     let bare = report(no_edge);
@@ -894,10 +894,10 @@ fn a_field_in_view_of_a_scroll_that_shows_no_edge_is_reported() {
 
 #[test]
 fn a_field_half_in_view_is_judged_by_the_part_that_shows() {
-    fn dark_frame(_: &PreviewCtx) -> Built {
+    fn dark_frame(_: &PreviewContext) -> Built {
         below_in_a_scroll(176.0, frame_around_field(INK))
     }
-    fn faint_frame(_: &PreviewCtx) -> Built {
+    fn faint_frame(_: &PreviewContext) -> Built {
         below_in_a_scroll(176.0, frame_around_field(FAINT))
     }
     let dark = report(dark_frame);
@@ -908,10 +908,10 @@ fn a_field_half_in_view_is_judged_by_the_part_that_shows() {
 
 #[test]
 fn a_field_that_draws_nothing_itself_is_judged_by_the_frame_around_it() {
-    fn faint(_: &PreviewCtx) -> Built {
+    fn faint(_: &PreviewContext) -> Built {
         framed(FAINT)
     }
-    fn dark(_: &PreviewCtx) -> Built {
+    fn dark(_: &PreviewContext) -> Built {
         framed(INK)
     }
     assert_eq!(found(&report(faint), Rule::BoundaryContrast), 1);
@@ -934,22 +934,22 @@ fn ringed(ring: fn(Rect) -> RectStyle) -> Box<dyn LayoutItem> {
 
 #[test]
 fn a_stop_has_to_show_where_the_keyboard_is() {
-    fn unchanged(_: &PreviewCtx) -> Built {
+    fn unchanged(_: &PreviewContext) -> Built {
         column(vec![ringed(|_| {
             RectStyle::default().with_border(Border::uniform(INK, 1.0))
         })])
     }
-    fn faint_ring(_: &PreviewCtx) -> Built {
+    fn faint_ring(_: &PreviewContext) -> Built {
         column(vec![ringed(|_| {
             RectStyle::default().with_border(Border::uniform(FAINT, 2.0))
         })])
     }
-    fn dark_ring(_: &PreviewCtx) -> Built {
+    fn dark_ring(_: &PreviewContext) -> Built {
         column(vec![ringed(|_| {
             RectStyle::default().with_border(Border::uniform(INK, 3.0))
         })])
     }
-    fn theme_ring(_: &PreviewCtx) -> Built {
+    fn theme_ring(_: &PreviewContext) -> Built {
         column(vec![button(Some("Save"), 80.0, 32.0)])
     }
     let unchanged = report(unchanged);
@@ -1006,10 +1006,10 @@ fn list_with_its_cursor_on(ringed: bool) -> Built {
 
 #[test]
 fn a_stop_whose_cursor_rests_on_one_of_its_items_shows_the_keyboard_on_that_item() {
-    fn on_the_cursor(_: &PreviewCtx) -> Built {
+    fn on_the_cursor(_: &PreviewContext) -> Built {
         list_with_its_cursor_on(true)
     }
-    fn beside_the_cursor(_: &PreviewCtx) -> Built {
+    fn beside_the_cursor(_: &PreviewContext) -> Built {
         list_with_its_cursor_on(false)
     }
     let on = report(on_the_cursor);
@@ -1022,7 +1022,7 @@ fn a_stop_whose_cursor_rests_on_one_of_its_items_shows_the_keyboard_on_that_item
 
 #[test]
 fn a_stop_pointing_into_a_list_beside_it_is_judged_by_its_own_ring() {
-    fn field_over_a_list(_: &PreviewCtx) -> Built {
+    fn field_over_a_list(_: &PreviewContext) -> Built {
         let list = option("Suggestion", Rc::default());
         let cursor = list.focus_id();
         let field = StyledContainer::new(
@@ -1058,10 +1058,10 @@ fn scrolled_out_of_view(ring: fn(Rect) -> RectStyle) -> Built {
 
 #[test]
 fn a_stop_out_of_view_is_judged_by_the_ring_it_wears_in_view() {
-    fn dark_ring(_: &PreviewCtx) -> Built {
+    fn dark_ring(_: &PreviewContext) -> Built {
         scrolled_out_of_view(|_| RectStyle::default().with_border(Border::uniform(INK, 3.0)))
     }
-    fn unchanged(_: &PreviewCtx) -> Built {
+    fn unchanged(_: &PreviewContext) -> Built {
         scrolled_out_of_view(|_| RectStyle::default().with_border(Border::uniform(INK, 1.0)))
     }
     let dark = report(dark_ring);
@@ -1100,10 +1100,10 @@ fn below_in_a_clip(above: f32) -> Built {
 
 #[test]
 fn a_stop_focus_leaves_out_of_view_shows_nothing_and_one_partly_in_view_is_judged_by_what_shows() {
-    fn hidden(_: &PreviewCtx) -> Built {
+    fn hidden(_: &PreviewContext) -> Built {
         below_in_a_clip(120.0)
     }
-    fn half_shown(_: &PreviewCtx) -> Built {
+    fn half_shown(_: &PreviewContext) -> Built {
         below_in_a_clip(24.0)
     }
     let hidden = report(hidden);
@@ -1116,7 +1116,7 @@ fn a_stop_focus_leaves_out_of_view_shows_nothing_and_one_partly_in_view_is_judge
 
 #[test]
 fn checking_focus_leaves_it_where_the_play_put_it() {
-    fn pair(_: &PreviewCtx) -> Built {
+    fn pair(_: &PreviewContext) -> Built {
         column(vec![
             button(Some("One"), 80.0, 32.0),
             button(Some("Two"), 80.0, 32.0),
@@ -1170,10 +1170,10 @@ fn over_triangle(covering: bool) -> Built {
 
 #[test]
 fn text_over_a_filled_path_is_measured_against_the_path_where_its_shape_covers_the_text() {
-    fn covered(_: &PreviewCtx) -> Built {
+    fn covered(_: &PreviewContext) -> Built {
         over_triangle(true)
     }
-    fn beside(_: &PreviewCtx) -> Built {
+    fn beside(_: &PreviewContext) -> Built {
         over_triangle(false)
     }
     assert_eq!(found(&report(covered), Rule::Contrast), 0);
@@ -1189,7 +1189,7 @@ fn text_over_a_filled_path_is_measured_against_the_path_where_its_shape_covers_t
 
 #[test]
 fn findings_of_the_frame_and_of_focus_read_in_the_order_of_the_rules() {
-    fn both(_: &PreviewCtx) -> Built {
+    fn both(_: &PreviewContext) -> Built {
         column(vec![
             ringed(|_| RectStyle::default().with_border(Border::uniform(INK, 1.0))),
             label("Fine print", 14.0, GRAY),
@@ -1209,7 +1209,7 @@ fn findings_of_the_frame_and_of_focus_read_in_the_order_of_the_rules() {
     );
 }
 
-fn saves(_: &PreviewCtx) -> Built {
+fn saves(_: &PreviewContext) -> Built {
     column(vec![button(Some("Save"), 80.0, 40.0)])
 }
 

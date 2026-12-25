@@ -5,7 +5,7 @@ use std::sync::Arc;
 use platform_core::{UriSchemes, Window, WindowConfig};
 use renderer_core::DebugSettings;
 use services_core::AppPathsProvider;
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 use ui_tree::DevOverlay;
 
 use crate::app_config::AppConfig;
@@ -60,7 +60,7 @@ pub(super) fn split_config(config: AppConfig) -> (WindowConfig, FontSetup, UriSc
 pub(super) struct SurfaceBoot {
     app_name: String,
     paths: Arc<dyn AppPathsProvider>,
-    backend: RendererBackend,
+    backend: RendererChoice,
     debug: DebugSettings,
     fonts: FontSetup,
     uri_schemes: UriSchemes,

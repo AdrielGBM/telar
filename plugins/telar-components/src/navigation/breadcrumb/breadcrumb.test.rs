@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use telar::preview::{Layout, Play, PreviewCtx, PreviewEntry, Query, by_role, by_text};
+use telar::preview::{Layout, Play, PreviewContext, PreviewEntry, Query, by_role, by_text};
 use telar::testing::{Scoped, mount, route};
 use telar::{
     BorderKind, Children, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem, Link,
@@ -54,7 +54,7 @@ fn trail(labels: &'static [&'static str]) -> Built {
 
 /// `build` centered on a canvas `width` wide, in `locale`.
 fn played_in(
-    build: fn(&PreviewCtx) -> Built,
+    build: fn(&PreviewContext) -> Built,
     width: f32,
     locale: &'static telar::LocaleTag,
 ) -> Play {
@@ -71,7 +71,7 @@ fn played_in(
     Play::mount(&entry).unwrap_or_else(|error| panic!("the breadcrumb mounts: {error}"))
 }
 
-fn played(build: fn(&PreviewCtx) -> Built, width: f32) -> Play {
+fn played(build: fn(&PreviewContext) -> Built, width: f32) -> Play {
     played_in(build, width, const { &telar::locale_tag!("en") })
 }
 
@@ -95,11 +95,11 @@ fn hint(words: &str) -> Query {
     by_role(Role::Label).named(words)
 }
 
-fn three(_: &PreviewCtx) -> Built {
+fn three(_: &PreviewContext) -> Built {
     trail(&["Home", "Components", "Breadcrumb"])
 }
 
-fn five(_: &PreviewCtx) -> Built {
+fn five(_: &PreviewContext) -> Built {
     trail(&[
         "Home",
         "Projects",
@@ -123,7 +123,7 @@ fn a_reader_hears_a_named_region_holding_a_list_whose_last_crumb_is_the_page_sho
 
 #[test]
 fn the_region_is_called_by_its_label() {
-    fn labelled(_: &PreviewCtx) -> Built {
+    fn labelled(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .label("Folders")
@@ -153,7 +153,7 @@ fn the_levels_above_are_tab_stops_followed_on_enter_and_the_page_shown_is_none()
 
 #[test]
 fn a_crumb_with_only_a_press_is_a_button_that_runs_it() {
-    fn pressed(ctx: &PreviewCtx) -> Built {
+    fn pressed(ctx: &PreviewContext) -> Built {
         let actions = ctx.actions();
         breadcrumb(
             BreadcrumbProps::props()
@@ -178,7 +178,7 @@ fn a_crumb_with_only_a_press_is_a_button_that_runs_it() {
 
 #[test]
 fn a_crumb_that_neither_goes_nor_runs_anything_is_words() {
-    fn idle(_: &PreviewCtx) -> Built {
+    fn idle(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .children(Children::new(|| {
@@ -196,7 +196,7 @@ fn a_crumb_that_neither_goes_nor_runs_anything_is_words() {
 
 #[test]
 fn a_separator_is_never_heard() {
-    fn slashed(_: &PreviewCtx) -> Built {
+    fn slashed(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .separator(crate::test_support::text_body("/"))
@@ -302,7 +302,7 @@ fn every_crumb_is_drawn_where_they_all_fit() {
 
 #[test]
 fn past_its_most_items_it_keeps_the_first_and_the_last_ones() {
-    fn capped(_: &PreviewCtx) -> Built {
+    fn capped(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .max_items(3)
@@ -323,7 +323,7 @@ fn past_its_most_items_it_keeps_the_first_and_the_last_ones() {
 
 #[test]
 fn a_crumb_left_out_that_does_nothing_is_a_disabled_row() {
-    fn idle_middle(_: &PreviewCtx) -> Built {
+    fn idle_middle(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .max_items(2)
@@ -340,7 +340,7 @@ fn a_crumb_left_out_that_does_nothing_is_a_disabled_row() {
 
 #[test]
 fn the_page_shown_cut_short_shows_its_words_whole_as_the_pointer_rests_on_it() {
-    fn long(_: &PreviewCtx) -> Built {
+    fn long(_: &PreviewContext) -> Built {
         trail(&["Assets", LONG])
     }
     let mut play = played(long, 420.0);
@@ -390,7 +390,7 @@ fn with_a_menu(goes: bool) -> Children {
 
 #[test]
 fn a_crumb_in_a_menu_trigger_opens_the_menu() {
-    fn switching(_: &PreviewCtx) -> Built {
+    fn switching(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .children(with_a_menu(false))
@@ -442,7 +442,7 @@ fn fewer_than_two_most_items_is_refused() {
 
 #[test]
 fn the_region_and_the_button_for_the_crumbs_left_out_are_named_in_the_locale() {
-    fn capped(_: &PreviewCtx) -> Built {
+    fn capped(_: &PreviewContext) -> Built {
         breadcrumb(
             BreadcrumbProps::props()
                 .max_items(2)

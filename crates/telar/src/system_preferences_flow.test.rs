@@ -31,7 +31,7 @@ impl App for Recorder {
         self.fill.root()
     }
 
-    fn on_frame(&mut self, _ctx: &mut telar::AppCtx) {
+    fn on_frame(&mut self, _ctx: &mut telar::AppContext) {
         *self.mode_in_frame.borrow_mut() =
             telar::peek_thread_mode().map(|mode| mode.name().to_string());
     }

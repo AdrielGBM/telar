@@ -11,7 +11,7 @@ use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
     date_picker, input_frame, popover, shared, strings,
 };
-use telar::{AnchorAlign, NodeId};
+use telar::{Align, NodeId};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
 
 /// A field a date is typed into, a part at a time, that opens a [`date_picker`](crate::date_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding its day, month and year in the order and with the marks the active locale writes a date in numbers, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it. With [`range`](Self::range) it holds a range of days instead, typed as its first and its last date, the first moving on into the last once typed full, and its picker closes once the range's last day is picked.
@@ -290,7 +290,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             children trailing slot:"trailing"
-            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 if let Some(range) = range

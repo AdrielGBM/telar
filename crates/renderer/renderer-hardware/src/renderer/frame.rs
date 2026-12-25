@@ -76,7 +76,7 @@ pub(super) struct FrameTargets {
 }
 
 // Owned values only, never borrows of `self`, so it survives across the `&mut self` phase calls.
-pub(super) struct FrameCtx {
+pub(super) struct FrameContext {
     direct_to_surface: bool,
     prime: Prime,
     dirty_scissor: Option<Rect>,
@@ -399,7 +399,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         renderer_core::perf::record_since(renderer_core::perf::Phase::Interpret, interpret_start);
 
         let gpu_start = renderer_core::perf::now_if_enabled();
-        let mut ctx = FrameCtx {
+        let mut ctx = FrameContext {
             direct_to_surface,
             prime: plan.prime,
             dirty_scissor: plan.dirty_scissor,
@@ -1537,7 +1537,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         self.flush_all();
     }
 
-    fn acquire_surface_and_upload(&mut self, ctx: &mut FrameCtx) -> Result<bool, RendererError> {
+    fn acquire_surface_and_upload(
+        &mut self,
+        ctx: &mut FrameContext,
+    ) -> Result<bool, RendererError> {
         if self.config.is_none() || self.width == 0 || self.height == 0 {
             tracing::warn!(
                 "hw render_frame: skipping, config={} w={} h={}",
@@ -1953,7 +1956,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
     fn build_segments(
         &mut self,
-        ctx: &mut FrameCtx,
+        ctx: &mut FrameContext,
     ) -> Result<(Vec<DrawStep>, Vec<Segment>), RendererError> {
         merge_batches(&mut self.pending_steps, &mut self.merge_out);
 
@@ -2137,7 +2140,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     #[allow(clippy::too_many_arguments)]
     fn fill_layer_backdrop(
         &mut self,
-        ctx: &mut FrameCtx,
+        ctx: &mut FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         msaa_view: &wgpu::TextureView,
         resolve_view: &wgpu::TextureView,
@@ -2289,7 +2292,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     /// Draws a finished layer into the target beneath it: the parent layer, or the frame's own target when `parent` is `None`.
     fn composite_into_parent(
         &mut self,
-        ctx: &mut FrameCtx,
+        ctx: &mut FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         parent: Option<&LayerTarget>,
         root_view: &wgpu::TextureView,
@@ -2348,7 +2351,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     /// Copies the target a blended layer is about to composite into and binds the copy for the blend to read the backdrop from, taken at the composite rather than when the layer opened since nothing draws into the parent while one of its layers is open.
     fn copy_of_target(
         &mut self,
-        ctx: &mut FrameCtx,
+        ctx: &mut FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         parent: Option<&LayerTarget>,
         root_view: &wgpu::TextureView,
@@ -2460,7 +2463,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     fn execute_segments(
         &mut self,
         encoder: &mut wgpu::CommandEncoder,
-        ctx: &mut FrameCtx,
+        ctx: &mut FrameContext,
         steps: &[DrawStep],
         segments: Vec<Segment>,
     ) -> Result<(), RendererError> {
@@ -2842,10 +2845,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     fn present(
         &mut self,
         mut encoder: wgpu::CommandEncoder,
-        ctx: FrameCtx,
+        ctx: FrameContext,
         orig_commands: &[DrawCommand],
     ) -> Result<(), RendererError> {
-        let FrameCtx {
+        let FrameContext {
             direct_to_surface,
             targets,
             output,

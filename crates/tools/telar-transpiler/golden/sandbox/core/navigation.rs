@@ -35,7 +35,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 {
                     let theme = theme.clone();
                 move |__m| {
-                    MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).size(::telar::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
+                    MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).icon_size(::telar::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
                     Ok(())
                 }
                 }
@@ -108,7 +108,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
 ::telar::__previews! {
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn navigation_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn navigation_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();

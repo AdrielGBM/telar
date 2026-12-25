@@ -19,7 +19,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
         let __row_0 = {
             let __col_1 = {
                 let __sbox_0 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.with_opacity(|| 1.0)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.opacity(|| 1.0)
                 };
                 let __text_0 = {
                     Text::declaring(
@@ -32,7 +32,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
             };
             let __col_2 = {
                 let __sbox_1 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.with_opacity(|| 0.6)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.opacity(|| 0.6)
                 };
                 let __text_1 = {
                     Text::declaring(
@@ -45,7 +45,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
             };
             let __col_3 = {
                 let __sbox_2 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.with_opacity(|| 0.3)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.opacity(|| 0.3)
                 };
                 let __text_2 = {
                     Text::declaring(
@@ -58,7 +58,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
             };
             let __col_4 = {
                 let __sbox_3 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.with_opacity(|| 0.1)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(72.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(10.0)) }, children![])?.opacity(|| 0.1)
                 };
                 let __text_3 = {
                     Text::declaring(
@@ -76,7 +76,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
                 let __sbox_5 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![])?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).padding_all(12.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(12.0) } }, children![__sbox_5])?.with_opacity(|| 0.75)
+                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).padding_all(12.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(12.0) } }, children![__sbox_5])?.opacity(|| 0.75)
             };
             let __text_4 = {
                 Text::declaring(

@@ -3,7 +3,7 @@ use crate::shared::shown_chord;
 use crate::strings;
 use crate::{LabelPlacement, Mark, TextAutofill};
 use telar::preview::by_role;
-use telar::{AnchorAlign, EnterKey, Key, KeySequence, NamedKey, NodeId, Role, TextKind};
+use telar::{Align, EnterKey, Key, KeySequence, NamedKey, NodeId, Role, TextKind};
 use telar_i18n::{Clock, Date, Iso, Length, Time, format_date};
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
@@ -209,7 +209,7 @@ canvas.expect_text(&format!("{WRAPPED}!"))?;
 [preview "Date and time" args(frame:signal(None::<NodeId>), day:signal(Some(departure_day())), time:signal(Some(departure_time())), text:signal(when(Some(departure_day()), Some(departure_time())))) tags:[stateful] matrix:themes]
 col track_node_id:frame
     text_input label:"Departure" value:text width:300
-        popover slot:"trailing" label:"Departure" anchor:frame align:(AnchorAlign::Center)
+        popover slot:"trailing" label:"Departure" anchor:frame align:(Align::Center)
             button slot:"trigger" icon:Mark::Calendar label:"Choose date and time" variant:ghost tone:ink
             date_picker label:"Date" value:day on_change:(move |picked: Date<Iso>| text.set(when(Some(picked), time.get())))
             time_input label:"Time" value:time on_change:(move |now: Option<Time>| text.set(when(day.get(), now)))

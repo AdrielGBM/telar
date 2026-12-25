@@ -2060,7 +2060,7 @@ fn tab_walks_out_of_an_entered_cell_and_shift_tab_comes_back_to_the_grid() {
         .map(|stop| stop.role)
         .collect();
     assert_eq!(stops, [Role::Grid, Role::TextInput]);
-    telar::focus::focus_prev();
+    telar::focus::focus_previous();
     mounted.settle();
     assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
     assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));

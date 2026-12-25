@@ -113,7 +113,7 @@ move || vec![!wide.get()]
                 move || -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if wide.get() {
-                        let __node_5 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
+                        let __node_5 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
                         let __node_5 = __node_5.a11y_hidden();
                         __slots.push(ChildSlot::stat(box_item(__node_5)));
                     }

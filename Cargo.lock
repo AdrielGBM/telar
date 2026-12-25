@@ -903,7 +903,9 @@ dependencies = [
  "telar",
  "telar-components",
  "telar-devtools",
+ "telar-icons",
  "telar-navigate",
+ "telar-project",
  "telar-renderer-core",
  "telar-workshop",
 ]

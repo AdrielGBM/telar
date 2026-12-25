@@ -521,7 +521,7 @@ fn a_place_under_the_arrival_margin_is_not_in_view() {
 fn the_places_in_view_are_written_into_a_signal() {
     fresh();
     let seen: RwSignal<Vec<Arc<str>>> = signal(Vec::new());
-    let log = transcript(rows(0..10), |area| area.in_view(seen));
+    let log = transcript(rows(0..10), |area| area.track_page_anchors(seen));
     assert_eq!(seen.get().len(), 4);
     log.viewport.scroll_to(0.0, 400.0);
     log.settle();

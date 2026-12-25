@@ -1047,7 +1047,7 @@ fn two_presses_in_a_row_by_another_button_are_no_double_press() {
         vec![],
     )
     .unwrap()
-    .on_alt_press(|_| {})
+    .on_non_primary_press(|_| {})
     .on_double_press(move || count.set(count.get() + 1));
     compute_layout(
         card.layout_node(),
@@ -1147,7 +1147,8 @@ fn settle(card: &mut StyledContainer) {
 fn on_alt_press_reports_which_non_primary_button_tapped() {
     let seen: Rc<Cell<Option<PointerButton>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();
-    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |b| sink.set(Some(b))));
+    let (mut card, _built) =
+        laid_out_box(|card| card.on_non_primary_press(move |b| sink.set(Some(b))));
     settle(&mut card);
 
     card.on_event(&press_with(50.0, 50.0, PointerButton::Secondary));
@@ -1163,7 +1164,8 @@ fn on_alt_press_reports_which_non_primary_button_tapped() {
 fn a_box_wanting_only_alt_presses_leaves_the_primary_one_alone() {
     let alt = Rc::new(Cell::new(false));
     let sink = alt.clone();
-    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |_| sink.set(true)));
+    let (mut card, _built) =
+        laid_out_box(|card| card.on_non_primary_press(move |_| sink.set(true)));
     settle(&mut card);
 
     assert_eq!(
@@ -1178,7 +1180,7 @@ fn a_box_wanting_only_alt_presses_leaves_the_primary_one_alone() {
 // `None` must leave the box transparent to a right-click, not report the press handled and swallow the context menu behind it.
 #[test]
 fn maybe_on_alt_press_of_none_lets_a_secondary_press_fall_through() {
-    let (mut card, _built) = laid_out_box(|card| card.maybe_on_alt_press(None));
+    let (mut card, _built) = laid_out_box(|card| card.maybe_on_non_primary_press(None));
     settle(&mut card);
 
     assert_eq!(
@@ -1207,7 +1209,7 @@ fn roles_on_every_target(card: &StyledContainer) -> [renderer_core::Role; 2] {
 fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button() {
     use renderer_core::Role;
     assert_eq!(
-        roles_on_every_target(&laid_out_box(|card| card.on_alt_press(|_| ())).0),
+        roles_on_every_target(&laid_out_box(|card| card.on_non_primary_press(|_| ())).0),
         [Role::Group, Role::Group]
     );
     assert_eq!(
@@ -1219,7 +1221,9 @@ fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button()
         [Role::Group, Role::Group]
     );
     assert_eq!(
-        roles_on_every_target(&laid_out_box(|card| card.on_press(|_| ()).on_alt_press(|_| ())).0),
+        roles_on_every_target(
+            &laid_out_box(|card| card.on_press(|_| ()).on_non_primary_press(|_| ())).0
+        ),
         [Role::Button, Role::Button]
     );
 }
@@ -1265,7 +1269,7 @@ fn releasing_a_different_button_than_armed_completes_nothing() {
     let tap_sink = tapped.clone();
     let (mut card, _built) = laid_out_box(|card| {
         card.on_press(move |_| tap_sink.set(true))
-            .on_alt_press(move |b| sink.set(Some(b)))
+            .on_non_primary_press(move |b| sink.set(Some(b)))
     });
     settle(&mut card);
 
@@ -1286,7 +1290,8 @@ fn releasing_a_different_button_than_armed_completes_nothing() {
 fn dragging_off_the_box_cancels_an_alt_press() {
     let seen: Rc<Cell<Option<PointerButton>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();
-    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |b| sink.set(Some(b))));
+    let (mut card, _built) =
+        laid_out_box(|card| card.on_non_primary_press(move |b| sink.set(Some(b))));
     settle(&mut card);
 
     card.on_event(&press_with(50.0, 50.0, PointerButton::Secondary));
@@ -2513,23 +2518,21 @@ fn plain_box() -> StyledContainer {
 #[test]
 fn a_blend_mode_puts_the_box_in_a_layer_even_when_opaque() {
     reset_layout_runtime();
-    let overlay = plain_box().with_blend(|| BlendMode::Multiply);
+    let overlay = plain_box().blend(|| BlendMode::Multiply);
     assert_eq!(layer_of(&overlay.view()), Some((1.0, BlendMode::Multiply)));
 }
 
 #[test]
 fn a_blend_mode_travels_with_the_opacity() {
     reset_layout_runtime();
-    let overlay = plain_box()
-        .with_opacity(|| 0.4)
-        .with_blend(|| BlendMode::Screen);
+    let overlay = plain_box().opacity(|| 0.4).blend(|| BlendMode::Screen);
     assert_eq!(layer_of(&overlay.view()), Some((0.4, BlendMode::Screen)));
 }
 
 #[test]
 fn a_normal_opaque_box_needs_no_layer() {
     reset_layout_runtime();
-    let normal = plain_box().with_blend(|| BlendMode::Normal);
+    let normal = plain_box().blend(|| BlendMode::Normal);
     assert_eq!(layer_of(&normal.view()), None);
 }
 
@@ -2552,9 +2555,9 @@ fn a_backdrop_blur_puts_the_box_in_a_layer_that_blurs_what_is_beneath_it() {
     let radius = reactive_core::signal(12.0_f32);
     let frosted = laid_out(
         plain_box()
-            .with_opacity(|| 0.8)
-            .with_blend(|| BlendMode::Screen)
-            .with_backdrop_blur(move || radius.get()),
+            .opacity(|| 0.8)
+            .blend(|| BlendMode::Screen)
+            .backdrop_blur(move || radius.get()),
     );
     assert_eq!(
         backdrop_blur_of(&frosted.view()),
@@ -2565,7 +2568,7 @@ fn a_backdrop_blur_puts_the_box_in_a_layer_that_blurs_what_is_beneath_it() {
     );
     assert_eq!(layer_of(&frosted.view()), Some((0.8, BlendMode::Screen)));
 
-    let clear = plain_box().with_backdrop_blur(move || radius.get());
+    let clear = plain_box().backdrop_blur(move || radius.get());
     radius.set(0.0);
     assert_eq!(layer_of(&clear.view()), None);
     radius.set(-3.0);
@@ -3793,8 +3796,8 @@ impl Region {
             vec![Box::new(control)],
         )
         .unwrap()
-        .engaged(engaged)
-        .revealed(revealed);
+        .track_engaged(engaged)
+        .track_revealed(revealed);
         let beneath = StyledContainer::new(
             LayoutStyle::new().width(100.0).height(100.0),
             |_r| RectStyle::default(),

@@ -25,7 +25,7 @@ pub fn drag_to_value(props: DragToValueProps) -> Result<Box<dyn LayoutItem>, Lay
     let __col_0 = {
         let __sbox_0 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(14.0).height(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(7.0)) }, children![])?.with_transform({ let thumb_x = thumb_x.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (thumb_x.get()) as f32, (0) as f32) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(14.0).height(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(7.0)) }, children![])?.transform({ let thumb_x = thumb_x.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (thumb_x.get()) as f32, (0) as f32) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(14.0).width(TRACK), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(7.0)) }, children![__sbox_1])?.on_drag(move |x, _y| value.set((x / TRACK).clamp(0.0, 1.0))).cursor(Cursor::Grab)
         };

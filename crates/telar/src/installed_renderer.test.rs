@@ -100,7 +100,7 @@ impl App for Panel {
         )
     }
 
-    fn on_frame(&mut self, ctx: &mut telar::AppCtx) {
+    fn on_frame(&mut self, ctx: &mut telar::AppContext) {
         if ctx.raw_window_handle().is_some() || ctx.raw_display_handle().is_some() {
             self.saw_handles.store(true, Ordering::SeqCst);
         }

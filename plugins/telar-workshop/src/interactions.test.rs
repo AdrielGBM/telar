@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use telar::preview::{ArgValue, Frame, PreviewCtx, PreviewEntry, by_role};
+use telar::preview::{ArgValue, Frame, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, Children, ComponentList, DrawCommand, Event, Key, LayoutError,
@@ -22,7 +22,7 @@ const PANICKING: &str = "plays--counter--panicking";
 const PLAIN: &str = "plays--counter--plain";
 const TIPPED: &str = "plays--tipped--clicked";
 
-fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn counter(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let presses = signal(0_u32);
     button(
         ButtonProps::props()
@@ -32,7 +32,7 @@ fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
-fn tipped(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn tipped(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let go = Children::one(|| button(ButtonProps::props().label("Go").on_press(|_| {}).build()));
     tooltip(TooltipProps::props().text("Explains").children(go).build())
 }
@@ -411,7 +411,7 @@ fn whether_a_play_runs_on_mount_is_kept_between_runs_of_the_workshop() {
 
 const STEPPER: &str = "plays--stepper--default";
 
-fn stepper(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn stepper(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let count = ctx.signal("count", 0_i64);
     button(
         ButtonProps::props()

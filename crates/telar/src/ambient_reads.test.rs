@@ -11,7 +11,12 @@ use crate::{
 };
 
 /// What these find is decided by where the code asking runs, and never changes for it.
-const FOUND_BY_PLACE: [&str; 3] = ["use_context", "use_membership", "use_scroll_viewport"];
+const FOUND_BY_PLACE: [&str; 4] = [
+    "use_context",
+    "use_membership",
+    "use_scroll_viewport",
+    "use_service",
+];
 
 #[derive(Clone)]
 struct Plain;

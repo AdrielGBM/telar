@@ -382,7 +382,7 @@ fn a_box_in_a_layer_scaled_from_its_start_takes_the_pointer_where_it_is_drawn() 
         vec![],
     )
     .unwrap()
-    .with_transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
+    .transform(|r| box_transform_about(r, TransformOrigin::start(), 0.0, 2.0, 2.0, 0.0, 0.0))
     .on_press(move |_| sink.set(sink.get() + 1));
     let badge_node = badge.layout_node();
     let mut page = ScrollPage::new_with(|_| {

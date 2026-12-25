@@ -70,7 +70,7 @@ fn raised_within<R>(
 pub(crate) struct PressGesture {
     // Shared with the focus order, so a control activated without a pointer runs exactly what a tap runs.
     primary: Rc<Primary>,
-    on_alt_press: Option<Handler<fn(PointerButton)>>,
+    on_non_primary_press: Option<Handler<fn(PointerButton)>>,
     on_double_press: Option<Handler>,
     on_long_press: Option<Handler>,
     on_context_menu: Option<Handler<fn(f32, f32)>>,
@@ -217,8 +217,8 @@ impl PressGesture {
             .get_or_insert_with(|| memo(|| use_theme_tokens().motion_long_press()));
     }
 
-    pub(crate) fn set_alt_press(&mut self, on_alt_press: Handler<fn(PointerButton)>) {
-        self.on_alt_press = Some(on_alt_press);
+    pub(crate) fn set_alt_press(&mut self, on_non_primary_press: Handler<fn(PointerButton)>) {
+        self.on_non_primary_press = Some(on_non_primary_press);
     }
 
     pub(crate) fn set_double_press(&mut self, on_double_press: Handler) {
@@ -227,7 +227,7 @@ impl PressGesture {
 
     pub(crate) fn is_set(&self) -> bool {
         self.primary.is_set()
-            || self.on_alt_press.is_some()
+            || self.on_non_primary_press.is_some()
             || self.on_double_press.is_some()
             || self.answers_long_press()
     }
@@ -237,13 +237,15 @@ impl PressGesture {
         self.on_long_press.is_some() || self.on_context_menu.is_some()
     }
 
-    /// Whether `button` has a tap to complete. A container asks before consuming a non-primary press, so one keeps falling through to the widgets behind unless something asked for it; and without this a box that set only `on_alt_press` would arm on a primary press — and swallow it — having asked for nothing of the sort. A link takes the middle button, which follows it beside, and a box that answers a context menu the secondary one. A long press takes nothing here: it watches a finger's press without taking it from the box around ([`hold`](Self::hold)).
+    /// Whether `button` has a tap to complete. A container asks before consuming a non-primary press, so one keeps falling through to the widgets behind unless something asked for it; and without this a box that set only `on_non_primary_press` would arm on a primary press — and swallow it — having asked for nothing of the sort. A link takes the middle button, which follows it beside, and a box that answers a context menu the secondary one. A long press takes nothing here: it watches a finger's press without taking it from the box around ([`hold`](Self::hold)).
     pub(crate) fn accepts(&self, button: &PointerButton) -> bool {
         match button {
             PointerButton::Primary => self.primary.is_set() || self.on_double_press.is_some(),
-            PointerButton::Auxiliary => self.on_alt_press.is_some() || self.primary.is_link(),
+            PointerButton::Auxiliary => {
+                self.on_non_primary_press.is_some() || self.primary.is_link()
+            }
             PointerButton::Secondary => {
-                self.on_alt_press.is_some() || self.on_context_menu.is_some()
+                self.on_non_primary_press.is_some() || self.on_context_menu.is_some()
             }
         }
     }
@@ -354,7 +356,7 @@ impl PressGesture {
         EventResult::Ignored
     }
 
-    /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), fires the matching callback: a secondary one runs `on_alt_press` and asks for the context menu where it was pressed.
+    /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), fires the matching callback: a secondary one runs `on_non_primary_press` and asks for the context menu where it was pressed.
     ///
     /// A link is activated by the primary button and by the middle one, which opens it beside. A tap on a link pressed and released on `rect` that a document delivered ([`Delivery::Document`]) is its element's, which the document reports back, so nothing of it fires here; one that began or ended in the target grown past it, which the element never sees, and every tap delivered to the app alone are activated here.
     pub(crate) fn release(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
@@ -379,7 +381,7 @@ impl PressGesture {
                 let activates = match armed_button {
                     Some(PointerButton::Primary) => true,
                     Some(other) => {
-                        if let Some(cb) = &self.on_alt_press {
+                        if let Some(cb) = &self.on_non_primary_press {
                             cb.run(other);
                         }
                         if other == PointerButton::Secondary

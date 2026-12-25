@@ -27,7 +27,7 @@ impl Provided for Kept {
 /// Keys are namespaced by whoever owns them (`"launcher.query"`, `"settings.page"`): one surface can host many components, and two of them reaching for `"query"` would be reaching for the same value. Two live instances of the same component on one surface need two keys for the same reason.
 pub fn kept<T: Clone + 'static>(key: &'static str, init: impl FnOnce() -> T) -> T {
     in_surface_world(|| {
-        let store = services_core::try_inject::<Kept>().unwrap_or_else(|| {
+        let store = services_core::use_service::<Kept>().unwrap_or_else(|| {
             let store = Kept::default();
             let _ = services_core::provide(store.clone());
             store

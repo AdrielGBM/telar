@@ -49,7 +49,7 @@ fn the_catalog_is_exported_exactly_when_previews_are_compiled() {
 telar::__previews! {
     mod with_previews {
         use telar::preview::host::Args;
-        use telar::preview::{ArgBinding, ArgValue, Axis, ControlKind, Layout, Matrix, PreviewCtx, PreviewEntry};
+        use telar::preview::{ArgBinding, ArgValue, Axis, ControlKind, Layout, Matrix, PreviewContext, PreviewEntry};
         use telar::{
             AvailableSpace, ComponentList, DrawCommand, compute_layout,
             reset_layout_runtime, testing,
@@ -70,7 +70,7 @@ telar::__previews! {
             index as u32 + 1
         }
 
-        fn mounted(entry: &PreviewEntry, ctx: &PreviewCtx) -> testing::Scoped<ComponentList> {
+        fn mounted(entry: &PreviewEntry, ctx: &PreviewContext) -> testing::Scoped<ComponentList> {
             reset_layout_runtime();
             testing::install_test_face();
             testing::scoped(|| {
@@ -149,7 +149,7 @@ telar::__previews! {
         #[test]
         fn a_preview_builds_headlessly_with_the_args_it_reads() {
             let entry = entry("telar_rsx_fixture--tally--default");
-            let ctx = PreviewCtx::from(Args::for_entry(&entry));
+            let ctx = PreviewContext::from(Args::for_entry(&entry));
             assert_eq!(testing::texts(&mounted(&entry, &ctx)), ["Apples · 3"]);
             let args: Vec<(&str, ArgBinding)> =
                 ctx.args().states().iter().map(|state| (state.name, state.binding)).collect();
@@ -159,7 +159,7 @@ telar::__previews! {
         #[test]
         fn a_decorated_preview_builds_inside_its_decorator() {
             let entry = entry("telar_rsx_fixture--tally--counting");
-            let ctx = PreviewCtx::from(Args::for_entry(&entry));
+            let ctx = PreviewContext::from(Args::for_entry(&entry));
             let tree = mounted(&entry, &ctx);
             assert_eq!(testing::texts(&tree), ["Presses · 0"]);
             let framed = tree.commands().iter().any(|command| {
@@ -190,7 +190,7 @@ telar::__previews! {
             );
             assert_eq!((entry.props.expect("the previewed component's props"))().name, "TallyProps");
 
-            let ctx = PreviewCtx::from(Args::for_entry(&entry));
+            let ctx = PreviewContext::from(Args::for_entry(&entry));
             assert_eq!(testing::texts(&mounted(&entry, &ctx)), ["Pears · 2"]);
             let rows: Vec<(&str, ArgBinding, ControlKind, Option<ArgValue>)> = ctx
                 .args()
@@ -217,7 +217,7 @@ telar::__previews! {
         fn an_rsx_preview_with_args_gets_live_controls() {
             let entry = entry("telar_rsx_fixture--tally--rsx-bound");
             assert_eq!(entry.layout, Layout::Padded, "a variant's own option wins over the meta section's");
-            let ctx = PreviewCtx::from(Args::for_entry(&entry));
+            let ctx = PreviewContext::from(Args::for_entry(&entry));
             let declared = ctx.args().states();
             assert_eq!(declared[0].name, "count");
             assert_eq!(declared[0].binding, ArgBinding::Live);

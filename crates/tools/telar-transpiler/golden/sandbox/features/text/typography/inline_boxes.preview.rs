@@ -11,7 +11,7 @@
 #[allow(unused_imports)] use crate::features::text::typography::inline_boxes::{InlineBoxesProps, inline_boxes};
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn inline_boxes_preview_0(__preview: &::telar::preview::PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn inline_boxes_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();

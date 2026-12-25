@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::focus::Role;
-use telar::preview::{Play, PreviewCtx, PreviewEntry, Query, by_role};
+use telar::preview::{Play, PreviewContext, PreviewEntry, Query, by_role};
 use telar::{
     Binding, Children, Direction, Key, LayoutError, LayoutItem, NamedKey, Reactive, RwSignal,
     place_item, signal,
@@ -15,7 +15,7 @@ use crate::{
 
 const PLACES: [&str; 5] = ["Harbor", "Orchard", "Quarry", "Meadow", "Lighthouse"];
 
-type Build = fn(&PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>;
+type Build = fn(&PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
 fn played(build: Build) -> Play {
     played_with(build, |entry| entry)
@@ -174,7 +174,7 @@ fn a_step_of_one_moves_a_slide_at_a_time_with_several_in_view() {
 
 #[test]
 fn the_arrow_keys_walk_it_from_its_controls_mirrored_right_to_left() {
-    fn build(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    fn build(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         shown(
             CarouselProps::props()
                 .label("Places")
@@ -521,7 +521,7 @@ fn a_fading_carousel_shows_one_slide_and_a_swipe_moves_on() {
 
 #[test]
 fn a_narrow_surface_shows_as_many_as_it_says() {
-    fn build(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    fn build(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         shown(
             CarouselProps::props()
                 .label("Places")

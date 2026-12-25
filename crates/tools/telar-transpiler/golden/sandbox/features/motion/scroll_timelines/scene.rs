@@ -50,13 +50,13 @@ pub fn scene(props: SceneProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().on_primary) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_1])?.with_transform({ let stage_scale = stage_scale.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (stage_scale.get()) as f32, (stage_scale.get()) as f32, (0) as f32, (0) as f32) })
+                        StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_1])?.transform({ let stage_scale = stage_scale.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (stage_scale.get()) as f32, (stage_scale.get()) as f32, (0) as f32, (0) as f32) })
                     };
                     StyledContainer::new(LayoutStyle::new().flex_column().height(160.0).width(SizeDimension::Percent(1.0)).sticky().inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let stage_color = stage_color.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(10.0)).declaring_if((&::telar::Handed(stage_color.get())).declared(), |__s, __v| __s.with_fill(__v)) }, children![__sbox_1])?
                 };
                 Container::new(LayoutStyle::new().flex_column().height(800.0).width(SizeDimension::Percent(1.0)), children![__sbox_0])?
             };
-            let __col_1 = __col_1.view_progress(ViewRange::Contain, scene.clone());
+            let __col_1 = __col_1.track_view_progress(ViewRange::Contain, scene.clone());
             let __text_2 = {
                 Text::declaring(
                     || "The track ended; so did the scene.".to_string(),

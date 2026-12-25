@@ -200,7 +200,7 @@ impl ViewGen<'_> {
             None => {}
             Some(attr) => match super::signals::written_handle("track_text", attr.value.text()) {
                 Ok(target) if target.is_empty() => {}
-                Ok(target) => tail.push_str(&format!(".following_text({target}.clone())")),
+                Ok(target) => tail.push_str(&format!(".track_text({target}.clone())")),
                 Err(message) => errors.push(message),
             },
         }
@@ -249,7 +249,7 @@ impl ViewGen<'_> {
             tail.push_str(".overwrites_when_full()");
         }
         if el.attributes.iter().any(|a| a.key == "content_hidden") {
-            tail.push_str(".undrawn()");
+            tail.push_str(".content_hidden()");
         }
         if el.attributes.iter().any(|a| a.key == "select_on_focus") {
             tail.push_str(".select_on_focus()");

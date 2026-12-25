@@ -116,7 +116,7 @@ nix shell nixpkgs#firefox nixpkgs#geckodriver --command bash -c \
   'unset CHROMEDRIVER; GECKODRIVER=$(which geckodriver) cargo test -p telar-renderer-dom --target wasm32-unknown-unknown'
 ```
 
-## Blend modes (`StyledContainer::with_blend`)
+## Blend modes (`StyledContainer::blend`)
 
 `src/blend.test.rs` checks how a box's `blend` composites into the document: `mix-blend-mode` on the box
 itself, and `isolation: isolate` on its parent (or the host, when the blended box is itself a layout root).

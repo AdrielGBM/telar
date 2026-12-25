@@ -4,7 +4,7 @@ use std::time::Duration;
 use crate::HoverTokens;
 use crate::previews::sample::portrait;
 use telar::preview::{by_role, by_text};
-use telar::{AnchorAlign, HeadingLevel, Key, Link, Location, NamedKey, Role, Side};
+use telar::{Align, HeadingLevel, Key, Link, Location, NamedKey, Role, Side};
 
 fn page(name: &'static str) -> Location {
     Location::root().segment(name)
@@ -26,7 +26,7 @@ fn leave_delay(canvas: &telar::preview::Play) -> Duration {
 A card of rich content about its trigger, a person behind a link or an avatar, shown beside it once the pointer has rested on it, or the keyboard, and held by a long press on touch. The trigger's press still does its own thing. The pointer crossing into the card keeps it, and moving on to another card's trigger hands over at once. What it holds is extra, which a reader or a keyboard that never waits never meets: everything in it must be reachable another way. Use a `tooltip` for words alone and a `popover` for controls opened by a press.
 
 [preview "Default" viewport:720x320 matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-hover_card label:"Hover card" side:Side::Below align:AnchorAlign::Center size:regular
+hover_card label:"Hover card" side:Side::Below align:Align::Center size:regular
     link slot:"trigger" label:"Hover card" to:(page("hover-card"))
     text "What the link leads to, at a glance."
 
@@ -188,7 +188,7 @@ canvas.expect(card)?;
 canvas.expect_accessible()?;
 
 [preview "Right to left" viewport:720x320 dir:rtl]
-hover_card label:"Logo" side:Side::End align:AnchorAlign::Start
+hover_card label:"Logo" side:Side::End align:Align::Start
     link slot:"trigger" label:"Logo" to:(page("logo"))
     text "A component used in 4 files."
     text "Last changed by Mira Okafor." color:$theme.muted

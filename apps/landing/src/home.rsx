@@ -58,7 +58,7 @@ col @page selectable
     box @navband fill:$theme.surface
         row @navwrap wrap gap:12
             row gap:8 align:center
-                icon name:"lucide:triangle" size:20 color:$theme.dark
+                icon name:"lucide:triangle" icon_size:20 color:$theme.dark
                 text "rsx" font_size:20 color:$theme.dark
             row gap:24 align:center wrap
                 text "Features" font_size:14 color:$theme.muted
@@ -100,13 +100,13 @@ col @page selectable
                 text "Composable building blocks that scale from a button to a full app." font_size:16 color:$theme.muted
             row gap:24 wrap
                 feature_card title:"Fast" body:"Software and wgpu renderers with dirty-tracking and scroll-blit detection."
-                    icon name:"lucide:zap" size:32 color:$theme.accent slot:"icon"
+                    icon name:"lucide:zap" icon_size:32 color:$theme.accent slot:"icon"
                 feature_card title:"Composable" body:"Signals, memos and reusable .rsx components compose right inside the markup."
-                    icon name:"lucide:puzzle" size:32 color:$theme.accent slot:"icon"
+                    icon name:"lucide:puzzle" icon_size:32 color:$theme.accent slot:"icon"
                 feature_card title:"Themeable" body:"Semantic color tokens resolve reactively, so dark mode is a single swap."
-                    icon name:"lucide:palette" size:32 color:$theme.accent slot:"icon"
+                    icon name:"lucide:palette" icon_size:32 color:$theme.accent slot:"icon"
                 feature_card title:"Cross-platform" body:"One codebase targets desktop and Android with native event loops."
-                    icon name:"lucide:smartphone" size:32 color:$theme.accent slot:"icon"
+                    icon name:"lucide:smartphone" icon_size:32 color:$theme.accent slot:"icon"
     box @band fill:$theme.surface_alt
         col @wrap gap:28
             col gap:8
@@ -131,7 +131,7 @@ col @page selectable
                     text "Reactivity that stays out of your way" font_size:26 color:$theme.dark
                     text "Fine-grained signals update only the widgets that depend on them — no virtual DOM, no diffing, no re-render storms." font_size:16 color:$theme.muted
                     row gap:6 align:center
-                        icon name:"lucide:arrow-right" size:16 color:PRIMARY
+                        icon name:"lucide:arrow-right" icon_size:16 color:PRIMARY
                         text "signal, memo, effect" font_size:14 color:PRIMARY
     box @band fill:PRIMARY
         col @wrap align:center gap:16
@@ -144,7 +144,7 @@ col @page selectable
         row @footwrap
             col gap:8 grow:1 min_width:200
                 row gap:8 align:center
-                    icon name:"lucide:triangle" size:18 color:$theme.on_primary
+                    icon name:"lucide:triangle" icon_size:18 color:$theme.on_primary
                     text "rsx" font_size:18 color:$theme.on_primary
                 text "Native UI framework for Rust." font_size:13 color:$theme.on_dark
             col gap:6 min_width:140

@@ -47,7 +47,7 @@ fn the_look_is_painted_in_the_ink_of_the_text_around_the_box() {
         code.contains("let __text = signal(BoxText::initial());"),
         "{code}"
     );
-    assert!(code.contains(".following_text(__text)"), "{code}");
+    assert!(code.contains(".track_text(__text)"), "{code}");
     assert!(
         code.contains(".with_fill(::telar::Look::fill(&(look), __text.get().ink))"),
         "{code}"

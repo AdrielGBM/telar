@@ -19,7 +19,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __col_0 = {
             let __sbox_0 = {
                 let __sbox_1 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.with_blend(|| BlendMode::Normal)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Normal)
                 };
                 StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_1])?
             };
@@ -35,7 +35,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __col_1 = {
             let __sbox_2 = {
                 let __sbox_3 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.with_blend(|| BlendMode::Multiply)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Multiply)
                 };
                 StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_3])?
             };
@@ -51,7 +51,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __col_2 = {
             let __sbox_4 = {
                 let __sbox_5 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.with_blend(|| BlendMode::Screen)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Screen)
                 };
                 StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_5])?
             };
@@ -67,7 +67,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __col_3 = {
             let __sbox_6 = {
                 let __sbox_7 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.with_blend(|| BlendMode::Difference)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Difference)
                 };
                 StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_7])?
             };
@@ -83,7 +83,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __col_4 = {
             let __sbox_8 = {
                 let __sbox_9 = {
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.with_blend(|| BlendMode::ColorDodge)
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::ColorDodge)
                 };
                 StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_9])?
             };

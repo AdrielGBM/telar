@@ -55,14 +55,14 @@ mod across_runs {
     use std::rc::Rc;
 
     use telar::preview::host::PreviewRequest;
-    use telar::preview::{ArgValue, PreviewCtx, PreviewEntry};
+    use telar::preview::{ArgValue, PreviewContext, PreviewEntry};
     use telar::{Color, LayoutError, LayoutItem, LayoutStyle, Text, TextStyle, box_item};
 
     use super::*;
     use crate::settings::{CanvasSettings, Zoom};
     use crate::state::{PanelPosition, WorkshopState};
 
-    fn body(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    fn body(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         Ok(box_item(Text::new(
             || "body".to_string(),
             LayoutStyle::new(),

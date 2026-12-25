@@ -28,7 +28,7 @@ struct Col {
     id: &'static str,
     label: &'static str,
     width: Option<ColumnWidth>,
-    align: CellAlign,
+    align: Align,
     sortable: bool,
     resizable: bool,
     narrowest: Option<f32>,
@@ -41,7 +41,7 @@ impl Col {
             id,
             label,
             width: None,
-            align: CellAlign::Start,
+            align: Align::Start,
             sortable: false,
             resizable: false,
             narrowest: None,
@@ -59,7 +59,7 @@ impl Col {
         self
     }
 
-    fn align(mut self, align: CellAlign) -> Self {
+    fn align(mut self, align: Align) -> Self {
         self.align = align;
         self
     }
@@ -144,7 +144,7 @@ fn columns() -> Vec<Col> {
         Col::new("name", "Name").sortable(true),
         Col::new("size", "Size")
             .fixed(80.0)
-            .align(CellAlign::End)
+            .align(Align::End)
             .sortable(true),
         Col::new("kind", "Kind"),
     ]
@@ -758,7 +758,7 @@ fn resizable_columns() -> Vec<Col> {
             .narrowest(100.0),
         Col::new("size", "Size")
             .fixed(80.0)
-            .align(CellAlign::End)
+            .align(Align::End)
             .resizable(true),
         Col::new("kind", "Kind"),
     ]

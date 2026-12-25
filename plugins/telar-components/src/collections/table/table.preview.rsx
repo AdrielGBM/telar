@@ -1,7 +1,7 @@
 [logic]
-use crate::{CellAlign, TableProps, strings};
+use crate::{TableProps, strings};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use telar::{Align, Key, NamedKey, Role};
 
 /// A file of the project, by its key.
 #[derive(Clone)]
@@ -134,7 +134,7 @@ Rows of data under a header of columns, declared in the markup: `table_column`s,
 table on_sort_change:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_widths_change:(|_| {}) label:"Table" size:regular width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable resizable narrowest:120.0
     table_column id:"kind" label:"Kind" sortable resizable
-    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable resizable
+    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable resizable
     for file in files() key file.id.clone()
         table_row
             cell text:(file.name.clone())
@@ -184,7 +184,7 @@ canvas.expect_accessible()?;
 table selection:chosen label:"Files" width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable
     table_column id:"kind" label:"Kind" sortable
-    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable
+    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable
     for file in files() key file.id.clone()
         table_row
             cell text:(file.name.clone())
@@ -211,7 +211,7 @@ canvas.expect_accessible()?;
 table on_activate:(|_| {}) label:"Tasks" width:420 height:320
     table_column id:"task" label:"Task" flex:3.0 wrap sortable
     table_column id:"owner" label:"Owner" sortable
-    table_column id:"due" label:"Due" fixed:64.0 align:(CellAlign::End)
+    table_column id:"due" label:"Due" fixed:64.0 align:(Align::End)
     for task in tasks() key task.id.clone()
         table_row
             cell text:(task.task)
@@ -235,7 +235,7 @@ canvas.expect_accessible()?;
 table label:"Plans" width:360 height:160
     table_column id:"plan" label:"Plan" sortable
     table_column id:"storage" label:"Storage" sortable
-    table_column id:"price" label:"Price" fixed:96.0 align:(CellAlign::End) sortable
+    table_column id:"price" label:"Price" fixed:96.0 align:(Align::End) sortable
     for plan in plans() key plan.name.to_string()
         table_row
             cell text:(plan.name)
@@ -275,7 +275,7 @@ col gap:12 align:start
     switch selected:yearly label:"Yearly prices"
     table label:"Plans" width:360 height:200
         table_column id:"plan" label:"Plan"
-        table_column id:"price" label:"Price" fixed:120.0 align:(CellAlign::End)
+        table_column id:"price" label:"Price" fixed:120.0 align:(Align::End)
         for plan in plans() key plan.name.to_string()
             table_row
                 cell text:(plan.name)
@@ -302,7 +302,7 @@ canvas.expect(by_role(Role::Cell).named("Team"))?;
 table label:"Files" width:420 height:320
     table_column id:"name" label:"Name"
     table_column id:"kind" label:"Kind"
-    table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End)
+    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
     for file in matching("readme") key file.id.clone()
         table_row
             cell text:(file.name.clone())

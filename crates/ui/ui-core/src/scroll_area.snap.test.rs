@@ -12,8 +12,9 @@ use crate::context::{
 };
 use crate::input_region::visible_rect;
 use crate::layout_item::{LayoutItem, box_item};
-use crate::snap::{Snap, SnapAlign};
+use crate::snap::Snap;
 use crate::test_support::tick_at;
+use geometry_core::Align;
 
 const VIEW: (f32, f32) = (300.0, 200.0);
 const ITEM: f32 = 120.0;
@@ -46,7 +47,7 @@ fn row(count: usize) -> (Container, Vec<NodeId>) {
     row_of(&vec![ITEM; count])
 }
 
-fn across(align: SnapAlign) -> Snap {
+fn across(align: Align) -> Snap {
     Snap::new(crate::Axis::Horizontal, align)
 }
 
@@ -171,8 +172,8 @@ fn a_row_that_snaps_has_a_point_for_each_item_its_last_ones_sharing_the_end() {
     fresh();
     let (content, items) = row(6);
     let count = signal(0);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
-    let _tree = mounted(area.snap_count(count));
+    let (area, viewport) = area(content, across(Align::Start));
+    let _tree = mounted(area.track_snap_count(count));
     assert_eq!(
         viewport.snap_count(),
         5,
@@ -191,7 +192,7 @@ fn a_row_that_snaps_has_a_point_for_each_item_its_last_ones_sharing_the_end() {
 fn a_slow_drag_let_go_comes_to_rest_at_the_nearest_point() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     drag(&mut tree, 100.0, Pace::Slow);
@@ -217,7 +218,7 @@ fn a_slow_drag_let_go_comes_to_rest_at_the_nearest_point() {
 fn a_quick_flick_carries_it_on_to_the_next_point_however_short() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     drag(&mut tree, 20.0, Pace::Quick);
@@ -235,7 +236,7 @@ fn a_quick_flick_carries_it_on_to_the_next_point_however_short() {
 fn however_fast_a_fling_moves_one_point() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     drag(&mut tree, 60.0, Pace::Hurled);
@@ -248,7 +249,7 @@ fn however_fast_a_fling_moves_one_point() {
 fn asked_to_a_fling_carries_it_past_as_many_points_as_its_speed_takes_it() {
     fresh();
     let (content, items) = row(30);
-    let (area, viewport) = area(content, across(SnapAlign::Start).several());
+    let (area, viewport) = area(content, across(Align::Start).several());
     let mut tree = mounted(area);
 
     drag(&mut tree, 60.0, Pace::Hurled);
@@ -266,7 +267,7 @@ fn asked_to_a_fling_carries_it_past_as_many_points_as_its_speed_takes_it() {
 fn a_notch_of_the_wheel_goes_to_the_next_point_the_way_it_turns() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     tree.on_event(&wheel(ScrollDelta::Lines { x: -1.0, y: 0.0 }));
@@ -294,7 +295,7 @@ fn a_notch_of_the_wheel_goes_to_the_next_point_the_way_it_turns() {
 fn a_touchpad_comes_to_rest_at_the_nearest_point_once_it_stops() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     for _ in 0..5 {
@@ -312,7 +313,7 @@ fn a_touchpad_comes_to_rest_at_the_nearest_point_once_it_stops() {
 fn fingers_lifted_off_a_touchpad_come_to_rest_at_a_point() {
     fresh();
     let (content, items) = row(6);
-    let (area, _) = area(content, across(SnapAlign::Start));
+    let (area, _) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     for _ in 0..14 {
@@ -332,7 +333,7 @@ fn fingers_lifted_off_a_touchpad_come_to_rest_at_a_point() {
 fn the_side_arrows_go_from_point_to_point() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
     focus::focus_next();
 
@@ -352,7 +353,7 @@ fn the_side_arrows_go_from_point_to_point() {
 fn each_item_can_come_to_rest_at_the_middle_of_the_view() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Center));
+    let (area, viewport) = area(content, across(Align::Center));
     let _tree = mounted(area);
 
     viewport.snap_to(2);
@@ -366,7 +367,7 @@ fn each_item_can_come_to_rest_at_the_middle_of_the_view() {
 fn each_item_can_come_to_rest_at_the_end_of_the_view() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::End));
+    let (area, viewport) = area(content, across(Align::End));
     let _tree = mounted(area);
 
     assert_eq!(
@@ -385,7 +386,7 @@ fn right_to_left_the_points_run_from_the_right_edge() {
     fresh();
     set_direction(Direction::Rtl);
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
     let starts_at = |node: NodeId| shown(node).x + shown(node).width;
     assert_eq!(
@@ -412,7 +413,7 @@ fn right_to_left_the_points_run_from_the_right_edge() {
 fn near_a_point_it_comes_to_rest_there_and_far_from_any_where_it_stops() {
     fresh();
     let (content, items) = row_of(&[280.0; 4]);
-    let (area, viewport) = area(content, across(SnapAlign::Start).near());
+    let (area, viewport) = area(content, across(Align::Start).near());
     let mut tree = mounted(area);
 
     drag(&mut tree, 140.0, Pace::Crawl);
@@ -437,7 +438,7 @@ fn near_a_point_it_comes_to_rest_there_and_far_from_any_where_it_stops() {
 fn an_item_longer_than_the_view_lets_it_rest_anywhere_the_item_fills_the_view() {
     fresh();
     let (content, items) = row_of(&[ITEM, 600.0, ITEM]);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     drag(&mut tree, 300.0, Pace::Crawl);
@@ -454,7 +455,7 @@ fn an_item_longer_than_the_view_lets_it_rest_anywhere_the_item_fills_the_view() 
 fn a_change_of_layout_leaves_the_view_at_the_item_it_rested_at() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let _tree = mounted(area);
     viewport.snap_to(3);
     settle();
@@ -473,7 +474,7 @@ fn a_change_of_layout_leaves_the_view_at_the_item_it_rested_at() {
 fn a_change_of_layout_on_the_way_to_a_point_carries_the_view_on_to_its_item() {
     fresh();
     let (content, items) = row(8);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let _tree = mounted(area);
     viewport.snap_to(3);
     let start = reactive_core::thread_clock_now();
@@ -509,7 +510,7 @@ fn the_point_it_rests_at_is_bound_both_ways() {
     fresh();
     let (content, items) = row(6);
     let at = signal(0);
-    let (area, _) = area(content, across(SnapAlign::Start));
+    let (area, _) = area(content, across(Align::Start));
     let mut tree = mounted(area.snapped(at));
 
     drag(&mut tree, 20.0, Pace::Quick);
@@ -530,7 +531,7 @@ fn a_point_asked_for_before_it_is_laid_out_is_where_it_opens() {
     fresh();
     let (content, items) = row(6);
     let at = signal(2);
-    let (area, _) = area(content, across(SnapAlign::Start));
+    let (area, _) = area(content, across(Align::Start));
     let _tree = mounted(area.snapped(at));
     assert_eq!(start_of(items[2]), 0.0);
     assert_eq!(at.get(), 2);
@@ -541,7 +542,7 @@ fn under_reduced_motion_it_comes_to_rest_at_once() {
     fresh();
     motion_core::set_scale(0.0);
     let (content, items) = row(6);
-    let (area, _) = area(content, across(SnapAlign::Start));
+    let (area, _) = area(content, across(Align::Start));
     let mut tree = mounted(area);
 
     drag(&mut tree, 100.0, Pace::Slow);
@@ -553,7 +554,7 @@ fn under_reduced_motion_it_comes_to_rest_at_once() {
 fn a_tap_leaves_the_view_where_it_was_put() {
     fresh();
     let (content, items) = row(6);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let mut tree = mounted(area);
     viewport.scroll_to(50.0, 0.0);
     relayout_if_dirty();
@@ -575,7 +576,7 @@ fn down_a_column_the_paging_keys_home_and_end_land_on_points() {
         .collect();
     let nodes: Vec<NodeId> = rows.iter().map(|row| row.layout_node()).collect();
     let column = Container::new(LayoutStyle::new().flex_column(), rows).unwrap();
-    let (area, viewport) = area(column, Snap::new(crate::Axis::Vertical, SnapAlign::Start));
+    let (area, viewport) = area(column, Snap::new(crate::Axis::Vertical, Align::Start));
     let mut tree = mounted(area);
     focus::focus_next();
 
@@ -601,9 +602,9 @@ fn a_point_for_every_few_items_lets_the_view_rest_only_at_the_first_of_each_run(
     fresh();
     let (content, items) = row(7);
     let count = signal(0);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let (area, viewport) = area(content, across(Align::Start));
     let every = signal(2);
-    let mut tree = mounted(area.snap_every(move || every.get()).snap_count(count));
+    let mut tree = mounted(area.snap_every(move || every.get()).track_snap_count(count));
     assert_eq!(
         count.get(),
         4,
@@ -639,8 +640,8 @@ fn an_item_with_no_length_is_no_place_to_rest_and_a_point_asked_for_waits_for_th
     let (content, items) = row_of(&[0.0, 0.0, 0.0, 0.0]);
     let count = signal(0);
     let at = signal(2);
-    let (area, viewport) = area(content, across(SnapAlign::Start));
-    let _tree = mounted(area.snapped(at).snap_count(count));
+    let (area, viewport) = area(content, across(Align::Start));
+    let _tree = mounted(area.snapped(at).track_snap_count(count));
     assert_eq!(
         count.get(),
         0,

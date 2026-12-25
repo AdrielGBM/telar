@@ -14,7 +14,7 @@ use super::boot::{StoredChoices, SurfaceBoot, split_config};
 use super::host::{SurfaceRenderer, SurfaceWindow};
 use super::location::LocationBinding;
 
-/// Drive a full rsx app on an arbitrary [`Platform`] backend. This is the backend-agnostic entry point: an out-of-tree backend (e.g. a Wayland layer-shell `Platform`) constructs its own platform and paths provider and calls this, with no winit dependency. [`crate::run_app_with_name`] is the winit-defaulting convenience wrapper over it.
+/// Drive a full rsx app on an arbitrary [`Platform`] backend. This is the backend-agnostic entry point: an out-of-tree backend (e.g. a Wayland layer-shell `Platform`) constructs its own platform and paths provider and calls this, with no winit dependency. [`crate::run_app`] is the winit-defaulting convenience wrapper over it.
 ///
 /// The whole event → reactive → layout → render → present bridge (`AppHandler`) is already generic over the window type, so this simply reads the stored backend, resolves the renderer backend, applies the app's optional [`App::window_config`] override, and hands a fresh handler to `platform.run`.
 ///
@@ -48,7 +48,7 @@ where
 ///
 /// The seam for a frontend Telar knows nothing about: the factory is handed the platform's own window and returns any [`renderer_core::RenderBackend`], which the frame pipeline drives on its own thread exactly as it drives the built-in pair. Nothing here asks the window for a GPU surface, so a terminal backend can implement plain [`platform_core::Window`] and stop there.
 ///
-/// Two consequences: `RendererBackend` and the `telar.backend` preference are ignored, and `AppCtx`'s raw window/display handles come back `None`, since this path never required the window to have any.
+/// Two consequences: `RendererChoice` and the `telar.backend` preference are ignored, and `AppContext`'s raw window/display handles come back `None`, since this path never required the window to have any.
 pub fn run_with_platform_and_renderer<P, F, A, D>(
     platform: P,
     factory: F,

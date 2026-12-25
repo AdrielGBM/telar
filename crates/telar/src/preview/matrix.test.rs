@@ -2,7 +2,7 @@ use super::*;
 use crate::preview::{ArgSpec, ControlKind};
 use crate::{Container, LayoutError, LayoutItem, LayoutStyle};
 
-fn empty(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn empty(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
 }
 

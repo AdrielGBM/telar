@@ -18,9 +18,9 @@ pub fn nested_opacity(props: NestedOpacityProps) -> Result<Box<dyn LayoutItem>, 
     let __col_0 = {
         let __sbox_0 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.with_opacity(|| 0.6)
+                StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(8.0)) }, children![])?.opacity(|| 0.6)
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__sbox_1])?.with_opacity(|| 0.6)
+            StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__sbox_1])?.opacity(|| 0.6)
         };
         let __text_0 = {
             Text::declaring(

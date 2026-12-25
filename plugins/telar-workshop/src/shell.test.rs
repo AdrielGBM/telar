@@ -3,7 +3,7 @@ use std::time::Duration;
 use telar::focus;
 use telar::inspect::FrameAccess;
 use telar::inspect::a11y::Severity;
-use telar::preview::{PreviewCtx, PreviewEntry, by_role};
+use telar::preview::{PreviewContext, PreviewEntry, by_role};
 use telar::testing::{Scoped, center, key_with, mount, named, press, release, route, texts};
 use telar::{
     AccessNode, App, AppRuntime, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem,
@@ -483,7 +483,7 @@ fn the_window_width_picks_the_arrangement() {
     );
 }
 
-fn counter(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn counter(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let presses = signal(0_u32);
     button(
         ButtonProps::props()

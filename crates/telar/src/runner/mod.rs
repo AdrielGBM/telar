@@ -103,20 +103,20 @@ const HW_KEEPALIVE_INTERVAL: std::time::Duration = std::time::Duration::from_sec
 const COMMAND_BUF_POOL_CAP: usize = 3;
 
 #[cfg(all(feature = "android-bare", target_os = "android"))]
-pub use android::{run_android_app_with_devtools, run_android_app_with_name};
+pub use android::{run_android_app, run_android_app_with_devtools};
 #[cfg(all(
     feature = "desktop-bare",
     not(target_os = "android"),
     not(target_arch = "wasm32")
 ))]
 pub use desktop::{
-    open_window, run_desktop_app_with_devtools, run_desktop_app_with_name, run_multi_window_app,
+    open_window, run_desktop_app, run_desktop_app_with_devtools, run_multi_window_app,
 };
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub(crate) use entry::{
     install_preview_text_metrics, preview_conventions, previews_measure_in_cells,
 };
-pub use entry::{run_app_with_devtools, run_app_with_name};
+pub use entry::{run_app, run_app_with_devtools};
 pub use generic::{run_with_platform, run_with_platform_and_renderer};
 pub use host::SurfaceWindow;
 #[cfg(all(
@@ -130,6 +130,6 @@ pub use multi::{build_surface_handler, run_multi_with_platform};
 #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
 pub use prerender::prerender_page;
 #[cfg(feature = "tui")]
-pub use tui::{TuiOptions, run_tui_app_with_name};
+pub use tui::{TuiOptions, run_tui_app};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
-pub use web::{WebOptions, run_web_app_with_name};
+pub use web::{WebOptions, run_web_app};

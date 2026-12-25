@@ -3,13 +3,13 @@ use std::time::Duration;
 
 use crate::HoverTokens;
 use telar::preview::{by_role, by_text};
-use telar::{AnchorAlign, Role, Side};
+use telar::{Align, Role, Side};
 
 [previews "Overlays/Tooltip" layout:centered]
 A hint beside a control: its name, the keys that do the same and a sentence on what it does, shown once the pointer rests on the control and at once while the keyboard is on it.
 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-tooltip text:"Tooltip" shortcut:"Mod+D" description:"A sentence on what the control does." side:Side::Below align:AnchorAlign::Center size:regular
+tooltip text:"Tooltip" shortcut:"Mod+D" description:"A sentence on what the control does." side:Side::Below align:Align::Center size:regular
     button label:"Button"
 
 [play]
@@ -47,7 +47,7 @@ canvas.hover(by_role(Role::Button).named("Rotate"))?;
 canvas.expect(by_text("Rotates the selected layers."))?;
 
 [preview "Beside, from its start" matrix:themes]
-tooltip text:"Layer opacity" description:"How much of what lies under the layer shows through it." side:Side::End align:AnchorAlign::Start
+tooltip text:"Layer opacity" description:"How much of what lies under the layer shows through it." side:Side::End align:Align::Start
     button label:"Opacity" tone:ink variant:outline
 
 [play]

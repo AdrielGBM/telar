@@ -24,7 +24,7 @@ impl Provided for Log {
 fn scope_provide_inject() {
     Scope::with(|| {
         provide(Count(99)).unwrap();
-        assert_eq!(try_inject::<Count>(), Some(Count(99)));
+        assert_eq!(use_service::<Count>(), Some(Count(99)));
     });
 }
 
@@ -33,7 +33,7 @@ fn scope_child_inherits_parent() {
     Scope::with(|| {
         provide(Name("from-parent")).unwrap();
         Scope::with(|| {
-            assert_eq!(try_inject::<Name>(), Some(Name("from-parent")));
+            assert_eq!(use_service::<Name>(), Some(Name("from-parent")));
         });
     });
 }
@@ -44,7 +44,7 @@ fn scope_child_shadows_parent() {
         provide(Count(1)).unwrap();
         Scope::with(|| {
             provide(Count(2)).unwrap();
-            assert_eq!(try_inject::<Count>(), Some(Count(2)));
+            assert_eq!(use_service::<Count>(), Some(Count(2)));
         });
     });
 }
@@ -55,9 +55,9 @@ fn scope_drop_restores_parent() {
         provide(Name("parent")).unwrap();
         Scope::with(|| {
             provide(Name("child")).unwrap();
-            assert_eq!(try_inject::<Name>(), Some(Name("child")));
+            assert_eq!(use_service::<Name>(), Some(Name("child")));
         });
-        assert_eq!(try_inject::<Name>(), Some(Name("parent")));
+        assert_eq!(use_service::<Name>(), Some(Name("parent")));
     });
 }
 
@@ -73,7 +73,7 @@ fn with_service_non_clone() {
 #[test]
 fn try_inject_missing_returns_none() {
     Scope::with(|| {
-        assert_eq!(try_inject::<Count>(), None);
+        assert_eq!(use_service::<Count>(), None);
     });
 }
 
@@ -82,7 +82,7 @@ fn a_second_provide_on_one_owner_is_refused() {
     Scope::with(|| {
         provide(Count(1)).unwrap();
         assert_eq!(provide(Count(2)), Err(ServiceError::AlreadyRegistered));
-        assert_eq!(try_inject::<Count>(), Some(Count(1)));
+        assert_eq!(use_service::<Count>(), Some(Count(1)));
     });
 }
 
@@ -90,19 +90,19 @@ fn a_second_provide_on_one_owner_is_refused() {
 fn scope_with_provides_service() {
     Scope::with(|| {
         provide(Count(42)).unwrap();
-        assert_eq!(try_inject::<Count>(), Some(Count(42)));
+        assert_eq!(use_service::<Count>(), Some(Count(42)));
     });
-    assert_eq!(try_inject::<Count>(), None);
+    assert_eq!(use_service::<Count>(), None);
 }
 
 #[test]
 fn scope_with_cleans_up_after_closure_returns() {
     Scope::with(|| {
         provide(Name("ephemeral")).unwrap();
-        assert!(try_inject::<Name>().is_some());
+        assert!(use_service::<Name>().is_some());
     });
     assert_eq!(
-        try_inject::<Name>(),
+        use_service::<Name>(),
         None,
         "service must not be visible after Scope::with returns"
     );
@@ -114,8 +114,8 @@ fn scope_with_nested() {
         provide(Name("outer")).unwrap();
         Scope::with(|| {
             provide(Name("inner")).unwrap();
-            assert_eq!(try_inject::<Name>(), Some(Name("inner")));
+            assert_eq!(use_service::<Name>(), Some(Name("inner")));
         });
-        assert_eq!(try_inject::<Name>(), Some(Name("outer")));
+        assert_eq!(use_service::<Name>(), Some(Name("outer")));
     });
 }

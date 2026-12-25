@@ -110,7 +110,7 @@ pub(crate) fn standing(
         Vec::new(),
     )?
     .styled_by(scrim_box)
-    .with_opacity(move || match on_sheet() {
+    .opacity(move || match on_sheet() {
         true => swipe.openness(),
         false => 1.0,
     })
@@ -221,7 +221,7 @@ fn sheet_form(
         parts,
     )?
     .styled_by(held)
-    .with_transform(move |rect| {
+    .transform(move |rect| {
         let by = shift.shift();
         box_transform(rect, 0.0, 1.0, 1.0, by.x, by.y)
     })

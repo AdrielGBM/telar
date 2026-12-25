@@ -1,7 +1,7 @@
 //! The guest's side of the embedding boundary: what each of the [`EmbedEntries`](crate::EmbedEntries) runs inside the library, every body under [`guest_entry`], every output written through a pointer the host passed in and every rich value read from or lent as bytes.
 
 use platform_core::guest::{
-    CWaker, CallOutcome, FrameCtx, Handle, HostServices, LentBytes, ReportsSurface, Timestamp,
+    CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, ReportsSurface, Timestamp,
     guest_entry, host_epoch,
 };
 use platform_core::{
@@ -283,11 +283,11 @@ pub(crate) unsafe extern "C" fn id(
 
 pub(crate) unsafe extern "C" fn on_frame(
     instance: Handle<GuestInstance>,
-    ctx: *mut FrameCtx,
+    ctx: *mut FrameContext,
 ) -> CallOutcome {
     guest_entry(|| {
         let guest = unsafe { instance.get() };
-        unsafe { FrameCtx::enter(ctx, |ctx| guest.instance.on_frame(ctx)) };
+        unsafe { FrameContext::enter(ctx, |ctx| guest.instance.on_frame(ctx)) };
     })
 }
 

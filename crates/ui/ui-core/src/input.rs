@@ -111,7 +111,7 @@ impl Input {
     }
 
     /// Draws none of what it holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell: it still takes keys, presses, the platform's text entry and a reader's requests, and a reader still hears what it holds.
-    pub fn undrawn(self) -> Self {
+    pub fn content_hidden(self) -> Self {
         self.editor.set_undrawn();
         self
     }
@@ -338,7 +338,7 @@ impl Input {
     }
 
     /// Hands a drag on the field to `scrub` while the field does not hold the keyboard, once the pointer has gone past the slop of a click either way: each move as the travel across and up since the press and the modifiers held, and then the release ([`Scrub`]). A press that never moved is a click, which focuses the field with its whole text selected; once the field holds the keyboard the pointer puts the caret and selects as in any field, and a finger still drags the page. The pointer shows it can drag the field while it can. What a number scrubbed by dragging it needs.
-    pub fn scrubbed(mut self, scrub: impl Fn(Scrub) + 'static) -> Self {
+    pub fn on_scrub(mut self, scrub: impl Fn(Scrub) + 'static) -> Self {
         self.editor.on_scrub = Some(Box::new(scrub));
         let (id, claim) = (self.editor.id, self.editor.cursor.id());
         effect(move || {
@@ -350,16 +350,16 @@ impl Input {
         self
     }
 
-    /// [`scrubbed`](Self::scrubbed) for a hook the caller may not have been handed.
-    pub fn maybe_scrubbed(self, scrub: Option<impl Fn(Scrub) + 'static>) -> Self {
+    /// [`on_scrub`](Self::on_scrub) for a hook the caller may not have been handed.
+    pub fn maybe_on_scrub(self, scrub: Option<impl Fn(Scrub) + 'static>) -> Self {
         match scrub {
-            Some(scrub) => self.scrubbed(scrub),
+            Some(scrub) => self.on_scrub(scrub),
             None => self,
         }
     }
 
-    /// Keeps `text` at the text the field draws, its own amendment included: the size and line heights a box around it sizes itself from, as [`StyledContainer::following_text`](crate::StyledContainer::following_text) keeps a box's.
-    pub fn following_text(self, text: RwSignal<crate::BoxText>) -> Self {
+    /// Keeps `text` at the text the field draws, its own amendment included: the size and line heights a box around it sizes itself from, as [`StyledContainer::track_text`](crate::StyledContainer::track_text) keeps a box's.
+    pub fn track_text(self, text: RwSignal<crate::BoxText>) -> Self {
         let style = Rc::clone(&self.editor.style);
         effect(move || {
             let _ = crate::text_metrics::use_text_metrics_generation();

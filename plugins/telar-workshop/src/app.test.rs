@@ -1,5 +1,5 @@
 use telar::preview::host::PreviewRequest;
-use telar::preview::{ArgValue, PreviewCtx};
+use telar::preview::{ArgValue, PreviewContext};
 use telar::testing::{Scoped, find_text, mount};
 use telar::{
     AppRuntime, Color, ComponentList, LayoutError, LayoutItem, LayoutStyle, LocalApp, Text,
@@ -16,7 +16,7 @@ use crate::test_support::AREA_GAP;
 const WIDTH: u32 = 1200;
 const HEIGHT: u32 = 800;
 
-fn label(ctx: &PreviewCtx, default: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn label(ctx: &PreviewContext, default: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let text = ctx.arg("label", default.to_string());
     Ok(box_item(Text::new(
         move || text.clone(),

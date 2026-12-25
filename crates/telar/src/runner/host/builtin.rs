@@ -3,7 +3,7 @@
 //! Everything wgpu-specific about the lifecycle is here: the build kept off the UI thread because creating a device takes long enough to see, the device kept warm across a suspend so a resume rebinds a surface instead of rebuilding a pipeline cache, and `Auto` degrading to the rasterizer when there is no adapter — or when wgpu was not compiled in at all.
 
 use renderer_core::RenderBackend;
-use telar_project::protocol::RendererBackend;
+use telar_project::protocol::RendererChoice;
 
 #[cfg(feature = "hardware")]
 use super::background_build::BackgroundBuild;
@@ -119,7 +119,7 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
     // `Auto` means "the best available", which without wgpu is the rasterizer. Asking for hardware outright gets told.
     #[cfg(not(feature = "hardware"))]
     fn start_hardware(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart {
-        if matches!(req.backend, RendererBackend::Auto) {
+        if matches!(req.backend, RendererChoice::Auto) {
             return self.start_software(window, req);
         }
         RendererStart::Failed(renderer_core::RendererError::Backend(
@@ -254,8 +254,8 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
 impl<W: SurfaceWindow> RendererHost<W> for BuiltinHost<W> {
     fn start(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart {
         match req.backend {
-            RendererBackend::Software => self.start_software(window, req),
-            RendererBackend::Hardware | RendererBackend::Auto => self.start_hardware(window, req),
+            RendererChoice::Software => self.start_software(window, req),
+            RendererChoice::Hardware | RendererChoice::Auto => self.start_hardware(window, req),
         }
     }
 

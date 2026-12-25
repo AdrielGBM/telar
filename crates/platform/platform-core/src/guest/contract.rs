@@ -3,7 +3,7 @@
 use std::fmt;
 
 use super::clock::Timestamp;
-use super::frame_ctx::FrameCtx;
+use super::frame_context::FrameContext;
 use super::hash_bytes;
 use super::lent::{Handle, LentBytes};
 use super::lifecycle::{Entries, Lifecycle};
@@ -72,7 +72,7 @@ named_arg_shapes!(
     CallOutcome,
     Timestamp,
     CWaker,
-    FrameCtx,
+    FrameContext,
     ThreadStart,
     HostThread,
     ContractStamp,
@@ -168,7 +168,7 @@ pub const BUILDING_BLOCKS: [TypeLayout; 11] = [
         kind,
         layout
     }),
-    crate::type_layout!(FrameCtx {
+    crate::type_layout!(FrameContext {
         redraw_requested,
         waker,
         handles

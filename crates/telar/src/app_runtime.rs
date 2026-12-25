@@ -6,7 +6,9 @@
 //!
 //! **It is not part of [`App`]**, so the trait an application implements carries only the methods an author writes; nothing here is reachable from application code.
 
-use platform_core::{AppCtx, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig};
+use platform_core::{
+    AppContext, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig,
+};
 use renderer_core::Color;
 use web_time::Instant;
 
@@ -34,7 +36,7 @@ pub trait AppRuntime: 'static {
     fn window_config(&self) -> Option<WindowConfig>;
 
     /// Called once per frame before rendering.
-    fn on_frame(&mut self, ctx: &mut AppCtx);
+    fn on_frame(&mut self, ctx: &mut AppContext);
 
     /// Why this runtime stopped calling the application, the first time it is asked: a panic it stopped at its boundary, or an answer it could not read. A runtime that reports one runs none of the application's code again, and answers every call as an empty application would. Only a runtime behind a dylib stops: a panic in this process unwinds like any other.
     fn take_stop(&self) -> Option<platform_core::guest::GuestStop> {
@@ -237,7 +239,7 @@ impl<A: App> AppRuntime for LocalApp<A> {
         self.0.window_config()
     }
 
-    fn on_frame(&mut self, ctx: &mut AppCtx) {
+    fn on_frame(&mut self, ctx: &mut AppContext) {
         self.0.on_frame(ctx)
     }
 

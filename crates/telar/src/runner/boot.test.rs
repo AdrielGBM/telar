@@ -248,7 +248,7 @@ fn the_backend_and_the_history_kept_by_one_boot_are_found_by_the_next_and_no_pre
             |root| {
                 let boot = boot_under(root);
                 assert_eq!(boot.backend, config::COMPILE_TIME_BACKEND);
-                crate::user_preferences::store_backend(RendererBackend::Software);
+                crate::user_preferences::store_backend(RendererChoice::Software);
                 crate::user_preferences::store_history(&[
                     "/".to_owned(),
                     "/es/projects".to_owned(),
@@ -256,7 +256,7 @@ fn the_backend_and_the_history_kept_by_one_boot_are_found_by_the_next_and_no_pre
             },
             |root| {
                 let boot = boot_under(root);
-                assert_eq!(boot.backend, RendererBackend::Software);
+                assert_eq!(boot.backend, RendererChoice::Software);
                 assert_eq!(
                     crate::user_preferences::stored_history(),
                     ["/", "/es/projects"]

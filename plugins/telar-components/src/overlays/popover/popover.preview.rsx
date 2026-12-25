@@ -1,6 +1,6 @@
 [logic]
 use telar::preview::by_role;
-use telar::{AnchorAlign, Key, NamedKey, Role, Side};
+use telar::{Align, Key, NamedKey, Role, Side};
 
 [previews "Overlays/Popover" layout:centered]
 A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger.
@@ -45,7 +45,7 @@ canvas.expect_accessible()?;
 
 [preview "Described, lined up with its end" args(open:signal(true), name:signal(String::new()), hidden:signal(false)) layout:padded matrix:themes]
 row justify:end width:480
-    popover open:open label:"Export" description:"Choose the format the selection is saved in." align:AnchorAlign::End
+    popover open:open label:"Export" description:"Choose the format the selection is saved in." align:Align::End
         button slot:"trigger" label:"Export"
         text_input label:"File name" value:name
         switch label:"Include hidden layers" selected:hidden

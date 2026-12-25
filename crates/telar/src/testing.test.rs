@@ -103,7 +103,7 @@ fn a_box_is_drawn_as_opaque_as_every_layer_around_it_and_its_own() {
     ui_core::reset_layout_runtime();
     let (inner, faded, beside) = (
         inked(LayoutStyle::new().width(10.0).height(10.0)),
-        inked(LayoutStyle::new().width(10.0).height(10.0)).with_opacity(|| 0.5),
+        inked(LayoutStyle::new().width(10.0).height(10.0)).opacity(|| 0.5),
         inked(LayoutStyle::new().width(10.0).height(10.0)),
     );
     let (inner_node, faded_node, beside_node) = (
@@ -114,7 +114,7 @@ fn a_box_is_drawn_as_opaque_as_every_layer_around_it_and_its_own() {
     let tree = mount(
         move || {
             let around =
-                plain(LayoutStyle::new().flex_column(), vec![box_item(inner)]).with_opacity(|| 0.5);
+                plain(LayoutStyle::new().flex_column(), vec![box_item(inner)]).opacity(|| 0.5);
             plain(
                 LayoutStyle::new().flex_column().width(100.0).height(100.0),
                 vec![box_item(around), box_item(faded), box_item(beside)],

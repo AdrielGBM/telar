@@ -10,7 +10,7 @@ use crate::{
     use_theme_tokens,
 };
 
-use super::{Layout, PreviewCtx, PreviewEntry};
+use super::{Layout, PreviewContext, PreviewEntry};
 
 pub use super::args::{ArgError, ArgState, Args};
 pub use super::mount::{preview_nodes, remounting};
@@ -30,7 +30,7 @@ pub const PAGE_PADDING: f32 = 16.0;
 /// This is what goes inside a canvas, not the canvas: the host makes the surface it mounts on, in the environment it gives it. `measured` is [`page`]'s.
 pub fn mount_preview(
     entry: &PreviewEntry,
-    ctx: PreviewCtx,
+    ctx: PreviewContext,
     on_failure: impl Fn(BuildFailure) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     measured: Option<RwSignal<f32>>,
     beneath: Option<Box<dyn LayoutItem>>,
