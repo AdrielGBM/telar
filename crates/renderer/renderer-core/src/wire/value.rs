@@ -453,6 +453,7 @@ wire_struct!(Element {
     scrolls,
     primary_scroll,
     arrival_margin,
+    reach,
     snap,
     edge_fade,
     drag_scrolls,

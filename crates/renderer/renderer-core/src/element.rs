@@ -42,6 +42,8 @@ pub struct Element {
     pub primary_scroll: bool,
     /// How far short of each edge of its view a box that scrolls stops what it brings into view, because something is drawn over that strip: a bar fixed over the page. A document says it as the scroller's `scroll-padding`, so the browser's own scrolling into view (a fragment, focus, paging with the keyboard) stops there too; a target that scrolls by drawing has already applied it to every reveal.
     pub arrival_margin: Insets,
+    /// All that a box that scrolls its own content scrolls, from the box's own top-left corner while nothing is scrolled, set where what it holds runs past its content's box: a document would scroll to the last thing it holds and leave out the padding after it, so it makes room up to here. `None` where the document's own reach is the whole of it; a target that scrolls by drawing already goes that far.
+    pub reach: Option<Rect>,
     /// Where a box that scrolls its own content comes to rest, when it comes to rest at its items. A document says it as the scroller's and its items' own snapping, so the browser's scrolling comes to rest where Telar's does; a target that scrolls by drawing has already put the content there.
     pub snap: Option<ScrollSnap>,
     /// How a box that scrolls its own content fades toward the edges past which there is more of it. A document says it as the scroller's own mask, which stays put while the browser scrolls the content under it; a target that scrolls by drawing has already drawn the content through the same fade.
@@ -331,6 +333,7 @@ impl Element {
             scroll_to: None,
             primary_scroll: false,
             arrival_margin: Insets::default(),
+            reach: None,
             snap: None,
             edge_fade: None,
             drag_scrolls: false,
@@ -397,6 +400,12 @@ impl Element {
     /// Says how far short of its view's edges this box's scroll stops what it brings into view. See [`Element::arrival_margin`].
     pub fn arriving_within(mut self, margin: Insets) -> Self {
         self.arrival_margin = margin;
+        self
+    }
+
+    /// Says how far this box scrolls, where a document would stop short of it. See [`Element::reach`].
+    pub fn reaching(mut self, reach: Option<Rect>) -> Self {
+        self.reach = reach;
         self
     }
 

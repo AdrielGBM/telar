@@ -193,6 +193,7 @@ fn element() -> Element {
     .asking_to_scroll(Some(ScrollTo::gliding(0.0, 120.5)))
     .dragged_by_mouse(true)
     .arriving_within(Insets::new(48.0, 0.0, 0.0, 0.0))
+    .reaching(Some(Rect::new(-12.0, 0.0, 640.0, 90.0)))
     .scrolling()
     .as_primary_scroll(true)
     .fixed_at(FixedAt::After(ElementId(12)))

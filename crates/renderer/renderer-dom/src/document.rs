@@ -57,6 +57,9 @@ pub(crate) const DRAG_ATTRIBUTE: &str = "data-telar-drags";
 /// Marks a box that scrolls only sideways that a vertical turn of the wheel moves sideways ([`Element::wheel_scrolls_sideways`]), as the app moves it on every other target.
 pub(crate) const SIDEWAYS_WHEEL_ATTRIBUTE: &str = "data-telar-sideways-wheel";
 
+/// Marks a box that scrolls further than the document would by itself ([`Element::reach`]): a pixel nobody sees stands at the far corner of all it scrolls, which its style names.
+pub(crate) const REACH_ATTRIBUTE: &str = "data-telar-reach";
+
 /// What of a box's text the document's own selection may take ([`Element::selecting`]): empty for all of it, where the host keeps it off every box that says nothing, [`SELECT_NOTHING`] for none and [`SELECT_WHOLE`] for all of it at once or none.
 pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
 const SELECT_NOTHING: &str = "none";
@@ -104,6 +107,8 @@ text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;sc
 [data-telar] *::-webkit-scrollbar{display:none}\
 [data-telar] [data-telar-entry]::selection{background:transparent;color:transparent}\
 [data-telar] [data-telar-menu]{-webkit-touch-callout:none}\
+[data-telar] [data-telar-reach]::after{content:\"\";position:absolute;width:1px;height:1px;visibility:hidden;\
+left:var(--telar-reach-x);top:var(--telar-reach-y)}\
 [data-telar] [data-telar-spoken]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;\
 clip-path:inset(50%);white-space:nowrap}";
 
@@ -280,6 +285,8 @@ pub(crate) struct Described {
     pub drag_scrolls: bool,
     /// Whether a vertical turn of the wheel moves the box sideways, which the document does by listening for the wheel on it.
     pub wheel_scrolls_sideways: bool,
+    /// Whether the box makes room to scroll further than the document would by itself.
+    pub reaches_further: bool,
     pub lang: Option<String>,
     pub direction: Option<Direction>,
     pub anchor: Option<String>,
@@ -390,6 +397,7 @@ impl Described {
                 SIDEWAYS_WHEEL_ATTRIBUTE,
                 self.wheel_scrolls_sideways.then(String::new),
             ),
+            (REACH_ATTRIBUTE, self.reaches_further.then(String::new)),
             ("lang", self.lang.clone()),
             (
                 "dir",
@@ -580,6 +588,15 @@ fn scroll_padding(margin: Insets) -> String {
     [margin.top, margin.right, margin.bottom, margin.left]
         .map(paint::px)
         .join(" ")
+}
+
+/// Where the pixel stands that takes a box's scroll as far as `reach` goes: at the bottom of the side its lines run to, which starts left of the box where they are read right to left.
+fn far_corner(reach: Rect) -> (f32, f32) {
+    let x = match reach.x < 0.0 {
+        true => reach.x,
+        false => reach.x + reach.width - 1.0,
+    };
+    (x, reach.y + reach.height - 1.0)
 }
 
 /// Declares the mask a box that scrolls fades its edges through, placed by the box's own `size`, which stays put while the browser scrolls the content under it: a ramp along each axis that fades, the two crossed where both do, and a layer over each thing drawn over the content that leaves what is under it as whole as the fade says.
@@ -1555,6 +1572,11 @@ impl Walk<'_> {
                     &scroll_padding(element.arrival_margin),
                 );
             }
+            if let Some(reach) = element.reach {
+                let (x, y) = far_corner(reach);
+                paint::declare(&mut style, "--telar-reach-x", &paint::px(x));
+                paint::declare(&mut style, "--telar-reach-y", &paint::px(y));
+            }
             if let Some(snap) = &element.snap {
                 paint::declare(&mut style, "scroll-snap-type", &snap_type(snap));
             }
@@ -2078,6 +2100,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         selecting: element.selecting,
         drag_scrolls: element.drag_scrolls && element.scrolls,
         wheel_scrolls_sideways: element.wheel_scrolls_sideways && element.scrolls,
+        reaches_further: element.reach.is_some() && element.scrolls && !element.primary_scroll,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
         anchor: semantics.page_anchor.as_deref().map(str::to_string),
@@ -2157,6 +2180,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         selecting: Selecting::default(),
         drag_scrolls: false,
         wheel_scrolls_sideways: false,
+        reaches_further: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         direction: node.direction,
         anchor: None,

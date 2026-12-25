@@ -2269,6 +2269,13 @@ impl LayoutScrollArea {
         })
     }
 
+    /// All that the area scrolls, where a document left to itself would stop short of its end.
+    fn reach(&self) -> Option<Rect> {
+        let extent = self.core.extent.get();
+        let content = self.core.content.borrow().layout_node();
+        layout_reactive::runs_past_its_box(content).then_some(extent)
+    }
+
     #[cfg(test)]
     pub(crate) fn content_node(&self) -> NodeId {
         self.core.content.borrow().layout_node()
@@ -2312,6 +2319,7 @@ impl Component for LayoutScrollArea {
                     .asking_to_scroll(self.core.pending_command())
                     .as_primary_scroll(self.core.primary)
                     .arriving_within(self.arrival.get())
+                    .reaching(self.reach())
                     .snapping(self.core.snap.described())
                     .fading(fade)
                     .dragged_by_mouse(self.core.drag_scrolls)

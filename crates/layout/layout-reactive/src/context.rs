@@ -906,6 +906,11 @@ pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
     restyle(node, |rt| rt.engine.set_leading_margin(node, is_row, px))
 }
 
+/// Whether what the scroll container's `content` holds runs past its own box, as last laid out. See [`LayoutEngine::runs_past_its_box`](layout_core::LayoutEngine::runs_past_its_box).
+pub fn runs_past_its_box(content: NodeId) -> bool {
+    with_runtime_ref(|rt| rt.engine.runs_past_its_box(content)).unwrap_or(false)
+}
+
 /// Keeps `width` beside the content of the scroll container `host` for its vertical bar, marking it dirty when that changes. See [`LayoutEngine::set_scroll_gutter`](layout_core::LayoutEngine::set_scroll_gutter).
 pub fn set_scroll_gutter(host: NodeId, width: f32) {
     with_runtime(|rt| rt.engine.set_scroll_gutter(host, width))

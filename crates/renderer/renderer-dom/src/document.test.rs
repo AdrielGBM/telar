@@ -225,6 +225,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "data-telar-select",
             "data-telar-drags",
             "data-telar-sideways-wheel",
+            "data-telar-reach",
             "lang",
             "dir",
             "id",

@@ -1188,6 +1188,13 @@ impl LayoutEngine {
         ))
     }
 
+    /// Whether `content`, a scroll container's, holds something that runs past its own box, as a line that does not wrap does: a document scrolls to where that ends, leaving out the padding layout keeps after it.
+    pub fn runs_past_its_box(&self, content: NodeId) -> Result<bool, LayoutError> {
+        let shown = self.root_rect(content)?;
+        let laid = self.tree.layout(content).size;
+        Ok(shown.width > laid.width || shown.height > laid.height)
+    }
+
     /// The padding the scroll container showing `content` keeps around it; none for a node that is no scroll container's content.
     fn scroll_padding(&self, content: NodeId) -> taffy::Rect<f32> {
         self.tree
