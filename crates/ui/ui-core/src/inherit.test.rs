@@ -139,7 +139,7 @@ fn a_declaration_reaches_into_a_scroll_area_s_content() {
     with_cascade(|c| *c = Cascade::default());
     let (leaf, _) = layout_reactive::new_leaf(LayoutStyle::new()).unwrap();
     let content = layout_reactive::new_container(LayoutStyle::new(), &[leaf]).unwrap();
-    let (area, _) = layout_reactive::new_leaf(LayoutStyle::new()).unwrap();
+    let (area, _) = layout_reactive::new_scroll(LayoutStyle::new()).unwrap();
     layout_reactive::set_scroll_content(area, content).unwrap();
     let outer = layout_reactive::new_container(LayoutStyle::new(), &[area]).unwrap();
     declare(outer, Declared::default().with_font_size(11.0));

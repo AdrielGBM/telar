@@ -12,23 +12,23 @@ use telar::{
 
 /// Why what a component's markup declares could not be listed, as the markup's author is told it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Refused(Rc<str>);
+pub(crate) struct Refused(LayoutError);
 
 impl Refused {
-    pub(crate) fn new(why: impl Into<Rc<str>>) -> Self {
-        Self(why.into())
+    pub(crate) fn new(why: impl Into<String>) -> Self {
+        Self(LayoutError::Engine(why.into()))
     }
 }
 
 impl From<Refused> for LayoutError {
     fn from(refused: Refused) -> Self {
-        LayoutError::Engine(refused.0.to_string())
+        refused.0
     }
 }
 
 impl From<LayoutError> for Refused {
-    fn from(LayoutError::Engine(why): LayoutError) -> Self {
-        Self::new(why)
+    fn from(error: LayoutError) -> Self {
+        Self(error)
     }
 }
 

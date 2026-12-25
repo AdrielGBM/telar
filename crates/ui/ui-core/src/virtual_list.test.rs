@@ -431,6 +431,47 @@ mod measured {
     }
 
     #[test]
+    fn rows_in_a_padded_scroll_are_built_where_it_shows_them() {
+        rows_of_a_padded_scroll(0.0);
+    }
+
+    #[test]
+    fn rows_in_a_padded_scroll_are_revealed_clear_of_the_header_over_them() {
+        rows_of_a_padded_scroll(30.0);
+    }
+
+    fn rows_of_a_padded_scroll(header: f32) {
+        const PAD: f32 = 24.0;
+        let list =
+            Mounted::under_header(numbered(std::iter::repeat_n(20.0, 1000)), 20.0, 0.0, header);
+        let padded = LayoutStyle::new().width(WIDTH).height(VIEW).pad(PAD);
+        set_layout_style(list.viewport.area(), padded).unwrap();
+        list.settle();
+        assert_eq!(list.on_screen(0), PAD + header);
+        assert_eq!(list.laid_out(0).width, WIDTH - 2.0 * PAD);
+        assert_eq!(list.rows.offset_of(3), list.laid_out(3).y);
+
+        list.rows.reveal(700, 0.0);
+        list.settle();
+        assert_eq!(list.on_screen(700) + 20.0, VIEW);
+        let built = list.built();
+        let shown = built.iter().filter(|&&at| {
+            let top = list.on_screen(at);
+            top < VIEW && top + 20.0 > 0.0
+        });
+        assert_eq!(shown.count(), 10, "header {header}: {built:?}");
+
+        list.rows.reveal(3, 0.0);
+        list.settle();
+        let covered = if header > 0.0 { PAD + header } else { 0.0 };
+        assert_eq!(list.on_screen(3), covered);
+
+        list.viewport.scroll_to_end();
+        list.settle();
+        assert_eq!(list.on_screen(999) + 20.0, VIEW - PAD);
+    }
+
+    #[test]
     fn measurements_follow_their_keys_when_the_rows_change() {
         let heights = (0..100).map(|at| 10.0 + at as f32);
         let list = Mounted::new(numbered(heights), 30.0, 0.0);

@@ -565,7 +565,7 @@ fn window_slots<Item: RowItem>(
     let focused = rows.focused();
     move || {
         rows.revision.get();
-        let start = offset_y.get() - (rows.origin.get() - rows.header.get()).max(0.0);
+        let start = offset_y.get() - (rows.origin.get() - rows.hidden()).max(0.0);
         let shown = shown_band(&rows.viewport);
         let kept = rows.kept();
         let focused = focused.get();
@@ -1216,16 +1216,33 @@ impl Rows {
         self.origin.peek().max(self.header.get())
     }
 
+    /// How far down the view the header held over its top reaches, from the scroll's padding, inside which it sticks; none without a header.
+    fn covered(&self) -> f32 {
+        match self.header.get() {
+            0.0 => 0.0,
+            header => header + self.viewport.padding().top,
+        }
+    }
+
+    /// How far down the view no row is seen past the header held over its top: the header's height where it sticks to the view's own top, and nothing under a padding, where the rows are seen passing above it.
+    fn hidden(&self) -> f32 {
+        match self.viewport.padding().top > 0.0 {
+            true => 0.0,
+            false => self.header.get(),
+        }
+    }
+
     /// Where, among the rows, the view scrolled to `y` starts showing them: below the header held over its top, counted from the list's own top. Until the list is laid out its top is taken to be the header's bottom, where a list under a header stands.
     fn uncovered(&self, y: f32) -> f32 {
-        y - (self.origin.peek() - self.header.get()).max(0.0)
+        y - (self.origin.peek() - self.covered()).max(0.0)
     }
 
     /// The stretch of the rows from the list's own top that is on screen now, top and bottom edge, read without subscribing.
     fn band(&self) -> Option<(f32, f32)> {
         untrack(|| {
             let band = shown_band(&self.viewport)?;
-            let top = self.uncovered(self.viewport.peek_offset().1) + band.top;
+            let above = (self.origin.peek() - self.hidden()).max(0.0);
+            let top = self.viewport.peek_offset().1 - above + band.top;
             Some((top, top + band.height))
         })
     }
@@ -1292,7 +1309,7 @@ impl Rows {
             return None;
         }
         let first = heights.row_at(top);
-        let last = heights.row_at(top + viewport.rect().peek().height - self.header.get());
+        let last = heights.row_at(top + viewport.rect().peek().height - self.covered());
         Some(Shown {
             top,
             first,
@@ -1506,7 +1523,7 @@ impl Rows {
         let Some(index) = self.keys.borrow().place(key) else {
             return false;
         };
-        let top = self.top() + self.heights.borrow().offset_of(index) - self.header.get();
+        let top = self.top() + self.heights.borrow().offset_of(index) - self.covered();
         self.viewport.reveal_top_at_start(top).is_some()
             && crate::page_anchor::reveal(self.viewport.area())
     }
@@ -1518,7 +1535,7 @@ impl Rows {
         let (top, height) = {
             let heights = self.heights.borrow();
             (
-                self.top() + heights.offset_of(index) - self.header.get(),
+                self.top() + heights.offset_of(index) - self.covered(),
                 heights.height(index),
             )
         };
@@ -1529,7 +1546,7 @@ impl Rows {
             self.viewport.scroll_to(x, furthest);
         }
         self.viewport
-            .reveal_rect(Rect::new(x, top, 0.0, height + self.header.get()), margin);
+            .reveal_rect(Rect::new(x, top, 0.0, height + self.covered()), margin);
     }
 }
 

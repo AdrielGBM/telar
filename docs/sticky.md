@@ -43,7 +43,8 @@ it using the view: the part of the content the viewport shows, in the content's 
 
 - **The view.** The nearest `scroll` above the box (a `LayoutScrollArea`, which includes the one inside
   `ScrollPage`) sets the view for its content every time the offset or the viewport changes, through
-  `layout_reactive::set_sticky_view`. A layout root that nothing set a view for sticks against its own box.
+  `layout_reactive::set_sticky_view`. The scroll's own `pad` is left out of it, as CSS does, so a bar at
+  `inset_top:0` stops below the padding. A layout root that nothing set a view for sticks against its own box.
   That box never scrolls, so a sticky box outside any scroll stays in place, the same as in a document that
   does not scroll.
 - **The rule.** The box moves as far as it needs to so that its border box stays the named distance inside

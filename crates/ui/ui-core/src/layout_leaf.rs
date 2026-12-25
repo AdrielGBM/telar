@@ -29,6 +29,12 @@ impl LayoutLeaf {
         Ok(Self { node, rect })
     }
 
+    /// Registers a scroll container, whose content is laid out inside it but shown at the offset the widget moves it by.
+    pub(crate) fn scroll(layout_style: LayoutStyle) -> Result<Self, LayoutError> {
+        let (node, rect) = layout_reactive::new_scroll(layout_style)?;
+        Ok(Self { node, rect })
+    }
+
     /// A leaf sized by `measure`, which layout asks for a `(width, height)` in the space it offers. Layout only asks again once the node is dirty, so a leaf whose measure reads state calls [`mark_dirty`](crate::mark_dirty) on its node when that state changes.
     pub fn measured(
         layout_style: LayoutStyle,

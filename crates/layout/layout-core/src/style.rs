@@ -10,6 +10,7 @@ pub use taffy::{AlignItems, AvailableSpace, JustifyContent};
 use geometry_core::{LayoutGrid, Size};
 use i18n_core::Direction;
 
+use crate::LayoutError;
 use crate::sticky::StickyInsets;
 use crate::track::TemplateTrack;
 use crate::tree::Arrangement;
@@ -265,8 +266,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) inset_end: Option<SizeDimension>,
     /// Set by [`LayoutStyle::flex_row`]: the main axis is the inline axis, which taffy runs right to left once it is told the direction is RTL. An explicit [`LayoutStyle::flex_row_reverse`] leaves this clear — it runs right to left in either direction.
     pub(crate) row_follows_direction: bool,
-    /// Set by `LayoutEngine::set_scroll_content`: a block box whose overflow scrolls on both axes, so it contributes its content's size yet, as a flex or grid item, may shrink below it.
-    pub(crate) scrolls: bool,
+    /// Set by the engine as it makes the node: what the box holds.
+    pub(crate) holds: Holds,
     /// Set by `LayoutEngine::set_scroll_gutter`: the width a scroll container keeps beside its content for its vertical bar, so the bar covers none of it.
     pub(crate) scroll_gutter: f32,
     /// Set by [`LayoutStyle::shown`] / [`LayoutStyle::display_none`]: what the node's own style says about being in flow. A style is free to say the opposite of what it said last time — which is the whole of `shown:` in a `[view]`, re-resolved from whatever it reads.
@@ -293,6 +294,18 @@ pub(crate) struct LogicalStyle {
     pub(crate) contents: bool,
     /// Set by [`LayoutStyle::cols`], and cleared by [`LayoutStyle::col_tracks`].
     pub(crate) even_columns: Option<u16>,
+}
+
+/// What a box holds, which decides what of a style means anything on it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Holds {
+    /// The boxes it lays out.
+    #[default]
+    Boxes,
+    /// One content it scrolls: a block box whose overflow scrolls on both axes, so it contributes its content's size yet, as a flex or grid item, may shrink below it.
+    Scrolled,
+    /// Nothing layout places: what it draws is its own.
+    Nothing,
 }
 
 /// Whether a node was made sticky, and whether it sticks right now.
@@ -364,9 +377,9 @@ pub struct LayoutStyle {
 }
 
 impl LayoutStyle {
-    /// A **block** box, as in CSS: children stack vertically and the flex properties do nothing.
+    /// A **block** box, as in CSS: children stack vertically, and nothing arranges them.
     ///
-    /// Worth saying out loud because the ones that do nothing do it silently. [`gap`](Self::gap), [`justify`](Self::justify) and [`align`](Self::align) all belong to flex layout, so on a box that never called [`flex_row`](Self::flex_row) or [`flex_column`](Self::flex_column), nor started from [`row`](Self::row) or [`column`](Self::column), they are accepted and ignored — a row written without `flex_row` comes out as a column, and the reading on screen is not "that row is a column" but "why is this panel twice as tall as it should be".
+    /// [`gap`](Self::gap), [`justify`](Self::justify), [`align`](Self::align) and [`wrap`](Self::wrap) belong to flex and grid layout, so a style that declares one without having called [`flex_row`](Self::flex_row), [`flex_column`](Self::flex_column) or [`display_grid`](Self::display_grid), nor started from [`row`](Self::row) or [`column`](Self::column), is refused where it is given to a node ([`LayoutError::Idle`]), as is one of them on a leaf or a scroll, or padding on a leaf.
     pub fn new() -> Self {
         Self {
             inner: Style {
@@ -443,6 +456,54 @@ impl LayoutStyle {
             .into_iter()
             .flatten()
             .any(SizeDimension::is_surface_relative)
+    }
+
+    /// Refuses a style that declares what a box holding what `holds` says has nothing to apply it to.
+    ///
+    /// What a style only says while the box lays its children out in a line or a grid is refused where it does neither, a box that holds nothing or one content included.
+    pub(crate) fn refuse_idle(&self, holds: Holds) -> Result<(), LayoutError> {
+        let declares = |slots: &[Slot]| self.lengths.iter().any(|(slot, _)| slots.contains(slot));
+        let (on, instead) = match holds {
+            Holds::Nothing => (
+                "a leaf",
+                "it holds no box, so give this to the container around it",
+            ),
+            Holds::Scrolled => (
+                "a scroll",
+                "it holds one content and places nothing in it, so give this to the container it scrolls",
+            ),
+            Holds::Boxes => (
+                "a block box",
+                "it stacks what it holds, so start the style from `flex_row`, `flex_column` or `display_grid`",
+            ),
+        };
+        let pads = declares(&[
+            Slot::PaddingTop,
+            Slot::PaddingBottom,
+            Slot::PaddingLeft,
+            Slot::PaddingRight,
+        ]) || self.logical.padding_start.is_some()
+            || self.logical.padding_end.is_some();
+        let initial: Style = Style::default();
+        let arranges = self.inner.display != Display::Block;
+        let declared = match holds {
+            Holds::Nothing if pads => Some("pad"),
+            Holds::Nothing | Holds::Scrolled if arranges => Some("display"),
+            _ if arranges => None,
+            _ if declares(&[Slot::GapX, Slot::GapY]) => Some("gap"),
+            _ if self.inner.align_items != initial.align_items => Some("align"),
+            _ if self.inner.justify_content != initial.justify_content => Some("justify"),
+            _ if self.inner.flex_wrap != initial.flex_wrap => Some("wrap"),
+            _ => None,
+        };
+        match declared {
+            Some(declared) => Err(LayoutError::Idle {
+                declared,
+                on,
+                instead,
+            }),
+            None => Ok(()),
+        }
     }
 
     /// What the tree lays the node out by beside the style taffy reads.
@@ -1013,7 +1074,7 @@ impl LayoutStyle {
             // An explicit reverse runs right to left on screen in both directions, and under RTL that is what a plain row already does.
             style.flex_direction = FlexDirection::Row;
         }
-        if logical.scrolls {
+        if logical.holds == Holds::Scrolled {
             style.display = Display::Block;
             style.overflow = taffy::Point {
                 x: Overflow::Hidden,

@@ -222,7 +222,8 @@ pub(crate) struct ScrollSnap {
     offsets: (RwSignal<f32>, RwSignal<f32>),
     commanded: Commanded,
     viewport: ReadSignal<Rect>,
-    content: Cell<Option<ReadSignal<Rect>>>,
+    /// All that the area scrolls, the content and the padding around it.
+    extent: Cell<Option<ReadSignal<Rect>>>,
     arrival: RwSignal<Insets>,
     points: RefCell<Option<Points>>,
     items: RwSignal<Vec<NodeId>>,
@@ -258,7 +259,7 @@ impl ScrollSnap {
             offsets,
             commanded,
             viewport,
-            content: Cell::new(None),
+            extent: Cell::new(None),
             arrival,
             points: RefCell::new(None),
             items: reactive_core::signal(Vec::new()),
@@ -275,8 +276,8 @@ impl ScrollSnap {
         })
     }
 
-    pub(crate) fn hold_content(&self, content: ReadSignal<Rect>) {
-        self.content.set(Some(content));
+    pub(crate) fn hold_extent(&self, extent: ReadSignal<Rect>) {
+        self.extent.set(Some(extent));
     }
 
     pub(crate) fn declare(&self, snap: Snap) {
@@ -340,7 +341,7 @@ impl ScrollSnap {
     pub(crate) fn layout(&self) -> Option<(Snap, Rect, Rect, Insets, Direction)> {
         let snap = self.snap.get()?;
         let viewport = self.viewport.get();
-        let content = self.content.get()?.get();
+        let content = self.extent.get()?.get();
         if viewport.height <= 0.0 || content.height <= 0.0 {
             return None;
         }
@@ -357,7 +358,7 @@ impl ScrollSnap {
     fn with_points<R>(&self, f: impl FnOnce(&Points) -> R) -> Option<R> {
         let points = self.points.borrow();
         let points = points.as_ref()?;
-        let content = self.content.get()?.peek();
+        let content = self.extent.get()?.peek();
         (points.laid_out == (self.viewport.peek(), content) && points.len() > 0).then(|| f(points))
     }
 

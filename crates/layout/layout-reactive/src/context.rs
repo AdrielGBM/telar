@@ -56,6 +56,13 @@ pub fn new_leaf(style: LayoutStyle) -> Result<(NodeId, ReadSignal<Rect>), Layout
     Ok(created)
 }
 
+/// Creates a scroll container, to be given what it scrolls with [`set_scroll_content`], and returns it with the signal its laid-out rect is published through.
+pub fn new_scroll(style: LayoutStyle) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
+    let created = with_runtime(|rt| rt.new_scroll(style))?;
+    note_created(created.0);
+    Ok(created)
+}
+
 /// A leaf whose intrinsic size is computed by `measure` at layout time (e.g. text whose height depends on how many lines it wraps into at the resolved width).
 ///
 /// The closure re-enters the owner that registered it, which is the third place this has to happen and the least obvious: a measure runs deep inside taffy's recursion, long after the build, with no owner stack at all. Text sized from something ambient — the region it sits in, a value its component provided — would otherwise resolve against the surface root and read whatever happened to be there. The effect flush and the event dispatch do the same thing for the same reason.
@@ -269,7 +276,7 @@ pub fn after_layout(f: impl FnOnce() + 'static) {
     AFTER_LAYOUT.with(|queue| queue.borrow_mut().push(Box::new(f)));
 }
 
-/// Sets what `root`'s sticky nodes stick against: the part of its tree a viewport shows, in the root's own coordinates — for a scroll's content, the offset and the size of its visible window.
+/// Sets what `root`'s sticky nodes stick against: the part of its tree a viewport shows, in the root's own coordinates — for a scroll's content, the offset and the size of its visible window, whose edges they stick to inside the scroll's padding.
 ///
 /// A scroll area calls this for its content on every scroll, and the sticky subtrees under that root are placed again for it without a layout pass. A root never given a view sticks against its own box, which does not scroll.
 pub fn set_sticky_view(root: NodeId, view: Rect) {
@@ -418,10 +425,13 @@ pub fn free_with(root: NodeId, holder: NodeId) {
     with_runtime(|rt| rt.held_roots.entry(holder).or_default().push(root));
 }
 
-/// Makes `host` a scroll container showing `content`, as an `overflow: auto` box shows its children in CSS.
+/// Gives the scroll container `host`, which [`new_scroll`] made, the `content` it shows, as an `overflow: auto` box shows its children in CSS.
 ///
-/// The content is laid out inside the host in the same pass, so the host is sized by it wherever it is sized by its content — a shrink-to-fit parent, an auto height, a `max_height` it is clamped to — and is freed with it. It is still placed apart: its rects are published in a space of its own with its top-left at the origin, the space the scroll offset indexes into, and no parent link joins it to the host, so a climb from inside it ends at the content. [`inherits_from`] answers which host shows it, for a reader that has to cross, as inheritance does.
-pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<(), LayoutError> {
+/// The content is laid out inside the host in the same pass, so the host is sized by it wherever it is sized by its content — a shrink-to-fit parent, an auto height, a `max_height` it is clamped to — and is freed with it. It is still placed apart: its rects are published in the space the scroll offset indexes into, which starts at the host's top-left corner while nothing is scrolled, and no parent link joins it to the host, so a climb from inside it ends at the content. [`inherits_from`] answers which host shows it, for a reader that has to cross, as inheritance does.
+///
+/// The host's padding stands around the content and scrolls with it. Answers the signal all that scrolls is published through in that same space, the content and the padding around it: how far the offset goes is read from this, and where anything in the content is from its own rect.
+pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<ReadSignal<Rect>, LayoutError> {
+    let extent = signal(Rect::default());
     relinking(|rt| {
         let before = rt.engine.children(host);
         rt.engine.set_scroll_content(host, content)?;
@@ -432,10 +442,11 @@ pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<(), LayoutErr
         }
         unlink_parent(rt, content);
         rt.reordered.insert(host);
+        rt.scroll_extents.insert(content, extent);
         rt.engine.mark_dirty(host)
     })?;
     with_hosts(|h| h.insert(content, host));
-    Ok(())
+    Ok(extent.read_only())
 }
 
 /// The box `root`, a subtree laid out apart, inherits from: the scroll area showing a scroll's content, or the place a root [standing against the surface](lay_out_against_surface) was declared. `None` for any other node.
@@ -967,6 +978,8 @@ struct LayoutRuntime {
     registry: FxHashMap<NodeId, RwSignal<Rect>>,
     /// The size each node was laid out at before rounding, for the nodes something reads it of: made on the first read, under what built the node so it goes with it. See [`use_unrounded_width`].
     unrounded_sizes: FxHashMap<NodeId, RwSignal<Size>>,
+    /// All that the scroll container showing each content scrolls. See [`set_scroll_content`].
+    scroll_extents: FxHashMap<NodeId, RwSignal<Rect>>,
     // So `compute_layout` can re-run when only the space changed.
     last_space: FxHashMap<NodeId, (AvailableSpace, AvailableSpace)>,
     // Whether each compute-root was authored with an auto width and height, captured on its first compute, before filling the space pins them.
@@ -1024,6 +1037,7 @@ impl LayoutRuntime {
             contents_names: FxHashMap::default(),
             registry: FxHashMap::default(),
             unrounded_sizes: FxHashMap::default(),
+            scroll_extents: FxHashMap::default(),
             last_space: FxHashMap::default(),
             root_auto: FxHashMap::default(),
             abs_pos: FxHashMap::default(),
@@ -1078,6 +1092,14 @@ impl LayoutRuntime {
         style: LayoutStyle,
     ) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
         let node = self.engine.new_leaf(style)?;
+        Ok((node, self.register(node)))
+    }
+
+    pub(crate) fn new_scroll(
+        &mut self,
+        style: LayoutStyle,
+    ) -> Result<(NodeId, ReadSignal<Rect>), LayoutError> {
+        let node = self.engine.new_scroll(style)?;
         Ok((node, self.register(node)))
     }
 
@@ -1195,6 +1217,9 @@ impl LayoutRuntime {
                 self.sticky_anchors.insert(at, walked.anchors);
             }
             updates.extend(self.settle(placed));
+            if let Some(sig) = self.scroll_extents.get(&at).filter(|sig| sig.is_alive()) {
+                updates.push(Update::Rect(*sig, self.engine.scroll_extent(at)?));
+            }
             roots.extend(walked.scroll_contents);
         }
         Ok(updates)
@@ -1214,7 +1239,9 @@ impl LayoutRuntime {
             // An anchor whose node has gone since the walk that found it has nothing left to place.
             if let Ok(moved) = self
                 .engine
-                .walk_anchor(anchor, view, &mut |node, rect| placed.visit(node, rect))
+                .walk_anchor(root, anchor, view, &mut |node, rect| {
+                    placed.visit(node, rect)
+                })
             {
                 displaced.extend(moved);
             }
@@ -1322,6 +1349,7 @@ impl LayoutRuntime {
             self.engine.remove(at);
             self.registry.remove(&at);
             self.unrounded_sizes.remove(&at);
+            self.scroll_extents.remove(&at);
             self.placements.remove(&at);
             self.contents_names.remove(&at);
             self.last_space.remove(&at);

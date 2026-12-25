@@ -71,10 +71,17 @@ pub(crate) fn text_follows(node: NodeId, text: RwSignal<crate::BoxText>) {
 
 /// Re-resolves `node`'s layout style whenever the reactive state `style` reads changes, and once now.
 ///
+/// A style the node has nothing to apply part of to ([`LayoutError::Idle`]) leaves the node with the one it had, reported to the log and, in a debug build, by a panic: nobody is there to be handed the error.
+///
 /// The general form of [`StyledContainer::styled_by`], for a widget that is not a container — a text leaf sized off the theme's `font_size`, a slider thumb sized off its `spacing`. It follows for as long as the owner it is called under lives.
 pub fn style_follows(node: NodeId, style: impl Fn() -> LayoutStyle + 'static) {
     effect(move || {
-        let _ = crate::context::set_layout_style(node, style());
+        if let Err(refused @ LayoutError::Idle { .. }) =
+            crate::context::set_layout_style(node, style())
+        {
+            tracing::error!(?node, "layout style not applied: {refused}");
+            debug_assert!(false, "layout style of {node:?} not applied: {refused}");
+        }
     });
 }
 

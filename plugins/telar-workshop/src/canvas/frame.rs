@@ -48,7 +48,7 @@ pub(super) fn stage(
     custom_room: RwSignal<Option<Size>>,
 ) -> Result<Stage, LayoutError> {
     if layout == Layout::Fullscreen {
-        let frame = SurfaceFrame::filling(canvas, growing().width(SizeDimension::Percent(1.0)))?;
+        let frame = SurfaceFrame::filling(canvas, filling())?;
         let edge_to_edge = Container::new(
             growing().width(SizeDimension::Percent(1.0)),
             vec![
@@ -233,11 +233,10 @@ fn surface_frame(
     canvas: Rc<NestedCanvas>,
     fixed: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let style = growing().width(SizeDimension::Percent(1.0));
     let frame = if fixed {
         SurfaceFrame::sized(canvas, LayoutStyle::new().shrink(0.0))?
     } else {
-        SurfaceFrame::filling(canvas, style)?
+        SurfaceFrame::filling(canvas, filling())?
     };
     Ok(box_item(frame))
 }
@@ -421,6 +420,15 @@ fn row(
     items: Vec<Box<dyn LayoutItem>>,
 ) -> Result<StyledContainer, LayoutError> {
     Ok(StyledContainer::new(style(), |_| RectStyle::default(), items)?.styled_by(style))
+}
+
+/// What a frame standing in all the room it is given is laid out by.
+fn filling() -> LayoutStyle {
+    LayoutStyle::new()
+        .grow(1.0)
+        .min_width(0.0)
+        .min_height(0.0)
+        .width(SizeDimension::Percent(1.0))
 }
 
 fn growing() -> LayoutStyle {

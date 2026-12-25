@@ -300,7 +300,7 @@ fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 
     let Bars {
         viewport,
         offset: (scroll_x, scroll_y),
-        content: content_rect,
+        content: extent,
         travels: (across, down),
         direction,
     } = *bars;
@@ -314,7 +314,7 @@ fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 
         crate::layout_grid(),
         viewport.y,
         viewport.height,
-        content_rect.height,
+        extent.height,
         down,
         scroll_y,
     )
@@ -331,7 +331,7 @@ fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 
         crate::layout_grid(),
         viewport.x,
         viewport.width,
-        content_rect.width,
+        extent.width,
         across,
         scroll_x,
     )
@@ -494,8 +494,7 @@ fn content_origin(viewport: Rect, scroll_x: f32, scroll_y: f32) -> (f32, f32) {
 fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> EventResult {
     let direction = core.direction();
     let (scroll_x, scroll_y) = (core.scroll_x, core.scroll_y);
-    let (content_rect_signal, wheel_scrolls_sideways) =
-        (core.content_rect_signal, core.wheel_scrolls_sideways);
+    let (extent, wheel_scrolls_sideways) = (core.extent, core.wheel_scrolls_sideways);
     let content = &core.content;
     let commanded = &core.commanded;
     let snap = &core.snap;
@@ -527,8 +526,8 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             return EventResult::Handled;
         }
         let (delta_x, delta_y) = delta.pixels();
-        let content_rect = content_rect_signal.get();
-        let (across, down) = travels(viewport, content_rect, direction);
+        let extent = extent.get();
+        let (across, down) = travels(viewport, extent, direction);
         // Turning the wheel toward the user moves on toward the end, which right to left is leftward.
         let (delta_x, delta_y) = match (wheel_scrolls_sideways && down.length() <= 0.0, direction) {
             (true, Direction::Ltr) => (delta_x + delta_y, 0.0),
@@ -601,7 +600,7 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
 }
 
 pub(crate) struct ScrollCore {
-    content_rect_signal: ReadSignal<Rect>,
+    extent: ReadSignal<Rect>,
     scroll_x: RwSignal<f32>,
     scroll_y: RwSignal<f32>,
     // Shared between event dispatch (borrow_mut) and the content segment (borrow). The content is its own segment, so a scroll tick rewrites the transform without re-flattening it.
@@ -683,7 +682,7 @@ struct MouseDrag {
 impl ScrollCore {
     /// Adopts externally-created scroll offset signals, so a caller can hand those same signals to the content it builds (see [`LayoutScrollArea::new_with`]). Fresh signals give an independent scroll.
     fn with_offsets(
-        content_rect_signal: ReadSignal<Rect>,
+        extent: ReadSignal<Rect>,
         content: Box<dyn LayoutItem>,
         (scroll_x, scroll_y): (RwSignal<f32>, RwSignal<f32>),
         commanded: Commanded,
@@ -701,7 +700,7 @@ impl ScrollCore {
             woken.wake();
         });
         Self {
-            content_rect_signal,
+            extent,
             scroll_x,
             scroll_y,
             content,
@@ -774,8 +773,7 @@ impl ScrollCore {
     fn scroll_to_top(&mut self, viewport: Rect) {
         // Whatever was still gliding was gliding through the page being left.
         self.catch_all();
-        let (across, down) =
-            laid_out_travels(viewport, self.content_rect_signal.peek(), self.direction());
+        let (across, down) = laid_out_travels(viewport, self.extent.peek(), self.direction());
         self.command(across.start(), down.start());
     }
 
@@ -813,7 +811,7 @@ impl ScrollCore {
         if !self.draws_bars() || !self.bars.is_up() || !viewport.contains(x, y) {
             return false;
         }
-        let content = self.content_rect_signal.get();
+        let content = self.extent.get();
         let (across, down) = self.travels(viewport, content);
         let width = self.scrollbar_style().width;
         let (lane_from, lane_to) = vertical_lane(viewport, width, self.direction());
@@ -884,7 +882,7 @@ impl ScrollCore {
         if !self.draws_bars() || !viewport.contains(x, y) {
             return false;
         }
-        let content = self.content_rect_signal.get();
+        let content = self.extent.get();
         let width = self.scrollbar_style().width;
         let (wide, tall) = overflow_axes(viewport, content);
         let (lane_from, lane_to) = vertical_lane(viewport, width, self.direction());
@@ -896,7 +894,7 @@ impl ScrollCore {
         let Some((axis, grab)) = self.bar_drag else {
             return;
         };
-        let content = self.content_rect_signal.get();
+        let content = self.extent.get();
         let (across, down) = self.travels(viewport, content);
         let (along, origin, extent, content_extent, offsets, offset) = match axis {
             Axis::Vertical => (
@@ -938,11 +936,11 @@ impl ScrollCore {
         );
         let moved = std::mem::take(&mut self.motion.moved);
         let snapping = self.snap.snap().map(|snap| snap.axis).filter(|_| moved);
-        let (across, down) = self.travels(viewport, self.content_rect_signal.peek());
+        let (across, down) = self.travels(viewport, self.extent.peek());
         let glides = ui_tree::element_capture();
         let snap = &self.snap;
         let mut landed = [false, false];
-        let (content, direction) = (self.content_rect_signal, Rc::clone(&self.direction));
+        let (content, direction) = (self.extent, Rc::clone(&self.direction));
         let place = Rc::clone(&self.place);
         let mut fling = |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32| {
             if snapping == Some(axis) && snap.rest_after(velocity) {
@@ -999,8 +997,7 @@ impl ScrollCore {
     fn clamp_scroll(&mut self, viewport: Rect) {
         // The content resized under it, so the ground it was traveling over is gone.
         self.catch_all();
-        let (across, down) =
-            laid_out_travels(viewport, self.content_rect_signal.peek(), self.direction());
+        let (across, down) = laid_out_travels(viewport, self.extent.peek(), self.direction());
         let clamped_x = across.clamp(self.scroll_x.peek());
         let clamped_y = down.clamp(self.scroll_y.peek());
         if self.scroll_x.peek() != clamped_x {
@@ -1015,7 +1012,7 @@ impl ScrollCore {
     fn drawn(&self, viewport: Rect, ring: Option<f32>) -> (RenderNode, Option<EdgeFade>) {
         let scroll_x = self.scroll_x.get();
         let scroll_y = self.scroll_y.get();
-        let content_rect = self.content_rect_signal.get();
+        let extent = self.extent.get();
         // Nowhere, on a target that scrolls for itself: it has already moved the content, and displacing it again would scroll it twice. The offset is still held, because hit-testing, anchored overlays and `visible_rect` all read it.
         let owns_scroll = ui_tree::element_capture();
         let (dx, dy) = if owns_scroll {
@@ -1049,8 +1046,8 @@ impl ScrollCore {
                 let bars = Bars {
                     viewport: bar_viewport,
                     offset: (scroll_x, scroll_y),
-                    content: content_rect,
-                    travels: self.travels(viewport, content_rect),
+                    content: extent,
+                    travels: self.travels(viewport, extent),
                     direction: self.direction(),
                 };
                 thumb_rects(&bars, &style)
@@ -1073,7 +1070,7 @@ impl ScrollCore {
                     crate::scroll_fade::frame(viewport.width, viewport.height, reach)
                         .map(|strip| (strip, 1.0))
                 });
-                self.edge_fade(viewport, content_rect, bars.chain(ring).collect())
+                self.edge_fade(viewport, extent, bars.chain(ring).collect())
             })
             .flatten();
         let scrollable = match &fade {
@@ -1250,20 +1247,20 @@ struct ScrollArea {
 impl ScrollArea {
     fn new(viewport: impl Fn() -> Rect + 'static, content: Box<dyn LayoutItem>) -> Self {
         let node = content.layout_node();
-        let content_rect_signal = layout_signal(node).expect("content node not registered in ctx");
+        let extent = layout_signal(node).expect("content node not registered in ctx");
         let offsets = (signal(0.0), signal(0.0));
         let commanded = Commanded::default();
         let snap = crate::scroll_snap::ScrollSnap::new(
             node,
             offsets,
             commanded.clone(),
-            content_rect_signal,
+            extent,
             signal(Insets::default()),
         );
         Self {
             viewport: Box::new(viewport),
             core: ScrollCore::with_offsets(
-                content_rect_signal,
+                extent,
                 content,
                 offsets,
                 commanded,
@@ -1298,8 +1295,8 @@ pub struct ScrollViewport {
     commanded: Commanded,
     /// How far short of each edge of the view a reveal stops. See [`arrival_margin`](Self::arrival_margin).
     arrival: RwSignal<Insets>,
-    /// The content's rect, known once the builder has returned it.
-    content: Rc<std::cell::Cell<Option<ReadSignal<Rect>>>>,
+    /// All that the area scrolls, the content and the padding around it, known once the builder has returned the content.
+    extent: Rc<std::cell::Cell<Option<ReadSignal<Rect>>>>,
     snap: Rc<crate::scroll_snap::ScrollSnap>,
     place: Rc<crate::scroll_place::ScrollPlace>,
 }
@@ -1360,7 +1357,7 @@ impl ScrollViewport {
     ///
     /// A scroll timeline: the progress that stands for the page as a whole, where [`scroll_progress_signal`](crate::scroll_progress_signal) is one box's passage through the view.
     pub fn progress(&self, axis: crate::Axis) -> f32 {
-        let Some(content) = self.content.get() else {
+        let Some(content) = self.extent.get() else {
             return 0.0;
         };
         let direction = crate::inherit::use_direction_at(self.area);
@@ -1369,6 +1366,13 @@ impl ScrollViewport {
             crate::Axis::Vertical => down.progress(self.offset_y.get()),
             crate::Axis::Horizontal => across.progress(self.offset_x.get()),
         }
+    }
+
+    /// The padding the area keeps around its content, as last laid out, without subscribing. It scrolls with the content, and a box that sticks to an edge of the view sticks inside it.
+    pub(crate) fn padding(&self) -> Insets {
+        layout_reactive::box_model(self.area)
+            .map(|area| area.padding)
+            .unwrap_or_default()
     }
 
     /// The scroll area's own box, in the layout its parent lays out.
@@ -1453,7 +1457,7 @@ impl ScrollViewport {
     ///
     /// An offset set while the content was taller, such as one aimed at the end of a list whose unbuilt rows were guessed too tall, is past this until something clamps it.
     pub fn max_offset_y(&self) -> Option<f32> {
-        let content = self.content.get()?.peek();
+        let content = self.extent.get()?.peek();
         let viewport = self.rect.peek();
         (content.height > 0.0 && viewport.height > 0.0)
             .then(|| (content.height - viewport.height).max(0.0))
@@ -1461,7 +1465,7 @@ impl ScrollViewport {
 
     /// How far the view can be scrolled across and down, from the content and the viewport as last laid out, without subscribing; `None` before both have been.
     pub(crate) fn peek_travels(&self) -> Option<(Travel, Travel)> {
-        let content = self.content.get()?.peek();
+        let content = self.extent.get()?.peek();
         let viewport = self.rect.peek();
         (content.height > 0.0 && viewport.height > 0.0)
             .then(|| travels(viewport, content, self.peek_direction()))
@@ -1469,7 +1473,7 @@ impl ScrollViewport {
 
     /// [`peek_travels`](Self::peek_travels) once the viewport and the content are placed, an empty content too: one with no height still has the width its column stretches to, and is where a transcript starts.
     pub(crate) fn placed_travels(&self) -> Option<(Travel, Travel)> {
-        let content = self.content.get()?.peek();
+        let content = self.extent.get()?.peek();
         let viewport = self.rect.peek();
         (viewport.height > 0.0 && (content.width > 0.0 || content.height > 0.0))
             .then(|| travels(viewport, content, self.peek_direction()))
@@ -1477,7 +1481,7 @@ impl ScrollViewport {
 
     /// [`peek_travels`](Self::peek_travels), or before the content and the viewport are laid out, from where a view opens as far as anything asks.
     fn bounds(&self) -> (Travel, Travel) {
-        let content = self.content.get().map(|content| content.peek());
+        let content = self.extent.get().map(|content| content.peek());
         laid_out_travels(
             self.rect.peek(),
             content.unwrap_or_default(),
@@ -1710,7 +1714,7 @@ impl LayoutScrollArea {
     where
         F: FnOnce(ScrollViewport) -> Result<Box<dyn LayoutItem>, LayoutError>,
     {
-        let leaf = LayoutLeaf::register(layout_style)?;
+        let leaf = LayoutLeaf::scroll(layout_style)?;
         let place = Rc::new(crate::scroll_place::ScrollPlace::new(fresh));
         let (scroll_x, scroll_y) = offset;
         let commanded = Commanded::default();
@@ -1731,7 +1735,7 @@ impl LayoutScrollArea {
             set_y: scroll_y,
             commanded: commanded.clone(),
             arrival,
-            content: Rc::default(),
+            extent: Rc::default(),
             snap: Rc::clone(&snap),
             place: Rc::clone(&place),
         };
@@ -1741,13 +1745,11 @@ impl LayoutScrollArea {
             build(handed.clone())?
         };
         let content_node = content.layout_node();
-        layout_reactive::set_scroll_content(leaf.node, content_node)?;
+        let extent = layout_reactive::set_scroll_content(leaf.node, content_node)?;
         // What the content inherits now runs on through the area to what is around it.
         crate::inherit::restructured();
-        let content_rect_signal =
-            layout_signal(content_node).expect("content node not registered in ctx");
-        handed.content.set(Some(content_rect_signal));
-        snap.hold_content(content_rect_signal);
+        handed.extent.set(Some(extent));
+        snap.hold_extent(extent);
         place.hold_content(content_node);
         let relayout = {
             let viewport = handed.clone();
@@ -1765,13 +1767,12 @@ impl LayoutScrollArea {
         // A flip of the direction arrives before the layout that lays the content out the other way, so the offset is carried across at once, as far from the start as it was, against the content mirrored as that layout will place it; asked of the surface too, since a document scrolls its own box.
         {
             let viewport = leaf.rect;
-            let content_rect = content_rect_signal;
             let (scroll_x, scroll_y) = (scroll_x, scroll_y);
             let commanded = commanded.clone();
             let read_as = Cell::new(None);
             effect(move || {
                 let vp = viewport.get();
-                let content = content_rect.get();
+                let content = extent.get();
                 let direction = crate::inherit::use_direction_at(area);
                 // A zero rect is "not laid out yet", not "empty": clamping against it would throw away an offset the caller kept, one flush before the layout that justifies it.
                 if vp.height <= 0.0 || content.height <= 0.0 {
@@ -1839,21 +1840,19 @@ impl LayoutScrollArea {
 
         let focus = focus::next_id();
         focus::register_scroller(focus, leaf.node, move || {
-            overflows(viewport.peek(), content_rect_signal.peek())
+            overflows(viewport.peek(), extent.peek())
         });
         let scrolled = leaf.rect;
         focus::declare_keys(
             focus,
-            Rc::new(move |_: &focus::Role| {
-                Some(scrolling_keys(scrolled.get(), content_rect_signal.get()))
-            }),
+            Rc::new(move |_: &focus::Role| Some(scrolling_keys(scrolled.get(), extent.get()))),
         );
 
         Ok(Self {
             leaf,
             home: HomeSurface::here(),
             core: ScrollCore::with_offsets(
-                content_rect_signal,
+                extent,
                 content,
                 (scroll_x, scroll_y),
                 commanded,
@@ -1914,7 +1913,7 @@ impl LayoutScrollArea {
         let (None, Some(id)) = (&self.host, self.focus) else {
             return self;
         };
-        let (viewport, content) = (self.leaf.rect, self.core.content_rect_signal);
+        let (viewport, content) = (self.leaf.rect, self.core.extent);
         crate::annotation::label_follows(self.leaf.node, move || {
             viewport.get();
             content.get();
@@ -2037,11 +2036,7 @@ impl LayoutScrollArea {
     /// Keeps the vertical bar's width beside the content while there is more of it than shows, laying the content out that much narrower, and keeps the bar up for as long: for rows whose far edge says something a floating bar would cover. Off by default, so the bar floats over the content and fades at rest.
     pub fn reserve_bar(self) -> Self {
         self.core.bars.stay_up();
-        let (host, viewport, content) = (
-            self.leaf.node,
-            self.leaf.rect,
-            self.core.content_rect_signal,
-        );
+        let (host, viewport, content) = (self.leaf.node, self.leaf.rect, self.core.extent);
         let reserved = Cell::new(0.0f32);
         effect(move || {
             let (_, down) = overflow_axes(viewport.get(), content.get());
@@ -2244,7 +2239,7 @@ impl LayoutScrollArea {
     /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, scrolls an axis the content fits along, or is held with Ctrl, Alt or Meta, which leave it to the host and the app's shortcuts as the area leaves it to them on every target.
     fn keyed_offset(&self, key: &Key, modifiers: ModifiersState) -> Option<(f32, f32)> {
         let viewport = self.leaf.rect.peek();
-        let content = self.core.content_rect_signal.peek();
+        let content = self.core.extent.peek();
         if !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers) {
             return None;
         }
@@ -2460,6 +2455,10 @@ mod surface_scroll_tests;
 #[cfg(test)]
 #[path = "scroll_area.sticky.test.rs"]
 mod sticky_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.padding.test.rs"]
+mod padding_tests;
 
 #[cfg(test)]
 #[path = "scroll_area.intrinsic.test.rs"]

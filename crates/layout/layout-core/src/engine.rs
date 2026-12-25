@@ -8,7 +8,7 @@ use i18n_core::Direction;
 
 use crate::error::LayoutError;
 use crate::sticky::StickyInsets;
-use crate::style::{AvailableSpace, LayoutStyle, taffy_direction};
+use crate::style::{AvailableSpace, Holds, LayoutStyle, taffy_direction};
 use crate::tree::{LayoutTree, PlacedFrom};
 
 /// A node in the layout tree. Ids are reused after a node is freed, so a stale one may name a live node.
@@ -502,6 +502,19 @@ impl LayoutEngine {
 
     /// Adds a node with no children and no content of its own to measure, and returns its id.
     pub fn new_leaf(&mut self, style: LayoutStyle) -> Result<NodeId, LayoutError> {
+        self.childless(style, Holds::Nothing)
+    }
+
+    /// Adds a scroll container, to be given what it scrolls with [`set_scroll_content`](Self::set_scroll_content), and returns its id.
+    ///
+    /// It is a block box whose overflow scrolls on both axes, as an `overflow: auto` element is in CSS: its content is laid out inside its padding, at the width that leaves and its own height, the host contributes the content's size and the padding wherever it is measured for its intrinsic size, and as a flex or grid item it may still shrink below that size.
+    pub fn new_scroll(&mut self, style: LayoutStyle) -> Result<NodeId, LayoutError> {
+        self.childless(style, Holds::Scrolled)
+    }
+
+    fn childless(&mut self, mut style: LayoutStyle, holds: Holds) -> Result<NodeId, LayoutError> {
+        style.refuse_idle(holds)?;
+        style.logical.holds = holds;
         let node = self.tree.new_leaf(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             style.arrangement(),
@@ -514,9 +527,11 @@ impl LayoutEngine {
     /// Adds a leaf whose size comes from `measure`, such as text, and returns its id.
     pub fn new_measured_leaf(
         &mut self,
-        style: LayoutStyle,
+        mut style: LayoutStyle,
         measure: MeasureFn,
     ) -> Result<NodeId, LayoutError> {
+        style.refuse_idle(Holds::Nothing)?;
+        style.logical.holds = Holds::Nothing;
         let node = self.tree.new_measured_leaf(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             style.arrangement(),
@@ -533,6 +548,7 @@ impl LayoutEngine {
         style: LayoutStyle,
         children: &[NodeId],
     ) -> Result<NodeId, LayoutError> {
+        style.refuse_idle(Holds::Boxes)?;
         for &child in children {
             self.leave_parent(child);
         }
@@ -559,7 +575,7 @@ impl LayoutEngine {
                 .logical
                 .display_override
                 .or(previous.logical.display_override);
-            style.logical.scrolls |= previous.logical.scrolls;
+            style.logical.holds = previous.logical.holds;
             style.logical.scroll_gutter = previous.logical.scroll_gutter;
             style.logical.min_height_override = style
                 .logical
@@ -572,6 +588,7 @@ impl LayoutEngine {
                 .or(previous.logical.leading_margin);
             style.logical.direction = previous.logical.direction;
         }
+        style.refuse_idle(style.logical.holds)?;
         if self.styles.get(&node) == Some(&style) {
             return Ok(false);
         }
@@ -627,16 +644,18 @@ impl LayoutEngine {
         Ok(())
     }
 
-    /// Makes `host` a scroll container holding `content` as its only child.
-    ///
-    /// The host becomes a block box whose overflow scrolls on both axes, as an `overflow: auto` element is in CSS: its content is laid out at the host's width and its own height, the host contributes the content's size wherever it is measured for its intrinsic size, and as a flex or grid item it may still shrink below that size. A walk stops at the content and reports it instead, since it is placed in a space of its own (see [`walk_in_view`](Self::walk_in_view)).
+    /// Gives the scroll container `host`, which [`new_scroll`](Self::new_scroll) made, the `content` it scrolls, as its only child. A walk stops at the content and reports it instead, since it is placed in a space of its own (see [`walk_in_view`](Self::walk_in_view)).
     pub fn set_scroll_content(&mut self, host: NodeId, content: NodeId) -> Result<(), LayoutError> {
         self.alive(host)?;
         self.alive(content)?;
+        if self.current_style(host).logical.holds != Holds::Scrolled {
+            return Err(LayoutError::Engine(format!(
+                "node {host:?} is not a scroll container"
+            )));
+        }
         self.tree.mark_scroll_content(content);
         self.tree.set_children(host, &[content]);
         self.scroll_contents.insert(content);
-        self.mutate_style(host, |style| style.logical.scrolls = true);
         self.redirect(content);
         Ok(())
     }
@@ -1031,7 +1050,7 @@ impl LayoutEngine {
     ///
     /// Returns the outermost sticky nodes it met, so that when only the view moves [`walk_anchor`](Self::walk_anchor) can place their subtrees again without walking the rest of the tree, which does not move. A layout root is never sticky itself: it has no containing block to stick within.
     ///
-    /// Also returns the content of every shown scroll container it passed, for the caller to walk as a root of its own: that content is placed in the space its scroll offset indexes into, with its own top-left at the origin, rather than where the container sits.
+    /// Also returns the content of every shown scroll container it passed, for the caller to walk as a root of its own: that content is placed in the space its scroll offset indexes into, which starts at the container's own top-left corner while nothing is scrolled, and stands there inside the container's padding.
     pub fn walk_in_view<F>(
         &self,
         root: NodeId,
@@ -1042,6 +1061,7 @@ impl LayoutEngine {
         F: FnMut(NodeId, geometry_core::Rect) -> bool,
     {
         self.alive(root)?;
+        let view = self.sticking_view(root, view);
         let mut walked = Walked::default();
         self.visit(self.root_visit(root)?, Some(view), f, &mut walked, None)?;
         Ok(walked)
@@ -1060,6 +1080,7 @@ impl LayoutEngine {
         F: FnMut(NodeId, geometry_core::Rect) -> bool,
     {
         self.alive(root)?;
+        let view = self.sticking_view(root, view);
         self.walks_made += 1;
         let walk = self.walks_made;
         let last = self.walks.remove(&root);
@@ -1133,27 +1154,73 @@ impl LayoutEngine {
         }
     }
 
-    /// The rect `root` is at when walked as a root: where layout put it, or, for a scroll container's content, its own box from where it was laid out at the origin, which starts left of it where its host scrolls toward the left.
+    /// The rect `root` is at when walked as a root: where layout put it, or, for a scroll container's content, its own box inside the container's padding, which starts left of there where its host scrolls toward the left.
     pub fn root_rect(&self, root: NodeId) -> Result<geometry_core::Rect, LayoutError> {
         self.alive(root)?;
         if self.is_scroll_content(root) {
-            return Ok(self.laid_out_box(root, self.tree.layout(root)));
+            let laid = self.laid_out_box(root, self.tree.layout(root));
+            let around = self.scroll_padding(root);
+            return Ok(geometry_core::Rect::new(
+                laid.x + around.left,
+                laid.y + around.top,
+                laid.width,
+                laid.height,
+            ));
         }
         self.layout(root)
+    }
+
+    /// All that the scroll container showing `content` scrolls, in the space its scroll offset indexes into: the content with the container's padding around it on every edge, which scrolls with it as the padding of an overflow box does in CSS. An error for a node that is no scroll container's content.
+    pub fn scroll_extent(&self, content: NodeId) -> Result<geometry_core::Rect, LayoutError> {
+        self.alive(content)?;
+        if !self.is_scroll_content(content) {
+            return Err(LayoutError::Engine(format!(
+                "node {content:?} is not the content of a scroll container"
+            )));
+        }
+        let shown = self.root_rect(content)?;
+        let around = self.scroll_padding(content);
+        Ok(geometry_core::Rect::new(
+            shown.x - around.left,
+            shown.y - around.top,
+            around.left + shown.width + around.right,
+            around.top + shown.height + around.bottom,
+        ))
+    }
+
+    /// The padding the scroll container showing `content` keeps around it; none for a node that is no scroll container's content.
+    fn scroll_padding(&self, content: NodeId) -> taffy::Rect<f32> {
+        self.tree
+            .parent(content)
+            .filter(|_| self.is_scroll_content(content))
+            .map_or(taffy::Rect::zero(), |host| self.tree.layout(host).padding)
+    }
+
+    /// What the sticky nodes under `root` stick to the edges of while it is seen through `view`: the view, inside the padding of the scroll container showing `root`, as a document has it.
+    fn sticking_view(&self, root: NodeId, view: geometry_core::Rect) -> geometry_core::Rect {
+        let around = self.scroll_padding(root);
+        geometry_core::Rect::new(
+            view.x + around.left,
+            view.y + around.top,
+            (view.width - around.left - around.right).max(0.0),
+            (view.height - around.top - around.bottom).max(0.0),
+        )
     }
 
     fn root_visit(&self, root: NodeId) -> Result<Visit, LayoutError> {
         let mut visit = Visit::root(root);
         if self.is_scroll_content(root) {
             let location = self.tree.layout(root).location;
-            visit.origin = (-location.x, -location.y);
+            let around = self.scroll_padding(root);
+            visit.origin = (around.left - location.x, around.top - location.y);
         }
         Ok(visit)
     }
 
-    /// Places the subtree `anchor` names for a new `view`, as [`walk_in_view`](Self::walk_in_view) would have, and returns how far it displaced each sticky node in it. Only valid while the layout it came from is: a relayout can move what stands above the anchor.
+    /// Places the subtree `anchor` names under `root` for a new `view`, as [`walk_in_view`](Self::walk_in_view) would have, and returns how far it displaced each sticky node in it. Only valid while the layout it came from is: a relayout can move what stands above the anchor.
     pub fn walk_anchor<F>(
         &self,
+        root: NodeId,
         anchor: &StickyAnchor,
         view: geometry_core::Rect,
         f: &mut F,
@@ -1162,6 +1229,7 @@ impl LayoutEngine {
         F: FnMut(NodeId, geometry_core::Rect) -> bool,
     {
         self.alive(anchor.node)?;
+        let view = self.sticking_view(root, view);
         let first = Visit {
             node: anchor.node,
             origin: anchor.origin,
@@ -1390,6 +1458,10 @@ impl Default for LayoutEngine {
 #[cfg(test)]
 #[path = "engine.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "engine.idle.test.rs"]
+mod idle_tests;
 
 #[cfg(test)]
 #[path = "engine.sticky.test.rs"]

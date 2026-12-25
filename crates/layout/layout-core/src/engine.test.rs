@@ -184,7 +184,7 @@ fn restyling_a_node_drops_the_logical_edges_it_no_longer_has() {
     // A stale entry would keep re-applying the old padding on every flip.
     let mut engine = LayoutEngine::new();
     let node = engine
-        .new_leaf(LayoutStyle::new().pad_start(20.0).width(50.0))
+        .new_container(LayoutStyle::new().pad_start(20.0).width(50.0), &[])
         .unwrap();
     engine
         .set_style(node, LayoutStyle::new().width(50.0))
@@ -814,13 +814,14 @@ fn the_box_model_is_what_layout_resolved_on_physical_edges() {
 fn a_percentage_gap_is_taken_against_the_content_area() {
     let mut engine = LayoutEngine::new();
     let box_ = engine
-        .new_leaf(
+        .new_container(
             LayoutStyle::new()
                 .flex_row()
                 .width(200.0)
                 .height(100.0)
                 .pad(10.0)
                 .gap_x(SizeDimension::Percent(0.5)),
+            &[],
         )
         .unwrap();
     lay_out(&mut engine, box_);

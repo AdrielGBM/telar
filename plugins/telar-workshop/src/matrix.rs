@@ -379,8 +379,11 @@ fn planned_cells(
             .pad(GAP),
         items,
     )?;
-    let scroll = LayoutScrollArea::new(workbench_fill(), box_item(column))?
-        .stop_label(|| strings::text(MATRIX_CELLS));
+    let scroll = LayoutScrollArea::new(
+        LayoutStyle::new().grow(1.0).min_width(0.0).min_height(0.0),
+        box_item(column),
+    )?
+    .stop_label(|| strings::text(MATRIX_CELLS));
     Ok(box_item(scroll))
 }
 

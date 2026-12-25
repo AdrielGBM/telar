@@ -345,8 +345,15 @@ fn draw_diff(result: &SnapshotResult) -> Result<Option<Box<dyn LayoutItem>>, Lay
         LayoutStyle::new().shrink(0.0),
         |text| workbench_muted(text.with_font_weight(600)),
     )?;
-    let scroll =
-        LayoutScrollArea::new(fill(), view)?.stop_label(|| strings::text(SNAPSHOT_DRAW_DIFF));
+    let scroll = LayoutScrollArea::new(
+        LayoutStyle::new()
+            .grow(1.0)
+            .basis(0.0)
+            .min_width(0.0)
+            .min_height(0.0),
+        view,
+    )?
+    .stop_label(|| strings::text(SNAPSHOT_DRAW_DIFF));
     let column = Container::new(fill().gap(WORKBENCH_GRID / 2.0), children![caption, scroll])?;
     Ok(Some(box_item(column)))
 }

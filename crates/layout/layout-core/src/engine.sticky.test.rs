@@ -106,10 +106,15 @@ fn an_anchor_places_its_subtree_again_for_a_new_view() {
     let (_, anchors) = rects_in_view(&page, scrolled(0.0));
     let mut moved = FxHashMap::default();
     page.engine
-        .walk_anchor(&anchors[0], scrolled(400.0), &mut |node, rect| {
-            moved.insert(node, rect);
-            true
-        })
+        .walk_anchor(
+            page.root,
+            &anchors[0],
+            scrolled(400.0),
+            &mut |node, rect| {
+                moved.insert(node, rect);
+                true
+            },
+        )
         .unwrap();
     let (walked, _) = rects_in_view(&page, scrolled(400.0));
     assert_eq!(moved.len(), 2, "the bar and its label, nothing else");
@@ -245,7 +250,12 @@ fn a_walk_says_how_far_it_moved_each_sticky_node() {
     );
     let moved = page
         .engine
-        .walk_anchor(&walked.anchors[0], scrolled(500.0), &mut |_, _| true)
+        .walk_anchor(
+            page.root,
+            &walked.anchors[0],
+            scrolled(500.0),
+            &mut |_, _| true,
+        )
         .unwrap();
     assert_eq!(
         moved,

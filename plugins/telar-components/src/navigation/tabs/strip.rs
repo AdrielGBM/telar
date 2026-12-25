@@ -49,7 +49,7 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
     let list_rect = layout_signal(list.layout_node()).expect("a tab list is registered");
     let mut held = None;
     let scroll =
-        LayoutScrollArea::new_with(LayoutStyle::row().shrink(1.0).min_width(0.0), |viewport| {
+        LayoutScrollArea::new_with(LayoutStyle::new().shrink(1.0).min_width(0.0), |viewport| {
             held = Some(viewport);
             Ok(box_item(list))
         })?

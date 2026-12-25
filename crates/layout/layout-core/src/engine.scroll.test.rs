@@ -10,7 +10,7 @@ fn scroll_in(
     let content = engine
         .new_leaf(LayoutStyle::new().width(content.0).height(content.1))
         .unwrap();
-    let host = engine.new_leaf(host_style).unwrap();
+    let host = engine.new_scroll(host_style).unwrap();
     engine.set_scroll_content(host, content).unwrap();
     let root = engine
         .new_container(
@@ -80,8 +80,8 @@ fn a_walk_stops_at_scroll_content_and_hands_it_back_to_walk_from_the_origin() {
         .unwrap();
     assert_eq!(
         placed,
-        [(content, geometry_core::Rect::new(0.0, 0.0, 240.0, 90.0))],
-        "the content is placed in the space its scroll offset indexes into, not past the host's padding"
+        [(content, geometry_core::Rect::new(10.0, 10.0, 240.0, 90.0))],
+        "the content stands inside its host's padding, in the space the scroll offset indexes into"
     );
 }
 
@@ -109,12 +109,10 @@ fn lay_out_again(engine: &mut LayoutEngine, root: NodeId) {
 }
 
 #[test]
-fn a_document_is_told_the_scroll_container_is_a_block_whatever_it_was_declared() {
+fn a_document_is_told_the_scroll_container_is_a_block() {
     let mut engine = LayoutEngine::new();
     let content = engine.new_leaf(LayoutStyle::new()).unwrap();
-    let host = engine
-        .new_leaf(LayoutStyle::new().flex_row().grow(1.0))
-        .unwrap();
+    let host = engine.new_scroll(LayoutStyle::new().grow(1.0)).unwrap();
     engine.set_scroll_content(host, content).unwrap();
     let css =
         engine
@@ -147,7 +145,7 @@ fn scroll_in_bounded_flex(row: bool, host_style: LayoutStyle) -> geometry_core::
     let content = engine
         .new_leaf(LayoutStyle::new().width(900.0).height(900.0))
         .unwrap();
-    let host = engine.new_leaf(host_style).unwrap();
+    let host = engine.new_scroll(host_style).unwrap();
     engine.set_scroll_content(host, content).unwrap();
     let parent = if row {
         LayoutStyle::new().flex_row().width(200.0).height(100.0)
@@ -190,7 +188,7 @@ fn scroll_over_wide_row(
         .new_leaf(LayoutStyle::new().width(3000.0).height(20.0).shrink(0.0))
         .unwrap();
     let row = engine.new_container(row_style, &[wide]).unwrap();
-    let host = engine.new_leaf(host_style).unwrap();
+    let host = engine.new_scroll(host_style).unwrap();
     engine.set_scroll_content(host, row).unwrap();
     let root = engine
         .new_container(
@@ -232,7 +230,7 @@ fn a_scroll_content_follows_a_box_deep_inside_it() {
         .new_container(LayoutStyle::new().width(100.0).height(100.0), &[middle])
         .unwrap();
     let host = engine
-        .new_leaf(LayoutStyle::new().width(100.0).height(100.0))
+        .new_scroll(LayoutStyle::new().width(100.0).height(100.0))
         .unwrap();
     engine.set_scroll_content(host, content).unwrap();
     let root = engine
@@ -269,7 +267,7 @@ fn scroll_over_row_in(direction: Direction, row_padding: f32) -> (LayoutEngine, 
     let row = engine
         .new_container(LayoutStyle::new().flex_row().pad(row_padding), &items)
         .unwrap();
-    let host = engine.new_leaf(LayoutStyle::new()).unwrap();
+    let host = engine.new_scroll(LayoutStyle::new()).unwrap();
     engine.set_scroll_content(host, row).unwrap();
     let root = engine
         .new_container(
@@ -324,5 +322,122 @@ fn a_scroll_content_reaches_only_toward_the_side_its_line_runs_to() {
     assert_eq!(
         ltr.root_rect(row).unwrap(),
         geometry_core::Rect::new(0.0, 0.0, 1200.0, 20.0)
+    );
+}
+
+/// A 600 by 400 scroll over a row of three boxes 400 wide and 700 tall, padded 1, 2, 3 and 4 at its top, right, bottom and left.
+fn padded_scroll_in(direction: Direction) -> (LayoutEngine, NodeId, NodeId) {
+    let mut engine = LayoutEngine::new();
+    engine.set_direction(direction);
+    let items: Vec<NodeId> = (0..3)
+        .map(|_| {
+            engine
+                .new_leaf(LayoutStyle::new().width(400.0).height(700.0).shrink(0.0))
+                .unwrap()
+        })
+        .collect();
+    let row = engine
+        .new_container(LayoutStyle::new().flex_row(), &items)
+        .unwrap();
+    let padded = LayoutStyle::new()
+        .pad_top(1.0)
+        .pad_right(2.0)
+        .pad_bottom(3.0)
+        .pad_left(4.0);
+    let host = engine.new_scroll(padded).unwrap();
+    engine.set_scroll_content(host, row).unwrap();
+    let root = engine
+        .new_container(
+            LayoutStyle::new().flex_column().width(600.0).height(400.0),
+            &[host],
+        )
+        .unwrap();
+    lay_out_again(&mut engine, root);
+    (engine, host, row)
+}
+
+#[test]
+fn a_scroll_s_padding_stands_around_its_content_and_scrolls_with_it_on_every_edge() {
+    let (engine, host, row) = padded_scroll_in(Direction::Ltr);
+    assert_eq!(
+        engine.layout(host).unwrap(),
+        geometry_core::Rect::new(0.0, 0.0, 600.0, 400.0)
+    );
+    assert_eq!(
+        engine.root_rect(row).unwrap(),
+        geometry_core::Rect::new(4.0, 1.0, 1200.0, 700.0)
+    );
+    assert_eq!(
+        engine.scroll_extent(row).unwrap(),
+        geometry_core::Rect::new(0.0, 0.0, 4.0 + 1200.0 + 2.0, 1.0 + 700.0 + 3.0),
+        "what scrolls runs from edge to edge of the padding, the far ones included"
+    );
+}
+
+#[test]
+fn a_scroll_read_right_to_left_keeps_its_padding_on_every_edge() {
+    let (engine, _, row) = padded_scroll_in(Direction::Rtl);
+    let content = engine.root_rect(row).unwrap();
+    assert_eq!(
+        (content.x + content.width, content.y, content.width),
+        (600.0 - 2.0, 1.0, 1200.0),
+        "the line starts inside the padding of the right edge, where the view opens"
+    );
+    let extent = engine.scroll_extent(row).unwrap();
+    assert_eq!(
+        (extent.x + extent.width, extent.width),
+        (600.0, 4.0 + 1200.0 + 2.0),
+        "and what scrolls ends past the padding of the left one"
+    );
+}
+
+#[test]
+fn a_scroll_sized_by_its_content_has_room_for_its_padding() {
+    let mut engine = LayoutEngine::new();
+    let (_, host, content) = scroll_in(&mut engine, LayoutStyle::new().pad(10.0), (240.0, 90.0));
+    assert_eq!(
+        engine.layout(host).unwrap(),
+        geometry_core::Rect::new(0.0, 0.0, 260.0, 110.0)
+    );
+    assert_eq!(
+        engine.scroll_extent(content).unwrap(),
+        geometry_core::Rect::new(0.0, 0.0, 260.0, 110.0),
+        "so nothing is left to scroll"
+    );
+}
+
+#[test]
+fn a_sticky_box_sticks_inside_the_padding_of_its_scroll() {
+    let mut engine = LayoutEngine::new();
+    let bar = engine
+        .new_leaf(LayoutStyle::new().sticky().inset_top(0.0).height(40.0))
+        .unwrap();
+    let rest = engine
+        .new_leaf(LayoutStyle::new().height(1000.0).shrink(0.0))
+        .unwrap();
+    let content = engine
+        .new_container(LayoutStyle::new().flex_column(), &[bar, rest])
+        .unwrap();
+    let host = engine
+        .new_scroll(LayoutStyle::new().width(300.0).height(200.0).pad(10.0))
+        .unwrap();
+    engine.set_scroll_content(host, content).unwrap();
+    let root = engine
+        .new_container(LayoutStyle::new().flex_row(), &[host])
+        .unwrap();
+    lay_out_again(&mut engine, root);
+    let window = geometry_core::Rect::new(0.0, 500.0, 300.0, 200.0);
+    let mut stuck = None;
+    engine
+        .walk_in_view(content, window, &mut |node, rect| {
+            if node == bar {
+                stuck = Some(rect);
+            }
+            true
+        })
+        .unwrap();
+    assert_eq!(
+        stuck,
+        Some(geometry_core::Rect::new(10.0, 510.0, 280.0, 40.0))
     );
 }

@@ -23,7 +23,8 @@ fn scroll_content_and_what_its_host_held_before_hang_from_nothing() {
     reset_layout_runtime();
     let content = new_container(LayoutStyle::new(), &[]).unwrap();
     let before = new_container(LayoutStyle::new(), &[]).unwrap();
-    let host = new_container(LayoutStyle::new(), &[before]).unwrap();
+    let (host, _) = new_scroll(LayoutStyle::new()).unwrap();
+    set_scroll_content(host, before).unwrap();
     let _elsewhere = new_container(LayoutStyle::new(), &[content]).unwrap();
 
     set_scroll_content(host, content).unwrap();
@@ -812,7 +813,7 @@ fn a_recording_kept_for_its_roots_names_only_the_nodes_nothing_else_frees() {
     let (leaf, _) = new_leaf(LayoutStyle::new()).unwrap();
     let tree = new_container(LayoutStyle::new(), &[leaf]).unwrap();
     let (scroll_content, _) = new_leaf(LayoutStyle::new()).unwrap();
-    let scroll = new_container(LayoutStyle::new(), &[]).unwrap();
+    let (scroll, _) = new_scroll(LayoutStyle::new()).unwrap();
     set_scroll_content(scroll, scroll_content).unwrap();
     let (layer, _) = new_leaf(LayoutStyle::new()).unwrap();
     free_with(layer, scroll);
@@ -1288,20 +1289,20 @@ fn a_relayout_hook_runs_after_the_roots_are_laid_out_until_its_handle_drops() {
 #[test]
 fn the_box_model_reads_the_active_surfaces_layout() {
     reset_layout_runtime();
-    let (leaf, _) = new_leaf(LayoutStyle::new().pad(5.0).gap(2.0)).unwrap();
+    let padded = new_container(LayoutStyle::row().pad(5.0).gap(2.0), &[]).unwrap();
     compute_layout(
-        leaf,
+        padded,
         AvailableSpace::Definite(100.0),
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
 
-    let model = box_model(leaf).unwrap();
+    let model = box_model(padded).unwrap();
     assert_eq!(model.padding, geometry_core::Insets::all(5.0));
     assert_eq!(model.gap, geometry_core::Size::new(2.0, 2.0));
 
-    remove_node(leaf);
-    assert_eq!(box_model(leaf), None, "a freed node answers None");
+    remove_node(padded);
+    assert_eq!(box_model(padded), None, "a freed node answers None");
 }
 
 #[test]
