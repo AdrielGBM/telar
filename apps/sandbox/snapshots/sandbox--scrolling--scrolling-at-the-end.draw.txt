@@ -1,0 +1,120 @@
+frame 360x240 lang=en
+element group
+  rect 0,0 360x240 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 16,16 164x160 border=1 border-color=#e2e5eeff radius=8
+          element scrollarea
+            clip 16,16 164x160
+              matrix 1,0,0,1,16,-367
+                element group
+                  element group
+                    rect 14,14 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,24
+                        text 0,0 108x15.6 "Scrollable item 0" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,58 136x35 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,68
+                        text 0,0 108x15.6 "Scrollable item 1" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,101 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,111
+                        text 0,0 108x15.6 "Scrollable item 2" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,145 136x35 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,155
+                        text 0,0 108x15.6 "Scrollable item 3" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,188 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,198
+                        text 0,0 108x15.6 "Scrollable item 4" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,232 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,242
+                        text 0,0 108x15.6 "Scrollable item 5" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,276 136x35 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,286
+                        text 0,0 108x15.6 "Scrollable item 6" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,319 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,329
+                        text 0,0 108x15.6 "Scrollable item 7" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,363 136x35 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,373
+                        text 0,0 108x15.6 "Scrollable item 8" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,406 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,416
+                        text 0,0 108x15.6 "Scrollable item 9" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,450 136x36 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,460
+                        text 0,0 108x15.6 "Scrollable item 10" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 14,494 136x35 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+                    element group
+                      matrix 1,0,0,1,28,504
+                        text 0,0 108x15.6 "Scrollable item 11" size=13 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            rect 172,128.85 6x47.15 fill=#686d828c radius=3
+            rect 16,16 164x160 border=2 border-color=#14161fff
+            rect 18,18 160x156 border=1 border-color=#ffffffff
+          end
+        end
+      end
+    end
+  end
+end
