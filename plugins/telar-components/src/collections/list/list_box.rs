@@ -350,7 +350,11 @@ impl<K: RowKey> Options<K> {
         };
         let cursor = {
             let options = self.clone();
-            move || options.state.at(&options.shown())
+            move || {
+                let rows = options.shown();
+                let row = &rows[options.state.at(&rows)?];
+                Some(row.built_under(options.state.query_text()))
+            }
         };
         let options = self.clone();
         let shape = self.shape;

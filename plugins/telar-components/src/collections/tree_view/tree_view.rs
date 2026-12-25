@@ -458,7 +458,10 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let builds = tree.clone();
         let cursor = {
             let tree = tree.clone();
-            move || tree.state.at(&tree.state.entries())
+            move || {
+                let rows = tree.state.entries();
+                Some(rows[tree.state.at(&rows)?].node.id.clone())
+            }
         };
         let rows = tree.state.places().clone().list(
             OVERSCAN,

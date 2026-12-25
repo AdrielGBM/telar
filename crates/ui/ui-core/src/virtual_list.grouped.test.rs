@@ -63,6 +63,7 @@ impl Mounted {
                     true => VirtualRows::measured(viewport.clone(), ROW),
                 };
                 handed = Some((viewport, rows.clone()));
+                rows.keep_built(move || kept.get());
                 let list = VirtualList::grouped(
                     LayoutStyle::column(),
                     rows,
@@ -73,7 +74,7 @@ impl Mounted {
                     RunMotion::Instant,
                     row,
                 )?;
-                Ok(box_item(list.keep_built(move || kept.get())))
+                Ok(box_item(list))
             })
             .unwrap()
             .stop(Role::ListBox)

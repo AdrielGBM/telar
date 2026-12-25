@@ -198,7 +198,7 @@ impl RowPlaces {
         }
     }
 
-    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row at the index `cursor` answers wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
+    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row `cursor` names wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
     pub(crate) fn list<Item, Key, S, K, G, B>(
         &self,
         overscan: usize,
@@ -206,7 +206,7 @@ impl RowPlaces {
         key: K,
         group: G,
         build: B,
-        cursor: impl Fn() -> Option<usize> + 'static,
+        cursor: impl Fn() -> Option<Key> + 'static,
     ) -> Result<VirtualList, LayoutError>
     where
         Key: Hash + 'static,
@@ -216,17 +216,18 @@ impl RowPlaces {
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let list = VirtualList::grouped(
+        let rows = self.rows.rekeyed();
+        rows.keep_built(move || cursor().into_iter().collect());
+        VirtualList::grouped(
             LayoutStyle::column(),
-            self.rows.rekeyed(),
+            rows,
             overscan as f32 * self.row_height,
             source,
             key,
             group,
             self.runs,
             move |_, item| build(item),
-        )?;
-        Ok(list.keep_built(move || cursor().into_iter().collect()))
+        )
     }
 
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header. Worked out from where the row stands rather than from a node, because it may not be built; a measured row not yet built is followed again once it is.

@@ -23,6 +23,7 @@ use crate::container::Container;
 use crate::context::{
     layout_signal, set_height_share, use_laid_out_surface_size, use_surface_size,
 };
+use crate::focus;
 use crate::folds::{Change, Folds};
 use crate::height_index::{HeightIndex, RowHeights};
 use crate::keyed_values::{KeyedValues, RowItem};
@@ -273,14 +274,10 @@ impl<Item> Stored<Item> {
 ///
 /// `source` still returns every item, but runs only when what it reads changes: every constructor keeps the list it last returned, and a scroll or a moved cursor cuts the new window from that, cloning just the rows it builds — which, with the comparison that tells a row whose item changed, is why the items must be [`RowItem`]s. Producing a `Vec` of plain data is cheap next to what this defers: constructing widgets, decoding images, laying out text.
 ///
-/// A row that has to exist wherever the view is scrolled, the row a keyboard cursor rests on above all, is kept built with [`keep_built`](Self::keep_built).
+/// The row holding the focus, and the one on each side of it, stay built wherever the view is scrolled, so typing goes on reaching it and Tab goes on to its neighbors; any other row that has to exist is kept built with [`VirtualRows::keep_built`].
 pub struct VirtualList {
     list: ReactiveList,
-    kept: RwSignal<KeptRows>,
 }
-
-/// The indexes of the rows a [`VirtualList`] builds wherever the view is, worked out again only when what the caller's set reads changes, so a scroll cuts its window from the set as it last stood.
-type KeptRows = Option<Memo<Vec<usize>>>;
 
 impl VirtualList {
     /// A list of the items `source` returns, each a row under the key `key` gives it, building the rows on screen and `overscan` px more beyond each edge.
@@ -388,10 +385,9 @@ impl VirtualList {
         build: impl Fn(ReadSignal<usize>, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>
         + 'static,
     ) -> Result<Self, LayoutError> {
-        let kept = signal(None);
         let folds = motion.folds();
         let items = adopted_items(&rows, source, group, key, folds.clone());
-        let slots = window_slots(&rows, overscan, kept, items, folds.clone());
+        let slots = window_slots(&rows, overscan, items, folds.clone());
         let handle = Rc::clone(&rows);
         let builder = SlotBuilder {
             rows,
@@ -403,17 +399,7 @@ impl VirtualList {
         };
         let list = reconciled(container_style, slots, builder)?;
         handle.stand_in(list.layout_node());
-        Ok(Self { list, kept })
-    }
-
-    /// Builds the rows at the indexes `rows` answers wherever the view is scrolled, besides the rows on screen: what a control needs of the row it points a reader at, which has to exist for the reader to hear it.
-    ///
-    /// A kept row outside the window is built where it stands among all the rows, with a spacer for the rows between it and the window, so the content keeps its true height and the scrollbar its truth; in a measured list it is measured like any other row built. Indexes past the last row, and rows already on screen, are passed over, so `rows` may answer whatever it likes while the items change.
-    ///
-    /// Rows are named by index rather than by key because a positional list has no key, and a caller following a row by an id of its own finds that row's index among the items it hands the list. `rows` runs again whenever what it reads changes, and only then, so a set that follows a cursor or the items moves with them while a scroll costs it nothing.
-    pub fn keep_built(self, rows: impl Fn() -> Vec<usize> + 'static) -> Self {
-        self.kept.set(Some(memo(rows)));
-        self
+        Ok(Self { list })
     }
 }
 
@@ -435,11 +421,6 @@ impl Component for VirtualList {
     fn debug_name(&self) -> &'static str {
         "VirtualList"
     }
-}
-
-/// The indexes of the rows `kept` keeps built, read now.
-fn kept_rows(kept: RwSignal<KeptRows>) -> Vec<usize> {
-    kept.get().map_or_else(Vec::new, |rows| rows.get())
 }
 
 /// The runs of rows to build among `count`: the `windows` and each of `kept`, in order, runs that touch or overlap joined into one.
@@ -516,15 +497,6 @@ fn collapsed(folds: &Option<Rc<Folds>>, rows: &RowHeights, run: Range<usize>) ->
         .map_or(0.0, |folds| folds.collapsed(rows, run))
 }
 
-/// The rows `kept` keeps built and those the runs `folds` plays shut after.
-fn held_rows(kept: RwSignal<KeptRows>, folds: &Option<Rc<Folds>>) -> Vec<usize> {
-    let mut held = kept_rows(kept);
-    if let Some(folds) = folds {
-        held.extend(folds.anchors());
-    }
-    held
-}
-
 /// The items `source` returns, their keys handed to `rows` so each row stands where its key says, and each change handed to `folds` to play.
 fn adopted_items<Item: 'static>(
     rows: &Rc<Rows>,
@@ -558,23 +530,41 @@ fn adopted_items<Item: 'static>(
     })
 }
 
-/// The window of a list, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
+/// The row at `at` and the one on each side of it, those past either end left to be passed over.
+fn beside(at: usize) -> impl Iterator<Item = usize> {
+    at.saturating_sub(1)..=at + 1
+}
+
+/// The window of a list, as the runs `folds` plays leave it, the rows its holders keep built and the one the focus is in, between the spacers standing for the rows around them, each run of a group's rows held in its box.
 fn window_slots<Item: RowItem>(
     rows: &Rc<Rows>,
     overscan: f32,
-    kept: RwSignal<KeptRows>,
     items: RwSignal<Stored<Item>>,
     folds: Option<Rc<Folds>>,
 ) -> impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static {
     let (_, offset_y) = rows.viewport.offset();
     let rows = Rc::clone(rows);
+    let focused = rows.focused();
     move || {
         rows.revision.get();
         let start = offset_y.get() - (rows.origin.get() - rows.header.get()).max(0.0);
         let shown = shown_band(&rows.viewport);
-        let held = held_rows(kept, &folds);
+        let kept = rows.kept();
+        let focused = focused.get();
         items.with(|stored| {
             let items = &stored.items;
+            let keys = &stored.present.rows;
+            let held: Vec<usize> = kept
+                .into_iter()
+                .filter_map(|key| keys.place(key))
+                .chain(
+                    focused
+                        .and_then(|key| keys.place(key))
+                        .into_iter()
+                        .flat_map(beside),
+                )
+                .chain(folds.iter().flat_map(|folds| folds.anchors()))
+                .collect();
             let heights = rows.heights.borrow();
             let count = items.len();
             let windows: Vec<Range<usize>> = match shown {
@@ -945,6 +935,8 @@ struct Rows {
     keys: RefCell<Rc<Keys>>,
     /// The box of each row built, by its key.
     built: RefCell<HashMap<u64, NodeId>>,
+    /// The keys of the rows kept built, by whoever keeps them, each under a number of its own.
+    holders: RwSignal<Vec<(u64, Memo<Vec<u64>>)>>,
     /// What has been measured of the rows, in a list whose rows differ.
     measured: Option<Measured>,
     /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
@@ -1091,6 +1083,24 @@ impl<K> VirtualRows<K> {
         rows.bring_into_view(index, margin);
     }
 
+    /// Keeps the rows `keys` names built wherever the view is scrolled, besides the rows on screen: what a control needs of the row it points a reader at, which has to exist for the reader to hear it, and an editor of the row it is open in. Called once for each thing that needs rows kept: every row any of them names is built, and each stops keeping its own as the owner it was made under is disposed.
+    ///
+    /// A kept row outside the window is built where it stands among all the rows, with a spacer for the rows between it and the window, so the content keeps its true height and the scrollbar its truth; in a measured list it is measured like any other row built. It goes wherever its key goes, and a key no row has keeps nothing. `keys` runs again whenever what it reads changes, and only then, so a scroll costs it nothing.
+    pub fn keep_built(&self, keys: impl Fn() -> Vec<K> + 'static)
+    where
+        K: Hash,
+    {
+        let holders = self.rows.holders;
+        let held = memo(move || keys().iter().map(hash_key).collect::<Vec<u64>>());
+        let holder = holders.peek_with(|all| all.last().map_or(0, |(last, _)| last + 1));
+        holders.update(|all| all.push((holder, held)));
+        on_cleanup(move || {
+            if holders.is_alive() {
+                holders.update(|all| all.retain(|(at, _)| *at != holder));
+            }
+        });
+    }
+
     /// Makes rows of the list anchors a link can reach whether they are built or not, as [`PageAnchor::page_anchor`](crate::PageAnchor::page_anchor) makes a box one: `anchors` names each anchor and the key of the row it stands for, the key the list was given for that row (its index, in a list keyed by place), and is read again whenever what it reads changes.
     ///
     /// Following one, or arriving at an address that names one, brings its row to the top of the view, below the header and the arrival margin, then the view to the top of every scroll around it, and keeps it there while the rows around it are measured, until the reader moves the page. A name belongs to one row; the anchors are withdrawn when the owner that made them is disposed, so make them where the list is built.
@@ -1166,6 +1176,7 @@ impl Rows {
             heights: RefCell::new(heights),
             keys: RefCell::default(),
             built: RefCell::default(),
+            holders: signal(Vec::new()),
             measured,
             revision: signal(0),
             pending: Cell::new(None),
@@ -1221,6 +1232,26 @@ impl Rows {
         *self.keys.borrow_mut() = keys;
         self.pending.set(None);
         self.moved();
+    }
+
+    /// The keys of every row kept built, read now.
+    fn kept(&self) -> Vec<u64> {
+        let holders = self.holders.get();
+        let held = holders.iter().filter_map(|(_, keys)| keys.try_get());
+        held.flatten().collect()
+    }
+
+    /// The key of the row the focused control stands in, or was opened from, while there is one.
+    fn focused(self: &Rc<Self>) -> Memo<Option<u64>> {
+        let rows = Rc::clone(self);
+        memo(move || {
+            let focused = focus::current().and_then(focus::use_node_of)?;
+            let built = rows.built.borrow();
+            crate::input_region::lineage(focused).find_map(|at| {
+                let row = built.iter().find(|(_, node)| **node == at);
+                row.map(|(key, _)| *key)
+            })
+        })
     }
 
     /// The rows on screen, where the list is what the view's top edge shows and the view is the list's to keep: not at the start of the scroll, which is read from its top whatever arrives there, unless it is a scroll that follows its end; nor while it follows it, or rests at snap points.

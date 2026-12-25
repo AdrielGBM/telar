@@ -148,6 +148,11 @@ impl Notes {
         let id = field.id.expect("a field is a control");
         let gone = |_: &Event| panic!("a field of this surface is reached directly");
         crate::accessibility::perform_action(id, AccessAction::Focus, gone);
+        self.type_keys(text);
+    }
+
+    /// Types `text` at whatever holds the keyboard.
+    fn type_keys(&mut self, text: &str) {
         for typed in text.chars() {
             self.tree.on_event(&Event::KeyPressed {
                 key: Key::Char(typed),
@@ -277,5 +282,90 @@ fn a_row_that_moves_to_another_group_is_built_again_there_and_the_rest_stay() {
             [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)],
             "{kind}"
         );
+    }
+}
+
+/// The ids of the rows built, top to bottom.
+fn built(notes: &Notes) -> Vec<u32> {
+    notes.places().into_iter().map(|(id, _)| id).collect()
+}
+
+#[test]
+fn the_row_the_keyboard_is_in_stays_with_its_neighbors_however_far_the_view_goes() {
+    for (kind, make) in KINDS {
+        let mut notes = Notes::new(make, (0..400).collect());
+        notes.type_in(3, "hi");
+
+        notes.viewport.scroll_to(0.0, 200.0 * ROW);
+        notes.settle();
+        notes.assert_kept(3, "hi", kind);
+        let window: Vec<u32> = (200..211).collect();
+        assert_eq!(built(&notes), [&[2, 3, 4], &window[..]].concat(), "{kind}");
+
+        notes.type_keys("!");
+        notes.assert_kept(3, "hi!", kind);
+
+        notes.viewport.scroll_to(0.0, 200.0 * ROW);
+        notes.settle();
+        focus::focus_next();
+        notes.settle();
+        assert!(notes.field(4).focused, "{kind}: Tab goes to the next row");
+
+        notes.viewport.scroll_to(0.0, 200.0 * ROW);
+        notes.settle();
+        focus::focus_previous();
+        notes.settle();
+        notes.assert_kept(3, "hi!", kind);
+
+        notes.viewport.scroll_to(0.0, 200.0 * ROW);
+        focus::clear();
+        notes.settle();
+        assert_eq!(built(&notes), window, "{kind}: nothing holds a row now");
+    }
+}
+
+#[test]
+fn a_row_is_kept_built_while_anyone_keeps_it() {
+    for (kind, make) in KINDS {
+        let notes = Notes::new(make, (0..400).collect());
+        let window: Vec<u32> = (0..11).collect();
+        let keep = |ids: &'static [u32]| {
+            let rows = notes.rows.clone();
+            OwnedBuild::run(move || rows.keep_built(move || ids.to_vec())).1
+        };
+
+        let first = keep(&[50, 300]);
+        let second = keep(&[300, 1_000]);
+        notes.settle();
+        assert_eq!(built(&notes), [&window[..], &[50, 300]].concat(), "{kind}");
+
+        drop(first);
+        notes.settle();
+        assert_eq!(built(&notes), [&window[..], &[300]].concat(), "{kind}");
+
+        drop(second);
+        notes.settle();
+        assert_eq!(built(&notes), window, "{kind}");
+    }
+}
+
+#[test]
+fn a_row_kept_built_goes_where_its_key_goes_and_leaves_with_it() {
+    for (kind, make) in KINDS {
+        let notes = Notes::new(make, (0..400).collect());
+        let rows = notes.rows.clone();
+        let (_, _held) = OwnedBuild::run(|| rows.keep_built(|| vec![300]));
+        notes.settle();
+        notes.builds.set(0);
+
+        notes.change(|ids| {
+            let moved = ids.remove(300);
+            ids.insert(50, moved);
+        });
+        assert_eq!(notes.places().last(), Some(&(300, 51)), "{kind}");
+        assert_eq!(notes.builds.get(), 0, "{kind}: the row it was");
+
+        notes.change(|ids| ids.retain(|id| *id != 300));
+        assert_eq!(built(&notes), (0..11).collect::<Vec<_>>(), "{kind}");
     }
 }

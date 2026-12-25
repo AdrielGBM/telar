@@ -868,12 +868,17 @@ fn a_virtual_zone_of_thousands_of_items_builds_only_those_its_scroll_shows() {
 
 #[test]
 fn an_item_carried_past_the_items_built_at_the_press_lands_where_it_is_let_go() {
-    carry_past_the_items_built(virtual_board());
+    carry_past_the_items_built(virtual_board(), true);
+}
+
+#[test]
+fn an_item_the_keyboard_left_is_carried_on_though_it_is_no_longer_built() {
+    carry_past_the_items_built(virtual_board(), false);
 }
 
 #[test]
 fn an_item_of_a_zone_whose_rows_are_all_one_height_is_carried_past_the_items_built() {
-    carry_past_the_items_built(virtual_board_of(VirtualRows::fixed, |_| ROW));
+    carry_past_the_items_built(virtual_board_of(VirtualRows::fixed, |_| ROW), true);
 }
 
 #[test]
@@ -887,12 +892,15 @@ fn an_item_stands_the_one_height_its_loop_gives_every_row_whatever_it_holds() {
     }
 }
 
-/// Picks the second item of `board` up, holds it at the foot of the view until the zone has scrolled far past it, and lets it go there.
-fn carry_past_the_items_built(mut board: VirtualBoard) {
+/// Picks the second item of `board` up, holds it at the foot of the view until the zone has scrolled far past it, and lets it go there: with the keyboard still on it, which `keeps_focus` says, it stays built.
+fn carry_past_the_items_built(mut board: VirtualBoard, keeps_focus: bool) {
     let start = board.drawn(1).expect("the second item is built");
     let (x, y) = telar::testing::center(start);
     board.event(press(x, y));
     board.event(moved(x, y + 100.0));
+    if !keeps_focus {
+        telar::focus::clear();
+    }
     board.event(moved(x, f64::from(VIEW) - 5.0));
     for _ in 0..40 {
         advance_time(Duration::from_millis(50));
@@ -902,9 +910,14 @@ fn carry_past_the_items_built(mut board: VirtualBoard) {
         board.viewport.peek_offset().1 > 1000.0,
         "the zone scrolled far past the item picked up"
     );
+    assert_eq!(
+        board.drawn(1).is_some(),
+        keeps_focus,
+        "whether the item picked up is still built"
+    );
     assert!(
-        board.drawn(1).is_none(),
-        "the item picked up is no longer built"
+        board.drawn(5).is_none(),
+        "one further down than its neighbors is not"
     );
     board.event(release(x, f64::from(VIEW) - 5.0));
     let drops = board.drops.borrow().clone();

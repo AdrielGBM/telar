@@ -429,11 +429,23 @@ pub(crate) struct Row<K: 'static> {
 #[derive(Clone, Copy, Context)]
 pub(crate) struct AmongRows;
 
+/// What a row shown is built under: see [`Row::built_under`].
+pub(crate) type BuiltUnder<K> = (RowId<K>, usize, Option<Rc<str>>);
+
 impl<K: 'static> Row<K> {
     /// Builds the row from the props it was declared with, among its host's rows, for a row built as it is written, a rule: called each time it is shown. Nothing for a row its host draws.
     pub(crate) fn build(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         let held = Rc::clone(&self.held);
         Children::new(move || Ok(held.build()?.into_iter().collect())).build_with(AmongRows)
+    }
+
+    /// What it is built under when shown for `query`: its id, its declaration, so a row another part of the markup now declares is built again from what that says, and the query, whose finds are a view of their own.
+    pub(crate) fn built_under(&self, query: Option<Rc<str>>) -> BuiltUnder<K>
+    where
+        K: Clone,
+    {
+        let declared = Rc::as_ptr(&self.held).cast::<()>() as usize;
+        (self.id.clone(), declared, query)
     }
 
     /// What its host draws it as, for a row the host draws itself: see [`RowDecl::item`].
@@ -519,13 +531,9 @@ impl<K: RowKey> ShownRow<K> {
         self.group.clone()
     }
 
-    /// What the row is built under: its id, its declaration, so a row another part of the markup now declares is built again from what that says, and the query it was shown for, whose finds are a view of their own.
-    pub(crate) fn key(&self) -> (RowId<K>, usize, Option<Rc<str>>) {
-        (
-            self.row.id.clone(),
-            Rc::as_ptr(&self.row.held).cast::<()>() as usize,
-            self.query.clone(),
-        )
+    /// What the row is built under: see [`Row::built_under`].
+    pub(crate) fn key(&self) -> BuiltUnder<K> {
+        self.row.built_under(self.query.clone())
     }
 }
 

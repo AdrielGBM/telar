@@ -620,11 +620,12 @@ impl<K: RowKey> Menu<K> {
             let (menu, panel) = (self.clone(), panel.clone());
             move || panel.rows.get().shown_for(menu.state.query_text())
         };
-        let kept = {
+        let pointed = {
             let (menu, panel) = (self.clone(), panel.clone());
             move || {
                 let id = menu.pointed_id(&panel)?;
-                panel.rows.with(|rows| rows.position(&id))
+                let query = menu.state.query_text();
+                (panel.rows).with(|rows| Some(rows[rows.position(&id)?].built_under(query)))
             }
         };
         let (menu, built) = (self.clone(), panel.clone());
@@ -634,7 +635,7 @@ impl<K: RowKey> Menu<K> {
             ShownRow::key,
             ShownRow::group,
             move |shown| menu.row(&built, shown),
-            kept,
+            pointed,
         )
     }
 

@@ -88,6 +88,7 @@ mod measured {
                             false => rows,
                         };
                         handed = Some((viewport, rows.clone()));
+                        rows.keep_built(move || kept.get());
                         if anchored {
                             rows.page_anchors(move || {
                                 items.with(|items| {
@@ -122,8 +123,7 @@ mod measured {
                                 });
                                 Ok(box_item(row))
                             },
-                        )?
-                        .keep_built(move || kept.get());
+                        )?;
                         if header == 0.0 {
                             return Ok(box_item(list));
                         }
@@ -815,9 +815,11 @@ mod fixed {
                     LayoutStyle::new().width(200.0).height(100.0),
                     |viewport| {
                         handed = Some(viewport.clone());
+                        let rows = VirtualRows::fixed(viewport, 20.0);
+                        rows.keep_built(move || kept.get());
                         let list = VirtualList::new(
                             LayoutStyle::new().flex_column(),
-                            VirtualRows::fixed(viewport, 20.0),
+                            rows,
                             40.0,
                             move || {
                                 runs.set(runs.get() + 1);
@@ -836,8 +838,7 @@ mod fixed {
                                     |_| RenderNode::Empty,
                                 )?))
                             },
-                        )?
-                        .keep_built(move || kept.get());
+                        )?;
                         Ok(box_item(list))
                     },
                 )
@@ -913,7 +914,7 @@ mod fixed {
         assert_eq!(
             at(&list),
             (0..8).chain([900]).collect::<Vec<_>>(),
-            "row 900 is built beside the window, nothing between, and an index past the end is passed over"
+            "row 900 is built beside the window, nothing between, and a key no row has is passed over"
         );
 
         list.kept.set(vec![4, 500]);

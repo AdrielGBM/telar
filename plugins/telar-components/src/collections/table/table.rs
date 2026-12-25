@@ -993,7 +993,10 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
     };
     let cursor = {
         let table = table.clone();
-        move || table.acting_row(&table.grid().entries())
+        move || {
+            let rows = table.grid().entries();
+            Some(rows[table.acting_row(&rows)?].built_under())
+        }
     };
     let body = {
         let table = table.clone();
