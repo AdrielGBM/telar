@@ -6,6 +6,7 @@
 mod clock;
 mod effect;
 mod home;
+mod leased;
 mod memo;
 mod owner_cell;
 mod reactive;
@@ -26,6 +27,7 @@ pub use clock::{
     thread_clock_now,
 };
 pub use effect::{effect, reads_state, untrack};
+pub use leased::{Leased, WeakLeased};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;
 pub use reactive::{IntoReactive, Reactive};
