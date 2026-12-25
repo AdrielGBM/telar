@@ -7,12 +7,12 @@ use telar::{
     ControlSize, Declared, DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler,
     LayoutItem, LayoutStyle, Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta,
     ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus, layout_signal,
-    relayout_if_dirty,
+    relayout_if_dirty, signal,
 };
 
 use crate::CopyTokens;
 use crate::display::code_view::code_view::CodeViewPropsBuilder;
-use crate::display::code_view::listing::{self, Row};
+use crate::display::code_view::listing::{self, Listing, Row, Written};
 use crate::{
     ButtonProps, CodeLanguage, CodeNote, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
     TokenKind, button, code_view,
@@ -29,8 +29,28 @@ fn spans() -> Vec<CodeSpan> {
     ]
 }
 
+fn listed(first_line: u32, written: Written) -> Vec<Row> {
+    let mut listing = Listing::new(first_line);
+    listing.follow(written);
+    all(&listing)
+}
+
+fn all(listing: &Listing) -> Vec<Row> {
+    (0..listing.len())
+        .filter_map(|index| Some(Row::clone(listing.row(index)?)))
+        .collect()
+}
+
 fn rows(code: &str, spans: &[CodeSpan], notes: &[CodeNote]) -> Vec<Row> {
-    listing::rows(code, spans, notes, &[], 1)
+    listed(
+        1,
+        Written {
+            code: code.into(),
+            spans: spans.to_vec(),
+            notes: notes.to_vec(),
+            ..Written::default()
+        },
+    )
 }
 
 fn texts(rows: &[Row]) -> Vec<&str> {
@@ -137,12 +157,13 @@ fn a_mark_on_a_line_the_block_does_not_show_is_left_out() {
 
 #[test]
 fn line_marks_set_apart_the_lines_they_number_from_the_first_line() {
-    let rows = listing::rows(
-        "a\nb\nc\n",
-        &[],
-        &[],
-        &[(11, LineMark::Added), (99, LineMark::Removed)],
+    let rows = listed(
         10,
+        Written {
+            code: "a\nb\nc\n".into(),
+            line_marks: vec![(11, LineMark::Added), (99, LineMark::Removed)],
+            ..Written::default()
+        },
     );
     assert_eq!(
         rows.iter().map(|row| row.line).collect::<Vec<_>>(),
@@ -1074,18 +1095,58 @@ fn the_sideways_scroll_reaches_the_end_of_a_line_not_yet_built() {
 /// A message under its line is a row of its own, counted among the lines; one on a line the block does not show is no row.
 #[test]
 fn each_row_says_where_it_stands_among_all_the_rows() {
-    let places: Vec<(u32, u32)> = rows(
-        "let x = y;\nz\n",
-        &[],
-        &[
-            CodeNote::new(1, 9..10).message("not found"),
-            CodeNote::new(9, 1..2).message("elsewhere"),
-        ],
-    )
-    .iter()
-    .map(|row| (row.place.position.get(), row.place.size.get()))
-    .collect();
+    let mounted = Mounted::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code("let x = y;\nz\n")
+            .notes(vec![
+                CodeNote::new(1, 9..10).message("not found"),
+                CodeNote::new(9, 1..2).message("elsewhere"),
+            ])
+            .copyable(false)
+            .build(),
+    );
+    let places: Vec<(u32, u32)> = mounted
+        .items()
+        .into_iter()
+        .map(|(_, place, size)| (place, size))
+        .collect();
     assert_eq!(places, [(1, 3), (2, 3), (3, 3)]);
+}
+
+/// A program's output grows a line at a time: the lines already shown are not styled anew for it, as a palette of the caller's sees, asked only about the tokens of what was added.
+#[test]
+fn a_line_added_leaves_the_lines_above_it_as_they_were_drawn() {
+    let code = signal(String::from("// a comment\nlet x = 1;\n"));
+    let asked: Rc<RefCell<Vec<TokenKind>>> = Rc::default();
+    let styled = Rc::clone(&asked);
+    let mut mounted = Mounted::new(
+        CodeViewProps::props()
+            .label("Output")
+            .code(code)
+            .language(CodeLanguage::Rust)
+            .restyle_token(Rc::new(move |kind| {
+                styled.borrow_mut().push(kind);
+                listing::theme_token_style(kind)
+            }))
+            .build(),
+    );
+    assert!(asked.borrow().contains(&TokenKind::Comment));
+    asked.take();
+
+    code.update(|code| code.push_str("\"said\"\n"));
+    let asked = asked.take();
+    mounted.settle();
+
+    assert!(mounted.drawn().iter().any(|text| text == "\"said\""));
+    assert!(
+        asked.contains(&TokenKind::String),
+        "the line added is styled: {asked:?}"
+    );
+    assert!(
+        !asked.contains(&TokenKind::Comment) && !asked.contains(&TokenKind::Number),
+        "the lines above are not: {asked:?}"
+    );
 }
 
 /// Code is set in the family the theme names for it, the generic monospace one by default.

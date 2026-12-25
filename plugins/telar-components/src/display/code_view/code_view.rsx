@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::display::code_view::listing::{
-    self, CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind, TokenStyler,
+    self, CodeLanguage, CodeNote, CodeSpan, LineMark, Lines, TokenKind, TokenStyler, Written,
 };
 use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
@@ -179,59 +179,41 @@ fn frame(tone: Tone) -> Color {
 let size = props.size;
 let first_line = props.first_line.max(1);
 let language = props.language;
-let colored = {
+let tokens = {
     let code = props.code.clone();
-    memo(move || language.spans(&code.get()))
+    memo(move || match language {
+        CodeLanguage::Plain => Vec::new(),
+        language => language.spans(&code.get()),
+    })
 };
-let rows = {
+let lines = {
     let (code, spans, notes, line_marks) = (
         props.code.clone(),
         props.spans.clone(),
         props.notes.clone(),
         props.line_marks.clone(),
     );
-    memo(move || {
-        let mut runs = spans.get();
-        colored.with(|colored| runs.extend_from_slice(colored));
-        listing::rows(
-            &code.get(),
-            &runs,
-            &notes.get(),
-            &line_marks.get(),
-            first_line,
-        )
+    Lines::following(first_line, move || Written {
+        code: code.get(),
+        spans: spans.get(),
+        tokens: tokens.get(),
+        notes: notes.get(),
+        line_marks: line_marks.get(),
     })
 };
+let count = lines.count();
 let styler: TokenStyler = props
     .restyle_token
     .clone()
     .unwrap_or_else(|| Rc::new(listing::theme_token_style));
-let signed = memo(move || {
-    rows.get()
-        .iter()
-        .any(|row| row.line.and_then(LineMark::sign).is_some())
-});
+let signed = lines.signed();
 let block: RwSignal<Option<telar::NodeId>> = signal(None);
-let gutter = memo(move || {
-    let last = first_line
-        + rows
-            .get()
-            .iter()
-            .filter(|row| row.number.is_some())
-            .count()
-            .max(1) as u32
-        - 1;
-    drawn_width(&last.to_string(), size, block.get())
-});
+let last_number = lines.last_number();
+let gutter = memo(move || drawn_width(&last_number.get().to_string(), size, block.get()));
 let sign_width = memo(move || drawn_width("\u{2212}", size, block.get()));
 // Only the rows on screen are built, so the widest line is measured here to keep the sideways scroll as wide as the code wherever the view is; in a monospace face the line of the most characters is the widest.
-let widest = memo(move || {
-    rows.with(|rows| {
-        rows.iter()
-            .max_by_key(|row| row.text.chars().count())
-            .map_or(0.0, |row| drawn_width(&row.text, size, block.get()))
-    })
-});
+let widest_row = lines.widest();
+let widest = memo(move || drawn_width(&widest_row.get().text, size, block.get()));
 let headed = props.title.is_some() || props.action.is_handed();
 
 let copied = signal(false);
@@ -259,7 +241,7 @@ let copy_label = move || {
         strings::COPY
     })
 };
-let tokens = memo(CodeViewTokens::current);
+let look = memo(CodeViewTokens::current);
 let floating_room = signal(telar::Rect::default());
 let revealed = signal(false);
 
@@ -267,9 +249,9 @@ let revealed = signal(false);
 // A section, whose name labels the code it holds; a group's name would be read in place of the code.
 col role:section a11y_label:$props.label track_node_id:block track_revealed:revealed
         fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
-        radius:($tokens.radius()) surface:(props.style.clone()) clip:true dir:ltr
+        radius:($look.radius()) surface:(props.style.clone()) clip:true dir:ltr
     if headed
-        row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
+        row align:center gap:(shared::gap_md(size)) pad_x:($look.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
                 if let Some(title) = props.title.clone()
                     text "{$title}" max_lines:1 ellipsis
@@ -280,10 +262,11 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
     scroll shrink:1 min_height:0 a11y_label:$props.label
         col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-                pad_y:($tokens.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
-            for row in $rows virtual estimated_height:(line_estimate(size))
-                row role:listitem positioned:(row.get().place) gap:(shared::gap_lg(size)) pad_start:($tokens.pad(size)) align:start
-                        pad_end:($tokens.pad(size) + if headed { 0.0 } else { $floating_room.width + shared::gap_sm(size) })
+                pad_y:($look.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
+            for index in (0..$count) key *index virtual estimated_height:(line_estimate(size))
+                let row = lines.row(index.peek())
+                row role:listitem positioned:(listing::place(index.peek(), $count)) gap:(shared::gap_lg(size)) pad_start:($look.pad(size)) align:start
+                        pad_end:($look.pad(size) + if headed { 0.0 } else { $floating_room.width + shared::gap_sm(size) })
                         fill:(row.get().line.map_or(Color::TRANSPARENT, listing::line_wash))
                     // The width is the widest number's, measured once the block knows its text, so every row's numbers line up.
                     if props.line_numbers
@@ -317,7 +300,7 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                 button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
     if props.footer.is_handed()
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
-        row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
+        row align:center gap:(shared::gap_md(size)) pad_x:($look.pad(size)) pad_y:(shared::gap_sm(size))
             children props.footer
     // Always present and never seen, so a reader already follows it when the copy lands, which the copy button shows by its own label.
     box role:status absolute announces:(said.get())

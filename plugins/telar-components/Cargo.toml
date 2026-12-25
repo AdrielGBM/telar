@@ -95,5 +95,9 @@ name = "rows_from_data"
 path = "src/rows_from_data.test.rs"
 
 [[bench]]
+name = "code_view"
+harness = false
+
+[[bench]]
 name = "table_edit"
 harness = false

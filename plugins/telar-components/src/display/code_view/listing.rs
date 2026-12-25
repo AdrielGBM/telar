@@ -1,12 +1,16 @@
 //! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked or its language colors, and the messages its marks carry on rows of their own.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::num::NonZeroU32;
-use std::ops::Range;
+use std::ops::{Deref, Range};
 use std::rc::Rc;
 
 use telar::focus::SetPosition;
 use telar::highlight::{Highlight, SyntaxKind};
-use telar::{Color, Declared, DecorationStyle, FontStyle, Paint, Span, Tone, use_theme_tokens};
+use telar::{
+    Color, Declared, DecorationStyle, FontStyle, Memo, Paint, Span, Tone, memo, use_theme_tokens,
+};
 
 use crate::display::code_view::code_view::CodeViewTokens;
 use crate::shared::{self, Wash};
@@ -246,7 +250,7 @@ pub(crate) fn default_token_color(kind: TokenKind) -> Color {
 }
 
 /// One row of the block: a line of the code, or the message a mark on the line above carries.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Row {
     /// The line's number, `None` on a message's row.
     pub number: Option<u32>,
@@ -260,128 +264,418 @@ pub(crate) struct Row {
     pub marked: Vec<(Range<usize>, Tone)>,
     /// The tone a message's row is written in.
     pub message: Option<Tone>,
-    /// Where the row stands among all the block's rows, which a reader is told since only the rows on screen are built.
-    pub place: SetPosition,
 }
 
-/// The rows `code` is drawn as, numbered from `first_line`: one per line, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a note on it carries, in the order of their columns.
-pub(crate) fn rows(
-    code: &str,
-    spans: &[CodeSpan],
-    notes: &[CodeNote],
-    line_marks: &[(u32, LineMark)],
+/// A row the listing and whoever draws it hold alike, so one that did not change is told from its pointer.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SharedRow(Rc<Row>);
+
+impl PartialEq for SharedRow {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0) || self.0 == other.0
+    }
+}
+
+impl Deref for SharedRow {
+    type Target = Row;
+
+    fn deref(&self) -> &Row {
+        &self.0
+    }
+}
+
+/// What a block is handed to draw.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Written {
+    pub code: String,
+    /// The runs its caller marked, which color their text over `tokens`.
+    pub spans: Vec<CodeSpan>,
+    /// The runs its language colors.
+    pub tokens: Vec<CodeSpan>,
+    pub notes: Vec<CodeNote>,
+    pub line_marks: Vec<(u32, LineMark)>,
+}
+
+impl Written {
+    /// The runs that lie in the code and start and end between its characters, in the order they win in.
+    fn runs(&self) -> impl Iterator<Item = &CodeSpan> {
+        self.spans
+            .iter()
+            .chain(&self.tokens)
+            .filter(|span| self.holds(span))
+    }
+
+    fn holds(&self, span: &CodeSpan) -> bool {
+        span.range.start < span.range.end
+            && span.range.end <= self.code.len()
+            && self.code.is_char_boundary(span.range.start)
+            && self.code.is_char_boundary(span.range.end)
+    }
+}
+
+/// The rows a block draws, numbered from its first line: one per line of the code, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a note on it carries, in the order of their columns.
+///
+/// Told again what the block is handed, it keeps the rows of every line above the first that differs, so code that grows costs what was added to it.
+pub(crate) struct Listing {
     first_line: u32,
-) -> Vec<Row> {
-    let kept = code.strip_suffix('\n').unwrap_or(code);
-    let kept = kept.strip_suffix('\r').unwrap_or(kept);
-    let spans: Vec<&CodeSpan> = spans
-        .iter()
-        .filter(|span| {
-            span.range.start < span.range.end
-                && span.range.end <= code.len()
-                && code.is_char_boundary(span.range.start)
-                && code.is_char_boundary(span.range.end)
-        })
-        .collect();
-    let lines = kept.split('\n').count();
-    let shown = first_line..first_line.saturating_add(lines as u32);
-    let messages = notes
-        .iter()
-        .filter(|note| note.message.is_some() && shown.contains(&note.line))
-        .count();
-    let place = placing(lines + messages);
-    let mut rows = Vec::with_capacity(lines + messages);
-    let mut by_start: Vec<usize> = (0..spans.len()).collect();
-    by_start.sort_by_key(|&at| spans[at].range.start);
-    let mut unopened = by_start.into_iter().peekable();
-    let mut open: Vec<usize> = Vec::new();
-    let mut start = 0;
-    for (index, written) in kept.split('\n').enumerate() {
-        let number = first_line + index as u32;
-        let line = line_marks
-            .iter()
-            .rev()
-            .find(|(at, _)| *at == number)
-            .map(|(_, mark)| *mark);
-        let written = written.strip_suffix('\r').unwrap_or(written);
-        let drawn = Drawn::of(written);
-        let end = start + written.len();
-        while let Some(at) = unopened.next_if(|&at| spans[at].range.start < end) {
-            open.push(at);
-        }
-        open.retain(|&at| spans[at].range.end > start);
-        // The order the caller gave them in, so where two runs cover the same text the earlier one colors it.
-        open.sort_unstable();
-        let tokens = open
-            .iter()
-            .map(|&at| spans[at])
-            .filter_map(|span| {
-                let from = span.range.start.max(start);
-                let to = span.range.end.min(start + written.len());
-                (from < to).then(|| (drawn.at(from - start)..drawn.at(to - start), span.kind))
-            })
-            .collect();
-        let mut text = drawn.text.clone();
-        let mut on_line: Vec<(Range<usize>, &CodeNote)> = notes
-            .iter()
-            .filter(|note| note.line == number)
-            .map(|note| (drawn.columns(written, &note.columns), note))
-            .collect();
-        on_line.sort_by_key(|(range, _)| range.start);
-        let marked = on_line
-            .iter()
-            .map(|(range, note)| {
-                let range = match range.is_empty() {
-                    true => range.start..next_char(&text, range.start),
-                    false => range.clone(),
-                };
-                if range.end > text.len() {
-                    text.push(' ');
-                }
-                (range, note.tone)
-            })
-            .collect();
-        rows.push(Row {
-            number: Some(number),
-            line,
-            text: text.clone(),
-            tokens,
-            marked,
-            message: None,
-            place: place(rows.len()),
-        });
-        for (range, mark) in &on_line {
-            let Some(message) = &mark.message else {
-                continue;
-            };
-            let indent = text[..range.start.min(text.len())].chars().count();
-            rows.push(Row {
-                number: None,
-                line,
-                text: format!("{}{message}", " ".repeat(indent)),
-                tokens: Vec::new(),
-                marked: Vec::new(),
-                message: Some(mark.tone),
-                place: place(rows.len()),
-            });
-        }
-        start += written.len() + 1;
-        if code[start - 1..].starts_with("\r\n") {
-            start += 1;
+    written: Written,
+    /// Where each line of the code starts, the empty one after a closing newline included.
+    starts: Vec<usize>,
+    /// The row each line drawn starts at.
+    first_rows: Vec<usize>,
+    rows: Vec<Listed>,
+}
+
+/// A row, with what the rows down to it come to, which stands however many after it are taken off.
+struct Listed {
+    row: SharedRow,
+    characters: usize,
+    /// The index of the row of the most characters, down to this one.
+    widest: usize,
+    /// Whether a row down to this one carries a sign.
+    signed: bool,
+}
+
+impl Listing {
+    pub(crate) fn new(first_line: u32) -> Self {
+        Self {
+            first_line,
+            written: Written::default(),
+            starts: vec![0],
+            first_rows: Vec::new(),
+            rows: Vec::new(),
         }
     }
-    rows
+
+    pub(crate) fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub(crate) fn row(&self, index: usize) -> Option<&SharedRow> {
+        self.rows.get(index).map(|listed| &listed.row)
+    }
+
+    /// The row of the most characters.
+    pub(crate) fn widest(&self) -> Option<&SharedRow> {
+        self.row(self.rows.last()?.widest)
+    }
+
+    /// Whether any row carries a sign.
+    pub(crate) fn is_signed(&self) -> bool {
+        self.rows.last().is_some_and(|last| last.signed)
+    }
+
+    /// The number of the last line.
+    pub(crate) fn last_number(&self) -> u32 {
+        self.first_line + self.first_rows.len().max(1) as u32 - 1
+    }
+
+    /// Brings the rows in line with `now`, building again those from the first line it changes on.
+    pub(crate) fn follow(&mut self, now: Written) {
+        let same = shared_start(&self.written.code, &now.code);
+        let line = match self.rows.is_empty() {
+            true => 0,
+            false => match self.first_line_changed(&now, same) {
+                Some(line) => line,
+                None => return,
+            },
+        };
+        self.starts
+            .truncate(self.starts.partition_point(|&start| start <= same));
+        self.starts.extend(
+            now.code.as_bytes()[same..]
+                .iter()
+                .enumerate()
+                .filter(|(_, byte)| **byte == b'\n')
+                .map(|(at, _)| same + at + 1),
+        );
+        self.written = now;
+        let kept = self
+            .first_rows
+            .get(line)
+            .copied()
+            .unwrap_or(self.rows.len());
+        self.rows.truncate(kept);
+        self.first_rows.truncate(line);
+        self.build_from(self.first_rows.len());
+    }
+
+    /// The first line, counted from none, that `now` draws otherwise than what is listed, its code the same up to the byte `same`.
+    fn first_line_changed(&self, now: &Written, same: usize) -> Option<usize> {
+        let was = &self.written;
+        let recoded = (was.code.len() != same || now.code.len() != same).then_some(same);
+        let start = |span: &CodeSpan| span.range.start;
+        // A run past the end of the code is left out until the code reaches it.
+        let revalued = recoded.and_then(|same| {
+            now.spans
+                .iter()
+                .chain(&now.tokens)
+                .filter(|span| span.range.end > same && was.holds(span) != now.holds(span))
+                .map(start)
+                .min()
+        });
+        let byte = [
+            recoded,
+            revalued,
+            first_changed(&was.spans, &now.spans, start),
+            first_changed(&was.tokens, &now.tokens, start),
+        ]
+        .into_iter()
+        .flatten()
+        .min();
+        let line_at = |byte: usize| self.starts.partition_point(|&start| start <= byte) - 1;
+        let numbered = [
+            first_changed(&was.notes, &now.notes, |note| note.line),
+            first_changed(&was.line_marks, &now.line_marks, |(line, _)| *line),
+        ]
+        .into_iter()
+        .flatten()
+        .min();
+        let line_of = |number: u32| number.saturating_sub(self.first_line) as usize;
+        [byte.map(line_at), numbered.map(line_of)]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+
+    /// Adds the rows of every line from `line` on.
+    fn build_from(&mut self, line: usize) {
+        let written = std::mem::take(&mut self.written);
+        let lines = match written.code.ends_with('\n') {
+            true => self.starts.len() - 1,
+            false => self.starts.len(),
+        };
+        let from = self.starts.get(line).copied().unwrap_or(written.code.len());
+        // In the order they win in, so where two runs cover the same text the earlier one colors it.
+        let runs: Vec<&CodeSpan> = written.runs().filter(|run| run.range.end > from).collect();
+        let mut by_start: Vec<usize> = (0..runs.len()).collect();
+        by_start.sort_by_key(|&at| runs[at].range.start);
+        let mut unopened = by_start.into_iter().peekable();
+        let mut open: Vec<usize> = Vec::new();
+        let marks: HashMap<u32, LineMark> = written.line_marks.iter().copied().collect();
+        let mut notes: HashMap<u32, Vec<&CodeNote>> = HashMap::new();
+        for note in &written.notes {
+            notes.entry(note.line).or_default().push(note);
+        }
+        for index in line..lines {
+            let start = self.starts[index];
+            let next = self.starts.get(index + 1).map(|next| next - 1);
+            let line = &written.code[start..next.unwrap_or(written.code.len())];
+            let line = line.strip_suffix('\r').unwrap_or(line);
+            let end = start + line.len();
+            while let Some(at) = unopened.next_if(|&at| runs[at].range.start < end) {
+                open.push(at);
+            }
+            open.retain(|&at| runs[at].range.end > start);
+            open.sort_unstable();
+            let covering = open.iter().map(|&at| runs[at]).filter_map(|run| {
+                let covered = run.range.start.max(start)..run.range.end.min(end);
+                (covered.start < covered.end)
+                    .then(|| (covered.start - start..covered.end - start, run.kind))
+            });
+            let number = self.first_line + index as u32;
+            self.first_rows.push(self.rows.len());
+            for row in line_rows(
+                line,
+                covering,
+                notes.get(&number).map_or(&[], Vec::as_slice),
+                number,
+                marks.get(&number).copied(),
+            ) {
+                self.push(row);
+            }
+        }
+        self.written = written;
+    }
+
+    fn push(&mut self, row: Row) {
+        let characters = row.text.chars().count();
+        let signed = row.line.and_then(LineMark::sign).is_some();
+        let index = self.rows.len();
+        let listed = match self.rows.last() {
+            Some(above) => Listed {
+                widest: match characters >= self.rows[above.widest].characters {
+                    true => index,
+                    false => above.widest,
+                },
+                signed: signed || above.signed,
+                characters,
+                row: SharedRow(Rc::new(row)),
+            },
+            None => Listed {
+                widest: index,
+                signed,
+                characters,
+                row: SharedRow(Rc::new(row)),
+            },
+        };
+        self.rows.push(listed);
+    }
 }
 
-/// Where the row at index `at` stands among `size` rows, as a reader counts them, from one.
-fn placing(size: usize) -> impl Fn(usize) -> SetPosition {
-    let count =
+/// How many bytes `was` and `now` start with alike.
+fn shared_start(was: &str, now: &str) -> usize {
+    const STRIDE: usize = 4096;
+    let (was, now) = (was.as_bytes(), now.as_bytes());
+    let (was_strides, now_strides) = (was.as_chunks::<STRIDE>().0, now.as_chunks::<STRIDE>().0);
+    let alike = was_strides
+        .iter()
+        .zip(now_strides)
+        .take_while(|(was, now)| was == now)
+        .count()
+        * STRIDE;
+    let rest = was[alike..].iter().zip(&now[alike..]);
+    alike + rest.take_while(|(was, now)| was == now).count()
+}
+
+/// The least of what `place` gives the items `was` and `now` do not start with alike, `None` where they are the same.
+fn first_changed<T: PartialEq, P: Ord>(was: &[T], now: &[T], place: impl Fn(&T) -> P) -> Option<P> {
+    let alike = was
+        .iter()
+        .zip(now)
+        .take_while(|(was, now)| was == now)
+        .count();
+    was[alike..].iter().chain(&now[alike..]).map(place).min()
+}
+
+/// The rows of one line: the line as it is drawn, `covering` the runs on it, then the message of each of its `notes`.
+fn line_rows<'a>(
+    written: &str,
+    covering: impl Iterator<Item = (Range<usize>, TokenKind)>,
+    notes: &[&'a CodeNote],
+    number: u32,
+    line: Option<LineMark>,
+) -> Vec<Row> {
+    let drawn = Drawn::of(written);
+    let tokens = covering
+        .map(|(range, kind)| (drawn.at(range.start)..drawn.at(range.end), kind))
+        .collect();
+    let mut on_line: Vec<(Range<usize>, &'a CodeNote)> = notes
+        .iter()
+        .map(|note| (drawn.columns(written, &note.columns), *note))
+        .collect();
+    on_line.sort_by_key(|(range, _)| range.start);
+    let mut text = drawn.text;
+    let marked = on_line
+        .iter()
+        .map(|(range, note)| {
+            let range = match range.is_empty() {
+                true => range.start..next_char(&text, range.start),
+                false => range.clone(),
+            };
+            if range.end > text.len() {
+                text.push(' ');
+            }
+            (range, note.tone)
+        })
+        .collect();
+    let messages: Vec<Row> = on_line
+        .iter()
+        .filter_map(|(range, note)| {
+            let message = note.message.as_ref()?;
+            let indent = text[..range.start.min(text.len())].chars().count();
+            Some(Row {
+                line,
+                text: format!("{}{message}", " ".repeat(indent)),
+                message: Some(note.tone),
+                ..Row::default()
+            })
+        })
+        .collect();
+    let code = Row {
+        number: Some(number),
+        line,
+        text,
+        tokens,
+        marked,
+        message: None,
+    };
+    std::iter::once(code).chain(messages).collect()
+}
+
+/// What a block's rows come to, read apart from any of them.
+#[derive(Clone, Debug, PartialEq)]
+struct Extent {
+    /// Counts each time the rows followed what the block is handed.
+    followed: u64,
+    rows: usize,
+    last_number: u32,
+    signed: bool,
+    widest: SharedRow,
+}
+
+/// A [`Listing`] that follows what its block reads, each row read on its own.
+#[derive(Clone)]
+pub(crate) struct Lines {
+    listing: Rc<RefCell<Listing>>,
+    extent: Memo<Extent>,
+}
+
+impl Lines {
+    /// The rows of what `written` reads, numbered from `first_line`.
+    pub(crate) fn following(first_line: u32, written: impl Fn() -> Written + 'static) -> Self {
+        let listing = Rc::new(RefCell::new(Listing::new(first_line)));
+        let followed = std::cell::Cell::new(0);
+        let extent = {
+            let listing = Rc::clone(&listing);
+            memo(move || {
+                let written = written();
+                let mut listing = listing.borrow_mut();
+                listing.follow(written);
+                followed.set(followed.get() + 1);
+                Extent {
+                    followed: followed.get(),
+                    rows: listing.len(),
+                    last_number: listing.last_number(),
+                    signed: listing.is_signed(),
+                    widest: listing.widest().cloned().unwrap_or_default(),
+                }
+            })
+        };
+        Self { listing, extent }
+    }
+
+    fn read<T: Clone + PartialEq + 'static>(
+        &self,
+        read: impl Fn(&Extent) -> T + 'static,
+    ) -> Memo<T> {
+        let extent = self.extent;
+        memo(move || extent.with(&read))
+    }
+
+    pub(crate) fn count(&self) -> Memo<usize> {
+        self.read(|extent| extent.rows)
+    }
+
+    pub(crate) fn last_number(&self) -> Memo<u32> {
+        self.read(|extent| extent.last_number)
+    }
+
+    /// Whether any row carries a sign.
+    pub(crate) fn signed(&self) -> Memo<bool> {
+        self.read(|extent| extent.signed)
+    }
+
+    /// The row of the most characters.
+    pub(crate) fn widest(&self) -> Memo<SharedRow> {
+        self.read(|extent| extent.widest.clone())
+    }
+
+    /// The row at `index`, whoever reads it woken only when that row changes.
+    pub(crate) fn row(&self, index: usize) -> Memo<SharedRow> {
+        let listing = Rc::clone(&self.listing);
+        self.read(move |_| listing.borrow().row(index).cloned().unwrap_or_default())
+    }
+}
+
+/// Where the row at `index` stands among `count`, as a reader counts them, from one: said of each since only the rows on screen are built.
+pub(crate) fn place(index: usize, count: usize) -> SetPosition {
+    let counted =
         |n: usize| NonZeroU32::new(u32::try_from(n).unwrap_or(u32::MAX)).unwrap_or(NonZeroU32::MAX);
-    let size = count(size);
-    move |at| SetPosition {
+    SetPosition {
         level: NonZeroU32::MIN,
-        position: count(at + 1),
-        size,
+        position: counted(index + 1),
+        size: counted(count),
     }
 }
 
@@ -504,3 +798,7 @@ pub(crate) fn row_ground(line: Option<LineMark>, ground: Color) -> Color {
 pub(crate) fn tone_ink(tone: Tone, background: Color) -> Color {
     shared::readable_on(tone.color(use_theme_tokens().ink()), background)
 }
+
+#[cfg(test)]
+#[path = "listing.model.test.rs"]
+mod model_tests;
