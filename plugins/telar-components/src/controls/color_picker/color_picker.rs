@@ -5,13 +5,12 @@ use std::rc::Rc;
 use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
-    Color, ConsumedKeys, Container, Cursor, Gradient, Handler, Key, LayoutError, LayoutItem,
-    LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
-    RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
-    SurfaceAmendment, Text, Tone, Variant, amend_surface, box_item, box_transform, children,
-    effect,
+    Color, ConsumedKeys, Container, Cursor, Direction, Gradient, Handler, Key, LayoutError,
+    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive,
+    Rect, RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
+    SurfaceAmendment, Text, Tone, Transform, Variant, amend_surface, box_item, children, effect,
     focus::{self, FocusId, Role, Step},
-    signal, step_factor,
+    signal, step_factor, use_direction, use_direction_at,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
@@ -21,8 +20,8 @@ use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{
     CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, OptionProps, SelectProps,
-    Selection, SliderProps, ToggleGroupProps, captioned, number_input, option, select, slider,
-    toggle_group,
+    Selection, SliderProps, SliderTokens, ToggleGroupProps, captioned, number_input, option,
+    select, slider, toggle_group,
 };
 use telar::ControlSize;
 
@@ -552,14 +551,10 @@ fn area(
     .transform(move |r| {
         let Hsv { s, v, .. } = hsv.get();
         let area = area_rect.get();
-        box_transform(
-            r,
-            0.0,
-            1.0,
-            1.0,
-            s * area.width - size / 2.0,
-            (1.0 - v) * area.height - size / 2.0,
-        )
+        Some(Transform::translate(
+            area.x + s * area.width - size / 2.0 - r.x,
+            area.y + (1.0 - v) * area.height - size / 2.0 - r.y,
+        ))
     })
     .a11y_hidden();
 
@@ -604,14 +599,15 @@ fn area(
     Ok(box_item(area))
 }
 
-/// One channel of the color as a slider: what it holds, up to `max`, how its track is painted, and what a reader calls it.
+/// One channel of the color as a slider: what it holds, up to `max`, the colors its track runs through, and what a reader calls it.
 struct Channel {
     value: Binding<f32>,
     /// The announced range, from zero: degrees for the hue, a percentage for the opacity.
     range: f32,
     /// Runs after the slider has written `value`, so the picker reports the color it now holds.
     on_change: Handler<fn(f32)>,
-    paint: Rc<dyn Fn(Rect) -> Paint>,
+    /// The colors from its start to its end, each at its share of the range.
+    ramp: Rc<dyn Fn() -> Vec<(f32, Color)>>,
     /// The color the track shows under the thumb, which the thumb is drawn in.
     under: Rc<dyn Fn() -> Color>,
     checkered: bool,
@@ -628,8 +624,8 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
             on_change: Handler::from(move |_h: f32| {
                 written.commit(from_hsv(written.hsv.peek(), written.value.peek().a));
             }),
-            paint: Rc::new(|r: Rect| {
-                let stops: Vec<(f32, Color)> = (0..=6)
+            ramp: Rc::new(|| {
+                (0..=6)
                     .map(|i| {
                         let t = i as f32 / 6.0;
                         let hue = Hsv {
@@ -639,12 +635,7 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         };
                         (t, from_hsv(hue, 1.0))
                     })
-                    .collect();
-                Paint::Gradient(Gradient::linear(
-                    Point::new(r.x, r.y),
-                    Point::new(r.x + r.width, r.y),
-                    &stops,
-                ))
+                    .collect()
             }),
             under: Rc::new(move || {
                 let h = under.hsv.get().h;
@@ -657,7 +648,7 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (written, paint, under) = (picker.clone(), picker.clone(), picker.clone());
+    let (written, ramp, under) = (picker.clone(), picker.clone(), picker.clone());
     channel(
         picker,
         Channel {
@@ -667,13 +658,9 @@ fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
             ),
             range: 100.0,
             on_change: Handler::from(move |_a: f32| written.changed()),
-            paint: Rc::new(move |r: Rect| {
-                let opaque = paint.value.get().with_alpha(1.0);
-                Paint::Gradient(Gradient::linear(
-                    Point::new(r.x, r.y),
-                    Point::new(r.x + r.width, r.y),
-                    &[(0.0, opaque.with_alpha(0.0)), (1.0, opaque)],
-                ))
+            ramp: Rc::new(move || {
+                let opaque = ramp.value.get().with_alpha(1.0);
+                vec![(0.0, opaque.with_alpha(0.0)), (1.0, opaque)]
             }),
             under: Rc::new(move || under.value.get().over(shared::surface())),
             checkered: true,
@@ -682,13 +669,27 @@ fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
+/// `ramp` over a track laid in `r`, each color where the middle of a thumb holding its value stands: from the edge the text starts at, as the slider runs, and half a thumb in from either end.
+fn track_paint(r: Rect, ramp: &[(f32, Color)], thumb: f32, direction: Direction) -> Paint {
+    let (left, right) = (r.x + thumb / 2.0, r.x + r.width - thumb / 2.0);
+    let (start, end) = match direction {
+        Direction::Ltr => (left, right),
+        Direction::Rtl => (right, left),
+    };
+    Paint::Gradient(Gradient::linear(
+        Point::new(start, r.y),
+        Point::new(end, r.y),
+        ramp,
+    ))
+}
+
 /// A [`slider`] over a track painted as `channel` says, in whole steps of its range.
 fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Channel {
         value,
         range,
         on_change,
-        paint,
+        ramp,
         under,
         checkered,
         name,
@@ -700,12 +701,19 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
         if checkered {
             layers.push(checker(size, move || shared::pill_radius(height))?);
         }
-        let paint = Rc::clone(&paint);
-        layers.push(box_item(StyledContainer::new(
+        let ramp = Rc::clone(&ramp);
+        let painted = signal(None::<telar::NodeId>);
+        let track = StyledContainer::new(
             LayoutStyle::new().absolute_fill(),
             move |r| {
+                let direction = painted.get().map_or_else(use_direction, use_direction_at);
                 RectStyle::default()
-                    .with_fill(paint(r))
+                    .with_fill(track_paint(
+                        r,
+                        &ramp(),
+                        SliderTokens::current().thumb(size),
+                        direction,
+                    ))
                     .with_border(Border::uniform(
                         shared::control_border(),
                         shared::border_width(),
@@ -713,7 +721,9 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
                     .with_radius(shared::pill(r))
             },
             vec![],
-        )?));
+        )?;
+        painted.set(Some(track.layout_node()));
+        layers.push(box_item(track));
         Ok(box_item(
             Container::new(LayoutStyle::new().height(height), layers)?.color_content(),
         ))

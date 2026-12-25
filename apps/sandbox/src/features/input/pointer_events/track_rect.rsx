@@ -1,6 +1,7 @@
 [logic]
 let first = signal(Rect::default());
 let second = signal(Rect::default());
+let line = signal(Rect::default());
 let tab = signal(0i32);
 let marker_x = memo(move || {
     if tab.get() == 0 {
@@ -34,4 +35,4 @@ col gap:8 width:100%
         box @tab cursor:pointer track_rect:second on_press:(|_| tab.set(1))
             text "Details"
     box height:3 width:100%
-        box fill:$theme.primary radius:2 height:3 absolute inset_start:$marker_x width:$marker_w
+        box fill:$theme.primary radius:2 height:3 absolute track_rect:line translate_x:($marker_x - $line.x) width:$marker_w

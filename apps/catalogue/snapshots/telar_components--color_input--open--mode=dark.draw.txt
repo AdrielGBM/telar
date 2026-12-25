@@ -180,7 +180,7 @@ element group
                                   element group
                                     element group
                                       element group
-                                        rect 48,192 246x12 fill=linear(48,192>294,192;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8498ff radius=6
+                                        rect 48,192 246x12 fill=linear(56,192>286,192;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8498ff radius=6
                                       end
                                     end
                                   end
@@ -295,7 +295,7 @@ element group
                                         end
                                       end
                                       element group
-                                        rect 48,216 246x12 fill=linear(48,216>294,216;#2663eb00@0;#2663ebff@1) border=1 border-color=#7e8498ff radius=6
+                                        rect 48,216 246x12 fill=linear(56,216>286,216;#2663eb00@0;#2663ebff@1) border=1 border-color=#7e8498ff radius=6
                                       end
                                     end
                                   end

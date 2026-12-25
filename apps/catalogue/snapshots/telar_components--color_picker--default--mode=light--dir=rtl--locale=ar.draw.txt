@@ -22,7 +22,7 @@ element group
                 rect 253,148 294x182 fill=linear(253,148>253,330;#00000000@0;#000000ff@1) radius=10
               end
               element group
-                matrix 1,0,0,1,222.3,64.8
+                matrix 1,0,0,1,-55.7,64.8
                   rect 531,148 16x16 fill=#21994dff border=1.5 border-color=#ffffffff radius=8
                 end
               end
@@ -96,7 +96,7 @@ element group
                     element group
                       element group
                         element group
-                          rect 253,340 246x12 fill=linear(253,340>499,340;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8398ff radius=6
+                          rect 253,340 246x12 fill=linear(491,340>261,340;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8398ff radius=6
                         end
                       end
                     end
@@ -211,7 +211,7 @@ element group
                           end
                         end
                         element group
-                          rect 253,364 246x12 fill=linear(253,364>499,364;#21994d00@0;#21994dff@1) border=1 border-color=#7e8398ff radius=6
+                          rect 253,364 246x12 fill=linear(491,364>261,364;#21994d00@0;#21994dff@1) border=1 border-color=#7e8398ff radius=6
                         end
                       end
                     end

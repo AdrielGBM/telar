@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use telar::testing::{moved, named, press, release};
 use telar::{
-    Axis, Children, Color, Component, ControlSize, LayoutItem, LayoutStyle, NamedKey, NodeId, Rect,
-    RectStyle, ShapeStyle, StyledContainer, Tone, box_item, signal,
+    Axis, Children, Color, Component, ControlSize, Direction, LayoutItem, LayoutStyle, NamedKey,
+    NodeId, Rect, RectStyle, ShapeStyle, StyledContainer, Tone, box_item, signal,
 };
 
 use crate::controls::slider::slider::*;
@@ -817,4 +817,88 @@ fn escape_during_a_drag_that_moved_nothing_says_nothing() {
     telar::testing::route(&mut tree, &named(NamedKey::Escape));
 
     assert!(seen.borrow().is_empty(), "{:?}", seen.borrow());
+}
+
+/// The page read right to left starts the range at the right: a thumb still goes where it is pressed and the way an arrow points, and the fill still runs between the ends.
+#[test]
+fn the_thumbs_follow_the_pointer_and_the_arrows_whichever_way_the_page_reads() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        crate::test_support::fresh_layout_runtime();
+        telar::testing::reset_keyboard();
+        telar::focus::clear();
+        telar::set_direction(direction);
+        let value = signal([20.0f32, 60.0]);
+        let mut tree = telar::testing::scoped(|| {
+            let item = placed(
+                SliderProps::props()
+                    .value(value)
+                    .label("Frames")
+                    .label_hidden(true)
+                    .max(100.0)
+                    .step(1.0)
+                    .build(),
+                200.0,
+            );
+            lay_out(item.layout_node());
+            telar::ComponentList::new(item)
+        });
+        let ends = |tree: &telar::ComponentList| {
+            telar::relayout_if_dirty();
+            let thumbs: Vec<Rect> = telar::inspect::snapshot(&tree.commands())
+                .into_iter()
+                .filter(|node| node.role == telar::Role::Slider)
+                .map(|node| node.rect)
+                .collect();
+            let fill = tree
+                .commands()
+                .iter()
+                .filter_map(|command| match command {
+                    telar::DrawCommand::Rect { rect, .. } => Some(*rect),
+                    _ => None,
+                })
+                .nth(1)
+                .expect("the fill follows the track");
+            let middles = [thumbs[0], thumbs[1]].map(|rect| rect.x + rect.width / 2.0);
+            let (left, right) = (middles[0].min(middles[1]), middles[0].max(middles[1]));
+            let reach = thumb_size(ControlSize::Regular) / 2.0;
+            assert!(
+                (fill.x - left).abs() <= reach && (fill.x + fill.width - right).abs() <= reach,
+                "{direction:?}: {fill:?} between {middles:?}"
+            );
+            middles
+        };
+        let lane = tree
+            .commands()
+            .iter()
+            .find_map(|command| match command {
+                telar::DrawCommand::Rect { rect, .. } => Some(*rect),
+                _ => None,
+            })
+            .expect("the track runs the length of the lane");
+        let stands = |at: f32| match direction {
+            Direction::Ltr => across(lane, at) as f32,
+            Direction::Rtl => across(lane, 1.0 - at) as f32,
+        };
+        let [first, second] = ends(&tree);
+        assert!((first - stands(0.2)).abs() < 1.0, "{direction:?}: {first}");
+        assert!(
+            (second - stands(0.6)).abs() < 1.0,
+            "{direction:?}: {second}"
+        );
+
+        tree.on_event(&press(stands(0.9), middle(lane)));
+        tree.on_event(&release(stands(0.9), middle(lane)));
+        let [_, second] = ends(&tree);
+        assert_eq!(value.peek(), [20.0, 90.0], "{direction:?}");
+        assert!(
+            (second - stands(0.9)).abs() < 1.0,
+            "{direction:?}: {second}"
+        );
+
+        tree.on_event(&named(NamedKey::ArrowLeft));
+        tree.on_event(&named(NamedKey::ArrowLeft));
+        let [_, moved] = ends(&tree);
+        assert!(moved < second, "{direction:?}: {moved} from {second}");
+    }
+    telar::set_direction(Direction::Ltr);
 }

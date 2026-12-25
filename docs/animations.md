@@ -224,18 +224,19 @@ duration. Same machinery, two orders of cost, and only one of them belongs behin
 [breakpoint](surface-size.md#breakpoints) is the same machinery again: a `pad:$gutter` read from a followed
 breakpoint re-resolves once per threshold crossed, not once per pixel of a resize.
 
-A moving indicator does not need the layout box. `track_rect:` reads where a node was laid out, and
-`translate_x` moves a sibling to it:
+A moving indicator does not need the layout box. `track_rect:` reads where a node was laid out on the
+surface, and `translate_x` moves a sibling to it, by how far that is from where the sibling itself was laid out,
+so it lands there whichever way the page reads:
 
 ```rsx
 [logic]
 let active = signal(Rect::new(0.0, 0.0, 0.0, 0.0));
-let at = active.read_only();
+let mark = signal(Rect::new(0.0, 0.0, 0.0, 0.0));
 
 [view]
 row
     box track_rect:active width:40 height:4
-    box width:40 height:4 translate_x:at.get().x transition(translate_x 200ms)
+    box track_rect:mark width:40 height:4 translate_x:($active.x - $mark.x) transition(translate_x 200ms)
 ```
 
 ### F7. An `Animated` persists across re-renders

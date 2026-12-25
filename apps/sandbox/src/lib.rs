@@ -46,3 +46,7 @@ mod tests;
 #[cfg(test)]
 #[path = "nav.test.rs"]
 mod nav;
+
+#[cfg(test)]
+#[path = "features/moved_boxes.test.rs"]
+mod moved_boxes_tests;

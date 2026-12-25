@@ -2,8 +2,8 @@ use std::cell::RefCell;
 
 use telar::testing::{Scoped, key_with, named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Event, NamedKey, compute_layout, focus, new_container,
-    relayout_if_dirty,
+    AvailableSpace, ComponentList, Direction, Event, NamedKey, compute_layout, focus,
+    new_container, relayout_if_dirty,
 };
 
 use super::*;
@@ -690,4 +690,128 @@ fn an_invalid_picker_frames_its_swatches_not_pressed_in_the_danger_tone() {
         .map(|node| node.name)
         .collect();
     assert_eq!(invalid, ["Fill"], "the picker alone is announced invalid");
+}
+
+/// Runs `check` on a picker showing `start` in a page read left to right, then in one read right to left.
+fn read_either_way(start: Color, check: impl Fn(&mut Mounted, Direction)) {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut mounted = Mounted::new(start, true);
+        telar::set_direction(direction);
+        mounted.settle();
+        check(&mut mounted, direction);
+    }
+    telar::set_direction(Direction::Ltr);
+}
+
+fn center(rect: Rect) -> Point {
+    Point::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
+}
+
+/// Where the middle of the area's thumb is drawn.
+fn area_thumb(mounted: &Mounted) -> Point {
+    let thumb = telar::testing::drawn_where(&mounted.tree, |command| match command {
+        telar::DrawCommand::Rect { rect, style } => {
+            (style.border.is_some() && matches!(style.fill, Some(Paint::Solid(_)))).then_some(*rect)
+        }
+        _ => None,
+    });
+    center(thumb.expect("the area's thumb is filled and ringed").rect)
+}
+
+/// The color painted at `at` by the gradient laid there: the last of them, over any other.
+fn painted_at(mounted: &Mounted, at: Point) -> Color {
+    mounted
+        .tree
+        .commands()
+        .iter()
+        .rev()
+        .find_map(|command| match command {
+            telar::DrawCommand::Rect { rect, style } if rect.contains(at.x, at.y) => {
+                match style.fill {
+                    Some(Paint::Gradient(gradient)) => Some(gradient.color_at(at)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .expect("a gradient is painted there")
+}
+
+#[test]
+fn the_area_s_thumb_stands_on_the_color_it_shows_whichever_way_the_page_reads() {
+    let start = from_hsv(
+        Hsv {
+            h: 120.0,
+            s: 0.25,
+            v: 0.75,
+        },
+        1.0,
+    );
+    read_either_way(start, |mounted, direction| {
+        let area = mounted.rect(Role::Slider, "Saturation");
+        let stands = |mounted: &Mounted, s: f32, v: f32| {
+            let thumb = area_thumb(mounted);
+            let (x, y) = (area.x + s * area.width, area.y + (1.0 - v) * area.height);
+            assert!(
+                (thumb.x - x).abs() < 1.0 && (thumb.y - y).abs() < 1.0,
+                "{direction:?}: {thumb:?} for {s} and {v} in {area:?}"
+            );
+        };
+        stands(mounted, 0.25, 0.75);
+
+        mounted.click(area.x + 0.8 * area.width, area.y + 0.6 * area.height);
+        let (_, s, v) = to_hsv(mounted.value.get());
+        assert!((s - 0.8).abs() < 0.01 && (v - 0.4).abs() < 0.01);
+        stands(mounted, 0.8, 0.4);
+
+        mounted.focus(Role::Slider, "Saturation");
+        mounted.key(NamedKey::ArrowLeft);
+        stands(mounted, 0.79, 0.4);
+        mounted.key(NamedKey::ArrowRight);
+        mounted.key(NamedKey::ArrowRight);
+        stands(mounted, 0.81, 0.4);
+    });
+}
+
+#[test]
+fn a_track_paints_under_its_thumb_the_value_it_holds_whichever_way_the_page_reads() {
+    let start = Color::rgba(0.5, 1.0, 0.0, 0.25);
+    read_either_way(start, |mounted, direction| {
+        let agrees = |mounted: &Mounted| {
+            let hue = painted_at(mounted, center(mounted.rect(Role::Slider, "Hue")));
+            let opacity = painted_at(mounted, center(mounted.rect(Role::Slider, "Opacity"))).a;
+            let value = mounted.value.get();
+            let near = |a: f32, b: f32| (a - b).abs() < 0.03;
+            assert!(
+                near(hue.r, value.r) && near(hue.g, value.g) && near(hue.b, value.b),
+                "{direction:?}: {hue:?} under a thumb at {value:?}"
+            );
+            assert!(
+                near(opacity, value.a),
+                "{direction:?}: {opacity} under a thumb at {value:?}"
+            );
+        };
+        agrees(mounted);
+
+        for name in ["Hue", "Opacity"] {
+            let thumb = center(mounted.rect(Role::Slider, name));
+            let pressed = thumb.x
+                + mounted.rect(Role::Slider, "Saturation").width / 4.0
+                    * match direction {
+                        Direction::Ltr => 1.0,
+                        Direction::Rtl => -1.0,
+                    };
+            mounted.click(pressed, thumb.y);
+            let at = center(mounted.rect(Role::Slider, name));
+            assert!((at.x - pressed).abs() < 2.0, "{direction:?}: {at:?}");
+            agrees(mounted);
+
+            mounted.key(NamedKey::ArrowRight);
+            mounted.key(NamedKey::ArrowRight);
+            mounted.key(NamedKey::ArrowRight);
+            let moved = center(mounted.rect(Role::Slider, name));
+            assert!(moved.x > at.x, "{direction:?}: {moved:?} after {at:?}");
+            agrees(mounted);
+        }
+    });
 }
