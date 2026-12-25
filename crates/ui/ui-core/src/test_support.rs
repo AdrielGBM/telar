@@ -68,3 +68,12 @@ pub(crate) fn tick_at(at: web_time::Instant) {
     reactive_core::advance_clock_to(at);
     motion_core::tick();
 }
+
+/// What `made` is refused for declaring where it says nothing, or `None` where the style is taken.
+pub(crate) fn idle<T>(made: Result<T, LayoutError>) -> Option<&'static str> {
+    match made {
+        Ok(_) => None,
+        Err(LayoutError::Idle { declared, .. }) => Some(declared),
+        Err(error) => panic!("{error}"),
+    }
+}

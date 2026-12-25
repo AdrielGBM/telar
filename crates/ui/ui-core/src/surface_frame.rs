@@ -331,7 +331,7 @@ fn follow_canvas_size(canvas: &Rc<NestedCanvas>, node: NodeId, style: LayoutStyl
             return;
         };
         let style = sized_style(style.clone(), canvas.size(), canvas.scale());
-        let _ = layout_reactive::set_layout_style(node, style);
+        layout_reactive::set_layout_style(node, style);
     });
 }
 

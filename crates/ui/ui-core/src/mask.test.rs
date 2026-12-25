@@ -78,3 +78,20 @@ fn a_document_draws_a_mask_as_one_picture() {
         _ => panic!("a document gets an element"),
     }
 }
+
+#[test]
+fn a_mask_places_its_one_content_and_refuses_a_gap() {
+    reset_layout_runtime();
+    let masked = |style| {
+        crate::test_support::idle(Mask::new(
+            style,
+            box_item(block(LayoutStyle::new())),
+            box_item(block(LayoutStyle::new())),
+        ))
+    };
+    assert_eq!(masked(LayoutStyle::row().gap(4.0)), Some("gap"));
+    assert_eq!(
+        masked(LayoutStyle::row().justify(JustifyContent::CENTER)),
+        None
+    );
+}

@@ -892,3 +892,15 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
     assert!(dismiss_top(crate::CloseCause::Escape));
     assert_eq!(closed.get(), 1);
 }
+
+#[test]
+fn an_outlet_refuses_a_gap_the_one_subtree_it_shows_has_nothing_to_keep_from() {
+    reset_layout_runtime();
+    let movable =
+        Movable::new(|| Ok(box_item(Container::new(LayoutStyle::new(), vec![])?))).unwrap();
+    assert_eq!(
+        crate::test_support::idle(movable.outlet(fill().gap(4.0))),
+        Some("gap")
+    );
+    assert!(!movable.is_shown());
+}

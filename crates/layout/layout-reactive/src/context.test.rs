@@ -363,8 +363,7 @@ fn a_style_may_show_what_a_style_hid_and_may_not_show_what_set_display_hid() {
     set_layout_style(
         node,
         LayoutStyle::new().width(100.0).height(10.0).shown(true),
-    )
-    .unwrap();
+    );
     compute_layout(
         page,
         AvailableSpace::Definite(200.0),
@@ -380,8 +379,7 @@ fn a_style_may_show_what_a_style_hid_and_may_not_show_what_set_display_hid() {
     set_layout_style(
         node,
         LayoutStyle::new().width(100.0).height(10.0).shown(true),
-    )
-    .unwrap();
+    );
     compute_layout(
         page,
         AvailableSpace::Definite(200.0),
@@ -623,7 +621,7 @@ fn min_height_survives_a_later_set_layout_style() {
         rect.get()
     );
 
-    set_layout_style(leaf, LayoutStyle::new().width(SizeDimension::Percent(1.0))).unwrap();
+    set_layout_style(leaf, LayoutStyle::new().width(SizeDimension::Percent(1.0)));
     compute_layout(root, space.0, space.1).unwrap();
     assert!(
         (rect.get().height - 200.0).abs() < 0.5,
@@ -1187,7 +1185,7 @@ fn a_tracked_display_wakes_its_reader_when_the_node_is_hidden_or_shown() {
     reactive_core::effect(move || wrote.set(Some(use_display_none(node))));
     assert_eq!(seen.get(), Some(false));
 
-    set_layout_style(node, LayoutStyle::new().shown(false)).unwrap();
+    set_layout_style(node, LayoutStyle::new().shown(false));
     assert_eq!(seen.get(), Some(true));
     set_display(node, true);
     assert_eq!(seen.get(), Some(false));
@@ -1273,7 +1271,7 @@ fn a_relayout_hook_runs_after_the_roots_are_laid_out_until_its_handle_drops() {
         move || seen.borrow_mut().push(rect.peek().width)
     });
 
-    set_layout_style(root, LayoutStyle::new().width(60.0).height(10.0)).unwrap();
+    set_layout_style(root, LayoutStyle::new().width(60.0).height(10.0));
     relayout_if_dirty();
     assert_eq!(
         *seen.borrow(),
@@ -1546,11 +1544,11 @@ fn restating_a_layout_lays_out_nothing_anew() {
     let passes = layout_passes();
 
     set_children(list, &[a, b]).unwrap();
-    set_layout_style(a, LayoutStyle::new().height(20.0)).unwrap();
+    set_layout_style(a, LayoutStyle::new().height(20.0));
     relayout_if_dirty();
     assert_eq!(layout_passes(), passes);
 
-    set_layout_style(a, LayoutStyle::new().height(30.0)).unwrap();
+    set_layout_style(a, LayoutStyle::new().height(30.0));
     relayout_if_dirty();
     assert_eq!(
         layout_passes(),
@@ -1638,7 +1636,7 @@ fn a_size_that_changes_by_less_than_a_pixel_reaches_whoever_reads_it_unrounded()
     let heights = heard(move || use_unrounded_height(leaf));
     let rects = heard(move || rect.get());
 
-    set_layout_style(leaf, LayoutStyle::new().width(50.4).height(10.2)).unwrap();
+    set_layout_style(leaf, LayoutStyle::new().width(50.4).height(10.2));
     relayout_if_dirty();
 
     assert_eq!(widths.borrow().last(), Some(&Some(50.4)));
@@ -1652,7 +1650,7 @@ fn a_node_that_only_moves_wakes_no_reader_of_its_unrounded_size() {
     let (_, spacer, leaf) = after_a_spacer(20.0, 50.1);
     let widths = heard(move || use_unrounded_width(leaf));
 
-    set_layout_style(spacer, LayoutStyle::new().width(30.0).height(10.0)).unwrap();
+    set_layout_style(spacer, LayoutStyle::new().width(30.0).height(10.0));
     relayout_if_dirty();
 
     assert_eq!(layout_signal(leaf).unwrap().peek().x, 30.0);
@@ -1666,7 +1664,7 @@ fn an_unrounded_size_is_published_in_the_same_batch_as_the_rect() {
     let rect = layout_signal(leaf).unwrap();
     let both = heard(move || (rect.get().width, use_unrounded_width(leaf)));
 
-    set_layout_style(leaf, LayoutStyle::new().width(80.25).height(10.0)).unwrap();
+    set_layout_style(leaf, LayoutStyle::new().width(80.25).height(10.0));
     relayout_if_dirty();
 
     assert_eq!(*both.borrow(), [(50.0, Some(50.0)), (80.0, Some(80.25))]);
@@ -1748,4 +1746,61 @@ fn what_moved_beside_a_leaf_measured_again_is_published_too() {
     .unwrap();
     assert_eq!(rect.peek().width, 40.0);
     assert_eq!(layout_signal(beside).unwrap().peek().width, 30.0);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "`pad` does nothing on a leaf")]
+fn a_style_that_follows_state_and_says_what_its_node_cannot_apply_stops_a_debug_build() {
+    reset_layout_runtime();
+    let (leaf, _) = new_leaf(LayoutStyle::new()).unwrap();
+    set_layout_style(leaf, LayoutStyle::new().pad(4.0));
+}
+
+#[test]
+fn a_style_for_a_node_that_is_gone_is_left_alone() {
+    reset_layout_runtime();
+    let (leaf, _) = new_leaf(LayoutStyle::new()).unwrap();
+    remove_node(leaf);
+    set_layout_style(leaf, LayoutStyle::new().width(4.0));
+}
+
+#[test]
+fn a_placement_waits_while_the_node_it_places_takes_no_part_in_layout() {
+    reset_layout_runtime();
+    let (cell, _) = new_leaf(LayoutStyle::new().width(10.0).height(10.0)).unwrap();
+    let group = new_container(LayoutStyle::new(), &[cell]).unwrap();
+    let root = new_container(LayoutStyle::row(), &[group]).unwrap();
+    place_layout(group, Rc::new(|style: LayoutStyle| style.width(80.0))).unwrap();
+    let width = || {
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        layout_signal(group).unwrap().peek().width
+    };
+    assert_eq!(width(), 80.0);
+    set_layout_style(group, LayoutStyle::new().contents());
+    assert_eq!(width(), 10.0);
+    set_layout_style(group, LayoutStyle::new());
+    assert_eq!(width(), 80.0);
+}
+
+#[test]
+fn a_placement_on_a_box_that_never_took_part_in_layout_is_refused_and_the_last_one_stays() {
+    reset_layout_runtime();
+    let group = new_container(LayoutStyle::new().contents(), &[]).unwrap();
+    let hidden: Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = Rc::new(|style| style.shown(false));
+    place_layout(group, hidden).unwrap();
+    let refused = place_layout(group, Rc::new(|style: LayoutStyle| style.width(80.0)));
+    assert!(matches!(
+        refused,
+        Err(LayoutError::Idle {
+            declared: "width",
+            ..
+        })
+    ));
+    assert!(peek_hidden(group));
 }

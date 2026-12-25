@@ -90,7 +90,7 @@ impl ScrollPage {
                 .pad_bottom(insets.bottom)
                 .pad_left(insets.left)
                 .pad_right(insets.right);
-            let _ = crate::context::set_layout_style(root, style);
+            crate::context::set_layout_style(root, style);
         });
         self
     }

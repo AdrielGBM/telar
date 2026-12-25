@@ -3608,7 +3608,8 @@ fn a_box_with_contents_refuses_a_key_only_a_laid_out_box_reads() {
     )
     .unwrap();
     assert!(
-        !kept.rust_code.contains("compile_error") && kept.rust_code.contains(".contents()"),
+        !kept.rust_code.contains("compile_error")
+            && kept.rust_code.contains("LayoutStyle::new().contents()"),
         "{}",
         kept.rust_code
     );

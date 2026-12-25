@@ -525,7 +525,7 @@ fn anchored_content_tracks_trigger() {
     };
 
     assert_eq!(drawn(), Rect::new(50.0, 50.0 + GAP, 120.0, 60.0));
-    crate::context::set_layout_style(node, placed(200.0, 100.0)).unwrap();
+    crate::context::set_layout_style(node, placed(200.0, 100.0));
     crate::relayout_if_dirty();
     assert_eq!(drawn(), Rect::new(200.0, 130.0 + GAP, 120.0, 60.0));
 }
@@ -684,12 +684,10 @@ fn a_box_hiding_where_the_overlay_was_declared_hides_the_overlay() {
     };
     assert!(drawn(&root));
 
-    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(false))
-        .unwrap();
+    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(false));
     assert!(!drawn(&root), "hidden with the section it was declared in");
 
-    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(true))
-        .unwrap();
+    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(true));
     assert!(drawn(&root), "and back when the section is");
 }
 

@@ -236,6 +236,24 @@ fn layout_parts(tag: &str) -> &'static [LayoutPart] {
     }
 }
 
+/// The part of a layout a box has with `contents`, which gives up its own: whether what it holds is laid out at all.
+const CONTENTS_PARTS: &[LayoutPart] = &[LayoutPart::Shown];
+
+/// Why a box written with `contents` has nothing `key` could say anything of, and where to write it instead; `None` where it takes it.
+pub(crate) fn idle_with_contents_error(key: &str) -> Option<String> {
+    let says_of_a_box = key == "anchored"
+        || GRID_ITEM_ATTRS.iter().any(|spec| spec.key == key)
+        || layout_attrs().any(|spec| spec.key == key);
+    let kept = CONTENTS_PARTS
+        .iter()
+        .any(|part| part.attrs().iter().any(|spec| spec.key == key));
+    (says_of_a_box && !kept).then(|| {
+        format!(
+            "`{key}` says nothing on a box with `contents`, which takes no part in layout: write it on the box around it, which lays out what it holds"
+        )
+    })
+}
+
 fn layout_attrs() -> impl Iterator<Item = AttrSpec> {
     LayoutPart::ALL
         .into_iter()

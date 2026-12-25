@@ -364,7 +364,7 @@ fn planned_cells(
     edited: &Edited,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut items = Vec::new();
-    if let Some(warning) = warning(plan) {
+    if let Some(warning) = warning(plan)? {
         items.push(warning);
     }
     let args = state.args(&entry).states();
@@ -387,7 +387,7 @@ fn planned_cells(
     Ok(box_item(scroll))
 }
 
-fn warning(plan: &Plan) -> Option<Box<dyn LayoutItem>> {
+fn warning(plan: &Plan) -> Result<Option<Box<dyn LayoutItem>>, LayoutError> {
     let (shown, total) = (plan.cells.len(), plan.total);
     let text: Box<dyn Fn() -> String> = if plan.capped() {
         Box::new(move || {
@@ -399,16 +399,13 @@ fn warning(plan: &Plan) -> Option<Box<dyn LayoutItem>> {
     } else if total > MATRIX_WARN_AT {
         Box::new(move || strings::text_with(MATRIX_LARGE, &total.to_string()))
     } else {
-        return None;
+        return Ok(None);
     };
     let text = Text::declaring(text, LayoutStyle::new(), |text| {
         text.with_color(use_theme_tokens().warning())
-    })
-    .ok()?;
-    let status = Container::new(LayoutStyle::row(), children![text])
-        .ok()?
-        .role(Role::Status);
-    Some(box_item(status))
+    })?;
+    let status = Container::new(LayoutStyle::row(), children![text])?.role(Role::Status);
+    Ok(Some(box_item(status)))
 }
 
 /// The column headings over a row of cells for each combination of the outer axes, each row under its heading.

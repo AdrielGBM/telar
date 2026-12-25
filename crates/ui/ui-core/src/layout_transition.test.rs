@@ -84,8 +84,7 @@ fn a_node_pushed_down_by_a_growing_sibling_slides_there_and_takes_the_pointer_on
     set_layout_style(
         spacer.layout_node(),
         LayoutStyle::new().width(10.0).height(30.0),
-    )
-    .unwrap();
+    );
     relayout_if_dirty();
     assert_eq!(
         layout_signal(moving.layout_node()).unwrap().peek().y,
@@ -138,8 +137,7 @@ fn a_node_moved_only_by_its_parent_is_left_to_the_parent() {
     set_layout_style(
         spacer.layout_node(),
         LayoutStyle::new().width(10.0).height(30.0),
-    )
-    .unwrap();
+    );
     relayout_if_dirty();
     assert_eq!(layout_signal(inner.layout_node()).unwrap().peek().y, 30.0);
     assert_eq!(
@@ -177,8 +175,7 @@ fn a_node_rejoining_a_parent_that_moved_while_it_was_out_slides_from_where_it_wa
     set_layout_style(
         spacer.layout_node(),
         LayoutStyle::new().width(10.0).height(30.0),
-    )
-    .unwrap();
+    );
     relayout_if_dirty();
     assert_eq!(drawn_y(&moving), 10.0, "frozen where it was while out");
 

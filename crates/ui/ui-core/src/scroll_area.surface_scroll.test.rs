@@ -92,8 +92,8 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
 
     sa.core.command(0.0, 600.0);
     let taller = LayoutStyle::new().width(400.0).height(900.0);
-    crate::context::set_layout_style(sa.layout_node(), taller.clone()).unwrap();
-    crate::context::set_layout_style(root, taller.flex_column()).unwrap();
+    crate::context::set_layout_style(sa.layout_node(), taller.clone());
+    crate::context::set_layout_style(root, taller.flex_column());
     compute_layout(
         root,
         AvailableSpace::Definite(400.0),

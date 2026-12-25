@@ -652,8 +652,7 @@ fn an_item_with_no_length_is_no_place_to_rest_and_a_point_asked_for_waits_for_th
         layout_reactive::set_layout_style(
             *item,
             LayoutStyle::new().width(ITEM).height(40.0).shrink(0.0),
-        )
-        .unwrap();
+        );
     }
     relayout_if_dirty();
     assert_eq!(count.get(), 3);

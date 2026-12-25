@@ -8,7 +8,7 @@ use i18n_core::Direction;
 
 use crate::error::LayoutError;
 use crate::sticky::StickyInsets;
-use crate::style::{AvailableSpace, Holds, LayoutStyle, taffy_direction};
+use crate::style::{AvailableSpace, Holds, LayoutStyle, Occupancy, taffy_direction};
 use crate::tree::{LayoutTree, PlacedFrom};
 
 /// A node in the layout tree. Ids are reused after a node is freed, so a stale one may name a live node.
@@ -548,7 +548,18 @@ impl LayoutEngine {
         style: LayoutStyle,
         children: &[NodeId],
     ) -> Result<NodeId, LayoutError> {
-        style.refuse_idle(Holds::Boxes)?;
+        self.new_container_holding(Occupancy::Many, style, children)
+    }
+
+    /// [`new_container`](Self::new_container) for a node that is only ever given as many children as `occupancy` says, which refuses a style declaring what that leaves nothing to say of.
+    pub fn new_container_holding(
+        &mut self,
+        occupancy: Occupancy,
+        mut style: LayoutStyle,
+        children: &[NodeId],
+    ) -> Result<NodeId, LayoutError> {
+        style.logical.holds = Holds::Boxes(occupancy);
+        style.refuse_idle(style.logical.holds)?;
         for &child in children {
             self.leave_parent(child);
         }

@@ -1,10 +1,10 @@
 //! [`Mask`]: one subtree seen through another — a word as a window onto the field behind it.
 
-use layout_core::{JustifyContent, LayoutError, LayoutStyle, NodeId};
+use layout_core::{JustifyContent, LayoutError, LayoutStyle, NodeId, Occupancy};
 use platform_core::Event;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::new_container;
+use crate::context::{new_container, new_container_holding};
 use crate::layout_item::{LayoutItem, TrackedChildren, make_child};
 use crate::pointer::dispatch_container_event;
 
@@ -33,7 +33,8 @@ impl Mask {
                 .justify(JustifyContent::CENTER),
             &[source.layout_node()],
         )?;
-        let node = new_container(layout_style, &[content.layout_node(), over])?;
+        let node =
+            new_container_holding(Occupancy::One, layout_style, &[content.layout_node(), over])?;
         Ok(Self {
             node,
             source: vec![make_child(source)],

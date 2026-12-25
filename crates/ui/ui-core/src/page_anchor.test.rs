@@ -108,8 +108,7 @@ fn a_renamed_anchor_takes_the_address_and_the_arrival_with_it() {
     page.relayout(400.0, 300.0);
     name.set("simulation".into());
     assert_eq!(location_history(), [at("/"), at("/#simulation")]);
-    crate::context::set_layout_style(above_node, LayoutStyle::new().width(400.0).height(1200.0))
-        .unwrap();
+    crate::context::set_layout_style(above_node, LayoutStyle::new().width(400.0).height(1200.0));
     page.relayout(400.0, 300.0);
     assert_eq!(
         offset(&page),

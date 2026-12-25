@@ -167,7 +167,7 @@ impl Image {
             let source = Rc::clone(&source);
             let look = Rc::clone(&look);
             // A new picture is a new leaf, since its fitted rect is worked out from the picture.
-            Region::new(
+            Region::filled(
                 picture_box.style(),
                 move || source(),
                 move |shown| {

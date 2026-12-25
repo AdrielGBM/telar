@@ -524,3 +524,10 @@ fn a_timer_or_a_background_result_that_panics_is_replaced_like_the_content_that_
     });
     assert_eq!(task.as_deref(), Some("build panicked: the result"));
 }
+
+#[test]
+fn a_boundary_refuses_a_gap_its_one_subtree_has_nothing_to_keep_from() {
+    reset_layout_runtime();
+    let gapped = ErrorBoundary::with_style(LayoutStyle::column().gap(4.0), leaf, |_| leaf());
+    assert_eq!(crate::test_support::idle(gapped), Some("gap"));
+}

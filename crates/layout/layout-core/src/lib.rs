@@ -20,5 +20,7 @@ pub use engine::{
 };
 pub use error::LayoutError;
 pub use geometry_core::Axis;
-pub use style::{AlignItems, AvailableSpace, JustifyContent, LayoutStyle, Margin, SizeDimension};
+pub use style::{
+    AlignItems, AvailableSpace, JustifyContent, LayoutStyle, Margin, Occupancy, SizeDimension,
+};
 pub use track::TemplateTrack;

@@ -25,15 +25,15 @@ pub use context::{
     after_layout, ancestors, box_model, children, compute_layout, container_is_row, declared_css,
     detach_node, free_with, inherits_from, is_descendant_of, is_sticky, lay_out_against_surface,
     layout_generation, layout_passes, layout_signal, live_node_builders, live_node_count,
-    mark_dirty, measure_again, name_contents, new_container, new_drawn_leaf, new_leaf,
-    new_measured_leaf, new_scroll, node_builder, on_relayout, parent, peek_display_none,
+    mark_dirty, measure_again, name_contents, new_container, new_container_holding, new_drawn_leaf,
+    new_leaf, new_measured_leaf, new_scroll, node_builder, on_relayout, parent, peek_display_none,
     peek_hidden, place_layout, record_nodes, relayout_if_dirty, remeasure_since, remove_node,
-    reset_layout_runtime, runs_past_its_box, set_children, set_display, set_height_share,
-    set_layout_style, set_leading_margin, set_min_height, set_own_direction, set_scroll_content,
-    set_scroll_gutter, set_sticky_view, sticky_displacement, use_absolute_rect, use_children,
-    use_display_none, use_parent, use_unrounded_height, use_unrounded_width,
+    report_refused, reset_layout_runtime, runs_past_its_box, set_children, set_display,
+    set_height_share, set_layout_style, set_leading_margin, set_min_height, set_own_direction,
+    set_scroll_content, set_scroll_gutter, set_sticky_view, sticky_displacement, use_absolute_rect,
+    use_children, use_display_none, use_parent, use_unrounded_height, use_unrounded_width,
 };
 pub use layout_core::{
     AlignItems, AvailableSpace, Css, HeldBox, JustifyContent, LayoutError, LayoutStyle, MeasureFn,
-    MeasureInput, Measured, NodeId, SizeDimension, StickyAnchor, TemplateTrack,
+    MeasureInput, Measured, NodeId, Occupancy, SizeDimension, StickyAnchor, TemplateTrack,
 };

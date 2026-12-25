@@ -232,14 +232,14 @@ fn a_scroll_sized_by_its_content_leaves_room_for_the_padding_and_scrolls_nowhere
 fn a_padding_that_changes_moves_the_content_and_how_far_it_scrolls() {
     let list = Scrolled::column(padded());
     let before = list.viewport.max_offset_y().unwrap();
-    set_layout_style(list.viewport.area(), padded().pad_bottom(BOTTOM + 50.0)).unwrap();
+    set_layout_style(list.viewport.area(), padded().pad_bottom(BOTTOM + 50.0));
     relayout_if_dirty();
     assert_eq!(
         list.viewport.max_offset_y(),
         Some(before + 50.0),
         "a padding below the content moves nothing in it, and is still scrolled to"
     );
-    set_layout_style(list.viewport.area(), padded().pad_top(TOP + 7.0)).unwrap();
+    set_layout_style(list.viewport.area(), padded().pad_top(TOP + 7.0));
     relayout_if_dirty();
     assert_eq!(list.shown(0).y, TOP + 7.0);
 }

@@ -458,7 +458,7 @@ impl Wrapping {
     }
 
     fn lay_out(&self, width: f32) {
-        crate::context::set_layout_style(self.root, column(width)).unwrap();
+        crate::context::set_layout_style(self.root, column(width));
         relayout_if_dirty();
         compute_layout(
             self.root,

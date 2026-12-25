@@ -6,7 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::rc::{Rc, Weak};
 
 use geometry_core::Rect;
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use platform_core::Event;
 use reactive_core::{
     OwnerId, PanicCatch, PanicPayload, ReadSignal, RwSignal, SurfaceHandle, current_owner,
@@ -15,7 +15,7 @@ use reactive_core::{
 };
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{layout_signal, new_container, record_nodes, set_children};
+use crate::context::{layout_signal, new_container_holding, record_nodes, set_children};
 use crate::layout_item::{Child, LayoutItem, dispose_child, make_child};
 use crate::pointer::dispatch_container_event;
 
@@ -80,7 +80,7 @@ impl ErrorBoundary {
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         fallback: impl FnOnce(BuildFailure) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        let node = new_container(style, &[])?;
+        let node = new_container_holding(Occupancy::One, style, &[])?;
         let rect = layout_signal(node).expect("boundary container is registered");
         let version = signal(0u64);
         let state = Rc::new(RefCell::new(BoundaryState {

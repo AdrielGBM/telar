@@ -10,7 +10,7 @@ use crate::context::reset_layout_runtime;
 use crate::layout_item::box_item;
 use crate::presence::Transition;
 use crate::styled_container::StyledContainer;
-use crate::test_support::tick_at;
+use crate::test_support::{idle, tick_at};
 use crate::text::Text;
 
 const EXIT_MS: u64 = 200;
@@ -213,4 +213,14 @@ fn drawn_opacities(tree: &ComponentList) -> Vec<f32> {
             _ => None,
         })
         .collect()
+}
+
+#[test]
+fn a_region_takes_a_gap_only_where_two_forms_can_stand_beside_each_other() {
+    fresh();
+    let gapped = || LayoutStyle::row().gap(4.0);
+    let form = |_: u8| saying("form".into());
+    assert_eq!(idle(Region::new(gapped(), || 1u8, form)), None);
+    assert_eq!(idle(Region::when(gapped(), || Some(1u8), form)), None);
+    assert_eq!(idle(Region::swapping(gapped(), || 1u8, form)), Some("gap"));
 }

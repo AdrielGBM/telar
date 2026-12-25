@@ -301,12 +301,10 @@ fn a_box_hiding_where_the_layer_was_declared_hides_the_layer() {
     };
     assert!(drawn(&root));
 
-    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(false))
-        .unwrap();
+    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(false));
     assert!(!drawn(&root), "hidden with the section it was declared in");
 
-    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(true))
-        .unwrap();
+    crate::context::set_layout_style(section_node, LayoutStyle::new().flex_column().shown(true));
     assert!(drawn(&root), "and back when the section is");
 }
 

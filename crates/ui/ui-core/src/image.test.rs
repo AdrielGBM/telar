@@ -322,3 +322,25 @@ fn a_size_that_reads_state_resizes_the_image_and_keeps_its_ratio() {
     crate::context::relayout_if_dirty();
     assert_eq!(laid_out(node), (60.0, 30.0));
 }
+
+#[test]
+fn an_image_takes_the_room_around_its_picture_and_refuses_a_way_to_place_it() {
+    reset_layout_runtime();
+    let made = |style| {
+        crate::test_support::idle(Image::new(
+            style,
+            || ImageSource::Loading,
+            String::new,
+            || Raster::Smooth,
+            || ObjectFit::Contain,
+        ))
+    };
+    assert_eq!(made(LayoutStyle::new().width(40.0).pad(4.0)), None);
+    assert_eq!(made(LayoutStyle::new().gap(4.0)), Some("gap"));
+    assert_eq!(
+        made(LayoutStyle::new().align(AlignItems::CENTER)),
+        Some("align")
+    );
+    assert_eq!(made(LayoutStyle::row()), Some("display"));
+    assert_eq!(made(LayoutStyle::new().contents()), Some("contents"));
+}

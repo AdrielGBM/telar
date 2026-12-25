@@ -165,8 +165,7 @@ fn content_that_grows_grows_the_viewport_it_sizes() {
     crate::context::set_layout_style(
         item_node,
         LayoutStyle::new().width(CONTENT_WIDTH).height(70.0),
-    )
-    .unwrap();
+    );
     crate::context::relayout_if_dirty();
 
     assert_eq!(

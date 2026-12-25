@@ -7,7 +7,7 @@ use geometry_core::{Rect, Size};
 use i18n_core::Direction;
 use layout_core::{
     AvailableSpace, Displaced, LayoutEngine, LayoutError, LayoutStyle, MeasureFn, NodeId,
-    StickyAnchor,
+    Occupancy, StickyAnchor,
 };
 use reactive_core::{OwnerId, ReadSignal, RwSignal, SurfaceHandle, batch, signal};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -90,7 +90,16 @@ pub fn new_drawn_leaf(
 
 /// Creates a container node holding `children`.
 pub fn new_container(style: LayoutStyle, children: &[NodeId]) -> Result<NodeId, LayoutError> {
-    let node = relinking(|rt| rt.new_container(style, children))?;
+    new_container_holding(Occupancy::Many, style, children)
+}
+
+/// [`new_container`] for a node that is only ever given as many children as `occupancy` says, which refuses a style declaring what that leaves nothing to say of.
+pub fn new_container_holding(
+    occupancy: Occupancy,
+    style: LayoutStyle,
+    children: &[NodeId],
+) -> Result<NodeId, LayoutError> {
+    let node = relinking(|rt| rt.new_container(occupancy, style, children))?;
     note_created(node);
     Ok(node)
 }
@@ -753,17 +762,31 @@ pub fn mark_dirty(node: NodeId) -> Result<(), LayoutError> {
 /// Replaces `node`'s layout style and dirties it, so the next pass lays it out again.
 ///
 /// What a widget whose style is *derived* from reactive state calls when that state moves — a theme's metric tokens, today. Unlike rebuilding the widget it keeps the node, its children, and everything they hold; the engine re-resolves the new style against the current direction exactly as it would at construction.
-pub fn set_layout_style(node: NodeId, style: LayoutStyle) -> Result<(), LayoutError> {
-    let place = with_runtime(|rt| {
+///
+/// It runs where nobody could be handed an error, so it answers with none: a style the node has nothing to apply part of to ([`LayoutError::Idle`]) leaves the node with the one it had and goes to [`report_refused`].
+pub fn set_layout_style(node: NodeId, style: LayoutStyle) {
+    let placement = with_runtime(|rt| {
         let placement = rt.placements.get_mut(&node)?;
         placement.declared = style.clone();
-        Some(Rc::clone(&placement.place))
+        placement.has_taken_part |= !style.is_contents();
+        Some(placement.clone())
     });
     // Laid over outside the runtime's borrow: what a caller places a node with may read text measured against the tree.
-    let style = match place {
-        Some(place) => laid_over(&place, style),
-        None => style,
-    };
+    let style = placement.map_or(style, |placement| placement.style());
+    if let Err(error) = declare_style(node, style) {
+        report_refused(node, &error);
+    }
+}
+
+/// Reports that `node` was refused a style where nobody could be handed the `error`, as in an effect: to the log and, in a debug build, by a panic. Says nothing of a node that is gone, which what follows state may outlive.
+pub fn report_refused(node: NodeId, error: &LayoutError) {
+    if let LayoutError::Idle { .. } = error {
+        tracing::error!(?node, "layout style not applied: {error}");
+        debug_assert!(false, "layout style of {node:?} not applied: {error}");
+    }
+}
+
+fn declare_style(node: NodeId, style: LayoutStyle) -> Result<(), LayoutError> {
     restyle(node, |rt| match rt.engine.set_style(node, style)? {
         true => rt.engine.mark_dirty(node),
         false => Ok(()),
@@ -782,39 +805,56 @@ fn laid_over(place: &Place, declared: LayoutStyle) -> LayoutStyle {
 }
 
 /// A placed node: the caller's placement, and the style the node itself last declared, which every later placement is laid over.
+#[derive(Clone)]
 struct Placement {
     place: Place,
     declared: LayoutStyle,
+    /// Whether the node has been laid out as a box since it was placed, so that a placement waits while it has `contents` instead of being refused.
+    has_taken_part: bool,
 }
 
-/// Lays `place` over the style `node` declares, now and every time the node declares another through [`set_layout_style`]: what the caller of a component says about where it sits and how large it is (`width:`, `grow:`, `self:`), over what the component says about itself, the caller's winning but where the component hides itself. Calling it again replaces the placement, laid over the style the node declared, not over the last placement. A placement that would change more than whether a box with `contents` is shown is refused, since such a box takes no part in layout and would ignore it.
+impl Placement {
+    /// The style the node is laid out by, which over a node that takes no part in layout for now has only whether both show it.
+    fn style(&self) -> LayoutStyle {
+        let placed = laid_over(&self.place, self.declared.clone());
+        match self.has_taken_part && self.declared.is_contents() {
+            true => self.declared.clone().shown(placed.is_shown()),
+            false => placed,
+        }
+    }
+}
+
+/// Lays `place` over the style `node` declares, now and every time the node declares another through [`set_layout_style`]: what the caller of a component says about where it sits and how large it is (`width:`, `grow:`, `self:`), over what the component says about itself, the caller's winning but where the component hides itself. Calling it again replaces the placement, laid over the style the node declared, not over the last placement. One that declares what the node has nothing to apply it to is refused, leaving the last one in place: on a box with `contents` that is anything but whether it is shown, unless the box has taken part in layout since it was placed, and then the placement waits until it does again.
 pub fn place_layout(node: NodeId, place: Place) -> Result<(), LayoutError> {
-    let declared = with_runtime(|rt| match rt.placements.get(&node) {
-        Some(placement) => Some(placement.declared.clone()),
-        None => rt.engine.declared_style(node).cloned(),
+    let (declared, has_taken_part) = with_runtime(|rt| match rt.placements.get(&node) {
+        Some(placement) => Some((placement.declared.clone(), placement.has_taken_part)),
+        None => {
+            let declared = rt.engine.declared_style(node)?;
+            Some((declared.clone(), !declared.is_contents()))
+        }
     })
     .ok_or_else(|| LayoutError::Engine(format!("node {node:?} no longer exists")))?;
-    if declared.is_contents() && place(declared.clone()).shown(declared.is_shown()) != declared {
-        let name = with_runtime_ref(|rt| rt.contents_names.get(&node).copied())
-            .unwrap_or("a box with `contents`");
-        return Err(LayoutError::Engine(format!(
-            "{name} takes no part in layout, what it holds laid out by the box holding it, so placing it, or a call to a component whose root it is, says nothing but `shown`: place a box around it instead"
-        )));
+    let placement = Placement {
+        place,
+        declared,
+        has_taken_part,
+    };
+    declare_style(node, placement.style()).map_err(|error| named_contents(node, error))?;
+    with_runtime(|rt| rt.placements.insert(node, placement));
+    Ok(())
+}
+
+/// `error` saying what `node` stands for, where [`name_contents`] named it: whoever places a loop never wrote a box with `contents`.
+fn named_contents(node: NodeId, error: LayoutError) -> LayoutError {
+    let name = with_runtime_ref(|rt| rt.contents_names.get(&node).copied());
+    match (error, name) {
+        (LayoutError::Idle { declared, .. }, Some(on)) => LayoutError::Idle {
+            declared,
+            on,
+            instead: "it takes no part in layout, what it holds laid out by the box holding it, so place a box around it",
+        },
+        (error, _) => error,
     }
-    with_runtime(|rt| {
-        rt.placements.insert(
-            node,
-            Placement {
-                place: Rc::clone(&place),
-                declared: declared.clone(),
-            },
-        )
-    });
-    let style = laid_over(&place, declared);
-    restyle(node, |rt| match rt.engine.set_style(node, style)? {
-        true => rt.engine.mark_dirty(node),
-        false => Ok(()),
-    })
 }
 
 /// Shows or hides a node in layout flow. A hidden node takes no space (and lays out none of its subtree); mark an ancestor dirty and recompute for the change to take effect. Used for responsive layouts (e.g. collapsing a sidebar on narrow windows).
@@ -1119,10 +1159,13 @@ impl LayoutRuntime {
 
     pub(crate) fn new_container(
         &mut self,
+        occupancy: Occupancy,
         style: LayoutStyle,
         children: &[NodeId],
     ) -> Result<NodeId, LayoutError> {
-        let node = self.engine.new_container(style, children)?;
+        let node = self
+            .engine
+            .new_container_holding(occupancy, style, children)?;
         self.register(node);
         for &child in children {
             link_parent(self, child, node);

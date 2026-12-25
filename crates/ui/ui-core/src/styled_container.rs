@@ -71,18 +71,11 @@ pub(crate) fn text_follows(node: NodeId, text: RwSignal<crate::BoxText>) {
 
 /// Re-resolves `node`'s layout style whenever the reactive state `style` reads changes, and once now.
 ///
-/// A style the node has nothing to apply part of to ([`LayoutError::Idle`]) leaves the node with the one it had, reported to the log and, in a debug build, by a panic: nobody is there to be handed the error.
+/// A style the node has nothing to apply part of to ([`LayoutError::Idle`]) leaves the node with the one it had, and is reported as [`set_layout_style`](layout_reactive::set_layout_style) reports it: nobody is there to be handed the error.
 ///
 /// The general form of [`StyledContainer::styled_by`], for a widget that is not a container — a text leaf sized off the theme's `font_size`, a slider thumb sized off its `spacing`. It follows for as long as the owner it is called under lives.
 pub fn style_follows(node: NodeId, style: impl Fn() -> LayoutStyle + 'static) {
-    effect(move || {
-        if let Err(refused @ LayoutError::Idle { .. }) =
-            crate::context::set_layout_style(node, style())
-        {
-            tracing::error!(?node, "layout style not applied: {refused}");
-            debug_assert!(false, "layout style of {node:?} not applied: {refused}");
-        }
-    });
+    effect(move || crate::context::set_layout_style(node, style()));
 }
 
 /// What markup hands `role:` when it is an expression, `role:(Role::Heading(level))` or `role:(props.filter.then_some(Role::Button))`: a role, or an `Option` of one whose `None` leaves the box with no role at all: markup makes the box a Tab stop with [`StyledContainer::stop`] for a role a person operates, and describes it with [`StyledContainer::maybe_described_role`] otherwise.
@@ -209,20 +202,23 @@ impl IntoLinkTarget for Option<LinkTarget> {
 
 /// Lays `place` over the style `node` declares, now, whenever the node declares another, and whenever what `place` reads changes: how a caller sizes and positions an item it places (`width:`, `grow:`, `self:` on a component call), over what the item says about itself, the caller's winning.
 ///
-/// Refused when the item is a box with `contents`, which takes no part in layout, and `place` changes more than whether it is shown: a loop or a reading `if` or `match` among the items a component places is one, and so is a component whose root is one of them.
+/// Refused when the item is a box with `contents`, which takes no part in layout, and `place` changes more than whether it is shown: a loop or a reading `if` or `match` among the items a component places is one, and so is a component whose root is one of them. So is a `place` that declares anything else the item has nothing to apply it to. The first refusal is the answer here; a later one, once what `place` reads has changed, goes to [`report_refused`](layout_reactive::report_refused).
 pub fn place_item(
     node: NodeId,
     place: impl Fn(LayoutStyle) -> LayoutStyle + 'static,
 ) -> Result<(), LayoutError> {
     let place: Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = Rc::new(place);
-    let refused = Rc::new(Cell::new(None));
-    let first = Rc::clone(&refused);
+    let first = Rc::new(Cell::new(Some(Ok(()))));
+    let answer = Rc::clone(&first);
     effect(move || {
-        if let Err(error) = layout_reactive::place_layout(node, Rc::clone(&place)) {
-            first.set(Some(error));
+        let placed = layout_reactive::place_layout(node, Rc::clone(&place));
+        match (answer.take(), placed) {
+            (Some(_), placed) => answer.set(Some(placed)),
+            (None, Err(error)) => layout_reactive::report_refused(node, &error),
+            (None, Ok(())) => {}
         }
     });
-    refused.take().map_or(Ok(()), Err)
+    first.take().unwrap_or(Ok(()))
 }
 
 /// The states a box paints differently in, **in precedence order**: the first one engaged wins.

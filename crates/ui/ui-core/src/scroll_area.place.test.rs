@@ -318,7 +318,7 @@ fn a_view_that_shrinks_while_following_keeps_the_end_in_view() {
     fresh();
     let log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
     let area = log.viewport.area();
-    set_layout_style(area, LayoutStyle::new().width(VIEW).height(120.0)).unwrap();
+    set_layout_style(area, LayoutStyle::new().width(VIEW).height(120.0));
     log.settle();
     assert_eq!(log.last_shown(), named(9));
     assert_eq!(log.top_of(9) + ROW, 120.0);

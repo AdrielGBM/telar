@@ -1,5 +1,6 @@
 use super::*;
-use crate::style::{AlignItems, JustifyContent};
+use crate::style::{AlignItems, JustifyContent, Margin, Occupancy};
+use crate::track::TemplateTrack;
 
 /// What `made` is refused for, or `None` where the engine takes the style.
 fn idle<T>(made: Result<T, LayoutError>) -> Option<&'static str> {
@@ -74,13 +75,14 @@ fn a_box_refuses_what_places_boxes_until_it_lays_them_out_in_a_line_or_a_grid() 
             idle(engine.new_container(style.clone(), &[])),
             Some(declared)
         );
-        for arranged in [
-            style.clone().flex_row(),
-            style.clone().flex_column(),
-            style.display_grid(),
-        ] {
+        for arranged in [style.clone().flex_row(), style.clone().flex_column()] {
             assert_eq!(idle(engine.new_container(arranged, &[])), None);
         }
+        let in_a_grid = (declared == "wrap").then_some(declared);
+        assert_eq!(
+            idle(engine.new_container(style.display_grid(), &[])),
+            in_a_grid
+        );
     }
 }
 
@@ -102,4 +104,119 @@ fn only_a_scroll_container_is_given_something_to_scroll() {
     let plain = engine.new_container(LayoutStyle::new(), &[]).unwrap();
     assert!(engine.set_scroll_content(plain, content).is_err());
     assert!(!engine.is_scroll_content(content));
+}
+
+#[test]
+fn a_box_holding_one_other_places_it_and_refuses_what_only_says_something_between_two() {
+    let mut engine = LayoutEngine::new();
+    let mut held = |style| idle(engine.new_container_holding(Occupancy::One, style, &[]));
+    for style in paddings() {
+        assert_eq!(held(style), None);
+    }
+    for (declared, style) in placements() {
+        let expected = matches!(declared, "gap" | "wrap").then_some(declared);
+        assert_eq!(held(style.flex_column()), expected, "{declared}");
+    }
+    assert_eq!(held(LayoutStyle::new().display_grid().cols(2)), None);
+}
+
+#[test]
+fn a_box_its_picture_fills_takes_padding_and_refuses_every_way_to_place_it() {
+    let mut engine = LayoutEngine::new();
+    let mut filled = |style| idle(engine.new_container_holding(Occupancy::Filling, style, &[]));
+    for style in paddings() {
+        assert_eq!(filled(style.width(40.0)), None);
+    }
+    for (declared, style) in placements() {
+        assert_eq!(filled(style), Some(declared));
+    }
+    assert_eq!(filled(LayoutStyle::row()), Some("display"));
+}
+
+#[test]
+fn a_box_with_contents_refuses_everything_but_whether_it_is_shown() {
+    let tracks = || vec![TemplateTrack::fr(1.0)];
+    let bare = LayoutStyle::new;
+    let declarations = [
+        ("width", bare().width(4.0)),
+        ("height", bare().height(4.0)),
+        ("min_width", bare().min_width(4.0)),
+        ("min_height", bare().min_height(4.0)),
+        ("max_width", bare().max_width(4.0)),
+        ("max_height", bare().max_height(4.0)),
+        (
+            "max_size_within",
+            bare().max_size_within(Size::new(4.0, 4.0)),
+        ),
+        ("aspect", bare().aspect(2.0)),
+        ("basis", bare().basis(4.0)),
+        ("grow", bare().grow(1.0)),
+        ("shrink", bare().shrink(0.0)),
+        ("align_self", bare().align_self_center()),
+        ("margin", bare().margin(Margin::all(4.0))),
+        ("margin", bare().margin_top(4.0)),
+        ("margin", bare().margin_end(4.0)),
+        ("margin", bare().margin_left(4.0)),
+        ("inset", bare().inset_top(4.0)),
+        ("inset", bare().inset_start(4.0)),
+        ("absolute", bare().absolute()),
+        ("sticky", bare().sticky()),
+        ("col_span", bare().col_span(2)),
+        ("row_span", bare().row_span(2)),
+        ("display", bare().flex_row()),
+        ("display", bare().display_grid()),
+        ("justify_items", bare().justify_items(AlignItems::CENTER)),
+        ("col_tracks", bare().col_tracks(tracks())),
+        ("col_tracks", bare().cols(2)),
+        ("row_tracks", bare().row_tracks(tracks())),
+        ("auto_cols", bare().auto_cols(tracks())),
+        ("auto_rows", bare().auto_rows(tracks())),
+    ];
+    let mut engine = LayoutEngine::new();
+    let mut grouping = |style: LayoutStyle| idle(engine.new_container(style.contents(), &[]));
+    for style in paddings() {
+        assert_eq!(grouping(style), Some("pad"));
+    }
+    for (declared, style) in placements().into_iter().chain(declarations) {
+        assert_eq!(grouping(style), Some(declared));
+    }
+    assert_eq!(grouping(bare()), None);
+    assert_eq!(grouping(bare().shown(false)), None);
+}
+
+#[test]
+fn a_node_that_holds_no_boxes_cannot_give_its_place_to_them() {
+    let mut engine = LayoutEngine::new();
+    let contents = LayoutStyle::new().contents();
+    assert_eq!(idle(engine.new_leaf(contents.clone())), Some("contents"));
+    assert_eq!(idle(engine.new_scroll(contents.clone())), Some("contents"));
+    assert_eq!(
+        idle(engine.new_container_holding(Occupancy::Filling, contents.clone(), &[])),
+        Some("contents")
+    );
+    assert_eq!(
+        idle(engine.new_container_holding(Occupancy::One, contents, &[])),
+        None
+    );
+}
+
+#[test]
+fn a_grid_refuses_to_wrap_and_only_a_grid_takes_columns() {
+    let mut engine = LayoutEngine::new();
+    let mut made = |style| idle(engine.new_container(style, &[]));
+    assert_eq!(made(LayoutStyle::new().display_grid().wrap()), Some("wrap"));
+    assert_eq!(made(LayoutStyle::row().cols(2)), Some("col_tracks"));
+    assert_eq!(
+        made(LayoutStyle::row().justify_items(AlignItems::CENTER)),
+        Some("justify_items")
+    );
+    assert_eq!(
+        made(
+            LayoutStyle::new()
+                .display_grid()
+                .cols(2)
+                .justify_items(AlignItems::CENTER)
+        ),
+        None
+    );
 }

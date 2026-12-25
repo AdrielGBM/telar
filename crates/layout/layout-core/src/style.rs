@@ -219,6 +219,27 @@ impl Slot {
     }
 }
 
+impl Slot {
+    /// The builder that writes the length, and the part of a node it speaks of.
+    fn speaks_of(self) -> (&'static str, Part) {
+        match self {
+            Slot::Width => ("width", Part::Itself),
+            Slot::Height => ("height", Part::Itself),
+            Slot::MinWidth => ("min_width", Part::Itself),
+            Slot::MinHeight => ("min_height", Part::Itself),
+            Slot::MaxWidth => ("max_width", Part::Itself),
+            Slot::MaxHeight => ("max_height", Part::Itself),
+            Slot::FlexBasis => ("basis", Part::Itself),
+            Slot::PaddingTop | Slot::PaddingBottom | Slot::PaddingLeft | Slot::PaddingRight => {
+                ("pad", Part::Padding)
+            }
+            Slot::MarginTop | Slot::MarginBottom | Slot::MarginLeft => ("margin", Part::Itself),
+            Slot::InsetTop | Slot::InsetBottom => ("inset", Part::Itself),
+            Slot::GapX | Slot::GapY => ("gap", Part::Between),
+        }
+    }
+}
+
 /// A grid track list, which a fraction of the surface has to be written into again on every resolution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrackSlot {
@@ -296,16 +317,54 @@ pub(crate) struct LogicalStyle {
     pub(crate) even_columns: Option<u16>,
 }
 
-/// What a box holds, which decides what of a style means anything on it.
+/// How many boxes a container is ever given to lay out, which decides what of a style means anything on it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Occupancy {
+    /// Any number of them, side by side.
+    #[default]
+    Many,
+    /// One at a time, so nothing stands beside it to keep a gap from or to go on in another line with.
+    One,
+    /// One that fills it, so there is nothing to place either: only the room kept around it.
+    Filling,
+}
+
+/// A part of a node that a declaration of its style speaks of, and that not every node has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Part {
+    /// What it holds, laid out in its place.
+    Contents,
+    /// The box itself: its size, and where it stands among the boxes beside it.
+    Itself,
+    /// The room between its edges and what it holds.
+    Padding,
+    /// The way it lays out the boxes it holds.
+    Display,
+    /// Where it places them along and across that way.
+    Alignment,
+    /// The room between them.
+    Between,
+    /// The lines it breaks them into.
+    Lines,
+    /// The columns and rows it places them in.
+    Tracks,
+}
+
+/// What a node holds, which decides what of a style means anything on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Holds {
     /// The boxes it lays out.
-    #[default]
-    Boxes,
+    Boxes(Occupancy),
     /// One content it scrolls: a block box whose overflow scrolls on both axes, so it contributes its content's size yet, as a flex or grid item, may shrink below it.
     Scrolled,
     /// Nothing layout places: what it draws is its own.
     Nothing,
+}
+
+impl Default for Holds {
+    fn default() -> Self {
+        Self::Boxes(Occupancy::Many)
+    }
 }
 
 /// Whether a node was made sticky, and whether it sticks right now.
@@ -458,52 +517,199 @@ impl LayoutStyle {
             .any(SizeDimension::is_surface_relative)
     }
 
-    /// Refuses a style that declares what a box holding what `holds` says has nothing to apply it to.
-    ///
-    /// What a style only says while the box lays its children out in a line or a grid is refused where it does neither, a box that holds nothing or one content included.
+    /// Refuses a style that declares what a node holding what `holds` says, laid out as the style itself says, has nothing to apply it to.
     pub(crate) fn refuse_idle(&self, holds: Holds) -> Result<(), LayoutError> {
-        let declares = |slots: &[Slot]| self.lengths.iter().any(|(slot, _)| slots.contains(slot));
-        let (on, instead) = match holds {
-            Holds::Nothing => (
+        let idle = self
+            .declared()
+            .into_iter()
+            .find(|&(_, part)| !self.has(holds, part));
+        match idle {
+            Some((declared, part)) => {
+                let (on, instead) = self.why_idle(holds, part);
+                Err(LayoutError::Idle {
+                    declared,
+                    on,
+                    instead,
+                })
+            }
+            None => Ok(()),
+        }
+    }
+
+    /// Whether a node holding what `holds` says, laid out as this style says, has the `part` a declaration speaks of.
+    fn has(&self, holds: Holds, part: Part) -> bool {
+        let arranges = matches!(holds, Holds::Boxes(Occupancy::Many | Occupancy::One));
+        if part == Part::Contents {
+            return arranges;
+        }
+        if self.logical.contents {
+            return false;
+        }
+        let display = self.inner.display;
+        match part {
+            Part::Contents | Part::Itself => true,
+            Part::Padding => holds != Holds::Nothing,
+            Part::Display => arranges,
+            Part::Alignment => arranges && display != Display::Block,
+            Part::Between => holds == Holds::Boxes(Occupancy::Many) && display != Display::Block,
+            Part::Lines => holds == Holds::Boxes(Occupancy::Many) && display == Display::Flex,
+            Part::Tracks => arranges && display == Display::Grid,
+        }
+    }
+
+    /// The kind of node a declaration about a `part` it has not got was given to, and what to write in its place.
+    fn why_idle(&self, holds: Holds, part: Part) -> (&'static str, &'static str) {
+        match (holds, part) {
+            (Holds::Nothing, Part::Contents) => {
+                ("a leaf", "it holds no box to be laid out in its place")
+            }
+            (_, _) if self.logical.contents && part != Part::Contents => (
+                "a box with `contents`",
+                "it takes no part in layout, so give this to the box around it, which lays out what it holds",
+            ),
+            (Holds::Nothing, _) => (
                 "a leaf",
                 "it holds no box, so give this to the container around it",
             ),
-            Holds::Scrolled => (
+            (Holds::Scrolled, _) => (
                 "a scroll",
                 "it holds one content and places nothing in it, so give this to the container it scrolls",
             ),
-            Holds::Boxes => (
+            (Holds::Boxes(Occupancy::Filling), _) => (
+                "a box its picture fills",
+                "the picture takes all of it, so give this to the container around it",
+            ),
+            (Holds::Boxes(Occupancy::One), Part::Between | Part::Lines) => (
+                "a box that holds one other",
+                "nothing stands beside what it holds, so give this to the container inside it",
+            ),
+            (Holds::Boxes(_), Part::Tracks) => (
+                "a box that is no grid",
+                "it has no columns or rows of its own, so start the style from `display_grid`",
+            ),
+            (Holds::Boxes(_), Part::Lines) if self.inner.display == Display::Grid => (
+                "a grid",
+                "its columns decide where a line ends, so give this to a row or a column",
+            ),
+            (Holds::Boxes(_), _) => (
                 "a block box",
                 "it stacks what it holds, so start the style from `flex_row`, `flex_column` or `display_grid`",
             ),
-        };
-        let pads = declares(&[
-            Slot::PaddingTop,
-            Slot::PaddingBottom,
-            Slot::PaddingLeft,
-            Slot::PaddingRight,
-        ]) || self.logical.padding_start.is_some()
-            || self.logical.padding_end.is_some();
-        let initial: Style = Style::default();
-        let arranges = self.inner.display != Display::Block;
-        let declared = match holds {
-            Holds::Nothing if pads => Some("pad"),
-            Holds::Nothing | Holds::Scrolled if arranges => Some("display"),
-            _ if arranges => None,
-            _ if declares(&[Slot::GapX, Slot::GapY]) => Some("gap"),
-            _ if self.inner.align_items != initial.align_items => Some("align"),
-            _ if self.inner.justify_content != initial.justify_content => Some("justify"),
-            _ if self.inner.flex_wrap != initial.flex_wrap => Some("wrap"),
-            _ => None,
-        };
-        match declared {
-            Some(declared) => Err(LayoutError::Idle {
-                declared,
-                on,
-                instead,
-            }),
-            None => Ok(()),
         }
+    }
+
+    /// What the style declares, each by the name of its builder and with the part of a node it speaks of.
+    fn declared(&self) -> Vec<(&'static str, Part)> {
+        // Every field is named, so one added later has to be placed here or said to be no declaration of the node's own.
+        let LogicalStyle {
+            padding_start,
+            padding_end,
+            margin_start,
+            margin_end,
+            inset_start,
+            inset_end,
+            sticky,
+            contents,
+            row_follows_direction: _,
+            even_columns: _,
+            hidden: _,
+            bordered: _,
+            centers_in_its_height: _,
+            holds: _,
+            scroll_gutter: _,
+            display_override: _,
+            min_height_override: _,
+            height_share: _,
+            direction: _,
+            leading_margin: _,
+        } = self.logical;
+        let untouched = Self::new().inner;
+        let style = &self.inner;
+        let mut declared: Vec<(&'static str, Part)> = [
+            ("contents", Part::Contents, contents),
+            (
+                "pad",
+                Part::Padding,
+                padding_start.or(padding_end).is_some(),
+            ),
+            ("display", Part::Display, style.display != untouched.display),
+            (
+                "align",
+                Part::Alignment,
+                style.align_items != untouched.align_items,
+            ),
+            (
+                "justify",
+                Part::Alignment,
+                style.justify_content != untouched.justify_content,
+            ),
+            ("wrap", Part::Lines, style.flex_wrap != untouched.flex_wrap),
+            (
+                "justify_items",
+                Part::Tracks,
+                style.justify_items != untouched.justify_items,
+            ),
+            (
+                "col_tracks",
+                Part::Tracks,
+                style.grid_template_columns != untouched.grid_template_columns,
+            ),
+            (
+                "row_tracks",
+                Part::Tracks,
+                style.grid_template_rows != untouched.grid_template_rows,
+            ),
+            (
+                "auto_cols",
+                Part::Tracks,
+                style.grid_auto_columns != untouched.grid_auto_columns,
+            ),
+            (
+                "auto_rows",
+                Part::Tracks,
+                style.grid_auto_rows != untouched.grid_auto_rows,
+            ),
+            ("max_size_within", Part::Itself, self.room.is_some()),
+            ("aspect", Part::Itself, self.has_aspect()),
+            ("grow", Part::Itself, style.flex_grow != untouched.flex_grow),
+            (
+                "shrink",
+                Part::Itself,
+                style.flex_shrink != untouched.flex_shrink,
+            ),
+            (
+                "align_self",
+                Part::Itself,
+                style.align_self != untouched.align_self,
+            ),
+            (
+                "margin",
+                Part::Itself,
+                margin_start.or(margin_end).is_some(),
+            ),
+            ("inset", Part::Itself, inset_start.or(inset_end).is_some()),
+            (
+                "absolute",
+                Part::Itself,
+                style.position != untouched.position,
+            ),
+            ("sticky", Part::Itself, sticky != Sticky::Never),
+            (
+                "col_span",
+                Part::Itself,
+                style.grid_column != untouched.grid_column,
+            ),
+            (
+                "row_span",
+                Part::Itself,
+                style.grid_row != untouched.grid_row,
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(name, part, declared)| declared.then_some((name, part)))
+        .collect();
+        declared.extend(self.lengths.iter().map(|(slot, _)| slot.speaks_of()));
+        declared
     }
 
     /// What the tree lays the node out by beside the style taffy reads.
@@ -580,7 +786,7 @@ impl LayoutStyle {
         self.shown(false)
     }
 
-    /// Takes the box out of layout while keeping what it holds in it, as CSS `display: contents` does: each box it holds is laid out by the box holding this one, as if held there directly, so a grid places them in its own columns. Its own box is the smallest covering them, which is where it is hit, drawn and read; its sizes, padding, gap and alignment say nothing.
+    /// Takes the box out of layout while keeping what it holds in it, as CSS `display: contents` does: each box it holds is laid out by the box holding this one, as if held there directly, so a grid places them in its own columns. Its own box is the smallest covering them, which is where it is hit, drawn and read; declaring anything else of it but whether it is [`shown`](Self::shown), a size, a padding or a way to lay out what it holds, is refused where the style is given to a node ([`LayoutError::Idle`]). A style that is `contents` only some of the time declares them only while it is not.
     ///
     /// What a box that only groups needs, such as a row of cells a reader hears as one, whose cells line up with every other row's.
     pub fn contents(mut self) -> Self {

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use geometry_core::{Rect, Transform};
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::{Animated, Easing, Tween, plays_instantly, tween};
 use platform_core::Event;
 use reactive_core::{
@@ -17,7 +17,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
 use crate::context::{
-    layout_signal, mark_dirty, new_container, set_children, set_display, set_layout_style,
+    layout_signal, mark_dirty, new_container_holding, set_children, set_display, set_layout_style,
 };
 use crate::input_region::InputHandle;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child};
@@ -628,7 +628,7 @@ impl Following {
         let Some(style) = self.declared.borrow().clone() else {
             return;
         };
-        let _ = set_layout_style(self.node, if holds { style.shown(true) } else { style });
+        set_layout_style(self.node, if holds { style.shown(true) } else { style });
     }
 }
 
@@ -662,7 +662,7 @@ impl Presence {
         visible: impl Fn() -> bool + 'static,
         child: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        let node = new_container(style, &[])?;
+        let node = new_container_holding(Occupancy::One, style, &[])?;
         let rect = layout_signal(node).expect("presence container is registered");
         let state = Rc::new(RefCell::new(PresenceState { node, child: None }));
         let version = signal(0u64);

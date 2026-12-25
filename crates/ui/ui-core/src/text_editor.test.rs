@@ -1418,7 +1418,7 @@ fn a_text_area_widened_by_less_than_a_pixel_draws_its_rows_at_its_new_width() {
         move || drawn.set(drawn_text(&area.view()).0.width)
     });
     for width in [120.1f32, 120.3, 120.45] {
-        crate::context::set_layout_style(root, holder(width)).unwrap();
+        crate::context::set_layout_style(root, holder(width));
         relayout_if_dirty();
         assert_eq!(drawn.get(), width);
     }

@@ -119,3 +119,25 @@ fn a_tag_laid_out_by_itself_declares_what_of_a_layout_it_has() {
         assert_eq!(!layout_parts(tag).is_empty(), laid_out, "`{tag}`");
     }
 }
+
+#[test]
+fn a_box_with_contents_takes_only_whether_it_is_shown_and_says_where_the_rest_goes() {
+    let keys: std::collections::BTreeSet<&str> = tag_attr_keys("box")
+        .into_iter()
+        .filter(|key| layout_attrs().any(|spec| spec.key == *key))
+        .chain(["col_span", "row_span"])
+        .collect();
+    for key in keys {
+        for tag in ["box", "row", "col"] {
+            for why in refused(&format!("{tag} contents"), key) {
+                match key {
+                    "shown" => assert_eq!(why, None),
+                    _ => {
+                        let why = why.unwrap_or_else(|| panic!("`{tag} contents {key}` is taken"));
+                        assert!(why.contains("on the box around it"), "{why}");
+                    }
+                }
+            }
+        }
+    }
+}

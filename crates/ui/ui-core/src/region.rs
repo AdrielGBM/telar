@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use platform_core::Event;
 use reactive_core::on_cleanup;
 use ui_tree::{Component, EventResult, RenderNode};
@@ -27,7 +27,7 @@ impl Region {
         shape: impl Fn() -> Shape + 'static,
         build: impl Fn(Shape) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::built(style, move || vec![shape()], build, true)
+        Self::built(Occupancy::Many, style, move || vec![shape()], build, true)
     }
 
     /// A region that shows nothing while `shape` answers `None`: a mark over a selected cell, a message where there is one to say.
@@ -36,7 +36,13 @@ impl Region {
         shape: impl Fn() -> Option<Shape> + 'static,
         build: impl Fn(Shape) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::built(style, move || shape().into_iter().collect(), build, true)
+        Self::built(
+            Occupancy::Many,
+            style,
+            move || shape().into_iter().collect(),
+            build,
+            true,
+        )
     }
 
     /// [`new`](Self::new) for forms that stand in for one another: the form that goes is taken out at once, without playing its exit, while the one that comes still plays its entrance. The form shown plays its exit as whatever holds the region takes the region out.
@@ -45,10 +51,26 @@ impl Region {
         shape: impl Fn() -> Shape + 'static,
         build: impl Fn(Shape) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::built(style, move || vec![shape()], build, false)
+        Self::built(Occupancy::One, style, move || vec![shape()], build, false)
+    }
+
+    /// [`new`](Self::new) for forms that each fill the region, which has nothing to place but keeps its padding around them.
+    pub(crate) fn filled<Shape: Clone + PartialEq + 'static>(
+        style: LayoutStyle,
+        shape: impl Fn() -> Shape + 'static,
+        build: impl Fn(Shape) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    ) -> Result<Self, LayoutError> {
+        Self::built(
+            Occupancy::Filling,
+            style,
+            move || vec![shape()],
+            build,
+            true,
+        )
     }
 
     fn built<Shape: Clone + PartialEq + 'static>(
+        occupancy: Occupancy,
         style: LayoutStyle,
         shapes: impl Fn() -> Vec<Shape> + 'static,
         build: impl Fn(Shape) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -57,6 +79,7 @@ impl Region {
         let standing = Rc::new(Standing::default());
         let built = Rc::clone(&standing);
         let list = ReactiveList::build_with_sync(
+            occupancy,
             style,
             shapes,
             move |shape: Shape, form| {

@@ -3945,3 +3945,18 @@ fn a_box_is_always_revealed_but_not_engaged_where_the_pointer_cannot_hover() {
     crate::pointer::set_pointer_hover(PointerHover::Available);
     assert_eq!(region.shown(), (false, false));
 }
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "`gap` does nothing on a leaf")]
+fn a_placement_that_comes_to_say_what_the_item_cannot_apply_stops_a_debug_build() {
+    reset_layout_runtime();
+    let spaced = signal(false);
+    let (leaf, _) = crate::context::new_leaf(LayoutStyle::new()).unwrap();
+    place_item(leaf, move |style| match spaced.get() {
+        true => style.gap(4.0),
+        false => style,
+    })
+    .unwrap();
+    spaced.set(true);
+}

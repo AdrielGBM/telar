@@ -373,3 +373,14 @@ fn a_build_that_writes_what_visible_reads_builds_one_child() {
         "and that child is the one mounted"
     );
 }
+
+#[test]
+fn a_presence_refuses_a_gap_its_one_child_has_nothing_to_keep_from() {
+    reset_layout_runtime();
+    let gapped = Presence::with_style(
+        LayoutStyle::column().gap(4.0),
+        || false,
+        || Ok(box_item(crate::Container::new(LayoutStyle::new(), vec![])?)),
+    );
+    assert_eq!(crate::test_support::idle(gapped), Some("gap"));
+}

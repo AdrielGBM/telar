@@ -187,8 +187,7 @@ fn a_hidden_bar_leaves_the_page_no_margin() {
             .width(SizeDimension::Percent(1.0))
             .height(48.0)
             .shown(false),
-    )
-    .unwrap();
+    );
     relayout_if_dirty();
     assert_eq!(
         page.viewport().arrival_margin(),
@@ -205,8 +204,7 @@ fn a_taller_bar_moves_the_margin_with_it() {
         LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
             .height(72.0),
-    )
-    .unwrap();
+    );
     relayout_if_dirty();
     assert_eq!(page.viewport().arrival_margin().top, 72.0);
 }

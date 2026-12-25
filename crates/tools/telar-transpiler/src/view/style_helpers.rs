@@ -324,7 +324,10 @@ impl ViewGen<'_> {
 
     /// Builds the `LayoutStyle` expression for a container: the tag's own direction, then its attributes chained on, a later one overriding an earlier.
     pub(super) fn make_layout_style(&self, tag: &str, attrs: &[Attr]) -> String {
+        // A box with `contents` lays nothing out, so its tag's direction would be one more thing it cannot apply.
+        let lays_out = !attrs.iter().any(|a| a.key == "contents");
         let mut expr = match tag {
+            _ if !lays_out => "LayoutStyle::new()".to_string(),
             "row" => "LayoutStyle::new().flex_row()".to_string(),
             // Regression: `lazy` became flex only as a side effect of `set_display(true)` forcing `Display::Flex`, which stopped once that call began restoring the node's declared display.
             "col" | "box" | "overlay" | "layer" | "lazy" => {

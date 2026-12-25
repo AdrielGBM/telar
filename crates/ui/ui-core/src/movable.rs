@@ -3,12 +3,12 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use platform_core::Event;
 use reactive_core::{RwSignal, batch, on_cleanup, signal, with_owner};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{new_container, set_children};
+use crate::context::{new_container, new_container_holding, set_children};
 use crate::disposal::retire;
 use crate::focus;
 use crate::layout_item::{BuildPass, Child, LayoutItem};
@@ -94,7 +94,7 @@ impl Movable {
                 "a movable subtree is shown only on the surface it was built on".into(),
             ));
         }
-        let node = new_container(style, &[])?;
+        let node = new_container_holding(Occupancy::One, style, &[])?;
         let hosting = signal(false);
         let id = self.0.next_outlet.get();
         self.0.next_outlet.set(id + 1);

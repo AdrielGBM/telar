@@ -1,7 +1,7 @@
 //! [`VirtualList`]: a reactive list that builds only the rows inside its viewport, plus an overscan band.
 
 use geometry_core::Rect;
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Tween;
 use platform_core::Event;
 use reactive_core::{
@@ -775,6 +775,7 @@ fn reconciled<Item: RowItem>(
     let boxes: RwSignal<GroupSlots<Item>> = signal(Vec::new());
     let (made, synced, entered) = (Rc::clone(&held), Rc::clone(&held), Rc::clone(&held));
     let list = ReactiveList::build_with_sync(
+        Occupancy::Many,
         container_style,
         move || {
             builder.advance();
@@ -819,6 +820,7 @@ fn group_box<Item: RowItem>(
     let held = Held::new(builder);
     let (synced, entered, departing) = (Rc::clone(&held), Rc::clone(&held), Rc::clone(&held));
     let rows = ReactiveList::build_with_sync(
+        Occupancy::Many,
         stacked(),
         move || {
             boxes.with(|boxes| {

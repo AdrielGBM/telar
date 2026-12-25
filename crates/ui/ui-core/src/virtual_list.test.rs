@@ -294,7 +294,7 @@ mod measured {
         let node = list.node(0);
         let placed = list.laid_out(0);
 
-        set_layout_style(node, LayoutStyle::new().height(20.3)).unwrap();
+        set_layout_style(node, LayoutStyle::new().height(20.3));
         list.settle();
 
         assert_eq!(
@@ -445,7 +445,7 @@ mod measured {
         let list =
             Mounted::under_header(numbered(std::iter::repeat_n(20.0, 1000)), 20.0, 0.0, header);
         let padded = LayoutStyle::new().width(WIDTH).height(VIEW).pad(PAD);
-        set_layout_style(list.viewport.area(), padded).unwrap();
+        set_layout_style(list.viewport.area(), padded);
         list.settle();
         assert_eq!(list.on_screen(0), PAD + header);
         assert_eq!(list.laid_out(0).width, WIDTH - 2.0 * PAD);

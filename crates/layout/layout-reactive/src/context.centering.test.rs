@@ -25,8 +25,8 @@ fn a_reader_of_the_declared_css_hears_the_box_around_a_word_change_how_it_aligns
             .borrow_mut()
             .push(css.as_str().contains("align-self:stretch"));
     });
-    set_layout_style(row, around(AlignItems::START)).unwrap();
-    set_layout_style(row, around(AlignItems::END)).unwrap();
-    set_layout_style(row, around(AlignItems::CENTER)).unwrap();
+    set_layout_style(row, around(AlignItems::START));
+    set_layout_style(row, around(AlignItems::END));
+    set_layout_style(row, around(AlignItems::CENTER));
     assert_eq!(*heard.borrow(), [true, false, true]);
 }

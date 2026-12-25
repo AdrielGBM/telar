@@ -129,7 +129,7 @@ fn switching_sticky_off_puts_the_box_back_in_the_flow() {
     lay_out(root);
     assert_eq!(bar.peek().y, 500.0);
 
-    set_layout_style(bar_node, bar_style(false)).unwrap();
+    set_layout_style(bar_node, bar_style(false));
     relayout_if_dirty();
     assert_eq!(bar.peek().y, 100.0);
 
@@ -144,7 +144,7 @@ fn switching_sticky_on_sticks_at_the_view_already_set() {
     lay_out(root);
     assert_eq!(bar.peek().y, 100.0);
 
-    set_layout_style(bar_node, bar_style(true)).unwrap();
+    set_layout_style(bar_node, bar_style(true));
     relayout_if_dirty();
     assert_eq!(bar.peek().y, 500.0);
 }
@@ -167,12 +167,12 @@ fn a_reader_of_the_declared_css_hears_a_switch_that_moves_nothing() {
     });
     assert_eq!(*read.borrow(), [true]);
 
-    set_layout_style(bar_node, bar_style(false)).unwrap();
+    set_layout_style(bar_node, bar_style(false));
     relayout_if_dirty();
     assert_eq!(bar.peek().y, 100.0, "it did not move");
     assert_eq!(*read.borrow(), [true, false]);
 
-    set_layout_style(bar_node, bar_style(false)).unwrap();
+    set_layout_style(bar_node, bar_style(false));
     assert_eq!(read.borrow().len(), 2, "the same CSS again wakes nobody");
 }
 
@@ -203,7 +203,7 @@ fn a_stuck_box_says_how_far_it_was_moved_from_its_place_in_the_flow() {
         "a relayout under the same view moves it as far"
     );
 
-    set_layout_style(page.bar_node, LayoutStyle::new().height(40.0)).unwrap();
+    set_layout_style(page.bar_node, LayoutStyle::new().height(40.0));
     lay_out(page.root);
     assert_eq!(
         sticky_displacement(page.bar_node),

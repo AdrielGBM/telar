@@ -327,17 +327,9 @@ impl ViewGen<'_> {
             .iter()
             .any(|a| a.key == "contents")
             .then_some(())?;
-        let key = el.attributes.iter().map(|a| a.key.as_str()).find(|&key| {
-            !matches!(key, "contents" | "shown")
-                && (key == "anchored"
-                    || !matches!(
-                        crate::style::layout_prop_call(key, "0", self.theme_access),
-                        crate::style::PropCall::Other
-                    ))
-        })?;
-        Some(format!(
-            "`{key}` says nothing on a box with `contents`: it takes no part in layout, and what it holds is laid out by the box holding it"
-        ))
+        el.attributes
+            .iter()
+            .find_map(|a| crate::registry::idle_with_contents_error(&a.key))
     }
 
     pub(super) fn emit_container(&mut self, el: &Element) -> ChildEmit {

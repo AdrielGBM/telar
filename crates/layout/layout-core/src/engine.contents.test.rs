@@ -36,7 +36,7 @@ fn table(engine: &mut LayoutEngine) -> (NodeId, [NodeId; 2], [[NodeId; 3]; 2]) {
     ];
     let rows = cells.map(|row| {
         engine
-            .new_container(LayoutStyle::row().contents(), &row)
+            .new_container(LayoutStyle::new().contents(), &row)
             .unwrap()
     });
     let grid = engine

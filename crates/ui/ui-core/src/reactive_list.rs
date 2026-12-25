@@ -6,13 +6,13 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use geometry_core::Rect;
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Curve;
 use platform_core::Event;
 use reactive_core::{ReadSignal, RwSignal, effect, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{layout_signal, new_container, set_children};
+use crate::context::{layout_signal, new_container_holding, set_children};
 use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, TrackedChildren, dispose_child};
 use crate::pointer::dispatch_container_event;
@@ -108,6 +108,7 @@ impl ReactiveList {
         let values = KeyedValues::new();
         let held = values.clone();
         Self::build_with_sync(
+            Occupancy::Many,
             container_style,
             source,
             move |item: Item, k: u64| build(held.hold(item, k)),
@@ -119,6 +120,7 @@ impl ReactiveList {
 
     /// The list every constructor builds, its rows playing their entrances and exits as `churn` tells.
     pub(crate) fn build_with_sync<Item, S, B, KeyFn, Sync, Arrived, Removed>(
+        occupancy: Occupancy,
         container_style: LayoutStyle,
         source: S,
         build: B,
@@ -135,7 +137,7 @@ impl ReactiveList {
         Arrived: Fn(&Item) -> bool + 'static,
         Removed: Fn(u64) -> bool + 'static,
     {
-        let node = new_container(container_style, &[])?;
+        let node = new_container_holding(occupancy, container_style, &[])?;
         let rect = layout_signal(node).expect("list container is registered");
         let state = Rc::new(RefCell::new(ListState {
             node,
