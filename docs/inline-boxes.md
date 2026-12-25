@@ -15,10 +15,32 @@ text font_size:14
 ```
 
 Any element written among a `text`'s `span`s, a built-in box or a component, is a box set among its words, in
-the place it is written. It is built once with the paragraph: an `if` or a `for` among the runs is a build
-error, and one inside the box changes what the box holds. From Rust a box is a run, `TextRun::holding(item)`,
-in the runs of `Text::runs`; the paragraph writes it as one `OBJECT_REPLACEMENT` (U+FFFC) whose span carries
-the box's size, `Span::inline`, filled in each time the paragraph is laid out.
+the place it is written. From Rust a box is a run, `TextRun::holding(item)`, in the runs of `Text::runs`; the
+paragraph writes it as one `OBJECT_REPLACEMENT` (U+FFFC) whose span carries the box's size, `Span::inline`,
+filled in each time the paragraph is laid out.
+
+## Runs that come and go
+
+An `if`, a `match` or a `for` among the runs holds `span`s and boxes alike, as many as it says now, and the
+paragraph stays one text through every change: the sources of an answer still being written, a name that
+becomes a link once it is known.
+
+```rsx
+text
+    span "The bridge opened in 1931"
+    for source in $sources key source.id
+        span " "
+        citation source:(source.peek())
+    if $writing
+        span "…"
+```
+
+A box whose `key` stays keeps its node and all it holds, its focus and an open hover card included, wherever the
+item goes in the list; its words follow what the item now says. One that arrives is built where it stands, and
+one that is gone leaves at once, playing no exit. Reading, Tab and a copy follow the new order. The runs of a
+loop follow one another as words do, so what stands between them, a space or a comma, is a run of its own and a
+`gap:` is a build error; a `virtual` loop is one too, since a paragraph is laid out whole. From Rust the group is
+a run, `TextRun::each(source, key, build)`, or `TextRun::each_positional(source, build)` for items with no key.
 
 ## How a box is set
 

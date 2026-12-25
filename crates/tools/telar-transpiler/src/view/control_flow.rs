@@ -423,6 +423,7 @@ impl ViewGen<'_> {
         }
         let pad = self.indent_str();
         let mut refused = String::new();
+        let in_runs = self.in_runs();
         // Each clause names something only a reconciled list, or only a reading, has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
         for (clause, why) in [
             (
@@ -432,6 +433,14 @@ impl ViewGen<'_> {
                     .filter(|_| !reconciled)
                     .map(|_| "gap"),
                 "a `gap:` on a `for` spaces *reconciled* rows, which a loop over a reading (`$items`) or with a `key` has — put the gap on the enclosing container instead",
+            ),
+            (
+                block
+                    .gap_expr
+                    .as_ref()
+                    .filter(|_| reconciled && in_runs)
+                    .map(|_| "gap"),
+                "the runs of a paragraph follow one another as words do — write what stands between them, a space or a comma, in the runs themselves",
             ),
             (
                 block.virtual_clause.as_ref().map(|_| "virtual"),

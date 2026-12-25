@@ -26,11 +26,12 @@ pub fn selectable(props: SelectableProps) -> Result<Box<dyn LayoutItem>, LayoutE
         };
         let __text_1 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "Shift with the arrows stretches the selection; the primary modifier with A takes the whole block, and with C copies it. ".to_string()),
-                    TextRun::new(|| "A run keeps its style".to_string()).declaring(move || Declared::default().with_underline(true)),
-                    TextRun::new(|| " and is copied as written.".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "Shift with the arrows stretches the selection; the primary modifier with A takes the whole block, and with C copies it. ".to_string()));
+                    __m.say(TextRun::new(|| "A run keeps its style".to_string()).declaring(move || Declared::default().with_underline(true)));
+                    __m.say(TextRun::new(|| " and is copied as written.".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?

@@ -63,7 +63,7 @@ impl Movable {
         let parking = match new_container(LayoutStyle::new().shown(false), &[node]) {
             Ok(parking) => parking,
             Err(err) => {
-                retire(owner, node);
+                retire(owner, vec![node]);
                 return Err(err);
             }
         };
@@ -193,7 +193,7 @@ impl Shared {
             if let Some(host) = host {
                 host.hosting.set(false);
             }
-            retire(content.owner(), content.node());
+            retire(content.owner(), vec![content.node()]);
         });
     }
 }

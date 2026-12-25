@@ -17,7 +17,8 @@ use crate::context::reset_layout_runtime;
 use crate::layout_item::{LayoutItem, box_item};
 use crate::reactive_list::ReactiveList;
 use crate::styled_container::StyledContainer;
-use crate::text::{Text, TextRun};
+use crate::text::Text;
+use crate::text_runs::TextRun;
 use crate::window_root::WindowRoot;
 use ui_tree::ComponentList;
 

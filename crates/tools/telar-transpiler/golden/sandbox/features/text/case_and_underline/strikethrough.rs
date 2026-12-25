@@ -35,10 +35,11 @@ pub fn strikethrough(props: StrikethroughProps) -> Result<Box<dyn LayoutItem>, L
         };
         let __text_2 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "Was 40".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().muted).with_strikethrough(true) }),
-                    TextRun::new(|| " now 32".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "Was 40".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().muted).with_strikethrough(true) }));
+                    __m.say(TextRun::new(|| " now 32".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited.with_font_size(14.0),
             )?

@@ -437,7 +437,7 @@ impl ViewGen<'_> {
             (None, None) => format!("{recipe}.build({})?", arguments(None)),
         };
         let placed = match self.child_sinks.last() {
-            Some(ChildSink::Markup) => {
+            Some(ChildSink::Markup | ChildSink::Runs) => {
                 format!("::telar::__markup::MarkupNode::nodes(__m, {built});")
             }
             Some(ChildSink::Slots) => {

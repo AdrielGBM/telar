@@ -20,34 +20,35 @@ pub fn inline_boxes(props: InlineBoxesProps) -> Result<Box<dyn LayoutItem>, Layo
 
     let __col_0 = {
         let __text_0 = {
-            let __sbox_0 = {
-                let __text_1 = {
-                    Text::declaring(
-                        || "Ctrl K".to_string(),
-                        LayoutStyle::new(),
-                        move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_font_family(FontFamily::Monospace),
-                    )?
-                };
-                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(3.0) } }, children![__text_1])?
-            };
             Text::runs(
-                vec![
-                    TextRun::new(|| "Press ".to_string()),
-                    TextRun::holding(__sbox_0),
-                    TextRun::new(|| " to search the docs, from any page.".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "Press ".to_string()));
+                    let __sbox_0 = {
+                        let __text_1 = {
+                            Text::declaring(
+                                || "Ctrl K".to_string(),
+                                LayoutStyle::new(),
+                                move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_font_family(FontFamily::Monospace),
+                            )?
+                        };
+                        StyledContainer::new(LayoutStyle::new().flex_column().pad_x(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(3.0) } }, children![__text_1])?
+                    };
+                    ::telar::__markup::MarkupNode::node(__m, __sbox_0);
+                    __m.say(TextRun::new(|| " to search the docs, from any page.".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?
         };
         let __text_2 = {
-            let __node_0 = button(ButtonProps::props().label("Renew now").variant(::telar::__markup::kw::outline).on_press({ let renewals = renewals.clone(); move |_| renewals.update(|n| *n += 1) }).build())?;
             Text::runs(
-                vec![
-                    TextRun::new(|| "Your plan renews on 3 March; ".to_string()),
-                    TextRun::holding(__node_0),
-                    TextRun::new({ let renewals = renewals.clone(); move || format!(" to keep it for another year, renewed {} times so far.", renewals.get()) }),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "Your plan renews on 3 March; ".to_string()));
+                    ::telar::__markup::MarkupCall::call(__m, ButtonProps::props().label("Renew now").variant(::telar::__markup::kw::outline).on_press({ let renewals = renewals.clone(); move |_| renewals.update(|n| *n += 1) }).build(), button)?;
+                    __m.say(TextRun::new({ let renewals = renewals.clone(); move || format!(" to keep it for another year, renewed {} times so far.", renewals.get()) }));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?

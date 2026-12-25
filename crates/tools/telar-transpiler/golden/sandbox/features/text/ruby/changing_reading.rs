@@ -22,12 +22,13 @@ pub fn changing_reading(props: ChangingReadingProps) -> Result<Box<dyn LayoutIte
     let __col_0 = {
         let __text_0 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "本".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(700) }).ruby(|| "ほん"),
-                    TextRun::new(|| "を".to_string()),
-                    TextRun::new(|| "読む".to_string()).ruby(move || reading()),
-                    TextRun::new(|| "。".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "本".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(700) }).ruby(|| "ほん"));
+                    __m.say(TextRun::new(|| "を".to_string()));
+                    __m.say(TextRun::new(|| "読む".to_string()).ruby(move || reading()));
+                    __m.say(TextRun::new(|| "。".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(20.0).with_color(theme.get().ink) },
             )?
@@ -35,10 +36,11 @@ pub fn changing_reading(props: ChangingReadingProps) -> Result<Box<dyn LayoutIte
         let __node_0 = button(ButtonProps::props().label("Show or hide the reading of 読む").variant(::telar::__markup::kw::ghost).on_press(move |_| shown.set(!shown.get())).build())?;
         let __text_1 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "A pronunciation guide: ".to_string()),
-                    TextRun::new(|| "colonel".to_string()).to(move || external("https://en.wiktionary.org/wiki/colonel")).ruby(|| "kur-nl"),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "A pronunciation guide: ".to_string()));
+                    __m.say(TextRun::new(|| "colonel".to_string()).to(move || external("https://en.wiktionary.org/wiki/colonel")).ruby(|| "kur-nl"));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(16.0).with_color(theme.get().ink) },
             )?

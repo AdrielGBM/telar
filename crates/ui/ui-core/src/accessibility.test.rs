@@ -2112,8 +2112,8 @@ fn a_heading_is_named_by_the_names_inside_it_and_holds_its_links() {
     .a11y_label(|| "Te");
     let line = Text::runs(
         vec![
-            crate::text::TextRun::new(|| "read ".to_string()),
-            crate::text::TextRun::new(|| "more".to_string())
+            crate::text_runs::TextRun::new(|| "read ".to_string()),
+            crate::text_runs::TextRun::new(|| "more".to_string())
                 .to(|| platform_core::Location::root().segment("more")),
         ],
         LayoutStyle::new().width(120.0).height(16.0),
@@ -2313,8 +2313,8 @@ fn a_heading_takes_a_linked_text_inside_a_named_box_only_while_the_box_is_read_i
     let linked = || {
         Text::runs(
             vec![
-                crate::text::TextRun::new(|| "read ".to_string()),
-                crate::text::TextRun::new(|| "more".to_string())
+                crate::text_runs::TextRun::new(|| "read ".to_string()),
+                crate::text_runs::TextRun::new(|| "more".to_string())
                     .to(|| platform_core::Location::root().segment("more")),
             ],
             LayoutStyle::new().width(120.0).height(16.0),
@@ -2695,9 +2695,9 @@ fn a_reader_hears_each_base_with_its_reading() {
     focus::clear();
     let line = Text::runs(
         vec![
-            crate::text::TextRun::new(|| "漢字".to_string()).ruby(|| "かんじ".to_string()),
-            crate::text::TextRun::new(|| "を".to_string()),
-            crate::text::TextRun::new(|| "読む".to_string())
+            crate::text_runs::TextRun::new(|| "漢字".to_string()).ruby(|| "かんじ".to_string()),
+            crate::text_runs::TextRun::new(|| "を".to_string()),
+            crate::text_runs::TextRun::new(|| "読む".to_string())
                 .ruby(|| Some("よ".to_string()))
                 .to(|| platform_core::Location::root().segment("yomu")),
         ],

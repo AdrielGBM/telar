@@ -178,6 +178,8 @@ pub(crate) enum ChildSink {
     Slots,
     /// `__m`, the sink of a prop's content written as markup, which a child joins through the call that names it, so the prop's type decides what it builds.
     Markup,
+    /// `__m`, the sink of a paragraph's runs, written as markup is, which holds a `span` as a run and anything else as a box among the words.
+    Runs,
 }
 
 impl ChildSink {
@@ -186,7 +188,7 @@ impl ChildSink {
         match self {
             Self::Items => Some(("__children", false)),
             Self::Slots => Some(("__slots", true)),
-            Self::Literal | Self::Markup => None,
+            Self::Literal | Self::Markup | Self::Runs => None,
         }
     }
 }
@@ -417,9 +419,14 @@ impl<'a> ViewGen<'a> {
         result
     }
 
-    /// Whether what is emitted now writes into a prop's content written as markup.
+    /// Whether what is emitted now writes into `__m`, a sink written as markup is.
     pub(super) fn in_markup(&self) -> bool {
-        self.child_sinks.last() == Some(&ChildSink::Markup)
+        self.in_runs() || self.child_sinks.last() == Some(&ChildSink::Markup)
+    }
+
+    /// Whether what is emitted now is one of a paragraph's runs.
+    pub(super) fn in_runs(&self) -> bool {
+        self.child_sinks.last() == Some(&ChildSink::Runs)
     }
 
     /// Emits a push of static widget `name` into the current child accumulator, in its shape: a bare `box_item` for a vec sink, wrapped in `ChildSlot::stat` for a slot sink, handed as a node to a markup sink.
@@ -434,7 +441,7 @@ impl<'a> ViewGen<'a> {
             Some(ChildSink::Items) => {
                 let _ = writeln!(code, "{pad}__children.push(box_item({name}));");
             }
-            Some(ChildSink::Markup) => {
+            Some(ChildSink::Markup | ChildSink::Runs) => {
                 let _ = writeln!(
                     code,
                     "{pad}::telar::__markup::MarkupNode::node(__m, {name});"
@@ -612,6 +619,7 @@ impl<'a> ViewGen<'a> {
 
     fn emit_node(&mut self, node: &ViewNode) -> ChildEmit {
         let emit = match node {
+            ViewNode::Element(el) if self.in_runs() && el.tag == "span" => self.emit_span(el),
             ViewNode::Element(el) if self.in_markup() && is_component_tag(&el.tag) => {
                 self.emit_markup_call(el)
             }

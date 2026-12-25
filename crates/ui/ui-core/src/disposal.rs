@@ -28,11 +28,11 @@ struct Retired {
     generation: u64,
 }
 
-/// Frees a child's owner and its layout node, once nothing is executing inside it.
-pub(crate) fn retire(owner: Option<OwnerId>, node: NodeId) {
+/// Frees a child's owner and its layout nodes, once nothing is executing inside it.
+pub(crate) fn retire(owner: Option<OwnerId>, nodes: Vec<NodeId>) {
     schedule(Retired {
         owner,
-        nodes: vec![node],
+        nodes,
         surface: current_surface(),
         generation: layout_generation(),
     });

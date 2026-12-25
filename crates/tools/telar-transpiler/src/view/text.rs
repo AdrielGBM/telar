@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use telar_parser::{Attr, Element, Value, ViewNode};
+use telar_parser::{Attr, Element, Value};
 
 use crate::registry;
 use crate::style::number_or;
@@ -107,7 +107,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// A `text` whose children are `span`s and boxes: one paragraph written as runs, each its own string, restyled by the text properties it names and made a link by `to:`, or a box set among the words. The text's own quoted content, if any, is the first run.
+    /// A `text` with children: one paragraph written as runs, each `span` its own string and anything else a box set among the words, an `if`, a `match` or a `for` holding as many of both as it says now. The text's own quoted content, if any, is the first run.
     fn emit_text_runs(&mut self, el: &Element) -> ChildEmit {
         let var = self.next_variable_name(&el.tag);
         let pad = self.indent_str();
@@ -131,118 +131,20 @@ impl ViewGen<'_> {
             );
         }
 
-        let mut runs: Vec<String> = Vec::new();
-        let mut held = String::new();
-        if let Some(content) = el.content.as_deref().filter(|content| !content.is_empty()) {
-            runs.push(format!(
-                "TextRun::new({})",
-                self.run_content(content, el.content_start, el.content_i18n)
-            ));
-        }
-        for child in &el.children {
-            let span = match child {
-                ViewNode::Element(span) if span.tag == "span" => span,
-                ViewNode::Comment(_) => continue,
-                ViewNode::Element(boxed) => {
-                    self.indent += 1;
-                    let emit = self.within_host(super::style_helpers::HostAxis::Row, |g| {
-                        g.within_sink(super::ChildSink::Literal, |g| g.emit_node(child))
-                    });
-                    self.indent -= 1;
-                    match emit {
-                        ChildEmit::Simple { name, code } => {
-                            let _ = writeln!(held, "{code}");
-                            runs.push(format!("TextRun::holding({name})"));
-                        }
-                        ChildEmit::Dynamic { .. } | ChildEmit::Fragment { .. } => {
-                            errors.push(format!(
-                                "a `{}` among a `text`'s words is one box, built once: put what changes inside it",
-                                boxed.tag
-                            ));
-                        }
-                    }
-                    continue;
-                }
-                _ => {
-                    errors.push(
-                        "a `text` holds `span`s and boxes, each built once: put an `if` or a `for` inside a box among its words".to_string(),
-                    );
-                    continue;
-                }
-            };
-            let allowed = crate::registry::tag_attr_keys("span");
-            errors.extend(
-                span.attributes
-                    .iter()
-                    .filter(|attr| !allowed.contains(&attr.key.as_str()))
-                    .map(|attr| format!("`{}` is not an attribute of `span`", attr.key)),
-            );
-            errors.extend(
-                span.attributes
-                    .iter()
-                    .filter_map(|attr| self.refused_value("span", attr)),
-            );
-            errors.extend(self.class_messages(span));
-            let span = self.with_classes_written(span);
-            let content = span.content.as_deref().unwrap_or("");
-            let mut run = format!(
-                "TextRun::new({})",
-                self.run_content(content, span.content_start, span.content_i18n)
-            );
-            let span_attrs = span.attributes.as_slice();
-            let modifiers = self.inheritable_modifiers(
-                span_attrs,
-                &HashMap::new(),
-                &mut hoists,
-                StyleTarget::Declared,
-            );
-            if !modifiers.is_empty() {
-                let closure = format!("move || Declared::default(){modifiers}");
-                let _ = write!(
-                    run,
-                    ".declaring({})",
-                    self.owning(&raw_reactive_values(span_attrs), &closure)
-                );
-            }
-            if let Some(to) = span_attrs.iter().find(|a| a.key == "to") {
-                let (value, _) = super::unparenthesized(to);
-                errors.extend(super::container::refused_external(value));
-                let read = super::signals::substitute_reads(value, self.theme_access);
-                let _ = write!(
-                    run,
-                    ".to({})",
-                    self.owning(&[value], &format!("move || {read}"))
-                );
-            }
-            if let Some(ruby) = span_attrs.iter().find(|a| a.key == "ruby") {
-                let reading = match &ruby.value {
-                    Value::Quoted(text) => self.text_closure(text, ruby.value_start),
-                    value => {
-                        let value = value.text().trim();
-                        let inner = super::redundant_parens(value).unwrap_or(value);
-                        let read = super::signals::substitute_reads(inner, self.theme_access);
-                        self.owning(&[value], &format!("move || {read}"))
-                    }
-                };
-                let _ = write!(run, ".ruby({reading})");
-            }
-            runs.push(run);
-        }
-
+        let runs = self.emit_runs(el);
         let clones = self.clone_bindings(&[style.as_str()], &pad, "    ");
         let inner_pad = format!("{pad}    ");
         let mut prelude = String::new();
         emit_transition_prelude(&mut prelude, &inner_pad, &errors, &hoists);
-        prelude.push_str(&held);
-        let runs = runs.join(&format!(",\n{pad}            "));
         let code = format!(
             "{pad}let {var} = {{\n\
              {clones}\
              {prelude}\
              {pad}    {constructor}(\n\
-             {pad}        vec![\n\
-             {pad}            {runs},\n\
-             {pad}        ],\n\
+             {pad}        ::telar::__markup::text_runs(|__m| {{\n\
+             {runs}\
+             {pad}            Ok(())\n\
+             {pad}        }})?,\n\
              {pad}        {layout_style},\n\
              {fit_arg}\
              {pad}        {style},\n\
@@ -250,6 +152,90 @@ impl ViewGen<'_> {
              {pad}}};"
         );
         ChildEmit::Simple { name: var, code }
+    }
+
+    /// The statements writing the runs of `el` into `__m`, its own quoted content first.
+    fn emit_runs(&mut self, el: &Element) -> String {
+        self.indent += 3;
+        let pad = self.indent_str();
+        let mut runs = String::new();
+        if let Some(content) = el.content.as_deref().filter(|content| !content.is_empty()) {
+            let content = self.run_content(content, el.content_start, el.content_i18n);
+            let _ = writeln!(runs, "{pad}__m.say(TextRun::new({content}));");
+        }
+        self.within_host(super::style_helpers::HostAxis::Row, |g| {
+            g.within_sink(super::ChildSink::Runs, |g| {
+                g.emit_branch_into_children(&el.children, &mut runs)
+            })
+        });
+        self.indent -= 3;
+        runs
+    }
+
+    /// A `span`, one run of the paragraph whose runs are being written: its string, restyled by the text properties it names, made a link by `to:` and read by `ruby:`.
+    pub(super) fn emit_span(&mut self, span: &Element) -> ChildEmit {
+        let pad = self.indent_str();
+        let allowed = crate::registry::tag_attr_keys("span");
+        let mut errors: Vec<String> = span
+            .attributes
+            .iter()
+            .filter(|attr| !allowed.contains(&attr.key.as_str()))
+            .map(|attr| format!("`{}` is not an attribute of `span`", attr.key))
+            .collect();
+        errors.extend(
+            span.attributes
+                .iter()
+                .filter_map(|attr| self.refused_value("span", attr)),
+        );
+        errors.extend(self.class_messages(span));
+        let span = self.with_classes_written(span);
+        let content = span.content.as_deref().unwrap_or("");
+        let mut run = format!(
+            "TextRun::new({})",
+            self.run_content(content, span.content_start, span.content_i18n)
+        );
+        let span_attrs = span.attributes.as_slice();
+        let mut hoists = Vec::new();
+        let modifiers = self.inheritable_modifiers(
+            span_attrs,
+            &HashMap::new(),
+            &mut hoists,
+            StyleTarget::Declared,
+        );
+        if !modifiers.is_empty() {
+            let closure = format!("move || Declared::default(){modifiers}");
+            let _ = write!(
+                run,
+                ".declaring({})",
+                self.owning(&raw_reactive_values(span_attrs), &closure)
+            );
+        }
+        if let Some(to) = span_attrs.iter().find(|a| a.key == "to") {
+            let (value, _) = super::unparenthesized(to);
+            errors.extend(super::container::refused_external(value));
+            let read = super::signals::substitute_reads(value, self.theme_access);
+            let _ = write!(
+                run,
+                ".to({})",
+                self.owning(&[value], &format!("move || {read}"))
+            );
+        }
+        if let Some(ruby) = span_attrs.iter().find(|a| a.key == "ruby") {
+            let reading = match &ruby.value {
+                Value::Quoted(text) => self.text_closure(text, ruby.value_start),
+                value => {
+                    let value = value.text().trim();
+                    let inner = super::redundant_parens(value).unwrap_or(value);
+                    let read = super::signals::substitute_reads(inner, self.theme_access);
+                    self.owning(&[value], &format!("move || {read}"))
+                }
+            };
+            let _ = write!(run, ".ruby({reading})");
+        }
+        let mut code = String::new();
+        emit_transition_prelude(&mut code, &pad, &errors, &hoists);
+        let _ = write!(code, "{pad}__m.say({run});");
+        ChildEmit::Dynamic { code }
     }
 
     /// A run's string as the closure `TextRun::new` takes, with the signals it interpolates cloned in, so runs reading the same signal each own their copy.

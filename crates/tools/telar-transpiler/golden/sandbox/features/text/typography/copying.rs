@@ -57,23 +57,24 @@ pub fn copying(props: CopyingProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             Container::new(LayoutStyle::new().flex_column(), children![__row_0, __row_1])?.declaring(move || Declared::default().with_font_family(FontFamily::Monospace))
         };
         let __text_4 = {
-            let __sbox_0 = {
-                let __text_5 = {
-                    Text::declaring(
-                        || "@ada".to_string(),
-                        LayoutStyle::new(),
-                        move |__inherited: TextStyle| __inherited,
-                    )?
-                };
-                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(3.0)) }, children![__text_5])?
-            };
-            let __sbox_0 = __sbox_0.copies(|| "Ada Lovelace");
             Text::runs(
-                vec![
-                    TextRun::new(|| "Counted by ".to_string()),
-                    TextRun::holding(__sbox_0),
-                    TextRun::new(|| " on Monday.".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "Counted by ".to_string()));
+                    let __sbox_0 = {
+                        let __text_5 = {
+                            Text::declaring(
+                                || "@ada".to_string(),
+                                LayoutStyle::new(),
+                                move |__inherited: TextStyle| __inherited,
+                            )?
+                        };
+                        StyledContainer::new(LayoutStyle::new().flex_column().pad_x(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(3.0)) }, children![__text_5])?
+                    };
+                    let __sbox_0 = __sbox_0.copies(|| "Ada Lovelace");
+                    ::telar::__markup::MarkupNode::node(__m, __sbox_0);
+                    __m.say(TextRun::new(|| " on Monday.".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?

@@ -111,6 +111,7 @@ mod text_editor;
 mod text_fit;
 mod text_metrics;
 mod text_place;
+mod text_runs;
 mod text_selection;
 mod theme_provider;
 mod transform_origin;
@@ -262,10 +263,11 @@ pub use surface_title::{
 pub use surface_uri_schemes::{set_surface_uri_schemes, surface_uri_schemes};
 #[cfg(feature = "svg")]
 pub use svg::Svg;
-pub use text::{IntoRubyReading, Text, TextRun};
+pub use text::Text;
 pub use text_editor::{
     Caret, EnterKey, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline,
 };
+pub use text_runs::{IntoRubyReading, TextRun, TextRuns, text_runs};
 pub use text_selection::Selectable;
 pub use theme_core::follow_theme;
 pub use theme_provider::{ScopeProvider, provide_theme};

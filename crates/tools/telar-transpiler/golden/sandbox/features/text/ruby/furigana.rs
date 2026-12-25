@@ -19,24 +19,26 @@ pub fn furigana(props: FuriganaProps) -> Result<Box<dyn LayoutItem>, LayoutError
     let __col_0 = {
         let __text_0 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "漢字".to_string()).ruby(|| "かんじ"),
-                    TextRun::new(|| "を".to_string()),
-                    TextRun::new(|| "読".to_string()).ruby(|| "よ"),
-                    TextRun::new(|| "む。".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "漢字".to_string()).ruby(|| "かんじ"));
+                    __m.say(TextRun::new(|| "を".to_string()));
+                    __m.say(TextRun::new(|| "読".to_string()).ruby(|| "よ"));
+                    __m.say(TextRun::new(|| "む。".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?
         };
         let __text_1 = {
             Text::runs(
-                vec![
-                    TextRun::new(|| "東京".to_string()).ruby(|| "とうきょう"),
-                    TextRun::new(|| "へ".to_string()),
-                    TextRun::new(|| "承".to_string()).ruby(|| "うけたまわ"),
-                    TextRun::new(|| "る。".to_string()),
-                ],
+                ::telar::__markup::text_runs(|__m| {
+                    __m.say(TextRun::new(|| "東京".to_string()).ruby(|| "とうきょう"));
+                    __m.say(TextRun::new(|| "へ".to_string()));
+                    __m.say(TextRun::new(|| "承".to_string()).ruby(|| "うけたまわ"));
+                    __m.say(TextRun::new(|| "る。".to_string()));
+                    Ok(())
+                })?,
                 LayoutStyle::new(),
                 move |__inherited: TextStyle| __inherited,
             )?

@@ -2049,31 +2049,39 @@ fn a_box_inside_a_text_is_set_among_its_runs_in_the_place_it_is_written() {
     .rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
     let press = code.find("\"Press \"").expect("the first run");
-    let held = code.find("TextRun::holding(").expect("the box is a run");
+    let held = code.find("MarkupNode::node(__m").expect("the box is a run");
     let search = code.find("\" to search\"").expect("the last run");
     assert!(press < held && held < search, "{code}");
 }
 
 #[test]
-fn a_span_outside_a_text_and_an_if_inside_one_are_build_errors() {
+fn an_if_a_match_and_a_loop_hold_runs_among_a_texts_words() {
+    let src = "[logic]\nlet names = signal(vec![String::from(\"Ada\")]);\nlet known = signal(true);\n[view]\ntext\n    span \"By \"\n    for name in $names key name.clone()\n        box pad:2\n            text \"{$name}\"\n        span \", \"\n    if $known\n        span \"known\" font_weight:700\n    else\n        span \"unknown\"\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains("MarkupEach::each("), "{code}");
+    assert!(code.contains("MarkupFlow::branch("), "{code}");
+}
+
+#[test]
+fn a_gap_between_the_runs_of_a_text_is_a_build_error() {
+    let src = "[logic]\nlet names = signal(vec![String::from(\"Ada\")]);\n[view]\ntext\n    for name in $names key name.clone() gap:4\n        span \"{$name}\"\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains("`for … gap` has no effect here"), "{code}");
+}
+
+#[test]
+fn a_span_outside_a_text_and_a_link_to_nowhere_are_build_errors() {
     let stray = crate::transpile_source("[view]\ncol\n    span \"x\"\n", "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(
         stray.contains("a `span` is a run of a paragraph"),
         "{stray}"
-    );
-    let branched = crate::transpile_source(
-        "[view]\ntext\n    if true\n        span \"x\"\n",
-        "demo",
-        None,
-        None,
-    )
-    .unwrap()
-    .rust_code;
-    assert!(
-        branched.contains("a `text` holds `span`s and boxes, each built once"),
-        "{branched}"
     );
     let bad = crate::transpile_source(
         "[view]\ntext\n    span \"x\" to:external(\"nowhere\")\n",

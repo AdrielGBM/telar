@@ -18,11 +18,12 @@ pub fn underlined_run(props: UnderlinedRunProps) -> Result<Box<dyn LayoutItem>, 
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __text_0 = {
         Text::runs(
-            vec![
-                TextRun::new(|| "A paragraph with ".to_string()),
-                TextRun::new(|| "one underlined run".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_underline(true).with_decoration_color(theme.get().danger) }),
-                TextRun::new(|| " inside it.".to_string()),
-            ],
+            ::telar::__markup::text_runs(|__m| {
+                __m.say(TextRun::new(|| "A paragraph with ".to_string()));
+                __m.say(TextRun::new(|| "one underlined run".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_underline(true).with_decoration_color(theme.get().danger) }));
+                __m.say(TextRun::new(|| " inside it.".to_string()));
+                Ok(())
+            })?,
             LayoutStyle::new(),
             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
         )?

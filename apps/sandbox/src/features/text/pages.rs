@@ -21,6 +21,8 @@ pub const TYPOGRAPHY: Page = Page {
             "selectable:false leaves a box out of the block around it, as the numbers beside lines of code are, and copies says the words a box is copied as in place of those it shows.";
         text/typography/inline_boxes(InlineBoxesProps) "Boxes among the words" =>
             "A box or a control written among a text's spans stands on the line with its words, moves to the next line whole when it does not fit, and is read and reached by Tab where it stands; a copy takes the words it shows.";
+        text/typography/citing(CitingProps) "Runs that come and go" =>
+            "A for, an if or a match among a text's spans holds words and boxes that come, go and change places while the paragraph stays one text; a box whose key stays keeps what it holds.";
     ],
 };
 

@@ -8,8 +8,8 @@ use telar::testing::{
 };
 use telar::{
     AccessNode, AlignItems, Children, ComponentList, Container, Direction, Event, JustifyContent,
-    LayoutItem, LayoutStyle, NamedKey, Rect, RwSignal, Side, box_item, relayout_if_dirty, signal,
-    use_theme_tokens,
+    LayoutItem, LayoutStyle, NamedKey, Rect, RwSignal, Side, Text, TextRun, box_item,
+    relayout_if_dirty, signal, use_theme_tokens,
 };
 
 use crate::{ButtonProps, HoverCardProps, HoverTokens, TooltipProps, button, hover_card, tooltip};
@@ -398,4 +398,65 @@ fn a_card_at_the_end_takes_the_side_the_surface_reads_it_on() {
             false => assert!(card.x + card.width <= trigger.x, "{card:?} {trigger:?}"),
         }
     }
+}
+
+/// A name in a sentence whose card is open keeps it as another name arrives after it, the sentence still one paragraph.
+#[test]
+fn a_card_open_over_a_name_among_words_stays_as_another_name_arrives_after_it() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::testing::reset_keyboard();
+    let names = signal(vec!["Mira Okafor"]);
+    let tree = mount(
+        move || {
+            let paragraph = Text::runs(
+                vec![
+                    TextRun::new(|| "By ".to_string()),
+                    TextRun::each(
+                        move || names.get(),
+                        |name| *name,
+                        |name| {
+                            let name = name.peek();
+                            let card = hover_card(
+                                HoverCardProps::props()
+                                    .label(name)
+                                    .trigger(Children::one(move || {
+                                        button(ButtonProps::props().label(name).build())
+                                    }))
+                                    .children(crate::test_support::text_body(WORDS))
+                                    .build(),
+                            )?;
+                            Ok(vec![
+                                TextRun::holding(card),
+                                TextRun::new(|| ", ".to_string()),
+                            ])
+                        },
+                    ),
+                    TextRun::new(|| "2026".to_string()),
+                ],
+                LayoutStyle::new(),
+                |style| style,
+            )
+            .expect("the sentence builds");
+            centered(vec![box_item(paragraph)])
+        },
+        WIDE.0,
+        WIDE.1,
+    );
+    let mut mounted = Mounted {
+        tree,
+        presses: Rc::default(),
+    };
+    mounted.settle();
+    mounted.rest_on_trigger();
+    assert!(mounted.shows());
+
+    names.set(vec!["Mira Okafor", "Ada Lovelace"]);
+    mounted.settle();
+
+    assert!(mounted.shows(), "the card stays open");
+    assert!(
+        mounted.node(telar::Role::Button, "Ada Lovelace").is_some(),
+        "and the new name is in the sentence"
+    );
 }

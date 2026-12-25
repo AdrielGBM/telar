@@ -17,7 +17,7 @@ fn retire_with(cleanup: impl FnOnce() + 'static) {
     let owner = scope.id();
     drop(scope);
     let node = new_container(LayoutStyle::new(), &[]).unwrap();
-    retire(Some(owner), node);
+    retire(Some(owner), vec![node]);
 }
 
 fn message(payload: &PanicPayload) -> &str {

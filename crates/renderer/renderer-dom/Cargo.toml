@@ -43,6 +43,10 @@ web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "Nod
 web-time = { workspace = true }
 
 [[test]]
+name = "inline_boxes"
+path = "src/inline_boxes.test.rs"
+
+[[test]]
 name = "layout_parity"
 path = "src/layout_parity.test.rs"
 

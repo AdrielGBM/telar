@@ -214,3 +214,211 @@ fn in_a_sentence_read_right_to_left_each_box_keeps_its_place_and_is_heard_there(
     let read: Vec<String> = page.read().into_iter().map(|(_, name)| name).collect();
     assert_eq!(read, ["אחת", "A", "שתיים", "B", "שלוש"]);
 }
+
+#[derive(Clone, PartialEq)]
+struct Source {
+    id: u32,
+    label: &'static str,
+}
+
+fn source(id: u32, label: &'static str) -> Source {
+    Source { id, label }
+}
+
+/// What a test knows of the boxes a paragraph built for its sources: the node of each by its id, how many were built and how many are gone.
+#[derive(Clone, Default)]
+struct Built {
+    nodes: Rc<std::cell::RefCell<std::collections::HashMap<u32, NodeId>>>,
+    count: Rc<Cell<u32>>,
+    gone: Rc<Cell<u32>>,
+}
+
+impl Built {
+    fn node(&self, id: u32) -> NodeId {
+        self.nodes.borrow()[&id]
+    }
+}
+
+/// "See ", a button and a space for each source, then "end.".
+fn citing(sources: reactive_core::RwSignal<Vec<Source>>) -> (Text, Built) {
+    let built = Built::default();
+    let known = built.clone();
+    let paragraph = Text::runs(
+        vec![
+            TextRun::new(|| "See ".to_string()),
+            TextRun::each(
+                move || sources.get(),
+                |source: &Source| source.id,
+                move |source| {
+                    let label = Text::new(
+                        move || source.get().label.to_string(),
+                        LayoutStyle::new(),
+                        style,
+                    )?;
+                    let button = StyledContainer::new(
+                        LayoutStyle::row().pad(2.0),
+                        |_| RectStyle::default(),
+                        vec![box_item(label)],
+                    )?
+                    .stop(Role::Button)
+                    .on_press(|_| {});
+                    known
+                        .nodes
+                        .borrow_mut()
+                        .insert(source.peek().id, button.layout_node());
+                    known.count.set(known.count.get() + 1);
+                    let gone = Rc::clone(&known.gone);
+                    reactive_core::on_cleanup(move || gone.set(gone.get() + 1));
+                    Ok(vec![
+                        TextRun::holding(button),
+                        TextRun::new(|| " ".to_string()),
+                    ])
+                },
+            ),
+            TextRun::new(|| "end.".to_string()),
+        ],
+        LayoutStyle::new(),
+        |_| style(),
+    )
+    .unwrap();
+    (paragraph, built)
+}
+
+fn names(page: &Page) -> Vec<String> {
+    page.read().into_iter().map(|(_, name)| name).collect()
+}
+
+fn tab_stops() -> Vec<Option<NodeId>> {
+    crate::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.node)
+        .collect()
+}
+
+#[test]
+fn a_box_arrives_among_the_words_and_the_ones_before_it_keep_the_focus_they_hold() {
+    fresh();
+    let sources = reactive_core::signal(vec![source(1, "One")]);
+    let (paragraph, built) = citing(sources);
+    let mut page = Page::new(400, paragraph);
+    let first = built.node(1);
+    page.tap(first);
+    let focused = crate::focus::current().expect("a press focuses the button");
+
+    sources.set(vec![source(1, "One"), source(2, "Two")]);
+
+    assert_eq!(names(&page), ["See", "One", "Two", "end."]);
+    assert_eq!(crate::focus::current(), Some(focused));
+    assert_eq!(crate::focus::node_of(focused), Some(first));
+    assert_eq!((built.count.get(), built.gone.get()), (2, 0));
+}
+
+#[test]
+fn boxes_that_change_places_keep_what_they_are_and_are_met_in_their_new_order() {
+    fresh();
+    let sources = reactive_core::signal(vec![source(1, "One"), source(2, "Two")]);
+    let (paragraph, built) = citing(sources);
+    let page = Page::new(400, paragraph);
+    let (one, two) = (built.node(1), built.node(2));
+
+    sources.set(vec![source(2, "Two"), source(1, "One")]);
+    crate::relayout_if_dirty();
+
+    assert_eq!(names(&page), ["See", "Two", "One", "end."]);
+    assert_eq!(tab_stops(), [Some(two), Some(one)]);
+    assert_eq!(built.count.get(), 2, "neither was built again");
+    let (one, two) = (
+        crate::use_absolute_rect(one).unwrap(),
+        crate::use_absolute_rect(two).unwrap(),
+    );
+    assert!(two.x + two.width <= one.x, "each stands in its new place");
+}
+
+#[test]
+fn a_box_follows_what_its_item_now_says_without_being_built_again() {
+    fresh();
+    let sources = reactive_core::signal(vec![source(1, "One")]);
+    let (paragraph, built) = citing(sources);
+    let page = Page::new(400, paragraph);
+
+    sources.set(vec![source(1, "First")]);
+
+    assert_eq!(names(&page), ["See", "First", "end."]);
+    assert_eq!(built.count.get(), 1);
+}
+
+#[test]
+fn a_box_whose_item_is_gone_leaves_the_sentence_and_the_tab_order_and_lets_go_of_what_it_held() {
+    fresh();
+    let sources = reactive_core::signal(vec![source(1, "One"), source(2, "Two")]);
+    let (paragraph, built) = citing(sources);
+    let page = Page::new(400, paragraph);
+
+    sources.set(vec![source(2, "Two")]);
+
+    assert_eq!(names(&page), ["See", "Two", "end."]);
+    assert_eq!(tab_stops(), [Some(built.node(2))]);
+    assert_eq!(built.gone.get(), 1);
+}
+
+#[test]
+fn a_paragraph_makes_room_for_the_runs_that_arrive_and_gives_it_back() {
+    fresh();
+    let words = reactive_core::signal(vec!["one"]);
+    let paragraph = Text::runs(
+        vec![TextRun::each_positional(
+            move || words.get(),
+            |word| {
+                Ok(vec![TextRun::new(move || {
+                    format!("{} and some more words ", word.get())
+                })])
+            },
+        )],
+        LayoutStyle::new(),
+        |_| style(),
+    )
+    .unwrap();
+    let node = paragraph.layout_node();
+    let _page = Page::new(200, paragraph);
+    let height = || crate::use_absolute_rect(node).unwrap().height;
+    let short = height();
+
+    words.set(vec!["one", "two", "three", "four"]);
+    crate::relayout_if_dirty();
+    assert!(height() > short * 2.0);
+
+    words.set(vec!["one"]);
+    crate::relayout_if_dirty();
+    assert_eq!(height(), short);
+}
+
+#[test]
+fn a_list_inside_a_list_of_runs_keeps_the_boxes_of_both_in_reading_order() {
+    fresh();
+    let groups = reactive_core::signal(vec![(1, vec!["a", "b"]), (2, vec!["c"])]);
+    let paragraph = Text::runs(
+        vec![TextRun::each(
+            move || groups.get(),
+            |group: &(u32, Vec<&'static str>)| group.0,
+            |group| {
+                Ok(vec![
+                    TextRun::new(move || format!("{}: ", group.get().0)),
+                    TextRun::each(
+                        move || group.get().1,
+                        |label: &&'static str| *label,
+                        |label| Ok(vec![TextRun::holding(button(label.peek(), Rc::default()))]),
+                    ),
+                    TextRun::new(|| ". ".to_string()),
+                ])
+            },
+        )],
+        LayoutStyle::new(),
+        |_| style(),
+    )
+    .unwrap();
+    let page = Page::new(400, paragraph);
+    assert_eq!(names(&page), ["1:", "a", "b", ". 2:", "c", "."]);
+
+    groups.set(vec![(2, vec!["c", "d"]), (1, vec!["b"])]);
+    assert_eq!(names(&page), ["2:", "c", "d", ". 1:", "b", "."]);
+}

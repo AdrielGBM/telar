@@ -18,13 +18,14 @@ pub fn in_a_paragraph(props: InAParagraphProps) -> Result<Box<dyn LayoutItem>, L
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __text_0 = {
         Text::runs(
-            vec![
-                TextRun::new(|| "A run of a paragraph can link too: read ".to_string()),
-                TextRun::new(|| "the Telar repository".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary) }).to(move || external("https://github.com/AdrielGBM/telar")),
-                TextRun::new(|| ", or ".to_string()),
-                TextRun::new(|| "come back to this paragraph".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(600) }).to(move || page_anchor("paragraph-links")),
-                TextRun::new(|| " without leaving the sentence.".to_string()),
-            ],
+            ::telar::__markup::text_runs(|__m| {
+                __m.say(TextRun::new(|| "A run of a paragraph can link too: read ".to_string()));
+                __m.say(TextRun::new(|| "the Telar repository".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary) }).to(move || external("https://github.com/AdrielGBM/telar")));
+                __m.say(TextRun::new(|| ", or ".to_string()));
+                __m.say(TextRun::new(|| "come back to this paragraph".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(600) }).to(move || page_anchor("paragraph-links")));
+                __m.say(TextRun::new(|| " without leaving the sentence.".to_string()));
+                Ok(())
+            })?,
             LayoutStyle::new(),
             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
         )?

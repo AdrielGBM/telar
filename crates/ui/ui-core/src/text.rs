@@ -7,18 +7,18 @@ use std::sync::Arc;
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle};
 use platform_core::{Delivery, Event, PointerButton, PointerSource};
-use reactive_core::{Timer, effect, run_after};
+use reactive_core::{Timer, effect, run_after, untrack};
 use renderer_core::{Gradient, InlineBox, Paint, RectStyle, ShapeStyle, Span, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::mark_dirty;
 use crate::impl_leaf_widget;
-use crate::layout_item::{LayoutItem, TrackedChildren, box_item, make_child};
 use crate::layout_leaf::LayoutLeaf;
 use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::Granularity;
 use crate::text_fit::Fitting;
+use crate::text_runs::{Runs, TextRun};
 use crate::text_selection::Paragraph;
 
 /// What a text was last measured from: its string, its declared style, what of its spans changes its extent, and the fit it asked for with the surface that fit read.
@@ -63,92 +63,8 @@ pub struct Text {
     selecting: Selecting,
     gradient: Option<Rc<dyn Fn(Rect) -> Gradient>>,
     shimmer: Option<crate::loading::Loading>,
-    /// The boxes set among its words, in the order they stand in it, whose layout nodes are its node's children.
-    held: TrackedChildren,
-}
-
-/// One run of a paragraph built with [`Text::runs`]: its string, what it declares over the paragraph's style, where it links, and the reading set above it; or a box set among the words in its place.
-pub struct TextRun {
-    content: Rc<dyn Fn() -> String>,
-    over: Option<Rc<dyn Fn() -> renderer_core::Declared>>,
-    link: Option<Rc<dyn Fn() -> Option<platform_core::Destination>>>,
-    ruby: Option<Rc<dyn Fn() -> Option<String>>>,
-    held: Option<Box<dyn LayoutItem>>,
-}
-
-/// A run of a paragraph once the box it holds, if any, is taken out to be laid out: what [`TextRun`] said of it, and whether it stands for a box.
-struct Run {
-    content: Rc<dyn Fn() -> String>,
-    over: Option<Rc<dyn Fn() -> renderer_core::Declared>>,
-    link: Option<Rc<dyn Fn() -> Option<platform_core::Destination>>>,
-    ruby: Option<Rc<dyn Fn() -> Option<String>>>,
-    holds: bool,
-}
-
-impl TextRun {
-    /// A run of text read from `content` each time it is drawn.
-    pub fn new(content: impl Fn() -> String + 'static) -> Self {
-        Self {
-            content: Rc::new(content),
-            over: None,
-            link: None,
-            ruby: None,
-            held: None,
-        }
-    }
-
-    /// A box set among the paragraph's words in place of a run of text, as one unit no line breaks inside: it stands on its line's baseline, by the first line of text inside it or else by its bottom edge, and moves to the next line whole where it does not fit. It keeps its own behaviour, so a control in it is pressed, hovered and focused as anywhere else. A reader meets it where it stands in the sentence and the keyboard reaches it there in Tab order; a selection steps over it as one character and copies the words it shows in its place, or nothing for a control or a box that shows none. What [`declaring`](Self::declaring) says of the run sizes the line around the box as the run's text would; a link or a reading has nothing to go on and is not used.
-    pub fn holding(item: impl LayoutItem + 'static) -> Self {
-        Self {
-            held: Some(box_item(item)),
-            ..Self::new(|| renderer_core::OBJECT_REPLACEMENT.to_string())
-        }
-    }
-
-    /// Restyles the run: what `over` declares wins over the paragraph's style for its stretch, re-read when what it reads changes.
-    pub fn declaring(mut self, over: impl Fn() -> renderer_core::Declared + 'static) -> Self {
-        self.over = Some(Rc::new(over));
-        self
-    }
-
-    /// Makes the run a link, the way [`StyledContainer::to`](crate::StyledContainer::to) makes a box one: a route, an anchor or an external URI, or an `Option` of one for a link with nowhere to go right now.
-    pub fn to<D: platform_core::IntoDestination>(
-        mut self,
-        destination: impl Fn() -> D + 'static,
-    ) -> Self {
-        self.link = Some(Rc::new(move || destination().into_destination()));
-        self
-    }
-
-    /// Sets `reading` above the run, its ruby, re-read when what it reads changes: the run is its base and stays on one line, and a screen reader hears the base and then its reading. A string, or an `Option` of one for a reading shown only sometimes (see [`IntoRubyReading`]). The paragraph's [`RubyStyle`](renderer_core::RubyStyle) sizes it.
-    pub fn ruby<R: IntoRubyReading>(mut self, reading: impl Fn() -> R + 'static) -> Self {
-        self.ruby = Some(Rc::new(move || reading().into_ruby_reading()));
-        self
-    }
-}
-
-/// What a run's reading is written as ([`TextRun::ruby`]): a string, or an `Option` of one, `None` setting no reading.
-pub trait IntoRubyReading {
-    /// The reading, or `None` for a run with none.
-    fn into_ruby_reading(self) -> Option<String>;
-}
-
-impl IntoRubyReading for String {
-    fn into_ruby_reading(self) -> Option<String> {
-        Some(self)
-    }
-}
-
-impl IntoRubyReading for &str {
-    fn into_ruby_reading(self) -> Option<String> {
-        Some(self.to_owned())
-    }
-}
-
-impl<R: IntoRubyReading> IntoRubyReading for Option<R> {
-    fn into_ruby_reading(self) -> Option<String> {
-        self.and_then(IntoRubyReading::into_ruby_reading)
-    }
+    /// Its runs, where a box may stand among them: the boxes that do now are its node's children.
+    held: Option<Rc<Runs>>,
 }
 
 /// Where a text gets its style: given whole, derived from what the tree above it declared, or derived and then fitted to a width.
@@ -175,7 +91,7 @@ impl Text {
             None,
             layout_style,
             StyleSource::Complete(Rc::new(style_fn)),
-            Vec::new(),
+            None,
         )
     }
 
@@ -194,7 +110,7 @@ impl Text {
             None,
             layout_style,
             StyleSource::Inheriting(Rc::new(style_fn)),
-            Vec::new(),
+            None,
         )
     }
 
@@ -210,7 +126,7 @@ impl Text {
             None,
             layout_style,
             StyleSource::Fitting(Rc::new(style_fn), Rc::new(fit_fn)),
-            Vec::new(),
+            None,
         )
     }
 
@@ -226,7 +142,7 @@ impl Text {
             Some(Rc::new(spans_fn)),
             layout_style,
             StyleSource::Complete(Rc::new(style_fn)),
-            Vec::new(),
+            None,
         )
     }
 
@@ -244,7 +160,7 @@ impl Text {
             Some(Rc::new(spans_fn)),
             layout_style,
             StyleSource::Inheriting(Rc::new(style_fn)),
-            Vec::new(),
+            None,
         )
     }
 
@@ -280,46 +196,16 @@ impl Text {
         layout_style: LayoutStyle,
         source: StyleSource,
     ) -> Result<Self, LayoutError> {
-        let mut held = Vec::new();
-        let runs: Rc<[Run]> = runs
-            .into_iter()
-            .map(|run| {
-                let holds = run.held.is_some();
-                held.extend(run.held);
-                Run {
-                    content: run.content,
-                    over: run.over,
-                    link: run.link,
-                    ruby: run.ruby,
-                    holds,
-                }
-            })
-            .collect();
+        let runs = Runs::new(runs);
         let content = {
-            let runs = runs.clone();
-            Rc::new(move || runs.iter().map(|run| (run.content)()).collect::<String>())
+            let runs = Rc::clone(&runs);
+            Rc::new(move || runs.text())
         };
-        let spans = Rc::new(move || {
-            let mut at = 0u32;
-            let mut spans = Vec::new();
-            for run in runs.iter() {
-                let start = at;
-                at += (run.content)().len() as u32;
-                let over = || run.over.as_ref().map(|over| over()).unwrap_or_default();
-                if run.holds {
-                    spans.push(Span::new(start..at, over()).holding(InlineBox::default()));
-                    continue;
-                }
-                if run.over.is_none() && run.link.is_none() && run.ruby.is_none() {
-                    continue;
-                }
-                let mut span = Span::new(start..at, over());
-                span.link = run.link.as_ref().and_then(|link| link());
-                span.ruby = run.ruby.as_ref().and_then(|ruby| ruby()).map(Into::into);
-                spans.push(span);
-            }
-            spans
-        });
+        let spans = {
+            let runs = Rc::clone(&runs);
+            Rc::new(move || runs.spans())
+        };
+        let held = runs.may_hold().then_some(runs);
         Self::build(content, Some(spans), layout_style, source, held)
     }
 
@@ -328,7 +214,7 @@ impl Text {
         spans_fn: Option<Rc<dyn Fn() -> Vec<Span>>>,
         layout_style: LayoutStyle,
         source: StyleSource,
-        held: Vec<Box<dyn LayoutItem>>,
+        held: Option<Rc<Runs>>,
     ) -> Result<Self, LayoutError> {
         let spans_fn = spans_fn.map(|spans| {
             Rc::new(move || {
@@ -344,9 +230,9 @@ impl Text {
         });
         // Written only where the paragraph is placed: a measure asked only for a size, at whatever width, says nothing of the boxes it is drawn with.
         let placed_sizes: Rc<RefCell<Vec<InlineBox>>> = Rc::default();
-        let drawn_spans = match held.is_empty() {
-            true => spans_fn.clone(),
-            false => spans_fn.clone().map(|spans| {
+        let drawn_spans = match held.is_some() {
+            false => spans_fn.clone(),
+            true => spans_fn.clone().map(|spans| {
                 let sizes = Rc::clone(&placed_sizes);
                 Rc::new(move || sized(spans(), &sizes.borrow())) as Rc<dyn Fn() -> Vec<Span>>
             }),
@@ -468,10 +354,8 @@ impl Text {
 
         let (node, rect) = crate::context::new_measured_leaf(leaf_layout(layout_style), measure)?;
         node_cell.set(Some(node));
-        let held: TrackedChildren = held.into_iter().map(make_child).collect();
-        if !held.is_empty() {
-            let nodes: Vec<layout_core::NodeId> = held.iter().map(|child| child.node()).collect();
-            crate::context::set_children(node, &nodes)?;
+        if let Some(held) = &held {
+            held.laid_in(node)?;
         }
         // Reads what the measure reads, so it subscribes to exactly what the measure depends on, and compares before dirtying: a signal re-set to its own value, or a color change, would otherwise cost a shaping pass and a relayout for nothing.
         let dirty_content = Rc::clone(&content_fn);
@@ -819,7 +703,12 @@ impl Component for Text {
         };
         let style = self.paragraph.style();
         // The words make room for the boxes at the size each was last placed at, which moves its rect and nothing this view reads otherwise.
-        for held in &self.held {
+        let held = self
+            .held
+            .as_ref()
+            .map(|held| held.boxes())
+            .unwrap_or_default();
+        for held in &held {
             let _ = held.rect.map(|rect| rect.get());
         }
         let spans: Option<std::sync::Arc<[Span]>> = self.paragraph.spans().map(Arc::from);
@@ -849,17 +738,20 @@ impl Component for Text {
             Some(band) => RenderNode::group([band, text]),
             None => text,
         };
-        if self.held.is_empty() {
+        if held.is_empty() {
             return self.leaf.at_layout_position(drawn);
         }
         self.leaf
-            .at_layout_position_holding(drawn, self.held.iter().map(|held| held.segment.boundary()))
+            .at_layout_position_holding(drawn, held.iter().map(|held| held.segment.boundary()))
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
-        let boxes = match self.held.is_empty() {
-            true => EventResult::Ignored,
-            false => crate::pointer::dispatch_container_event(&mut self.held, event),
+        let boxes = match &self.held {
+            None => EventResult::Ignored,
+            Some(held) => {
+                let mut held = untrack(|| held.boxes());
+                crate::pointer::dispatch_container_event(&mut held, event)
+            }
         };
         // A move or a release still reaches the words, so a selection dragged across a box goes on and one pressed on the words still ends.
         let passes_on = matches!(

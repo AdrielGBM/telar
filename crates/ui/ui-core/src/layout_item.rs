@@ -238,6 +238,16 @@ impl BuildPass {
         Ok(children)
     }
 
+    /// What `build` makes and the owner it made it under, which the caller disposes with it once the pass is kept.
+    pub(crate) fn build_owned<T>(
+        &mut self,
+        build: impl FnOnce() -> Result<T, LayoutError>,
+    ) -> Result<(T, OwnerId), LayoutError> {
+        let (built, owner) = build_owned(build)?;
+        self.owners.push(owner);
+        Ok((built, owner))
+    }
+
     pub(crate) fn keep(mut self) {
         self.owners.clear();
         if let Some(nodes) = self.nodes.take() {
@@ -259,7 +269,7 @@ impl Drop for BuildPass {
 pub(crate) fn dispose_child(child: &Child) {
     // Retiring frees the node itself, so its owner must not free it again as an orphan.
     child.set_out_of_flow(false);
-    retire(child.owner, child.node());
+    retire(child.owner, vec![child.node()]);
 }
 
 pub(crate) type TrackedChildren = Vec<Child>;
