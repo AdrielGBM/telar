@@ -55,6 +55,7 @@ mod layout_item;
 mod layout_leaf;
 mod layout_transition;
 mod lazy;
+mod lease_rows;
 mod link;
 mod loading;
 mod look;
@@ -190,6 +191,7 @@ pub use layout_item::{
 pub use layout_leaf::LayoutLeaf;
 pub use layout_transition::{LayoutTransition, animate_layout};
 pub use lazy::Lazy;
+pub use lease_rows::{lease_places, lease_rows};
 pub use link::{
     PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
     follow_pressed, has_page_anchor, reader_moved, register_page_anchor, reveal_page_anchor,

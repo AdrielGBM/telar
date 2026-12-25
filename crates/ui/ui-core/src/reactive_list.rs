@@ -1,9 +1,8 @@
 //! [`ReactiveList`]: children reconciled from a signal by key, reusing the widgets whose keys persist.
 
 use std::cell::{Cell, RefCell};
-use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
-use std::hash::{Hash, Hasher};
+use std::hash::Hash;
 use std::rc::Rc;
 
 use geometry_core::Rect;
@@ -18,15 +17,8 @@ use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, TrackedChildren, dispose_child};
 use crate::pointer::dispatch_container_event;
 use crate::presence::{Departure, watch_exits};
-use crate::row_keys::{Occurrences, index_by_key};
+use crate::row_keys::{Occurrences, hash_key, index_by_key};
 use crate::serial::Serial;
-
-/// A key erased to a `u64` so the list state stays non-generic. A collision would reuse the wrong item's node, but a 64-bit hash makes that astronomically unlikely for the small, distinct keys a list uses.
-fn hash_key<K: Hash>(k: &K) -> u64 {
-    let mut h = DefaultHasher::new();
-    k.hash(&mut h);
-    h.finish()
-}
 
 /// Shared reconciliation state, never borrowed across user code: a reconcile releases it to build rows and commits the new ones in one borrow at the end, so a build that panics leaves the last committed list standing.
 struct ListState {

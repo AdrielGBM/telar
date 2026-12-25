@@ -5,9 +5,8 @@
 //! Reconciliation reuses the host node via [`set_children`] (which replaces all of a node's children in order), re-flattening every slot on each change — so several fragments and static siblings interleave correctly. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
 
 use std::cell::{Cell, RefCell};
-use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
-use std::hash::{Hash, Hasher};
+use std::hash::Hash;
 use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
@@ -20,14 +19,8 @@ use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child, make_child};
 use crate::pointer::dispatch_container_event;
 use crate::presence::{Departure, watch_exits};
-use crate::row_keys::{Occurrences, index_by_key};
+use crate::row_keys::{Occurrences, hash_key, index_by_key};
 use crate::serial::Serial;
-
-fn hash_key<K: Hash>(k: &K) -> u64 {
-    let mut h = DefaultHasher::new();
-    k.hash(&mut h);
-    h.finish()
-}
 
 /// One child position in a container: a fixed widget, or a reactive fragment (built lazily once the host node exists). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_keyed`] / [`fragment_positional`].
 pub enum ChildSlot {

@@ -4,6 +4,13 @@ use std::collections::HashMap;
 use std::collections::hash_map::{DefaultHasher, Entry};
 use std::hash::{Hash, Hasher};
 
+/// A key erased to a `u64` so the state of a list stays non-generic. A collision would reuse the wrong item's row, but a 64-bit hash makes that astronomically unlikely for the small, distinct keys a list uses.
+pub(crate) fn hash_key<K: Hash>(key: &K) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    key.hash(&mut hasher);
+    hasher.finish()
+}
+
 /// Tells apart the items of one pass that name the same key: a repeated key would otherwise name several rows at once, leaking all but one on every pass, so each later occurrence gets a key derived from how many came before it.
 pub(crate) struct Occurrences(HashMap<u64, u64>);
 

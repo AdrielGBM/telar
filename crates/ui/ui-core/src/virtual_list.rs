@@ -10,7 +10,7 @@ use reactive_core::{
 use renderer_core::{RectStyle, Role};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::Hash;
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,6 +28,7 @@ use crate::layout_item::{ClippedItem, LayoutItem};
 use crate::link::{PageAnchorRegistration, register_page_anchor};
 use crate::presence::Departure;
 use crate::reactive_list::{Churn, ReactiveList};
+use crate::row_keys::hash_key;
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
@@ -1154,12 +1155,6 @@ fn shown_band(viewport: &ScrollViewport) -> Option<Band> {
         top,
         height: (bottom - top).max(0.0),
     })
-}
-
-fn hash_key<Key: Hash>(key: &Key) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    key.hash(&mut hasher);
-    hasher.finish()
 }
 
 fn spacer(height: f32) -> Result<Box<dyn LayoutItem>, LayoutError> {

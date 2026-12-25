@@ -49,6 +49,13 @@ pub trait RowItem: Clone + PartialEq + 'static {}
 #[diagnostic::do_not_recommend]
 impl<Item: Clone + PartialEq + 'static> RowItem for Item {}
 
+/// Moves `held` to `item` where it holds another value, copying nothing where it does not.
+pub(crate) fn set_if_different<Item: RowItem>(held: RwSignal<Item>, item: &Item) {
+    if untrack(|| held.peek_with(|held| held != item)) {
+        held.set(item.clone());
+    }
+}
+
 /// Each key's handle, with the token of the item that created it.
 type Handles<Item> = HashMap<u64, (u64, RwSignal<Item>)>;
 
@@ -77,10 +84,8 @@ impl<Item: RowItem> KeyedValues<Item> {
     /// Moves the handle of the item under `key`, if one is built and holds another value, to `item`: called before the reuse decision, so an item keeping its key sees the value it now carries.
     pub(crate) fn sync(&self, item: &Item, key: u64) {
         let existing = self.values.borrow().get(&key).map(|(_, value)| *value);
-        if let Some(existing) = existing
-            && untrack(|| existing.peek_with(|held| held != item))
-        {
-            existing.set(item.clone());
+        if let Some(existing) = existing {
+            set_if_different(existing, item);
         }
     }
 
