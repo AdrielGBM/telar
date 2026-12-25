@@ -9,7 +9,7 @@ use reactive_core::{
 };
 use renderer_core::Role;
 use rustc_hash::FxHashMap;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::marker::PhantomData;
@@ -104,32 +104,45 @@ enum Placed<Item> {
 /// The rows and spacers each group box holds now, by the key of its run.
 type GroupSlots<Item> = Vec<(u64, Vec<Slot<Item>>)>;
 
-/// The keys of a list's rows, hashed: in order, and where each one stands.
+/// The keys of a list's rows, hashed: in order, and where each one stands, worked out the first time it is asked.
 #[derive(Default)]
 struct Keys {
     order: Vec<u64>,
-    places: FxHashMap<u64, usize>,
+    places: OnceCell<FxHashMap<u64, usize>>,
 }
 
 impl Keys {
     /// `keys` in the order given, one that repeats told apart by how many came before it, so every row has a key of its own.
     fn new(keys: impl Iterator<Item = u64>) -> Self {
         let mut occurrences = Occurrences::new();
-        let order: Vec<u64> = keys.map(|key| occurrences.identify(key)).collect();
-        let places = order.iter().enumerate().map(|(at, key)| (*key, at));
         Self {
-            places: places.collect(),
-            order,
+            order: keys.map(|key| occurrences.identify(key)).collect(),
+            places: OnceCell::new(),
         }
+    }
+
+    /// `old` itself while `keys` are its own, as after an edit that leaves every row where it was, or else new ones.
+    fn following(old: &Rc<Self>, keys: Vec<u64>) -> Rc<Self> {
+        match old.order == keys {
+            true => Rc::clone(old),
+            false => Rc::new(Self::new(keys.into_iter())),
+        }
+    }
+
+    fn places(&self) -> &FxHashMap<u64, usize> {
+        self.places.get_or_init(|| {
+            let places = self.order.iter().enumerate();
+            places.map(|(at, key)| (*key, at)).collect()
+        })
     }
 
     /// Where the row `key` names stands, while the list has it.
     fn place(&self, key: u64) -> Option<usize> {
-        self.places.get(&key).copied()
+        self.places().get(&key).copied()
     }
 
     fn holds(&self, key: u64) -> bool {
-        self.places.contains_key(&key)
+        self.places().contains_key(&key)
     }
 
     /// Where each row that is in both these keys and `new`, at the same rank among the rows that are, stood and stands: every one of them unless rows were put in another order.
@@ -182,13 +195,15 @@ impl<Item> Default for Stored<Item> {
 }
 
 impl<Item> Stored<Item> {
-    /// `items`, each with the key `key` gives it and in the group `group` says, the runs keyed by their group, its name and how many runs of that group come before, so a group a foreign row splits makes boxes of their own.
+    /// `items`, following those whose keys were `old`, each with the key `key` gives it and in the group `group` says, the runs keyed by their group, its name and how many runs of that group come before, so a group a foreign row splits makes boxes of their own.
     fn new(
         items: Vec<Item>,
+        old: &Rc<Keys>,
         group: impl Fn(&Item) -> Option<RowGroup>,
         key: impl Fn(usize, &Item) -> u64,
     ) -> Self {
-        let keys = Keys::new(items.iter().enumerate().map(|(at, item)| key(at, item)));
+        let keys = items.iter().enumerate().map(|(at, item)| key(at, item));
+        let keys = Keys::following(old, keys.collect());
         let mut runs = Vec::with_capacity(items.len());
         let mut groups: Vec<(u64, RowGroup)> = Vec::new();
         let mut seen: HashMap<u64, usize> = HashMap::new();
@@ -208,7 +223,7 @@ impl<Item> Stored<Item> {
             previous = current;
         }
         let present = Rc::new(Present {
-            rows: Rc::new(keys),
+            rows: keys,
             groups: groups.iter().map(|(key, _)| *key).collect(),
         });
         Self {
@@ -507,6 +522,9 @@ fn adopted_items<Item: 'static>(
 ) -> RwSignal<Stored<Item>> {
     let rows = Rc::clone(rows);
     stored_items(source, group, key, move |old, new| {
+        if old.is_some_and(|old| Rc::ptr_eq(&old.present.rows, &new.present.rows)) {
+            return;
+        }
         let change = folds.as_ref().zip(old).map(|(_, old)| {
             let heights = rows.heights.borrow();
             Change::between(&old.present.rows.order, &new.present.rows.order, |at| {
@@ -849,7 +867,8 @@ fn stored_items<Item: 'static>(
     let items = signal(Stored::default());
     let first = Cell::new(true);
     effect(move || {
-        let stored = Stored::new(source(), &group, &key);
+        let keys = items.peek_with(|old: &Stored<Item>| Rc::clone(&old.present.rows));
+        let stored = Stored::new(source(), &keys, &group, &key);
         batch(|| {
             untrack(|| match first.replace(false) {
                 true => changed(None, &stored),
