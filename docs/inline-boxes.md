@@ -37,10 +37,10 @@ A reader meets the box where it stands in the sentence: "Press", then the key ca
 whichever lines the box and the words land on. The keyboard reaches a control in a box in the same order:
 after the controls before the paragraph and before those after it.
 
-A selection steps over a box as one character. A copy takes the words the box shows in its place, so the
-paragraph above copies as "Press Ctrl K to search, or ." with the button's label left out, since a control's
-text is not text a person selects; a box showing no words copies as nothing. A paragraph inside a box is part
-of the paragraph holding the box, never one of its own in the block.
+A selection steps over a box as one character. A copy takes the words the box says it `copies:` in its place, or
+those it shows, so the paragraph above copies as "Press Ctrl K to search, or ." with the button's label left
+out, since a control's text is not text a person selects; a box showing no words copies as nothing. A
+paragraph inside a box is part of the paragraph holding the box, never one of its own in the block.
 
 ## On each target
 

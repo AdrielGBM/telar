@@ -162,7 +162,7 @@ fn element_of(node: NodeId, semantics: Semantics) -> Element {
     };
     Element::new(ElementId(node.into()), semantics, layout, rect)
         .with_forced_colors(forced_colors)
-        .with_selectable(crate::text_selection::is_marked(node))
+        .with_selecting(crate::text_selection::selecting_of(node))
 }
 
 /// The shape most widgets need: they own a node, they draw children into it, and they have nothing to say about what it means beyond being a box.

@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use renderer_core::{
-    Color, Declared, Destination, DrawCommand, Element, ElementId, RenderBackend, Semantics, Span,
-    TextStyle,
+    Color, Declared, Destination, DrawCommand, Element, ElementId, RenderBackend, Selecting,
+    Semantics, Span, TextStyle,
 };
 use telar_renderer_dom::{DomRenderer, ID_ATTRIBUTE, prerender};
 use wasm_bindgen::JsCast;
@@ -30,6 +30,14 @@ struct Page {
 type Paragraph<'a> = (&'a str, Vec<Span>);
 
 fn commands(paragraphs: &[Paragraph]) -> Vec<DrawCommand> {
+    commands_selecting(paragraphs, |_| Selecting::Inherited)
+}
+
+/// [`commands`] with what each paragraph, by its index, says a selection takes of it.
+fn commands_selecting(
+    paragraphs: &[Paragraph],
+    selecting: impl Fn(usize) -> Selecting,
+) -> Vec<DrawCommand> {
     let mut commands = vec![DrawCommand::PushElement {
         element: Arc::new(
             Element::new(
@@ -38,19 +46,17 @@ fn commands(paragraphs: &[Paragraph]) -> Vec<DrawCommand> {
                 "display:flex;flex-direction:column;",
                 Rect::new(0.0, 0.0, 400.0, 400.0),
             )
-            .with_selectable(true),
+            .with_selecting(Selecting::Text),
         ),
     }];
     for (index, (text, spans)) in paragraphs.iter().enumerate() {
         let rect = Rect::new(0.0, index as f32 * 40.0, 400.0, 40.0);
         commands.extend([
             DrawCommand::PushElement {
-                element: Arc::new(Element::new(
-                    ElementId(index as u64 + 2),
-                    Semantics::group(),
-                    "",
-                    rect,
-                )),
+                element: Arc::new(
+                    Element::new(ElementId(index as u64 + 2), Semantics::group(), "", rect)
+                        .with_selecting(selecting(index)),
+                ),
             },
             DrawCommand::Text {
                 text: Arc::from(*text),
@@ -258,4 +264,32 @@ fn what_a_page_shows_after_any_changes_is_what_it_would_show_drawn_at_once() {
             at_once.paragraph(0).inner_html()
         );
     }
+}
+
+#[wasm_bindgen_test]
+fn a_drag_takes_nothing_of_a_box_left_out_of_the_block_and_all_of_one_taken_whole() {
+    let lines: [Paragraph; 3] = [("let total = 0;", vec![]), ("1", vec![]), ("@ada", vec![])];
+    let mut page = Page::new(&lines);
+    page.renderer
+        .render_frame(
+            &commands_selecting(&lines, |index| match index {
+                1 => Selecting::Nothing,
+                2 => Selecting::Whole,
+                _ => Selecting::Inherited,
+            }),
+            None,
+        )
+        .expect("the frame reconciled");
+
+    let taken = [1, 2].map(|index| {
+        web_sys::window()
+            .unwrap()
+            .get_computed_style(&page.paragraph(index))
+            .unwrap()
+            .expect("the paragraph is styled")
+            .get_property_value("user-select")
+            .unwrap()
+    });
+
+    assert_eq!(taken, ["none", "all"]);
 }

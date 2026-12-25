@@ -7,7 +7,7 @@ use platform_core::{
     Cursor, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
 };
 use reactive_core::{advance_clock, fire_timers, signal};
-use renderer_core::{Color, DrawCommand, Paint, RectStyle, TextStyle};
+use renderer_core::{Color, DrawCommand, Paint, RectStyle, Role, Selecting, TextStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult};
 
@@ -200,7 +200,7 @@ fn column(children: Vec<Box<dyn LayoutItem>>) -> Container {
 }
 
 fn block(children: Vec<Box<dyn LayoutItem>>) -> Container {
-    column(children).selectable()
+    column(children).selectable(|| true)
 }
 
 #[test]
@@ -375,7 +375,7 @@ fn a_press_on_a_selectable_card_is_still_the_card_s_tap() {
         let taps = Rc::clone(&taps);
         move |_| taps.set(taps.get() + 1)
     })
-    .selectable();
+    .selectable(|| true);
     let mut page = Page::new(card);
 
     page.click(first_word_of(node));
@@ -398,7 +398,7 @@ fn a_finger_held_on_a_word_selects_it_and_lifting_it_taps_nothing_around() {
         let taps = Rc::clone(&taps);
         move |_| taps.set(taps.get() + 1)
     })
-    .selectable();
+    .selectable(|| true);
     let mut page = Page::new(card);
 
     page.hold_finger(first_word_of(node));
@@ -497,11 +497,11 @@ fn a_document_is_told_which_box_is_a_block_and_selects_its_text_itself() {
     let (paragraph_item, node) = paragraph("The document's own");
     let block = block(vec![paragraph_item]);
     let marked = match block.view() {
-        ui_tree::RenderNode::Element { element, .. } => element.selectable,
+        ui_tree::RenderNode::Element { element, .. } => element.selecting,
         _ => panic!("expected the block's element"),
     };
     let plain = match column(vec![]).view() {
-        ui_tree::RenderNode::Element { element, .. } => element.selectable,
+        ui_tree::RenderNode::Element { element, .. } => element.selecting,
         _ => panic!("expected the box's element"),
     };
     let mut page = Page::new(block);
@@ -510,8 +510,8 @@ fn a_document_is_told_which_box_is_a_block_and_selects_its_text_itself() {
     let copied = page.copied();
     ui_tree::set_element_capture(was);
 
-    assert!(marked, "the block's element is marked");
-    assert!(!plain, "a box marked nothing is not");
+    assert_eq!(marked, Selecting::Text);
+    assert_eq!(plain, Selecting::Inherited);
     assert_eq!(
         copied, None,
         "the kernel holds no selection of its own there"
@@ -757,4 +757,247 @@ fn a_paragraph_that_changed_places_is_copied_where_it_stands_now() {
 
     assert_eq!(page.copied().as_deref(), Some("a\nc"));
     assert_eq!(selection_bands(&page), 2);
+}
+
+fn cells(role: Role, words: [&'static str; 3]) -> Container {
+    let cells = words.map(|words| {
+        let cell = Container::new(LayoutStyle::new().width(90.0), vec![paragraph(words).0]);
+        box_item(cell.unwrap().role(role.clone()))
+    });
+    Container::new(LayoutStyle::row(), cells.into())
+        .unwrap()
+        .role(Role::Row)
+}
+
+#[test]
+fn a_table_is_copied_as_lines_with_a_tab_between_the_cells_of_each() {
+    fresh();
+    let (before, before_node) = paragraph("Prices");
+    let mut page = Page::new(block(vec![
+        before,
+        box_item(cells(Role::ColumnHeader, ["Fruit", "Kilo", "Box"])),
+        box_item(cells(Role::Cell, ["Pear", "2", "18"])),
+        box_item(cells(Role::Cell, ["", "3", ""])),
+        paragraph("Each day").0,
+    ]));
+
+    page.click(start_of(before_node));
+    page.chord('a');
+
+    assert_eq!(
+        page.copied().as_deref(),
+        Some("Prices\nFruit\tKilo\tBox\nPear\t2\t18\n\t3\t\nEach day")
+    );
+}
+
+#[test]
+fn a_cell_with_nothing_to_select_keeps_its_column_and_the_paragraphs_of_one_share_it() {
+    fresh();
+    let cell = |children| {
+        let cell = Container::new(LayoutStyle::new().flex_column().width(90.0), children).unwrap();
+        box_item(cell.role(Role::Cell))
+    };
+    let (first, first_node) = paragraph("Pear");
+    let row = Container::new(
+        LayoutStyle::row(),
+        vec![
+            cell(vec![first]),
+            cell(vec![]),
+            cell(vec![paragraph("Two").0, paragraph("boxes").0]),
+        ],
+    )
+    .unwrap()
+    .role(Role::Row);
+    let mut page = Page::new(block(vec![box_item(row)]));
+
+    page.click(start_of(first_node));
+    page.chord('a');
+
+    assert_eq!(page.copied().as_deref(), Some("Pear\t\tTwo boxes"));
+}
+
+/// A line of code beside its number, which is left out of the block around it.
+fn numbered(number: &'static str, code: &'static str) -> (Box<dyn LayoutItem>, [NodeId; 2]) {
+    let (number, number_node) = paragraph(number);
+    let (code, code_node) = paragraph(code);
+    let gutter = Container::new(LayoutStyle::new().width(40.0), vec![number])
+        .unwrap()
+        .selectable(|| false);
+    let line = Container::new(LayoutStyle::row(), vec![box_item(gutter), code]).unwrap();
+    (box_item(line), [number_node, code_node])
+}
+
+#[test]
+fn text_left_out_of_a_block_is_neither_selected_nor_copied() {
+    fresh();
+    let (first, [first_number, first_code]) = numbered("1", "let a;");
+    let (second, [_, second_code]) = numbered("2", "let b;");
+    let mut page = Page::new(block(vec![first, second]));
+
+    page.drag(start_of(first_code), end_of(second_code));
+    assert_eq!(page.copied().as_deref(), Some("let a;\nlet b;"));
+    assert_eq!(selection_bands(&page), 2, "a band behind each line of code");
+
+    page.chord('a');
+    assert_eq!(page.copied().as_deref(), Some("let a;\nlet b;"));
+
+    page.clicks(first_word_of(first_number), 2);
+    assert_eq!(page.copied(), None);
+    page.move_to(first_word_of(first_number));
+    assert_eq!(crate::requested_cursor(), Cursor::Default);
+}
+
+#[test]
+fn a_block_inside_text_left_out_is_selected_with_the_one_around() {
+    fresh();
+    let (kept, _) = paragraph("Kept");
+    let left_out = column(vec![
+        paragraph("Left out").0,
+        box_item(column(vec![kept]).selectable(|| true)),
+    ])
+    .selectable(|| false);
+    let (first, first_node) = paragraph("First");
+    let mut page = Page::new(block(vec![first, box_item(left_out)]));
+
+    page.click(start_of(first_node));
+    page.chord('a');
+
+    assert_eq!(page.copied().as_deref(), Some("First\nKept"));
+}
+
+#[test]
+fn text_left_out_while_it_is_selected_leaves_the_selection() {
+    fresh();
+    let (first, first_node) = paragraph("First");
+    let (second, second_node) = paragraph("Second");
+    let selects = signal(true);
+    let second = column(vec![second]).selectable(move || selects.get());
+    let mut page = Page::new(block(vec![first, box_item(second)]));
+    page.drag(start_of(first_node), end_of(second_node));
+    assert_eq!(page.copied().as_deref(), Some("First\nSecond"));
+
+    selects.set(false);
+    page.settle();
+
+    assert_eq!(page.copied().as_deref(), Some("First"));
+    assert_eq!(selection_bands(&page), 1);
+}
+
+fn picture(words: &'static str) -> StyledContainer {
+    StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(40.0),
+        |_| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .copies(move || words)
+}
+
+#[test]
+fn a_box_among_a_paragraph_s_words_copies_the_words_it_says_in_place_of_those_it_shows() {
+    fresh();
+    let mention = StyledContainer::new(
+        LayoutStyle::new(),
+        |_| RectStyle::default(),
+        vec![paragraph("@ada").0],
+    )
+    .unwrap()
+    .copies(|| "Ada Lovelace");
+    let words = Text::runs(
+        vec![
+            TextRun::new(|| "Ask ".to_string()),
+            TextRun::holding(mention),
+            TextRun::new(|| " or ".to_string()),
+            TextRun::holding(picture("a map")),
+        ],
+        LayoutStyle::new(),
+        |style| style,
+    )
+    .unwrap();
+    let node = words.layout_node();
+    let mut page = Page::new(block(vec![box_item(words)]));
+
+    page.drag(start_of(node), end_of(node));
+
+    assert_eq!(page.copied().as_deref(), Some("Ask Ada Lovelace or a map"));
+}
+
+#[test]
+fn a_picture_between_paragraphs_copies_its_words_on_a_line_of_their_own() {
+    fresh();
+    let (first, first_node) = paragraph("Before");
+    let (last, last_node) = paragraph("After");
+    let mut page = Page::new(block(vec![first, box_item(picture("A map of Oslo")), last]));
+
+    page.drag(start_of(first_node), end_of(last_node));
+
+    assert_eq!(
+        page.copied().as_deref(),
+        Some("Before\nA map of Oslo\nAfter")
+    );
+}
+
+#[test]
+fn a_press_on_the_words_of_a_box_that_copies_its_own_takes_it_whole() {
+    fresh();
+    let (first, first_node) = paragraph("By");
+    let (shown, shown_node) = paragraph("ada lovelace");
+    let card = column(vec![shown]).copies(|| "ada@example.org");
+    let mut page = Page::new(block(vec![first, box_item(card)]));
+
+    page.click(first_word_of(shown_node));
+    assert_eq!(page.copied().as_deref(), Some("ada@example.org"));
+    assert_eq!(selection_bands(&page), 1, "the band is behind all it shows");
+
+    page.shift_click(start_of(first_node));
+    assert_eq!(page.copied().as_deref(), Some("By\n"));
+
+    page.shifted(NamedKey::End);
+    page.shifted(NamedKey::ArrowRight);
+    assert_eq!(page.copied(), None, "stretched back to where it started");
+    page.shifted(NamedKey::ArrowRight);
+    assert_eq!(page.copied().as_deref(), Some("ada@example.org"));
+}
+
+#[test]
+fn a_control_that_says_what_it_copies_is_copied_and_one_that_does_not_is_passed_over() {
+    fresh();
+    let control = |label: &'static str| {
+        StyledContainer::new(
+            LayoutStyle::new(),
+            |_| RectStyle::default(),
+            vec![paragraph(label).0],
+        )
+        .unwrap()
+        .stop(crate::focus::Role::Button)
+    };
+    let (first, first_node) = paragraph("Start");
+    let mut page = Page::new(block(vec![
+        first,
+        box_item(control("Close")),
+        box_item(control("@ada").copies(|| "Ada")),
+    ]));
+
+    page.click(start_of(first_node));
+    page.chord('a');
+
+    assert_eq!(page.copied().as_deref(), Some("Start\nAda"));
+}
+
+#[test]
+fn a_document_is_told_what_is_left_out_of_a_block_and_what_is_taken_whole() {
+    fresh();
+    let told = |node: NodeId| super::selecting_of(node);
+    let left_out = column(vec![]).selectable(|| false);
+    let whole = picture("A map");
+    let outside = picture("Outside every block");
+    let nodes = [left_out.layout_node(), whole.layout_node()];
+    let outside_node = outside.layout_node();
+    let _page = Page::new(column(vec![
+        box_item(block(vec![box_item(left_out), box_item(whole)])),
+        box_item(outside),
+    ]));
+
+    assert_eq!(nodes.map(told), [Selecting::Nothing, Selecting::Whole]);
+    assert_eq!(told(outside_node), Selecting::Inherited);
 }

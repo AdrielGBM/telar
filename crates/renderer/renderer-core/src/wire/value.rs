@@ -12,8 +12,8 @@ use crate::{
     FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
     ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
     PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollMotion,
-    ScrollSnap, ScrollTo, Shadow, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration,
-    TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
+    ScrollSnap, ScrollTo, Selecting, Shadow, Span, Stroke, SurfaceLinks, TextAlign, TextCase,
+    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 wire_enum!(TextAlign {
@@ -30,6 +30,12 @@ wire_enum!(FontStyle {
     Normal = 0,
     Italic = 1,
     Oblique = 2
+});
+wire_enum!(Selecting {
+    Inherited = 0,
+    Text = 1,
+    Nothing = 2,
+    Whole = 3
 });
 wire_enum!(TextWrap {
     Wrap = 0,
@@ -458,7 +464,7 @@ wire_struct!(Element {
     unpainted_frame,
     owns_context_menu,
     raised,
-    selectable,
+    selecting,
 });
 
 impl Shaped for Editing {

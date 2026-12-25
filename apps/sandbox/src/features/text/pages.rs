@@ -17,6 +17,8 @@ pub const TYPOGRAPHY: Page = Page {
             "lines keeps a paragraph to at most that many lines, and ellipsis ends the cut line with a … so it reads as shortened.";
         text/typography/selectable(SelectableProps) "Selectable text" =>
             "selectable makes the text of a box one block a person selects and copies, from one paragraph to the next; text outside every block is not selected.";
+        text/typography/copying(CopyingProps) "What a copy takes" =>
+            "selectable:false leaves a box out of the block around it, as the numbers beside lines of code are, and copies says the words a box is copied as in place of those it shows.";
         text/typography/inline_boxes(InlineBoxesProps) "Boxes among the words" =>
             "A box or a control written among a text's spans stands on the line with its words, moves to the next line whole when it does not fit, and is read and reached by Tab where it stands; a copy takes the words it shows.";
     ],

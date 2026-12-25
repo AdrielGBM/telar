@@ -37,6 +37,6 @@ pub fn selectable(props: SelectableProps) -> Result<Box<dyn LayoutItem>, LayoutE
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0).width(320.0), children![__text_0, __text_1])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().ink) })
     };
-    let __col_0 = __col_0.selectable();
+    let __col_0 = __col_0.selectable(|| true);
     Ok(Box::new(__col_0))
 }

@@ -275,7 +275,7 @@ fn only_a_selectable_block_lets_the_documents_selection_in() {
         "",
         Rect::new(0.0, 0.0, 50.0, 20.0),
     )
-    .with_selectable(true);
+    .with_selecting(renderer_core::Selecting::Text);
     let frame = describe_frame(
         &[
             DrawCommand::PushElement {

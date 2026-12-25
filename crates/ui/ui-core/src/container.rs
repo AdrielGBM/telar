@@ -104,16 +104,17 @@ impl Container {
     ///
     /// What it buys: a screen reader that can jump between the regions of a screen, and a document backend that writes `<nav>` where a box said it was the navigation. A target that has no use for it drops it.
     pub fn role(mut self, role: renderer_core::Role) -> Self {
+        crate::text_selection::given_role(self.node, &role);
         self.role = Some(role);
         self
     }
 
     /// [`role`](Self::role) for a role worked out when the box is built: `None` leaves the box with no role. It only describes, whatever the role, as [`StyledContainer::maybe_described_role`](crate::StyledContainer::maybe_described_role) does. See [`IntoRole`](crate::IntoRole).
-    pub fn maybe_described_role(mut self, role: impl crate::IntoRole) -> Self {
-        if let Some(role) = role.into_role() {
-            self.role = Some(role);
+    pub fn maybe_described_role(self, role: impl crate::IntoRole) -> Self {
+        match role.into_role() {
+            Some(role) => self.role(role),
+            None => self,
         }
-        self
     }
 
     /// Make the container itself pressable: `f(press)` fires on a tap (release, not press) inside it; a child widget that handles the press wins, and a scroll gesture started on it does not fire it. [`Press`] tells whether the press opens a link, which a plain container never does.

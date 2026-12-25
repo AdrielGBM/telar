@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt, Focusable,
-    ForcedColors, ImageData, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle, ToggleKind,
-    Toggled, Utterance, Value,
+    ForcedColors, ImageData, Modal, Picture, Role, Selecting, SurfaceKey, SurfaceLinks, TextStyle,
+    ToggleKind, Toggled, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -57,8 +57,10 @@ pub(crate) const DRAG_ATTRIBUTE: &str = "data-telar-drags";
 /// Marks a box that scrolls only sideways that a vertical turn of the wheel moves sideways ([`Element::wheel_scrolls_sideways`]), as the app moves it on every other target.
 pub(crate) const SIDEWAYS_WHEEL_ATTRIBUTE: &str = "data-telar-sideways-wheel";
 
-/// Marks a box whose text is one block a person selects and copies ([`Element::selectable`]): the document lets its own selection into it, where it keeps it off every other box.
+/// What of a box's text the document's own selection may take ([`Element::selecting`]): empty for all of it, where the host keeps it off every box that says nothing, [`SELECT_NOTHING`] for none and [`SELECT_WHOLE`] for all of it at once or none.
 pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
+const SELECT_NOTHING: &str = "none";
+const SELECT_WHOLE: &str = "all";
 
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
 pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
@@ -81,12 +83,14 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 ///
 /// A name spoken in place of what a box draws ([`SPOKEN_ATTRIBUTE`]) is one clipped pixel taken out of the flow: still text to a reader, and nothing that moves a box.
 ///
-/// Text is selected only inside a block marked selectable ([`SELECT_ATTRIBUTE`]), as on every other target: the host keeps the document's selection off everything else, and the block lets it back in for all it holds but its controls.
+/// Text is selected only inside a block marked selectable ([`SELECT_ATTRIBUTE`]), as on every other target: the host keeps the document's selection off everything else, and the block lets it back in for all it holds but its controls and the boxes that say they are left out.
 ///
 /// A box that answers a long press itself ([`MENU_ATTRIBUTE`]) shows no callout of the browser's under a finger held on it, which would cover the app's menu; the menu and the selection a long press would bring up instead are kept off it by the host's listeners.
 pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText;\
 -webkit-user-select:none;user-select:none}\
 [data-telar] [data-telar-select]{-webkit-user-select:text;user-select:text}\
+[data-telar] [data-telar-select=none]{-webkit-user-select:none;user-select:none}\
+[data-telar] [data-telar-select=all]{-webkit-user-select:all;user-select:all}\
 [data-telar] *{margin:0;border:0;padding:0;background:none;font:inherit;color:inherit;\
 text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;scrollbar-width:none;\
 -webkit-appearance:none;outline:none;overflow-anchor:none}\
@@ -109,6 +113,16 @@ pub(crate) const DOCUMENT_SCROLL_OVERRIDES: [(&str, &str); 3] = [
     ("touch-action", "pan-x pan-y"),
     ("overflow-x", "clip"),
 ];
+
+/// What [`SELECT_ATTRIBUTE`] says of a box, or `None` where it says nothing.
+fn selected(selecting: Selecting) -> Option<String> {
+    match selecting {
+        Selecting::Inherited => None,
+        Selecting::Text => Some(String::new()),
+        Selecting::Nothing => Some(SELECT_NOTHING.to_string()),
+        Selecting::Whole => Some(SELECT_WHOLE.to_string()),
+    }
+}
 
 /// Text a drag across this box must not select, even inside a block marked selectable ([`SELECT_ATTRIBUTE`]), because the drag means something else there.
 ///
@@ -261,7 +275,7 @@ pub(crate) struct Described {
     /// Whether the app answers a long press or a context menu request on the box itself, which keeps the browser's own off it.
     pub owns_context_menu: bool,
     /// Whether the text of the box is one block a person selects, which lets the document's selection into it.
-    pub selectable: bool,
+    pub selecting: Selecting,
     /// Whether a mouse dragging the box's content scrolls it, which keeps the browser's own drag of what it holds off it.
     pub drag_scrolls: bool,
     /// Whether a vertical turn of the wheel moves the box sideways, which the document does by listening for the wheel on it.
@@ -370,7 +384,7 @@ impl Described {
             ("rel", self.external.then(|| "noopener".to_string())),
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
-            (SELECT_ATTRIBUTE, self.selectable.then(String::new)),
+            (SELECT_ATTRIBUTE, selected(self.selecting)),
             (DRAG_ATTRIBUTE, self.drag_scrolls.then(String::new)),
             (
                 SIDEWAYS_WHEEL_ATTRIBUTE,
@@ -2061,7 +2075,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         opens_beside: matches!(destination, Some(Destination::External(uri)) if uri.is_web()),
         caught: destination.is_some() && links == SurfaceLinks::Caught,
         owns_context_menu: element.owns_context_menu,
-        selectable: element.selectable,
+        selecting: element.selecting,
         drag_scrolls: element.drag_scrolls && element.scrolls,
         wheel_scrolls_sideways: element.wheel_scrolls_sideways && element.scrolls,
         lang: semantics.lang.as_ref().map(ToString::to_string),
@@ -2140,7 +2154,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         opens_beside: false,
         caught: false,
         owns_context_menu: false,
-        selectable: false,
+        selecting: Selecting::default(),
         drag_scrolls: false,
         wheel_scrolls_sideways: false,
         lang: node.lang.as_ref().map(ToString::to_string),

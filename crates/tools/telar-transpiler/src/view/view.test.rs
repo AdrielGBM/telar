@@ -2317,7 +2317,7 @@ fn a_strike_through_cascades_beside_the_underline_and_follows_state() {
     );
 }
 
-/// `selectable` makes a box or a text one block whose text a person selects and copies, on every built-in tag that holds text.
+/// `selectable` makes a box or a text one block whose text a person selects and copies, on every built-in tag that holds text, and `selectable:` says so from what it reads.
 #[test]
 fn a_selectable_box_or_text_is_marked_as_a_block() {
     for tag in [
@@ -2333,12 +2333,34 @@ fn a_selectable_box_or_text_is_marked_as_a_block() {
             .unwrap()
             .rust_code;
         assert!(!code.contains("compile_error!"), "{tag}: {code}");
-        assert!(code.contains(".selectable()"), "{tag}: {code}");
+        assert!(code.contains(".selectable(|| true)"), "{tag}: {code}");
     }
+    let src = "[logic]\nlet open = signal(true);\n[view]\ncol selectable:$open\n    text \"1\" selectable:false\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains("move || open.get()"), "{code}");
+    assert!(code.contains(".selectable(move || false)"), "{code}");
     let plain = crate::transpile_source("[view]\ncol\n    text \"No\"\n", "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(!plain.contains(".selectable()"), "{plain}");
+    assert!(!plain.contains(".selectable("), "{plain}");
+}
+
+/// `copies:` says what a box or a picture copies in place of what it shows, interpolated and re-read as a text is.
+#[test]
+fn a_box_or_a_picture_says_what_it_copies() {
+    for tag in ["row", "text \"@ada\"", "canvas paint:draw", "svg src:MAP"] {
+        let src = format!(
+            "[logic]\nlet name = signal(String::new());\n[view]\n{tag} copies:\"By {{$name}}\"\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{tag}: {code}");
+        assert!(code.contains(".copies("), "{tag}: {code}");
+        assert!(code.contains("name.get()"), "{tag}: {code}");
+    }
 }
 
 /// A text's runs may come from data: `spans:` hands an expression yielding them, re-read with what it reads, and cannot meet `span` children.

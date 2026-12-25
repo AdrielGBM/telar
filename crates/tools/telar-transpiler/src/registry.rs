@@ -162,11 +162,18 @@ const DIR: AttrSpec = AttrSpec::keywords_or_expression("dir", DIR_VALUES).doc(
     "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`, or an expression yielding a `Direction` (or an `Option<Direction>`, `None` saying none of its own), re-read when what it reads changes, as a date laid out the way its locale writes one in numbers is. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. `auto` instead reads each `text` under the box in the direction its own first strong letter is written in, and one with no such letter in the direction around it, as a document's `dir=\"auto\"` reads a field, while the box's rows, edges and keys keep the direction around it: fixed text beside a field, `https://`, stays left to right on a right-to-left page. The nearest one wins.",
 );
 
-/// The flag that makes the text of a `text`, `box`, `row`, `col`, `grid` or `scroll` and of everything inside it one block a person selects and copies.
+/// Whether the text of a `text`, `box`, `row`, `col`, `grid` or `scroll` and of everything inside it is one block a person selects and copies.
 pub const SELECTABLE_ATTR: &str = "selectable";
 
-const SELECTABLE: AttrSpec = AttrSpec::flag(SELECTABLE_ATTR).doc(
-    "Makes the text of the box and of everything inside it one block a person selects and copies: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, stretched with Shift and the caret keys once something is selected, all of the block taken with the primary modifier and A and copied with the primary modifier and C, drawn behind in the theme's `selection`. A document uses its own selection there. Text outside every block is not selected, a block inside another is part of it, and the text of a control inside one stays the control's.",
+const SELECTABLE: AttrSpec = AttrSpec::boolean(SELECTABLE_ATTR).doc(
+    "Makes the text of the box and of everything inside it one block a person selects and copies: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, stretched with Shift and the caret keys once something is selected, all of the block taken with the primary modifier and A and copied with the primary modifier and C, drawn behind in the theme's `selection`. A document uses its own selection there. Text outside every block is not selected, a block inside another is part of it, and the text of a control inside one stays the control's. `selectable:false` leaves the text of a box out of the block around it, as the numbers beside the lines of code are: a selection passes over it, no copy takes it and the pointer shows no text cursor there. The nearest box that says either wins, and `selectable:(…)` is re-read as what it reads changes.",
+);
+
+/// What a box copies in place of what it shows.
+pub const COPIES_ATTR: &str = "copies";
+
+const COPIES: AttrSpec = AttrSpec::free(COPIES_ATTR).doc(
+    "What the box copies in place of what it shows, where the block it is in is `selectable`: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. A mention copies the name it stands for, a picture its words. A selection takes the box whole or not at all, and a control that says it is copied, where one that does not is passed over.",
 );
 
 /// `autofocus` on a box, an `input` or a component call.
@@ -1243,7 +1250,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "text" => {
             let mut specs = with(INHERITABLE_TEXT_ATTRS);
             specs.extend_from_slice(TEXT_ONLY_ATTRS);
-            specs.push(SELECTABLE);
+            specs.extend([SELECTABLE, COPIES]);
             specs
         }
         // A run of a paragraph: the text properties it restyles itself with, where it links and the reading set above it. It is laid out as part of its `text`, so it takes no layout keys.
@@ -1280,7 +1287,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(PRESENCE);
-            specs.push(SELECTABLE);
+            specs.extend([SELECTABLE, COPIES]);
             specs
         }
         "col" | "row" | "box" => {
@@ -1297,7 +1304,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `track_node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));
             specs.push(PRESENCE);
-            specs.push(SELECTABLE);
+            specs.extend([SELECTABLE, COPIES]);
             specs
         }
         // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label`.
@@ -1313,6 +1320,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::keywords("raster", RASTER_VALUES),
                 AttrSpec::edges("radius"),
                 AttrSpec::flag("priority"),
+                COPIES,
             ]);
             specs.extend(
                 CONTAINER_PAINT
@@ -1390,14 +1398,14 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The name a reader hears for the scroll while it is a Tab stop of its own: while its content overflows and nothing inside it is a stop. A scroll that fits, or is scrolled by moving through the controls in it, stays nameless, so the box around it is not announced twice. A quoted string, `t!(…)`, or an expression reading `$state`.",
                 );
             }
-            specs.push(SELECTABLE);
+            specs.extend([SELECTABLE, COPIES]);
             specs
         }
         "canvas" => with(&[AttrSpec::free("paint")
             .doc(
                 "What draws the picture: a closure `|rect| …` answering what to draw in the box it is handed, run again as the state it reads changes, or the name of one.",
             )
-            .built_with("read the state inside the closure, which runs again as it changes")]),
+            .built_with("read the state inside the closure, which runs again as it changes"), COPIES]),
         // `input` amends the text style the tree declared, so it takes the same inheritable keys a `text` does.
         "input" => {
             let mut specs = with(&[
@@ -1505,6 +1513,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "How wide every stroke the picture draws is, over the widths it was drawn with.",
             ),
             AttrSpec::keywords("fit", FIT_VALUES),
+            COPIES,
         ]),
         "overlay" => with(&[
             AttrSpec::flag("click_through").doc(
@@ -1530,6 +1539,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "mask" => with(&[]),
         // A `path`'s stroke is one plain width, not the four `crate::edges` collects for a box, and `fill_rule` is a keyword rather than paint.
         "path" => with(&[
+            COPIES,
             AttrSpec::free("d").doc(
                 "The shape, as SVG path data: `M`, `L`, `H`, `V`, `C`, `Q`, `A` and `Z`, absolute in capitals and relative in lower case. Read when the view is built, so a command it does not know is a build error on this line.",
             ),

@@ -11,8 +11,8 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
 use platform_core::{Key, ModifiersState, NamedKey, TextWay, keyboard_convention};
-use reactive_core::{ReadSignal, RwSignal, signal};
-use renderer_core::{Span, TextLine, TextStyle};
+use reactive_core::{Reactive, ReadSignal, RwSignal, signal};
+use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
 
@@ -31,13 +31,27 @@ reactive_core::surface_local! {
     context TextSelectionContext;
 }
 
+/// What is said of nodes, each with which saying it is, so the cleanup of one leaves a later one of the same node alone.
+type Marks<T> = FxHashMap<NodeId, (u64, T)>;
+
+/// What a box is of a table, which decides how its words are joined to those beside them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TablePart {
+    Row,
+    Cell,
+}
+
 #[derive(Default)]
 struct Selections {
-    blocks: FxHashMap<NodeId, u64>,
-    holders: FxHashMap<NodeId, u64>,
-    paragraphs: FxHashMap<NodeId, (u64, Rc<Paragraph>)>,
+    /// What each box marked [`selectable`](Selectable::selectable) says of the text in it.
+    marks: Marks<Reactive<bool>>,
+    holders: Marks<()>,
+    paragraphs: Marks<Rc<Paragraph>>,
+    /// The boxes that [copy](Selectable::copies) words of their own, each as a paragraph of one character that stands for all it holds.
+    stand_ins: Marks<Rc<Paragraph>>,
+    table_parts: Marks<TablePart>,
     selected: Option<Selected>,
-    banded: Vec<NodeId>,
+    banded: Vec<Rc<Paragraph>>,
     /// Keeps the bands on the paragraphs the selection covers as layout moves, brings and takes them, while one is held.
     follows: Option<RelayoutHook>,
     pressed: bool,
@@ -55,43 +69,101 @@ pub(crate) fn reset() {
     });
 }
 
-/// Marks `node` in the registry `of` picks until the owner building it is gone.
-fn mark(node: NodeId, of: fn(&mut Selections) -> &mut FxHashMap<NodeId, u64>) {
+/// Says `said` of `node` in the registry `of` picks until the owner building it is gone.
+fn mark<T: 'static>(node: NodeId, said: T, of: fn(&mut Selections) -> &mut Marks<T>) {
     let generation = with_selections(|s| {
         s.made += 1;
         let generation = s.made;
-        of(s).insert(node, generation);
+        of(s).insert(node, (generation, said));
         generation
     });
     reactive_core::on_cleanup(move || {
         with_selections(|s| {
             let marks = of(s);
-            if marks.get(&node) == Some(&generation) {
+            if marks.get(&node).is_some_and(|(g, _)| *g == generation) {
                 marks.remove(&node);
             }
         });
     });
 }
 
-/// Makes the text of a box, and of everything inside it, one block a person can select and copy. Every widget with a layout node takes it.
+/// Says what of the text of a box, and of everything inside it, a person can select and copy. Every widget with a layout node takes it.
 pub trait Selectable: LayoutItem + Sized {
-    /// Lets the text of this box and of everything inside it be selected and copied as one block: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, and, once something is selected, stretched with Shift and the caret keys, all of the block taken with the primary modifier and A, and copied with the primary modifier and C. A block inside another is part of it. The text of a control inside the block stays the control's.
-    fn selectable(self) -> Self {
-        mark(self.layout_node(), |s| &mut s.blocks);
+    /// Lets the text of this box and of everything inside it be selected and copied as one block while `selects` reads true: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, and, once something is selected, stretched with Shift and the caret keys, all of the block taken with the primary modifier and A, and copied with the primary modifier and C. A block inside another is part of it. The text of a control inside the block stays the control's.
+    ///
+    /// While `selects` reads false, the text is left out of the block around: passed over by a selection that runs across it, in no copy, with no text cursor over it, as the numbers beside the lines of code are. The nearest box that says either wins.
+    fn selectable(self, selects: impl Fn() -> bool + 'static) -> Self {
+        let selects = Reactive::follow(selects);
+        mark(self.layout_node(), selects.clone(), |s| &mut s.marks);
+        if let Reactive::Read(selects) = selects {
+            let is_first = std::cell::Cell::new(true);
+            reactive_core::effect(move || {
+                selects();
+                if !is_first.replace(false) {
+                    reactive_core::after_settle(|| hold(standing()));
+                }
+            });
+        }
+        self
+    }
+
+    /// What this box copies in place of what it shows, taken whole or not at all by a selection of the block it is in: the name a mention stands for, the words of a picture. A control that says it is copied too, where one that does not is passed over.
+    fn copies<S: Into<String>>(self, words: impl Fn() -> S + 'static) -> Self {
+        let node = self.layout_node();
+        let words: Rc<dyn Fn() -> String> = Rc::new(move || words().into());
+        mark(node, Paragraph::standing_in(node, words), |s| {
+            &mut s.stand_ins
+        });
         self
     }
 }
 
 impl<T: LayoutItem> Selectable for T {}
 
-/// Whether `node` itself was marked [`selectable`](Selectable::selectable): what a document marks its element by.
-pub(crate) fn is_marked(node: NodeId) -> bool {
-    with_selections_ref(|s| s.blocks.contains_key(&node))
+/// What a document is told of the text of `node`: what the box itself says of it, subscribing the caller.
+pub(crate) fn selecting_of(node: NodeId) -> Selecting {
+    if stand_in(node).is_some() && is_selected_at(node) {
+        return Selecting::Whole;
+    }
+    match mark_of(node).map(|selects| selects.get()) {
+        Some(true) => Selecting::Text,
+        Some(false) => Selecting::Nothing,
+        None => Selecting::Inherited,
+    }
+}
+
+fn mark_of(node: NodeId) -> Option<Reactive<bool>> {
+    with_selections_ref(|s| s.marks.get(&node).map(|(_, selects)| selects.clone()))
+}
+
+fn starts_block(node: NodeId) -> bool {
+    mark_of(node).is_some_and(|selects| selects.get())
+}
+
+/// Whether the text of `node` is text a block selects, as the nearest box at or above it that says so says.
+fn is_selected_at(node: NodeId) -> bool {
+    crate::input_region::lineage(node)
+        .find_map(mark_of)
+        .is_some_and(|selects| selects.get())
+}
+
+/// Notes what `node`, given `role`, is of a table: the cells of a row are copied on one line, a tab between them.
+pub(crate) fn given_role(node: NodeId, role: &Role) {
+    let part = match role {
+        Role::Row | Role::TreeRow => TablePart::Row,
+        Role::Cell | Role::GridCell | Role::ColumnHeader => TablePart::Cell,
+        _ => return,
+    };
+    mark(node, part, |s| &mut s.table_parts);
+}
+
+fn is_part(node: NodeId, part: TablePart) -> bool {
+    with_selections_ref(|s| s.table_parts.get(&node).is_some_and(|(_, is)| *is == part))
 }
 
 /// Says the box `node` answers a finger held on it itself, as a long press or a request for its context menu, so a finger held on text inside it selects nothing.
 pub(crate) fn answers_long_press(node: NodeId) {
-    mark(node, |s| &mut s.holders);
+    mark(node, (), |s| &mut s.holders);
 }
 
 /// A text leaf as the selection reads it: what it says, where it is laid out, and what of it is selected now.
@@ -103,7 +175,12 @@ pub(crate) struct Paragraph {
     style: Rc<dyn Fn() -> TextStyle>,
     cap_band: CapBandCache,
     band: RwSignal<Option<Band>>,
+    /// What a copy takes of it, for one that stands for a box taken whole.
+    copies: Option<Rc<dyn Fn() -> String>>,
 }
+
+/// What a box taken whole says in a selection, which starts before it or ends after it.
+const WHOLE: &str = "\u{FFFC}";
 
 /// What of a paragraph is selected: from a byte of it to another, or on through whatever it says last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,7 +215,31 @@ impl Paragraph {
             style,
             cap_band: CapBandCache::default(),
             band: signal(None),
+            copies: None,
         })
+    }
+
+    /// The paragraph standing for the box `node`, which copies `words`.
+    fn standing_in(node: NodeId, words: Rc<dyn Fn() -> String>) -> Rc<Self> {
+        Rc::new(Self {
+            node,
+            rect: layout_reactive::layout_signal(node)
+                .unwrap_or_else(|| signal(Rect::default()).read_only()),
+            content: Rc::new(|| WHOLE.to_string()),
+            spans: None,
+            style: Rc::new(|| TextStyle::new(1.0, Color::TRANSPARENT)),
+            cap_band: CapBandCache::default(),
+            band: signal(None),
+            copies: Some(words),
+        })
+    }
+
+    fn is_whole(&self) -> bool {
+        self.copies.is_some()
+    }
+
+    fn whole(&self) -> (Spot, Spot) {
+        (Spot::start_of(self.node), Spot::end_of(self))
     }
 
     pub(crate) fn text(&self) -> String {
@@ -194,6 +295,9 @@ impl Paragraph {
     fn laid(&self) -> Laid {
         let r = self.set_in();
         let text = self.text();
+        if self.is_whole() {
+            return Laid::whole(text, r);
+        }
         let spans = self.spans();
         let style = self.style();
         let (top, height) = self.placed(r, &text, spans.as_deref(), &style);
@@ -242,7 +346,34 @@ impl Laid {
         }
     }
 
+    /// `text`, one character that stands for all a box holds, as one line that fills `r`.
+    fn whole(text: String, r: Rect) -> Self {
+        let line = TextLine {
+            range: 0..text.len(),
+            rtl: false,
+            start_x: 0.0,
+            clusters: vec![TextCluster {
+                bytes: 0..text.len(),
+                x: 0.0,
+                width: r.width,
+                level: 0,
+            }],
+        };
+        Self {
+            text,
+            spans: None,
+            style: TextStyle::new(1.0, Color::TRANSPARENT),
+            width: r.width,
+            lines: vec![line],
+            origin: (r.x, r.y),
+            row_h: r.height,
+        }
+    }
+
     fn row_at(&self, x: f32, y: f32) -> usize {
+        if self.lines.len() == 1 {
+            return 0;
+        }
         let under = crate::text_metrics::text_index_at(
             &self.text,
             self.spans.as_deref(),
@@ -380,42 +511,43 @@ struct Selected {
 }
 
 fn paragraph(node: NodeId) -> Option<Rc<Paragraph>> {
-    with_selections_ref(|s| s.paragraphs.get(&node).map(|(_, p)| Rc::clone(p)))
+    stand_in(node).or_else(|| with_selections_ref(|s| Some(Rc::clone(&s.paragraphs.get(&node)?.1))))
+}
+
+fn stand_in(node: NodeId) -> Option<Rc<Paragraph>> {
+    with_selections_ref(|s| Some(Rc::clone(&s.stand_ins.get(&node)?.1)))
 }
 
 /// Registers the paragraph a text leaf draws, so a block it is in selects it; withdrawn with the owner that registered it.
 pub(crate) fn register(paragraph: &Rc<Paragraph>) {
-    let node = paragraph.node;
-    let paragraph = Rc::clone(paragraph);
-    let generation = with_selections(|s| {
-        s.made += 1;
-        s.paragraphs.insert(node, (s.made, paragraph));
-        s.made
-    });
-    reactive_core::on_cleanup(move || {
-        with_selections(|s| {
-            if s.paragraphs
-                .get(&node)
-                .is_some_and(|(g, _)| *g == generation)
-            {
-                s.paragraphs.remove(&node);
-            }
-        });
-    });
+    mark(paragraph.node, Rc::clone(paragraph), |s| &mut s.paragraphs);
 }
 
-/// The block `node` is selected in: the outermost box at or above it marked selectable, with no control between them. `controls` is every control on the surface, read by the caller once for many paragraphs. A paragraph inside a box set among another's words has none: it is selected, and copied, as part of that one.
+/// The block `node` is selected in: the outermost box at or above it marked selectable, with no control between them. `controls` is every control on the surface, read by the caller once for many paragraphs. A paragraph inside a box set among another's words has none, nor has one inside a box that copies words of its own: it is selected, and copied, as part of that one.
 fn block_of(node: NodeId, controls: &FxHashSet<NodeId>) -> Option<NodeId> {
     let lineage: Vec<NodeId> = crate::input_region::lineage(node).collect();
-    if with_selections_ref(|s| lineage[1..].iter().any(|at| s.paragraphs.contains_key(at))) {
+    if lineage[1..].iter().any(|at| paragraph(*at).is_some()) || !is_selected_at(node) {
         return None;
     }
-    let outermost =
-        with_selections_ref(|s| lineage.iter().rposition(|at| s.blocks.contains_key(at)))?;
+    let outermost = lineage.iter().rposition(|&at| starts_block(at))?;
+    let own = usize::from(stand_in(node).is_some());
     lineage[..=outermost]
         .iter()
+        .skip(own)
         .all(|at| !controls.contains(at))
         .then_some(lineage[outermost])
+}
+
+/// What a press on `paragraph` lands on: the paragraph itself, or the box around it that copies words of its own, unless a control inside that box takes the press.
+fn landed_on(paragraph: &Paragraph, controls: &FxHashSet<NodeId>) -> Option<Rc<Paragraph>> {
+    let lineage: Vec<NodeId> = crate::input_region::lineage(paragraph.node).collect();
+    let Some(around) = lineage.iter().rposition(|&at| stand_in(at).is_some()) else {
+        return self::paragraph(paragraph.node);
+    };
+    match lineage[..=around].iter().any(|at| controls.contains(at)) {
+        true => None,
+        false => stand_in(lineage[around]),
+    }
 }
 
 fn controls() -> FxHashSet<NodeId> {
@@ -430,15 +562,16 @@ fn order_of(block: NodeId) -> Rc<[NodeId]> {
     paragraphs_in(block, &controls()).into()
 }
 
-/// The outermost paragraphs `root` is or holds that are shown and inside no control, in the order a reader meets them. `controls` is every control on the surface.
+/// The outermost paragraphs `root` is or holds that are shown, are not left out of the block around and are inside no control, in the order a reader meets them, a box that copies words of its own among them. `controls` is every control on the surface.
 fn paragraphs_in(root: NodeId, controls: &FxHashSet<NodeId>) -> Vec<NodeId> {
     let mut found = Vec::new();
     crate::input_region::visit_inside(root, |node| {
-        if controls.contains(&node) || layout_reactive::peek_display_none(node) {
+        let is_whole = stand_in(node).is_some();
+        if (controls.contains(&node) && !is_whole) || layout_reactive::peek_display_none(node) {
             return false;
         }
-        let is_paragraph = with_selections_ref(|s| s.paragraphs.contains_key(&node));
-        if is_paragraph {
+        let is_paragraph = is_whole || paragraph(node).is_some();
+        if is_paragraph && is_selected_at(node) {
             found.push(node);
         }
         !is_paragraph
@@ -529,11 +662,33 @@ fn bands_of(selected: &Selected) -> Vec<(Rc<Paragraph>, Band)> {
         .collect()
 }
 
+/// The paragraphs drawn in the box `node`, itself included.
+fn drawn_in(node: NodeId) -> Vec<Rc<Paragraph>> {
+    let mut drawn = Vec::new();
+    crate::input_region::visit_inside(node, |at| {
+        drawn.extend(with_selections_ref(|s| {
+            Some(Rc::clone(&s.paragraphs.get(&at)?.1))
+        }));
+        true
+    });
+    drawn
+}
+
 /// Holds `selected` as the surface's selection, giving each paragraph its band.
 fn hold(selected: Option<Selected>) {
     let mut bands = selected.as_ref().map(bands_of).unwrap_or_default();
     bands.retain(|(_, band)| band.to != Some(band.from));
-    let banded: FxHashSet<NodeId> = bands.iter().map(|(paragraph, _)| paragraph.node).collect();
+    let shown_whole: Vec<_> = bands
+        .iter()
+        .filter(|(paragraph, _)| paragraph.is_whole())
+        .flat_map(|(paragraph, _)| drawn_in(paragraph.node))
+        .map(|paragraph| (paragraph, Band { from: 0, to: None }))
+        .collect();
+    bands.extend(shown_whole);
+    let banded: FxHashSet<*const Paragraph> = bands
+        .iter()
+        .map(|(paragraph, _)| Rc::as_ptr(paragraph))
+        .collect();
     let follows = match (&selected, with_selections(|s| s.follows.take())) {
         (Some(_), None) => Some(follow_layout()),
         (Some(_), follows) => follows,
@@ -542,11 +697,12 @@ fn hold(selected: Option<Selected>) {
     let before = with_selections(|s| {
         s.selected = selected;
         s.follows = follows;
-        std::mem::replace(&mut s.banded, banded.iter().copied().collect())
+        let now = bands.iter().map(|(paragraph, _)| Rc::clone(paragraph));
+        std::mem::replace(&mut s.banded, now.collect())
     });
     reactive_core::batch(|| {
-        for node in before.into_iter().filter(|node| !banded.contains(node)) {
-            if let Some(paragraph) = paragraph(node) {
+        for paragraph in before {
+            if !banded.contains(&Rc::as_ptr(&paragraph)) && paragraph.band.is_alive() {
                 paragraph.band.set_if_changed(None);
             }
         }
@@ -584,16 +740,23 @@ pub(crate) fn pressing<R>(dispatch: impl FnOnce() -> R) -> R {
     answer
 }
 
-/// The block `paragraph` is selected in and its paragraphs in reading order, or `None` where it is in none or is inside a control of one.
-fn block_holding(paragraph: &Paragraph) -> Option<(NodeId, Rc<[NodeId]>)> {
-    let block = block_of(paragraph.node, &controls())?;
+/// What a press on `paragraph` lands on, the block that is selected in and the block's paragraphs in reading order, or `None` where it is in none or is inside a control of one.
+fn block_holding(paragraph: &Paragraph) -> Option<(Rc<Paragraph>, NodeId, Rc<[NodeId]>)> {
+    let controls = controls();
+    let landed = landed_on(paragraph, &controls)?;
+    let block = block_of(landed.node, &controls)?;
     let order = order_of(block);
-    order.contains(&paragraph.node).then_some((block, order))
+    order
+        .contains(&landed.node)
+        .then_some((landed, block, order))
 }
 
 /// Whether `paragraph` is text a block selects, which the pointer shows the text cursor over.
 pub(crate) fn selects(paragraph: &Paragraph) -> bool {
-    !ui_tree::element_capture() && block_of(paragraph.node, &controls()).is_some()
+    let controls = controls();
+    !ui_tree::element_capture()
+        && landed_on(paragraph, &controls)
+            .is_some_and(|landed| block_of(landed.node, &controls).is_some())
 }
 
 /// Whether a finger held on `paragraph` selects a word: it is text a block selects, and no box at or above it answers a finger held on it itself.
@@ -601,6 +764,17 @@ pub(crate) fn takes_long_press(paragraph: &Paragraph) -> bool {
     let lineage: Vec<NodeId> = crate::input_region::lineage(paragraph.node).collect();
     selects(paragraph)
         && with_selections_ref(|s| !lineage.iter().any(|at| s.holders.contains_key(at)))
+}
+
+/// The run `granularity` takes of `paragraph` at `point`, in the space its leaf is laid out in.
+fn run_on(paragraph: &Paragraph, (x, y): (f32, f32), granularity: Granularity) -> (Spot, Spot) {
+    let laid = paragraph.laid();
+    let run = run_at(&laid.text, laid.hit(x, y), granularity);
+    let spot = |at| Spot {
+        paragraph: paragraph.node,
+        at,
+    };
+    (spot(run.start), spot(run.end))
 }
 
 fn run_at(text: &str, hit: Hit, granularity: Granularity) -> Range<usize> {
@@ -622,33 +796,24 @@ pub(crate) fn press(
     if ui_tree::element_capture() {
         return false;
     }
-    let Some((block, order)) = block_holding(paragraph) else {
+    let Some((landed, block, order)) = block_holding(paragraph) else {
         return false;
     };
-    let laid = paragraph.laid();
-    let hit = laid.hit(x, y);
-    let node = paragraph.node;
-    let held = standing().filter(|held| held.block == block);
-    let (anchor, focus, origin) = match (extending && granularity == Granularity::Cluster, held) {
-        (true, Some(held)) => {
-            let focus = Spot {
-                paragraph: node,
-                at: hit.at,
+    let extending = extending && granularity == Granularity::Cluster;
+    let (low, high) = match landed.is_whole() {
+        true => landed.whole(),
+        false => run_on(&landed, (x, y), granularity),
+    };
+    let held = standing().filter(|held| extending && held.block == block);
+    let (anchor, focus, origin) = match held {
+        Some(held) => {
+            let focus = match ordered(&order, low, held.anchor).0 == low {
+                true => low,
+                false => high,
             };
             (held.anchor, focus, (held.anchor, held.anchor))
         }
-        _ => {
-            let run = run_at(&laid.text, hit, granularity);
-            let low = Spot {
-                paragraph: node,
-                at: run.start,
-            };
-            let high = Spot {
-                paragraph: node,
-                at: run.end,
-            };
-            (low, high, (low, high))
-        }
+        None => (low, high, (low, high)),
     };
     hold(Some(Selected {
         block,
@@ -708,20 +873,12 @@ fn run_under(order: &[NodeId], sx: f32, sy: f32, granularity: Granularity) -> Op
         let start = Spot::start_of(node);
         return Some((start, start));
     }
-    let laid = paragraph.laid();
+    if paragraph.is_whole() {
+        return Some(paragraph.whole());
+    }
     let r = paragraph.set_in();
-    let hit = laid.hit(r.x + (sx - rect.x), r.y + (sy - rect.y));
-    let run = run_at(&laid.text, hit, granularity);
-    Some((
-        Spot {
-            paragraph: node,
-            at: run.start,
-        },
-        Spot {
-            paragraph: node,
-            at: run.end,
-        },
-    ))
+    let point = (r.x + (sx - rect.x), r.y + (sy - rect.y));
+    Some(run_on(paragraph, point, granularity))
 }
 
 /// Where `paragraph`'s leaf is drawn on the surface.
@@ -730,19 +887,83 @@ fn on_surface(paragraph: &Paragraph) -> Option<Rect> {
     crate::input_region::surface_rect(paragraph.node, Rect::new(0.0, 0.0, r.width, r.height))
 }
 
-/// What is selected on the surface, the paragraphs joined by line breaks, each as it was written: what a copy takes. `None` with nothing selected.
+/// What is selected on the surface, each paragraph as it was written and a box that copies words of its own as those: what a copy takes. Cells side by side in a row are joined by a tab, the paragraphs of one cell by a space and all others by a line break, so a table pastes into a sheet. `None` with nothing selected.
 pub(crate) fn selected_text() -> Option<String> {
     let held = standing()?;
     let controls = controls();
-    let pieces: Vec<String> = bands_of(&held)
-        .into_iter()
-        .map(|(paragraph, band)| copied(&paragraph, band.over(&paragraph.text()), &controls))
-        .collect();
-    let text = pieces.join("\n");
-    (!text.is_empty()).then_some(text)
+    let mut out = String::new();
+    let mut last: Option<Option<InRow>> = None;
+    for (paragraph, band) in bands_of(&held) {
+        let words = match &paragraph.copies {
+            Some(_) if band.over(WHOLE).is_empty() => String::new(),
+            Some(words) => words(),
+            None => copied(&paragraph, band.over(&paragraph.text()), &controls),
+        };
+        let here = InRow::of(paragraph.node, last.as_ref().and_then(Option::as_ref));
+        if let Some(last) = &last {
+            out.push_str(&joint(last.as_ref(), here.as_ref()));
+        }
+        out.push_str(&words);
+        last = Some(here);
+    }
+    (!out.is_empty()).then_some(out)
 }
 
-/// What a copy takes of `range` of `paragraph`: its text as written, with each box set among its words that the range takes whole copied as the words it shows, or as nothing where it shows none or is a control, as a document copies what of an inline element a selection may take. `controls` is every control on the surface.
+/// Where a paragraph stands in a table: its row, the cells of the row a copy takes, and which of them it is in.
+struct InRow {
+    row: NodeId,
+    cells: Rc<[NodeId]>,
+    at: usize,
+}
+
+impl InRow {
+    /// Where `node` stands, `beside` being where the paragraph before it does; `None` outside every row.
+    fn of(node: NodeId, beside: Option<&InRow>) -> Option<Self> {
+        let mut above = crate::input_region::lineage(node);
+        let cell = above.find(|&at| is_part(at, TablePart::Cell))?;
+        let row = above.find(|&at| is_part(at, TablePart::Row))?;
+        let cells = match beside.filter(|beside| beside.row == row) {
+            Some(beside) => Rc::clone(&beside.cells),
+            None => cells_of(row),
+        };
+        let at = cells.iter().position(|&at| at == cell)?;
+        Some(Self { row, cells, at })
+    }
+}
+
+/// The cells of `row` that are shown and not left out of the block around, in reading order.
+fn cells_of(row: NodeId) -> Rc<[NodeId]> {
+    let mut cells = Vec::new();
+    crate::input_region::visit_inside(row, |node| {
+        if layout_reactive::peek_display_none(node) {
+            return false;
+        }
+        let is_cell = is_part(node, TablePart::Cell);
+        if is_cell && is_selected_at(node) {
+            cells.push(node);
+        }
+        !is_cell
+    });
+    cells.into()
+}
+
+/// What stands between the words of two paragraphs one after the other: a tab for each cell from one to the other, those with no words of their own included, so every word stays in its column.
+fn joint(before: Option<&InRow>, after: Option<&InRow>) -> String {
+    let tabs = |count: usize| "\t".repeat(count);
+    match (before, after) {
+        (Some(before), Some(after)) if before.row == after.row => match after.at - before.at {
+            0 => " ".to_string(),
+            apart => tabs(apart),
+        },
+        _ => {
+            let left = before.map_or(0, |before| before.cells.len() - 1 - before.at);
+            let skipped = after.map_or(0, |after| after.at);
+            format!("{}\n{}", tabs(left), tabs(skipped))
+        }
+    }
+}
+
+/// What a copy takes of `range` of `paragraph`: its text as written, with each box set among its words that the range takes whole copied as the words it [copies](Selectable::copies) or shows, or as nothing where it does neither or is a control that says no words, as a document copies what of an inline element a selection may take. `controls` is every control on the surface.
 fn copied(paragraph: &Paragraph, range: Range<usize>, controls: &FxHashSet<NodeId>) -> String {
     let text = paragraph.text();
     let Some(spans) = paragraph.spans() else {
@@ -765,14 +986,14 @@ fn copied(paragraph: &Paragraph, range: Range<usize>, controls: &FxHashSet<NodeI
     out
 }
 
-/// The words box `held` shows: each paragraph inside it and in no control, the box itself included, copied whole in the order a reader meets them, joined by spaces.
+/// The words box `held` gives a copy: those it says it copies, or each paragraph inside it and in no control, the box itself included, copied whole in the order a reader meets them, joined by spaces.
 fn shown_in(held: NodeId, controls: &FxHashSet<NodeId>) -> String {
     paragraphs_in(held, controls)
         .into_iter()
         .filter_map(paragraph)
-        .map(|paragraph| {
-            let whole = 0..paragraph.text().len();
-            copied(&paragraph, whole, controls)
+        .map(|paragraph| match &paragraph.copies {
+            Some(words) => words(),
+            None => copied(&paragraph, 0..paragraph.text().len(), controls),
         })
         .filter(|words| !words.trim().is_empty())
         .collect::<Vec<_>>()
@@ -810,13 +1031,7 @@ fn select_all() -> EventResult {
     let block = with_selections_ref(|s| s.selected.as_ref().map(|held| held.block)).or_else(|| {
         let focused = crate::focus::current().and_then(crate::focus::node_of)?;
         let lineage: Vec<NodeId> = crate::input_region::lineage(focused).collect();
-        with_selections_ref(|s| {
-            lineage
-                .iter()
-                .rev()
-                .find(|at| s.blocks.contains_key(at))
-                .copied()
-        })
+        lineage.into_iter().rev().find(|&at| starts_block(at))
     });
     let Some(block) = block else {
         return EventResult::Ignored;

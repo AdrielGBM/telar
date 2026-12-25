@@ -1110,6 +1110,7 @@ impl StyledContainer {
     /// A box with a destination stays a link whatever role it is declared after [`to`](Self::to).
     pub fn stop(mut self, role: focus::Role) -> Self {
         let role = self.announced(role);
+        crate::text_selection::given_role(self.node, &role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_with_role(id, focus::FocusKind::Widget, self.node, role);
@@ -1178,6 +1179,7 @@ impl StyledContainer {
     ///
     /// Description only — it does not join the tab order, because a region is not a place the keyboard stops. [`stop`](Self::stop) is the one that declares a role *and* makes it focusable.
     pub fn role(mut self, role: renderer_core::Role) -> Self {
+        crate::text_selection::given_role(self.node, &role);
         self.role = Some(role);
         self
     }
@@ -1204,6 +1206,7 @@ impl StyledContainer {
     /// It never shows focus, but it wears the theme's focus ring, or the one [`focus_style`](Self::focus_style) names, while its owner's cursor shows on it ([`focus::show_cursor_on`]), so the keyboard's place is drawn in the control's own shape.
     pub fn presented(mut self, role: focus::Role, reach: impl Into<focus::ReachedBy>) -> Self {
         let role = self.announced(role);
+        crate::text_selection::given_role(self.node, &role);
         self.role = Some(role.clone());
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_presented(id, self.node, role, reach);

@@ -402,7 +402,7 @@ area brings the caret's row into view of it as the caret moves, rows typed past 
 ### Selecting text outside a field
 
 Text a person reads is not selected unless the app says so: `selectable` on a `text`, `box`, `row`, `col`,
-`grid` or `scroll` (`.selectable()` in Rust, through `telar::Selectable`) makes the text of the box and of
+`grid` or `scroll` (`.selectable(|| true)` in Rust, through `telar::Selectable`) makes the text of the box and of
 everything inside it one block, a block inside another being part of it. In a block a mouse press starts a
 selection where it lands and a drag stretches it, from one paragraph into the next and across every `span`
 of each; a double-click takes a word and a third click the whole paragraph, and a drag after either goes on
@@ -418,6 +418,15 @@ from one paragraph into the next at their ends; `Mod+A` takes all of the block t
 block the focused control is in when nothing is selected; `Mod+C` copies it, the paragraphs on lines of their
 own, each as it was written, a box set among a paragraph's words copied as the words it shows (see
 [inline-boxes.md](inline-boxes.md)). A focused field answers its own copy and its own Shift with the arrows first.
+
+`selectable:false` on a box inside a block leaves its text out: a selection passes over it, no copy takes it
+and no text cursor shows over it, as the numbers beside the lines of code are. The nearest box that says either
+wins, and `selectable:(…)` follows what it reads. `copies:"…"` on a box or a picture (`.copies(|| …)` in Rust)
+is what it copies in place of what it shows, a mention the name it stands for and a picture its words: a
+selection takes the box whole or not at all, and a control that says it is copied. The cells of a `row` are
+copied with a tab between them, those with no words of their own included, and the paragraphs of one cell with
+a space, so a table pastes into a sheet.
+
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
 value) is the control's and takes no part.
@@ -431,7 +440,9 @@ and the text under it is changed in place, so it does the same.
 
 The band behind what is selected is the theme's `selection`. A document selects with its own selection
 instead, in the browser's colors: the host keeps the document's selection off everything but a block, and a
-block lets it in for all it holds but its controls, so a page selects exactly what every other target does.
+block lets it in for all it holds but its controls and the boxes left out of it, so a page selects exactly what
+every other target does. What a copy says there is the browser's own, which knows neither `copies:` nor the
+tabs of a table made of plain boxes.
 
 ### Moving and deleting by word
 

@@ -66,8 +66,22 @@ pub struct Element {
     pub owns_context_menu: bool,
     /// Whether the box is drawn over the boxes beside it that it overlaps: a control joined to its neighbors while it is hovered, holds focus or is turned on, so its whole frame and its ring show. A document stacks it above them; every other target ignores it, since the frame already draws it after them.
     pub raised: bool,
-    /// Whether the text of this box and of everything inside it is one block a person selects and copies, as a box marked `selectable` is: a document lets its own selection into it, where it keeps it off every other box. Every other target ignores it, since the kernel selects the text it draws itself.
-    pub selectable: bool,
+    /// What of the text of this box and of everything inside it a person selects: a document lets its own selection into a box that says [`Selecting::Text`], where it keeps it off every other. Every other target ignores it, since the kernel selects the text it draws itself.
+    pub selecting: Selecting,
+}
+
+/// What of the text of a box, and of everything inside it, a person selects. The nearest box that says anything wins.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Selecting {
+    /// What the box around says: nothing, where none says anything.
+    #[default]
+    Inherited,
+    /// The text is part of a block a person selects and copies.
+    Text,
+    /// The text is left out: a selection passes over it and no copy takes it.
+    Nothing,
+    /// All of the box is taken at once or none of it is, since it copies words of its own in its place.
+    Whole,
 }
 
 /// Where a document reads a layer the frame draws after the page. See [`Element::fixed_at`].
@@ -328,7 +342,7 @@ impl Element {
             unpainted_frame: None,
             owns_context_menu: false,
             raised: false,
-            selectable: false,
+            selecting: Selecting::default(),
         }
     }
 
@@ -338,9 +352,9 @@ impl Element {
         self
     }
 
-    /// Says whether the text of the box is one block a person selects; see [`Element::selectable`].
-    pub fn with_selectable(mut self, selectable: bool) -> Self {
-        self.selectable = selectable;
+    /// Says what of the text of the box a person selects; see [`Element::selecting`].
+    pub fn with_selecting(mut self, selecting: Selecting) -> Self {
+        self.selecting = selecting;
         self
     }
 
