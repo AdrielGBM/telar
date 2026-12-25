@@ -87,3 +87,7 @@ path = "src/theme_extension.test.rs"
 [[test]]
 name = "play"
 path = "src/play.test.rs"
+
+[[test]]
+name = "rows_from_data"
+path = "src/rows_from_data.test.rs"

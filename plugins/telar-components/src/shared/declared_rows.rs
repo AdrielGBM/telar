@@ -169,23 +169,35 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 
 /// The rows a list, a select or a menu holds, keyed by `K`: what their markup declares, kept to be run whenever the host lists its rows, and never built by being declared.
 ///
-/// Written in a `.rsx`, a host's content is its rows; in Rust, it is [`markup`](telar::__markup::markup) handed each row's props and component:
+/// Written in a `.rsx`, a host's content is its rows. In Rust, [`Rows::row`] is one row, made of the props and the component a `.rsx` call of it names, and rows collected from an iterator are those of each in turn, so an application's own data maps straight to them, a submenu's rows being the `children` of its props:
 ///
 /// ```
-/// use telar::__markup::{MarkupCall, MarkupEach, markup};
-/// use telar_components::{ItemProps, Rows, item};
+/// use telar_components::{
+///     ItemProps, NoKey, Rows, SeparatorProps, SubmenuProps, item, separator, submenu,
+/// };
 ///
-/// let fruit: Rows<&str> = markup(|rows| {
-///     MarkupCall::call(rows, ItemProps::props().key("apple").label("Apple").build(), item)?;
-///     MarkupEach::each(
-///         rows,
-///         || vec!["pear", "fig"],
-///         |name| *name,
-///         |rows, name| MarkupCall::call(rows, ItemProps::props().label(name).build(), item),
-///         0.0,
-///     )
-/// });
+/// enum Entry {
+///     Action(String),
+///     More(String, Vec<Entry>),
+///     Divider,
+/// }
+///
+/// fn rows(entries: Vec<Entry>) -> Rows<NoKey> {
+///     entries
+///         .into_iter()
+///         .map(|entry| match entry {
+///             Entry::Action(label) => Rows::row(ItemProps::props().label(label).build(), item),
+///             Entry::More(label, entries) => Rows::row(
+///                 SubmenuProps::props().label(label).children(rows(entries)).build(),
+///                 submenu,
+///             ),
+///             Entry::Divider => Rows::row(SeparatorProps::props().build(), separator),
+///         })
+///         .collect()
+/// }
 /// ```
+///
+/// Rows collected are the ones the iterator yielded: a prop that reads state is followed as it is in a `.rsx`, while a different set of rows is a new `Rows`.
 ///
 /// A row is a component that declares itself one ([`RowDecl`]): a built-in tag builds where it stands rather than declaring anything, so it is refused where it is written,
 ///
@@ -296,7 +308,27 @@ impl From<Refused> for LayoutError {
     }
 }
 
+impl<K: RowKey> FromIterator<Rows<K>> for Rows<K> {
+    /// The rows of each in turn.
+    fn from_iter<I: IntoIterator<Item = Self>>(rows: I) -> Self {
+        let rows: Vec<Self> = rows.into_iter().collect();
+        Self::from_recipe(move |sink| rows.iter().try_for_each(|rows| rows.run(sink)))
+    }
+}
+
 impl<K: RowKey> Rows<K> {
+    /// The one row `component` makes of `props`: an [`item`](crate::item), an [`option`](crate::option), a [`group`](crate::group), a [`separator`](crate::separator) or a [`submenu`](crate::submenu), as a `.rsx` call of it declares it.
+    pub fn row<P: RowDecl<K>, M: RowMade>(
+        props: P,
+        component: impl Fn(P) -> Result<M, LayoutError> + 'static,
+    ) -> Self {
+        let component = Rc::new(component);
+        Self::from_recipe(move |sink| {
+            let component = Rc::clone(&component);
+            MarkupCall::call(sink, props.clone(), move |props| component(props))
+        })
+    }
+
     fn run(&self, sink: &mut RowsSink<K>) -> Result<(), LayoutError> {
         match &self.0 {
             Some(recipe) => recipe(sink),
