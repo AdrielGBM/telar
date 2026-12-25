@@ -4,7 +4,7 @@ use telar::preview::by_role;
 use telar::{Key, Link, Location, NamedKey, Role, external};
 
 /// A font the file uses, by its id and the name it shows.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Font {
     id: &'static str,
     name: &'static str,
@@ -134,7 +134,7 @@ col gap:8 width:260
                 active: Some(active.into()),
             }) label:"Fonts" height:240
         for font in fonts() key font.id
-            item label:(font.name)
+            item label:($font.name)
     text "Shift extends from {font_name(active.get())}" font_size:13 color:$theme.muted
 
 [play]
@@ -174,7 +174,7 @@ canvas.expect_accessible()?;
 [preview "Two thousand rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
 list selection:(signal(Some(1_998))) label:"Version history" on_activate:(|_| {}) width:280 height:320
     for version in versions() key version.number
-        item label:(version.title.clone()) detail:(version.saved.clone())
+        item label:($version.title.clone()) detail:($version.saved.clone())
 
 [play]
 let version = |name| by_role(Role::Option).named(name);
@@ -201,7 +201,7 @@ list selection:chosen label:"Fonts" width:260 height:300
     separator
     group label:"Team library"
         for typeface in fonts().into_iter().skip(2) key typeface.id
-            item label:(typeface.name)
+            item label:($typeface.name)
 
 [play]
 let font = |name| by_role(Role::Option).named(name);
@@ -270,7 +270,7 @@ canvas.expect_accessible()?;
 [preview "Wrapped rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
 list selection:(signal(Some(39))) label:"Version notes" wrap:true on_activate:(|_| {}) width:280 height:320
     for note in notes() key note.number
-        item label:(note.title.clone()) detail:(note.saved.clone())
+        item label:($note.title.clone()) detail:($note.saved.clone())
 
 [play]
 let note = |name| by_role(Role::Option).named(name);
@@ -324,9 +324,9 @@ canvas.expect_accessible()?;
 [preview "With an action" args(libraries:signal(vec!["Brand kit", "Icon set", "Team library"]), synced:signal(Vec::<&str>::new())) tags:[stateful] matrix:themes]
 list label:"Libraries" on_change:(|_| {}) width:280 height:200
     for library in libraries.get() key *library
-        item label:library disabled:(library == "Icon set")
-            switch slot:"action" label:(format!("Sync {library}")) label_hidden size:small selected:(synced.holds(library))
-            button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move |_| libraries.update(|all| all.retain(|kept| *kept != library)))
+        item label:$library disabled:($library == "Icon set")
+            switch slot:"action" label:(format!("Sync {}", $library)) label_hidden size:small selected:(synced.holds(library.peek()))
+            button slot:"action" label:(format!("Remove {}", $library)) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move |_| libraries.update(|all| all.retain(|kept| *kept != $library)))
 
 [play]
 let (onward, _) = canvas.line_arrows();
@@ -368,8 +368,8 @@ canvas.expect_accessible()?;
 [preview "With a field in an action" args(layers:signal(vec!["Background", "Shapes", "Title"])) matrix:themes]
 list label:"Layers" width:320 height:content
     for layer in layers.get() key *layer
-        item label:layer
-            text_input slot:"action" label:(format!("Rename {layer}")) label_hidden placeholder:"New name" size:small width:140
+        item label:$layer
+            text_input slot:"action" label:(format!("Rename {}", $layer)) label_hidden placeholder:"New name" size:small width:140
 
 [play]
 let (onward, _) = canvas.line_arrows();

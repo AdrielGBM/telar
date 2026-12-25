@@ -39,7 +39,7 @@ A list whose items are dragged into a different order, along its axis and never 
 [preview "Default" args(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 reorderable label:"Reorderable" orientation:horizontal gap:8 size:regular drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
-        text "{folder}"
+        text "{$folder}"
 
 [play]
 let item = |name: &str| by_role(Role::ListItem).named(name);
@@ -60,7 +60,7 @@ canvas.expect_accessible()?;
 [preview "Wrapping" args(tags:signal(vec!["Design", "Review", "Build", "Test", "Ship", "Launch"])) tags:[stateful]]
 reorderable label:"Tags" orientation:horizontal wrap_items:true gap:8 width:280 drop_preview:(DropPreview::Gap) on_move:(move |from, to| tags.update(|tags| { apply_move(tags, from, to); }))
     for tag in tags.get() key *tag
-        text "{tag}"
+        text "{$tag}"
 
 [play]
 let item = |name: &str| by_role(Role::ListItem).named(name);
@@ -91,7 +91,7 @@ canvas.expect_accessible()?;
 [preview "Stepped from the keyboard" args(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:themes]
 reorderable label:"Folders" gap:4 on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
-        text "{folder}"
+        text "{$folder}"
 
 [play]
 let item = |name: &str| by_role(Role::ListItem).named(name);

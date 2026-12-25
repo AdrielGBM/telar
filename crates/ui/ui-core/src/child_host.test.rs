@@ -160,7 +160,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
                     move |_| RectStyle::default(),
                     vec![],
                 )?
-                .on_press(move |_| sink.set(id));
+                .on_press(move |_| sink.set(id.peek()));
                 Ok(Box::new(chip) as Box<dyn LayoutItem>)
             },
             8.0,
@@ -432,7 +432,7 @@ fn an_effect_woken_by_a_fragment_build_may_change_the_same_fragment() {
                 move || items.get(),
                 |n: &u32| *n,
                 move |n| {
-                    built.set(n);
+                    built.set(n.peek());
                     Ok(leaf10())
                 },
                 0.0,
@@ -457,7 +457,7 @@ fn a_fragment_build_that_panics_outside_a_boundary_leaves_the_host_whole() {
                 move || items.get(),
                 |n: &u32| *n,
                 |n| {
-                    assert_ne!(n, 99, "row build failed");
+                    assert_ne!(n.peek(), 99, "row build failed");
                     Ok(leaf10())
                 },
                 0.0,
@@ -494,7 +494,7 @@ fn fragment_items_that_fail_to_build_leave_nothing_behind() {
             move || items.get(),
             |n: &u32| *n,
             |n| {
-                stateful_leaf(match n {
+                stateful_leaf(match n.peek() {
                     100.. => Failure::Panic,
                     50.. => Failure::Err,
                     _ => Failure::None,
@@ -563,7 +563,7 @@ fn a_keyed_fragment_item_keeps_its_widget_and_follows_what_it_now_carries() {
     let source = rows;
     let _container = Container::from_slots(
         LayoutStyle::new().flex_row(),
-        vec![fragment_keyed(
+        vec![fragment(
             move || source.get(),
             |row: &(u32, &'static str)| row.0,
             move |held: ReadSignal<(u32, &'static str)>| {
@@ -643,9 +643,9 @@ fn a_branch_of_several_children_lays_them_out_as_the_hosts_own() {
     let container = Container::from_slots(
         LayoutStyle::new().flex_row().gap(5.0),
         vec![fragment_branches(
-            move || vec![shown.get()],
-            |count: &usize| *count,
+            move || (shown.get(), shown.get()),
             move |count| {
+                let count = count.peek();
                 nodes.borrow_mut().clear();
                 (0..count)
                     .map(|_| {
@@ -655,7 +655,6 @@ fn a_branch_of_several_children_lays_them_out_as_the_hosts_own() {
                     })
                     .collect()
             },
-            0.0,
         )],
     )
     .unwrap();
@@ -715,9 +714,9 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
         vec![
             ChildSlot::stat(leaf10()),
             fragment_branches(
-                move || vec![shown.get()],
-                |shown: &bool| *shown,
+                move || (shown.get(), shown.get()),
                 move |shown| {
+                    let shown = shown.peek();
                     if !shown {
                         return Ok(Vec::new());
                     }
@@ -730,7 +729,6 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
                     .presence(fade);
                     Ok(vec![ChildSlot::stat(box_item(fading))])
                 },
-                0.0,
             ),
         ],
     )
@@ -757,6 +755,52 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
     );
 }
 
+#[test]
+fn a_branch_on_its_way_out_keeps_what_it_last_held() {
+    use crate::layout_item::box_item;
+    use crate::test_support::tick_at;
+    use crate::{StyledContainer, Transition};
+    use motion_core::{Easing, tween};
+    use std::time::Duration;
+
+    reset_layout_runtime();
+    motion_core::reset();
+    let taken = signal((0u8, "first"));
+    let shown = Rc::new(RefCell::new(Vec::new()));
+    let fade = Transition::fade(tween(Duration::from_millis(200), Easing::Linear));
+    let handed = Rc::clone(&shown);
+    let _host = Container::from_slots(
+        LayoutStyle::new().flex_row(),
+        vec![fragment_branches(
+            move || taken.get(),
+            move |held| {
+                handed.borrow_mut().push(held);
+                let fading = StyledContainer::new(
+                    LayoutStyle::new().width(10.0).height(10.0),
+                    |_| renderer_core::RectStyle::default(),
+                    vec![],
+                )?
+                .presence(fade);
+                Ok(vec![ChildSlot::stat(box_item(fading))])
+            },
+        )],
+    )
+    .unwrap();
+    taken.set((0, "edited"));
+    let leaving = shown.borrow()[0];
+    assert_eq!(leaving.peek(), "edited");
+
+    taken.set((1, "second"));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(100));
+    assert_eq!(leaving.peek(), "edited", "halfway out");
+
+    tick_at(start + Duration::from_millis(500));
+    assert!(!leaving.is_alive(), "and let go of once it has gone");
+    assert_eq!(shown.borrow()[1].peek(), "second");
+}
+
 /// How many times a region is built, `build` reading a signal of its own on the way, once that signal has changed twice.
 fn builds_after_what_they_read_changed(
     region: impl FnOnce(Rc<dyn Fn() -> Box<dyn LayoutItem>>) -> ChildSlot,
@@ -776,11 +820,11 @@ fn builds_after_what_they_read_changed(
     builds.get()
 }
 
-fn a_new_branch_every_run() -> impl Fn() -> Vec<u32> {
+fn a_new_branch_every_run() -> impl Fn() -> u32 {
     let runs = Cell::new(0);
     move || {
         runs.set(runs.get() + 1);
-        vec![runs.get()]
+        runs.get()
     }
 }
 
@@ -788,8 +832,11 @@ fn a_new_branch_every_run() -> impl Fn() -> Vec<u32> {
 #[test]
 fn a_branch_is_not_built_again_by_what_it_read_while_it_was_built() {
     let builds = builds_after_what_they_read_changed(|build| {
-        let build = move |_| Ok(vec![ChildSlot::stat(build())]);
-        fragment_branches(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
+        let run = a_new_branch_every_run();
+        fragment_branches(
+            move || (run(), ()),
+            move |_| Ok(vec![ChildSlot::stat(build())]),
+        )
     });
     assert_eq!(builds, 1);
 }
@@ -798,16 +845,8 @@ fn a_branch_is_not_built_again_by_what_it_read_while_it_was_built() {
 fn a_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() {
     let builds = builds_after_what_they_read_changed(|build| {
         let build = move |_| Ok(build());
-        fragment(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
-    });
-    assert_eq!(builds, 1);
-}
-
-#[test]
-fn a_held_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() {
-    let builds = builds_after_what_they_read_changed(|build| {
-        let build = move |_| Ok(build());
-        fragment_keyed(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
+        let run = a_new_branch_every_run();
+        fragment(move || vec![run()], |run: &u32| *run, build, 0.0)
     });
     assert_eq!(builds, 1);
 }
@@ -829,7 +868,7 @@ fn an_edited_item_wakes_only_its_own_row_of_a_fragment() {
         };
         let source = move || items.get();
         let rows = match by_key {
-            true => fragment_keyed(source, |row: &(u32, u32)| row.0, row, 0.0),
+            true => fragment(source, |row: &(u32, u32)| row.0, row, 0.0),
             false => fragment_positional(source, row, 0.0),
         };
         let _container = Container::from_slots(LayoutStyle::new().flex_column(), vec![rows]);

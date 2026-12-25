@@ -5,14 +5,16 @@ use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 
-use telar::__markup::{ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupVirtual};
+use telar::__markup::{
+    ChildrenSink, Leased, Markup, MarkupCall, MarkupEach, MarkupVirtual, lease_rows,
+};
 use telar::{
     Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, Chord,
     ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession,
-    DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey,
-    NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowItem, RowWindow,
-    RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows, after_settle,
-    box_item, chord_pressed, effect,
+    DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem, LayoutStyle, Memo,
+    NamedKey, NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowItem,
+    RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows,
+    after_settle, box_item, chord_pressed, effect,
     focus::{self, FocusId, Role, SetPosition},
     layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
 };
@@ -339,8 +341,8 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             let boxes = Rc::clone(&boxes);
             let items = items.clone();
             let count = count.clone();
-            move |laid: Laid<K>| {
-                let Laid::Item(key) = laid else {
+            move |laid: ReadSignal<Laid<K>>| {
+                let Laid::Item(key) = laid.peek() else {
                     return group.room_box();
                 };
                 let hash = hashed(&key);
@@ -379,7 +381,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             true => style.wrap(),
             false => style,
         };
-        let list = ReactiveList::with_style(style, source, |laid: &Laid<K>| laid.clone(), build)?;
+        let list = ReactiveList::new(style, source, Laid::clone, build)?;
         self.container(
             index,
             box_item(list),
@@ -411,8 +413,8 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             let group = Rc::clone(&self.0);
             let count = count.clone();
             let items = items.clone();
-            move |_: usize, laid: Laid<K>| {
-                let Laid::Item(key) = laid else {
+            move |_: usize, laid: ReadSignal<Laid<K>>| {
+                let Laid::Item(key) = laid.peek() else {
                     return group.room_box();
                 };
                 let child = item(key.clone())?;
@@ -438,7 +440,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             rows.clone(),
             overscan,
             source,
-            |laid: &Laid<K>| laid.clone(),
+            Laid::clone,
             build,
         )?;
         let list_rect = layout_signal(list.layout_node()).ok_or_else(|| {
@@ -1270,11 +1272,14 @@ struct Shape {
     min_extent: f32,
 }
 
-/// What builds one item, once: `None` once it has.
-type Build = Rc<dyn Fn() -> Option<Result<Box<dyn LayoutItem>, LayoutError>>>;
+/// An item of a loop: its key, and what builds it over a reading of the item, each time it is shown.
+struct ItemDecl<K> {
+    key: K,
+    build: Box<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>,
+}
 
-/// One loop's items as it reads them now: each key with what builds its item.
-type Listing<K> = Rc<dyn Fn() -> Vec<(K, Build)>>;
+/// One loop's items, each kept while its key is there and for as long as it is built.
+type Items<K> = Memo<Vec<Leased<ItemDecl<K>>>>;
 
 type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
 
@@ -1346,7 +1351,7 @@ struct Listed<K> {
 }
 
 impl<K: RowKey> ReorderItems<K> {
-    /// The keys of the items as their loops read them, and what builds the item of a key from what its loop last read, reading the loops again for an item built before, as one a scroll dropped and shows again.
+    /// The keys of the items as their loops read them, and what builds the item of a key, which it keeps for as long as what it built stands.
     fn listed(&self) -> Result<Listed<K>, LayoutError> {
         let mut sink = ReorderSink {
             loops: Vec::new(),
@@ -1356,33 +1361,23 @@ impl<K: RowKey> ReorderItems<K> {
             recipe(&mut sink)?;
         }
         let ReorderSink { loops, window } = sink;
-        let loops: Rc<[Listing<K>]> = loops.into();
-        let builds: Rc<RefCell<HashMap<K, Build>>> = Rc::default();
-        let list = {
-            let loops = Rc::clone(&loops);
-            let builds = Rc::clone(&builds);
-            move || {
-                let listed: Vec<(K, Build)> = loops.iter().flat_map(|listing| listing()).collect();
-                let keys = listed.iter().map(|(key, _)| key.clone()).collect();
-                *builds.borrow_mut() = listed.into_iter().collect();
-                keys
-            }
-        };
+        let listed: Rc<RefCell<HashMap<K, Leased<ItemDecl<K>>>>> = Rc::default();
         let keys = {
-            let list = list.clone();
-            memo(list)
+            let listed = Rc::clone(&listed);
+            memo(move || {
+                let items: Vec<_> = loops.iter().flat_map(Memo::get).collect();
+                let keys: Vec<K> = items.iter().map(|item| item.key.clone()).collect();
+                *listed.borrow_mut() = keys.iter().cloned().zip(items).collect();
+                keys
+            })
         };
         let item: ItemBuilder<K> = Rc::new(move |key: K| {
-            let build = || builds.borrow().get(&key).cloned().and_then(|build| build());
-            if let Some(built) = build() {
-                return built;
-            }
-            untrack(&list);
-            build().unwrap_or_else(|| {
-                Err(LayoutError::Engine(
-                    "reorder zone: an item's key is no longer listed".into(),
-                ))
-            })
+            let item = listed.borrow().get(&key).cloned().ok_or_else(|| {
+                LayoutError::Engine("reorder zone: an item's key is no longer listed".into())
+            })?;
+            let kept = item.clone();
+            on_cleanup(move || drop(kept));
+            (item.build)()
         });
         Ok(Listed {
             items: Reactive::of(move || keys.get()),
@@ -1394,44 +1389,41 @@ impl<K: RowKey> ReorderItems<K> {
 
 /// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::__markup::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
 pub struct ReorderSink<K: 'static> {
-    loops: Vec<Listing<K>>,
+    loops: Vec<Items<K>>,
     window: Option<RowWindow>,
 }
 
 impl<K: RowKey> ReorderSink<K> {
-    fn list<T: 'static>(
+    fn list<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) {
-        let row = Rc::new(row);
-        self.loops.push(Rc::new(move || {
-            source()
-                .into_iter()
-                .map(|value| {
-                    let named = key(&value);
-                    let row = Rc::clone(&row);
-                    let value = RefCell::new(Some(value));
-                    let build: Build = Rc::new(move || {
-                        let value = value.borrow_mut().take()?;
-                        Some(ChildrenSink::row_item(|sink| row(sink, value)))
-                    });
-                    (named, build)
-                })
-                .collect()
-        }));
+        let (key, row) = (Rc::new(key), Rc::new(row));
+        let named = Rc::clone(&key);
+        self.loops.push(lease_rows(
+            source,
+            move |item| key(item),
+            move |item| {
+                let row = Rc::clone(&row);
+                ItemDecl {
+                    key: item.with(|item| named(item)),
+                    build: Box::new(move || ChildrenSink::row_item(|sink| row(sink, item))),
+                }
+            },
+        ));
     }
 }
 
 impl<K: RowKey> MarkupEach<K> for ReorderSink<K> {
     type Row = ChildrenSink;
 
-    fn each<T: 'static>(
+    fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _: f32,
     ) -> Result<(), LayoutError> {
         self.list(source, key, row);
@@ -1447,7 +1439,7 @@ impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut ChildrenSink, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.window = Some(window);
         self.list(source, key, row);

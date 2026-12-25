@@ -62,4 +62,4 @@ else
 
 [view "described"]
 col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-    text "{description}"
+    text "{$description}"

@@ -19,10 +19,11 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __node_0 = {
         let __col_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_1_build =
-                {
-                    let theme = theme.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+            __slots.extend({
+                let theme = theme.clone();
+                ::telar::__markup::branches(
+                { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..3); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     for section in 0..3 {
                         let section = section.to_owned();
@@ -39,11 +40,12 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(8.0).sticky().inset_top(0.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::zero()) }, children![__text_0])?
                             };
                             __slots.push(ChildSlot::stat(box_item(__sbox_0)));
-                            let __node_2_build =
-                                {
-                                    let theme = theme.clone();
-                                    let section = section.clone();
-                                move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let section = ::core::clone::Clone::clone(&section); 
+                            __slots.extend({
+                                let theme = theme.clone();
+                                let section = section.clone();
+                                ::telar::__markup::branches(
+                                { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let section = ::core::clone::Clone::clone(&section); 
                                     let mut __slots: Vec<ChildSlot> = Vec::new();
                                     for i in 0..6 {
                                         let i = i.to_owned();
@@ -60,41 +62,17 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         __slots.push(ChildSlot::stat(box_item(__sbox_1)));
                                     }
                                     Ok(__slots)
-                                }
-                                };
-                            let __node_2_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                            if ::telar::__markup::reads_state(&__node_2_source).1 {
-                                let __node_2 = ::telar::__markup::fragment_branches(
-                                    __node_2_source,
-                                    |__run: &u64| *__run,
-                                    move |_| __node_2_build(),
-                                    0.0,
-                                );
-                                __slots.push(__node_2);
-                            } else {
-                                __slots.extend(__node_2_build()?);
-                            }
+                                },
+                            )?
+                            });
                             Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)), __slots)?
                         };
                         __slots.push(ChildSlot::stat(box_item(__col_1)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_1_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..3); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-            if ::telar::__markup::reads_state(&__node_1_source).1 {
-                let __node_1 = ::telar::__markup::fragment_branches(
-                    __node_1_source,
-                    |__run: &u64| *__run,
-                    move |_| __node_1_build(),
-                    0.0,
-                );
-                __slots.push(__node_1);
-            } else {
-                __slots.extend(__node_1_build()?);
-            }
+                },
+            )?
+            });
             let __sbox_2 = {
                 let __text_2 = {
                     Text::declaring(

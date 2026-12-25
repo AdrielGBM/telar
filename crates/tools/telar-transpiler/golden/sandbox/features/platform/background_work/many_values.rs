@@ -76,34 +76,23 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
             __slots.push(ChildSlot::stat(box_item(__node_0)));
             let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::__markup::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press(move |_| cancel()).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_1)));
-            let __node_2_build =
+            __slots.extend({
+                let scanning = scanning.clone();
+                ::telar::__markup::branches(
                 {
-                    let scanning = scanning.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let scanning = ::core::clone::Clone::clone(&scanning); 
+                let scanning = scanning.clone();
+                move || (scanning.get().is_some(), ())
+                },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let scanning = ::core::clone::Clone::clone(&scanning); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if scanning.get().is_some() {
-                        let __node_3 = spinner(SpinnerProps::props().label("Scanning").build())?;
-                        __slots.push(ChildSlot::stat(box_item(__node_3)));
+                        let __node_2 = spinner(SpinnerProps::props().label("Scanning").build())?;
+                        __slots.push(ChildSlot::stat(box_item(__node_2)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_2_source =
-                {
-                    let scanning = scanning.clone();
-move || vec![scanning.get().is_some()]
-                };
-            if ::telar::__markup::reads_state(&__node_2_source).1 {
-                let __node_2 = ::telar::__markup::fragment_branches(
-                    __node_2_source,
-                    |__truth: &bool| *__truth,
-                    move |_| __node_2_build(),
-                    0.0,
-                );
-                __slots.push(__node_2);
-            } else {
-                __slots.extend(__node_2_build()?);
-            }
+                },
+            )?
+            });
             Container::from_slots(LayoutStyle::new().flex_row().gap(10.0).align(AlignItems::CENTER), __slots)?
         };
         __slots.push(ChildSlot::stat(box_item(__row_0)));
@@ -115,11 +104,11 @@ move || vec![scanning.get().is_some()]
             )?
         };
         __slots.push(ChildSlot::stat(box_item(__text_0)));
-        let __node_4 = fragment(
+        let __node_3 = {
+            let theme = theme.clone();
+            fragment(
             { let found = found.clone(); move || found.get() },
             |name| name.clone(),
-            {
-                let theme = theme.clone();
             move |name| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __row_1 = {
                     let __sbox_0 = {
@@ -127,7 +116,7 @@ move || vec![scanning.get().is_some()]
                     };
                     let __text_1 = {
                         Text::declaring(
-                            { let name = name.clone(); move || format!("{}", name) },
+                            { let name = name.clone(); move || format!("{}", name.get()) },
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                         )?
@@ -135,11 +124,11 @@ move || vec![scanning.get().is_some()]
                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).pad_y(2.0), children![__sbox_0, __text_1])?
                 };
                 Ok(box_item(__row_1))
-            }
             },
             0.0,
-        );
-        __slots.push(__node_4);
+        )
+        };
+        __slots.push(__node_3);
         Container::from_slots(LayoutStyle::new().flex_column().gap(12.0), __slots)?
     };
     Ok(Box::new(__col_0))

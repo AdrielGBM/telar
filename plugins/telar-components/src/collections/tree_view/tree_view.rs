@@ -480,7 +480,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 }
             },
             |_| None,
-            move |_, row| build_row(&builds, row),
+            move |_, row| build_row(&builds, row.peek()),
             cursor,
         )?;
         let list = rows.layout_node();

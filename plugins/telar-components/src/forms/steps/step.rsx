@@ -133,7 +133,7 @@ col track_node_id:node track_focus_id:held takes_focus role:namedgroup a11y_labe
         heading text:props.title level:heading_level
         if let Some(description) = $props.description
             col font_size:(caption)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-                text "{description}"
+                text "{$description}"
     col gap:(shared::gap_md(size))
         children props.children member_of:form
     // Always present, so a reader already follows it when an error arrives in it.

@@ -10,7 +10,7 @@ use crate::item;
 const ROWS: usize = 100_000;
 const RUNS: usize = 20;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct File {
     id: usize,
     name: String,
@@ -33,7 +33,10 @@ fn declaring_and_flattening_a_loop_of_a_hundred_thousand_rows() {
             rows,
             move || files.to_vec(),
             |file| file.id,
-            |rows, file| MarkupCall::call(rows, ItemProps::props().label(file.name).build(), item),
+            |rows, file| {
+                let label = Reactive::of(move || file.with(|file| file.name.clone()));
+                MarkupCall::call(rows, ItemProps::props().label(label).build(), item)
+            },
             0.0,
         )
     });

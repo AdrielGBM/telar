@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, MarkupFlow, markup};
@@ -7,7 +8,9 @@ use telar::{
     AvailableSpace, ComponentList, Delivery, Event, LayoutStyle, compute_layout, relayout_if_dirty,
 };
 
-use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, layout_signal, signal};
+use telar::{
+    Children, ControlSize, LayoutItem, NamedKey, Reactive, Rect, RwSignal, layout_signal, signal,
+};
 
 use crate::collections::list::list::{GroupProps, ItemProps, group, item};
 use crate::overlays::menu::context_menu::*;
@@ -1265,8 +1268,8 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
         MarkupCall::call(rows, row("Rename", false), item)?;
         MarkupFlow::branch(
             rows,
-            move || shown.get(),
-            move |rows| match shown.get() {
+            move || (shown.get(), ()),
+            move |rows, _| match shown.get() {
                 true => {
                     MarkupCall::call(
                         rows,
@@ -1330,8 +1333,8 @@ fn a_menu_opened_from_the_keyboard_starts_on_its_first_declared_row() {
     let structured = markup(move |rows| {
         MarkupFlow::branch(
             rows,
-            move || restoring.get(),
-            move |rows| match restoring.get() {
+            move || (restoring.get(), ()),
+            move |rows, _| match restoring.get() {
                 true => MarkupCall::call(rows, row("Restore", false), item),
                 false => Ok(()),
             },
@@ -1354,8 +1357,8 @@ fn a_groups_row_given_no_key_under_an_if_is_refused() {
     let structured = markup(move |rows| {
         MarkupFlow::branch(
             rows,
-            move || shown.get(),
-            move |rows| match shown.get() {
+            move || (shown.get(), ()),
+            move |rows, _| match shown.get() {
                 true => {
                     let undo = markup(|rows| {
                         MarkupCall::call(rows, ItemProps::props().label("Undo").build(), item)
@@ -1412,8 +1415,8 @@ fn a_keyed_submenu_comes_and_goes_under_an_if_while_the_menu_is_open() {
         MarkupCall::call(rows, row("Open", false), item)?;
         MarkupFlow::branch(
             rows,
-            move || sharing.get(),
-            move |rows| match sharing.get() {
+            move || (sharing.get(), ()),
+            move |rows, _| match sharing.get() {
                 true => {
                     let targets = markup(|rows| MarkupCall::call(rows, row("Mail", false), item));
                     let share = SubmenuProps::props()
@@ -1478,7 +1481,7 @@ type Labels = &'static [&'static str];
 struct Asking {
     tree: ComponentList,
     labels: RwSignal<Labels>,
-    menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>>,
+    menu: Rc<RefCell<Option<ContextMenuContext>>>,
     holder: telar::focus::FocusId,
     closed: Rc<std::cell::Cell<usize>>,
 }
@@ -1500,7 +1503,7 @@ fn asking() -> Asking {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let labels = signal::<Labels>(&[]);
-    let menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>> = Rc::default();
+    let menu: Rc<RefCell<Option<ContextMenuContext>>> = Rc::default();
     let found = Rc::clone(&menu);
     let closed: Rc<std::cell::Cell<usize>> = Rc::default();
     let closing = Rc::clone(&closed);
@@ -1990,7 +1993,7 @@ fn committed_after_removing(down: usize, remove: &'static str) -> Option<&'stati
             rows,
             move || labels.get(),
             |label| *label,
-            |rows, label| MarkupCall::call(rows, row(label, false), item),
+            |rows, label| MarkupCall::call(rows, row(label.peek(), false), item),
             0.0,
         )
     });
@@ -2034,8 +2037,6 @@ fn the_cursor_stays_when_another_row_is_taken_away() {
 /// A menu's `open` opens and closes it from elsewhere, and every opening, whoever made it, runs `on_open` once as it opens and `on_close` once as it ends.
 #[test]
 fn a_menu_s_control_opens_and_closes_it_and_each_opening_is_told_once() {
-    use std::cell::RefCell;
-
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let told: Rc<RefCell<Vec<&'static str>>> = Rc::default();
@@ -2150,4 +2151,50 @@ fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
         assert!(drawn.len() > 1, "the panel and a strip: {drawn:?}");
         assert!(drawn.iter().all(|kind| *kind == drawn[0]), "{drawn:?}");
     }
+}
+
+/// A menu lists its rows again each time it opens, so what it listed the last time goes.
+#[test]
+fn a_menu_gives_back_every_signal_of_the_rows_it_listed_as_it_closes() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let names = signal(vec![(1u8, "before"), (2, "second")]);
+    let rows: Rows<u8> = markup(move |rows| {
+        telar::__markup::MarkupEach::each(
+            rows,
+            move || names.get(),
+            |(key, _)| *key,
+            |rows, named| {
+                let name = Reactive::of(move || named.get().1.to_string());
+                MarkupCall::call(rows, ItemProps::props().label(name).build(), item)
+            },
+            0.0,
+        )
+    });
+    let item = menu(
+        MenuProps::props()
+            .on_activate(|_: u8| {})
+            .children(rows)
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let tree = RefCell::new(ComponentList::new(item));
+    settle(&tree.borrow());
+    telar::focus::focus_next();
+    let press = |key| {
+        route(&mut tree.borrow_mut(), &named(key));
+        settle(&tree.borrow());
+    };
+    let held = crate::test_support::signals_held_each_round(|| {
+        press(NamedKey::ArrowDown);
+        names.set(vec![(1, "after"), (3, "third"), (4, "fourth")]);
+        settle(&tree.borrow());
+        names.set(vec![(1, "before"), (2, "second")]);
+        press(NamedKey::Escape);
+        telar::testing::settle_motion();
+        settle(&tree.borrow());
+    });
+    assert_eq!(held[0], held[2], "{held:?}");
 }

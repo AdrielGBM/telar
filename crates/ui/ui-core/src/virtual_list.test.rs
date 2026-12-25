@@ -141,7 +141,8 @@ mod measured {
                                 items.get()
                             },
                             |item: &Item| item.0,
-                            move |at, (_, height): Item| {
+                            move |at, item: ReadSignal<Item>| {
+                                let (_, height) = item.peek();
                                 let row = Canvas::new(LayoutStyle::new().height(height), |_| {
                                     RenderNode::Empty
                                 })?;
@@ -853,7 +854,8 @@ mod fixed {
                                 items.get()
                             },
                             |row: &Row| row.0,
-                            move |at, (id, _): Row| {
+                            move |at, row: ReadSignal<Row>| {
+                                let (id, _) = row.peek();
                                 built.borrow_mut().insert(at, id);
                                 let built = Rc::clone(&built);
                                 on_cleanup(move || {
@@ -1309,6 +1311,7 @@ mod in_a_page {
                         || (0..ROWS).collect::<Vec<usize>>(),
                         |at: &usize| *at,
                         move |_, at| {
+                            let at = at.peek();
                             tracked.borrow_mut().insert(at);
                             let gone = Rc::clone(&tracked);
                             on_cleanup(move || {

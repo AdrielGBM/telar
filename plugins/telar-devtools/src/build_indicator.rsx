@@ -52,4 +52,4 @@ col theme:(workbench_theme()) align:end
             _
                 box
     if let BuildState::Folded(name) = $props.state
-        button label:name tone:danger size:small on_press:(move |_| if let Some(unfold) = &props.on_unfold { unfold.run() })
+        button label:$name tone:danger size:small on_press:(move |_| if let Some(unfold) = &props.on_unfold { unfold.run() })

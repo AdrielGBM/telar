@@ -304,7 +304,7 @@ impl<Item> Stored<Item> {
 /// - [`new`](Self::new) and [`positional`](Self::positional) — **fixed row height**, the fast path. Every row must be `row_height` tall, and the window is worked out by division, with nothing to measure or remember. It is what a `.rsx` `virtual row_height:` loop builds, and the right choice whenever the rows are uniform.
 /// - [`measured`](Self::measured) and [`measured_positional`](Self::measured_positional) — **variable row height**. Rows that have never been built stand at an estimate, which starts as the caller's and from then on is the mean height of the rows measured so far, so the scrollbar settles on the list's real length instead of drifting by the same error for every row. Each built row is measured once layout has placed it, and the measurement replaces the estimate in a [`HeightIndex`], so finding the rows on screen stays `O(log n)` however long the list. While the estimates are corrected, by a measurement or by the estimate itself moving, the first row on screen holds still: the scroll offset moves by however much the rows above it turned out taller or shorter than guessed. Bringing a row into view goes through the list's [`VirtualRows`] handle, which knows where unbuilt rows stand.
 ///
-/// And two kinds of row identity, as for [`ReactiveList`]: `new` and `measured` key each row on its item, by a [`ListKey`], and build it from an owned copy, while `positional` and `measured_positional` key it on its index and hand it a live handle on the item now at that index, so a row stays put while the items under it move or change.
+/// And two kinds of row identity, as for [`ReactiveList`]: `new` and `measured` key each row on its item, by a [`ListKey`], and `positional` and `measured_positional` on its index, so a row stays put while the items under it move. Either way a row is built from a signal of its item, and follows whatever the item under its key or at its index now says.
 ///
 /// A row whose item came into the list or was taken out of it plays the entrance or the exit its boxes declare, while a row only scrolled into or out of the window comes and goes at once. A keyed list built with [`RunMotion::Unfold`] also opens each run of rows it gains next to each other from no height, and shuts each run it loses back to none, the rows after it moving along.
 ///
@@ -322,7 +322,7 @@ type KeptRows = Option<Memo<Vec<usize>>>;
 impl VirtualList {
     /// A list whose every row is `row_height` tall, building the rows on screen and `overscan` more on each side: until the viewport is laid out, the rows a surface's height of it would show, and every row only where the surface's size is not known either.
     ///
-    /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside the item, since a virtualized row often wants to know where it sits.
+    /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside a signal of its item, since a virtualized row often wants to know where it sits.
     pub fn new<Item, Key, S, K, B>(
         container_style: LayoutStyle,
         viewport: ScrollViewport,
@@ -337,7 +337,7 @@ impl VirtualList {
         Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
-        B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         Self::grouped(
             container_style,
@@ -371,7 +371,7 @@ impl VirtualList {
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let origin = signal(0.0);
         let kept = signal(None);
@@ -397,11 +397,11 @@ impl VirtualList {
             folds.clone(),
         );
         let measure = Measure::Fixed(row_height);
-        let list = by_value(container_style, slots, origin, measure, folds, items, build)?;
+        let list = listed(container_style, slots, origin, measure, folds, items, build)?;
         Ok(Self { list, kept })
     }
 
-    /// [`new`](Self::new) without a key: each row is keyed on its index, and `build` receives a handle on the item now at that index rather than a copy, so the row follows whatever moves into its place.
+    /// [`new`](Self::new) without a key: each row is keyed on its index, and its signal follows whatever item moves into its place.
     pub fn positional<Item, S, B>(
         container_style: LayoutStyle,
         viewport: ScrollViewport,
@@ -420,7 +420,7 @@ impl VirtualList {
         let kept = signal(None);
         let slots = fixed_slots(viewport, origin, kept, row_height, overscan, items, None);
         let measure = Measure::Fixed(row_height);
-        let list = by_handle(container_style, slots, origin, measure, items, build)?;
+        let list = listed(container_style, slots, origin, measure, None, items, build)?;
         Ok(Self { list, kept })
     }
 
@@ -444,7 +444,7 @@ impl VirtualList {
         Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
-        B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         Self::measured_grouped(
             container_style,
@@ -476,7 +476,7 @@ impl VirtualList {
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let kept = signal(None);
         let folds = motion.folds();
@@ -488,7 +488,7 @@ impl VirtualList {
             folds.clone(),
         );
         let slots = measured_slots(&rows.0, overscan, kept, items, folds.clone());
-        let list = by_value(
+        let list = listed(
             container_style,
             slots,
             rows.0.origin,
@@ -500,7 +500,7 @@ impl VirtualList {
         Ok(Self { list, kept })
     }
 
-    /// [`measured`](Self::measured) without a key: each row is keyed on its index, and `build` receives a handle on the item now at that index rather than a copy. Heights are remembered by index too, and a row whose new item lays out taller or shorter is measured again.
+    /// [`measured`](Self::measured) without a key: each row is keyed on its index, and its signal follows whatever item moves into its place. Heights are remembered by index too, and a row whose new item lays out taller or shorter is measured again.
     pub fn measured_positional<Item, S, B>(
         container_style: LayoutStyle,
         rows: VirtualRows,
@@ -522,11 +522,12 @@ impl VirtualList {
             None,
         );
         let slots = measured_slots(&rows.0, overscan, kept, items, None);
-        let list = by_handle(
+        let list = listed(
             container_style,
             slots,
             rows.0.origin,
             Measure::Measured(rows.0),
+            None,
             items,
             build,
         )?;
@@ -805,15 +806,15 @@ impl Measure {
     }
 }
 
-/// Rows built from an owned copy of their item: a row whose key and index persist is kept as it was built.
-fn by_value<Item: RowItem>(
+/// The list of the rows `slots` cuts, each built from a signal of its item, which follows it while its row is kept.
+fn listed<Item: RowItem>(
     container_style: LayoutStyle,
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
     measure: Measure,
     folds: Option<Rc<Folds>>,
     items: RwSignal<Stored<Item>>,
-    build: impl Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    build: impl Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<ReactiveList, LayoutError> {
     reconciled(
         container_style,
@@ -826,39 +827,15 @@ fn by_value<Item: RowItem>(
             built: Rc::default(),
             before: RefCell::default(),
             latest: RefCell::default(),
-            build: Box::new(move |at, item, _| build(at, item)),
-            sync: Box::new(|_, _| {}),
+            values: KeyedValues::new(),
+            build: Box::new(build),
         },
     )
 }
 
-/// Rows built from a handle on their item, which a kept row's handle follows to the item now in its place.
-fn by_handle<Item: RowItem>(
-    container_style: LayoutStyle,
-    slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
-    origin: RwSignal<f32>,
-    measure: Measure,
-    items: RwSignal<Stored<Item>>,
-    build: impl Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-) -> Result<ReactiveList, LayoutError> {
-    let values = KeyedValues::new();
-    let held = values.clone();
-    reconciled(
-        container_style,
-        slots,
-        origin,
-        SlotBuilder {
-            measure,
-            folds: None,
-            items,
-            built: Rc::default(),
-            before: RefCell::default(),
-            latest: RefCell::default(),
-            build: Box::new(move |at, item, k| build(at, held.hold(item, k))),
-            sync: Box::new(move |item, k| values.sync(item, k)),
-        },
-    )
-}
+/// What builds one row, at its place and from a signal of its item.
+type BuildRow<Item> =
+    Box<dyn Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 /// How the rows and spacers of a list are built and kept up to date, whether the list holds them directly or a group's box does.
 struct SlotBuilder<Item: 'static> {
@@ -872,8 +849,9 @@ struct SlotBuilder<Item: 'static> {
     before: RefCell<Rc<Present>>,
     /// The identities the list holds as of the build under way.
     latest: RefCell<Rc<Present>>,
-    build: Box<dyn Fn(usize, Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>>,
-    sync: Box<dyn Fn(&Item, u64)>,
+    /// The signals of the items of the rows built.
+    values: KeyedValues<Item>,
+    build: BuildRow<Item>,
 }
 
 impl<Item: RowItem> SlotBuilder<Item> {
@@ -881,7 +859,7 @@ impl<Item: RowItem> SlotBuilder<Item> {
         match slot {
             Slot::Gap { height, .. } => spacer(height),
             Slot::Row { at, id, key, item } => {
-                let row = (self.build)(at, item, k)?;
+                let row = (self.build)(at, self.values.hold(item, k))?;
                 self.note(k, Built::Row(id));
                 if let Measure::Measured(rows) = &self.measure {
                     rows.watch(at, key, row.layout_node());
@@ -896,7 +874,7 @@ impl<Item: RowItem> SlotBuilder<Item> {
 
     fn sync(&self, slot: &Slot<Item>, k: u64) {
         if let Slot::Row { item, .. } = slot {
-            (self.sync)(item, k);
+            self.values.sync(item, k);
         }
     }
 

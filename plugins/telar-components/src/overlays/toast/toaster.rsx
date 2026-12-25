@@ -131,5 +131,5 @@ layer align:(placement.across()) justify:(placement.along())
     col role:status a11y_label:(name()) track_engaged:engaged track_node_id:stack
             width:(width()) max_width:100% gap:(shared::gap_md(size))
         for id in $posted key *id
-            toast_card id:id queue:queue hold:hold toaster:toaster max_visible:max_visible size:size style:props.style
+            toast_card id:(id.peek()) queue:queue hold:hold toaster:toaster max_visible:max_visible size:size style:props.style
                     side:(placement.side())

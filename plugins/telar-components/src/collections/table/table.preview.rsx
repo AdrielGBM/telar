@@ -4,7 +4,7 @@ use telar::preview::by_role;
 use telar::{Align, Key, NamedKey, Role};
 
 /// A file of the project, by its key.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct File {
     id: String,
     name: String,
@@ -95,7 +95,7 @@ fn tasks() -> Vec<Task> {
 }
 
 /// A plan the service is sold on.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Plan {
     name: &'static str,
     storage: &'static str,
@@ -137,9 +137,9 @@ table on_sort_change:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_widths_
     table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable resizable
     for file in files() key file.id.clone()
         table_row
-            cell text:(file.name.clone())
-            cell text:(file.kind)
-            cell text:(size_text(file.bytes)) sort:(file.bytes)
+            cell text:($file.name.clone())
+            cell text:($file.kind)
+            cell text:(size_text($file.bytes)) sort:($file.bytes)
 
 [play]
 let (wider, _) = canvas.line_arrows();
@@ -187,9 +187,9 @@ table selection:chosen label:"Files" width:420 height:320
     table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable
     for file in files() key file.id.clone()
         table_row
-            cell text:(file.name.clone())
-            cell text:(file.kind)
-            cell text:(size_text(file.bytes)) sort:(file.bytes)
+            cell text:($file.name.clone())
+            cell text:($file.kind)
+            cell text:(size_text($file.bytes)) sort:($file.bytes)
 
 [play]
 let row = |n: usize| by_role(Role::Row).nth(n);
@@ -214,9 +214,9 @@ table on_activate:(|_| {}) label:"Tasks" width:420 height:320
     table_column id:"due" label:"Due" fixed:64.0 align:(Align::End)
     for task in tasks() key task.id.clone()
         table_row
-            cell text:(task.task)
-            cell text:(task.owner)
-            cell text:(task.due)
+            cell text:($task.task)
+            cell text:($task.owner)
+            cell text:($task.due)
 
 [play]
 canvas.expect(
@@ -238,9 +238,9 @@ table label:"Plans" width:360 height:160
     table_column id:"price" label:"Price" fixed:96.0 align:(Align::End) sortable
     for plan in plans() key plan.name.to_string()
         table_row
-            cell text:(plan.name)
-            cell text:(plan.storage) sort:(plan.gigabytes)
-            cell text:(format!("${} a month", plan.price)) sort:(plan.price)
+            cell text:($plan.name)
+            cell text:($plan.storage) sort:($plan.gigabytes)
+            cell text:(format!("${} a month", $plan.price)) sort:($plan.price)
 
 [play]
 canvas.expect(by_role(Role::Table).named("Plans"))?;
@@ -278,12 +278,12 @@ col gap:12 align:start
         table_column id:"price" label:"Price" fixed:120.0 align:(Align::End)
         for plan in plans() key plan.name.to_string()
             table_row
-                cell text:(plan.name)
-                cell text:(format!("${} a month", plan.price))
+                cell text:($plan.name)
+                cell text:(format!("${} a month", $plan.price))
             if $yearly
-                table_row key:(format!("{}/yearly", plan.name))
-                    cell text:(format!("{}, yearly", plan.name))
-                    cell text:(format!("${} a year", plan.price * 10))
+                table_row key:(format!("{}/yearly", plan.peek().name))
+                    cell text:(format!("{}, yearly", $plan.name))
+                    cell text:(format!("${} a year", $plan.price * 10))
 
 [play]
 let yearly = by_role(Role::Switch).named("Yearly prices");
@@ -305,9 +305,9 @@ table label:"Files" width:420 height:320
     table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
     for file in matching("readme") key file.id.clone()
         table_row
-            cell text:(file.name.clone())
-            cell text:(file.kind)
-            cell text:(size_text(file.bytes)) sort:(file.bytes)
+            cell text:($file.name.clone())
+            cell text:($file.kind)
+            cell text:(size_text($file.bytes)) sort:($file.bytes)
     empty_state slot:"empty" title:"No files match"
 
 [play]

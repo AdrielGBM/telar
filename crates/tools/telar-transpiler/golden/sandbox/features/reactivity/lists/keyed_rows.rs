@@ -47,16 +47,17 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __row_0 = {
             let __node_0 = button(ButtonProps::props().label("Add").on_press({ let todos = todos.clone(); move |_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); }) }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Reverse").variant(::telar::__markup::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Remove the first").variant(::telar::__markup::kw::ghost).on_press({ let todos = todos.clone(); move |_| todos.update(|v| { if !v.is_empty() { v.remove(0); } }) }).build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2])?
+            let __node_1 = button(ButtonProps::props().label("Rename the first").variant(::telar::__markup::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| if let Some(todo) = v.first_mut() { todo.label = "Renamed in its row"; }) }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Reverse").variant(::telar::__markup::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
+            let __node_3 = button(ButtonProps::props().label("Remove the first").variant(::telar::__markup::kw::ghost).on_press({ let todos = todos.clone(); move |_| todos.update(|v| { if !v.is_empty() { v.remove(0); } }) }).build())?;
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2, __node_3])?
         };
         __slots.push(ChildSlot::stat(box_item(__row_0)));
-        let __node_3 = fragment(
+        let __node_4 = {
+            let theme = theme.clone();
+            fragment(
             { let todos = todos.clone(); move || todos.get() },
             |todo| todo.id,
-            {
-                let theme = theme.clone();
             move |todo| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __row_1 = {
                     let __sbox_0 = {
@@ -64,7 +65,7 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     };
                     let __text_0 = {
                         Text::declaring(
-                            { let todo = todo.clone(); move || format!("{}", todo.label) },
+                            { let todo = todo.clone(); move || format!("{}", todo.get().label) },
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                         )?
@@ -72,11 +73,11 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).pad_y(4.0), children![__sbox_0, __text_0])?
                 };
                 Ok(box_item(__row_1))
-            }
             },
             0.0,
-        );
-        __slots.push(__node_3);
+        )
+        };
+        __slots.push(__node_4);
         Container::from_slots(LayoutStyle::new().flex_column().gap(10.0), __slots)?
     };
     Ok(Box::new(__col_0))

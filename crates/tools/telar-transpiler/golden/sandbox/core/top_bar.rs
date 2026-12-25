@@ -52,16 +52,20 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     let __row_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0_build =
+        __slots.extend({
+            let wide = wide.clone();
+            let contents_height = contents_height.clone();
+            let chosen = chosen.clone();
+            let __props_drawer_open = props.drawer_open.clone();
+            ::telar::__markup::branches(
             {
-                let wide = wide.clone();
-                let contents_height = contents_height.clone();
-                let chosen = chosen.clone();
-                let __props_drawer_open = props.drawer_open.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let contents_height = ::core::clone::Clone::clone(&contents_height); let chosen = ::core::clone::Clone::clone(&chosen); let __props_drawer_open = ::core::clone::Clone::clone(&__props_drawer_open); 
+            let wide = wide.clone();
+            move || (!wide.get(), ())
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let contents_height = ::core::clone::Clone::clone(&contents_height); let chosen = ::core::clone::Clone::clone(&chosen); let __props_drawer_open = ::core::clone::Clone::clone(&__props_drawer_open); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 if !wide.get() {
-                    let __node_1 = {
+                    let __node_0 = {
                         let __recipe_trigger = ::telar::__markup::markup(
                             move |__m| {
                                 ::telar::__markup::MarkupCall::call(__m, ButtonProps::props().icon(("lucide:menu", crate::__rsx_assets::ASSET_472F051E.get(), true)).__follow_label(move || t!("shell.menu")).variant(::telar::__markup::kw::ghost).tone(::telar::__markup::kw::ink).build(), button)?;
@@ -74,8 +78,8 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 let chosen = chosen.clone();
                             move |__m| {
                                 let __col_0 = {
-                                    let __node_3 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
-                                    Container::new(LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(contents_height.get())).declared(), |__s, __v| __s.height(__v)), children![__node_3])?.styled_by({ let contents_height = contents_height.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(contents_height.get())).declared(), |__s, __v| __s.height(__v)) })
+                                    let __node_2 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
+                                    Container::new(LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(contents_height.get())).declared(), |__s, __v| __s.height(__v)), children![__node_2])?.styled_by({ let contents_height = contents_height.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(contents_height.get())).declared(), |__s, __v| __s.height(__v)) })
                                 };
                                 ::telar::__markup::MarkupNode::node(__m, __col_0);
                                 Ok(())
@@ -84,59 +88,33 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         drawer(DrawerProps::props().__forward_open(::core::clone::Clone::clone(&__props_drawer_open)).side(::telar::__markup::kw::start).__follow_title(move || t!("shell.contents")).trigger(__recipe_trigger).children(__recipe_children).build())?
                     };
-                    __slots.push(ChildSlot::stat(box_item(__node_1)));
+                    __slots.push(ChildSlot::stat(box_item(__node_0)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_0_source =
-            {
-                let wide = wide.clone();
-move || vec![!wide.get()]
-            };
-        if ::telar::__markup::reads_state(&__node_0_source).1 {
-            let __node_0 = ::telar::__markup::fragment_branches(
-                __node_0_source,
-                |__truth: &bool| *__truth,
-                move |_| __node_0_build(),
-                0.0,
-            );
-            __slots.push(__node_0);
-        } else {
-            __slots.extend(__node_0_build()?);
-        }
+            },
+        )?
+        });
         let __row_1 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_4_build =
+            __slots.extend({
+                let wide = wide.clone();
+                let theme = theme.clone();
+                ::telar::__markup::branches(
                 {
-                    let wide = wide.clone();
-                    let theme = theme.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
+                let wide = wide.clone();
+                move || (wide.get(), ())
+                },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if wide.get() {
-                        let __node_5 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
-                        let __node_5 = __node_5.a11y_hidden();
-                        __slots.push(ChildSlot::stat(box_item(__node_5)));
+                        let __node_3 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
+                        let __node_3 = __node_3.a11y_hidden();
+                        __slots.push(ChildSlot::stat(box_item(__node_3)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_4_source =
-                {
-                    let wide = wide.clone();
-move || vec![wide.get()]
-                };
-            if ::telar::__markup::reads_state(&__node_4_source).1 {
-                let __node_4 = ::telar::__markup::fragment_branches(
-                    __node_4_source,
-                    |__truth: &bool| *__truth,
-                    move |_| __node_4_build(),
-                    0.0,
-                );
-                __slots.push(__node_4);
-            } else {
-                __slots.extend(__node_4_build()?);
-            }
+                },
+            )?
+            });
             let __text_0 = {
                 Text::declaring(
                     || "Telar".to_string(),
@@ -145,11 +123,15 @@ move || vec![wide.get()]
                 )?
             };
             __slots.push(ChildSlot::stat(box_item(__text_0)));
-            let __node_6_build =
+            __slots.extend({
+                let wide = wide.clone();
+                let theme = theme.clone();
+                ::telar::__markup::branches(
                 {
-                    let wide = wide.clone();
-                    let theme = theme.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
+                let wide = wide.clone();
+                move || (wide.get(), ())
+                },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if wide.get() {
                         let __text_1 = {
@@ -162,28 +144,13 @@ move || vec![wide.get()]
                         __slots.push(ChildSlot::stat(box_item(__text_1)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_6_source =
-                {
-                    let wide = wide.clone();
-move || vec![wide.get()]
-                };
-            if ::telar::__markup::reads_state(&__node_6_source).1 {
-                let __node_6 = ::telar::__markup::fragment_branches(
-                    __node_6_source,
-                    |__truth: &bool| *__truth,
-                    move |_| __node_6_build(),
-                    0.0,
-                );
-                __slots.push(__node_6);
-            } else {
-                __slots.extend(__node_6_build()?);
-            }
+                },
+            )?
+            });
             Container::from_slots(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).grow(1.0).min_width(0.0), __slots)?
         };
         __slots.push(ChildSlot::stat(box_item(__row_1)));
-        let __node_7 = {
+        let __node_4 = {
             let __recipe_children = ::telar::__markup::markup(
                 move |__m| {
                     ::telar::__markup::MarkupEach::each(
@@ -191,7 +158,7 @@ move || vec![wide.get()]
                         move || ::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(registered_modes()))).collect::<::std::vec::Vec<_>>(),
                         |mode| mode.clone(),
                         move |__m, mode| {
-                            ::telar::__markup::MarkupCall::call(__m, OptionProps::props().__follow_value({ let mode = mode.clone(); move || mode.clone() }).__follow_label({ let mode = mode.clone(); move || SandboxTheme::by_mode(mode.name()).name }).build(), option)?;
+                            ::telar::__markup::MarkupCall::call(__m, OptionProps::props().__follow_value({ let mode = mode.clone(); move || mode.peek() }).__follow_label({ let mode = mode.clone(); move || SandboxTheme::by_mode(mode.get().name()).name }).build(), option)?;
                             Ok(())
                         },
                         0.0,
@@ -201,9 +168,9 @@ move || vec![wide.get()]
             );
             select(::telar::__markup::in_flow(SelectProps::props().__follow_label(move || t!("shell.theme")).label_hidden(true).__forward_value(theme_choice).size(::telar::__markup::kw::small).on_change(move |mode: ModeId| set_mode(&mode)).children(__recipe_children).build()))?
         };
-        place_item(__node_7.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
-        __slots.push(ChildSlot::stat(box_item(__node_7)));
-        let __node_9 = {
+        place_item(__node_4.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
+        __slots.push(ChildSlot::stat(box_item(__node_4)));
+        let __node_6 = {
             let __recipe_children = ::telar::__markup::markup(
                 move |__m| {
                     ::telar::__markup::MarkupCall::call(__m, OptionProps::props().__follow_value(move || locale_tag!("en")).label("English").build(), option)?;
@@ -214,8 +181,8 @@ move || vec![wide.get()]
             );
             select(::telar::__markup::in_flow(SelectProps::props().__follow_label(move || t!("shell.language")).label_hidden(true).__forward_value(language).size(::telar::__markup::kw::small).on_change(move |locale: LocaleTag| set_locale(locale)).children(__recipe_children).build()))?
         };
-        place_item(__node_9.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
-        __slots.push(ChildSlot::stat(box_item(__node_9)));
+        place_item(__node_6.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
+        __slots.push(ChildSlot::stat(box_item(__node_6)));
         StyledContainer::from_slots(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, __slots)?.role(::telar::Role::Banner)
     };
     Ok(Box::new(__row_0))

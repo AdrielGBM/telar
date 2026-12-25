@@ -33,7 +33,7 @@ col gap:12
     if $counting.is_some()
         spinner label:"Counting"
     if let Some(count) = $words
-        text "{count} words"
+        text "{$count} words"
 ```
 
 The callback runs on the UI thread, during a later frame. Every result that arrived since the last one is delivered
@@ -110,7 +110,7 @@ col gap:12
     else
         button label:"Scan" on_press:(start)
     for name in $found key name.clone()
-        text "{name}"
+        text "{$name}"
 ```
 
 **In a browser there is one thread.** The work runs on it, in a later turn of the event loop, and nothing is drawn
@@ -213,16 +213,16 @@ let inbox = signal(vec![
 col gap:12
     for message in $inbox key message.id
         row gap:8
-            text "{message.subject}"
+            text "{$message.subject}"
             button label:"Archive" on_press:(move |_| {
-                let archiving = message.clone();
+                let archiving = message.peek();
                 telar::with_owner(page, || {
                     spawn_task(
                         || archive(archiving),
                         move |subject| archived.update(|done| done.push(subject)),
                     )
                 });
-                inbox.update(|left| left.retain(|other| other.id != message.id));
+                inbox.update(|left| left.retain(|other| other.id != message.peek().id));
             })
     text "Archived: {$archived.join(\", \")}"
 ```

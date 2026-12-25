@@ -101,7 +101,8 @@ pub(super) fn count_badge(log: ActionLog) -> Result<Box<dyn LayoutItem>, LayoutE
 }
 
 fn calls(listed: Memo<Vec<ActionCall>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rows = ReactiveList::keyed(
+    let rows = ReactiveList::new(
+        LayoutStyle::column(),
         move || listed.get(),
         |call: &ActionCall| call.seq,
         |call| action_row(ActionRowProps::props().call(call.peek()).build()),

@@ -864,3 +864,32 @@ fn origin_reads_the_transpilers_map_beside_the_build_file() {
     assert!(!root.join(".telar/live").exists());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// rustc speaks of the type a loop's name is held as and of the fields that type has, neither of which the author wrote.
+#[test]
+fn a_loops_name_used_for_its_value_is_told_how_to_read_it() {
+    let (root, generated) = transpiled_package(
+        "loop_value",
+        "[package]\nname = \"app\"\n\n[dependencies]\ntelar = \"0.2\"\n",
+        "[telar]\n",
+        "[logic]\nlet todos = signal(all());\n[view]\ncol\n    for todo in $todos key todo.id\n        text \"{todo.label}\"\n",
+    );
+    let stream = rustc_error(
+        &root,
+        &generated,
+        "E0609",
+        "no field `label` on type `ReadSignal<Todo>`",
+        "todo.label",
+        serde_json::json!([{ "level": "note", "message": "available fields are: `key`" }]),
+    );
+
+    let text = collect(stream.as_bytes(), &root).render(false);
+    std::fs::remove_dir_all(&root).ok();
+
+    assert!(points_at(&text, "src/home.rsx:6"), "{text}");
+    assert!(
+        text.contains("help: `todo` is a reading of the item: write `$todo.label`"),
+        "{text}"
+    );
+    assert!(!text.contains("available fields"), "{text}");
+}

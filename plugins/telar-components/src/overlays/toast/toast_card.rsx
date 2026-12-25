@@ -75,6 +75,7 @@ col track_revealed:revealed shown:($in_view) presence:(shared::motion::posted(si
             close_label:(dismiss_label()) close_shown:revealed
         match $notice as shown key shown.as_ref().map(Notice::revision)
             Some(notice)
+                let notice = notice.peek()
                 notice_content tone:(notice.toast.drawn_tone()) loading:(notice.toast.is_loading())
                         title:(notice.toast.title.as_deref().map(str::to_string)) message:(notice.toast.message.to_string())
                         live:(notice.toast.role()) action:(action_of(&notice.toast, dismiss, toaster, size)) size:size

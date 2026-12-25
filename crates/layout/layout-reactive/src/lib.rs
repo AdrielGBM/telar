@@ -28,10 +28,10 @@ pub use context::{
     mark_dirty, measure_again, name_contents, new_container, new_drawn_leaf, new_leaf,
     new_measured_leaf, node_builder, on_relayout, parent, peek_display_none, peek_hidden,
     place_layout, record_nodes, relayout_if_dirty, remeasure_since, remove_node,
-    reset_layout_runtime, set_children, set_container_row, set_display, set_height_share,
-    set_layout_style, set_leading_margin, set_min_height, set_own_direction, set_scroll_content,
-    set_scroll_gutter, set_sticky_view, sticky_displacement, use_absolute_rect, use_children,
-    use_display_none, use_parent, use_unrounded_height, use_unrounded_width,
+    reset_layout_runtime, set_children, set_display, set_height_share, set_layout_style,
+    set_leading_margin, set_min_height, set_own_direction, set_scroll_content, set_scroll_gutter,
+    set_sticky_view, sticky_displacement, use_absolute_rect, use_children, use_display_none,
+    use_parent, use_unrounded_height, use_unrounded_width,
 };
 pub use layout_core::{
     AlignItems, AvailableSpace, Css, HeldBox, JustifyContent, LayoutError, LayoutStyle, MeasureFn,

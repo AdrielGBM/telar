@@ -257,8 +257,8 @@ fn control_flow_among_the_calls_is_handed_to_the_sink() {
         "|row| row.id,",
         "move |__m, row| {",
         "::telar::__markup::MarkupPositional::each_positional(",
-        "::telar::__markup::MarkupFlow::choose(",
-        "move |__m, __value| {",
+        "move |__m, _| {",
+        "move |__m, __held| {",
     ] {
         assert!(code.contains(call), "`{call}`:\n{code}");
     }

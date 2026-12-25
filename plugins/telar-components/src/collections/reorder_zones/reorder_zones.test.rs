@@ -51,9 +51,9 @@ fn looped<K: RowKey + RowItem>(
     markup(move |zone| {
         let source = Rc::clone(&source);
         let build = Rc::clone(&build);
-        let row = move |row: &mut ChildrenSink, key: K| {
+        let row = move |row: &mut ChildrenSink, key: ReadSignal<K>| {
             let build = Rc::clone(&build);
-            MarkupCall::call(row, key, move |key| build(key))
+            MarkupCall::call(row, key.peek(), move |key| build(key))
         };
         match window.clone() {
             None => MarkupEach::each(zone, move || source(), |key: &K| key.clone(), row, 0.0),
@@ -668,6 +668,18 @@ fn the_label_of_the_item_in_hand_is_drawn_only_while_it_is_carried() {
     board.event(release(160.0, 60.0));
     telar::relayout_if_dirty();
     assert!(drawn_texts(&board.tree).is_empty());
+}
+
+#[test]
+fn a_zone_gives_back_every_signal_of_the_items_that_go() {
+    let board = virtual_board();
+    let held = crate::test_support::signals_held_each_round(|| {
+        board.items.set((10_000..10_040).collect());
+        board.settle();
+        board.items.set((0..MANY as u32).collect());
+        board.settle();
+    });
+    assert_eq!(held[0], held[2], "{held:?}");
 }
 
 const MANY: usize = 3000;

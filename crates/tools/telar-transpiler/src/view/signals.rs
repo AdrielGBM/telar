@@ -369,6 +369,25 @@ impl Hoisted {
             false => format!("{pad}{{\n{}{call}\n{pad}}}", self.clones),
         }
     }
+
+    /// `let var = call;`, `call` inside a block opening with the clones where there are any.
+    pub(super) fn bound_to(&self, var: &str, call: String, pad: &str) -> String {
+        match self.clones.is_empty() {
+            true => format!("{pad}let {var} = {call};"),
+            false => format!(
+                "{pad}let {var} = {{\n{}{pad}    {call}\n{pad}}};",
+                self.clones
+            ),
+        }
+    }
+
+    /// The closure inside a block of its own that opens with the clones, for one whose parameters' types nothing after it tells.
+    pub(super) fn into_block(self, pad: &str) -> String {
+        match self.clones.is_empty() {
+            true => self.closure,
+            false => format!("{pad}{{\n{}{}\n{pad}}}", self.clones, self.closure),
+        }
+    }
 }
 
 fn capture_block_multiline(
@@ -467,6 +486,16 @@ pub(super) fn copy_places(
     rewritten
 }
 
+/// The clone statements of a [`Hoisted`] closure, each on a line of its own at `pad`.
+fn hoisted_clones(idents: &[String], copies: Vec<String>, pad: &str) -> String {
+    idents
+        .iter()
+        .map(|name| clone_statement(name))
+        .chain(copies)
+        .map(|line| format!("{pad}{line}\n"))
+        .collect()
+}
+
 impl ViewGen<'_> {
     /// The one capture rule for a `move` closure the view emits, built from the source `raw_values`: every `$signal` and loop variable they name is cloned in, and every `[logic]` binding and `props` place the closure reads is copied in where [`Self::must_copy_capture`] says moving it would take it from another reader, and moved where nothing else needs it.
     pub(super) fn owning(&self, raw_values: &[&str], closure: &str) -> String {
@@ -502,13 +531,10 @@ impl ViewGen<'_> {
             .map(|s| (s.text.as_str(), s.shadowed.as_slice()))
             .collect();
         let (idents, copies, closure) = self.captures(&scoped, &closure);
-        let clones = idents
-            .iter()
-            .map(|name| clone_statement(name))
-            .chain(copies)
-            .map(|line| format!("{pad}{line}\n"))
-            .collect();
-        Hoisted { clones, closure }
+        Hoisted {
+            clones: hoisted_clones(&idents, copies, pad),
+            closure,
+        }
     }
 
     /// [`Self::owning_subtree`] for a closure that runs again and may move what it reads, as the code of a region rebuilt when what it read changes: each name and copy it takes is cloned again where `closure` writes [`RECLONE`], the top of its body, so a move takes that run's own.
@@ -517,7 +543,7 @@ impl ViewGen<'_> {
         snippets: &[ScopedSnippet],
         closure: String,
         pad: &str,
-    ) -> String {
+    ) -> Hoisted {
         let scoped: Vec<(&str, &[String])> = snippets
             .iter()
             .map(|s| (s.text.as_str(), s.shadowed.as_slice()))
@@ -533,8 +559,10 @@ impl ViewGen<'_> {
         let reclone: String = taken
             .map(|name| format!("let {name} = ::core::clone::Clone::clone(&{name}); "))
             .collect();
-        let closure = closure.replacen(RECLONE, &reclone, 1);
-        capture_block_multiline(&idents, &copies, closure, pad)
+        Hoisted {
+            clones: hoisted_clones(&idents, copies, pad),
+            closure: closure.replacen(RECLONE, &reclone, 1),
+        }
     }
 
     /// What a `move` closure reading `snippets` takes in: the names it clones, the `props` places it copies, and the closure reading those copies.
@@ -605,6 +633,16 @@ impl ScopedSnippet {
             text,
             shadowed: scope.to_vec(),
         }
+    }
+
+    /// `text` read inside what binds `scope`.
+    pub(super) fn within(text: &str, scope: &[String]) -> Self {
+        Self::new(text.to_string(), scope)
+    }
+
+    /// Whether the snippet names `name`, bound where the snippet stands or not.
+    pub(super) fn names(&self, name: &str) -> bool {
+        contains_ident(&self.text, name)
     }
 
     /// `text` read with nothing bound between it and the closure reading it.

@@ -6,31 +6,25 @@ element group
       element group
         element group
           element namedgroup
-            element group
-              element button
-                rect 218,168 108x32 fill=#0000001e border=1.5 border-color=#00000000 radius=10
-                element group
-                  matrix 1,0,0,1,252,168
-                    text 0,8 40.44x16.8 "Today" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                  end
+            element button
+              rect 218,168 108x32 fill=#0000001e border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,252,168
+                  text 0,8 40.44x16.8 "Today" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                 end
               end
             end
-            element group
-              element button
-                element group
-                  matrix 1,0,0,1,234,202
-                    text 0,8 76x16.8 "Last 7 days" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                  end
+            element button
+              element group
+                matrix 1,0,0,1,234,202
+                  text 0,8 76x16.8 "Last 7 days" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                 end
               end
             end
-            element group
-              element button
-                element group
-                  matrix 1,0,0,1,230,236
-                    text 0,8 84.59x16.8 "Last 30 days" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                  end
+            element button
+              element group
+                matrix 1,0,0,1,230,236
+                  text 0,8 84.59x16.8 "Last 30 days" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                 end
               end
             end

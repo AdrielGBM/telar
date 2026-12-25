@@ -230,8 +230,9 @@ A `virtual row_height:` loop is `VirtualList::new(style, viewport, row_height, o
 row the same height. Rows that differ are `virtual estimated_height:<expr>`, which makes a `VirtualRows::new(viewport,
 estimate)` handle and builds `VirtualList::measured(style, rows, overscan_px, source, key, build)?` over it. The two are
 alternatives. A loop without a `key` is `VirtualList::positional` or `VirtualList::measured_positional`, the same calls
-without the key: each row is keyed on its index and `build` gets a `ReadSignal` of the item now there, which the row's
-body reads as `$item`. The items of any list whose rows follow them, and of every `virtual` one, are `Clone + PartialEq`
+without the key: each row is keyed on its index. Either way `build` gets a `ReadSignal` of the item, the one now under the
+row's key or at its index, which the row's body reads as `$item`: an item edited under its key is shown by the row
+already there. The items of any such list are `Clone + PartialEq`
 (`RowItem`): the list keeps what the source last returned and builds each row from a clone of its item, so the source
 runs again only when what it reads changes, not on every scroll, and a row is woken only when its item differs from the
 one it held. A type that is not both is refused with a message saying what to derive; where a part of it cannot be

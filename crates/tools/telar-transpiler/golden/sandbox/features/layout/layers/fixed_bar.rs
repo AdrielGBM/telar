@@ -31,12 +31,16 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
             )?
         };
         __slots.push(ChildSlot::stat(box_item(__text_0)));
-        let __node_1_build =
+        __slots.extend({
+            let shown = shown.clone();
+            let theme = theme.clone();
+            let taps = taps.clone();
+            ::telar::__markup::branches(
             {
-                let shown = shown.clone();
-                let theme = theme.clone();
-                let taps = taps.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let shown = ::core::clone::Clone::clone(&shown); let theme = ::core::clone::Clone::clone(&theme); let taps = ::core::clone::Clone::clone(&taps); 
+            let shown = shown.clone();
+            move || (shown.get(), ())
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let shown = ::core::clone::Clone::clone(&shown); let theme = ::core::clone::Clone::clone(&theme); let taps = ::core::clone::Clone::clone(&taps); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 if shown.get() {
                     let __layer_0 = {
@@ -49,8 +53,8 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                     )?
                                 };
-                                let __node_2 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move |_| taps.update(|n| *n += 1) }).build())?;
-                                StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).pad_x(16.0).pad_y(10.0).align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_1, __node_2])?.role(::telar::Role::Section)
+                                let __node_1 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move |_| taps.update(|n| *n += 1) }).build())?;
+                                StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).pad_x(16.0).pad_y(10.0).align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_1, __node_1])?.role(::telar::Role::Section)
                             };
                             let __row_0 = __row_0.a11y_label(|| "Fixed bar");
                             Ok(children![__row_0])
@@ -59,24 +63,9 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                     __slots.push(ChildSlot::stat(box_item(__layer_0)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_1_source =
-            {
-                let shown = shown.clone();
-move || vec![shown.get()]
-            };
-        if ::telar::__markup::reads_state(&__node_1_source).1 {
-            let __node_1 = ::telar::__markup::fragment_branches(
-                __node_1_source,
-                |__truth: &bool| *__truth,
-                move |_| __node_1_build(),
-                0.0,
-            );
-            __slots.push(__node_1);
-        } else {
-            __slots.extend(__node_1_build()?);
-        }
+            },
+        )?
+        });
         Container::from_slots(LayoutStyle::new().flex_column().gap(12.0), __slots)?
     };
     Ok(Box::new(__col_0))

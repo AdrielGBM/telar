@@ -3,9 +3,9 @@
 use std::hash::Hash;
 
 use layout_core::{LayoutError, LayoutStyle};
-use reactive_core::{ReadSignal, reads_state};
+use reactive_core::ReadSignal;
 
-use crate::child_host::{ChildSlot, fragment, fragment_branches, fragment_positional};
+use crate::child_host::{ChildSlot, branches, fragment, fragment_positional};
 use crate::children::Children;
 use crate::container::Container;
 use crate::keyed_values::RowItem;
@@ -106,13 +106,13 @@ pub trait MarkupVirtual<Key> {
     /// What a row is written into.
     type Row;
 
-    /// Holds the rows `row` describes, one per item `source` reads, built while `window` finds them on screen.
+    /// Holds the rows `row` describes, one per item `source` reads, each handed a signal of the item under its key and built while `window` finds it on screen.
     fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        row: impl Fn(&mut Self::Row, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
 
@@ -178,7 +178,7 @@ pub fn virtual_loop<Key, S, T, W, P>(
     sink: &mut S,
     source: impl Fn() -> Vec<T> + 'static,
     key: impl Fn(&T) -> Key + 'static,
-    row: impl Fn(&mut S::Row, T) -> Result<(), LayoutError> + 'static,
+    row: impl Fn(&mut S::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
 ) -> Result<(), LayoutError>
 where
     S: MarkupVirtual<Key>,
@@ -226,12 +226,12 @@ pub trait MarkupEach<Key> {
     /// What a row is written into: the sink itself, or what that sink makes of the rows of a loop.
     type Row;
 
-    /// Holds the rows `row` describes, one per item `source` reads, rebuilding a row when its item's `key` is new. `gap` spaces the rows, `0.0` for none.
-    fn each<T: 'static>(
+    /// Holds the rows `row` describes, one per item `source` reads, each handed a signal of the item under its key and described again only when that `key` is new. `gap` spaces the rows, `0.0` for none.
+    fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        row: impl Fn(&mut Self::Row, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError>;
 }
@@ -257,26 +257,18 @@ pub trait MarkupFlow {
     /// What a branch of an `if` or a `match` is written into: the sink itself, or what that sink makes of what may stand in a branch, whose place among the rest changes as the branch does.
     type Branch;
 
-    /// An `if`, or a `match` written without `$`: `body` describes what the branch taken holds as it reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
-    fn branch<Key: Hash + Clone + 'static>(
+    /// An `if` or a `match`: `source` answers which branch is taken now, and what it holds of what it read, and `body` describes that branch from a signal of the second: once where `source` reads no state at all, else again whenever another branch is taken.
+    fn branch<Which: Hash + 'static, Value: RowItem>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
-        body: impl Fn(&mut Self::Branch) -> Result<(), LayoutError> + 'static,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self::Branch, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 
     /// A `for` written without `$` or `key`: `body` describes the rows of every item as the loop reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
-    fn repeat<Key: Hash + Clone + 'static>(
+    fn repeat<Run: Hash + 'static>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
+        source: impl Fn() -> Run + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
-    ) -> Result<(), LayoutError>;
-
-    /// A `match` over a reading, `match $mode`: `arm` describes what the value `source` reads holds, and again whenever that value's `key` changes.
-    fn choose<T: 'static, Key: Hash + 'static>(
-        &mut self,
-        source: impl Fn() -> T + 'static,
-        key: impl Fn(&T) -> Key + 'static,
-        arm: impl Fn(&mut Self::Branch, T) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
 
@@ -293,7 +285,7 @@ impl Markup for Children {
 
 /// What a [`Children`] recipe written as markup builds into: the items its calls make, in the order the markup writes them.
 ///
-/// Where the items land decides what a reading region is. A component places its children wherever it chooses, so a region there, a loop or a reading `if` or `match`, is a box of its own that rebuilds inside itself, taken out of layout as `contents` is: what it builds is laid out by the box the component places it in, in that box's direction and with its gap, as a run of items written there is. A loop's row and a reading `match`'s arm land in a box made for them, so a region there reconciles straight into that box, as a region written inside a `row` or `col` does.
+/// Where the items land decides what a reading region is. A component places its children wherever it chooses, so a region there, a loop or a reading `if` or `match`, is a box of its own that rebuilds inside itself, taken out of layout as `contents` is: what it builds is laid out by the box the component places it in, in that box's direction and with its gap, as a run of items written there is. A loop's row lands in a box made for it, so a region there reconciles straight into that box, as a region written inside a `row` or `col` does.
 pub struct ChildrenSink {
     held: Held,
     written: Written,
@@ -301,21 +293,18 @@ pub struct ChildrenSink {
 
 /// What a reading region among the items a component places is written as.
 #[derive(Clone, Copy)]
-enum Region {
+enum WrittenAs {
     /// A `for`.
     Loop,
-    /// An `if`, or a `match` written without `$`.
+    /// An `if` or a `match`.
     Branch,
-    /// A `match` over a reading.
-    Match,
 }
 
-impl Region {
+impl WrittenAs {
     fn name(self) -> &'static str {
         match self {
             Self::Loop => "a loop",
             Self::Branch => "a reading `if` or `match`",
-            Self::Match => "a reading `match`",
         }
     }
 }
@@ -323,7 +312,7 @@ impl Region {
 enum Held {
     /// Content a component places itself, wherever it chooses.
     Placed(Vec<Box<dyn LayoutItem>>),
-    /// Content of one box made for it: a loop's row, a reading `match`'s arm.
+    /// Content of one box made for it, a loop's row.
     Cell(Vec<ChildSlot>),
 }
 
@@ -374,7 +363,7 @@ impl ChildrenSink {
         Ok(sink.into_slots())
     }
 
-    /// The one item a loop's row or a reading `match`'s arm is: the item itself where its markup wrote a lone call or tag, so whatever holds the row lays out that item; otherwise a column holding everything it built, which reconciles any region written in it.
+    /// The one item a loop's row is: the item itself where its markup wrote a lone call or tag, so whatever holds the row lays out that item; otherwise a column holding everything it built, which reconciles any region written in it.
     pub fn row_item(
         recipe: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -408,7 +397,7 @@ impl ChildrenSink {
     }
 
     /// Holds the reading `region`, written as `written`, where what it builds lands: straight in the box made for it, or in a box of its own taken out of layout among items a component places, which the error refusing a placement of that box names.
-    fn region(&mut self, written: Region, region: ChildSlot) -> Result<(), LayoutError> {
+    fn region(&mut self, written: WrittenAs, region: ChildSlot) -> Result<(), LayoutError> {
         match &mut self.held {
             Held::Placed(items) => {
                 let held = Container::from_slots(LayoutStyle::new().contents(), vec![region])?;
@@ -420,31 +409,27 @@ impl ChildrenSink {
         Ok(())
     }
 
-    /// What `body` describes as `source` reads now, and again whenever what it works out changes, or only once where it reads no state at all: the branch an `if` takes or the rows of a `for`, as `written` says.
-    fn rebuilding<Key: Hash + Clone + 'static>(
+    /// What `body` describes of the branch `source` answers now, and again whenever it answers another, or only once where it reads no state at all: the branch an `if` or a `match` takes or the rows of a `for`, as `written` says.
+    fn followed<Which: Hash + 'static, Value: RowItem>(
         &mut self,
-        written: Region,
-        source: impl Fn() -> Key + 'static,
-        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+        written: WrittenAs,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let reads = reads_state(&source).1;
-        let source = move || vec![source()];
-        let key = |value: &Key| value.clone();
-        if !reads {
-            match &mut self.held {
-                Held::Placed(items) => items.extend(Self::placed(&body)?),
-                Held::Cell(slots) => slots.extend(Self::spliced(&body)?),
+        let slots = match self.held {
+            Held::Placed(_) => branches(source, move |held| {
+                Self::placed_slots(|sink| body(sink, held))
+            }),
+            Held::Cell(_) => branches(source, move |held| Self::spliced(|sink| body(sink, held))),
+        }?;
+        for slot in slots {
+            match slot {
+                ChildSlot::Static(item) => self.push(item),
+                region => self.region(written, region)?,
             }
-            return Ok(());
         }
-        let branches = match self.held {
-            Held::Placed(_) => {
-                fragment_branches(source, key, move |_| Self::placed_slots(&body), 0.0)
-            }
-            Held::Cell(_) => fragment_branches(source, key, move |_| Self::spliced(&body), 0.0),
-        };
-        self.region(written, branches)
+        Ok(())
     }
 
     fn into_slots(self) -> Vec<ChildSlot> {
@@ -496,9 +481,9 @@ impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        row: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        let row = move |_: usize, item: T| Self::row_item(|sink| row(sink, item));
+        let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
         let list = match window {
             RowWindow::Fixed {
                 viewport,
@@ -581,16 +566,16 @@ impl MarkupNode for ChildrenSink {
 impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
     type Row = Self;
 
-    fn each<T: 'static>(
+    fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
-        row: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let row = move |item: T| Self::row_item(|sink| row(sink, item));
-        self.region(Region::Loop, fragment(source, key, row, gap))
+        let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        self.region(WrittenAs::Loop, fragment(source, key, row, gap))
     }
 }
 
@@ -603,52 +588,31 @@ impl MarkupPositional for ChildrenSink {
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
         let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
-        self.region(Region::Loop, fragment_positional(source, row, gap))
+        self.region(WrittenAs::Loop, fragment_positional(source, row, gap))
     }
 }
 
 impl MarkupFlow for ChildrenSink {
     type Branch = Self;
 
-    fn branch<Key: Hash + Clone + 'static>(
+    fn branch<Which: Hash + 'static, Value: RowItem>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
-        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.rebuilding(Region::Branch, source, body)
+        self.followed(WrittenAs::Branch, source, body)
     }
 
-    fn repeat<Key: Hash + Clone + 'static>(
+    fn repeat<Run: Hash + 'static>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
+        source: impl Fn() -> Run + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.rebuilding(Region::Loop, source, body)
-    }
-
-    fn choose<T: 'static, Key: Hash + 'static>(
-        &mut self,
-        source: impl Fn() -> T + 'static,
-        key: impl Fn(&T) -> Key + 'static,
-        arm: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
-    ) -> Result<(), LayoutError> {
-        self.written.regions = true;
-        let source = move || vec![source()];
-        let arms = match self.held {
-            Held::Placed(_) => fragment_branches(
-                source,
-                key,
-                move |value: T| Self::placed_slots(|sink| arm(sink, value)),
-                0.0,
-            ),
-            Held::Cell(_) => fragment_branches(
-                source,
-                key,
-                move |value: T| Self::spliced(|sink| arm(sink, value)),
-                0.0,
-            ),
-        };
-        self.region(Region::Match, arms)
+        self.followed(
+            WrittenAs::Loop,
+            move || (source(), ()),
+            move |sink, _| body(sink),
+        )
     }
 }
 

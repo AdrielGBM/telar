@@ -19,7 +19,7 @@ use crate::fixed_layer::FixedLayer;
 use crate::focus::{FocusId, Role};
 use crate::inherit::{context, declare};
 use crate::layout_item::box_item;
-use crate::reactive_list::ReactiveList;
+use crate::region::Region;
 use crate::styled_container::StyledContainer;
 use crate::surface_context::Surface;
 use crate::test_support::{Failure, live, stateful_leaf};
@@ -85,12 +85,11 @@ fn fill() -> LayoutStyle {
 }
 
 /// The subtree beside a sidebar when `wide`, and under a header otherwise: two arrangements rebuilt around it, as a window crossing a breakpoint rebuilds them.
-fn arranged(movable: &Movable, wide: RwSignal<bool>) -> ReactiveList {
+fn arranged(movable: &Movable, wide: RwSignal<bool>) -> Region {
     let movable = movable.clone();
-    ReactiveList::with_style(
+    Region::new(
         LayoutStyle::new().flex_column().width(WIDTH).height(HEIGHT),
-        move || vec![wide.get()],
-        |wide: &bool| *wide,
+        move || wide.get(),
         move |wide| {
             let (style, items) = match wide {
                 true => (
@@ -264,16 +263,9 @@ fn the_newest_live_outlet_shows_the_subtree_and_the_one_before_takes_it_back() {
     let marker_node = marker.layout_node();
     let second_shown = signal(true);
     let showing = movable.clone();
-    let second = ReactiveList::with_style(
+    let second = Region::when(
         LayoutStyle::new().flex_column(),
-        move || {
-            second_shown
-                .get()
-                .then_some(())
-                .into_iter()
-                .collect::<Vec<_>>()
-        },
-        |_: &()| (),
+        move || second_shown.get().then_some(()),
         move |()| Ok(box_item(showing.outlet(fill())?)),
     )
     .unwrap();
@@ -460,9 +452,9 @@ fn a_subtree_made_in_a_row_taken_out_stays_in_place_through_the_row_s_cleanups()
     let seen: Rc<Cell<Option<(NodeId, Option<bool>)>>> = Rc::default();
     let list = {
         let seen = Rc::clone(&seen);
-        ReactiveList::new(
-            move || shown.get().then_some(()).into_iter().collect::<Vec<_>>(),
-            |_: &()| (),
+        Region::when(
+            LayoutStyle::column(),
+            move || shown.get().then_some(()),
             move |()| {
                 let probe = Rc::new(Probe::default());
                 let movable = Movable::new(probe.build())?;
@@ -478,7 +470,6 @@ fn a_subtree_made_in_a_row_taken_out_stays_in_place_through_the_row_s_cleanups()
                 seen.set(Some((content, None)));
                 Ok(box_item(outlet))
             },
-            0.0,
         )
         .unwrap()
     };
@@ -729,12 +720,11 @@ enum Place {
 }
 
 /// The subtree's one outlet inside a hidden box, inside a shown one, or nowhere at all, as `place` says: the arrangement is rebuilt around it whenever that changes.
-fn placed(movable: &Movable, place: RwSignal<Place>) -> ReactiveList {
+fn placed(movable: &Movable, place: RwSignal<Place>) -> Region {
     let movable = movable.clone();
-    ReactiveList::with_style(
+    Region::new(
         LayoutStyle::new().flex_column().width(WIDTH).height(HEIGHT),
-        move || vec![place.get()],
-        |place: &Place| *place,
+        move || place.get(),
         move |place| match place {
             Place::Nowhere => block(10.0, 10.0),
             Place::Hidden | Place::Visible => Ok(box_item(Container::new(

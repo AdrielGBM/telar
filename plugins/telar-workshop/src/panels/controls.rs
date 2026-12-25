@@ -7,7 +7,7 @@ use telar::preview::{ControlKind, PropDefault};
 use telar::{
     Accessible, AlignItems, Border, ChildSlot, Children, Container, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Reactive, RectStyle, Region, StyledContainer, TemplateTrack,
-    Text, box_item, children, fragment_keyed, place_item,
+    Text, box_item, children, fragment, place_item,
 };
 use telar_components::{ButtonProps, TagProps, TooltipProps, tag, tooltip};
 use telar_devtools::{
@@ -160,7 +160,7 @@ fn table(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> {
         .into_iter()
         .map(|column| heading(column).map(ChildSlot::stat))
         .collect::<Result<Vec<_>, _>>()?;
-    slots.push(fragment_keyed(
+    slots.push(fragment(
         move || {
             listed
                 .states()

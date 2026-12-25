@@ -53,7 +53,7 @@ fn letters_in(
                         list,
                         move || items.get(),
                         |name: &char| *name,
-                        |row, name| MarkupCall::call(row, name, swatch),
+                        |row, name| MarkupCall::call(row, name.peek(), swatch),
                         0.0,
                     )
                 }))

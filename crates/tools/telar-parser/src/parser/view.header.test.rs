@@ -90,8 +90,8 @@ fn only_a_loop_over_a_reading_without_a_key_binds_an_item_signal() {
     let item = |rest: &str| for_header(rest).item();
     assert_eq!(item("todo in $todos"), LoopItem::Signal);
     assert_eq!(item("todo in $todos gap:4"), LoopItem::Signal);
-    assert_eq!(item("todo in $todos key todo.id"), LoopItem::Value);
-    assert_eq!(item("todo in todos key todo.id"), LoopItem::Value);
+    assert_eq!(item("todo in $todos key todo.id"), LoopItem::Signal);
+    assert_eq!(item("todo in todos key todo.id"), LoopItem::Signal);
     assert_eq!(item("todo in todos.iter()"), LoopItem::Value);
 }
 

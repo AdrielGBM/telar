@@ -272,5 +272,5 @@ col role:navigation a11y_label:$props.label track_rect:bar_rect surface:props.st
                         scale_x:(backdrop_scale().0) scale_y:(backdrop_scale().1) transform_origin:(start start) a11y:hidden
                 match $latched as shown key *shown
                     Some(item)
-                        navigation_menu_panel menu:(menu.clone()) item:item from:(came_from.peek())
+                        navigation_menu_panel menu:(menu.clone()) item:(item.peek()) from:(came_from.peek())
                     None

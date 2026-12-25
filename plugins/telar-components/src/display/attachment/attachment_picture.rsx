@@ -67,10 +67,10 @@ let shown: Reactive<Option<ImageSource>> = {
 if props.across
     col width:100% height:band align:center justify:center fill:(look.fill($text.ink)) color:(look.ink($text.ink)) a11y:hidden track_rect:band_box
         if let Some(src) = $shown
-            image src:src alt:"" fit:cover width:100% height:100%
+            image src:$src alt:"" fit:cover width:100% height:100%
         else
             icon_content icon:(props.icon.clone()) size:band_icon
 else if let Some(src) = $shown
-    image src:src alt:"" fit:cover width:($tile.side(size)) height:($tile.side(size)) shrink:0 radius:(shared::radius_control())
+    image src:$src alt:"" fit:cover width:($tile.side(size)) height:($tile.side(size)) shrink:0 radius:(shared::radius_control())
 else
     icon_tile icon:(props.icon.clone()) tone:(props.tone.clone()) size:size

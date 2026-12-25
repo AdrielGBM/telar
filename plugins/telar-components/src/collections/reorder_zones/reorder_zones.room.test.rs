@@ -61,7 +61,9 @@ fn looped(
 ) -> ReorderItems<char> {
     markup(move |list| {
         let source = move || items.get()[zone].clone();
-        let row = |row: &mut ChildrenSink, name: char| MarkupCall::call(row, name, swatch);
+        let row = |row: &mut ChildrenSink, name: ReadSignal<char>| {
+            MarkupCall::call(row, name.peek(), swatch)
+        };
         match rows.clone() {
             None => MarkupEach::each(list, source, |name: &char| *name, row, 0.0),
             Some(rows) => {

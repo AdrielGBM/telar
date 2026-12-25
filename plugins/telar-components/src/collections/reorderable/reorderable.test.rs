@@ -35,7 +35,7 @@ fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// One item per element of `items`, each built by `build` from its element.
-fn looped<K: RowKey>(
+fn looped<K: RowKey + telar::RowItem>(
     items: RwSignal<Vec<K>>,
     build: impl Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> ReorderItems<K> {
@@ -48,7 +48,7 @@ fn looped<K: RowKey>(
             |key: &K| key.clone(),
             move |row, key| {
                 let build = Rc::clone(&build);
-                MarkupCall::call(row, key, move |key| build(key))
+                MarkupCall::call(row, key.peek(), move |key| build(key))
             },
             0.0,
         )

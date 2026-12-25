@@ -49,7 +49,7 @@ row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:
             text "{t!(\"shell.subtitle\")}" font_size:14 color:$theme.muted max_lines:1 ellipsis
     select label:t!("shell.theme") label_hidden value:theme_choice size:small width:104 on_change:(|mode: ModeId| set_mode(&mode))
         for mode in registered_modes() key mode.clone()
-            option value:(mode.clone()) label:(SandboxTheme::by_mode(mode.name()).name)
+            option value:(mode.peek()) label:(SandboxTheme::by_mode($mode.name()).name)
     select label:t!("shell.language") label_hidden value:language size:small width:104 on_change:(|locale: LocaleTag| set_locale(locale))
         option value:(locale_tag!("en")) label:"English"
         option value:(locale_tag!("es")) label:"Español"

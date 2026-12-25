@@ -1,0 +1,303 @@
+frame 560x480 lang=en
+element group
+  rect 0,0 560x480 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 16,16 96x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,16
+                  text 0,14 54x16.8 "Rename" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 120,16 128x44 fill=#3b5bdb0f border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,141,16
+                  text 0,14 86.94x16.8 "Name it back" size=14 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  rect 256,16 130x44 fill=#00000000 border=1.5 border-color=#3b5bdbff radius=4
+                  element group
+                    matrix 1,0,0,1,277,16
+                      text 0,14 65x16.8 "In a menu" size=14 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                    end
+                  end
+                  element drawing
+                    matrix 1,0,0,1,349,30
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#3954c6ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element list
+              element listitem
+                element checkbox
+                  element group
+                    element group
+                      element group
+                        rect 16,90 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                        element drawing
+                          matrix 1,0,0,1,23,97
+                            matrix 1,0,0,1,0,0
+                              path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,46,76
+                            text 0,14 43.11x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element listitem
+                element checkbox
+                  element group
+                    element group
+                      element group
+                        rect 16,138 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                        element drawing
+                          matrix 1,0,0,1,23,145
+                            matrix 1,0,0,1,0,0
+                              path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,46,124
+                            text 0,14 49x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element scrollarea
+              clip 111,76 140x72
+                matrix 1,0,0,1,111,76
+                  element group
+                    element group
+                      element group
+                        element checkbox
+                          element group
+                            element group
+                              element group
+                                rect 0,10 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                                element drawing
+                                  matrix 1,0,0,1,7,17
+                                    matrix 1,0,0,1,0,0
+                                      path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,30,-4
+                                    text 0,14 43.11x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element checkbox
+                          element group
+                            element group
+                              element group
+                                rect 0,46 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                                element drawing
+                                  matrix 1,0,0,1,7,53
+                                    matrix 1,0,0,1,0,0
+                                      path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,30,32
+                                    text 0,14 49x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              rect 243,76 6x68.21 fill=#686d828c radius=3
+            end
+            element group
+              element list
+                element group
+                  element listitem
+                    element group
+                      matrix 1,0,0,1,281,76
+                        text 0,18 43.11x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                  element listitem
+                    element group
+                      matrix 1,0,0,1,281,135
+                        text 0,18 49x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+              element status
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element listbox
+                    clip 16,202 180x96
+                      matrix 1,0,0,1,16,202
+                        element group
+                          element option
+                            rect 0,0 172x51 fill=#80808c1f radius=2.4
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 14,17 144x17
+                                  matrix 1,0,0,1,14,17
+                                    text 0,0 144x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element option
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 14,68 144x17
+                                  matrix 1,0,0,1,14,68
+                                    text 0,0 144x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    rect 188,202 6x90.35 fill=#686d828c radius=3
+                  end
+                end
+                element group
+                  element status
+                  end
+                  element group
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element scrollarea
+                    clip 212,202 180x96
+                      matrix 1,0,0,1,212,202
+                        element table
+                          element group
+                            element row
+                              element cell
+                                element group
+                                  clip 14,51 43x51
+                                    matrix 1,0,0,1,14,51
+                                      text 0,18 43.11x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element row
+                              element cell
+                                element group
+                                  clip 14,102 49x51
+                                    matrix 1,0,0,1,14,102
+                                      text 0,18 49x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            rect 0,0 172x51 fill=#ffffffff border=0,0,1,0 border-color=#e2e5eeff
+                            element columnheader
+                              element group
+                                clip 14,0 40x51
+                                  matrix 1,0,0,1,14,0
+                                    text 0,18 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#14161fff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    rect 384,202 6x60.24 fill=#686d828c radius=3
+                  end
+                end
+                element group
+                  element status
+                  end
+                  element group
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

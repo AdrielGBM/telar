@@ -62,10 +62,11 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                     )?
                 };
                 __slots.push(ChildSlot::stat(box_item(__text_3)));
-                let __node_1_build =
-                    {
-                        let theme = theme.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for i in 0..6 {
                             let i = i.to_owned();
@@ -79,21 +80,9 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             __slots.push(ChildSlot::stat(box_item(__text_4)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_1_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if ::telar::__markup::reads_state(&__node_1_source).1 {
-                    let __node_1 = ::telar::__markup::fragment_branches(
-                        __node_1_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_1_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_1);
-                } else {
-                    __slots.extend(__node_1_build()?);
-                }
+                    },
+                )?
+                });
                 Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).pad(12.0), __slots)?
             };
             let __col_1 = __col_1.page_anchor(|| "arrival-one");
@@ -107,10 +96,11 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                     )?
                 };
                 __slots.push(ChildSlot::stat(box_item(__text_5)));
-                let __node_2_build =
-                    {
-                        let theme = theme.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for i in 0..6 {
                             let i = i.to_owned();
@@ -124,21 +114,9 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             __slots.push(ChildSlot::stat(box_item(__text_6)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_2_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if ::telar::__markup::reads_state(&__node_2_source).1 {
-                    let __node_2 = ::telar::__markup::fragment_branches(
-                        __node_2_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_2_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_2);
-                } else {
-                    __slots.extend(__node_2_build()?);
-                }
+                    },
+                )?
+                });
                 Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).pad(12.0), __slots)?
             };
             let __col_2 = __col_2.page_anchor(|| "arrival-two");
@@ -152,10 +130,11 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                     )?
                 };
                 __slots.push(ChildSlot::stat(box_item(__text_7)));
-                let __node_3_build =
-                    {
-                        let theme = theme.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for i in 0..6 {
                             let i = i.to_owned();
@@ -169,21 +148,9 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             __slots.push(ChildSlot::stat(box_item(__text_8)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_3_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if ::telar::__markup::reads_state(&__node_3_source).1 {
-                    let __node_3 = ::telar::__markup::fragment_branches(
-                        __node_3_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_3_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_3);
-                } else {
-                    __slots.extend(__node_3_build()?);
-                }
+                    },
+                )?
+                });
                 Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).gap(6.0).pad(12.0), __slots)?
             };
             let __col_3 = __col_3.page_anchor(|| "arrival-three");

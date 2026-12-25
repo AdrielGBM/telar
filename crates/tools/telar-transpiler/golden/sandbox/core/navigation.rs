@@ -49,11 +49,11 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 {
                     let found = found.clone();
                 move |__m| {
+                    {
+                        let found = found.clone();
                     ::telar::__markup::MarkupFlow::repeat(
                         __m,
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(Area::ALL); __runs.set(__runs.get() + 1); __runs.get() } },
-                        {
-                            let found = found.clone();
+                        { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(Area::ALL); __runs.set(__runs.get() + 1); __runs.get() } },
                         move |__m| { let found = ::core::clone::Clone::clone(&found); 
                             for area in Area::ALL {
                                 let area = area.to_owned();
@@ -68,7 +68,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                                 { let found = found.clone(); let area = area.clone(); move || found.get().iter().copied().filter(|section| section.area() == area).collect::<Vec<_>>() },
                                                 |section| *section,
                                                 move |__m, section| {
-                                                    ::telar::__markup::MarkupCall::call(__m, ItemProps::props().__follow_label({ let section = section.clone(); move || Reactive::of(move || section.title()) }).build(), item)?;
+                                                    ::telar::__markup::MarkupCall::call(__m, ItemProps::props().__follow_label({ let section = section.clone(); move || section.get().title() }).build(), item)?;
                                                     Ok(())
                                                 },
                                                 0.0,
@@ -81,9 +81,9 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 }
                             }
                             Ok(())
-                        }
                         },
                     )?;
+                    }
                     Ok(())
                 }
                 }

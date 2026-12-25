@@ -4,6 +4,7 @@ use layout_core::{LayoutError, LayoutStyle};
 use reactive_core::{ReadSignal, signal};
 
 use super::*;
+use crate::child_host::fragment_branches;
 use crate::context::{NodeId, reset_layout_runtime};
 use crate::reactive_list::ReactiveList;
 
@@ -98,9 +99,9 @@ fn a_keyed_loop_builds_and_follows_the_rows_a_reactive_list_would() {
             sink,
             move || items.get(),
             |at: &u8| *at,
-            |sink, at| {
-                called(sink, letter(at))?;
-                if at == 1 {
+            |sink, at: ReadSignal<u8>| {
+                called(sink, letter(at.peek()))?;
+                if at.peek() == 1 {
                     called(sink, "d")?;
                 }
                 Ok(())
@@ -110,16 +111,16 @@ fn a_keyed_loop_builds_and_follows_the_rows_a_reactive_list_would() {
     });
     let today = Children::new(move || {
         let list = ReactiveList::new(
+            LayoutStyle::column(),
             move || items.get(),
             |at: &u8| *at,
-            |at| match at {
+            |at| match at.peek() {
                 1 => Ok(box_item(Container::new(
                     LayoutStyle::new().flex_column(),
-                    vec![box_item(named(letter(at))?), box_item(named("d")?)],
+                    vec![box_item(named(letter(1))?), box_item(named("d")?)],
                 )?)),
-                _ => Ok(box_item(named(letter(at))?)),
+                at => Ok(box_item(named(letter(at))?)),
             },
-            0.0,
         )?;
         Ok(vec![box_item(list)])
     });
@@ -154,7 +155,7 @@ fn a_keyless_loop_follows_its_items_as_a_positional_list_would() {
         )
     });
     let today = Children::new(move || {
-        let list = ReactiveList::positional(move || items.get(), row, 0.0)?;
+        let list = ReactiveList::positional(LayoutStyle::column(), move || items.get(), row)?;
         Ok(vec![box_item(list)])
     });
 
@@ -178,8 +179,8 @@ fn a_branch_reading_state_among_placed_items_rebuilds_in_one_region_holding_what
         called(sink, "a")?;
         MarkupFlow::branch(
             sink,
-            move || shown.get(),
-            move |sink| match shown.get() {
+            move || (shown.get(), shown.get()),
+            move |sink, shown| match shown.peek() {
                 true => {
                     called(sink, "b")?;
                     called(sink, "c")
@@ -201,8 +202,8 @@ fn a_branch_reading_no_state_is_built_in_place() {
     let described: Children = markup(|sink| {
         MarkupFlow::branch(
             sink,
-            || true,
-            |sink| {
+            || (true, ()),
+            |sink, _| {
                 called(sink, "a")?;
                 called(sink, "b")
             },
@@ -222,12 +223,12 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
             sink,
             || vec![0u8],
             |at: &u8| *at,
-            move |sink, at| {
-                called(sink, letter(at))?;
+            move |sink, at: ReadSignal<u8>| {
+                called(sink, letter(at.peek()))?;
                 MarkupFlow::branch(
                     sink,
-                    move || shown.get(),
-                    move |sink| match shown.get() {
+                    move || (shown.get(), shown.get()),
+                    move |sink, shown| match shown.peek() {
                         true => called(sink, "b"),
                         false => Ok(()),
                     },
@@ -238,25 +239,23 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
     });
     let today = Children::new(move || {
         let list = ReactiveList::new(
+            LayoutStyle::column(),
             || vec![0u8],
             |at: &u8| *at,
             move |at| {
                 let region = fragment_branches(
-                    move || vec![shown.get()],
-                    |truth: &bool| *truth,
-                    move |_| match shown.get() {
+                    move || (shown.get(), shown.get()),
+                    move |shown| match shown.peek() {
                         true => Ok(vec![ChildSlot::stat(box_item(named("b")?))]),
                         false => Ok(Vec::new()),
                     },
-                    0.0,
                 );
-                let slots = vec![ChildSlot::stat(box_item(named(letter(at))?)), region];
+                let slots = vec![ChildSlot::stat(box_item(named(letter(at.peek()))?)), region];
                 Ok(box_item(Container::from_slots(
                     LayoutStyle::new().flex_column(),
                     slots,
                 )?))
             },
-            0.0,
         )?;
         Ok(vec![box_item(list)])
     });
@@ -275,28 +274,34 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
 }
 
 #[test]
-fn a_match_over_a_reading_among_placed_items_rebuilds_its_arm_in_one_region_holding_it() {
+fn a_branch_that_stays_follows_what_it_holds_and_another_takes_its_place() {
     reset();
-    let mode = signal(0u8);
+    let mode = signal((0u8, "a"));
+    let held = signal(None);
     let described: Children = markup(move |sink| {
-        MarkupFlow::choose(
+        MarkupFlow::branch(
             sink,
             move || mode.get(),
-            |at: &u8| *at,
-            |sink, at| match at {
-                0 => called(sink, "a"),
-                _ => {
-                    called(sink, "b")?;
-                    called(sink, "c")
-                }
+            move |sink, name| {
+                held.set(Some(name));
+                called(sink, name.peek())
             },
         )
     });
     let (described_host, shape) = placed(&described);
     assert_eq!(shape, "[[a]]");
+    let first = held.peek().expect("the branch was built");
 
-    mode.set(1);
-    assert_eq!(outline(described_host.layout_node()), "[[b c]]");
+    mode.set((0, "b"));
+    assert_eq!(first.peek(), "b");
+    assert_eq!(
+        outline(described_host.layout_node()),
+        "[[a]]",
+        "the branch is the one built before"
+    );
+
+    mode.set((1, "c"));
+    assert_eq!(outline(described_host.layout_node()), "[[c]]");
 }
 
 #[test]
@@ -346,7 +351,7 @@ fn windowed_rows(window: fn(ScrollViewport) -> RowWindow, keyed: bool) -> String
                             window.clone(),
                             source,
                             |name| *name,
-                            called,
+                            |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
                         )?,
                         false => MarkupVirtualPositional::windowed_positional(
                             sink,
@@ -455,25 +460,7 @@ fn a_reading_branch_among_the_items_a_component_places_is_laid_out_by_the_box_ho
     assert_laid_out_by_the_row_holding_it(markup(move |sink| {
         MarkupFlow::branch(
             sink,
-            move || shown.get(),
-            |sink| {
-                square(sink)?;
-                square(sink)
-            },
-        )
-    }));
-}
-
-/// A reading `match` among a component's content is laid out as its arm would be written there, as a loop is.
-#[test]
-fn a_reading_match_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
-    reset();
-    let mode = signal(0u8);
-    assert_laid_out_by_the_row_holding_it(markup(move |sink| {
-        MarkupFlow::choose(
-            sink,
-            move || mode.get(),
-            |at: &u8| *at,
+            move || (shown.get(), ()),
             |sink, _| {
                 square(sink)?;
                 square(sink)
@@ -527,25 +514,10 @@ fn placing_a_reading_branch_among_the_items_a_component_places_is_refused_naming
     reset();
     let shown = signal(true);
     assert_placing_refused_naming(
-        markup(move |sink| MarkupFlow::branch(sink, move || shown.get(), square)),
-        "a reading `if` or `match`",
-    );
-}
-
-#[test]
-fn placing_a_reading_match_among_the_items_a_component_places_is_refused_naming_it() {
-    reset();
-    let mode = signal(0u8);
-    assert_placing_refused_naming(
         markup(move |sink| {
-            MarkupFlow::choose(
-                sink,
-                move || mode.get(),
-                |at: &u8| *at,
-                |sink, _| square(sink),
-            )
+            MarkupFlow::branch(sink, move || (shown.get(), ()), |sink, _| square(sink))
         }),
-        "a reading `match`",
+        "a reading `if` or `match`",
     );
 }
 
@@ -553,6 +525,7 @@ fn placing_a_reading_match_among_the_items_a_component_places_is_refused_naming_
 #[test]
 fn placing_what_a_branch_reading_nothing_builds_is_taken() {
     reset();
-    let described: Children = markup(|sink| MarkupFlow::branch(sink, || true, square));
+    let described: Children =
+        markup(|sink| MarkupFlow::branch(sink, || (true, ()), |sink, _| square(sink)));
     placing(&described, |style| style.grow(1.0)).expect("a box laid out takes a placement");
 }

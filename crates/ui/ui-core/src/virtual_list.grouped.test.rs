@@ -45,7 +45,8 @@ impl Mounted {
         let scroll =
             LayoutScrollArea::new_with(LayoutStyle::new().width(VIEW).height(VIEW), |viewport| {
                 let source = || (0..60).collect::<Vec<usize>>();
-                let row = |_, at: usize| {
+                let row = |_, at: ReadSignal<usize>| {
+                    let at = at.peek();
                     let row = StyledContainer::new(
                         LayoutStyle::new().height(ROW).shrink(0.0),
                         |_: Rect| RectStyle::default(),

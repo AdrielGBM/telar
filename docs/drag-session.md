@@ -232,11 +232,11 @@ scroll grow:1 min_height:0 a11y_label:"The text"
         text_title
         reorder_zone group:(long_text(&session, lines))
             for line in lines.get() key *line virtual estimated_height:48 rows:rows
-                match line
+                match $line
                     Line::Heading(id)
-                        section_heading id:id
+                        section_heading id:(id.peek())
                     Line::Sentence(id)
-                        sentence_row id:id
+                        sentence_row id:(id.peek())
 ```
 
 The design is one flat list rather than a zone per section: a section's heading and its sentences are items of

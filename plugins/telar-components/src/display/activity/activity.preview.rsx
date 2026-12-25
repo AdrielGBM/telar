@@ -70,7 +70,7 @@ canvas.expect_accessible()?;
 col gap:12 width:300
     activity announced
         for step in STEPS.iter().copied().take($count) key *step
-            activity_item label:"{step}"
+            activity_item label:"{$step}"
                 mark slot:"leading" name:Mark::Check
     button label:"Next step" variant:outline align_self:start disabled:($count == STEPS.len())
             on_press:(move |_| count.update(|count| *count = (*count + 1).min(STEPS.len())))

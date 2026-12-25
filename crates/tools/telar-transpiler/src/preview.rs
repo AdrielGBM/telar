@@ -111,12 +111,6 @@ pub(crate) fn emit_variants(code: &mut Code, previews: &Previews<'_>) -> Mapped 
             excerpt(previews.source, &doc.previews, index),
             &plain,
         ));
-        let signals: Vec<String> = preview
-            .args
-            .iter()
-            .filter(|arg| arg.kind == ArgKind::Signal)
-            .map(|arg| arg.name.clone())
-            .collect();
         let root = root_component(&preview.body);
         let mut view = ViewGen::new(previews.classes, previews.assets)
             .with_source(previews.source)
@@ -129,7 +123,6 @@ pub(crate) fn emit_variants(code: &mut Code, previews: &Previews<'_>) -> Mapped 
                     .chain([ACTIONS.to_string()])
                     .collect(),
             )
-            .with_signals(signals)
             .with_file_bindings(
                 previews
                     .bindings

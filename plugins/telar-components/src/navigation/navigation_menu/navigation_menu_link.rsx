@@ -54,4 +54,4 @@ row role:link to:props.to current:$props.current on_press:(move |_| follow()) de
                 mark name:Mark::External size:size
         if let Some(description) = $props.description
             col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
-                text "{description}"
+                text "{$description}"

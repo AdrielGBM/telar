@@ -19,7 +19,13 @@ fn builds_initial_items() {
     reset_layout_runtime();
     let items = signal(vec![1, 2, 3]);
     let src = items;
-    let list = ReactiveList::new(move || src.get(), |n: &i32| *n, |_| leaf(), 0.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || src.get(),
+        |n: &i32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     assert_eq!(list.state.borrow().children.len(), 3);
 }
 
@@ -28,7 +34,13 @@ fn reconcile_reuses_nodes_on_reorder_and_remove() {
     reset_layout_runtime();
     let items = signal(vec![1, 2, 3]);
     let src = items;
-    let list = ReactiveList::new(move || src.get(), |n: &i32| *n, |_| leaf(), 0.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || src.get(),
+        |n: &i32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     let v1: Vec<NodeId> = list
         .state
         .borrow()
@@ -55,7 +67,13 @@ fn added_item_gets_laid_out_after_relayout() {
     reset_layout_runtime();
     let items = signal(vec![1i32, 2]);
     let src = items;
-    let list = ReactiveList::new(move || src.get(), |n: &i32| *n, |_| leaf(), 0.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || src.get(),
+        |n: &i32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     let list_node = list.layout_node();
     compute_layout(
         list_node,
@@ -89,7 +107,13 @@ fn reconcile_appends_new_item() {
     reset_layout_runtime();
     let items = signal(vec![1, 2]);
     let src = items;
-    let list = ReactiveList::new(move || src.get(), |n: &i32| *n, |_| leaf(), 0.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || src.get(),
+        |n: &i32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     let v1: Vec<NodeId> = list
         .state
         .borrow()
@@ -114,7 +138,13 @@ fn with_gap_spaces_items_in_layout() {
     reset_layout_runtime();
     let items = signal(vec![1i32, 2]);
     let src = items;
-    let list = ReactiveList::new(move || src.get(), |n: &i32| *n, |_| leaf(), 8.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column().gap(8.0),
+        move || src.get(),
+        |n: &i32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     let list_node = list.layout_node();
     compute_layout(
         list_node,
@@ -138,7 +168,8 @@ fn positional_reuses_nodes_on_append() {
     reset_layout_runtime();
     let items = signal(vec![1, 2]);
     let src = items;
-    let list = ReactiveList::positional(move || src.get(), |_| leaf(), 0.0).unwrap();
+    let list =
+        ReactiveList::positional(LayoutStyle::column(), move || src.get(), |_| leaf()).unwrap();
     let v1: Vec<NodeId> = list
         .state
         .borrow()
@@ -174,7 +205,8 @@ fn mounted_labels(labels: &[&'static str]) -> (RwSignal<Vec<&'static str>>, ui_t
 
     reset_layout_runtime();
     let items = signal(labels.to_vec());
-    let list = ReactiveList::positional(move || items.get(), label_row, 0.0).unwrap();
+    let list =
+        ReactiveList::positional(LayoutStyle::column(), move || items.get(), label_row).unwrap();
     compute_layout(
         list.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -236,7 +268,8 @@ fn a_keyed_row_keeps_its_widget_and_still_sees_its_new_value() {
 
     let (sink, counter) = (Rc::clone(&seen), Rc::clone(&builds));
     let source = rows;
-    let list = ReactiveList::keyed(
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || source.get(),
         |row: &Row| row.id,
         move |held: reactive_core::ReadSignal<Row>| {
@@ -280,10 +313,11 @@ fn a_child_may_remove_itself_from_inside_its_own_handler() {
     let src = items;
     let pressed = items;
     let mut list = ReactiveList::new(
+        LayoutStyle::column(),
         move || src.get(),
         |n: &i32| *n,
-        move |n: i32| {
-            let items = pressed;
+        move |n| {
+            let (items, n) = (pressed, n.peek());
             Ok(Box::new(
                 StyledContainer::new(
                     LayoutStyle::new().width(50.0).height(20.0),
@@ -295,7 +329,6 @@ fn a_child_may_remove_itself_from_inside_its_own_handler() {
                 }),
             ) as Box<dyn LayoutItem>)
         },
-        0.0,
     )
     .unwrap();
     compute_layout(
@@ -337,14 +370,14 @@ fn rebuilding_a_row_does_not_accumulate_what_its_build_created() {
     let source = items;
     let kept = Rc::clone(&escaped);
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || source.get(),
         |n: &usize| *n,
-        move |n: usize| {
-            let per_row = signal(n);
+        move |n| {
+            let per_row = signal(n.peek());
             kept.borrow_mut().push(per_row);
             leaf()
         },
-        0.0,
     )
     .unwrap();
 
@@ -375,7 +408,13 @@ fn a_disposed_row_frees_every_node_beneath_it() {
     reset_layout_runtime();
     let items = signal(Vec::<u32>::new());
     let src = items;
-    let _list = ReactiveList::new(move || src.get(), |n: &u32| *n, |_| nested_row(), 0.0).unwrap();
+    let _list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || src.get(),
+        |n: &u32| *n,
+        |_| nested_row(),
+    )
+    .unwrap();
     let baseline = crate::context::live_node_count();
 
     for round in 0..10u32 {
@@ -419,13 +458,13 @@ fn a_list_row_removed_and_added_back_mid_exit_keeps_its_identity() {
     let list = {
         let builds = std::rc::Rc::clone(&builds);
         ReactiveList::new(
+            LayoutStyle::column(),
             move || items.get(),
             |n: &u32| *n,
             move |_| {
                 builds.set(builds.get() + 1);
                 faded_leaf()
             },
-            0.0,
         )
         .unwrap()
     };
@@ -466,13 +505,13 @@ fn a_failed_pass_leaves_a_returning_row_leaving() {
     reset_layout_runtime();
     let items = signal(vec![1u32, 2, 3]);
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
-        |n| match n {
-            100.. => panic!("row {n} failed"),
+        |n| match n.peek() {
+            n @ 100.. => panic!("row {n} failed"),
             _ => faded_leaf(),
         },
-        0.0,
     )
     .unwrap();
     let before = row_nodes(&list);
@@ -523,7 +562,13 @@ fn a_row_added_after_the_list_is_built_plays_its_entrance() {
     motion_core::reset();
     let items = signal(vec![1u32]);
     let tree = ui_tree::ComponentList::new(
-        ReactiveList::new(move || items.get(), |n: &u32| *n, |_| faded_leaf(), 0.0).unwrap(),
+        ReactiveList::new(
+            LayoutStyle::column(),
+            move || items.get(),
+            |n: &u32| *n,
+            |_| faded_leaf(),
+        )
+        .unwrap(),
     );
     assert!(
         drawn_opacities(&tree).is_empty(),
@@ -544,7 +589,13 @@ fn a_row_added_after_the_list_is_built_plays_its_entrance() {
 fn a_row_whose_boxes_declare_no_exit_goes_at_once() {
     reset_layout_runtime();
     let items = signal(vec![1u32, 2]);
-    let list = ReactiveList::new(move || items.get(), |n: &u32| *n, |_| leaf(), 0.0).unwrap();
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || items.get(),
+        |n: &u32| *n,
+        |_| leaf(),
+    )
+    .unwrap();
     let before = row_nodes(&list);
     items.set(vec![1]);
     assert_eq!(row_nodes(&list), vec![before[0]]);
@@ -556,7 +607,8 @@ fn a_row_whose_boxes_declare_no_exit_goes_at_once() {
 fn a_keyed_list_frees_the_value_of_every_key_that_leaves() {
     reset_layout_runtime();
     let items = signal(Vec::<u32>::new());
-    let list = ReactiveList::keyed(
+    let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
         |_: reactive_core::ReadSignal<u32>| leaf(),
@@ -582,7 +634,8 @@ fn a_keyed_row_that_returns_mid_exit_keeps_its_value_handle() {
     let seen: Rc<Cell<Option<reactive_core::ReadSignal<Row>>>> = Rc::default();
     let list = {
         let seen = Rc::clone(&seen);
-        ReactiveList::keyed(
+        ReactiveList::new(
+            LayoutStyle::column(),
             move || items.get(),
             |row: &Row| row.0,
             move |held| {
@@ -627,13 +680,13 @@ fn an_effect_woken_by_a_row_build_may_change_the_same_list() {
         }
     });
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
         move |n| {
-            built.set(n);
+            built.set(n.peek());
             leaf()
         },
-        0.0,
     )
     .unwrap();
 
@@ -652,13 +705,13 @@ fn a_row_build_that_panics_outside_a_boundary_leaves_the_list_whole() {
     reset_layout_runtime();
     let items = signal(vec![1u32, 2]);
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
         |n| {
-            assert_ne!(n, 99, "row build failed");
+            assert_ne!(n.peek(), 99, "row build failed");
             leaf()
         },
-        0.0,
     )
     .unwrap();
     let before = row_nodes(&list);
@@ -690,16 +743,16 @@ fn rows_that_fail_to_build_leave_nothing_behind() {
     reset_layout_runtime();
     let items = signal(vec![1u32]);
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
         |n| {
-            stateful_leaf(match n {
+            stateful_leaf(match n.peek() {
                 100.. => Failure::Panic,
                 50.. => Failure::Err,
                 _ => Failure::None,
             })
         },
-        0.0,
     )
     .unwrap();
     let baseline = live();
@@ -727,13 +780,13 @@ fn duplicate_keys_keep_one_row_each_and_leak_nothing() {
     let builds = Rc::new(Cell::new(0u32));
     let counted = Rc::clone(&builds);
     let list = ReactiveList::new(
+        LayoutStyle::column(),
         move || items.get(),
         |n: &u32| *n,
         move |_| {
             counted.set(counted.get() + 1);
             stateful_leaf(Failure::None)
         },
-        0.0,
     )
     .unwrap();
     let rows = row_nodes(&list);
@@ -780,7 +833,8 @@ fn a_keyed_list_with_duplicate_keys_gives_each_row_its_own_value() {
     let rows = signal(vec![(1u32, "a"), (1, "b")]);
     let seen = Rc::new(RefCell::new(Vec::<reactive_core::ReadSignal<Row>>::new()));
     let sink = Rc::clone(&seen);
-    let _list = ReactiveList::keyed(
+    let _list = ReactiveList::new(
+        LayoutStyle::column(),
         move || rows.get(),
         |row: &Row| row.0,
         move |held| {
@@ -837,7 +891,13 @@ mod layout_animation {
     }
 
     fn keyed_list(items: RwSignal<Vec<u32>>) -> ReactiveList {
-        ReactiveList::new(move || items.get(), |n: &u32| *n, |_| leaf(), 0.0).unwrap()
+        ReactiveList::new(
+            LayoutStyle::column(),
+            move || items.get(),
+            |n: &u32| *n,
+            |_| leaf(),
+        )
+        .unwrap()
     }
 
     /// The opacity a row's own drawing composites at: its outermost layer's, or fully opaque without one.
@@ -858,7 +918,13 @@ mod layout_animation {
     }
 
     fn faded_list(items: RwSignal<Vec<u32>>) -> ReactiveList {
-        ReactiveList::new(move || items.get(), |n: &u32| *n, |_| faded_leaf(), 0.0).unwrap()
+        ReactiveList::new(
+            LayoutStyle::column(),
+            move || items.get(),
+            |n: &u32| *n,
+            |_| faded_leaf(),
+        )
+        .unwrap()
     }
 
     fn row(list: &ReactiveList, index: usize) -> Child {
@@ -1123,10 +1189,10 @@ mod layout_animation {
         let mut list = {
             let presses = presses.clone();
             ReactiveList::new(
+                LayoutStyle::column(),
                 move || items.get(),
                 |n: &u32| *n,
-                move |n| button(Rc::clone(&presses[n as usize - 1])),
-                0.0,
+                move |n| button(Rc::clone(&presses[n.peek() as usize - 1])),
             )
             .unwrap()
             .animate_layout(slide())
@@ -1201,6 +1267,7 @@ fn a_row_is_not_built_again_by_what_it_read_while_it_was_built() {
     let builds = Rc::new(Cell::new(0));
     let counted = Rc::clone(&builds);
     let _list = ReactiveList::new(
+        LayoutStyle::column(),
         move || {
             runs.set(runs.get() + 1);
             vec![runs.get()]
@@ -1211,7 +1278,6 @@ fn a_row_is_not_built_again_by_what_it_read_while_it_was_built() {
             counted.set(counted.get() + 1);
             leaf()
         },
-        0.0,
     )
     .unwrap();
     read.set(1);
@@ -1248,8 +1314,17 @@ fn an_edited_item_wakes_only_its_own_row() {
     for by_key in [true, false] {
         let (items, runs) = counted_rows(100);
         let _list = match by_key {
-            true => ReactiveList::keyed(move || items.get(), |row| row.0, counting_row(&runs)),
-            false => ReactiveList::positional(move || items.get(), counting_row(&runs), 0.0),
+            true => ReactiveList::new(
+                LayoutStyle::column(),
+                move || items.get(),
+                |row| row.0,
+                counting_row(&runs),
+            ),
+            false => ReactiveList::positional(
+                LayoutStyle::column(),
+                move || items.get(),
+                counting_row(&runs),
+            ),
         }
         .unwrap();
         assert_eq!(runs.take(), 100);
@@ -1266,7 +1341,13 @@ fn an_edited_item_wakes_only_its_own_row() {
 fn a_row_moved_with_its_item_unchanged_is_not_woken() {
     reset_layout_runtime();
     let (items, runs) = counted_rows(10);
-    let _list = ReactiveList::keyed(move || items.get(), |row| row.0, counting_row(&runs)).unwrap();
+    let _list = ReactiveList::new(
+        LayoutStyle::column(),
+        move || items.get(),
+        |row| row.0,
+        counting_row(&runs),
+    )
+    .unwrap();
     runs.take();
 
     items.update(|rows| rows.reverse());
@@ -1295,7 +1376,7 @@ fn what_comparing_two_items_reads_does_not_run_the_source_again() {
         counted.set(counted.get() + 1);
         items.get()
     };
-    let _list = ReactiveList::positional(source, |_| leaf(), 0.0).unwrap();
+    let _list = ReactiveList::positional(LayoutStyle::column(), source, |_| leaf()).unwrap();
     items.update(|_| {});
     assert_eq!(runs.take(), 2);
 

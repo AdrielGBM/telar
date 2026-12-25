@@ -49,35 +49,24 @@ pub fn section_page(props: SectionPageProps) -> Result<Box<dyn LayoutItem>, Layo
                     Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_0, __node_1, __text_1])?
                 };
                 __slots.push(ChildSlot::stat(box_item(__col_2)));
-                let __node_2_build =
+                __slots.extend({
+                    let page = page.clone();
+                    ::telar::__markup::branches(
                     {
-                        let page = page.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let page = ::core::clone::Clone::clone(&page); 
+                    let page = page.clone();
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(page.concepts.iter()); __runs.set(__runs.get() + 1); (__runs.get(), ()) } }
+                    },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let page = ::core::clone::Clone::clone(&page); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for concept in page.concepts.iter() {
                             let concept = concept.to_owned();
-                            let __node_3 = concept_frame(ConceptFrameProps::props().__forward_concept(::core::clone::Clone::clone(&concept)).build())?;
-                            __slots.push(ChildSlot::stat(box_item(__node_3)));
+                            let __node_2 = concept_frame(ConceptFrameProps::props().__forward_concept(::core::clone::Clone::clone(&concept)).build())?;
+                            __slots.push(ChildSlot::stat(box_item(__node_2)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_2_source =
-                    {
-                        let page = page.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(page.concepts.iter()); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-                    };
-                if ::telar::__markup::reads_state(&__node_2_source).1 {
-                    let __node_2 = ::telar::__markup::fragment_branches(
-                        __node_2_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_2_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_2);
-                } else {
-                    __slots.extend(__node_2_build()?);
-                }
+                    },
+                )?
+                });
                 Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).max_width(960.0).pad(32.0).gap(32.0), __slots)?.role(::telar::Role::Main)
             };
             Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).align(AlignItems::CENTER), children![__col_1])?

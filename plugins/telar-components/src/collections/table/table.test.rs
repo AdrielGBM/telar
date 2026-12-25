@@ -117,7 +117,8 @@ fn content(columns: Vec<Col>, rows: impl Fn() -> Vec<Row> + 'static) -> TableCon
             table,
             move || rows(),
             |row: &Row| row.0.clone(),
-            |table, (_, texts)| {
+            |table, row| {
+                let texts = row.peek().1;
                 let cells: Cells = markup(move |cells| {
                     for text in &texts {
                         MarkupCall::call(
@@ -326,7 +327,8 @@ fn a_keyed_row_under_an_if_inside_a_loop_comes_and_goes_with_what_it_reads() {
             table,
             files,
             |row: &Row| row.0.clone(),
-            move |rows, (id, texts)| {
+            move |rows, row| {
+                let (id, texts) = row.peek();
                 let name = texts[0].clone();
                 MarkupCall::call(
                     rows,
@@ -335,8 +337,8 @@ fn a_keyed_row_under_an_if_inside_a_loop_comes_and_goes_with_what_it_reads() {
                 )?;
                 MarkupFlow::branch(
                     rows,
-                    move || detailed.get(),
-                    move |rows| match detailed.get() {
+                    move || (detailed.get(), ()),
+                    move |rows, _| match detailed.get() {
                         true => {
                             let detail =
                                 vec![format!("{name} details"), String::new(), String::new()];
@@ -1922,6 +1924,21 @@ fn hearing(heard: &Changes) -> impl Fn(Vec<Arc<str>>) + 'static {
         let rows = rows.iter().map(|id| id.to_string()).collect();
         heard.borrow_mut().push(rows);
     }
+}
+
+#[test]
+fn a_table_gives_back_every_signal_of_the_rows_that_go() {
+    crate::test_support::fresh_layout_runtime();
+    let source = signal(files());
+    let declared = content(columns(), move || source.get());
+    let mounted = RefCell::new(Mounted::mount(declared, 300.0, true));
+    let held = crate::test_support::signals_held_each_round(|| {
+        source.set(many(40));
+        mounted.borrow_mut().settle();
+        source.set(files());
+        mounted.borrow_mut().settle();
+    });
+    assert_eq!(held[0], held[2], "{held:?}");
 }
 
 /// A table handed `on_change` alone is a grid choosing one row of its own, and each row the person chooses is reported with the rows chosen after it; bound to several, they are reported in the order chosen, and the app writing them reports nothing.

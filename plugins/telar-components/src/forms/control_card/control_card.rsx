@@ -71,4 +71,4 @@ card_press focus:focus hovered:hovered disabled:(control.disabled()) style:(prop
                     // Hidden from a reader, whom the control's own description already tells.
                     col pad_start:(control.label_start()) font_size:(size.text_scale() * shared::CAPTION_RATIO)em
                             color:(if control.disabled() { shared::muted() } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) }) a11y:hidden
-                        text "{description}"
+                        text "{$description}"

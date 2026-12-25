@@ -243,8 +243,6 @@ pub struct ViewGen<'a> {
     counters: HashMap<String, usize>,
     /// Identifiers the `[logic]` zone binds: what the closures the view emits capture, and so may have to copy rather than move — see [`crate::signal_scan::scan_locals`].
     locals: Vec<String>,
-    /// Names the `[logic]` zone bound to a `signal(…)` or `memo(…)`, plus the item signal of each enclosing keyless reactive `for` row. Read to tell a genuinely static iterable from one that reads reactive state without the `$` that would make the loop follow it — see [`ViewGen::signal_named_in`].
-    signals: Vec<String>,
     /// Indentation depth (in 4-space units) for the current emission scope.
     indent: usize,
     /// What the enclosing loops, `if let`s and `match` arms bind, cloned per closure like signals: a binding there is often a borrow, and a widget closure needs `'static` captures.
@@ -346,7 +344,6 @@ impl<'a> ViewGen<'a> {
             classes,
             counters: HashMap::new(),
             locals: Vec::new(),
-            signals: Vec::new(),
             indent: 1,
             loop_variables: Vec::new(),
             loop_depth: 0,
@@ -454,7 +451,7 @@ impl<'a> ViewGen<'a> {
         }
     }
 
-    /// Whether the child accumulator in scope hosts `ChildSlot`s — i.e. a reactive `for`/`if` here can be a transparent fragment. Outside a slot host (a bare root, overlay/scroll) it must fall back to a boxed `ReactiveList`.
+    /// Whether the child accumulator in scope hosts `ChildSlot`s — i.e. a reactive `for`/`if` here can be a transparent fragment. Outside a slot host (a bare root, overlay/scroll) it is boxed in a node of its own.
     fn in_slot_host(&self) -> bool {
         self.child_sinks.last() == Some(&ChildSink::Slots)
     }
@@ -496,11 +493,6 @@ impl<'a> ViewGen<'a> {
 
     pub(crate) fn with_theme_access(mut self, theme_access: ThemeAccess) -> Self {
         self.theme_access = theme_access;
-        self
-    }
-
-    pub(crate) fn with_signals(mut self, signals: Vec<String>) -> Self {
-        self.signals = signals;
         self
     }
 
@@ -574,7 +566,7 @@ impl<'a> ViewGen<'a> {
         // Returned directly so the branch is the component root: an injected column would trap a `row align:stretch` at content height.
         if let [ViewNode::IfBlock(block)] = nodes {
             let src0 = block.line.saturating_sub(1);
-            let root = self.emit_followed_root(block);
+            let root = self.emit_root_if(block);
             return format!("{SRC_PUSH}{src0}\n{root}\n{SRC_POP}");
         }
 

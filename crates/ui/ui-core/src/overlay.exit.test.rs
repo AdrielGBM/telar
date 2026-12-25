@@ -64,9 +64,9 @@ impl Page {
         let dialog = {
             let inside = Rc::clone(&inside);
             fragment_branches(
-                move || vec![open.get()],
-                |shown: &bool| *shown,
+                move || (open.get(), open.get()),
                 move |shown| {
+                    let shown = shown.peek();
                     if !shown {
                         return Ok(Vec::new());
                     }
@@ -90,7 +90,6 @@ impl Page {
                     )?;
                     Ok(vec![ChildSlot::stat(box_item(overlay))])
                 },
-                0.0,
             )
         };
         let root = Container::from_slots(
@@ -240,16 +239,16 @@ fn reopened_mid_exit_it_turns_back_as_the_one_live_overlay() {
 /// A row of a page holding a hint drawn over it in an overlay, which fades in and out.
 fn row_with_hint(row: RwSignal<bool>, hint: RwSignal<bool>) -> ChildSlot {
     fragment_branches(
-        move || vec![row.get()],
-        |shown: &bool| *shown,
+        move || (row.get(), row.get()),
         move |shown| {
+            let shown = shown.peek();
             if !shown {
                 return Ok(Vec::new());
             }
             let bubble = fragment_branches(
-                move || vec![hint.get()],
-                |shown: &bool| *shown,
+                move || (hint.get(), hint.get()),
                 move |shown| {
+                    let shown = shown.peek();
                     if !shown {
                         return Ok(Vec::new());
                     }
@@ -264,11 +263,9 @@ fn row_with_hint(row: RwSignal<bool>, hint: RwSignal<bool>) -> ChildSlot {
                     })?;
                     Ok(vec![ChildSlot::stat(box_item(overlay))])
                 },
-                0.0,
             );
             Ok(vec![ChildSlot::stat(box_item(words("Row"))), bubble])
         },
-        0.0,
     )
 }
 

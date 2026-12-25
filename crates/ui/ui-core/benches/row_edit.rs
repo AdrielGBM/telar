@@ -45,7 +45,15 @@ fn line(held: ReadSignal<Row>) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 fn every_row_built(items: RwSignal<Vec<Row>>) -> Box<dyn LayoutItem> {
-    box_item(ReactiveList::keyed(move || items.get(), |row| row.id, line).unwrap())
+    box_item(
+        ReactiveList::new(
+            LayoutStyle::column(),
+            move || items.get(),
+            |row| row.id,
+            line,
+        )
+        .unwrap(),
+    )
 }
 
 fn rows_on_screen_built(items: RwSignal<Vec<Row>>) -> Box<dyn LayoutItem> {

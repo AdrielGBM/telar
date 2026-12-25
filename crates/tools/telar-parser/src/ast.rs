@@ -187,7 +187,7 @@ pub struct ViewSection {
 
 /// A `match <scrutinee> [as <binding>] [key <expr>]` block: the branching an `if` cannot do, because it extracts a payload from the matched variant and renders a structurally different subtree per arm.
 ///
-/// A `$`-prefixed scrutinee marks it reactive (the shown arm swaps when the value changes); a plain one chooses its arm once at construction. `binding` names the matched value so `key_expr` can reach it — without a key a reactive match reconciles on the variant alone, so it rebuilds when the shape changes but not when the payload does.
+/// A `$` in the scrutinee marks it reactive: the arm shown is the one that matches now, and it stays while it goes on matching, the names its pattern binds being readings of what it holds. A plain one chooses its arm once at construction. `binding` names the matched value so `key_expr` can reach it: a key builds the arm again whenever the part of the value it names changes.
 #[derive(Debug, Clone)]
 pub struct MatchBlock {
     /// The expression matched on, trimmed; a leading `$` marks it reactive.
@@ -343,7 +343,7 @@ pub struct IfBlock {
     pub condition_start: usize,
 }
 
-/// A `for ... in ...` loop block in the view. A `$`-prefixed `iterable`, or any `iterable` with a `key_expr`, marks a reconciled list (re-run + keyed reconciliation); a plain iterable without one is a construction loop, built again as a whole whenever what it read changes. `key_expr` is the optional `key <expr>` clause giving each item a stable identity for reconciliation; without it, a reactive list keys each row on its index and binds the pattern, a single name, to a signal of the item now at that index. `gap_expr` is the optional trailing `gap:<expr>` clause (space between reconciled items), reconciled lists only.
+/// A `for ... in ...` loop block in the view. A `$`-prefixed `iterable`, or any `iterable` with a `key_expr`, marks a reconciled list (re-run + keyed reconciliation); a plain iterable without one is a construction loop, built again as a whole whenever what it read changes. `key_expr` is the optional `key <expr>` clause giving each item a stable identity for reconciliation; without it, a reactive list keys each row on its index. Either way the names of the pattern bind readings of the row's item. `gap_expr` is the optional trailing `gap:<expr>` clause (space between reconciled items), reconciled lists only.
 #[derive(Debug, Clone)]
 pub struct ForBlock {
     /// The loop pattern bound to each item, such as `item` or `(i, x)`.
@@ -394,17 +394,17 @@ impl ForHeader {
 /// What a `for` pattern binds for each row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoopItem {
-    /// A loop over a reading (`$items`) with no `key` keys each row on its index, so its pattern binds a signal of the item now at that index: a handle the body reads as `$item` and hands on bare.
+    /// A loop with a `key` or over a reading (`$items`) keeps each row while its key, or its place, is there, so each name of its pattern binds a reading of the item, or of the part of it the name takes: a handle the body reads as `$item` and hands on bare.
     Signal,
-    /// Any other loop builds each row from its item, so its pattern binds the item's value.
+    /// Any other loop is built as a whole, so its pattern binds the item's value.
     Value,
 }
 
 impl LoopItem {
     fn of(iterable: &str, key_expr: Option<&str>) -> Self {
         match (iterable.trim_start().starts_with('$'), key_expr) {
-            (true, None) => Self::Signal,
-            _ => Self::Value,
+            (false, None) => Self::Value,
+            _ => Self::Signal,
         }
     }
 }

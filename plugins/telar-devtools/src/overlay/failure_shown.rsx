@@ -21,7 +21,9 @@ let kind =
 
 [view]
 col align:center justify:center pad:(WORKBENCH_GRID * 2.0) input_transparent
-    if let Some(foldable) = $kind
-        let on_fold = fold(model, foldable)
-        failure_panel title:(shown(model, title)) detail:(shown(model, hint)) errors:(shown(model, errors)) text:(shown(model, text))
-                on_open_source:(|spot| { telar::open_source(&spot); }) on_fold:on_fold width:100% max_width:PANEL_MAX_WIDTH max_height:70%
+    match $kind as kind key *kind
+        Some(foldable)
+            let on_fold = fold(model, foldable.peek())
+            failure_panel title:(shown(model, title)) detail:(shown(model, hint)) errors:(shown(model, errors)) text:(shown(model, text))
+                    on_open_source:(|spot| { telar::open_source(&spot); }) on_fold:on_fold width:100% max_width:PANEL_MAX_WIDTH max_height:70%
+        None

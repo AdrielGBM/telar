@@ -34,7 +34,7 @@ struct ListState {
     departed: Vec<u64>,
 }
 
-/// A reactive list: `for item in $items key id` (or, keyless, `for item in $items`) in `.rsx`. Re-runs its source reactively and reconciles the item widgets — a row whose key persists keeps its node and widget, new keys are built, gone ones are disposed, and the layout children are reordered — instead of rebuilding the whole block on every change. [`new`](Self::new) and [`with_style`](Self::with_style) key each row on its item and hand the builder an owned copy; [`keyed`](Self::keyed) and [`positional`](Self::positional) hand it a live handle on the item, keyed on an identity or on the row's index.
+/// A reactive list: `for item in $items key id` (or, keyless, `for item in $items`) in `.rsx`. Re-runs its source reactively and reconciles the item widgets — a row whose key persists keeps its node and widget, new keys are built, gone ones are disposed, and the layout children are reordered — instead of rebuilding the whole block on every change. The builder is handed a signal of its item, never the item: the key says whether this is still the same row, and the signal carries what that row now says, so a row keeps whatever it holds, a caret, a drag in progress, a scroll position, while what it shows follows the data. A row is woken only when its item differs from the one it held. [`new`](Self::new) names its rows by a key and [`positional`](Self::positional) by their place.
 pub struct ReactiveList {
     node: NodeId,
     rect: ReadSignal<Rect>,
@@ -44,14 +44,6 @@ pub struct ReactiveList {
 }
 
 impl ReactiveList {
-    /// Runs the reconciled items along the horizontal axis instead of stacking them.
-    ///
-    /// Every constructor builds a column, because a list's own node exists before it is attached and cannot ask a parent it does not have yet. A `for` written inside a `row` reconciles into that row as a transparent fragment and never reaches here; one that *cannot* — inside a reactive `if`, say, which owns a node of its own — is boxed, and this is how it learns which way its items run.
-    pub fn as_row(self) -> Self {
-        crate::context::set_container_row(self.node);
-        self
-    }
-
     /// Slides rows to wherever the layout moves them, under `curve`, instead of letting them jump; a row leaving through an exit its boxes play also gives up its space as that exit starts, so the list closes over the exit's duration rather than jumping once it ends.
     pub fn animate_layout(self, curve: impl Into<Curve>) -> Self {
         let curve = curve.into();
@@ -64,56 +56,13 @@ impl ReactiveList {
         self
     }
 
-    /// `source` reads the reactive item collection; `key` extracts a stable identity per item; `build` constructs one widget per item, creating its nodes against the live (thread-local) layout tree from inside the reconcile effect.
+    /// A list laid out by `style`, whose direction and gap its rows follow: `source` reads the items, `key` gives each its identity, and `build` builds one row per item, in the live layout tree, from a signal of the item now under its key.
     pub fn new<Item, Key, S, K, B>(
-        source: S,
-        key: K,
-        build: B,
-        gap: f32,
-    ) -> Result<Self, LayoutError>
-    where
-        Key: Hash + 'static,
-        Item: 'static,
-        S: Fn() -> Vec<Item> + 'static,
-        K: Fn(&Item) -> Key + 'static,
-        B: Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        Self::build(
-            LayoutStyle::new().flex_column().gap(gap),
-            source,
-            build,
-            move |item: &Item, _idx: usize| hash_key(&key(item)),
-        )
-    }
-
-    /// Keyed like [`new`](Self::new)/`with_gap`, but the caller supplies the container's [`LayoutStyle`] — flex direction, gap, alignment. Use it for a horizontal reactive row (e.g. a bar's workspace chips), which the column-oriented constructors can't express.
-    pub fn with_style<Item, Key, S, K, B>(
-        container_style: LayoutStyle,
+        style: LayoutStyle,
         source: S,
         key: K,
         build: B,
     ) -> Result<Self, LayoutError>
-    where
-        Key: Hash + 'static,
-        Item: 'static,
-        S: Fn() -> Vec<Item> + 'static,
-        K: Fn(&Item) -> Key + 'static,
-        B: Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        Self::build(
-            container_style,
-            source,
-            build,
-            move |item: &Item, _idx: usize| hash_key(&key(item)),
-        )
-    }
-
-    /// A keyed list whose builder receives a **live handle** to its item rather than a copy of it.
-    ///
-    /// The difference decides what a row is allowed to be. With an owned snapshot, a key that persists reuses the widget and the new value is discarded — so a row that must follow its data has to be keyed on that data, which rebuilds it and throws away whatever local state it held: a caret, a drag in progress, a scroll position. Keying on identity and reading the value through a handle separates the two questions — the key decides whether this is still the same row, the handle carries what that row now says. A row is woken only when its item differs from the one it held, so an edit to one item runs what that row reads and nothing of the others.
-    ///
-    /// Use [`Self::new`] where a row genuinely *is* its value, which most lists are, and this where a row outlives its contents.
-    pub fn keyed<Item, Key, S, K, B>(source: S, key: K, build: B) -> Result<Self, LayoutError>
     where
         Key: Hash + 'static,
         Item: RowItem,
@@ -122,26 +71,25 @@ impl ReactiveList {
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         Self::build_held(
-            LayoutStyle::new().flex_column(),
+            style,
             source,
             move |item: &Item, _idx: usize| hash_key(&key(item)),
             build,
         )
     }
 
-    /// A keyless reactive list: `for item in $items` with no `key` clause. It is a [`keyed`](Self::keyed) list whose key is the row's index, so the row at a position stays and its handle follows whatever item now sits there: an append or truncate reuses every surviving row, and a reorder or an edit in place reaches each row through its handle.
-    pub fn positional<Item, S, B>(source: S, build: B, gap: f32) -> Result<Self, LayoutError>
+    /// [`new`](Self::new) for items with no key, `for item in $items`: the row at a position stays and its signal follows whatever item now sits there, so an append or truncate reuses every surviving row, and a reorder or an edit in place reaches each row through its signal.
+    pub fn positional<Item, S, B>(
+        style: LayoutStyle,
+        source: S,
+        build: B,
+    ) -> Result<Self, LayoutError>
     where
         Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        Self::build_held(
-            LayoutStyle::new().flex_column().gap(gap),
-            source,
-            |_item: &Item, idx: usize| idx as u64,
-            build,
-        )
+        Self::build_held(style, source, |_item: &Item, idx: usize| idx as u64, build)
     }
 
     fn build_held<Item, S, KeyFn, B>(
@@ -165,28 +113,6 @@ impl ReactiveList {
             move |item: Item, k: u64| build(held.hold(item, k)),
             keyer,
             move |item: &Item, k: u64| values.sync(item, k),
-            every_row(),
-        )
-    }
-
-    fn build<Item, S, B, KeyFn>(
-        container_style: LayoutStyle,
-        source: S,
-        build: B,
-        keyer: KeyFn,
-    ) -> Result<Self, LayoutError>
-    where
-        Item: 'static,
-        S: Fn() -> Vec<Item> + 'static,
-        B: Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-        KeyFn: Fn(&Item, usize) -> u64 + 'static,
-    {
-        Self::build_with_sync(
-            container_style,
-            source,
-            move |item, _| build(item),
-            keyer,
-            |_, _| {},
             every_row(),
         )
     }

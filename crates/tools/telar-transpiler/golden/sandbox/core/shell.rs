@@ -69,49 +69,38 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __node_0 = top_bar(TopBarProps::props().__forward_wide(::core::clone::Clone::clone(&wide)).__forward_drawer_open(::core::clone::Clone::clone(&drawer_open)).__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
         let __row_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_1_build =
+            __slots.extend({
+                let wide = wide.clone();
+                let theme = theme.clone();
+                let chosen = chosen.clone();
+                ::telar::__markup::branches(
                 {
-                    let wide = wide.clone();
-                    let theme = theme.clone();
-                    let chosen = chosen.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); let chosen = ::core::clone::Clone::clone(&chosen); 
+                let wide = wide.clone();
+                move || (wide.get(), ())
+                },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); let chosen = ::core::clone::Clone::clone(&chosen); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if wide.get() {
                         let __col_1 = {
-                            let __node_2 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(SIDEBAR_WIDTH).shrink(0.0).height(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__node_2])?
+                            let __node_1 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
+                            StyledContainer::new(LayoutStyle::new().flex_column().width(SIDEBAR_WIDTH).shrink(0.0).height(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__node_1])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__col_1)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_1_source =
-                {
-                    let wide = wide.clone();
-move || vec![wide.get()]
-                };
-            if ::telar::__markup::reads_state(&__node_1_source).1 {
-                let __node_1 = ::telar::__markup::fragment_branches(
-                    __node_1_source,
-                    |__truth: &bool| *__truth,
-                    move |_| __node_1_build(),
-                    0.0,
-                );
-                __slots.push(__node_1);
-            } else {
-                __slots.extend(__node_1_build()?);
-            }
+                },
+            )?
+            });
             let __col_2 = {
-                let __node_3 = tab_host(TabHostProps::props().__forward_stacks(stacks).__forward_tab_transition(NavTransition::Fade).__forward_policy(PagePolicy::Transient).on_navigate({ let drawer_open = drawer_open.clone(); move || drawer_open.set(false) }).__template_page(
+                let __node_2 = tab_host(TabHostProps::props().__forward_stacks(stacks).__forward_tab_transition(NavTransition::Fade).__forward_policy(PagePolicy::Transient).on_navigate({ let drawer_open = drawer_open.clone(); move || drawer_open.set(false) }).__template_page(
                         move |(section, _route)| {
                             let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                            let __node_4 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
-                            __children.push(box_item(__node_4));
+                            let __node_3 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
+                            __children.push(box_item(__node_3));
                             Ok(__children)
                         }
                     ).build())?;
-                Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(0.0).height(SizeDimension::Percent(1.0)), children![__node_3])?
+                Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(0.0).height(SizeDimension::Percent(1.0)), children![__node_2])?
             };
             __slots.push(ChildSlot::stat(box_item(__col_2)));
             Container::from_slots(LayoutStyle::new().flex_row().grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)), __slots)?

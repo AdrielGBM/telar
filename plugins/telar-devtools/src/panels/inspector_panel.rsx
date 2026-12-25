@@ -29,8 +29,9 @@ use crate::styles::{mono, muted};
 
 [view]
 col grow:1 min_width:0 min_height:0 track_rect:laid
-    match $orientation
+    match $orientation as facing key *facing
         orientation
+            let orientation = orientation.peek()
             let (size, min) = details_size(inspection, orientation)
             split_pane orientation:orientation sized:SizedPane::Second pane_size:(PaneSize::Px(size.into())) min:(PaneLimit::Px(min))
                     max:(PaneLimit::Fraction(DETAILS_MAX_FRACTION)) label:(strings::text(RESIZE_DETAILS))

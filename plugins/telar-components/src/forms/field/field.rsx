@@ -57,7 +57,7 @@ col track_node_id:node width:(width()) max_width:(width().map(|_| SizeDimension:
             col grow:1 shrink:1 min_width:0 font_size:(size.text_scale() * shared::CAPTION_RATIO)em
                     color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
                 if let Some(description) = $props.description
-                    text "{description}" margin_top:(shared::gap_xs(size))
+                    text "{$description}" margin_top:(shared::gap_xs(size))
                 // Always present, so a reader already follows it when an error arrives in it.
                 col role:status
                     for error in shown()
@@ -68,7 +68,7 @@ col track_node_id:node width:(width()) max_width:(width().map(|_| SizeDimension:
         col pad_start:(field.label_start()) font_size:(size.text_scale() * shared::CAPTION_RATIO)em
                 color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             if let Some(description) = $props.description
-                text "{description}" margin_top:(shared::gap_xs(size))
+                text "{$description}" margin_top:(shared::gap_xs(size))
             // Always present, so a reader already follows it when an error arrives in it.
             col role:status
                 for error in shown()

@@ -868,12 +868,6 @@ pub fn use_display_none(node: NodeId) -> bool {
     hidden
 }
 
-/// Lays `node`'s children along the horizontal axis, after the node was built as a column. A reconciling list boxed inside a `row` calls this: its own node exists before it is attached, so the direction it should have cannot be known at construction.
-pub fn set_container_row(node: NodeId) {
-    with_runtime(|rt| rt.engine.make_flex_row(node));
-    mark_dirty(node).ok();
-}
-
 /// Whether `node` sticks to the edges of the view it is seen through, which stacks it above the boxes beside it. See [`LayoutStyle::sticky`](layout_core::LayoutStyle::sticky).
 pub fn is_sticky(node: NodeId) -> bool {
     with_runtime(|rt| rt.engine.is_sticky(node))

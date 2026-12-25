@@ -49,15 +49,16 @@ fn transcript(
 
 fn column(rows: RwSignal<Vec<(u32, f32)>>) -> Result<ReactiveList, LayoutError> {
     ReactiveList::new(
+        LayoutStyle::column(),
         move || rows.get(),
         |(key, height): &(u32, f32)| (*key, height.to_bits()),
-        |(key, height)| {
+        |row| {
+            let (key, height) = row.peek();
             let row = Canvas::new(LayoutStyle::new().height(height).shrink(0.0), |_| {
                 RenderNode::Empty
             })?;
             Ok(box_item(row.page_anchor(move || format!("row-{key}"))))
         },
-        0.0,
     )
 }
 

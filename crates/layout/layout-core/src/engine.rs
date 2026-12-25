@@ -530,7 +530,6 @@ impl LayoutEngine {
                 .logical
                 .display_override
                 .or(previous.logical.display_override);
-            style.logical.row_forced |= previous.logical.row_forced;
             style.logical.scrolls |= previous.logical.scrolls;
             style.logical.scroll_gutter = previous.logical.scroll_gutter;
             style.logical.min_height_override = style
@@ -730,13 +729,6 @@ impl LayoutEngine {
         self.styles
             .get(&node)
             .and_then(|style| style.logical.height_share)
-    }
-
-    /// Turns `node` into a flex row after construction, registering it as direction-following so a later RTL flip reverses it like an authored `flex_row`. What a reconciling list calls when it learns — from the container it is being attached to — that its items run horizontally.
-    pub fn make_flex_row(&mut self, node: NodeId) {
-        self.mutate_style(node, |style| {
-            style.logical.row_forced = true;
-        });
     }
 
     /// Whether the node sticks to the edges of the view it is seen through: what stacks it above the boxes beside it, as a document stacks a `position: sticky` box.

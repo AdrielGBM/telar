@@ -159,7 +159,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
                                 on_press:(close_pressed.clone())
                 if let Some(description) = $props.description
-                    text "{description}" color:(shared::muted()) a11y:hidden
+                    text "{$description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()
         scroll shrink:1 a11y_label:$props.title
             col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held

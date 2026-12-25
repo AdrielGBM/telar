@@ -250,9 +250,9 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                     text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
                             if let Some(description) = $props.description
                                 if pressed
-                                    text "{description}" color:(shared::muted()) a11y:hidden
+                                    text "{$description}" color:(shared::muted()) a11y:hidden
                                 else
-                                    text "{description}" color:(shared::muted())
+                                    text "{$description}" color:(shared::muted())
                         if caret
                             row shrink:0 align_self:center
                                 mark name:Mark::ChevronDown size:size

@@ -168,5 +168,6 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 if multiple
                     attachment_list size:size
                         for (at, file) in listed() key (*at, file.name().to_string(), file.size())
-                            attachment file:(file.clone()) size:small variant:ghost disabled:(unavailable())
+                            let (at, file) = (at.peek(), file.peek())
+                            attachment file:file size:small variant:ghost disabled:(unavailable())
                                     on_remove:({ let remove = remove.clone(); move || remove(at) })

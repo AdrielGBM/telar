@@ -22,6 +22,8 @@ mod package;
 #[cfg(feature = "transpile")]
 mod preview;
 #[cfg(feature = "transpile")]
+mod reading_advice;
+#[cfg(feature = "transpile")]
 mod registry;
 #[cfg(feature = "transpile")]
 mod rust;
@@ -60,6 +62,8 @@ pub use package::{
 };
 #[cfg(feature = "transpile")]
 pub use preview::PreviewOption;
+#[cfg(feature = "transpile")]
+pub use reading_advice::reading_advice;
 #[cfg(feature = "transpile")]
 pub use registry::{
     AttrSpec, ROLE_VALUES, SLOT_ATTR, STATE_STYLE_KEYS, ValueKind, attr_doc, attr_spec,

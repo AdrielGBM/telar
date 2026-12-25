@@ -62,4 +62,4 @@ col gap:12
     for name in $found key name.clone()
         row gap:8 align:center pad_y:2
             box fill:$theme.success radius:4 width:6 height:6
-            text "{name}" font_size:13 color:$theme.ink
+            text "{$name}" font_size:13 color:$theme.ink

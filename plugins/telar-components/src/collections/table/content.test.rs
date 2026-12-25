@@ -29,7 +29,9 @@ fn listed(content: &TableContent<&'static str>) -> Vec<(&'static str, Vec<String
         .rows
         .iter()
         .map(|row| {
-            let texts = row.cells.iter().map(|cell| cell.text.clone()).collect();
+            let texts = (0..row.declared.cells.len())
+                .map(|at| row.cell_text(at).to_string())
+                .collect();
             (row.id, texts)
         })
         .collect()
@@ -38,7 +40,7 @@ fn listed(content: &TableContent<&'static str>) -> Vec<(&'static str, Vec<String
 fn refusal(content: &TableContent<&'static str>) -> String {
     match content.flatten() {
         Ok(_) => panic!("the content is listed"),
-        Err(refused) => refused.to_string(),
+        Err(refused) => LayoutError::from(refused).to_string(),
     }
 }
 
@@ -52,9 +54,15 @@ fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_r
             table,
             || vec![("a", "Alpha"), ("b", "Beta")],
             |(key, _)| *key,
-            |rows, (_, name)| {
+            |rows, named| {
                 let texts = markup(move |cells| {
-                    MarkupCall::call(cells, CellProps::props().text(name).build(), cell)
+                    MarkupCall::call(
+                        cells,
+                        CellProps::props()
+                            .text(Reactive::of(move || named.get().1.to_string()))
+                            .build(),
+                        cell,
+                    )
                 });
                 MarkupCall::call(
                     rows,
@@ -85,8 +93,8 @@ fn a_column_under_an_if_is_listed_while_its_condition_holds() {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupFlow::branch(
             table,
-            move || shown.get(),
-            move |table| match shown.get() {
+            move || (shown.get(), ()),
+            move |table, _| match shown.get() {
                 true => MarkupCall::call(table, column("size"), table_column),
                 false => Ok(()),
             },

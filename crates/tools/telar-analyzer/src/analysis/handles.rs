@@ -1,6 +1,6 @@
 //! The names of a `.rsx` that hold a reactive value, and every place each is named: the one resolver behind the handle tokens, `$` completion, document-highlight, references and rename.
 //!
-//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, a `signals(…)` name inside its own preview, a loop row over a reading with no `key`, and a view `let` of the same kinds. A preview's `args(…)` names are resolved alongside them, as plain values, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
+//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, a `signals(…)` name inside its own preview, what a loop with a `key` or over a reading binds, what the pattern of an `if let` or a `match` that reads a signal binds, and a view `let` of the first kinds. A preview's `args(…)` names are resolved alongside them, as plain values, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
 //!
 //! A preview builds in a fn of its own, so its body sees its own args but neither the component's `[logic]` nor its props.
 
@@ -32,7 +32,7 @@ pub enum Origin {
     Logic,
     /// A field of the component's `struct Props`, named `props.<field>`.
     Prop,
-    /// A name a markup line declares, by that 0-based line: a preview header's `signals(…)` or `args(…)`, a loop over a reading with no `key`, a view `let`.
+    /// A name a markup line declares, by that 0-based line: a preview header's `signals(…)` or `args(…)`, a loop with a `key` or over a reading, a pattern of a branch that reads a signal, a view `let`.
     Markup(u32),
 }
 
@@ -60,6 +60,8 @@ pub enum Spelling {
     Read,
     /// `name` in markup, with no `$`.
     Bare,
+    /// `name` where it stands for the value it reads: in the `key` of the loop that binds it, or in the guard of the arm that does.
+    Value,
     /// A name in a preview header's `signals(…)`, `args(…)` or `controls(…)`.
     Header,
     /// The name in the Rust of `[logic]`: its declaration and its uses.
@@ -188,6 +190,7 @@ impl<'a> Document<'a> {
             document: self,
             region: Region::default(),
             scopes: Vec::new(),
+            matches: Vec::new(),
             occurrences: self.logic_occurrences(),
         };
         let mut readable = Vec::new();
@@ -305,6 +308,8 @@ struct Walk<'d, 'a> {
     document: &'d Document<'a>,
     region: Region,
     scopes: Vec<Scope>,
+    /// The `match`es the walk is inside, by their indent, and whether each reads a signal.
+    matches: Vec<(usize, bool)>,
     occurrences: Vec<Occurrence>,
 }
 
@@ -369,6 +374,13 @@ impl Walk<'_, '_> {
         {
             self.scopes.pop();
         }
+        self.matches
+            .retain(|(match_indent, _)| *match_indent < indent);
+    }
+
+    /// Whether the innermost `match` around the line reads a signal, so its arms bind readings.
+    fn is_matching_a_reading(&self) -> bool {
+        self.matches.last().is_some_and(|(_, reads)| *reads)
     }
 
     fn line(&mut self, li: u32, line: &str) {
@@ -380,25 +392,53 @@ impl Walk<'_, '_> {
         let indent = indent_of(line);
         if self.document.arms[li as usize] {
             let names = arm_bindings(content).unwrap_or_default();
-            self.hide(indent + 1, names);
+            if !self.is_matching_a_reading() {
+                self.hide(indent + 1, names);
+                return;
+            }
+            self.bind(li, indent + 1, names.clone());
+            let guard = line.find(" if ").unwrap_or(line.len());
+            self.scan(li, line, 0..guard);
+            self.scan_values(li, line, guard..line.len(), &names);
             return;
         }
         let (keyword, rest) = content.split_once(' ').unwrap_or((content, ""));
         match keyword {
             "for" => {
-                if let Ok(header) = parse_for_header(rest) {
-                    let names = arm_bindings(&header.pattern).unwrap_or_default();
-                    match header.item() {
-                        LoopItem::Signal => self.bind(li, indent + 1, names),
-                        LoopItem::Value => self.hide(indent + 1, names),
-                    }
+                let Ok(header) = parse_for_header(rest) else {
+                    return self.scan(li, line, 0..line.len());
+                };
+                let names = arm_bindings(&header.pattern).unwrap_or_default();
+                match header.item() {
+                    LoopItem::Signal => self.bind(li, indent + 1, names.clone()),
+                    LoopItem::Value => self.hide(indent + 1, names.clone()),
                 }
-                self.scan(li, line, 0..line.len());
+                let key = header
+                    .key_expr
+                    .map(|key| format!(" key {key}"))
+                    .and_then(|key| Some((line.find(&key)?, key.len())))
+                    .map_or(line.len()..line.len(), |(at, len)| at..at + len);
+                self.scan(li, line, 0..key.start);
+                self.scan_values(li, line, key.clone(), &names);
+                self.scan(li, line, key.end..line.len());
+            }
+            "match" => {
+                let clause = line.find(" as ").unwrap_or(line.len());
+                self.matches.push((indent, line[..clause].contains('$')));
+                let named = line[clause..].split_whitespace().nth(1);
+                self.scan(li, line, 0..clause);
+                self.hide(indent, named.map(str::to_string).into_iter().collect());
+                self.scan(li, line, clause..line.len());
+                self.scopes.pop();
             }
             "if" | "else" => {
                 let condition = rest.strip_prefix("if ").unwrap_or(rest);
                 let names = condition_bindings(condition).unwrap_or_default();
-                self.scan_around_pattern(li, line, |walk| walk.hide(indent + 1, names));
+                let reads = condition.contains('$');
+                self.scan_around_pattern(li, line, |walk| match reads {
+                    true => walk.bind(li, indent + 1, names),
+                    false => walk.hide(indent + 1, names),
+                });
             }
             "let" => {
                 let bare = content.replace('$', "");
@@ -449,6 +489,17 @@ impl Walk<'_, '_> {
         self.scan(li, line, 0..pattern_end);
     }
 
+    /// Reads the part of a line that sees what its own pattern took for each of `names`, not the reading the body under it gets.
+    fn scan_values(&mut self, li: u32, line: &str, range: Range<usize>, names: &[String]) {
+        let from = self.occurrences.len();
+        self.scan(li, line, range);
+        for occurrence in &mut self.occurrences[from..] {
+            if names.contains(&occurrence.binding.name) {
+                occurrence.spelling = Spelling::Value;
+            }
+        }
+    }
+
     /// What `name` is bound to here: `None` when it is unbound or bound to something unresolved.
     fn resolve(&self, name: &str) -> Option<Binding> {
         if let Some(found) = self
@@ -486,7 +537,8 @@ impl Walk<'_, '_> {
     }
 
     fn scan(&mut self, li: u32, line: &str, within: Range<usize>) {
-        for mention in mentions(line) {
+        let opens_with_pattern = self.document.arms[li as usize];
+        for mention in mentions(line, opens_with_pattern) {
             if !within.contains(&mention.name_start) {
                 continue;
             }
@@ -533,13 +585,13 @@ struct Mention {
     name: String,
 }
 
-/// Every `$ident` and every bare identifier in `line` that can name a binding: not a path or field segment, an attribute key, the element or keyword opening the line, or text in a string. A line that opens with an attribute continues an element's header, so its first token is an attribute like any other.
-fn mentions(line: &str) -> Vec<Mention> {
+/// Every `$ident` and every bare identifier in `line` that can name a binding: not a path or field segment, an attribute key, the element or keyword opening the line, or text in a string. A line that opens with an attribute continues an element's header, so its first token is an attribute like any other, and one that `opens_with_pattern` is a `match` arm.
+fn mentions(line: &str, opens_with_pattern: bool) -> Vec<Mention> {
     let bytes = line.as_bytes();
     let is_ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
     let body = line.trim_start();
     let lead = line.len() - body.len();
-    let first_token_end = match continues_element(body) {
+    let first_token_end = match opens_with_pattern || continues_element(body) {
         true => lead,
         false => body
             .find(char::is_whitespace)

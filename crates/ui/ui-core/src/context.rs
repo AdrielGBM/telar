@@ -27,12 +27,11 @@ pub use layout_reactive::{
     NodeId, RelayoutHook, after_layout, container_is_row, layout_generation, layout_grid,
     layout_signal, live_node_count, mark_dirty, measure_again, new_container, new_drawn_leaf,
     new_leaf, new_measured_leaf, node_builder, on_relayout, peek_direction, peek_surface_size,
-    record_nodes, remove_node, set_children, set_container_row, set_direction, set_display,
-    set_height_share, set_layout_style, set_leading_margin, set_min_height, set_safe_area_insets,
-    set_sticky_view, set_surface_maximized, set_surface_scale_factor, set_surface_size,
-    use_absolute_rect, use_direction, use_laid_out_surface_size, use_safe_area_insets,
-    use_surface_height, use_surface_maximized, use_surface_scale_factor, use_surface_size,
-    use_surface_width,
+    record_nodes, remove_node, set_children, set_direction, set_display, set_height_share,
+    set_layout_style, set_leading_margin, set_min_height, set_safe_area_insets, set_sticky_view,
+    set_surface_maximized, set_surface_scale_factor, set_surface_size, use_absolute_rect,
+    use_direction, use_laid_out_surface_size, use_safe_area_insets, use_surface_height,
+    use_surface_maximized, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
 
 /// Stands `content` against the surface as declared at `site`, the empty box its parent holds: laid out at the surface's size, it inherits from `site`, takes input as `site` does, and is freed with it.

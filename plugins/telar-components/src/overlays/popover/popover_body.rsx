@@ -24,5 +24,5 @@ let size = props.size;
 scroll shrink:1 min_height:0 a11y_label:$props.label
     col gap:(shared::gap_md(size))
         if let Some(description) = $props.description
-            text "{description}" color:(shared::muted()) a11y:hidden
+            text "{$description}" color:(shared::muted()) a11y:hidden
         children props.children

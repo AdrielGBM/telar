@@ -53,40 +53,29 @@ pub fn one_result(props: OneResultProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 )?
             };
             __slots.push(ChildSlot::stat(box_item(__text_0)));
-            let __node_0_build =
+            __slots.extend({
+                let computing = computing.clone();
+                ::telar::__markup::branches(
                 {
-                    let computing = computing.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let computing = ::core::clone::Clone::clone(&computing); 
+                let computing = computing.clone();
+                move || (computing.get().is_some(), ())
+                },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let computing = ::core::clone::Clone::clone(&computing); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if computing.get().is_some() {
-                        let __node_1 = spinner(SpinnerProps::props().label("Computing").build())?;
-                        __slots.push(ChildSlot::stat(box_item(__node_1)));
+                        let __node_0 = spinner(SpinnerProps::props().label("Computing").build())?;
+                        __slots.push(ChildSlot::stat(box_item(__node_0)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_0_source =
-                {
-                    let computing = computing.clone();
-move || vec![computing.get().is_some()]
-                };
-            if ::telar::__markup::reads_state(&__node_0_source).1 {
-                let __node_0 = ::telar::__markup::fragment_branches(
-                    __node_0_source,
-                    |__truth: &bool| *__truth,
-                    move |_| __node_0_build(),
-                    0.0,
-                );
-                __slots.push(__node_0);
-            } else {
-                __slots.extend(__node_0_build()?);
-            }
+                },
+            )?
+            });
             Container::from_slots(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), __slots)?
         };
         let __row_1 = {
-            let __node_2 = button(ButtonProps::props().label("Compute").__forward_on_press(compute).build())?;
-            let __node_3 = button(ButtonProps::props().label("Bounce").variant(::telar::__markup::kw::outline).on_press({ let beat = beat.clone(); move |_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_2, __node_3])?
+            let __node_1 = button(ButtonProps::props().label("Compute").__forward_on_press(compute).build())?;
+            let __node_2 = button(ButtonProps::props().label("Bounce").variant(::telar::__markup::kw::outline).on_press({ let beat = beat.clone(); move |_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
+            Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_1, __node_2])?
         };
         let __row_2 = {
             let __sbox_0 = {

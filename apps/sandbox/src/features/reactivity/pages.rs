@@ -22,7 +22,7 @@ pub const CONDITIONS: Page = Page {
         reactivity/conditions/matching_once(MatchingOnceProps) "match, decided once" =>
             "A match whose scrutinee reads no $ is an ordinary Rust match: its arm is chosen when the view is built.";
         reactivity/conditions/matching_state(MatchingStateProps) "match on state" =>
-            "match $slot as s key *s chooses its arm again whenever the signal changes; the key decides when an arm is rebuilt rather than kept.";
+            "match $slot changes arm as the signal does. While the same arm goes on matching, its guard included, it stays with what was ticked in it, and n is a reading of what the slot holds now, read as $n. An if let does the same.";
         reactivity/conditions/deferred_subtree(DeferredSubtreeProps) "A subtree built when first shown" =>
             "lazy when:$open builds its subtree the first time it is shown and only shows and hides it afterwards, so a note typed into it is still there after closing and opening it again.";
     ],
@@ -32,7 +32,9 @@ pub const LISTS: Page = Page {
     intro: "for over a signal is a reactive list: as the vector changes, its rows are reconciled rather than rebuilt.",
     concepts: concepts![
         reactivity/lists/keyed_rows(KeyedRowsProps) "Rows by key" =>
-            "for todo in $todos key todo.id keeps each row with its item: a row is reused, moved or dropped by its key as the vector changes.";
+            "for todo in $todos key todo.id keeps each row with its item, moved or dropped by its key as the vector changes. todo is a reading of the item, read as $todo.label, so a todo changed in place changes in its own row.";
+        reactivity/lists/edited_in_place(EditedInPlaceProps) "A value edited under its key" =>
+            "for (id, name) in $pairs key *id: a new name under the same id is shown by the row already there, its tick kept, in a box, a virtual list, a menu, a list, a table and a reorder zone.";
         reactivity/lists/rows_by_place(RowsByPlaceProps) "Rows by place" =>
             "Without a key each row stays at its index and follows the item now there: todo is the row's item signal, read as $todo.label.";
     ],

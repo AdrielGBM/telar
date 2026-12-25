@@ -1432,9 +1432,12 @@ impl StyledContainer {
         self
     }
 
-    /// [`positioned`](Self::positioned) for a box that is no control, re-read whenever what `read` reads changes: the header row of a table, whose count of rows is the table's.
+    /// [`positioned`](Self::positioned), re-read whenever what `read` reads changes: the header row of a table, whose count of rows is the table's, or a row that stays while others come and go before it.
     pub fn positioned_by(mut self, read: impl Fn() -> focus::SetPosition + 'static) -> Self {
-        self.position = Some(Rc::new(read));
+        match self.focusable.id {
+            Some(id) => effect(move || focus::set_position(id, read())),
+            None => self.position = Some(Rc::new(read)),
+        }
         self
     }
 

@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal, effect, signal};
+use reactive_core::{ReadSignal, RwSignal, effect, reads_state, signal};
 use ui_tree::{EventResult, RenderNode};
 
 use crate::context::{container_is_row, set_children, set_leading_margin};
@@ -22,7 +22,7 @@ use crate::presence::{Departure, watch_exits};
 use crate::row_keys::{Occurrences, hash_key, index_by_key};
 use crate::serial::Serial;
 
-/// One child position in a container: a fixed widget, or a reactive fragment (built lazily once the host node exists). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_keyed`] / [`fragment_positional`].
+/// One child position in a container: a fixed widget, or a reactive fragment (built lazily once the host node exists). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_positional`] / [`branches`].
 pub enum ChildSlot {
     /// A widget built once, up front.
     Static(Box<dyn LayoutItem>),
@@ -78,26 +78,8 @@ pub struct FragmentSpec {
     gap: f32,
 }
 
-/// A keyed reactive region — `for item in $items key <expr>` (identity-stable reconciliation). `gap` is laid out as a main-axis leading margin between consecutive items (see `reconcile_slot`), so the region still flows transparently in the host's direction (horizontal in a `row`) instead of becoming a boxed list; pass `0.0` for none.
+/// A keyed reactive region, `for item in $items key <expr>`: `build` is handed a signal of its item, so an item that keeps its key keeps its widget and follows what it now carries, as a row of a [`ReactiveList`](crate::reactive_list::ReactiveList) does. `gap` is laid out as a main-axis leading margin between consecutive items (see `reconcile_slot`), so the region still flows transparently in the host's direction (horizontal in a `row`) instead of becoming a boxed list; pass `0.0` for none.
 pub fn fragment<Item, Key, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
-where
-    Key: Hash + 'static,
-    Item: 'static,
-    S: Fn() -> Vec<Item> + 'static,
-    K: Fn(&Item) -> Key + 'static,
-    B: Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-{
-    make_fragment(
-        source,
-        move |item: &Item, _idx: usize| hash_key(&key(item)),
-        move |item, _, _| Ok(vec![build(item)?]),
-        |_, _| {},
-        gap,
-    )
-}
-
-/// A keyed reactive region whose builder receives a live handle to its item rather than a copy, as [`ReactiveList::keyed`](crate::reactive_list::ReactiveList::keyed) does for a boxed list: an item that keeps its key keeps its widget and follows what it now carries. `gap` as in [`fragment`].
-pub fn fragment_keyed<Item, Key, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
 where
     Key: Hash + 'static,
     Item: RowItem,
@@ -113,7 +95,7 @@ where
     )
 }
 
-/// A keyless reactive region — `for item in $items`. It is a [`fragment_keyed`] whose key is the item's index, so the item at a position keeps its widget and its handle follows whatever now sits there, through an append, a reorder or an edit in place alike. `gap` as in [`fragment`].
+/// A keyless reactive region, `for item in $items`: a [`fragment`] whose key is the item's index, so the item at a position keeps its widget and its signal follows whatever now sits there, through an append, a reorder or an edit in place alike. `gap` as in [`fragment`].
 pub fn fragment_positional<Item, S, B>(source: S, build: B, gap: f32) -> ChildSlot
 where
     Item: RowItem,
@@ -123,22 +105,56 @@ where
     make_held_fragment(source, |_item: &Item, idx: usize| idx as u64, build, gap)
 }
 
-/// A region of a view that builds one branch per item, `if`, `match` or `for` alike, each branch's children spliced into the host as siblings of its own children, so they take its direction and gap as the same children written in place would. A branch holding a region of its own is laid out inside one box in the host's direction, since a region can only reconcile into a host's node.
-pub fn fragment_branches<Item, Key, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
+/// A region of a view that holds one branch at a time, of an `if`, a `match` or a `for` built as a whole: `source` answers which one it is now, and what that branch holds of what it read, and `build` is handed a signal of the second. A branch is built again only when it is another, and one that stays, or that is on its way out when it is asked for again, follows what it now holds.
+///
+/// Its children are spliced into the host as siblings of its own children, so they take its direction and gap as the same children written in place would. A branch holding a region of its own is laid out inside one box in the host's direction, since a region can only reconcile into a host's node.
+pub(crate) fn fragment_branches<Which, Held, S, B>(source: S, build: B) -> ChildSlot
 where
-    Key: Hash + 'static,
-    Item: 'static,
-    S: Fn() -> Vec<Item> + 'static,
-    K: Fn(&Item) -> Key + 'static,
-    B: Fn(Item) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+    Which: Hash + 'static,
+    Held: RowItem,
+    S: Fn() -> (Which, Held) + 'static,
+    B: Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
 {
+    let values = KeyedValues::new();
+    let held = values.clone();
     make_fragment(
-        source,
-        move |item: &Item, _idx: usize| hash_key(&key(item)),
-        move |item, _, host_is_row| siblings(build(item)?, host_is_row),
-        |_, _| {},
-        gap,
+        move || vec![source()],
+        |(which, _): &(Which, Held), _| hash_key(which),
+        move |(_, value), key, host_is_row| siblings(build(held.hold(value, key))?, host_is_row),
+        move |(_, value), key| values.sync(value, key),
+        0.0,
     )
+}
+
+/// The branch of an `if`, a `match` or a `for` that `source` says stands where a view writes it, as the slots of the container around it: the slots `build` makes, where `source` reads no state and so never answers another, else the one region holding them, built again as `source` answers another branch.
+pub fn branches<Which, Held>(
+    source: impl Fn() -> (Which, Held) + 'static,
+    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+) -> Result<Vec<ChildSlot>, LayoutError>
+where
+    Which: Hash + 'static,
+    Held: RowItem,
+{
+    match reads_state(&source) {
+        (_, true) => Ok(vec![fragment_branches(source, build)]),
+        ((_, held), false) => build(signal(held).read_only()),
+    }
+}
+
+/// [`branches`] for a holder that takes items rather than slots, a `lazy` or an `overlay`: a region stands in a box of its own, laid out by `style`.
+pub fn boxed_branches<Which, Held>(
+    style: LayoutStyle,
+    source: impl Fn() -> (Which, Held) + 'static,
+    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>
+where
+    Which: Hash + 'static,
+    Held: RowItem,
+{
+    branches(source, build)?
+        .into_iter()
+        .map(|slot| branch_cell(style.clone(), vec![slot]))
+        .collect()
 }
 
 /// `slots` as the widgets a host holds side by side: themselves when every one is fixed, else one box around them laid out the way the host is.

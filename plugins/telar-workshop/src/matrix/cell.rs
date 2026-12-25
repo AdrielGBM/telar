@@ -321,15 +321,16 @@ fn focus_toggle(
 }
 
 fn badges(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let row = ReactiveList::with_style(
+    let row = ReactiveList::new(
         LayoutStyle::row().wrap().gap(WORKBENCH_GRID / 2.0),
         move || statuses.get(),
         |status: &Status| format!("{status:?}"),
         |status| {
-            let tone = status.tone();
             tag(TagProps::props()
-                .label(Reactive::of(move || status.text()))
-                .tone(Reactive::of(move || telar::Tone::from(tone_color(tone))))
+                .label(Reactive::of(move || status.get().text()))
+                .tone(Reactive::of(move || {
+                    telar::Tone::from(tone_color(status.get().tone()))
+                }))
                 .build())
         },
     )?;
@@ -338,7 +339,7 @@ fn badges(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutErro
 
 /// Why a cell failed, under its badges: one line ending in an ellipsis at the cell's edge, so a failed cell stands as tall as its neighbors, with the whole of it in a tooltip and in the panels once the cell is focused.
 fn details(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let lines = ReactiveList::with_style(
+    let lines = ReactiveList::new(
         LayoutStyle::column(),
         move || {
             statuses.with(|statuses| {
@@ -350,14 +351,12 @@ fn details(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutErr
         },
         |detail: &String| detail.clone(),
         |detail| {
-            let line = detail.clone();
             tooltip(
                 TooltipProps::props()
-                    .text(Reactive::of(move || detail.clone()))
+                    .text(detail)
                     .children(Children::new(move || {
-                        let line = line.clone();
                         let text = Text::declaring(
-                            move || line.clone(),
+                            move || detail.get(),
                             LayoutStyle::new().max_width(CELL_WIDTH),
                             |text| {
                                 workbench_muted(workbench_mono(text))

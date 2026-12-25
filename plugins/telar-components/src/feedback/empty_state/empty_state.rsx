@@ -109,7 +109,7 @@ col align:center justify:center gap:(shared::gap_md(size)) pad:($tokens.pad(size
             else
                 text "{$props.title}" text_wrap:wrap font_weight:$theme.font_weight_strong
         if let Some(description) = $props.description
-            text "{description}" text_wrap:wrap color:(shared::muted())
+            text "{$description}" text_wrap:wrap color:(shared::muted())
     if props.children.is_handed()
         row wrap align_self:stretch justify:center align:center gap:(shared::gap_sm(size))
             children actions

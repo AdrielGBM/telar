@@ -344,7 +344,7 @@ if orientation == Axis::Horizontal
                     children props.trailing
         col grow:1 min_height:0
             for panel in $panels key panel.tab
-                tab_panel panel:panel tabs:(in_bar.clone())
+                tab_panel panel:(panel.peek()) tabs:(in_bar.clone())
 else
     row
         col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_width_end:(rule()) surface:props.style
@@ -355,4 +355,4 @@ else
                     children props.trailing
         col grow:1 min_width:0
             for panel in $panels key panel.tab
-                tab_panel panel:panel tabs:(in_bar.clone())
+                tab_panel panel:(panel.peek()) tabs:(in_bar.clone())

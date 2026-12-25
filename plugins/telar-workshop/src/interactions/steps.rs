@@ -170,11 +170,11 @@ fn steps(interactions: &Interactions) -> Result<Box<dyn LayoutItem>, LayoutError
     let rows = Rows::new(interactions.clone(), list_node);
     let listing = Rc::clone(&rows);
     let building = Rc::clone(&rows);
-    let list = ReactiveList::with_style(
+    let list = ReactiveList::new(
         LayoutStyle::column(),
         move || listing.interactions.run().map(listed).unwrap_or_default(),
         |row: &Row| (row.mount, row.ran, row.index),
-        move |row| step_row(&building, row),
+        move |row| step_row(&building, row.peek()),
     )?;
     let list = Container::column(children![list])?
         .role(Role::List)
@@ -282,29 +282,35 @@ struct Row {
     mount: u64,
     ran: bool,
     index: usize,
-    step: Step,
+    steps: Rc<[Step]>,
+}
+
+/// Equal where both are the same step of the same run, whose steps never change.
+impl PartialEq for Row {
+    fn eq(&self, other: &Self) -> bool {
+        self.index == other.index && Rc::ptr_eq(&self.steps, &other.steps)
+    }
 }
 
 fn listed(run: Run) -> Vec<Row> {
-    run.steps
-        .iter()
-        .enumerate()
-        .map(|(index, step)| Row {
+    (0..run.steps.len())
+        .map(|index| Row {
             mount: run.mount,
             ran: run.ran,
             index,
-            step: step.clone(),
+            steps: Rc::clone(&run.steps),
         })
         .collect()
 }
 
 /// One step: a line with its number, how it went and what it did, and under it, for a step that failed, why and the frame it left. A step with a frame is a toggle that shows that frame on the canvas.
 fn step_row(rows: &Rc<Rows>, row: Row) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let Row { index, step, .. } = row;
+    let Row { index, steps, .. } = row;
+    let step = &steps[index];
     let failed = step.failed();
     let interactions = rows.interactions.clone();
     let picked = move || interactions.picked() == Some(index);
-    let mut items = vec![line(rows, index, &step, picked.clone())?];
+    let mut items = vec![line(rows, index, step, picked.clone())?];
     if let StepStatus::Failed(message) = &step.status {
         let interactions = rows.interactions.clone();
         let pick = move || interactions.pick(Some(index));

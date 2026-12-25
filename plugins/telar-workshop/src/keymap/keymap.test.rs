@@ -539,7 +539,7 @@ fn folders(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
             move || folders.get(),
             |folder: &&'static str| *folder,
             |row, folder| {
-                MarkupCall::call(row, folder, |folder| {
+                MarkupCall::call(row, folder.peek(), |folder| {
                     let name = Text::declaring(
                         move || folder.to_string(),
                         LayoutStyle::new(),

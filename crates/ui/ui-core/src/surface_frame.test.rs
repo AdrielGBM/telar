@@ -207,28 +207,23 @@ fn page_with_modal(modal: &Modal) -> impl FnOnce() -> Result<Box<dyn LayoutItem>
     let (open, hits, behind) = (modal.open, modal.hits.clone(), modal.behind.clone());
     move || {
         let page = swatch(Color::WHITE, fill())?.on_press(move |_| behind.set(behind.get() + 1));
-        let overlay = crate::ReactiveList::new(
-            move || vec![open.get()],
-            |open: &bool| *open,
-            {
-                let hits = hits.clone();
-                move |open: bool| -> Result<Box<dyn LayoutItem>, LayoutError> {
-                    if !open {
-                        return Ok(boxed(Container::new(
-                            LayoutStyle::new().width(0.0).height(0.0),
-                            vec![],
-                        )?));
-                    }
-                    let hits = hits.clone();
-                    let scrim =
-                        swatch(Color::BLACK, fill())?.on_press(move |_| hits.set(hits.get() + 1));
-                    Ok(boxed(Overlay::new(LayoutStyle::new(), || {
-                        Ok(vec![boxed(scrim)])
-                    })?))
+        let overlay = crate::Region::new(LayoutStyle::column(), move || open.get(), {
+            let hits = hits.clone();
+            move |open: bool| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                if !open {
+                    return Ok(boxed(Container::new(
+                        LayoutStyle::new().width(0.0).height(0.0),
+                        vec![],
+                    )?));
                 }
-            },
-            0.0,
-        )?;
+                let hits = hits.clone();
+                let scrim =
+                    swatch(Color::BLACK, fill())?.on_press(move |_| hits.set(hits.get() + 1));
+                Ok(boxed(Overlay::new(LayoutStyle::new(), || {
+                    Ok(vec![boxed(scrim)])
+                })?))
+            }
+        })?;
         let held: RefCell<Option<DismissRegistration>> = RefCell::new(None);
         effect(move || {
             if open.get() {
@@ -624,9 +619,9 @@ fn a_modal_open_inside_a_frame_holds_tab_until_it_closes() {
     let open = signal(true);
     let window = focus_window(
         move || {
-            let dialog = crate::ReactiveList::new(
-                move || vec![open.get()],
-                |open: &bool| *open,
+            let dialog = crate::Region::new(
+                LayoutStyle::column(),
+                move || open.get(),
                 move |open| -> Result<Box<dyn LayoutItem>, LayoutError> {
                     if !open {
                         return Ok(boxed(Container::new(
@@ -641,7 +636,6 @@ fn a_modal_open_inside_a_frame_holds_tab_until_it_closes() {
                         ])
                     })?))
                 },
-                0.0,
             )?;
             Ok(boxed(Container::new(
                 fill().flex_column().pad_top(40.0),

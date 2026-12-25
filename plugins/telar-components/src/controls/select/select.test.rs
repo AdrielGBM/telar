@@ -299,10 +299,14 @@ fn the_select_shows_the_options_written_now() {
             rows,
             move || written.get(),
             |(value, _): &(Size, &'static str)| *value,
-            |rows, (value, label)| {
+            |rows, written| {
+                let label = telar::Reactive::of(move || written.get().1.to_string());
                 MarkupCall::call(
                     rows,
-                    OptionProps::props().value(value).label(label).build(),
+                    OptionProps::props()
+                        .value(written.peek().0)
+                        .label(label)
+                        .build(),
                     option,
                 )
             },

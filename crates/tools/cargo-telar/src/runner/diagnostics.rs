@@ -370,7 +370,10 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
                     underline,
                     level: level.to_string(),
                     message: text.clone(),
-                    notes: sigil_advice(message, notes_of(message)),
+                    notes: match origin.reading_advice(line, &rendered) {
+                        Some(advice) => vec![advice],
+                        None => sigil_advice(message, notes_of(message)),
+                    },
                 },
             };
             report.push(projected);
@@ -592,6 +595,14 @@ impl Origin {
             return None;
         }
         telar_transpiler::generated_site(&self.generated, start as usize, end as usize)
+    }
+
+    /// What to write on 1-based `line` of the `.rsx` where the error rustc `rendered` comes of a name that is a reading written for its value. It stands alone: rustc's own notes are about the type of the reading, which the author never wrote.
+    fn reading_advice(&self, line: usize, rendered: &str) -> Option<Note> {
+        telar_transpiler::reading_advice(&self.rsx_source, line, rendered).map(|message| Note {
+            level: "help".to_string(),
+            message,
+        })
     }
 
     /// The characters `tag` covers on 1-based `line` of the `.rsx`.

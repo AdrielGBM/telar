@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ListKey, Rect, RowGroup, RowItem, RunMotion, RwSignal,
-    ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, ListKey, ReadSignal, Rect, RowGroup, RowItem, RunMotion,
+    RwSignal, ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -87,11 +87,6 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
             });
         }
     }
-}
-
-/// Each of `rows` with how many there are, which is what a row is keyed by: the place a row says it stands at among them all is its index and their count, so a list that grows or shrinks builds its rows again, and one only reordered keeps what it measured of each.
-pub(crate) fn counted<T: Clone>(rows: &[T]) -> Vec<(T, usize)> {
-    rows.iter().map(|row| (row.clone(), rows.len())).collect()
 }
 
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, placed by multiplying it, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
@@ -209,7 +204,7 @@ impl RowPlaces {
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let list = match &self.measured {
             None => VirtualList::grouped(

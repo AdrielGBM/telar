@@ -34,10 +34,11 @@ pub fn on_this_page(props: OnThisPageProps) -> Result<Box<dyn LayoutItem>, Layou
         let __node_0 = {
             let __col_1 = {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
-                let __node_1_build =
-                    {
-                        let theme = theme.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..10); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for i in 0..10 {
                             let i = i.to_owned();
@@ -51,21 +52,9 @@ pub fn on_this_page(props: OnThisPageProps) -> Result<Box<dyn LayoutItem>, Layou
                             __slots.push(ChildSlot::stat(box_item(__text_1)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_1_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..10); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if ::telar::__markup::reads_state(&__node_1_source).1 {
-                    let __node_1 = ::telar::__markup::fragment_branches(
-                        __node_1_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_1_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_1);
-                } else {
-                    __slots.extend(__node_1_build()?);
-                }
+                    },
+                )?
+                });
                 let __row_1 = {
                     let __sbox_1 = {
                         let __text_2 = {

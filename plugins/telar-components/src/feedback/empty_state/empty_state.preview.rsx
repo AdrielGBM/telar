@@ -130,7 +130,7 @@ table label:"Assets" width:440 height:280
     table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
     for asset in no_assets() key *asset
         table_row
-            cell text:asset
+            cell text:$asset
             cell text:"Component"
             cell text:"4 KB"
     empty_state slot:"empty" title:"No assets match “logo”" description:"Try another name, or clear the search." size:small

@@ -8,8 +8,8 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, Rect,
-    RectStyle, Region, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item,
+    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, ReadSignal,
+    Rect, RectStyle, Region, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
@@ -362,7 +362,7 @@ impl<K: RowKey> Options<K> {
                 Shape::Options | Shape::Buttons => shown.group(),
                 Shape::Cells => shown.group().map(RowGroup::of_grid_rows),
             },
-            move |index, shown| options.build_row(&shown.row, index),
+            move |_, shown| options.build_row(shown),
             cursor,
         )
     }
@@ -555,17 +555,16 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// The row at `index` of the rows shown: an option, or a button in a `trigger` slot, for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard.
+    /// The row `shown` reads: an option, or a button in a `trigger` slot, for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard.
     fn build_row(
         self: &Rc<Self>,
-        row: &Rc<Row<K>>,
-        index: usize,
+        shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let rows = untrack(|| self.shown());
+        let row = shown.peek().row;
         match row.kind {
             RowKind::Item | RowKind::Branch => match self.shape {
-                Shape::Options | Shape::Buttons => self.option(row, &rows, index),
-                Shape::Cells => self.cell_row(row, &rows, index),
+                Shape::Options | Shape::Buttons => self.option(&row, shown),
+                Shape::Cells => self.cell_row(&row, shown),
             },
             RowKind::Heading => {
                 let size = self.state.places().size();
@@ -573,15 +572,12 @@ impl<K: RowKey> Options<K> {
                     let options = self.clone();
                     move || options.lead(size)
                 };
-                let shown = !row.text.is_empty();
-                let heading = heading(size, row.text.clone(), lead)?;
-                let held =
-                    Container::new(LayoutStyle::column().shown(shown), vec![box_item(heading)])?;
+                let heading = heading(size, said(shown), lead)?;
+                let held = drawn_box(shown, vec![box_item(heading)])?;
                 Ok(box_item(held.a11y_hidden()))
             }
             RowKind::Rule => {
-                let shown = rows.is_rule_shown(index);
-                let rule = Container::new(LayoutStyle::column().shown(shown), row.build()?)?;
+                let rule = drawn_box(shown, row.build()?)?;
                 Ok(box_item(rule.a11y_hidden()))
             }
         }
@@ -701,8 +697,7 @@ impl<K: RowKey> Options<K> {
     fn option(
         self: &Rc<Self>,
         row: &Row<K>,
-        rows: &RowCollection<K>,
-        index: usize,
+        shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let item = self.item_of(row)?;
         let id = row.id.clone();
@@ -748,7 +743,7 @@ impl<K: RowKey> Options<K> {
             Shape::Buttons => built.current(selected),
             Shape::Options | Shape::Cells => {
                 let built = built
-                    .positioned(place(rows, index))
+                    .positioned_by(move || place(shown))
                     .toggled(selected.clone());
                 match linked {
                     true => built.current(selected),
@@ -764,8 +759,7 @@ impl<K: RowKey> Options<K> {
     fn cell_row(
         self: &Rc<Self>,
         row: &Row<K>,
-        rows: &RowCollection<K>,
-        index: usize,
+        shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let item = self.item_of(row)?;
         let id = row.id.clone();
@@ -840,7 +834,7 @@ impl<K: RowKey> Options<K> {
                 .hover_style(self.wash(&id, &tint, &disabled, true))
                 .presented(Role::Row, self.reach(&stop))
                 .a11y_label(move || named.get())
-                .positioned(grid_place(rows, index))
+                .positioned_by(move || grid_place(shown))
                 .toggled(self.selected(&id));
         Ok(box_item(built))
     }
@@ -1016,28 +1010,38 @@ pub(crate) fn marked(ranges: Vec<Range<usize>>, color: Color) -> Vec<Span> {
         .collect()
 }
 
-/// The place of the row at `index` among the rows a reader counts with it, those of its group, which it cannot count from the rows that are built.
-pub(crate) fn place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosition {
-    let (position, size) = rows
-        .set_position(index)
-        .expect("an option is a row the cursor stops on");
+/// The place of the row `shown` reads among the rows a reader counts with it, those of its group, which it cannot count from the rows that are built.
+pub(crate) fn place<K: RowKey>(shown: ReadSignal<ShownRow<K>>) -> SetPosition {
+    shown.with(|shown| counted_place(shown.row.depth + 1, shown.position))
+}
+
+/// The place of the row `shown` reads among the rows of a grid, all of them counted however few are built: its index among them and their number, its headings and rules being no rows of it.
+fn grid_place<K: RowKey>(shown: ReadSignal<ShownRow<K>>) -> SetPosition {
+    shown.with(|shown| counted_place(1, shown.position_in_all))
+}
+
+fn counted_place(level: usize, at: Option<(usize, usize)>) -> SetPosition {
+    let (position, size) = at.expect("an option is a row the cursor stops on");
     let count = |n: usize| NonZeroU32::new(n as u32).expect("a place is counted from one");
     SetPosition {
-        level: count(rows[index].depth + 1),
+        level: count(level),
         position: count(position),
         size: count(size),
     }
 }
 
-/// The place of the row at `index` among the rows of a grid, all of them counted however few are built: its index among them and their number, its headings and rules being no rows of it.
-fn grid_place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosition {
-    let is_row = |row: &&Rc<Row<K>>| matches!(row.kind, RowKind::Item | RowKind::Branch);
-    let count = |n: usize| NonZeroU32::new(n as u32).expect("a grid row is counted from one");
-    SetPosition {
-        level: NonZeroU32::MIN,
-        position: count(rows[..=index].iter().filter(is_row).count()),
-        size: count(rows.iter().filter(is_row).count()),
-    }
+/// `held` in the box of a row that is drawn only while `shown` says so, a heading or a rule.
+pub(crate) fn drawn_box<K: RowKey>(
+    shown: ReadSignal<ShownRow<K>>,
+    held: Vec<Box<dyn LayoutItem>>,
+) -> Result<Container, LayoutError> {
+    let style = move || LayoutStyle::column().shown(shown.with(|shown| shown.drawn));
+    Ok(Container::new(style(), held)?.styled_by(style))
+}
+
+/// What the row `shown` reads says now.
+pub(crate) fn said<K: RowKey>(shown: ReadSignal<ShownRow<K>>) -> impl Fn() -> String + 'static {
+    move || shown.with(|shown| shown.row.text.clone())
 }
 
 #[cfg(test)]

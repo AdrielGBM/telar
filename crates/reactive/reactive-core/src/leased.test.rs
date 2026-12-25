@@ -130,3 +130,17 @@ fn two_leases_are_equal_only_when_one_is_a_clone_of_the_other() {
     assert_eq!(lease, lease.clone());
     assert_ne!(lease, Leased::new(|| 1));
 }
+
+#[test]
+fn a_lease_made_following_runs_its_maker_again_when_what_it_read_changes() {
+    reset_runtime();
+    let name = signal("before");
+    let asked = |make: fn(&dyn Fn() -> &'static str) -> Leased<&'static str>| {
+        memo(move || make(&move || name.get()))
+    };
+    let following = asked(|read| Leased::following(read));
+    let fixed = asked(|read| Leased::new(read));
+    name.set("after");
+    assert_eq!(*following.get(), "after");
+    assert_eq!(*fixed.get(), "before");
+}

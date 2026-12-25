@@ -133,7 +133,7 @@ pub use border::{logical_border_radius, logical_border_widths, logical_insets};
 pub use breakpoints::{Breakpoints, breakpoint};
 pub use canvas::Canvas;
 pub use child_host::{
-    ChildSlot, branch_cell, fragment, fragment_branches, fragment_keyed, fragment_positional,
+    ChildSlot, boxed_branches, branch_cell, branches, fragment, fragment_positional,
 };
 pub use children::{Children, Context, Membership, Template, use_context, use_membership};
 pub use container::Container;
@@ -191,7 +191,7 @@ pub use layout_item::{
 pub use layout_leaf::LayoutLeaf;
 pub use layout_transition::{LayoutTransition, animate_layout};
 pub use lazy::Lazy;
-pub use lease_rows::{lease_places, lease_rows};
+pub use lease_rows::{lease_branch, lease_places, lease_rows};
 pub use link::{
     PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
     follow_pressed, has_page_anchor, reader_moved, register_page_anchor, reveal_page_anchor,

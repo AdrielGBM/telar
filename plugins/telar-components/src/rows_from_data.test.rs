@@ -8,7 +8,8 @@ use telar::testing::{
     scoped, settle_motion,
 };
 use telar::{
-    Children, ComponentList, Container, Tone, box_item, relayout_if_dirty, use_membership,
+    Children, ComponentList, Container, Reactive, Tone, box_item, relayout_if_dirty, signal,
+    use_membership,
 };
 use telar_components::{
     ContextMenuContext, ContextMenuProps, ItemProps, MenuPlace, NoKey, Rows, SeparatorProps,
@@ -201,4 +202,30 @@ fn a_keyed_row_built_from_data_tells_its_key() {
     click(&mut tree, "Fig");
 
     assert_eq!(*said.borrow(), ["fig"]);
+}
+
+#[test]
+fn a_row_built_from_data_follows_the_state_its_label_reads() {
+    let unread = signal(1);
+    let labels = [
+        Reactive::of(move || format!("Inbox {}", unread.get())),
+        Reactive::of(|| "Sent".to_string()),
+    ];
+    let rows: Rows<NoKey> = labels
+        .into_iter()
+        .map(|label| Rows::row(ItemProps::props().label(label).build(), item))
+        .collect();
+    let tree = opened(|target| {
+        ContextMenuProps::props()
+            .target(target)
+            .children(rows)
+            .build()
+    });
+
+    unread.set(2);
+    settle(&tree);
+
+    assert!(find_text(&tree, "Inbox 2"));
+    assert!(!find_text(&tree, "Inbox 1"));
+    assert!(find_text(&tree, "Sent"));
 }

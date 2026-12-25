@@ -71,7 +71,7 @@ row grow:1 shrink:1 min_width:0 align:(lined_up($props.title.is_some())) gap:(sh
     row wrap grow:1 shrink:1 min_width:0 align:(in_line($props.title.is_some())) gap_x:(shared::gap_md(size)) gap_y:(shared::gap_sm(size))
         col role:(props.live.clone()) a11y_label:(spoken()) grow:1 shrink:1 min_width:0 justify:center gap:(shared::gap_xs(size))
             if let Some(title) = $props.title
-                text "{title}" text_wrap:wrap font_weight:$theme.font_weight_strong a11y:hidden
+                text "{$title}" text_wrap:wrap font_weight:$theme.font_weight_strong a11y:hidden
             text "{$props.message}" text_wrap:wrap a11y:hidden
         if props.action.is_handed()
             row shrink:0 align:center gap:(shared::gap_sm(size))

@@ -27,15 +27,22 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0 = ::telar::__markup::fragment_branches(
-            { let slot = slot.clone(); move || vec![slot.get()] },
-            |s: &_| *s,
+        __slots.extend({
+            #[derive(Clone, PartialEq)] enum __Arms0<H0, H1, H2> { Arm0(H0), Arm1(H1), Arm2(H2) }
+            let theme = theme.clone();
+            ::telar::__markup::branches(
             {
-                let theme = theme.clone();
-            move |__value| -> Result<Vec<ChildSlot>, LayoutError> {
+            let slot = slot.clone();
+            move || match slot.get() {
+                Slot::Empty => (0usize, __Arms0::Arm0(())),
+                Slot::Filled(n) if n > 9 => (1usize, __Arms0::Arm1((n.to_owned(),))),
+                Slot::Filled(n) => (2usize, __Arms0::Arm2((n.to_owned(),))),
+            }
+            },
+            move |__held| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
-                match __value {
-                    Slot::Empty => {
+                match __held.peek() {
+                    __Arms0::Arm0(_) => {
                         let __sbox_0 = {
                             let __text_0 = {
                                 Text::declaring(
@@ -48,32 +55,74 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
                         };
                         __slots.push(ChildSlot::stat(box_item(__sbox_0)));
                     }
-                    Slot::Filled(n) => {
+                    __Arms0::Arm1(_) => {
+                        let n = ::telar::memo(move || __held.with(|__arm| match __arm { __Arms0::Arm1(__names) => ::core::clone::Clone::clone(&__names.0), _ => ::core::unreachable!("an arm follows its own value alone") }));
                         let __sbox_1 = {
                             let __text_1 = {
                                 Text::declaring(
-                                    { let n = n.clone(); move || format!("tile {}", n) },
+                                    { let n = n.clone(); move || format!("full at {}", n.get()) },
                                     LayoutStyle::new(),
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                                 )?
                             };
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
+                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__sbox_1)));
                     }
+                    __Arms0::Arm2(_) => {
+                        let n = ::telar::memo(move || __held.with(|__arm| match __arm { __Arms0::Arm2(__names) => ::core::clone::Clone::clone(&__names.0), _ => ::core::unreachable!("an arm follows its own value alone") }));
+                        let pinned = signal(false);
+                        let __row_0 = {
+                            let __sbox_2 = {
+                                let __text_2 = {
+                                    Text::declaring(
+                                        { let n = n.clone(); move || format!("tile {}", n.get()) },
+                                        LayoutStyle::new(),
+                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
+                                    )?
+                                };
+                                StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![__text_2])?
+                            };
+                            let __node_1 = checkbox(CheckboxProps::props().__forward_selected(pinned).label("Pinned").build())?;
+                            Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__sbox_2, __node_1])?
+                        };
+                        __slots.push(ChildSlot::stat(box_item(__row_0)));
+                    }
                 }
                 Ok(__slots)
-            }
             },
-            0.0,
-        );
-        __slots.push(__node_0);
-        let __row_0 = {
-            let __node_1 = button(ButtonProps::props().label("Fill").on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Filled(7)) }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Clear").variant(::telar::__markup::kw::ghost).on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Empty) }).build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_1, __node_2])?
+        )?
+        });
+        __slots.extend({
+            #[derive(Clone, PartialEq)] enum __Arms2<H0, H1> { Arm0(H0), Arm1(H1) }
+            ::telar::__markup::branches(
+            {
+            let slot = slot.clone();
+            move || { let slot = ::core::clone::Clone::clone(&slot); if let Slot::Filled(n) = slot.get() { (0usize, __Arms2::Arm0((n.to_owned(),))) } else { (1usize, __Arms2::Arm1(())) } }
+            },
+            move |__held| -> Result<Vec<ChildSlot>, LayoutError> { 
+                let mut __slots: Vec<ChildSlot> = Vec::new();
+                match __held.peek() {
+                    __Arms2::Arm0(_) => {
+                        let n = ::telar::memo(move || __held.with(|__arm| match __arm { __Arms2::Arm0(__names) => ::core::clone::Clone::clone(&__names.0), _ => ::core::unreachable!("an arm follows its own value alone") }));
+                        let counted = signal(false);
+                        let __node_3 = checkbox(CheckboxProps::props().__forward_selected(counted).__follow_label({ let n = n.clone(); move || format!("Counted {}", n.get()) }).build())?;
+                        __slots.push(ChildSlot::stat(box_item(__node_3)));
+                    }
+                    __Arms2::Arm1(_) => {
+                    }
+                }
+                Ok(__slots)
+            },
+        )?
+        });
+        let __row_1 = {
+            let __node_4 = button(ButtonProps::props().label("Fill").on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Filled(7)) }).build())?;
+            let __node_5 = button(ButtonProps::props().label("Count up").variant(::telar::__markup::kw::outline).on_press({ let slot = slot.clone(); move |_| slot.update(|slot| if let Slot::Filled(n) = slot { *n += 1; }) }).build())?;
+            let __node_6 = button(ButtonProps::props().label("Clear").variant(::telar::__markup::kw::ghost).on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Empty) }).build())?;
+            Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_4, __node_5, __node_6])?
         };
-        __slots.push(ChildSlot::stat(box_item(__row_0)));
+        __slots.push(ChildSlot::stat(box_item(__row_1)));
         Container::from_slots(LayoutStyle::new().flex_column().gap(12.0), __slots)?
     };
     Ok(Box::new(__col_0))

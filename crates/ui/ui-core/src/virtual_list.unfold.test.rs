@@ -47,7 +47,8 @@ impl Mounted {
                 |viewport| {
                     handed = Some(viewport.clone());
                     let source = move || items.get();
-                    let row = |_, item: usize| {
+                    let row = |_, item: ReadSignal<usize>| {
+                        let item = item.peek();
                         let row = StyledContainer::new(
                             LayoutStyle::new().height(ROW).shrink(0.0),
                             move |_: Rect| RectStyle::default().with_fill(painted(item)),
@@ -398,7 +399,8 @@ fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
                 },
                 |_| None,
                 RunMotion::Unfold(tween(Duration::from_millis(PLAY_MS), Easing::Linear)),
-                |_, (id, label): (usize, &str)| {
+                |_, row: ReadSignal<(usize, &'static str)>| {
+                    let (id, label) = row.peek();
                     let row = StyledContainer::new(
                         LayoutStyle::new().height(ROW).shrink(0.0),
                         move |_: Rect| RectStyle::default().with_fill(painted(id)),

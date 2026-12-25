@@ -94,7 +94,7 @@ combobox label:"Layer tags" value:tags placeholder:"Add a tag"
 [preview "Creatable" args(swatches:signal(vec![String::from("Ember"), String::from("Harbor Blue"), String::from("Moss")]), swatch:signal(Some(String::from("Moss")))) tags:[stateful] matrix:themes props:(ComboboxProps<String>)]
 combobox label:"Swatch" value:swatch on_create:(move |name: String| { swatches.update(|swatches| swatches.push(name.clone())); swatch.set(Some(name)); })
     for name in swatches.get() key name.clone()
-        option value:name.clone() label:name.clone()
+        option value:(name.peek()) label:$name
 
 [play]
 let chosen = by_role(Role::EditableComboBox).named("Swatch");

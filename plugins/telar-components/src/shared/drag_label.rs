@@ -1,9 +1,9 @@
 //! The name of what a [`DragSession`] carries, drawn beside the pointer over everything else on the surface.
 
 use telar::{
-    BorderRadius, ControlSize, DragSession, LayoutError, LayoutItem, LayoutStyle, Overlay,
-    RectStyle, Region, ShapeStyle, StyledContainer, Text, TextWrap, Transform, box_item, children,
-    use_theme_tokens,
+    BorderRadius, Container, ControlSize, DragSession, LayoutError, LayoutItem, LayoutStyle,
+    Overlay, RectStyle, Region, ShapeStyle, StyledContainer, Text, TextWrap, Transform, box_item,
+    children, use_theme_tokens,
 };
 
 use crate::shared;
@@ -17,10 +17,13 @@ pub(crate) fn drag_label<P: Clone + 'static>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let session = session.clone();
     let carried = session.clone();
-    let label = Region::when(
+    let label = Region::new(
         LayoutStyle::column(),
-        move || (shown() && carried.label().is_some()).then_some(()),
-        move |()| {
+        move || shown() && carried.label().is_some(),
+        move |is_shown| {
+            if !is_shown {
+                return Ok(box_item(Container::new(LayoutStyle::new(), vec![])?));
+            }
             let session = session.clone();
             Ok(box_item(Overlay::click_through(
                 LayoutStyle::new(),

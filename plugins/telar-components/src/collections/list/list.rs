@@ -204,14 +204,12 @@ pub fn group<K: RowKey>(_: GroupProps<K>) -> Result<DeclaredRow, LayoutError> {
 /// A heading over rows of `size`: `label`, quiet, its start lined up with the rows' labels, `lead` px past the start of a row's own padding, where the columns the rows keep for a tick and for what sits before them end.
 pub(crate) fn heading(
     size: ControlSize,
-    label: String,
+    label: impl Fn() -> String + 'static,
     lead: impl Fn() -> f32 + 'static,
 ) -> Result<Container, LayoutError> {
-    let text = Text::declaring(
-        move || label.clone(),
-        LayoutStyle::new(),
-        move |t| shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap),
-    )?;
+    let text = Text::declaring(label, LayoutStyle::new(), move |t| {
+        shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap)
+    })?;
     let heading_box =
         move || lined_up(size, lead(), LayoutStyle::row()).pad_y(shared::gap_xs(size));
     Ok(Container::new(heading_box(), vec![box_item(text)])?.styled_by(heading_box))

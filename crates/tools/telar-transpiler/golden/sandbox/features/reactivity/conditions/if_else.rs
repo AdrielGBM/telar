@@ -22,11 +22,15 @@ pub fn if_else(props: IfElseProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __node_0 = button(ButtonProps::props().label("Toggle").on_press({ let show = show.clone(); move |_| show.toggle() }).build())?;
         __slots.push(ChildSlot::stat(box_item(__node_0)));
-        let __node_1_build =
+        __slots.extend({
+            let show = show.clone();
+            let theme = theme.clone();
+            ::telar::__markup::branches(
             {
-                let show = show.clone();
-                let theme = theme.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let show = ::core::clone::Clone::clone(&show); let theme = ::core::clone::Clone::clone(&theme); 
+            let show = show.clone();
+            move || (show.get(), ())
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let show = ::core::clone::Clone::clone(&show); let theme = ::core::clone::Clone::clone(&theme); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 if show.get() {
                     let __row_0 = {
@@ -54,24 +58,9 @@ pub fn if_else(props: IfElseProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     __slots.push(ChildSlot::stat(box_item(__text_1)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_1_source =
-            {
-                let show = show.clone();
-move || vec![show.get()]
-            };
-        if ::telar::__markup::reads_state(&__node_1_source).1 {
-            let __node_1 = ::telar::__markup::fragment_branches(
-                __node_1_source,
-                |__truth: &bool| *__truth,
-                move |_| __node_1_build(),
-                0.0,
-            );
-            __slots.push(__node_1);
-        } else {
-            __slots.extend(__node_1_build()?);
-        }
+            },
+        )?
+        });
         Container::from_slots(LayoutStyle::new().flex_column().gap(10.0), __slots)?
     };
     Ok(Box::new(__col_0))

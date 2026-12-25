@@ -24,7 +24,7 @@ use crate::layout::resizable::resize_handle::{
 };
 use crate::shared::collection::{Collection, CollectionState, GridCell, KeyboardOn};
 use crate::shared::row_cells::corner_keys;
-use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, counted, row_wash, with_empty_state};
+use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::{shared, strings};
 use telar::{Binding, ControlSize};
@@ -182,8 +182,12 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
     } = props;
     empty.check()?;
     let declared = children.declared();
-    untrack(|| declared.get()).map_err(|refused| LayoutError::Engine(refused.to_string()))?;
-    let listed = move || declared.get().unwrap_or_else(|refused| panic!("{refused}"));
+    untrack(|| declared.get())?;
+    let listed = move || {
+        declared
+            .get()
+            .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
+    };
     let setup = Rc::new(Setup {
         size,
         sort: sort.unwrap_or_else(|| signal(None).into()),
@@ -206,7 +210,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         listed()
             .columns
             .iter()
-            .map(ColumnShape::of)
+            .map(|column| ColumnShape::of(column))
             .collect::<Vec<_>>()
     };
     let table = Region::new(
@@ -338,7 +342,7 @@ fn line_place(line: usize, rows: usize) -> SetPosition {
 /// Sorts `rows` by `sort`'s column, stably, by what each row's cell in it sorts by.
 fn order<K: RowKey>(
     rows: &mut [Rc<TableLine<K>>],
-    columns: &[ColumnDecl],
+    columns: &[Rc<ColumnDecl>],
     sort: Option<&TableSort>,
 ) {
     let Some(sort) = sort else {
@@ -362,7 +366,7 @@ fn order<K: RowKey>(
 type Grid<K> = CollectionState<Rc<TableLine<K>>, GridCell<K>>;
 
 struct Table<K: RowKey> {
-    columns: Rc<[ColumnDecl]>,
+    columns: Rc<[Rc<ColumnDecl>]>,
     rows: Memo<Collection<Rc<TableLine<K>>>>,
     places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
@@ -644,7 +648,7 @@ fn cell_text(
 /// `text` at the table's `size` on as many lines as its cell's width needs, each set across it as `align` says.
 fn wrapped_text(
     size: ControlSize,
-    text: String,
+    text: impl Fn() -> String + 'static,
     align: Align,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let align = match align {
@@ -653,7 +657,7 @@ fn wrapped_text(
         Align::End => TextAlign::End,
     };
     let text = Text::declaring(
-        move || text.clone(),
+        text,
         LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
         move |t| {
             shared::control_text(size, t, 1.0)
@@ -914,25 +918,43 @@ fn presented_cell<K: RowKey>(
     Ok(cell)
 }
 
-/// What the cell of `row` in the column at `index` draws: what its declaration holds, else its text, wrapped where the column wraps.
+/// A row of the table with where it stands among the rows as they are ordered now.
+type PlacedLine<K> = (Rc<TableLine<K>>, SetPosition);
+
+/// The rows of `table`, each with its place.
+fn placed_lines<K: RowKey>(table: &Table<K>) -> Vec<PlacedLine<K>> {
+    table.rows.with(|rows| {
+        rows.iter()
+            .enumerate()
+            .map(|(index, row)| (Rc::clone(row), line_place(index + 1, rows.len())))
+            .collect()
+    })
+}
+
+/// What the row `line` reads says in the column at `index` now.
+fn cell_said<K: RowKey>(
+    line: ReadSignal<PlacedLine<K>>,
+    index: usize,
+) -> impl Fn() -> String + 'static {
+    move || line.with(|(row, _)| row.cell_text(index).to_string())
+}
+
+/// What the cell in the column at `index` of the row `line` reads draws: what its declaration holds, else its text, wrapped where the column wraps.
 fn cell_content<K: RowKey>(
     table: &Table<K>,
-    row: &TableLine<K>,
+    line: ReadSignal<PlacedLine<K>>,
     index: usize,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let size = table.size();
     let column = &table.columns[index];
-    let declared = row.cells.get(index);
-    if let Some(cell) = declared.filter(|cell| cell.content.is_handed()) {
-        return cell.content.build();
+    let (row, _) = line.peek();
+    if let Some(content) = row.content(index) {
+        return content.build();
     }
-    let text = row.cell_text(index).to_string();
+    let text = cell_said(line, index);
     let content = match column.wrap {
         true => wrapped_text(size, text, column.align)?,
-        false => cell_text(
-            move || text.clone(),
-            move |t| shared::control_text(size, t, 1.0),
-        )?,
+        false => cell_text(text, move |t| shared::control_text(size, t, 1.0))?,
     };
     Ok(vec![content])
 }
@@ -940,23 +962,20 @@ fn cell_content<K: RowKey>(
 /// Names a cell whose declaration draws something of its own by its text, as a reader would otherwise hear whatever it draws.
 fn named_by_text<K: RowKey>(
     cell: StyledContainer,
-    row: &TableLine<K>,
+    line: ReadSignal<PlacedLine<K>>,
     index: usize,
 ) -> StyledContainer {
-    match row.cells.get(index) {
-        Some(declared) if declared.content.is_handed() => {
-            let text = declared.text.clone();
-            cell.a11y_label(move || text.clone())
-        }
-        _ => cell,
+    match line.peek().0.content(index) {
+        Some(_) => cell.a11y_label(cell_said(line, index)),
+        None => cell,
     }
 }
 
 /// The rows of a grid: only those on screen and the cursor's built.
 fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let source = {
-        let rows = table.rows;
-        move || counted(&rows.get())
+        let table = table.clone();
+        move || placed_lines(&table)
     };
     let cursor = {
         let table = table.clone();
@@ -967,9 +986,9 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
         table.places.clone().list(
             OVERSCAN,
             source,
-            |item: &(Rc<TableLine<K>>, usize)| item.0.id.clone(),
+            |(row, _): &PlacedLine<K>| row.built_under(),
             |_| None,
-            move |index, (row, count)| grid_row(&table, &row, line_place(index + 1, count)),
+            move |_, line| grid_row(&table, line),
             cursor,
         )?
     };
@@ -978,21 +997,20 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
 
 fn grid_row<K: RowKey>(
     table: &Rc<Table<K>>,
-    row: &TableLine<K>,
-    place: SetPosition,
+    line: ReadSignal<PlacedLine<K>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let id = line.peek().0.id.clone();
     let cells = (0..table.width())
         .map(|index| {
             let at = GridCell {
-                row: Line::Entry(row.id.clone()),
+                row: Line::Entry(id.clone()),
                 column: index,
             };
-            let content = cell_content(table, row, index)?;
+            let content = cell_content(table, line, index)?;
             let cell = presented_cell(table, at, index, Role::GridCell, content)?;
-            Ok(box_item(named_by_text(cell, row, index)))
+            Ok(box_item(named_by_text(cell, line, index)))
         })
         .collect::<Result<Vec<_>, LayoutError>>()?;
-    let id = row.id.clone();
     let paint = |hovered: bool| {
         let (table, id) = (table.clone(), id.clone());
         move |_r| {
@@ -1025,52 +1043,40 @@ fn grid_row<K: RowKey>(
         .styled_by(row_box)
         .hover_style(paint(true))
         .presented(Role::Row, reach)
-        .positioned(place)
+        .positioned_by(move || line.with(|(_, place)| *place))
         .toggled(selected);
     Ok(box_item(built))
 }
 
 /// The rows of a table: every one of them built, each saying where it stands among them as they are ordered now.
 fn table_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rows = table.rows;
-    let body = {
-        let table = table.clone();
-        ReactiveList::new(
-            move || rows.get().to_vec(),
-            |row: &Rc<TableLine<K>>| row.id.clone(),
-            move |row| table_row_built(&table, &row),
-            0.0,
-        )?
-    };
+    let (source, table) = (table.clone(), table.clone());
+    let body = ReactiveList::new(
+        LayoutStyle::column(),
+        move || placed_lines(&source),
+        |(row, _): &PlacedLine<K>| row.built_under(),
+        move |line| table_row_built(&table, line),
+    )?;
     Ok(box_item(body))
 }
 
 fn table_row_built<K: RowKey>(
     table: &Rc<Table<K>>,
-    row: &TableLine<K>,
+    line: ReadSignal<PlacedLine<K>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let cells = (0..table.width())
         .map(|index| {
-            let content = cell_content(table, row, index)?;
+            let content = cell_content(table, line, index)?;
             let cell = read_cell(table, index, false, Role::Cell, content)?;
-            Ok(box_item(named_by_text(cell, row, index)))
+            Ok(box_item(named_by_text(cell, line, index)))
         })
         .collect::<Result<Vec<_>, LayoutError>>()?;
-    let place = {
-        let (rows, id) = (table.rows, row.id.clone());
-        move || {
-            rows.with(|rows| {
-                let line = rows.position(&id).map_or(0, |at| at + 1);
-                line_place(line, rows.len())
-            })
-        }
-    };
     let height = (!table.places.is_measured()).then_some(table.row_height);
     let row_box = move || line_box(height);
     let built = StyledContainer::new(row_box(), |_r| RectStyle::default(), cells)?
         .styled_by(row_box)
         .role(Role::Row)
-        .positioned_by(place);
+        .positioned_by(move || line.with(|(_, place)| *place));
     Ok(box_item(built))
 }
 

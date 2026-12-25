@@ -247,5 +247,5 @@ else
                         if let Some(shortcut) = props.shortcut.clone()
                             kbd shortcut:shortcut size:size
                     if let Some(description) = $props.description
-                        text "{description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
+                        text "{$description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
                                 line_height:LEADING color:(quiet_ink(0.72))

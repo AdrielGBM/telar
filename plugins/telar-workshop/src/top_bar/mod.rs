@@ -152,7 +152,7 @@ enum Start {
 fn start(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let arrangement = state.arrangement();
     let state = state.clone();
-    let start = ReactiveList::with_style(
+    let start = ReactiveList::new(
         group(),
         move || {
             let opener = arrangement
@@ -165,7 +165,7 @@ fn start(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 .collect()
         },
         |part: &Start| *part,
-        move |part| match part {
+        move |part| match part.peek() {
             Start::Sidebar => held(sidebar_opener(&state)?),
             Start::Title => preview_label(),
             Start::Settings => held(canvas_toolbar::environment_menu(&state)?),
@@ -259,7 +259,7 @@ fn end(
     let state = state.clone();
     let keymap = keymap.clone();
     let project = Rc::clone(project);
-    let end = ReactiveList::with_style(
+    let end = ReactiveList::new(
         group(),
         move || {
             let find = (placement.get() == FindPlacement::Button).then_some(End::Find);
@@ -271,7 +271,7 @@ fn end(
         },
         |part: &End| *part,
         move |part| {
-            held(match part {
+            held(match part.peek() {
                 End::Find => find_button(&keymap, Rc::clone(&project))?,
                 End::Views => view_switch::view_switch(&state)?,
                 End::Controls => window_controls(WindowControlsProps::props().build())?,

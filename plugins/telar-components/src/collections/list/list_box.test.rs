@@ -40,8 +40,11 @@ fn looped(source: RwSignal<Vec<Declared>>) -> Rows<String> {
             rows,
             move || source.get(),
             |(key, _, _)| key.clone(),
-            |rows, (_, label, disabled)| {
-                let row = ItemProps::props().label(label).disabled(disabled).build();
+            |rows, declared| {
+                let row = ItemProps::props()
+                    .label(Reactive::of(move || declared.get().1))
+                    .disabled(Reactive::of(move || declared.get().2))
+                    .build();
                 MarkupCall::call(rows, row, item)
             },
             0.0,
@@ -644,7 +647,7 @@ fn two_groups() -> Mounted {
                     || (0..30).collect::<Vec<usize>>(),
                     move |at| format!("{row}-{at}"),
                     move |rows, at| {
-                        let label = format!("{row} {at}");
+                        let label = format!("{row} {}", at.peek());
                         MarkupCall::call(rows, ItemProps::props().label(label).build(), item)
                     },
                     0.0,
@@ -800,6 +803,18 @@ fn the_rows_follow_what_their_markup_reads() {
         ["Green apple", "Banana", "Blueberry", "Cherry", "Date"]
     );
     assert_eq!(place(&mounted, "Date"), Some((5, 5)));
+}
+
+#[test]
+fn a_list_gives_back_every_signal_of_the_rows_that_go() {
+    let mounted = Mounted::one(fruit(), 300.0);
+    let held = crate::test_support::signals_held_each_round(|| {
+        mounted.rows.set(numbered(40));
+        mounted.settle();
+        mounted.rows.set(fruit());
+        mounted.settle();
+    });
+    assert_eq!(held[0], held[2], "{held:?}");
 }
 
 /// A list with no rows says so as a status, in the catalog's own words, and stops saying it once rows arrive.
@@ -1361,7 +1376,8 @@ fn removable(source: RwSignal<Vec<Declared>>) -> Rows<String> {
             rows,
             move || source.get(),
             |(key, _, _)| key.clone(),
-            move |rows, (key, label, disabled)| {
+            move |rows, declared| {
+                let (key, label, disabled) = declared.peek();
                 let remove = (key != "cherry").then(|| {
                     let name = format!("Remove {label}");
                     telar::Children::one(move || {
@@ -2101,7 +2117,8 @@ fn renamed(source: RwSignal<Vec<Declared>>) -> Rows<String> {
             rows,
             move || source.get(),
             |(key, _, _)| key.clone(),
-            move |rows, (_, label, _)| {
+            move |rows, declared| {
+                let label = declared.peek().1;
                 let name = format!("Rename {label}");
                 let field = telar::Children::one(move || {
                     crate::text_input(

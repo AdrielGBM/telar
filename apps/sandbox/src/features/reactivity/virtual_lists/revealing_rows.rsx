@@ -26,5 +26,5 @@ col gap:10 width:100%
     scroll height:200 width:100% a11y_label:"Notes to bring into view"
         for note in $notes key note.id virtual estimated_height:64 overscan:96 rows:rows
             col width:100% pad_x:12 pad_y:10 gap:4 stroke:$theme.border
-                text "{note.title}" font_size:14 font_weight:600 color:$theme.ink
-                text "{note.body}" font_size:13 color:$theme.muted
+                text "{$note.title}" font_size:14 font_weight:600 color:$theme.ink
+                text "{$note.body}" font_size:13 color:$theme.muted

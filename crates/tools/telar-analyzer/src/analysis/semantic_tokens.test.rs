@@ -118,7 +118,7 @@ fn a_preview_arg_is_a_handle_in_its_body_and_a_value_is_not() {
 }
 
 #[test]
-fn a_loop_over_a_reading_without_a_key_binds_a_handle_and_a_keyed_one_a_value() {
+fn a_loop_over_a_reading_binds_a_handle_and_its_key_sees_the_value() {
     let src = "\
 [logic]
 let todos = signal(Vec::new());
@@ -139,8 +139,10 @@ col
             "5:16 $todos variable.reactive",
             "6:8 row keyword",
             "6:17 todo variable.reactive.handle",
+            "7:8 todo variable.reactive.handle",
             "7:16 $todos variable.reactive",
             "8:8 row keyword",
+            "8:17 todo variable.reactive.handle",
             "9:4 row keyword",
             "9:13 todo variable.reactive.handle",
         ]
@@ -148,16 +150,16 @@ col
 }
 
 #[test]
-fn neither_a_match_nor_its_arms_is_a_tag() {
+fn neither_a_match_nor_its_arms_is_a_tag_and_an_arm_binds_handles() {
     let src = "\
 [logic]
 let mode = signal(None);
 [view]
 col
-    match $mode
+    match $mode as mode key mode.is_some()
         None
             feature_card
-        Some(mode)
+        Some(mode) if mode > 1
             text \"{mode}\"
 ";
     assert_eq!(
@@ -166,7 +168,9 @@ col
             "3:0 col keyword",
             "4:10 $mode variable.reactive",
             "6:12 feature_card function",
+            "7:13 mode variable.reactive.handle",
             "8:12 text keyword",
+            "8:19 mode variable.reactive.handle",
         ]
     );
 }

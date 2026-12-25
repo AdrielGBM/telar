@@ -19,11 +19,15 @@ pub fn matching_once(props: MatchingOnceProps) -> Result<Box<dyn LayoutItem>, La
     let caption: Option<&'static str> = Some("read from a plain Option, decided once");
 
     let mut __slots: Vec<ChildSlot> = Vec::new();
-    let __node_0_build =
+    __slots.extend({
+        let theme = theme.clone();
+        let caption = caption.clone();
+        ::telar::__markup::branches(
         {
-            let theme = theme.clone();
-            let caption = caption.clone();
-        move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let caption = ::core::clone::Clone::clone(&caption); 
+        let caption = caption.clone();
+        { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(caption); __runs.set(__runs.get() + 1); (__runs.get(), ()) } }
+        },
+        move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let caption = ::core::clone::Clone::clone(&caption); 
             let mut __slots: Vec<ChildSlot> = Vec::new();
             match caption {
                 Some(note) => {
@@ -48,23 +52,8 @@ pub fn matching_once(props: MatchingOnceProps) -> Result<Box<dyn LayoutItem>, La
                 }
             }
             Ok(__slots)
-        }
-        };
-    let __node_0_source =
-        {
-            let caption = caption.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(caption); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-        };
-    if ::telar::__markup::reads_state(&__node_0_source).1 {
-        let __node_0 = ::telar::__markup::fragment_branches(
-            __node_0_source,
-            |__run: &u64| *__run,
-            move |_| __node_0_build(),
-            0.0,
-        );
-        __slots.push(__node_0);
-    } else {
-        __slots.extend(__node_0_build()?);
-    }
+        },
+    )?
+    });
     Ok(Box::new(Container::from_slots(LayoutStyle::new().flex_column(), __slots)?))
 }

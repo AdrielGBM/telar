@@ -41,10 +41,10 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::__markup::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
         __slots.push(ChildSlot::stat(box_item(__node_0)));
-        let __node_1 = fragment_positional(
+        let __node_1 = {
+            let theme = theme.clone();
+            fragment_positional(
             { let todos = todos.clone(); move || todos.get() },
-            {
-                let theme = theme.clone();
             move |todo| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __text_0 = {
                     Text::declaring(
@@ -54,10 +54,10 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
                     )?
                 };
                 Ok(box_item(__text_0))
-            }
             },
             0.0,
-        );
+        )
+        };
         __slots.push(__node_1);
         Container::from_slots(LayoutStyle::new().flex_column().gap(10.0), __slots)?
     };

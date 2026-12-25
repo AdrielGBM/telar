@@ -50,43 +50,46 @@
 49	30
 50	31
 51	32
-52	29
+52	33
 53	29
-54	28
-55	33
-56	33
-57	33
-58	33
-59	33
-60	33
+54	29
+55	28
+56	34
+57	34
+58	34
+59	34
+60	34
 61	34
 62	35
-63	35
-64	35
+63	36
+64	36
 65	36
-66	36
-67	36
-68	36
-69	36
-70	36
-71	36
-72	34
-73	34
-74	33
-75	33
-76	33
-77	33
-78	33
-79	28
+66	37
+67	37
+68	37
+69	37
+70	37
+71	37
+72	37
+73	35
+74	35
+75	34
+76	34
+77	34
+78	34
+79	34
 80	28
 81	28
-82	.
+82	28
 83	.
+84	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 503..624	1485	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
-665..672	1724	`outline`
-683..716	1776	`|_| todos.update(|v| v.reverse())`
-766..771	1936	`ghost`
-782..841	1986	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-998..1008	2989	`todo.label`
+674..681	1733	`outline`
+692..786	1785	`|_| todos.update(|v| if let Some(todo) = v.first_mut() { todo.label = "Renamed in its row"; })`
+827..834	1997	`outline`
+845..878	2049	`|_| todos.update(|v| v.reverse())`
+928..933	2209	`ghost`
+944..1003	2259	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
+1161..1165	3268	`todo`

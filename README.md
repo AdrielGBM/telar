@@ -153,6 +153,20 @@ reads, and copies in a `[logic]` binding — or the field of `props` it reads �
 needs, so `text "{props.detail}"` and `text "{project()}"` need no re-binding first. What an `if let` or a `match`
 arm binds is copied into the closures under it, so `if let Some(place) = &location` can be read by a `text` below.
 
+A loop over a reading (`$todos`) or with a `key` keeps each row while its item is there, and an `if let` or a `match`
+that reads a signal keeps its branch while the same pattern goes on matching. What their patterns bind are readings
+too, so the row or the branch follows the value it shows without being built again:
+
+```rsx
+for todo in $todos key todo.id
+    checkbox label:$todo.label selected:$todo.done
+if let Some(note) = $draft
+    text "{$note}"
+```
+
+The `key` and an arm's guard are worked out on the value itself, so they name it bare. A handler, a `let` or a plain
+prop that wants the value as it is once takes it with `todo.peek()`.
+
 Parenthesize an expression that holds a space — `(a + b)` *is* an expression, so nothing new is invented.
 Four sugars survive, because each is a token shape rather than a second language:
 

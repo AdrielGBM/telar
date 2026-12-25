@@ -53,12 +53,15 @@ fn unraw(ident: &Ident) -> String {
     unraw_str(&ident.to_string()).to_string()
 }
 
-/// Every name a pattern introduces. `syn` gives a `PatIdent` for each one, including inside tuples, slices and struct patterns, so the walk is the whole of it — short of a match guard, whose expression binds nothing.
+/// Every name a pattern introduces. `syn` gives a `PatIdent` for each one, including inside tuples, slices and struct patterns, so the walk is the whole of it — short of a match guard, whose expression binds nothing. It gives one for a constant or a bare variant such as `None` too, told apart as the compiler's lints have everyone write them: by their capital.
 fn pattern_bindings(pat: &syn::Pat) -> Vec<&Ident> {
     struct Binder<'ast>(Vec<&'ast Ident>);
     impl<'ast> Visit<'ast> for Binder<'ast> {
         fn visit_pat_ident(&mut self, pat: &'ast syn::PatIdent) {
-            self.0.push(&pat.ident);
+            let names_a_constant = pat.ident.to_string().starts_with(char::is_uppercase);
+            if !names_a_constant {
+                self.0.push(&pat.ident);
+            }
             syn::visit::visit_pat_ident(self, pat);
         }
 

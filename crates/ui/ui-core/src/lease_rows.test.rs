@@ -179,3 +179,26 @@ fn a_row_named_by_its_place_follows_the_item_now_there() {
         ["new", "a", "b"]
     );
 }
+
+#[test]
+fn a_branch_is_made_once_while_it_is_the_one_taken_and_follows_what_it_holds() {
+    let shown = signal(Some("draft"));
+    let made = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&made);
+    let branch = lease_branch(
+        move || (shown.get().is_some(), shown.get().unwrap_or("nothing")),
+        move |held| {
+            counted.set(counted.get() + 1);
+            move || held.get()
+        },
+    );
+    let first = branch.peek();
+    shown.set(Some("sent"));
+    assert_eq!(first(), "sent");
+    assert_eq!(made.get(), 1, "the branch stays");
+
+    shown.set(None);
+    assert_eq!(branch.peek()(), "nothing");
+    assert_eq!(first(), "sent", "a branch left keeps the last it held");
+    assert_eq!(made.get(), 2);
+}

@@ -18,10 +18,11 @@ pub fn grid_fit(props: GridFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __node_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_1_build =
-            {
-                let theme = theme.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+        __slots.extend({
+            let theme = theme.clone();
+            ::telar::__markup::branches(
+            { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..5); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 for _ in 0..5 {
                     let __sbox_0 = {
@@ -30,21 +31,9 @@ pub fn grid_fit(props: GridFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                     __slots.push(ChildSlot::stat(box_item(__sbox_0)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_1_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..5); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-        if ::telar::__markup::reads_state(&__node_1_source).1 {
-            let __node_1 = ::telar::__markup::fragment_branches(
-                __node_1_source,
-                |__run: &u64| *__run,
-                move |_| __node_1_build(),
-                0.0,
-            );
-            __slots.push(__node_1);
-        } else {
-            __slots.extend(__node_1_build()?);
-        }
+            },
+        )?
+        });
         Container::from_slots(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(10.0).width(SizeDimension::Percent(1.0)), __slots)?
     };
     Ok(Box::new(__node_0))

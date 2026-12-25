@@ -19,6 +19,16 @@ fn plain(sink: &mut RowsSink<Key>, label: &'static str) -> Result<(), LayoutErro
     MarkupCall::call(sink, ItemProps::props().label(label).build(), item)
 }
 
+fn item_of(sink: &mut RowsSink<Key>, label: ReadSignal<&'static str>) -> Result<(), LayoutError> {
+    MarkupCall::call(
+        sink,
+        ItemProps::props()
+            .label(Reactive::of(move || label.get().to_string()))
+            .build(),
+        item,
+    )
+}
+
 fn keyed(sink: &mut RowsSink<Key>, key: Key, label: &'static str) -> Result<(), LayoutError> {
     MarkupCall::call(sink, ItemProps::props().key(key).label(label).build(), item)
 }
@@ -100,7 +110,7 @@ fn menu_rows() -> Rows<Key> {
             rows,
             "Recent",
             markup(|rows| {
-                MarkupEach::each(rows, || vec!["a.md", "b.md"], |name| *name, plain, 0.0)
+                MarkupEach::each(rows, || vec!["a.md", "b.md"], |name| *name, item_of, 0.0)
             }),
         )?;
         submenu(
@@ -212,7 +222,7 @@ fn an_item_given_no_key_is_refused_in_a_host_that_chooses_rows() {
     assert_eq!(listed(&rows, Mode::Activating).len(), 2);
 
     let looped: Rows<Key> =
-        markup(|rows| MarkupEach::each(rows, || vec!["fig"], |name| *name, plain, 0.0));
+        markup(|rows| MarkupEach::each(rows, || vec!["fig"], |name| *name, item_of, 0.0));
     assert_eq!(listed(&looped, Mode::Choosing)[0].id, RowId::Keyed("fig"));
 }
 
@@ -259,8 +269,8 @@ fn a_branch_holds_rows_keyed_by_their_own_key_and_rules_by_their_place() {
     let rows: Rows<Key> = markup(move |rows| {
         MarkupFlow::branch(
             rows,
-            move || shown.get(),
-            move |rows| match shown.get() {
+            move || (shown.get(), ()),
+            move |rows, _| match shown.get() {
                 true => {
                     MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
                     MarkupCall::call(
@@ -292,8 +302,8 @@ fn a_submenu_is_named_by_its_own_key_under_a_branch_and_by_a_loops_key_in_one() 
     let rows: Rows<Key> = markup(move |rows| {
         MarkupFlow::branch(
             rows,
-            move || shown.get(),
-            move |rows| match shown.get() {
+            move || (shown.get(), ()),
+            move |rows, _| match shown.get() {
                 true => {
                     let props = SubmenuProps::props()
                         .key("share")
@@ -342,8 +352,8 @@ fn a_groups_row_given_no_key_under_a_branch_is_refused() {
     let rows: Rows<Key> = markup(|rows| {
         MarkupFlow::branch(
             rows,
-            || (),
-            |rows| {
+            || ((), ()),
+            |rows, _| {
                 let props = GroupProps::props()
                     .label("Edit")
                     .children(markup(|rows| plain(rows, "Undo")))
@@ -399,8 +409,8 @@ fn a_loop_inside_a_branch_names_its_rows_by_its_key() {
     let rows: Rows<Key> = markup(|rows| {
         MarkupFlow::branch(
             rows,
-            || (),
-            |rows| MarkupEach::each(rows, || vec!["fig"], |name| *name, plain, 0.0),
+            || ((), ()),
+            |rows, _| MarkupEach::each(rows, || vec!["fig"], |name| *name, item_of, 0.0),
         )
     });
     assert_eq!(listed(&rows, Mode::Choosing)[0].id, RowId::Keyed("fig"));
@@ -433,7 +443,7 @@ fn a_loop_names_the_first_row_its_body_declares_and_refuses_a_second_given_no_ke
             |name| *name,
             |rows, name| {
                 rule(rows)?;
-                plain(rows, name)?;
+                item_of(rows, name)?;
                 plain(rows, "Again")
             },
             0.0,
@@ -458,7 +468,7 @@ fn two_rows_sharing_a_key_are_refused() {
 fn the_listed_rows_follow_what_their_markup_reads_and_are_refused_once_they_break_a_rule() {
     let names: RwSignal<Vec<Key>> = signal(vec!["a", "b"]);
     let rows: Rows<Key> =
-        markup(move |rows| MarkupEach::each(rows, move || names.get(), |name| *name, plain, 0.0));
+        markup(move |rows| MarkupEach::each(rows, move || names.get(), |name| *name, item_of, 0.0));
     let declared = rows.declared(Mode::Choosing);
     let texts = || match declared.get() {
         Ok(rows) => rows.iter().map(|row| row.text.clone()).collect::<Vec<_>>(),
@@ -496,7 +506,8 @@ fn set_position_and_size_count_the_rows_of_one_submenu_and_group_skipping_headin
         submenu(rows, "More", markup(|rows| plain(rows, "Select all")))
     });
     let rows = listed(&rows, Mode::Activating);
-    let place = |text| rows.set_position(index_of(&rows, text));
+    let shown = rows.shown_for(None);
+    let place = |text| shown[index_of(&rows, text)].position;
     assert_eq!(place("Cut"), Some((1, 3)));
     assert_eq!(place("Copy"), Some((2, 3)));
     assert_eq!(place("More"), Some((3, 3)));

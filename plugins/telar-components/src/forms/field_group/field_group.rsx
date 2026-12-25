@@ -101,7 +101,7 @@ col track_node_id:node role:namedgroup a11y_label:$props.label described:(descri
                 text "{shared::REQUIRED_MARK}" color:(shared::error_ink())
     if let Some(description) = $props.description
         col font_size:(caption)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-            text "{description}"
+            text "{$description}"
     col
         // Only a row wraps: a column that did would break into several where its height runs out, each as wide as its widest member rather than as the group.
         if props.orientation == Axis::Horizontal

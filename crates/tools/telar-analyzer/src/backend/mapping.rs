@@ -135,6 +135,10 @@ pub(crate) fn map_rust_diagnostic(
 ) -> Option<Diagnostic> {
     let tag = tag_error(&diag, gen_code, prelude);
     diag.range = diagnostic_range(diag.range, gen_code, map, rsx_source)?;
+    let at = diag.range.start.line as usize + 1;
+    if let Some(advice) = telar_transpiler::reading_advice(rsx_source, at, &diag.message) {
+        diag.message.push_str(&format!("\nhelp: {advice}"));
+    }
     if let Some((tag, message)) = tag {
         diag.message = message;
         let line = diag.range.start.line;

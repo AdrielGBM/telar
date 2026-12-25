@@ -22,10 +22,11 @@ pub fn frosted_panel(props: FrostedPanelProps) -> Result<Box<dyn LayoutItem>, La
     let __sbox_0 = {
         let __row_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_0_build =
-                {
-                    let theme = theme.clone();
-                move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+            __slots.extend({
+                let theme = theme.clone();
+                ::telar::__markup::branches(
+                { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..2); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     for _ in 0..2 {
                         let __sbox_1 = {
@@ -50,21 +51,9 @@ pub fn frosted_panel(props: FrostedPanelProps) -> Result<Box<dyn LayoutItem>, La
                         __slots.push(ChildSlot::stat(box_item(__sbox_5)));
                     }
                     Ok(__slots)
-                }
-                };
-            let __node_0_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..2); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-            if ::telar::__markup::reads_state(&__node_0_source).1 {
-                let __node_0 = ::telar::__markup::fragment_branches(
-                    __node_0_source,
-                    |__run: &u64| *__run,
-                    move |_| __node_0_build(),
-                    0.0,
-                );
-                __slots.push(__node_0);
-            } else {
-                __slots.extend(__node_0_build()?);
-            }
+                },
+            )?
+            });
             Container::from_slots(LayoutStyle::new().flex_row(), __slots)?
         };
         let __sbox_6 = {

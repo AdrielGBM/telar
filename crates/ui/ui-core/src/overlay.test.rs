@@ -760,7 +760,7 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
 /// Content that answers the pointer withdraws itself from the input registry as the anchored overlay holding it goes, while that overlay is withdrawing from the same registry: a hint that closes when the pointer leaves it.
 #[test]
 fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
-    use crate::{ReactiveList, StyledContainer, box_item};
+    use crate::{Region, StyledContainer, box_item};
 
     reset_layout_runtime();
     let boxed = || {
@@ -775,9 +775,9 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
     let trigger_node = trigger.layout_node();
     let showing = signal(true);
     let hovered = signal(false);
-    let tip = ReactiveList::new(
-        move || vec![showing.get()],
-        |showing: &bool| *showing,
+    let tip = Region::new(
+        LayoutStyle::column(),
+        move || showing.get(),
         move |showing| -> Result<Box<dyn LayoutItem>, LayoutError> {
             if !showing {
                 return Ok(box_item(boxed()));
@@ -791,7 +791,6 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
                 || Ok(vec![Box::new(content)]),
             )?))
         },
-        0.0,
     )
     .unwrap();
     let section = Container::new(

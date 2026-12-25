@@ -1275,9 +1275,9 @@ fn a_modal_layer_holding(role: Role) {
         .on_press(|_| {});
         let opener_node = opener.layout_node();
         let dialog_role = role.clone();
-        let layer = crate::ReactiveList::new(
-            move || vec![open.get()],
-            |open: &bool| *open,
+        let layer = crate::Region::new(
+            LayoutStyle::column(),
+            move || open.get(),
             move |open| -> Result<Box<dyn LayoutItem>, layout_core::LayoutError> {
                 if !open {
                     return Ok(box_item(Container::new(
@@ -1297,7 +1297,6 @@ fn a_modal_layer_holding(role: Role) {
                         .owned_by(opener_node),
                 ))
             },
-            0.0,
         )
         .unwrap();
         let page = Container::new(

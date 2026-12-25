@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Handler,
-    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
-    Press, PressAway, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle,
+    Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Container,
+    Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
+    Overlay, Press, PressAway, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle,
     StyledContainer, Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
     layout_signal, memo, signal, untrack,
@@ -58,10 +58,14 @@ pub(crate) fn while_open(
     open: RwSignal<bool>,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<Region, LayoutError> {
-    Region::when(
+    Region::new(
         LayoutStyle::column(),
-        move || open.get().then_some(()),
-        move |()| build(),
+        move || open.get(),
+        move |is_open| match is_open {
+            true => build(),
+            // Closed: an empty placeholder, with no overlay registered, so nothing blocks the page.
+            false => Ok(box_item(Container::new(LayoutStyle::new(), vec![])?)),
+        },
     )
 }
 

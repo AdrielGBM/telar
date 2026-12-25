@@ -210,12 +210,11 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
     let runs = Cell::new(0u32);
     let tree = telar::testing::mount(
         move || {
-            let panel = telar::__markup::fragment_branches(
+            let mut slots = telar::__markup::branches(
                 move || {
                     runs.set(runs.get() + 1);
-                    editing.get().map(|_| runs.get()).into_iter().collect()
+                    (editing.get().map(|_| runs.get()), ())
                 },
-                |run: &u32| *run,
                 move |_| {
                     counted.set(counted.get() + 1);
                     let panel = telar::Overlay::dismissable(
@@ -231,8 +230,8 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
                     )?;
                     Ok(vec![telar::ChildSlot::stat(telar::box_item(panel))])
                 },
-                0.0,
-            );
+            )
+            .expect("the branch builds");
             let confirm = dialog(
                 DialogProps::props()
                     .open(confirming)
@@ -241,11 +240,9 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
                     .build(),
             )
             .expect("the dialog builds");
-            Container::from_slots(
-                LayoutStyle::new().width(800.0).height(600.0),
-                vec![panel, telar::ChildSlot::stat(confirm)],
-            )
-            .expect("the root builds")
+            slots.push(telar::ChildSlot::stat(confirm));
+            Container::from_slots(LayoutStyle::new().width(800.0).height(600.0), slots)
+                .expect("the root builds")
         },
         800,
         600,

@@ -41,7 +41,8 @@ impl Mounted {
                 |viewport| {
                     handed = Some(viewport.clone());
                     let source = move || items.get();
-                    let row = |_, at: usize| {
+                    let row = |_, at: ReadSignal<usize>| {
+                        let at = at.peek();
                         let row = StyledContainer::new(
                             LayoutStyle::new().height(ROW).shrink(0.0),
                             |_: Rect| RectStyle::default(),

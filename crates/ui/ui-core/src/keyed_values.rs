@@ -14,6 +14,7 @@ use reactive_core::{ReadSignal, RwSignal, on_cleanup, signal, untrack};
 ///
 /// ```
 /// use reactive_core::signal;
+/// use layout_core::LayoutStyle;
 /// use telar_ui_core::{Container, ReactiveList, box_item};
 ///
 /// #[derive(Clone, PartialEq)]
@@ -22,13 +23,16 @@ use reactive_core::{ReadSignal, RwSignal, on_cleanup, signal, untrack};
 /// }
 ///
 /// let todos = signal(Vec::<Todo>::new());
-/// ReactiveList::positional(move || todos.get(), |_| Ok(box_item(Container::column(vec![])?)), 0.0);
+/// ReactiveList::positional(LayoutStyle::new(), move || todos.get(), |_| {
+///     Ok(box_item(Container::column(vec![])?))
+/// });
 /// ```
 ///
 /// An item that cannot be compared is refused:
 ///
 /// ```compile_fail,E0277
 /// use reactive_core::signal;
+/// use layout_core::LayoutStyle;
 /// use telar_ui_core::{Container, ReactiveList, box_item};
 ///
 /// #[derive(Clone)]
@@ -37,7 +41,9 @@ use reactive_core::{ReadSignal, RwSignal, on_cleanup, signal, untrack};
 /// }
 ///
 /// let todos = signal(Vec::<Todo>::new());
-/// ReactiveList::positional(move || todos.get(), |_| Ok(box_item(Container::column(vec![])?)), 0.0);
+/// ReactiveList::positional(LayoutStyle::new(), move || todos.get(), |_| {
+///     Ok(box_item(Container::column(vec![])?))
+/// });
 /// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` cannot be the item of a list: a row is built from a clone of its item, and is woken only when the item differs from the one it holds",
@@ -110,3 +116,7 @@ impl<Item: RowItem> KeyedValues<Item> {
         held.read_only()
     }
 }
+
+#[cfg(test)]
+#[path = "keyed_values.test.rs"]
+mod tests;

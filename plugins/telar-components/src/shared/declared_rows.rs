@@ -5,10 +5,10 @@ use std::hash::Hash;
 use std::mem;
 use std::rc::Rc;
 
-use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow, reads_state};
+use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
-    Children, Context, LayoutError, LayoutItem, Memo, Reactive, RowGroup, box_item, memo,
-    owner_in_force, with_owner,
+    Children, Context, LayoutError, LayoutItem, Memo, Reactive, ReadSignal, RowGroup, RowItem,
+    box_item, memo,
 };
 
 use crate::collections::list::list::{GroupProps, ItemProps};
@@ -16,6 +16,7 @@ use crate::controls::select::option::OptionProps;
 use crate::layout::separator::separator::SeparatorProps;
 use crate::overlays::menu::menu_panel::SubmenuProps;
 use crate::shared::collection::{Collection, Entry, Mode};
+use crate::shared::declaring::{Block, Piece, Refused, Region, Within, Written};
 use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Found};
 use crate::shared::selection::Binds;
@@ -34,7 +35,7 @@ pub enum NoKey {}
 pub enum RowId<K> {
     /// The key from the row's `key:`, an option's `value:`, or the `key` of the loop it is written in.
     Keyed(K),
-    /// The place of a row given no key, as the positions of the declarations holding it, outermost first.
+    /// The place of a row given no key, as the positions of the declarations holding it, outermost first, an item of a loop numbered as it came rather than by where it is now.
     At(Vec<usize>),
     /// The row a host adds after the ones its markup declares for what was typed into it: a combobox's offer to create an option of it.
     Query,
@@ -165,9 +166,7 @@ impl RowMade for DeclaredRow {
     }
 }
 
-type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
-
-/// The rows a list, a select or a menu holds, keyed by `K`: what their markup declares, kept to be run whenever the host lists its rows, and never built by being declared.
+/// The rows a list, a select or a menu holds, keyed by `K`: what their markup declares, run once and followed from then on, and never built by being declared.
 ///
 /// Written in a `.rsx`, a host's content is its rows. In Rust, [`Rows::row`] is one row, made of the props and the component a `.rsx` call of it names, and rows collected from an iterator are those of each in turn, so an application's own data maps straight to them, a submenu's rows being the `children` of its props:
 ///
@@ -237,7 +236,7 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 ///
 /// let shown = signal(true);
 /// let rows: Rows<String> = markup(move |rows| {
-///     MarkupFlow::branch(rows, move || shown.get(), |rows| {
+///     MarkupFlow::branch(rows, move || (shown.get(), ()), |rows, _| {
 ///         MarkupCall::call(rows, ItemProps::props().label("Undo").build(), item)
 ///     })
 /// });
@@ -267,8 +266,8 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// });
 /// ```
 ///
-/// The markup runs under the owner it is written in, each time its host lists the rows, so a row's handler goes on once the menu listing it has closed. What the markup itself creates, a signal or an effect written among the rows, lives until that component goes and is made afresh with every listing: create it beside the markup and read it there.
-pub struct Rows<K: 'static>(Option<Rc<Recipe<K>>>);
+/// The markup runs under the owner it is written in, the first time a host lists the rows and each time a menu listing them opens, so what it reads is read then. While a host lists them, what is written follows what it reads: a prop its value, a loop its items, each row kept while its item's key is there, and an `if` or a `match` the branch it takes. What the markup creates, a signal or an effect written among the rows, goes as the markup runs again, or with the item or the branch it is written under; the work a row's handler started goes on once the menu has closed, and only the row's own item or branch going ends it.
+pub struct Rows<K: 'static>(Option<Rc<Written<Declaration<K>>>>);
 
 impl<K: 'static> Default for Rows<K> {
     /// No rows at all.
@@ -286,33 +285,20 @@ impl<K: 'static> Clone for Rows<K> {
 impl<K: RowKey> Markup for Rows<K> {
     type Sink = RowsSink<K>;
 
-    /// Rows that run `recipe` each time their host lists them.
+    /// Rows that run `recipe` as a host lists them, and again as what `recipe` itself reads changes.
     fn from_recipe(recipe: impl Fn(&mut RowsSink<K>) -> Result<(), LayoutError> + 'static) -> Self {
-        let written_in = owner_in_force();
-        Self(Some(Rc::new(move |sink| {
-            with_owner(written_in, || recipe(sink))
-        })))
+        Self(Some(Written::new(move || RowsSink::declared(&recipe))))
     }
 }
 
 /// The rows of a host, flattened in order: each row followed by those it holds.
 pub(crate) type RowCollection<K> = Collection<Rc<Row<K>>>;
 
-/// Why a host's rows could not be listed, as the markup's author is told it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Refused(Rc<str>);
-
-impl From<Refused> for LayoutError {
-    fn from(refused: Refused) -> Self {
-        LayoutError::Engine(refused.0.to_string())
-    }
-}
-
 impl<K: RowKey> FromIterator<Rows<K>> for Rows<K> {
     /// The rows of each in turn.
     fn from_iter<I: IntoIterator<Item = Self>>(rows: I) -> Self {
         let rows: Vec<Self> = rows.into_iter().collect();
-        Self::from_recipe(move |sink| rows.iter().try_for_each(|rows| rows.run(sink)))
+        Self::from_recipe(move |sink| rows.iter().try_for_each(|rows| rows.write(sink)))
     }
 }
 
@@ -329,32 +315,41 @@ impl<K: RowKey> Rows<K> {
         })
     }
 
-    fn run(&self, sink: &mut RowsSink<K>) -> Result<(), LayoutError> {
-        match &self.0 {
-            Some(recipe) => recipe(sink),
-            None => Ok(()),
+    /// Writes into `sink` what these declare, as though their markup stood there.
+    fn write(&self, sink: &mut RowsSink<K>) -> Result<(), LayoutError> {
+        if let Some(written) = &self.0 {
+            sink.0.extend(written.pieces()?);
         }
+        Ok(())
     }
 
     /// The rows as their markup declares them now, flattened in order for a host that does with a committed row what `mode` says, refused where a row breaks a rule of that host: an `item` given no key in a host that chooses rows, a `submenu` there at all, an `item` with a `to` or an `action` anywhere but in a list, one with a `to` in a list set in a `trigger` slot, a row the cursor stops on given no key where its place can change, and two rows sharing a key.
     pub(crate) fn flatten(&self, mode: Mode) -> Result<RowCollection<K>, LayoutError> {
-        let mut sink = RowsSink::new(mode);
-        self.run(&mut sink)?;
-        sink.finish()
+        Ok(self.listed(mode)?)
     }
 
-    /// The rows flattened for a host that does with a committed row what `mode` says, as a memo: flattened again whenever anything their markup read changes, an item's label, a loop's source or an `if`'s condition.
+    fn listed(&self, mode: Mode) -> Result<RowCollection<K>, Refused> {
+        let mut listing = Listing::new(mode);
+        listing.rows(self)?;
+        listing.finish()
+    }
+
+    /// The rows flattened for a host that does with a committed row what `mode` says, as a memo: flattened again whenever anything their markup read changes, an item's label, a loop's source or an `if`'s condition. They are declared anew for this host, so one shown again shows what its markup reads without following as it is now.
     pub(crate) fn declared(&self, mode: Mode) -> Memo<Result<RowCollection<K>, Refused>> {
+        if let Some(written) = &self.0 {
+            written.refresh();
+        }
         let rows = self.clone();
-        memo(move || {
-            rows.flatten(mode)
-                .map_err(|LayoutError::Engine(why)| Refused(why.into()))
-        })
+        memo(move || rows.listed(mode))
     }
 }
 
-/// What a declared row was built from: its props and the component that builds them, kept to build the row whenever it is shown, or to be drawn by its host.
+/// What a declared row was built from: its props and the component that builds them, kept to say what the row is as its props read now, and to build it whenever it is shown, or to be drawn by its host.
 trait HeldRow<K> {
+    fn entry(&self) -> RowEntry<K>;
+
+    fn rows(&self) -> Option<&Rows<K>>;
+
     fn build(&self) -> Result<Option<Box<dyn LayoutItem>>, LayoutError>;
 
     fn item(&self) -> Option<ItemProps>;
@@ -368,6 +363,14 @@ struct Declared<P, F> {
 impl<K, P: RowDecl<K>, M: RowMade, F: Fn(P) -> Result<M, LayoutError>> HeldRow<K>
     for Declared<P, F>
 {
+    fn entry(&self) -> RowEntry<K> {
+        self.props.entry()
+    }
+
+    fn rows(&self) -> Option<&Rows<K>> {
+        self.props.rows()
+    }
+
     fn build(&self) -> Result<Option<Box<dyn LayoutItem>>, LayoutError> {
         Ok((self.build)(self.props.clone())?.built())
     }
@@ -381,6 +384,14 @@ impl<K, P: RowDecl<K>, M: RowMade, F: Fn(P) -> Result<M, LayoutError>> HeldRow<K
 struct Offered(ItemProps);
 
 impl<K> HeldRow<K> for Offered {
+    fn entry(&self) -> RowEntry<K> {
+        item_entry(&self.0, None)
+    }
+
+    fn rows(&self) -> Option<&Rows<K>> {
+        None
+    }
+
     fn build(&self) -> Result<Option<Box<dyn LayoutItem>>, LayoutError> {
         Ok(None)
     }
@@ -409,6 +420,8 @@ pub(crate) struct Row<K: 'static> {
     /// Whether its props disable it.
     pub(crate) disabled: bool,
     held: Rc<dyn HeldRow<K>>,
+    /// The item of a loop or the branch it is declared in, which stays for as long as the row is shown.
+    _within: Within<Declaration<K>>,
 }
 
 /// What a row its host builds as it is written, a rule, finds in force while it is built: it stands among the rows of a list, a select or a menu rather than between the parts of a page.
@@ -426,12 +439,37 @@ impl<K: 'static> Row<K> {
     pub(crate) fn item(&self) -> Option<ItemProps> {
         self.held.item()
     }
+
+    /// The submenu and the group whose rows are its siblings.
+    fn siblings(&self) -> (Option<&RowId<K>>, Option<&RowId<K>>) {
+        (self.parent.as_ref(), self.group.as_ref())
+    }
 }
 
-/// Equal only to itself: what builds a row cannot be compared, and each listing declares its rows anew.
-impl<K> PartialEq for Row<K> {
+/// Equal where one declaration says the same of itself at the same place: what builds a row is compared by its declaration, which follows what it reads by itself.
+impl<K: PartialEq> PartialEq for Row<K> {
     fn eq(&self, other: &Self) -> bool {
-        std::ptr::eq(self, other)
+        let Self {
+            id,
+            kind,
+            depth,
+            parent,
+            group,
+            text,
+            keywords,
+            disabled,
+            held,
+            _within: _,
+        } = self;
+        Rc::ptr_eq(held, &other.held)
+            && *disabled == other.disabled
+            && *kind == other.kind
+            && *depth == other.depth
+            && *text == other.text
+            && *id == other.id
+            && *parent == other.parent
+            && *group == other.group
+            && *keywords == other.keywords
     }
 }
 
@@ -460,12 +498,18 @@ impl<K: RowKey> Entry for Row<K> {
     }
 }
 
-/// One row as a host shows it, with what its search held as it was shown: the rows a query finds are a view of their own, where a row may stand among other siblings and a rule may divide other rows than before, so a row shown for another query is built again.
+/// One row as a host shows it, with where it stands among the rows shown and what its search held as it was shown.
 #[derive(Clone, PartialEq)]
 pub(crate) struct ShownRow<K: 'static> {
     pub(crate) row: Rc<Row<K>>,
     query: Option<Rc<str>>,
     group: Option<RowGroup>,
+    /// The position of the row among its siblings, those of its submenu and its group the cursor stops on, from 1, and how many they are: what a reader hears of where it stands. `None` for a heading or a rule.
+    pub(crate) position: Option<(usize, usize)>,
+    /// The same among all the rows shown, whatever submenu or group they are in.
+    pub(crate) position_in_all: Option<(usize, usize)>,
+    /// Whether it is drawn at all: a heading that says something, a rule that divides rows shown, and any other row.
+    pub(crate) drawn: bool,
 }
 
 impl<K: RowKey> ShownRow<K> {
@@ -474,19 +518,29 @@ impl<K: RowKey> ShownRow<K> {
         self.group.clone()
     }
 
-    /// What the row is built under: its id, its declaration, so a row whose markup now says something else is built again from what it says, and the query it was shown for.
+    /// What the row is built under: its id, its declaration, so a row another part of the markup now declares is built again from what that says, and the query it was shown for, whose finds are a view of their own.
     pub(crate) fn key(&self) -> (RowId<K>, usize, Option<Rc<str>>) {
         (
             self.row.id.clone(),
-            Rc::as_ptr(&self.row) as usize,
+            Rc::as_ptr(&self.row.held).cast::<()>() as usize,
             self.query.clone(),
         )
     }
 }
 
+/// One thing the markup of a host's rows declares.
+enum Declaration<K: 'static> {
+    Row(Rc<dyn HeldRow<K>>),
+    /// The `key` of the item of a loop whose body what follows is, which names its first row given none.
+    ItemKey(K),
+}
+
+type RowPiece<K> = Piece<Declaration<K>>;
+
+type RowBlock<K> = Block<Declaration<K>>;
+
 /// Where the next declaration lands.
-#[derive(Clone)]
-struct Level<K> {
+struct Level<K: 'static> {
     depth: usize,
     parent: Option<RowId<K>>,
     group: Option<RowId<K>>,
@@ -494,10 +548,24 @@ struct Level<K> {
     loop_key: Option<K>,
     /// Whether the places here can change from one listing to the next: under a loop, an `if` or a `match`.
     shifting: bool,
+    within: Within<Declaration<K>>,
 }
 
-/// What a host's rows are declared into: each row its markup writes, flattened in order, with where it stands.
-pub struct RowsSink<K: 'static> {
+impl<K: Clone> Clone for Level<K> {
+    fn clone(&self) -> Self {
+        Self {
+            depth: self.depth,
+            parent: self.parent.clone(),
+            group: self.group.clone(),
+            loop_key: self.loop_key.clone(),
+            shifting: self.shifting,
+            within: self.within.clone(),
+        }
+    }
+}
+
+/// A host's rows as they are flattened: each row declared, in order, with where it stands.
+struct Listing<K: 'static> {
     mode: Mode,
     rows: Vec<Rc<Row<K>>>,
     /// The positions of the declarations holding the next one, the last the next one's own.
@@ -505,7 +573,7 @@ pub struct RowsSink<K: 'static> {
     at: Level<K>,
 }
 
-impl<K: RowKey> RowsSink<K> {
+impl<K: RowKey> Listing<K> {
     fn new(mode: Mode) -> Self {
         Self {
             mode,
@@ -517,37 +585,64 @@ impl<K: RowKey> RowsSink<K> {
                 group: None,
                 loop_key: None,
                 shifting: false,
+                within: Within::nothing(),
             },
         }
     }
 
-    /// Runs `body` one level inside a declaration of its own, a branch or a loop written without a `key`, whose rows' places change from one listing to the next where `shifting`.
-    fn region(
-        &mut self,
-        shifting: bool,
-        body: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
-    ) -> Result<(), LayoutError> {
-        let slot = self.take_slot();
-        let level = Level {
-            shifting: self.at.shifting || shifting,
-            ..self.at.clone()
-        };
-        self.at.loop_key = self.nested(slot, None, level, body)?;
+    fn list(&mut self, pieces: &[RowPiece<K>]) -> Result<(), Refused> {
+        for piece in pieces {
+            match piece {
+                Piece::One(Declaration::Row(held)) => self.row(held)?,
+                Piece::One(Declaration::ItemKey(key)) => self.at.loop_key = Some(key.clone()),
+                Piece::Loop(items) => self.items(&items.get())?,
+                Piece::Region { shifting, held } => self.region(*shifting, held)?,
+            }
+        }
         Ok(())
     }
 
-    /// Runs `body` on these rows as a branch declares into them.
-    fn in_branch<R>(&mut self, body: impl FnOnce(&mut BranchRows<K>) -> R) -> R {
-        let emptied = Self {
-            mode: self.mode,
-            rows: Vec::new(),
-            path: Vec::new(),
-            at: self.at.clone(),
+    /// Lists what the markup of `rows` declares now where this stands.
+    fn rows(&mut self, rows: &Rows<K>) -> Result<(), Refused> {
+        let Some(written) = &rows.0 else {
+            return Ok(());
         };
-        let mut branch = BranchRows(mem::replace(self, emptied));
-        let ran = body(&mut branch);
-        *self = branch.0;
-        ran
+        let taken = written.taken();
+        let within = self.at.within.inside(&taken);
+        let outer = std::mem::replace(&mut self.at.within, within);
+        self.list(taken.pieces()?)?;
+        self.at.within = outer;
+        Ok(())
+    }
+
+    fn items(&mut self, items: &[Leased<RowBlock<K>>]) -> Result<(), Refused> {
+        let slot = self.take_slot();
+        for item in items {
+            let level = Level {
+                loop_key: None,
+                shifting: true,
+                within: self.at.within.inside(item),
+                ..self.at.clone()
+            };
+            self.nested(slot, Some(item.serial), level, |listing| {
+                listing.list(item.pieces()?)
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Lists what `held` holds one level inside a declaration of its own, whose rows' places change from one listing to the next where `shifting`.
+    fn region(&mut self, shifting: bool, held: &Region<Declaration<K>>) -> Result<(), Refused> {
+        let slot = self.take_slot();
+        let taken = held.taken();
+        let level = Level {
+            shifting: self.at.shifting || shifting,
+            within: self.at.within.inside(&taken),
+            ..self.at.clone()
+        };
+        self.at.loop_key =
+            self.nested(slot, None, level, |listing| listing.list(taken.pieces()?))?;
+        Ok(())
     }
 
     fn take_slot(&mut self) -> usize {
@@ -566,14 +661,14 @@ impl<K: RowKey> RowsSink<K> {
         path
     }
 
-    /// Runs `body` one level inside the declaration at `slot`, the `index`-th item of it for a loop, standing at `level`, and answers the loop key `body` left untaken.
+    /// Runs `body` one level inside the declaration at `slot`, the item of it numbered `index` for a loop, standing at `level`, and answers the loop key `body` left untaken.
     fn nested(
         &mut self,
         slot: usize,
         index: Option<usize>,
         level: Level<K>,
-        body: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
-    ) -> Result<Option<K>, LayoutError> {
+        body: impl FnOnce(&mut Self) -> Result<(), Refused>,
+    ) -> Result<Option<K>, Refused> {
         let depth = self.path.len();
         self.path[depth - 1] = slot;
         self.path.extend(index);
@@ -586,11 +681,7 @@ impl<K: RowKey> RowsSink<K> {
         ran.map(|()| inner.loop_key)
     }
 
-    fn declare<P: RowDecl<K>, M: RowMade>(
-        &mut self,
-        props: P,
-        build: impl Fn(P) -> Result<M, LayoutError> + 'static,
-    ) -> Result<(), LayoutError> {
+    fn row(&mut self, held: &Rc<dyn HeldRow<K>>) -> Result<(), Refused> {
         let RowEntry {
             key,
             kind,
@@ -598,7 +689,7 @@ impl<K: RowKey> RowsSink<K> {
             keywords,
             disabled,
             list_only,
-        } = props.entry();
+        } = held.entry();
         let slot = self.take_slot();
         let id = match key {
             Some(key) => RowId::Keyed(key),
@@ -609,14 +700,13 @@ impl<K: RowKey> RowsSink<K> {
             },
         };
         self.check(&id, kind, &text, list_only)?;
-        let held = props.rows().cloned();
         let level = match kind {
             RowKind::Branch => Level {
                 depth: self.at.depth + 1,
                 parent: Some(id.clone()),
                 group: None,
                 loop_key: None,
-                shifting: self.at.shifting,
+                ..self.at.clone()
             },
             _ => Level {
                 group: Some(id.clone()),
@@ -633,10 +723,11 @@ impl<K: RowKey> RowsSink<K> {
             text,
             keywords,
             disabled,
-            held: Rc::new(Declared { props, build }),
+            held: Rc::clone(held),
+            _within: self.at.within.clone(),
         }));
-        if let Some(rows) = held {
-            self.nested(slot, None, level, |sink| rows.run(sink))?;
+        if let Some(rows) = held.rows() {
+            self.nested(slot, None, level, |listing| listing.rows(rows))?;
         }
         Ok(())
     }
@@ -648,8 +739,8 @@ impl<K: RowKey> RowsSink<K> {
         kind: RowKind,
         text: &str,
         list_only: Option<ListOnly>,
-    ) -> Result<(), LayoutError> {
-        let refused = |why: String| Err(LayoutError::Engine(why));
+    ) -> Result<(), Refused> {
+        let refused = |why: String| Err(Refused::new(why));
         let unkeyed = matches!(id, RowId::At(_));
         match (self.mode, list_only) {
             (Mode::Choosing, _) | (_, None) | (Mode::Opening, Some(ListOnly::Action)) => {}
@@ -685,17 +776,31 @@ impl<K: RowKey> RowsSink<K> {
         }
     }
 
-    fn finish(self) -> Result<RowCollection<K>, LayoutError> {
+    fn finish(self) -> Result<RowCollection<K>, Refused> {
         let mut seen = HashMap::with_capacity(self.rows.len());
         for row in &self.rows {
             if let Some(first) = seen.insert(&row.id, &row.text) {
-                return Err(LayoutError::Engine(format!(
+                return Err(Refused::new(format!(
                     "the rows \"{first}\" and \"{}\" share one key, which names one row: give each its own",
                     row.text
                 )));
             }
         }
         Ok(Collection::new(Rc::new(self.rows)))
+    }
+}
+
+/// What a host's rows are declared into: each thing its markup writes, in order.
+pub struct RowsSink<K: 'static>(Vec<RowPiece<K>>);
+
+impl<K: RowKey> RowsSink<K> {
+    /// What `body` writes into a sink of its own.
+    fn declared(
+        body: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
+    ) -> Result<Vec<RowPiece<K>>, LayoutError> {
+        let mut sink = Self(Vec::new());
+        body(&mut sink)?;
+        Ok(sink.0)
     }
 }
 
@@ -706,7 +811,9 @@ impl<K: RowKey, P: RowDecl<K>, M: RowMade> MarkupCall<P, M> for RowsSink<K> {
         props: P,
         build: impl Fn(P) -> Result<M, LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.declare(props, build)
+        let row = Rc::new(Declared { props, build });
+        self.0.push(Piece::One(Declaration::Row(row)));
+        Ok(())
     }
 }
 
@@ -714,22 +821,19 @@ impl<K: RowKey> MarkupEach<K> for RowsSink<K> {
     type Row = Self;
 
     /// Declares the rows `row` describes for each item `source` reads, the row it declares first that gives itself no key named by the item's `key`. The rows are listed, not laid out, so `gap` has nothing to space.
-    fn each<T: 'static>(
+    fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
     ) -> Result<(), LayoutError> {
-        let slot = self.take_slot();
-        for (index, item) in source().into_iter().enumerate() {
-            let level = Level {
-                loop_key: Some(key(&item)),
-                shifting: true,
-                ..self.at.clone()
-            };
-            self.nested(slot, Some(index), level, |sink| row(sink, item))?;
-        }
+        self.0.push(Piece::each(source, key, move |item, key| {
+            Self::declared(|sink| {
+                sink.0.push(Piece::One(Declaration::ItemKey(key)));
+                row(sink, item)
+            })
+        }));
         Ok(())
     }
 }
@@ -737,38 +841,48 @@ impl<K: RowKey> MarkupEach<K> for RowsSink<K> {
 impl<K: RowKey> MarkupFlow for RowsSink<K> {
     type Branch = BranchRows<K>;
 
-    /// Declares the rows the branch taken writes as it reads now; the host lists its rows again when what it read changes. The branch shifts what stands before the rows after it, so each row there gives itself a key ([`NamedRow`]), and a group's rows are held to the same as they are listed.
-    fn branch<Key: Hash + Clone + 'static>(
+    /// Declares the rows of the branch taken, each of which gives itself a key ([`NamedRow`]), since the branch shifts what stands before the rows after it; a group's rows are held to the same as they are listed.
+    fn branch<Which: Hash + 'static, Value: RowItem>(
         &mut self,
-        _source: impl Fn() -> Key + 'static,
-        body: impl Fn(&mut BranchRows<K>) -> Result<(), LayoutError> + 'static,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut BranchRows<K>, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.region(true, |sink| sink.in_branch(|branch| body(branch)))
+        self.0.push(Piece::region(
+            |_| true,
+            source,
+            move |value| BranchRows::declared(|branch| body(branch, value)),
+        ));
+        Ok(())
     }
 
-    /// Declares the rows `body` writes for every item as it reads now; the host lists its rows again when what it read changes. Where `source` reads state, the places of those rows can change, so a row the cursor stops on there needs a key of its own.
-    fn repeat<Key: Hash + Clone + 'static>(
+    /// Declares the rows `body` writes for every item as it reads now. Where `source` reads state, the places of those rows can change, so a row the cursor stops on there needs a key of its own.
+    fn repeat<Run: Hash + 'static>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
+        source: impl Fn() -> Run + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.region(reads_state(&source).1, |sink| body(sink))
-    }
-
-    /// Declares the rows `arm` writes for the value `source` reads now, as a branch does.
-    fn choose<T: 'static, Key: Hash + 'static>(
-        &mut self,
-        source: impl Fn() -> T + 'static,
-        _key: impl Fn(&T) -> Key + 'static,
-        arm: impl Fn(&mut BranchRows<K>, T) -> Result<(), LayoutError> + 'static,
-    ) -> Result<(), LayoutError> {
-        let value = source();
-        self.region(true, |sink| sink.in_branch(|branch| arm(branch, value)))
+        self.0.push(Piece::region(
+            |reads| reads,
+            move || (source(), ()),
+            move |_| Self::declared(&body),
+        ));
+        Ok(())
     }
 }
 
 /// What a branch of an `if` or a `match` in a host's markup declares its rows into: the host's [`RowsSink`], taking only the rows that need no place to be named by ([`NamedRow`]).
 pub struct BranchRows<K: 'static>(RowsSink<K>);
+
+impl<K: RowKey> BranchRows<K> {
+    /// What `body` writes into a branch of its own.
+    fn declared(
+        body: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
+    ) -> Result<Vec<RowPiece<K>>, LayoutError> {
+        let mut branch = Self(RowsSink(Vec::new()));
+        body(&mut branch)?;
+        Ok(branch.0.0)
+    }
+}
 
 impl<K: RowKey, P: NamedRow<K>, M: RowMade> MarkupCall<P, M> for BranchRows<K> {
     /// Declares the row `props` describe, as the host's sink does.
@@ -777,7 +891,7 @@ impl<K: RowKey, P: NamedRow<K>, M: RowMade> MarkupCall<P, M> for BranchRows<K> {
         props: P,
         build: impl Fn(P) -> Result<M, LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.0.declare(props, build)
+        self.0.call(props, build)
     }
 }
 
@@ -785,11 +899,11 @@ impl<K: RowKey> MarkupEach<K> for BranchRows<K> {
     type Row = RowsSink<K>;
 
     /// Declares a loop's rows as the host's sink does: the loop's `key` names them, wherever the loop stands.
-    fn each<T: 'static>(
+    fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut RowsSink<K>, T) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut RowsSink<K>, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.0.each(source, key, row, gap)
@@ -799,47 +913,43 @@ impl<K: RowKey> MarkupEach<K> for BranchRows<K> {
 impl<K: RowKey> MarkupFlow for BranchRows<K> {
     type Branch = Self;
 
-    fn branch<Key: Hash + Clone + 'static>(
+    fn branch<Which: Hash + 'static, Value: RowItem>(
         &mut self,
-        source: impl Fn() -> Key + 'static,
-        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.0.branch(source, body)
     }
 
     /// Declares a loop's rows written without a `key` inside a branch, where each of them gives itself one as the branch's own rows do.
-    fn repeat<Key: Hash + Clone + 'static>(
+    fn repeat<Run: Hash + 'static>(
         &mut self,
-        _source: impl Fn() -> Key + 'static,
+        source: impl Fn() -> Run + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.0
-            .region(true, |sink| sink.in_branch(|branch| body(branch)))
-    }
-
-    fn choose<T: 'static, Key: Hash + 'static>(
-        &mut self,
-        source: impl Fn() -> T + 'static,
-        key: impl Fn(&T) -> Key + 'static,
-        arm: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
-    ) -> Result<(), LayoutError> {
-        self.0.choose(source, key, arm)
+            .branch(move || (source(), ()), move |branch, _| body(branch))
     }
 }
 
 impl<K: RowKey> RowCollection<K> {
-    /// The position of the row at `index` among its siblings, those of its submenu and its group the cursor stops on, from 1, and how many they are: what a reader hears of where it stands. `None` for a heading or a rule.
-    pub(crate) fn set_position(&self, index: usize) -> Option<(usize, usize)> {
-        let row = self.get(index)?;
-        if !row.kind.is_stop() {
-            return None;
-        }
-        let sibling = |other: &Rc<Row<K>>| {
-            other.kind.is_stop() && other.parent == row.parent && other.group == row.group
-        };
-        let before = self[..index].iter().filter(|other| sibling(other)).count();
-        let all = self.iter().filter(|other| sibling(other)).count();
-        Some((before + 1, all))
+    /// The position of each row among its siblings, as [`ShownRow::position`] says it.
+    fn positions(&self) -> Vec<Option<(usize, usize)>> {
+        let mut counts: HashMap<_, usize> = HashMap::new();
+        let before: Vec<Option<usize>> = self
+            .iter()
+            .map(|row| {
+                row.kind.is_stop().then(|| {
+                    let count = counts.entry(row.siblings()).or_default();
+                    *count += 1;
+                    *count
+                })
+            })
+            .collect();
+        self.iter()
+            .zip(before)
+            .map(|(row, at)| Some((at?, counts[&row.siblings()])))
+            .collect()
     }
 
     /// Whether the rule at `index` is drawn: only between rows the cursor stops on among the rows of its submenu, never before the first of them nor after the last, and one where several would stand together, the last of them. `false` for anything but a rule.
@@ -898,8 +1008,12 @@ impl<K: RowKey> RowCollection<K> {
             .filter(|row| row.kind == RowKind::Heading && !row.text.is_empty())
             .map(|row| (&row.id, row.text.as_str()))
             .collect();
+        let all = self.iter().filter(|row| row.kind.is_stop()).count();
+        let mut stops = 0;
         self.iter()
-            .map(|row| {
+            .zip(self.positions())
+            .enumerate()
+            .map(|(index, (row, position))| {
                 let heading = match row.kind {
                     RowKind::Heading => Some(&row.id),
                     _ => row.group.as_ref(),
@@ -908,10 +1022,18 @@ impl<K: RowKey> RowCollection<K> {
                     let name = headings.get(id)?;
                     Some(RowGroup::new(id, *name))
                 });
+                stops += usize::from(row.kind.is_stop());
                 ShownRow {
+                    position_in_all: position.map(|_| (stops, all)),
                     row: Rc::clone(row),
                     query: query.clone(),
                     group,
+                    position,
+                    drawn: match row.kind {
+                        RowKind::Item | RowKind::Branch => true,
+                        RowKind::Heading => !row.text.is_empty(),
+                        RowKind::Rule => self.is_rule_shown(index),
+                    },
                 }
             })
             .collect()
@@ -961,6 +1083,7 @@ impl<K: RowKey> RowCollection<K> {
             keywords: Vec::new(),
             disabled: false,
             held: Rc::new(Offered(item)),
+            _within: Within::nothing(),
         };
         let rows = shown.iter().cloned().chain([Rc::new(offered)]).collect();
         Collection::new(Rc::new(rows))

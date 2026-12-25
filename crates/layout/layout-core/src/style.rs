@@ -265,8 +265,6 @@ pub(crate) struct LogicalStyle {
     pub(crate) inset_end: Option<SizeDimension>,
     /// Set by [`LayoutStyle::flex_row`]: the main axis is the inline axis, which taffy runs right to left once it is told the direction is RTL. An explicit [`LayoutStyle::flex_row_reverse`] leaves this clear — it runs right to left in either direction.
     pub(crate) row_follows_direction: bool,
-    /// Set by `LayoutEngine::make_flex_row` for a node whose own declared style never called `flex_row`.
-    pub(crate) row_forced: bool,
     /// Set by `LayoutEngine::set_scroll_content`: a block box whose overflow scrolls on both axes, so it contributes its content's size yet, as a flex or grid item, may shrink below it.
     pub(crate) scrolls: bool,
     /// Set by `LayoutEngine::set_scroll_gutter`: the width a scroll container keeps beside its content for its vertical bar, so the bar covers none of it.
@@ -996,7 +994,7 @@ impl LayoutStyle {
         let logical = &self.logical;
         // Taffy is told the direction on every node rather than only having a row's main axis reversed for it: a column's cross-axis alignment, a block's placement of a narrower child and a grid's columns all follow the inline direction too, and only taffy sees all of them.
         style.direction = taffy_direction(direction);
-        if logical.row_follows_direction || logical.row_forced {
+        if logical.row_follows_direction {
             style.flex_direction = FlexDirection::Row;
         } else if style.flex_direction == FlexDirection::RowReverse && direction.is_rtl() {
             // An explicit reverse runs right to left on screen in both directions, and under RTL that is what a plain row already does.

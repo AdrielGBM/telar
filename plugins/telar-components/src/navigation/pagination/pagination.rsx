@@ -251,7 +251,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
                         text "{previous_words()}"
         if numbers
             for slot in $slots key *slot
-                match slot
+                match slot.peek()
                     Slot::Page(page)
                         box role:listitem
                             pagination_control name:(page_name(page)) to:(target(page)) on_press:(pressing(page)) size:size

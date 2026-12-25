@@ -1182,7 +1182,7 @@ fn a_scroll_builds_a_component_inside_its_viewport() {
 /// `VirtualList` was built, exported, and referenced by nothing in the toolchain, so every `.rsx` list built a widget per row up front and long lists were capped instead. It is opt-in rather than inferred: it needs a fixed row height and an enclosing viewport, and neither is safe to assume of a loop.
 #[test]
 fn a_virtual_loop_builds_only_the_rows_its_scroll_shows() {
-    let src = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows key row.id virtual row_height:32\n        text \"{row.name}\"\n";
+    let src = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows key row.id virtual row_height:32\n        text \"{$row.name}\"\n";
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
@@ -1194,8 +1194,8 @@ fn a_virtual_loop_builds_only_the_rows_its_scroll_shows() {
         "and the scroll hands its viewport over for it:\n{code}"
     );
     assert!(
-        code.contains("move |__index: usize, row|"),
-        "with the row's index alongside the item:\n{code}"
+        code.contains("move |_: usize, row|"),
+        "with the item's reading handed to the row:\n{code}"
     );
 }
 
@@ -1271,7 +1271,7 @@ fn a_keyless_virtual_loop_keys_rows_on_their_index_and_reads_the_item_signal() {
             "no key closure is written for it:\n{code}"
         );
         assert!(
-            code.contains("move |__index: usize, row|")
+            code.contains("move |_: usize, row|")
                 && code.contains("move || format!(\"{}\", row.get().name)"),
             "the row takes its item signal and its text follows it:\n{code}"
         );
@@ -1279,14 +1279,22 @@ fn a_keyless_virtual_loop_keys_rows_on_their_index_and_reads_the_item_signal() {
 }
 
 #[test]
-fn a_keyless_virtual_loop_refuses_a_destructuring_pattern() {
-    let src = "[logic]\n[view]\nscroll height:400\n    for (a, b) in $pairs virtual row_height:32\n        text \"x\"\n";
+fn a_keyless_virtual_loop_binds_a_reading_of_each_name_its_pattern_takes() {
+    let src = "[logic]\n[view]\nscroll height:400\n    for (a, b) in $pairs virtual row_height:32\n        text \"{$b}\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains("compile_error!") && code.contains("cannot be destructured"),
+        code.contains("VirtualList::positional(") && code.contains("move |_: usize, __item|"),
         "{code}"
     );
-    assert!(!code.contains("VirtualList::"), "{code}");
+    assert!(
+        code.contains("let b = ::telar::memo(") && code.contains("b.get()"),
+        "{code}"
+    );
+    assert!(
+        !code.contains("let a = ::telar::memo("),
+        "a name the row does not read is not followed:\n{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]
@@ -1614,8 +1622,12 @@ fn a_reactive_match_extracts_a_payload_and_keys_on_it() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("AssetState::Ready(svg) =>"),
-        "the payload is bound by the arm's own pattern:\n{code}"
+        code.contains("AssetState::Ready(svg) => ((0usize, __key)"),
+        "the payload is taken by the arm's own pattern:\n{code}"
+    );
+    assert!(
+        code.contains("let svg = ::telar::memo("),
+        "and the arm reads what it holds now:\n{code}"
     );
     assert!(
         code.contains("s.as_ready().map(|svg| svg.id())"),
@@ -1627,16 +1639,41 @@ fn a_reactive_match_extracts_a_payload_and_keys_on_it() {
     );
 }
 
-/// Without a key the fallback must be hashable whatever the matched type is, so it reconciles on the variant — rebuilding when the shape changes and not when the payload does.
+/// What tells one build from another is which arm matches, its guard included, whatever the type matched: two arms on one variant are two builds, and a payload changing under one arm is none.
 #[test]
-fn a_keyless_reactive_match_reconciles_on_the_variant() {
-    let src = "[logic]\nlet state = signal(Mode::A);\n[view]\ncol\n    match $state\n        Mode::A\n            text \"a\"\n        _\n            text \"b\"\n";
+fn a_keyless_reactive_match_reconciles_on_the_arm_that_matches() {
+    let src = "[logic]\nlet state = signal(Some(0u8));\n[view]\ncol\n    match $state\n        Some(n) if n > 9\n            text \"many {$n}\"\n        Some(n)\n            text \"{$n}\"\n        None\n            text \"none\"\n";
     let out = transpile_source(src, "demo", None, None).unwrap();
+    for arm in [
+        "Some(n) if n > 9 => (0usize, __Arms0::Arm0((n.to_owned(),))),",
+        "Some(n) => (1usize, __Arms0::Arm1((n.to_owned(),))),",
+        "None => (2usize, __Arms0::Arm2(())),",
+    ] {
+        assert!(out.rust_code.contains(arm), "{arm}:\n{}", out.rust_code);
+    }
+}
+
+/// `None` reads as a name wherever a pattern may bind one, and an arm that hands the value on is not reading what it matched.
+#[test]
+fn a_bare_variant_in_an_arm_is_no_name_the_arm_binds() {
+    let src = "[logic]\nlet state = signal(None::<u8>);\n[view]\ncol\n    match $state\n        None\n            badge status:None\n        Some(n)\n            badge status:n\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        out.rust_code.contains("::std::mem::discriminant"),
-        "the variant is the default key:\n{}",
-        out.rust_code
+        code.contains("None => (0usize, __Arms0::Arm0(()))"),
+        "{code}"
     );
+    assert!(!code.contains("let None"), "{code}");
+}
+
+#[test]
+fn a_name_deep_in_a_loops_pattern_reads_its_own_part_of_the_item() {
+    let src = "[logic]\n[view]\ncol\n    for (at, Entry { label, .. }) in $entries key *at\n        text \"{$label}\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(
+        code.contains("let label = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (at, Entry { label, .. }) = __value; label.to_owned() }));"),
+        "{code}"
+    );
+    assert!(code.contains("label.get()"), "{code}");
 }
 
 /// A scrutinee with no `$` is chosen once when what it read cannot change, and rebuilt whenever it can: the run tells which, so a scrutinee reading state through a method nothing in the source shows is still followed.
@@ -1646,12 +1683,12 @@ fn a_match_without_a_signal_follows_what_its_scrutinee_read() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("if ::telar::__markup::reads_state(&"),
-        "the run decides:\n{code}"
+        code.contains("::telar::__markup::branches(") && code.contains("let _ = &(__props_kind)"),
+        "the run decides by what the scrutinee reads:\n{code}"
     );
     assert!(
         code.contains("Kind::One => {") && code.contains("__slots.extend("),
-        "a scrutinee that read nothing builds its arm in place:\n{code}"
+        "and its arm is built among its siblings:\n{code}"
     );
 }
 
@@ -1737,7 +1774,7 @@ fn a_reactive_if_clones_the_signals_its_branches_read() {
         "the branch closure must clone the signal it reads, not move it:\n{code}"
     );
     assert!(
-        code.contains("let show = show.clone();\nmove || vec![show.get()]"),
+        code.contains("move || (show.get(), ())"),
         "the condition still clones separately:\n{code}"
     );
 }
@@ -1800,11 +1837,9 @@ fn a_view_let_inside_a_loop_is_not_cloned_above_it() {
 /// The same for a name the loop's own pattern binds: `for (m, rect) in $chips` makes `rect` a closure parameter, and a prelude above the closure reaches nothing.
 #[test]
 fn a_loop_pattern_binding_read_as_a_signal_is_not_cloned_above_it() {
-    let src = "[logic]\nlet chips = signal(vec![(1i32, 2i32)]);\n[view]\ncol\n    for (m, rect) in $chips key m\n        row track_rect:rect\n";
+    let src = "[logic]\nlet chips = signal(vec![(1i32, 2i32)]);\n[view]\ncol\n    for (m, rect) in $chips key *m\n        row track_rect:rect\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    let builder = code
-        .find("move |(m, rect)| ->")
-        .expect("item builder closure");
+    let builder = code.find("move |__item| ->").expect("item builder closure");
     assert!(
         !code[..builder].contains("let rect = rect.clone();"),
         "a pattern binding must not be cloned above its own closure:\n{code}"
@@ -1816,10 +1851,7 @@ fn a_signal_free_reactive_branch_takes_only_what_its_condition_reads() {
     let src =
         "[logic]\nlet show = signal(true);\n[view]\ncol\n    if $show\n        text \"static\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(
-        code.contains("::telar::__markup::fragment_branches("),
-        "{code}"
-    );
+    assert!(code.contains("::telar::__markup::branches("), "{code}");
     assert_eq!(
         code.matches(".clone();").count(),
         2,
@@ -2784,7 +2816,7 @@ fn reactive_for_gap_outside_slot_host_falls_back_to_a_boxed_list() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("ReactiveList::new(") && code.contains("(8) as f32,"),
+        code.contains("ReactiveList::new(") && code.contains(".gap((8) as f32),"),
         "a keyed `for … gap` in an overlay falls back to the boxed keyed list:\n{code}"
     );
 
@@ -2793,7 +2825,7 @@ fn reactive_for_gap_outside_slot_host_falls_back_to_a_boxed_list() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("ReactiveList::positional(") && code.contains("(8) as f32,"),
+        code.contains("ReactiveList::positional(") && code.contains(".gap((8) as f32),"),
         "a keyless `for … gap` in an overlay falls back to the boxed positional list:\n{code}"
     );
 }

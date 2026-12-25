@@ -428,16 +428,16 @@ fn a_rerun_that_panics_mid_row_leaves_no_layout_nodes_behind() {
     let boundary = ErrorBoundary::new(
         move || {
             Ok(box_item(ReactiveList::new(
+                LayoutStyle::column(),
                 move || items.get(),
                 |n: &u32| *n,
                 |n| {
                     let row = nested_box()?;
-                    if n == 3 {
+                    if n.peek() == 3 {
                         panic!("row three");
                     }
                     Ok(row)
                 },
-                0.0,
             )?))
         },
         |_| leaf(),

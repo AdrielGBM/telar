@@ -289,3 +289,21 @@ fn an_error_that_is_not_at_a_tag_keeps_rust_analyzers_words() {
     assert_eq!(mapped.message, "no such value in this scope");
     assert_eq!(mapped.range.start.line, 1);
 }
+
+#[test]
+fn a_loops_name_used_for_its_value_is_told_how_to_read_it() {
+    let rsx = "[logic]\nlet todos = signal(all());\n[view]\ncol\n    for todo in $todos key todo.id\n        text \"{todo.label}\"\n";
+    let (generated, map) = transpiled(rsx, &[]);
+    let diagnostic = Diagnostic {
+        message: "no field `label` on type `ReadSignal<Todo>`".to_string(),
+        ..unresolved_at(&generated, "todo.label")
+    };
+
+    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[]).unwrap();
+
+    assert_eq!(
+        mapped.message,
+        "no field `label` on type `ReadSignal<Todo>`\nhelp: `todo` is a reading of the item: write `$todo.label`"
+    );
+    assert_eq!(mapped.range.start.line, 5);
+}

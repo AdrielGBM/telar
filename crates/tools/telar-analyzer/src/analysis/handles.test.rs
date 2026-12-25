@@ -140,6 +140,34 @@ col
 }
 
 #[test]
+fn a_name_a_loop_or_a_branch_reads_is_named_by_its_pattern_its_key_its_guard_and_its_body() {
+    let src = "\
+[view]
+col
+    for (at, todo) in $todos key todo.id
+        checkbox label:$todo.label at:at
+    if let Some(note) = $note
+        text \"{$note}\"
+    match $mode as mode key mode.is_some()
+        Some(mode) if mode > 1
+            text \"{$mode}\"
+";
+    assert_eq!(
+        named(src, 3, 24),
+        vec!["2:13 todo", "2:33 todo", "3:24 todo"]
+    );
+    assert_eq!(named(src, 5, 16), vec!["4:16 note", "5:16 note"]);
+    assert_eq!(
+        named(src, 8, 20),
+        vec!["7:13 mode", "7:22 mode", "8:20 mode"]
+    );
+    assert_eq!(
+        handles(src),
+        vec![(2, "at"), (2, "todo"), (3, "at"), (4, "note"), (7, "mode")]
+    );
+}
+
+#[test]
 fn a_view_let_of_a_reactive_constructor_binds_a_handle_from_its_own_name_on() {
     let src = "[view]\ncol\n    let doubled = memo(move || $count * 2);\n    text value:doubled\n";
     assert_eq!(handles(src), vec![(2, "doubled"), (3, "doubled")]);

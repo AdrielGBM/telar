@@ -46,17 +46,17 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
                     StyledContainer::new(LayoutStyle::new().flex_column().pad(20.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().background)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, __children)?
                 };
                 ::telar::__markup::MarkupNode::node(__m, __col_0);
+                {
+                    let expanded = expanded.clone();
+                    let concept = concept.clone();
+                    let long = long.clone();
                 ::telar::__markup::MarkupFlow::branch(
                     __m,
                     {
-                        let long = long.clone();
-move || long
+                    let long = long.clone();
+                    move || (long, ())
                     },
-                    {
-                        let expanded = expanded.clone();
-                        let concept = concept.clone();
-                        let long = long.clone();
-                    move |__m| { let expanded = ::core::clone::Clone::clone(&expanded); let concept = ::core::clone::Clone::clone(&concept); let long = ::core::clone::Clone::clone(&long); 
+                    move |__m, _| { let expanded = ::core::clone::Clone::clone(&expanded); let concept = ::core::clone::Clone::clone(&concept); let long = ::core::clone::Clone::clone(&long); 
                         if long {
                             {
                                 let __recipe_footer = ::telar::__markup::markup(
@@ -77,9 +77,9 @@ move || long
                             ::telar::__markup::MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
                         }
                         Ok(())
-                    }
                     },
                 )?;
+                }
                 Ok(())
             }
             }

@@ -758,30 +758,32 @@ fn a_keyless_reactive_for_row_reading_its_signal_by_get_still_follows_it() {
 }
 
 #[test]
-fn a_keyless_reactive_for_refuses_a_destructuring_pattern() {
-    let src = "[view]\ncol\n    for (a, b) in $pairs\n        text \"x\"\n";
+fn a_keyless_reactive_for_binds_a_reading_of_each_name_its_pattern_takes() {
+    let src = "[view]\ncol\n    for (a, b) in $pairs\n        text \"{$b}\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("compile_error!") && code.contains("cannot be destructured"),
-        "a keyless reactive for binds a signal, which a tuple pattern cannot take apart:\n{code}"
+        code.contains("fragment_positional(") && code.contains("let b = ::telar::memo("),
+        "each name the row reads follows its part of the item:\n{code}"
     );
     assert!(
-        !code.contains("fragment_positional("),
-        "no list is built around the refused pattern:\n{code}"
+        !code.contains("let a = ::telar::memo(") && !code.contains("compile_error!"),
+        "{code}"
     );
 }
 
 #[test]
-fn a_keyed_reactive_for_still_destructures_its_item() {
-    let src = "[view]\ncol\n    for (a, b) in $pairs key *a\n        text \"{b}\"\n";
+fn a_keyed_reactive_for_binds_a_reading_of_each_name_its_pattern_takes() {
+    let src = "[view]\ncol\n    for (a, b) in $pairs key *a\n        text \"{$b}\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("fragment(") && code.contains("move |(a, b)|"),
-        "a keyed reactive for builds each row from its item by value:\n{code}"
+        code.contains("fragment(")
+            && code.contains("|(a, b)| *a,")
+            && code.contains("let b = ::telar::memo("),
+        "the key takes the item apart, and the row follows the part it reads:\n{code}"
     );
     assert!(!code.contains("compile_error!"), "{code}");
 }
@@ -861,16 +863,12 @@ fn reactive_if_is_a_region_of_branches() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("::telar::__markup::fragment_branches(") && !code.contains("ReactiveList"),
+        code.contains("::telar::__markup::branches(") && !code.contains("ReactiveList"),
         "a reactive if in a container is a transparent fragment of its branches:\n{code}"
     );
     assert!(
-        code.contains("move || vec![show.get()]"),
-        "condition read as source:\n{code}"
-    );
-    assert!(
-        code.contains("|__truth: &bool| *__truth"),
-        "bool key:\n{code}"
+        code.contains("move || (show.get(), ())"),
+        "the side the condition takes tells one build from another:\n{code}"
     );
     assert!(
         code.contains("if show.get() {"),
@@ -910,7 +908,7 @@ fn root_static_if_returns_branch_directly_without_wrapper() {
         code.contains("__slots.push(ChildSlot::stat(box_item(__col_0)))")
             && code.contains("__slots.push(ChildSlot::stat(box_item(__row_0)))")
             && code
-                .contains("    ::telar::__markup::branch_cell(LayoutStyle::new().flex_column(), __node_0_build()?)"),
+                .contains("    ::telar::__markup::branch_cell(LayoutStyle::new().flex_column(), "),
         "a condition that read nothing makes the branch's one element the root itself, as `branch_cell` hands back a lone widget:\n{code}"
     );
     assert!(
@@ -3113,7 +3111,7 @@ fn a_reactive_match_arm_splices_its_children_into_its_container() {
     .unwrap()
     .rust_code;
     assert!(
-        code.contains("::telar::__markup::fragment_branches(") && code.contains("Ok(__slots)"),
+        code.contains("::telar::__markup::branches(") && code.contains("Ok(__slots)"),
         "{code}"
     );
     assert_eq!(
@@ -3212,16 +3210,16 @@ fn a_loop_variable_read_by_a_text_and_its_style_reaches_both() {
 
 /// An `if let` over a reading binds what it matched, and is rebuilt as what it read changes, rather than read once as a plain truth.
 #[test]
-fn an_if_let_over_a_reading_binds_what_it_matched() {
+fn an_if_let_over_a_reading_binds_a_reading_of_what_it_matched() {
     let code = transpile_view(
-        "[logic]\nlet note = signal(None::<String>);\n[view]\ncol\n    if let Some(said) = $note\n        text \"{said}\"\n",
+        "[logic]\nlet note = signal(None::<String>);\n[view]\ncol\n    if let Some(said) = $note\n        text \"{$said}\"\n",
     );
-    assert!(!code.contains("vec![let"), "{code}");
     assert!(
-        code.contains("if let Some(said) = note.get() { true } else { false }"),
+        code.contains("if let Some(said) = note.get() { (0usize, __Arms0::Arm0((said.to_owned(),))) } else { (1usize, __Arms0::Arm1(())) }"),
         "{code}"
     );
-    assert!(code.contains("format!(\"{}\", said)"), "{code}");
+    assert!(code.contains("let said = ::telar::memo("), "{code}");
+    assert!(code.contains("format!(\"{}\", said.get())"), "{code}");
     if let Err(e) = syn::parse_file(&code) {
         panic!("generated code does not parse: {e}\n{code}");
     }
@@ -3415,7 +3413,7 @@ fn text_align_takes_an_expression_beside_its_keywords() {
 #[test]
 fn a_note_between_match_arms_builds_nothing() {
     let noted = crate::transpile_source(
-        "[logic]\nlet shape = signal(Some(0u8));\n[view]\nrow gap:8\n    match $shape as shown key shown.is_some()\n        Some(n)\n            text \"{n}\"\n        // Only while nothing is chosen.\n        None\n            text \"none\"\n",
+        "[logic]\nlet shape = signal(Some(0u8));\n[view]\nrow gap:8\n    match $shape as shown key shown.is_some()\n        Some(n)\n            text \"{$n}\"\n        // Only while nothing is chosen.\n        None\n            text \"none\"\n",
         "demo",
         None,
         None,
@@ -3423,7 +3421,7 @@ fn a_note_between_match_arms_builds_nothing() {
     .unwrap()
     .rust_code;
     assert!(
-        noted.contains("Some(n) => {") && noted.contains("None => {"),
+        noted.contains("__Arms0::Arm0(_) => {") && noted.contains("__Arms0::Arm1(_) => {"),
         "both arms build:\n{noted}"
     );
     assert!(
@@ -3621,4 +3619,18 @@ fn a_gradient_stroke_in_a_class_on_a_component_is_refused_where_it_is_written() 
         code.contains("in `@welcome`: `stroke:linear(#ff0000, #0000ff)` on `card`: a class on a component strokes its surface with one color"),
         "{code}"
     );
+}
+
+/// A `let` and a comment build nothing, so a row holding one widget beside them is that widget, stretched by the list as it would be without them.
+#[test]
+fn a_let_or_a_comment_beside_a_rows_only_widget_leaves_the_row_that_widget() {
+    let row_of = |body: &str| {
+        transpiled(&format!(
+            "[logic]\nlet items = signal(vec![1u32]);\n\n[view]\ncol\n    for item in $items key *item\n{body}"
+        ))
+    };
+    let alone = "        text \"{$item}\"\n";
+    let beside = "        // The item as it came in.\n        let first = item.peek()\n        text \"{first}\"\n";
+    let cells = |code: &str| code.matches("Container::new(").count();
+    assert_eq!(cells(&row_of(beside)), cells(&row_of(alone)));
 }

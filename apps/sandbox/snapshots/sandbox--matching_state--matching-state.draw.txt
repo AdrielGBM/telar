@@ -1,0 +1,46 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 16,16 150x44 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
+            element group
+              matrix 1,0,0,1,16,31
+                text 0,0 150x14.4 "empty" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+              end
+            end
+          end
+          element group
+            element button
+              rect 16,72 60x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,72
+                  text 0,14 18.44x16.8 "Fill" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 86,72 103x44 fill=#00000000 border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,107,72
+                  text 0,14 61x16.8 "Count up" size=14 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 199,72 77x44 fill=#80808c0f border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,220,72
+                  text 0,14 35.06x16.8 "Clear" size=14 family=sans-serif weight=400 color=#3b5bdbff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

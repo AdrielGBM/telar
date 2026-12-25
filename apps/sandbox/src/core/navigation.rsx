@@ -23,7 +23,7 @@ col role:navigation a11y_label:t!("shell.contents") width:100% height:100% gap:1
         for area in Area::ALL
             group label:(Reactive::of(move || area.title()))
                 for section in $found.iter().copied().filter(|section| section.area() == area).collect::<Vec<_>>() key *section
-                    item label:(Reactive::of(move || section.title()))
+                    item label:($section.title())
         empty_state slot:"empty" title:$none_found
 
 [previews "Sandbox/Navigation" layout:padded viewport:320x640]

@@ -20,7 +20,7 @@ fn with_sheet(open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, layout_core::
             false => Vec::new(),
         },
         |_: &()| (),
-        |()| {
+        |_| {
             let overlay = Overlay::new(LayoutStyle::column(), || {
                 let scrim = StyledContainer::new(
                     LayoutStyle::column().grow(1.0).justify(JustifyContent::END),

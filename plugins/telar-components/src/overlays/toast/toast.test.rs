@@ -42,10 +42,11 @@ impl Mounted {
         let mounted = Self::mount(ToastPlacement::BottomEnd, 3, |toaster| {
             let up = *open.get_or_init(|| signal(false));
             let layer = telar::ReactiveList::new(
+                LayoutStyle::new().flex_column(),
                 move || vec![up.get()],
                 |up: &bool| *up,
                 |up| -> Result<Box<dyn LayoutItem>, LayoutError> {
-                    if !up {
+                    if !up.peek() {
                         return Ok(box_item(Container::new(
                             LayoutStyle::new().width(0.0).height(0.0),
                             vec![],
@@ -64,7 +65,6 @@ impl Mounted {
                         Ok(children![dialog])
                     })?))
                 },
-                0.0,
             )?;
             Ok(box_item(Container::column(vec![toaster, box_item(layer)])?))
         });

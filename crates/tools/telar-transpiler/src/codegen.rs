@@ -5,7 +5,7 @@ use telar_parser::RsxDocument;
 use crate::declaration::{StructBody, StructDeclaration, struct_declaration};
 use crate::error::TranspileError;
 use crate::lexer::{code_bytes, contains_ident, literal_or_comment_end, without_comments};
-use crate::signal_scan::{scan_locals, scan_signals};
+use crate::signal_scan::scan_locals;
 use crate::source_map::{ExprSpan, ShadowBinding};
 use crate::style::{class_errors, component_scope};
 use crate::style_import::ResolvedImports;
@@ -402,8 +402,6 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         &logic_lifted
     };
 
-    let signals = scan_signals(logic_source);
-
     let theme = ThemeAccess::for_library(input.library);
     let theme_type = match theme {
         ThemeAccess::Tokens => None,
@@ -434,8 +432,7 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
                 .cloned()
                 .chain(crate::view::view_let_names(&doc.view.nodes))
                 .collect(),
-        )
-        .with_signals(signals.iter().map(|s| s.name.clone()).collect());
+        );
     let view_body = view_gen.generate_root(&doc.view.nodes);
     let scheme_line = scheme_binding(&view_body, view_locals_bind_scheme);
 

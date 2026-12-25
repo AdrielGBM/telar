@@ -80,6 +80,6 @@ col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_w
             text "{$props.title}" font_weight:$theme.font_weight_strong underline:(hovered.get() && !unavailable())
             if let Some(description) = $props.description
                 col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
-                    text "{description}"
+                    text "{$description}"
         if discloses
             disclosure_chevron open:open size:size

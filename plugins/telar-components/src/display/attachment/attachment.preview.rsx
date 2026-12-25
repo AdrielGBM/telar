@@ -177,7 +177,8 @@ canvas.expect_accessible()?;
 [preview "From a picked file" args(files:signal(vec![picked("Brief.pdf", 248_000), picked("Poster.png", 1_240_000)])) tags:[stateful] matrix:themes]
 col gap:12 width:320
     for (at, file) in files.get().into_iter().enumerate().collect::<Vec<_>>() key (*at, file.name().to_string())
-        attachment file:(file.clone()) on_remove:(move || files.update(|files| { files.remove(at); }))
+        let (at, file) = (at.peek(), file.peek())
+        attachment file:file on_remove:(move || files.update(|files| { files.remove(at); }))
 
 [play]
 canvas.expect(by_role(Role::NamedGroup).named("Brief.pdf"))?;

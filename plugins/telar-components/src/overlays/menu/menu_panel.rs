@@ -21,7 +21,7 @@ use telar::{
 use crate::collections::list::list::{
     DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, heading, lead_of, tint, tinted,
 };
-use crate::collections::list::list_box::{marked, place};
+use crate::collections::list::list_box::{drawn_box, marked, place, said};
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared::collection::{CollectionState, Ends, Mode};
@@ -633,38 +633,31 @@ impl<K: RowKey> Menu<K> {
             source,
             ShownRow::key,
             ShownRow::group,
-            move |index, shown| menu.row(&built, &shown.row, index),
+            move |_, shown| menu.row(&built, shown),
             kept,
         )
     }
 
-    /// The row at `index` of `panel`'s rows: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows.
+    /// The row of `panel` that `shown` reads: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows.
     fn row(
         self: &Rc<Self>,
         panel: &Rc<Panel<K>>,
-        row: &MenuRow<K>,
-        index: usize,
+        shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let rows = untrack(|| panel.rows.get());
+        let row = shown.peek().row;
         match row.kind {
-            RowKind::Item | RowKind::Branch => self.command(panel, row, &rows, index),
+            RowKind::Item | RowKind::Branch => self.command(panel, &row, shown),
             RowKind::Heading => {
                 let size = row.item().map_or(panel.size, |item| item.size);
                 let lead = {
                     let panel = panel.clone();
                     move || panel.lead(size)
                 };
-                let shown = !row.text.is_empty();
-                let heading = heading(size, row.text.clone(), lead)?;
-                let held =
-                    Container::new(LayoutStyle::column().shown(shown), vec![box_item(heading)])?;
+                let heading = heading(size, said(shown), lead)?;
+                let held = drawn_box(shown, vec![box_item(heading)])?;
                 Ok(box_item(held.a11y_hidden()))
             }
-            RowKind::Rule => {
-                let shown = rows.is_rule_shown(index);
-                let rule = Container::new(LayoutStyle::column().shown(shown), row.build()?)?;
-                Ok(box_item(rule))
-            }
+            RowKind::Rule => Ok(box_item(drawn_box(shown, row.build()?)?)),
         }
     }
 
@@ -709,8 +702,7 @@ impl<K: RowKey> Menu<K> {
         self: &Rc<Self>,
         panel: &Rc<Panel<K>>,
         row: &MenuRow<K>,
-        rows: &RowCollection<K>,
-        index: usize,
+        shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let item = row.item().ok_or_else(|| {
             LayoutError::Engine(format!(
@@ -744,9 +736,10 @@ impl<K: RowKey> Menu<K> {
             self.tick_column(panel, size, toggle.clone().filter(|_| !switch))?,
             leading_column(panel, size, &leading)?,
         ];
-        let path = self.path_of(panel, row);
-        if !path.is_empty() {
-            content.push(box_item(Self::quiet_text(size, Reactive::Const(path))?));
+        if panel.level == 0 && row.parent.is_some() {
+            let menu = self.clone();
+            let path = Reactive::of(move || menu.path_of(&shown.get().row));
+            content.push(box_item(Self::quiet_text(size, path)?));
         }
         content.push(box_item(
             self.label_text(size, label, &id, &disabled, &tone)?,
@@ -883,7 +876,7 @@ impl<K: RowKey> Menu<K> {
             .on_press(move |_| press())
             // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
             .presented(role, reach)
-            .positioned(place(rows, index));
+            .positioned_by(move || place(shown));
         let built = match shortcut.as_ref().and_then(KeySequence::chord).cloned() {
             Some(chord) => built.keyboard_shortcut(move || Some(chord.clone())),
             None => built,
@@ -911,11 +904,8 @@ impl<K: RowKey> Menu<K> {
         Ok(box_item(built))
     }
 
-    /// The labels of the submenus `row` stands in, outermost first, each followed by the mark that leads into the next, for a row the first panel shows out of its submenu because the query found it there; empty for any other.
-    fn path_of(&self, panel: &Panel<K>, row: &Row<K>) -> String {
-        if panel.level > 0 || row.parent.is_none() {
-            return String::new();
-        }
+    /// The labels of the submenus `row` stands in, outermost first, each followed by the mark that leads into the next, for a row the first panel shows out of its submenu because the query found it there.
+    fn path_of(&self, row: &Row<K>) -> String {
         let entries = self.state.entries();
         let mut labels = Vec::new();
         let mut parent = row.parent.as_ref();
@@ -1040,7 +1030,7 @@ impl<K: RowKey> Menu<K> {
     /// One panel for each branch on the open path, laid out as `style` says.
     fn branches(self: &Rc<Self>, style: LayoutStyle) -> Result<ReactiveList, LayoutError> {
         let (source, build) = (self.clone(), self.clone());
-        ReactiveList::with_style(
+        ReactiveList::new(
             style,
             move || {
                 source
@@ -1051,7 +1041,10 @@ impl<K: RowKey> Menu<K> {
                     .collect::<Vec<_>>()
             },
             |(level, id): &(usize, RowId<K>)| (*level, id.clone()),
-            move |(level, id)| build.submenu_panel(level + 1, id),
+            move |branch| {
+                let (level, id) = branch.peek();
+                build.submenu_panel(level + 1, id)
+            },
         )
     }
 

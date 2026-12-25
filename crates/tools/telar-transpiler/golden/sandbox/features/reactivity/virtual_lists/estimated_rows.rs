@@ -38,26 +38,26 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
         LayoutScrollArea::new_with(LayoutStyle::new().height(260.0).width(SizeDimension::Percent(1.0)), |__viewport| {
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __node_1 = VirtualRows::new(__viewport.clone(), (64) as f32);
-        let __node_2 = VirtualList::measured(
+        let __node_2 = {
+            let theme = theme.clone();
+            VirtualList::measured(
             LayoutStyle::new().flex_column(),
             __node_1,
             (64) as f32 * 2.0,
             { let notes = notes.clone(); move || notes.get() },
             |note| note.id,
-            {
-                let theme = theme.clone();
-            move |__index: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |_: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __col_0 = {
                     let __text_0 = {
                         Text::declaring(
-                            { let note = note.clone(); move || format!("{}", note.title) },
+                            { let note = note.clone(); move || format!("{}", note.get().title) },
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink).with_font_weight(600) },
                         )?
                     };
                     let __text_1 = {
                         Text::declaring(
-                            { let note = note.clone(); move || format!("{}", note.body) },
+                            { let note = note.clone(); move || format!("{}", note.get().body) },
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                         )?
@@ -65,9 +65,9 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
                     StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).pad_x(12.0).pad_y(10.0).gap(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0, __text_1])?
                 };
                 Ok(box_item(__col_0))
-            }
             },
-        )?;
+        )?
+        };
         __slots.push(ChildSlot::stat(box_item(__node_2)));
         let __scroll_content = Container::from_slots(LayoutStyle::new().flex_column(), __slots)?;
             Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)

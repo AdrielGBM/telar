@@ -57,10 +57,11 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
         let __sbox_2 = {
             let __row_1 = {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
-                let __node_3_build =
-                    {
-                        let theme = theme.clone();
-                    move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for i in 0..6 {
                             let i = i.to_owned();
@@ -77,27 +78,15 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                             __slots.push(ChildSlot::stat(box_item(__sbox_3)));
                         }
                         Ok(__slots)
-                    }
-                    };
-                let __node_3_source =
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if ::telar::__markup::reads_state(&__node_3_source).1 {
-                    let __node_3 = ::telar::__markup::fragment_branches(
-                        __node_3_source,
-                        |__run: &u64| *__run,
-                        move |_| __node_3_build(),
-                        0.0,
-                    );
-                    __slots.push(__node_3);
-                } else {
-                    __slots.extend(__node_3_build()?);
-                }
+                    },
+                )?
+                });
                 Container::from_slots(LayoutStyle::new().flex_row().gap(8.0), __slots)?
             };
             StyledContainer::new(LayoutStyle::new().flex_column().width(220.0).height(40.0).pad(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_1])?
         };
-        let __node_4 = ClippedItem::following(box_item(__sbox_2), { let cut = cut.clone(); move || cut.get() });
-        Container::new(LayoutStyle::new().flex_column().gap(12.0).width(SizeDimension::Percent(1.0)), children![__row_0, __node_2, __node_4])?
+        let __node_3 = ClippedItem::following(box_item(__sbox_2), { let cut = cut.clone(); move || cut.get() });
+        Container::new(LayoutStyle::new().flex_column().gap(12.0).width(SizeDimension::Percent(1.0)), children![__row_0, __node_2, __node_3])?
     };
     Ok(Box::new(__col_0))
 }

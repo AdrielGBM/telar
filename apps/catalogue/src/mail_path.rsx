@@ -35,7 +35,7 @@ let open = move || deeper(nav.current());
 col gap:16 pad:24 align:start
     breadcrumb label:"Mail"
         for (at, screen) in screens() key *screen
-            breadcrumb_item label:(title(screen)) on_press:(move |_| { nav.pop_to(at); })
+            breadcrumb_item label:(title($screen)) on_press:(move |_| { nav.pop_to(at.peek()); })
     if let Some(next) = open()
         button label:"Open {title(next)}" on_press:(move |_| nav.push(next))
 

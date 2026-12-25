@@ -152,7 +152,7 @@ if pressable
 else
     match $ran as live key *live
         live
-            row @face role:(read_alone(live)) a11y_label:"{$props.label}" described:(described())
+            row @face role:(read_alone($live)) a11y_label:"{$props.label}" described:(described())
                     surface:props.style
                 view content
 

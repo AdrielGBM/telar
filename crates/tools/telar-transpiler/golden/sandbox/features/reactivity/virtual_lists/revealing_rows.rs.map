@@ -94,5 +94,5 @@
 581..641	1622	`|_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) }`
 683..690	1801	`outline`
 701..761	1851	`|_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) }`
-1018..1028	2996	`note.title`
-1100..1109	3465	`note.body`
+1019..1023	2986	`note`
+1102..1106	3461	`note`

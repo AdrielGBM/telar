@@ -151,13 +151,13 @@ fn emptied<T: RowKey>(selection: &Selection<T>) {
 /// A choice of a combobox of several, drawn as a tag called `label` at `size` with a button named "Remove `label`" that runs `remove` and leaves the keyboard in the field `line` names. The button is a part of the combobox ([`ControlPartContext`]): Backspace and the list take a choice away from the keyboard.
 fn chip(
     size: ControlSize,
-    label: String,
+    label: Reactive<String>,
     remove: Handler,
     line: RwSignal<Option<FocusId>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let named = {
         let label = label.clone();
-        Reactive::of(move || strings::text_with(strings::REMOVE, &[("label", &label)]))
+        Reactive::of(move || strings::text_with(strings::REMOVE, &[("label", &label.get())]))
     };
     let action = telar::Children::new(move || {
         let (remove, named) = (remove.clone(), named.clone());
@@ -568,16 +568,21 @@ let holder = dropdown::drop_list(
 
 let chips = match several {
     true => {
-        let list = telar::ReactiveList::with_style(
+        let list = telar::ReactiveList::new(
             LayoutStyle::row()
                 .wrap()
                 .align(AlignItems::CENTER)
                 .gap(shared::gap_xs(size)),
             move || chosen.get(),
             |(value, _)| value.clone(),
-            move |(value, label)| {
+            move |chosen| {
                 let remove = Rc::clone(&remove);
-                chip(size, label, Handler::from(move || remove(&value)), line)
+                chip(
+                    size,
+                    Reactive::of(move || chosen.get().1),
+                    Handler::from(move || remove(&chosen.peek().0)),
+                    line,
+                )
             },
         )?;
         let shown = move || {

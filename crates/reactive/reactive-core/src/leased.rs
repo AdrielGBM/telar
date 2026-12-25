@@ -52,10 +52,15 @@ impl Drop for DisposedOnDrop {
 impl<T: 'static> Leased<T> {
     /// Runs `make` under an owner of its own, subscribing nothing to what it reads.
     pub fn new(make: impl FnOnce() -> T) -> Self {
+        untrack(|| Self::following(make))
+    }
+
+    /// Runs `make` as [`new`](Self::new) does, subscribing whatever runs this to what `make` reads, as a memo that makes the value again when that changes.
+    pub fn following(make: impl FnOnce() -> T) -> Self {
         let scope = owner_scope();
         let owner = scope.id();
         let unmade = DisposedOnDrop(owner);
-        let value = untrack(make);
+        let value = make();
         std::mem::forget(unmade);
         Self(Rc::new(Lease {
             value: Some(value),

@@ -283,9 +283,9 @@ ReadSignal
 Rect
 RectStyle
 Rectangle
-Region
 RedrawCheckError
 RedrawWaker
+Region
 RelayoutHook
 RenderNode
 RendererChoice
@@ -466,7 +466,6 @@ follow_theme
 font_families
 font_family_available
 fragment
-fragment_keyed
 fragment_positional
 gpu
 has_page_anchor

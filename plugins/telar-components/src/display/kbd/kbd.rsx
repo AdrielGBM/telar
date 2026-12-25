@@ -116,9 +116,9 @@ if let Some(frame) = &framed {
 row role:keyboardinput a11y_label:(shown_chord(&shortcut)) track_rect:laid
     // The steps of a sequence stand as far apart as two controls do, well clear of the keys inside one.
     row align:center gap:(shared::gap_md(size))
-        for (step, keys) in $steps key (*step, keys.clone())
+        for (step, keys) in $steps key *step
             row align:center gap:(shared::gap_xs(size))
-                for (separator, key) in keys.iter()
+                for (separator, key) in keys.get()
                     if let Some(separator) = separator
                         text @caption "{separator}"
                     // Never narrower than it is tall, so a one-letter key is a square.

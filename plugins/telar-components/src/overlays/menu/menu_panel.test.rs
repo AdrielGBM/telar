@@ -605,10 +605,11 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
     .stop(Role::Button);
     let button_id = button.focus_id().expect("a control");
     let menu = telar::ReactiveList::new(
+        LayoutStyle::new().flex_column(),
         move || vec![open.get()],
         |shown: &bool| *shown,
         move |shown| -> Result<Box<dyn LayoutItem>, LayoutError> {
-            if !shown {
+            if !shown.peek() {
                 return Ok(box_item(Container::new(LayoutStyle::new(), vec![])?));
             }
             context_menu(
@@ -622,7 +623,6 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
                     .build(),
             )
         },
-        0.0,
     )
     .unwrap();
     let root = Container::new(

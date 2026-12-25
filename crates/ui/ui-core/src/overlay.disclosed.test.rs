@@ -66,9 +66,9 @@ impl Page {
         let layer = {
             let (inside, last_inside) = (Rc::clone(&inside), Rc::clone(&last_inside));
             fragment_branches(
-                move || vec![open.get()],
-                |shown: &bool| *shown,
+                move || (open.get(), open.get()),
                 move |shown| {
+                    let shown = shown.peek();
                     if !shown {
                         return Ok(Vec::new());
                     }
@@ -95,7 +95,6 @@ impl Page {
                     .owned_by(owner);
                     Ok(vec![ChildSlot::stat(box_item(overlay))])
                 },
-                0.0,
             )
         };
         let root = StyledContainer::from_slots(

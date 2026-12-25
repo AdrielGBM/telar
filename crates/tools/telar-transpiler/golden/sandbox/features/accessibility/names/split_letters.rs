@@ -20,11 +20,15 @@ pub fn split_letters(props: SplitLettersProps) -> Result<Box<dyn LayoutItem>, La
 
     let __row_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0_build =
+        __slots.extend({
+            let theme = theme.clone();
+            let letters = letters.clone();
+            ::telar::__markup::branches(
             {
-                let theme = theme.clone();
-                let letters = letters.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let letters = ::core::clone::Clone::clone(&letters); 
+            let letters = letters.clone();
+            { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(letters.clone()); __runs.set(__runs.get() + 1); (__runs.get(), ()) } }
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let letters = ::core::clone::Clone::clone(&letters); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 for letter in letters.clone() {
                     let letter = letter.to_owned();
@@ -39,24 +43,9 @@ pub fn split_letters(props: SplitLettersProps) -> Result<Box<dyn LayoutItem>, La
                     __slots.push(ChildSlot::stat(box_item(__text_0)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_0_source =
-            {
-                let letters = letters.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(letters.clone()); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-            };
-        if ::telar::__markup::reads_state(&__node_0_source).1 {
-            let __node_0 = ::telar::__markup::fragment_branches(
-                __node_0_source,
-                |__run: &u64| *__run,
-                move |_| __node_0_build(),
-                0.0,
-            );
-            __slots.push(__node_0);
-        } else {
-            __slots.extend(__node_0_build()?);
-        }
+            },
+        )?
+        });
         Container::from_slots(LayoutStyle::new().flex_row().gap(4.0), __slots)?.role(::telar::Role::Heading(::telar::HeadingLevel::Two))
     };
     let __row_0 = __row_0.a11y_label(|| "Telar");

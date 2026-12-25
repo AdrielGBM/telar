@@ -37,10 +37,14 @@ pub fn read_through_a_function(props: ReadThroughAFunctionProps) -> Result<Box<d
         };
         let __sbox_0 = __sbox_0.a11y_label(|| "Add layer");
         __slots.push(ChildSlot::stat(box_item(__sbox_0)));
-        let __node_0_build =
+        __slots.extend({
+            let layers = layers.clone();
+            ::telar::__markup::branches(
             {
-                let layers = layers.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let layers = ::core::clone::Clone::clone(&layers); 
+            let layers = layers.clone();
+            { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers)); __runs.set(__runs.get() + 1); (__runs.get(), ()) } }
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let layers = ::core::clone::Clone::clone(&layers); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 for layer in listed(layers) {
                     let layer = layer.to_owned();
@@ -54,28 +58,17 @@ pub fn read_through_a_function(props: ReadThroughAFunctionProps) -> Result<Box<d
                     __slots.push(ChildSlot::stat(box_item(__text_1)));
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_0_source =
+            },
+        )?
+        });
+        __slots.extend({
+            let layers = layers.clone();
+            ::telar::__markup::branches(
             {
-                let layers = layers.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers)); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-            };
-        if ::telar::__markup::reads_state(&__node_0_source).1 {
-            let __node_0 = ::telar::__markup::fragment_branches(
-                __node_0_source,
-                |__run: &u64| *__run,
-                move |_| __node_0_build(),
-                0.0,
-            );
-            __slots.push(__node_0);
-        } else {
-            __slots.extend(__node_0_build()?);
-        }
-        let __node_1_build =
-            {
-                let layers = layers.clone();
-            move || -> Result<Vec<ChildSlot>, LayoutError> { let layers = ::core::clone::Clone::clone(&layers); 
+            let layers = layers.clone();
+            { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers).len()); __runs.set(__runs.get() + 1); (__runs.get(), ()) } }
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let layers = ::core::clone::Clone::clone(&layers); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 match listed(layers).len() {
                     1 => {
@@ -100,24 +93,9 @@ pub fn read_through_a_function(props: ReadThroughAFunctionProps) -> Result<Box<d
                     }
                 }
                 Ok(__slots)
-            }
-            };
-        let __node_1_source =
-            {
-                let layers = layers.clone();
-{ let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers).len()); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
-            };
-        if ::telar::__markup::reads_state(&__node_1_source).1 {
-            let __node_1 = ::telar::__markup::fragment_branches(
-                __node_1_source,
-                |__run: &u64| *__run,
-                move |_| __node_1_build(),
-                0.0,
-            );
-            __slots.push(__node_1);
-        } else {
-            __slots.extend(__node_1_build()?);
-        }
+            },
+        )?
+        });
         Container::from_slots(LayoutStyle::new().flex_column().gap(8.0), __slots)?
     };
     Ok(Box::new(__col_0))

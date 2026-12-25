@@ -19,7 +19,7 @@ fn drag_onto(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult
 }
 
 /// An entry of the folder preview: a folder with how many files it holds, or a file.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum Entry {
     Folder(&'static str, usize),
     File(&'static str),
@@ -290,10 +290,10 @@ Containers of one `ReorderGroup` whose items are dragged within and between them
 row gap:24
     reorder_zone group:(group.clone()) zone:0 gap:8 min_extent:24
         for name in zones.get()[0].clone() key *name
-            text "{name}"
+            text "{$name}"
     reorder_zone group:(group.clone()) zone:1 gap:8 min_extent:24
         for name in zones.get()[1].clone() key *name
-            text "{name}"
+            text "{$name}"
 
 [play]
 let item = |name| by_role(Role::ListItem).named(name);
@@ -307,7 +307,7 @@ expect_names(
 [preview "Into folders" args(entries:signal(vec![Entry::Folder("Drafts", 0), Entry::Folder("Inbox", 0), Entry::File("notes.txt"), Entry::File("todo.txt")]), group:folders(entries))]
 reorder_zone group:(group.clone()) gap:8
     for entry in entries.get() key entry.key()
-        text "{name_of(entries, entry.key())}"
+        text "{name_of(entries, $entry.key())}"
 
 [play]
 let item = |name| by_role(Role::ListItem).named(name);
@@ -322,7 +322,7 @@ expect_names(
 col gap:24
     reorder_zone group:(group.clone()) orientation:horizontal gap:8
         for tag in tags.get() key *tag
-            text "{tag}"
+            text "{$tag}"
     bin session:(session.clone()) tags:tags binned:binned
 
 [play]
@@ -339,7 +339,7 @@ canvas.expect_text("Binned: 1")?;
 col gap:24
     reorder_zone group:(group.clone()) gap:8
         for page in pages.get() key *page
-            text "{page}"
+            text "{$page}"
     text "Opened: {opened.get().unwrap_or(\"none\")}"
 
 [play]
@@ -365,7 +365,7 @@ col grow:1 min_height:0
             link label:"Go to section 80" to:(page_anchor(&section_anchor(80)))
             reorder_zone group:(group.clone())
                 for line in lines.get() key *line virtual estimated_height:44 overscan:200 rows:rows
-                    match line
+                    match line.peek()
                         Line::Heading(section)
                             row align:center gap:12 pad_top:12 pad_bottom:4
                                 col role:(Role::Heading(HeadingLevel::Two))

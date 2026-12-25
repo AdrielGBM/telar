@@ -377,12 +377,13 @@ let widest_month = grid_width * GROWTH;
 row gap:(shared::gap_lg(size)) align:start justify:center wrap
     if !presets.get().is_empty()
         col role:namedgroup a11y_label:(strings::text(strings::PRESETS)) gap:(shared::gap_xs(size))
-            for preset in presets.get() key preset.label().to_string()
-                let chosen = chosen_by(preset.picks())
-                button label:(preset.label().to_string()) variant:ghost tone:ink size:size
+            for preset in $presets key preset.label().to_string()
+                let picks = preset.peek().picks()
+                let chosen = chosen_by(picks)
+                button label:($preset.label().to_string()) variant:ghost tone:ink size:size
                         selected:chosen
-                        disabled:(unavailable() || !within_reach(preset.picks()))
-                        on_press:(move |_| apply(preset.picks()))
+                        disabled:(unavailable() || !within_reach(picks))
+                        on_press:(move |_| apply(picks))
     col role:namedgroup a11y_label:$props.label described:(described()) invalid:(invalid()) gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         row align:center gap:(shared::gap_xs(size))
@@ -398,6 +399,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                 View::Days
                     row gap:(shared::gap_lg(size)) align:start justify:center wrap track_node_id:grids autofocus:fallback
                         for month in $shown_months key month.key()
+                            let month = month.peek()
                             col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
                                 if months > 1
                                     text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
@@ -417,10 +419,11 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                 date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
                                                         algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
                 View::Periods(periods)
+                    let periods = periods.peek()
                     grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width track_node_id:period_grid autofocus:fallback
                         for line in $rows key iso_key(line[0])
                             box role:row contents
-                                for period in line
-                                    date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
+                                for period in $line key iso_key(*period)
+                                    date_picker_period period:(period.peek()) periods:periods roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
                                             algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
                                             disabled:(unavailable()) size:size

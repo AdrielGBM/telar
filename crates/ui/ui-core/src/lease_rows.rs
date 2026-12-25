@@ -1,6 +1,6 @@
-//! [`lease_rows`]: a keyed map from the items of a source to what is made once for each of them, kept for as long as anyone holds it.
+//! [`lease_rows`]: a keyed map from the items of a source to what is made once for each of them, kept for as long as anyone holds it; and [`lease_branch`], the same for the one branch a source answers.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::Hash;
 
@@ -36,7 +36,13 @@ where
     Key: Hash,
     Made: 'static,
 {
-    leased(source, move |item, _| hash_key(&key(item)), make)
+    let leases = Leases::new(make);
+    memo(move || {
+        let keyed = source()
+            .into_iter()
+            .map(|item| (hash_key(&key(&item)), item));
+        leases.take(keyed.collect())
+    })
 }
 
 /// [`lease_rows`] for items named by their place: what was made for a place follows whatever item is now there.
@@ -48,7 +54,31 @@ where
     Item: RowItem,
     Made: 'static,
 {
-    leased(source, |_, place| place as u64, make)
+    let leases = Leases::new(make);
+    memo(move || {
+        let placed = (0u64..).zip(source());
+        leases.take(placed.collect())
+    })
+}
+
+/// The one thing made for the branch `source` answers now, as [`lease_rows`] makes one per item: `make` runs again only as another branch is taken, and is handed a signal that follows what the branch holds while it stays.
+pub fn lease_branch<Which, Held, Made>(
+    source: impl Fn() -> (Which, Held) + 'static,
+    make: impl Fn(ReadSignal<Held>) -> Made + 'static,
+) -> Memo<Leased<Made>>
+where
+    Which: Hash,
+    Held: RowItem,
+    Made: 'static,
+{
+    let leases = Leases::new(make);
+    memo(move || {
+        let (which, held) = source();
+        leases
+            .take(vec![(hash_key(&which), held)])
+            .pop()
+            .expect("one branch is taken")
+    })
 }
 
 struct Entry<Item: 'static, Made: 'static> {
@@ -56,54 +86,58 @@ struct Entry<Item: 'static, Made: 'static> {
     made: WeakLeased<Made>,
 }
 
-fn leased<Item, Made>(
-    source: impl Fn() -> Vec<Item> + 'static,
-    keyer: impl Fn(&Item, usize) -> u64 + 'static,
-    make: impl Fn(ReadSignal<Item>) -> Made + 'static,
-) -> Memo<Vec<Leased<Made>>>
-where
-    Item: RowItem,
-    Made: 'static,
-{
-    let entries: RefCell<HashMap<u64, Entry<Item, Made>>> = RefCell::default();
-    memo(move || {
-        let items = source();
+/// What `make` made for each key someone still holds the lease of.
+struct Leases<Item: 'static, Made: 'static, Make> {
+    make: Make,
+    entries: RefCell<HashMap<u64, Entry<Item, Made>>>,
+}
+
+impl<Item: RowItem, Made: 'static, Make: Fn(ReadSignal<Item>) -> Made> Leases<Item, Made, Make> {
+    fn new(make: Make) -> Self {
+        Self {
+            make,
+            entries: RefCell::default(),
+        }
+    }
+
+    /// The lease of each of `items`, by its key: the one standing, its item brought up to date, or one made now.
+    fn take(&self, items: Vec<(u64, Item)>) -> Vec<Leased<Made>> {
         untrack(|| {
             let mut occurrences = Occurrences::new();
             let rows = items
                 .into_iter()
-                .enumerate()
-                .map(|(place, item)| {
-                    let key = occurrences.identify(keyer(&item, place));
-                    let standing = entries
-                        .borrow()
-                        .get(&key)
-                        .and_then(|entry| Some((entry.item, entry.made.upgrade()?)));
-                    if let Some((held, made)) = standing {
-                        set_if_different(held, &item);
-                        return made;
-                    }
-                    let held = RefCell::new(None);
-                    let made = Leased::new(|| {
-                        let item = signal(item);
-                        *held.borrow_mut() = Some(item);
-                        make(item.read_only())
-                    });
-                    let item = held.into_inner().expect("a lease runs what makes it");
-                    let entry = Entry {
-                        item,
-                        made: made.downgrade(),
-                    };
-                    entries.borrow_mut().insert(key, entry);
-                    made
-                })
+                .map(|(key, item)| self.one(occurrences.identify(key), item))
                 .collect();
-            entries
+            self.entries
                 .borrow_mut()
                 .retain(|_, entry| entry.made.upgrade().is_some());
             rows
         })
-    })
+    }
+
+    fn one(&self, key: u64, item: Item) -> Leased<Made> {
+        let standing = self
+            .entries
+            .borrow()
+            .get(&key)
+            .and_then(|entry| Some((entry.item, entry.made.upgrade()?)));
+        if let Some((held, made)) = standing {
+            set_if_different(held, &item);
+            return made;
+        }
+        let held = Cell::new(None);
+        let made = Leased::new(|| {
+            let item = signal(item);
+            held.set(Some(item));
+            (self.make)(item.read_only())
+        });
+        let entry = Entry {
+            item: held.take().expect("a lease runs what makes it"),
+            made: made.downgrade(),
+        };
+        self.entries.borrow_mut().insert(key, entry);
+        made
+    }
 }
 
 #[cfg(test)]
