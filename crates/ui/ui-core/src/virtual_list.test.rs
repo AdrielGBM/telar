@@ -110,10 +110,11 @@ mod measured {
                             },
                             |item: &Item| item.0,
                             move |at, item: ReadSignal<Item>| {
-                                let (_, height) = item.peek();
-                                let row = Canvas::new(LayoutStyle::new().height(height), |_| {
-                                    RenderNode::Empty
-                                })?;
+                                let style = move || {
+                                    let (_, height) = item.get();
+                                    LayoutStyle::new().height(height).shown(height > 0.0)
+                                };
+                                let row = Container::new(style(), vec![])?.styled_by(style);
                                 let node = row.layout_node();
                                 live.borrow_mut().push((at, node));
                                 *builds.borrow_mut() += 1;
@@ -501,6 +502,33 @@ mod measured {
         assert!(list.offset() > 1_010.0);
         assert_eq!(list.on_screen(anchor), shown_at);
         assert_eq!(list.rows.row_at(list.offset()), anchor);
+    }
+
+    #[test]
+    fn a_row_that_is_not_shown_takes_no_height_and_one_after_it_is_revealed_where_it_is() {
+        let heights = (0..12).map(|at| if at < 8 { 0.0 } else { 40.0 });
+        let list = Mounted::new(numbered(heights), 40.0, 400.0);
+        assert_eq!(list.rows.offset_of(8), 0.0);
+
+        list.rows.reveal(11, 0.0);
+        list.settle();
+        assert_eq!(list.offset(), 0.0, "all of them fit in the view");
+    }
+
+    #[test]
+    fn rows_not_shown_past_either_end_of_the_view_come_back_once_they_are() {
+        let hidden = |at: usize| !(3..13).contains(&at);
+        let heights = (0..16).map(|at| if hidden(at) { 0.0 } else { 20.0 });
+        let list = Mounted::new(numbered(heights), 20.0, 0.0);
+
+        list.items.set(numbered([20.0; 16]));
+        list.settle();
+        assert_eq!(list.rows.offset_of(3), 60.0);
+        assert_eq!(list.offset(), 0.0, "the start shows what came back above");
+        list.scroll_to(120.0);
+        list.settle();
+        assert_eq!(list.rows.offset_of(15), 300.0);
+        assert!(list.built().contains(&15));
     }
 
     #[test]

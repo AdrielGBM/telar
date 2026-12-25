@@ -981,7 +981,9 @@ struct Measured {
     estimate: Cell<f32>,
     /// The height of each row measured, by its key.
     heights: RefCell<HashMap<u64, f32>>,
+    /// The height of all of them together, and how many take any: a row that is not shown says nothing of how tall one is.
     total: Cell<f64>,
+    tall: Cell<usize>,
     estimating: Cell<bool>,
 }
 
@@ -1007,6 +1009,7 @@ impl<K> VirtualRows<K> {
             estimate: Cell::new(seed),
             heights: RefCell::default(),
             total: Cell::new(0.0),
+            tall: Cell::new(0),
             estimating: Cell::new(false),
         };
         let heights = RowHeights::Each(HeightIndex::default());
@@ -1380,7 +1383,9 @@ impl Rows {
         let rows = Rc::clone(self);
         effect(move || {
             let placed = rect.get();
-            if placed.width > 0.0 || placed.height > 0.0 {
+            if layout_reactive::use_display_none(node) {
+                rows.record(key, 0.0);
+            } else if placed.width > 0.0 || placed.height > 0.0 {
                 let height = layout_reactive::use_unrounded_height(node).unwrap_or(placed.height);
                 rows.record(key, height);
             }
@@ -1398,7 +1403,10 @@ impl Rows {
         let (_, y) = self.viewport.peek_offset();
         let (delta, anchor) = {
             let mut heights = self.heights.borrow_mut();
-            let anchor = heights.row_at(self.uncovered(y));
+            let anchor = match self.uncovered(y) {
+                top if top <= 0.0 => 0,
+                top => heights.row_at(top),
+            };
             (heights.set(at, height), anchor)
         };
         if delta != 0.0 {
@@ -1537,7 +1545,7 @@ impl Measured {
         let still_there: HashSet<u64> = added.iter().copied().collect();
         for key in removed.iter().filter(|key| !still_there.contains(key)) {
             if let Some(height) = self.heights.borrow_mut().remove(key) {
-                self.total.set(self.total.get() - f64::from(height));
+                self.recount(height, 0.0);
             }
         }
         let known = self.heights.borrow();
@@ -1554,6 +1562,8 @@ impl Measured {
         };
         self.total
             .set(kept.values().map(|height| f64::from(*height)).sum());
+        self.tall
+            .set(kept.values().filter(|height| **height > 0.0).count());
         *self.heights.borrow_mut() = kept;
         self.estimate.set(self.mean().round());
         *heights = self.index(keys);
@@ -1569,9 +1579,9 @@ impl Measured {
         known.get(key).copied().unwrap_or(self.estimate.get())
     }
 
-    /// The mean height of the rows measured, or before any has been, the caller's estimate.
+    /// The mean height of the rows measured that take any, or before one has been, the caller's estimate.
     fn mean(&self) -> f32 {
-        match self.heights.borrow().len() {
+        match self.tall.get() {
             0 => self.seed,
             count => (self.total.get() / count as f64) as f32,
         }
@@ -1579,8 +1589,15 @@ impl Measured {
 
     fn record(&self, key: u64, height: f32) {
         let previous = self.heights.borrow_mut().insert(key, height);
+        self.recount(previous.unwrap_or(0.0), height);
+    }
+
+    /// Counts a row that stood `before` tall, `0.0` for one not measured, at `now`.
+    fn recount(&self, before: f32, now: f32) {
         self.total
-            .set(self.total.get() + f64::from(height) - f64::from(previous.unwrap_or(0.0)));
+            .set(self.total.get() + f64::from(now) - f64::from(before));
+        self.tall
+            .set(self.tall.get() + usize::from(now > 0.0) - usize::from(before > 0.0));
     }
 }
 

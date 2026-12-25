@@ -138,7 +138,7 @@ impl HeightIndex {
         at.min(count - 1)
     }
 
-    /// The rows worth building for a viewport `viewport_height` tall scrolled to `offset`, with `overscan` px built beyond each edge: a half-open `[first, last)`.
+    /// The rows worth building for a viewport `viewport_height` tall scrolled to `offset`, with `overscan` px built beyond each edge: a half-open `[first, last)`. The rows of no height right past either end are among them, since only a row that is built can tell that it takes room again.
     ///
     /// A viewport with no height answers no row.
     pub fn window(&self, offset: f32, viewport_height: f32, overscan: f32) -> (usize, usize) {
@@ -149,7 +149,10 @@ impl HeightIndex {
         let overscan = overscan.max(0.0);
         let first = self.row_at(offset - overscan);
         let last = self.row_at(offset + viewport_height + overscan) + 1;
-        (first, last.min(count))
+        let takes_none = |at: &usize| self.height(*at) <= 0.0;
+        let before = (0..first).rev().take_while(takes_none).count();
+        let after = (last..count).take_while(takes_none).count();
+        (first - before, last + after)
     }
 }
 
