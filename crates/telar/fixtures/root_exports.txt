@@ -1,6 +1,8 @@
 AccessAudit
 AccessId
 AccessNode
+AccessOrigin
+AccessPart
 AccessRule
 AccessSeverity
 AccessViolation

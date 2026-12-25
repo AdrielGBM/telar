@@ -22,6 +22,12 @@ fn label(name: &str) -> AccessNode {
     AccessNode {
         role_description: None,
         id: None,
+        origin: platform_core::AccessOrigin {
+            surface: None,
+            element: None,
+            part: platform_core::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role: Role::Label,
         name: name.to_string(),

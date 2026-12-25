@@ -112,6 +112,12 @@ fn placed(name: &str, x: f32, parent: Option<usize>, direction: Option<Direction
         parent,
         direction,
         ..unaddressed(
+            AccessOrigin {
+                surface: None,
+                element: None,
+                part: AccessPart::Whole,
+                nth: 0,
+            },
             Role::Label,
             name.to_string(),
             Rect::new(x, 0.0, 100.0, 20.0),

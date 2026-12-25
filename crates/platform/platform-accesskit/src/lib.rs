@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod names;
 mod quiet;
 
 use std::num::NonZeroU32;
@@ -24,9 +25,10 @@ use geometry_core::Size;
 use platform_core::{
     AccessAction, AccessId, AccessNode, ActionSupport, Axis, CurrentKind, Direction, HasPopup,
     Live, LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, ToggleKind,
-    Toggled, Utterance, Value, Window,
+    Toggled, Value, Window,
 };
 
+use crate::names::{Named, Names};
 use crate::quiet::Quiet;
 
 /// The window itself, which every other node hangs from. A fixed id because there is exactly one and the platform needs to name it before any of its children exist.
@@ -66,11 +68,13 @@ impl<'a> WindowFrame<'a> {
 /// The nesting is the snapshot's own — the nesting of *meaning*, a grid around its rows and a row around its cells, a list box around its options, a dialog around what it asks — not the nesting of every box a layout happened to need, and each node's children are in the reading order the snapshot lists them in. What a reader counts off a container is said on it: a grid's rows and columns, a set's size where every item in it says the same one.
 ///
 /// The snapshot is laid out in logical pixels and every adapter reads bounds in physical ones, so the window scales its whole tree by the frame's scale factor and a reader's highlight and a touch to explore land on the control drawn there. The window's own node spans the window, where a reader starts looking for what lies under a finger.
-pub fn tree_update(
+fn tree_update(
     nodes: &[AccessNode],
     window: WindowFrame,
     lang: Option<&LocaleTag>,
-) -> TreeUpdate {
+    names: &mut Names,
+    quiet: &mut Quiet,
+) -> (TreeUpdate, Vec<TextRun>) {
     let mut root = Node::new(AkRole::Window);
     root.set_transform(Affine::scale(window.scale_factor));
     root.set_bounds(AkRect {
@@ -84,22 +88,30 @@ pub fn tree_update(
         root.set_language(lang.to_string());
     }
 
-    // Positional ids for the labels, which nothing addresses, a live region that counts its sayings taking a new one with each; a control keeps its focus id, so the same button stays the same node across frames and a reader is not told it appeared anew.
+    // A control goes by its own id and everything else by one the bridge keeps for it, so each stays the same node across frames and a reader is not told it appeared anew.
     let controls: Vec<Option<NodeId>> = nodes
         .iter()
         .map(|node| node.id.filter(|&id| is_control_id(id)).map(control_id))
         .collect();
+    let lines = text_lines(nodes);
+    let contents = nodes
+        .iter()
+        .zip(&controls)
+        .filter(|(_, control)| control.is_none())
+        .map(|(node, _)| Named::Content(node.origin, node.utterance));
+    let named_lines = lines
+        .iter()
+        .map(|line| Named::Line(nodes[line.field].origin, line.place));
+    let mut given = names.hold(contents.chain(named_lines)).into_iter();
     let ids: Vec<NodeId> = controls
         .iter()
-        .zip(nodes)
-        .enumerate()
-        .map(|(index, (control, node))| {
-            control.unwrap_or_else(|| match node.utterance {
-                Some(utterance) => saying_id(index, utterance),
-                None => label_id(index),
-            })
-        })
+        .filter_map(|control| control.or_else(|| given.next()))
         .collect();
+    let runs: Vec<TextRun> = given
+        .zip(lines)
+        .map(|(id, line)| TextRun { id, line })
+        .collect();
+    let live = quiet.settings(nodes, &ids);
     let control_named = |id: AccessId| {
         nodes
             .iter()
@@ -115,7 +127,6 @@ pub fn tree_update(
         }
     }
 
-    let runs = text_runs(nodes);
     let mut updates: Vec<(NodeId, Node)> = Vec::with_capacity(nodes.len() + runs.len() + 1);
     let mut focus = ROOT;
 
@@ -220,11 +231,8 @@ pub fn tree_update(
         if let Some(target) = node.controls.and_then(control_named) {
             ak.set_controls(vec![target]);
         }
-        match node.role.live() {
-            _ if node.silent => ak.set_live(AkLive::Off),
-            Some(Live::Polite) => ak.set_live(AkLive::Polite),
-            Some(Live::Assertive) => ak.set_live(AkLive::Assertive),
-            None => {}
+        if let Some(live) = live[index] {
+            ak.set_live(live);
         }
         if let Role::Heading(level) = &node.role {
             ak.set_level(usize::from(level.get() - 1));
@@ -252,7 +260,7 @@ pub fn tree_update(
         say_what_it_holds(&mut ak, nodes, &children, index);
         let lines: Vec<NodeId> = runs
             .iter()
-            .filter(|run| run.field == index)
+            .filter(|run| run.line.field == index)
             .map(|run| run.id)
             .collect();
         if let Some((anchor, focus)) = node.selection.and_then(|selection| {
@@ -271,17 +279,18 @@ pub fn tree_update(
         updates.push((id, ak));
     }
     for run in &runs {
-        updates.push((run.id, run_node(run, nodes[run.field].rect)));
+        updates.push((run.id, run_node(run, nodes[run.line.field].rect)));
     }
 
     root.set_children(top.iter().map(|&index| ids[index]).collect::<Vec<_>>());
     updates.push((ROOT, root));
-    TreeUpdate {
+    let update = TreeUpdate {
         nodes: updates,
         tree: Some(TreeInfo::new(ROOT)),
         tree_id: TreeId::ROOT,
         focus,
-    }
+    };
+    (update, runs)
 }
 
 /// What a reader counts off the node at `index` from the nodes the tree's `children` say each holds: a grid's rows and columns, a row's place and its cells' columns, a set's size.
@@ -406,21 +415,16 @@ fn is_control_id(id: AccessId) -> bool {
     id.to_bits() & OWN == 0
 }
 
-/// The node of the label read at `index` in the snapshot.
-fn label_id(index: usize) -> NodeId {
-    NodeId(OWN | (index as u64 + 1))
+/// The live setting `node` says of itself: off while it is silent, and as urgent as its role otherwise.
+fn live_of(node: &AccessNode) -> Option<AkLive> {
+    if node.silent {
+        return Some(AkLive::Off);
+    }
+    match node.role.live()? {
+        Live::Polite => Some(AkLive::Polite),
+        Live::Assertive => Some(AkLive::Assertive),
+    }
 }
-
-/// The node of the live region read at `index` in the snapshot while it is at `utterance`: a new saying is a new node, and every AccessKit adapter announces a live node as it is added, where a node kept under its id is announced only when its name changes.
-fn saying_id(index: usize, utterance: Utterance) -> NodeId {
-    let saying = u64::from(utterance.count() & SAYING_MASK) << SAYING_SHIFT;
-    NodeId(label_id(index).0 | saying)
-}
-
-/// The bits of an [`Utterance`]'s count a [`saying_id`] keeps, between the place of the label below them and [`OWN`] above.
-const SAYING_MASK: u32 = (1 << 31) - 1;
-
-const SAYING_SHIFT: u32 = 32;
 
 /// The value as numbers where it is one, and as the words a reader says for it where it has any: a field's text, a select's choice, a slider's "Medium".
 fn set_value(ak: &mut Node, value: &Value) {
@@ -549,20 +553,29 @@ fn claim_actions(ak: &mut Node, supports: ActionSupport) {
     }
 }
 
-/// One line of the text a field holds as it is laid out, as the run a reader moves its caret through.
-struct TextRun {
+/// One line of the text a field holds as it is laid out.
+#[derive(Debug)]
+struct TextLine {
     /// The field, by its place in the snapshot.
     field: usize,
-    id: NodeId,
+    /// Its place among the lines of the field.
+    place: usize,
     /// Where the line begins in the field's text, in characters.
     start: usize,
     /// The line, with the line break that ends it where one does.
     text: String,
 }
 
-/// The runs of every field holding text, one per line it is laid out in, numbered after the labels: a reader reads a field's text, and places its caret in it, only through runs.
-fn text_runs(nodes: &[AccessNode]) -> Vec<TextRun> {
-    let mut runs = Vec::new();
+/// A line as the run a reader moves its caret through.
+#[derive(Debug)]
+struct TextRun {
+    id: NodeId,
+    line: TextLine,
+}
+
+/// The lines of every field holding text, each to be a run: a reader reads a field's text, and places its caret in it, only through runs.
+fn text_lines(nodes: &[AccessNode]) -> Vec<TextLine> {
+    let mut lines = Vec::new();
     for (field, node) in nodes.iter().enumerate() {
         if !node.role.draws_what_was_typed() {
             continue;
@@ -573,25 +586,26 @@ fn text_runs(nodes: &[AccessNode]) -> Vec<TextRun> {
         let characters: Vec<char> = text.chars().collect();
         let ends = node.line_starts.iter().copied().chain([characters.len()]);
         let mut start = 0;
-        for end in ends {
+        for (place, end) in ends.enumerate() {
             let end = end.clamp(start, characters.len());
-            runs.push(TextRun {
+            lines.push(TextLine {
                 field,
-                id: label_id(nodes.len() + runs.len()),
+                place,
                 start,
                 text: characters[start..end].iter().collect(),
             });
             start = end;
         }
     }
-    runs
+    lines
 }
 
 fn run_node(run: &TextRun, rect: geometry_core::Rect) -> Node {
     let mut ak = Node::new(AkRole::TextRun);
-    ak.set_value(run.text.as_str());
+    ak.set_value(run.line.text.as_str());
     ak.set_character_lengths(
-        run.text
+        run.line
+            .text
             .chars()
             .map(|character| character.len_utf8() as u8)
             .collect::<Vec<u8>>(),
@@ -609,23 +623,25 @@ fn run_node(run: &TextRun, rect: geometry_core::Rect) -> Node {
 fn position_in(runs: &[TextRun], field: usize, at: usize) -> Option<TextPosition> {
     let run = runs
         .iter()
-        .rfind(|run| run.field == field && run.start <= at)?;
+        .rfind(|run| run.line.field == field && run.line.start <= at)?;
     Some(TextPosition {
         node: run.id,
-        character_index: (at - run.start).min(run.text.chars().count()),
+        character_index: (at - run.line.start).min(run.line.text.chars().count()),
     })
 }
 
 /// The field, by its place in the snapshot, and the character of its text a position in one of its runs names.
 fn character_at(runs: &[TextRun], position: TextPosition) -> Option<(usize, usize)> {
     let run = runs.iter().find(|run| run.id == position.node)?;
-    Some((run.field, run.start + position.character_index))
+    Some((run.line.field, run.line.start + position.character_index))
 }
 
 /// The nodes last handed to a reader, kept so a request naming one can be mapped back to the control it means and so words written in silence stay unannounced once it ends.
 #[derive(Debug, Default)]
 pub struct PublishedTree {
     nodes: Vec<AccessNode>,
+    runs: Vec<TextRun>,
+    names: Names,
     quiet: Quiet,
 }
 
@@ -637,15 +653,17 @@ impl PublishedTree {
         window: WindowFrame<'a>,
         deliver: impl FnOnce(Box<dyn FnOnce() -> TreeUpdate + 'a>),
     ) {
-        let Self {
-            nodes: published,
-            quiet,
-        } = self;
         deliver(Box::new(move || {
             let (nodes, lang) = snapshot();
-            let mut update = tree_update(&nodes, window, lang.as_ref());
-            quiet.outlast(&mut update);
-            *published = nodes;
+            let (update, runs) = tree_update(
+                &nodes,
+                window,
+                lang.as_ref(),
+                &mut self.names,
+                &mut self.quiet,
+            );
+            self.nodes = nodes;
+            self.runs = runs;
             update
         }));
     }
@@ -653,56 +671,49 @@ impl PublishedTree {
     /// Forgets what it published, once no reader is attached to name them.
     pub fn clear(&mut self) {
         self.nodes.clear();
+        self.runs.clear();
+        self.names.clear();
         self.quiet.clear();
     }
 
-    /// What a reader's request means, against the nodes it was last shown.
+    /// What a reader asked for of the nodes it was last shown, as the focus id of the control it names and the action it asked of it. `None` for a request naming the window or what is no control, one for a node that has since gone, and one for an action no control answers.
     pub fn requested_action(&self, request: &ActionRequest) -> Option<(AccessId, AccessAction)> {
-        requested_action(request, &self.nodes)
-    }
-}
-
-/// What a reader asked for, as the focus id of the control it names and the action it asked of it. `None` for a request naming the window or a label, one for a node that has since gone, and one for an action no control answers.
-pub fn requested_action(
-    request: &ActionRequest,
-    nodes: &[AccessNode],
-) -> Option<(AccessId, AccessAction)> {
-    if request.target_node.0 & OWN != 0 {
-        return None;
-    }
-    let id = AccessId::from_bits(request.target_node.0);
-    let target = nodes.iter().position(|n| n.id == Some(id))?;
-    let action = match (request.action, &request.data) {
-        (Action::Focus, _) => AccessAction::Focus,
-        (Action::Click, _) => AccessAction::Activate,
-        (Action::Increment, _) => AccessAction::Increment,
-        (Action::Decrement, _) => AccessAction::Decrement,
-        (Action::ScrollIntoView, _) => AccessAction::ScrollIntoView,
-        (Action::SetValue, Some(ActionData::Value(text))) => {
-            AccessAction::SetValue(Value::Text(text.as_ref().into()))
+        if request.target_node.0 & OWN != 0 {
+            return None;
         }
-        (Action::SetValue, Some(ActionData::NumericValue(now))) => {
-            let reading = match nodes[target].value.as_ref().and_then(Value::reading) {
-                Some(bounds) => NumericValue::new(
-                    bounds.min()..=bounds.max(),
-                    now.clamp(bounds.min(), bounds.max()),
-                ),
-                None => NumericValue::new(*now..=*now, *now),
-            };
-            AccessAction::SetValue(Value::from(reading.ok()?))
-        }
-        (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {
-            let runs = text_runs(nodes);
-            let (field, anchor) = character_at(&runs, selection.anchor)?;
-            let (other, focus) = character_at(&runs, selection.focus)?;
-            if field != target || other != target {
-                return None;
+        let id = AccessId::from_bits(request.target_node.0);
+        let target = self.nodes.iter().position(|n| n.id == Some(id))?;
+        let action = match (request.action, &request.data) {
+            (Action::Focus, _) => AccessAction::Focus,
+            (Action::Click, _) => AccessAction::Activate,
+            (Action::Increment, _) => AccessAction::Increment,
+            (Action::Decrement, _) => AccessAction::Decrement,
+            (Action::ScrollIntoView, _) => AccessAction::ScrollIntoView,
+            (Action::SetValue, Some(ActionData::Value(text))) => {
+                AccessAction::SetValue(Value::Text(text.as_ref().into()))
             }
-            AccessAction::SetSelection(TextSelection { anchor, focus })
-        }
-        _ => return None,
-    };
-    Some((id, action))
+            (Action::SetValue, Some(ActionData::NumericValue(now))) => {
+                let reading = match self.nodes[target].value.as_ref().and_then(Value::reading) {
+                    Some(bounds) => NumericValue::new(
+                        bounds.min()..=bounds.max(),
+                        now.clamp(bounds.min(), bounds.max()),
+                    ),
+                    None => NumericValue::new(*now..=*now, *now),
+                };
+                AccessAction::SetValue(Value::from(reading.ok()?))
+            }
+            (Action::SetTextSelection, Some(ActionData::SetTextSelection(selection))) => {
+                let (field, anchor) = character_at(&self.runs, selection.anchor)?;
+                let (other, focus) = character_at(&self.runs, selection.focus)?;
+                if field != target || other != target {
+                    return None;
+                }
+                AccessAction::SetSelection(TextSelection { anchor, focus })
+            }
+            _ => return None,
+        };
+        Some((id, action))
+    }
 }
 
 #[cfg(test)]

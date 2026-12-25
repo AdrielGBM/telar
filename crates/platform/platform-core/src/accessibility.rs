@@ -5,7 +5,7 @@
 use std::num::NonZeroU64;
 
 use geometry_core::Rect;
-use semantics_core::{Direction, LocaleTag, SurfaceKey};
+use semantics_core::{Direction, ElementId, LocaleTag, SurfaceKey};
 
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
@@ -56,13 +56,39 @@ impl AccessId {
     }
 }
 
+/// What a node of a snapshot was read from: the box it is about, or the words or the link that box draws. The same one for as long as it is on screen, wherever it comes to stand and whatever it comes to say, so what a platform shows a reader for it stays the one the reader knows, a control and a line of text alike.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct AccessOrigin {
+    /// The surface that drew it; `None` for the surface the snapshot was read from.
+    pub surface: Option<SurfaceKey>,
+    /// The box in that surface; `None` for what is drawn in no box.
+    pub element: Option<ElementId>,
+    /// What of the box it is.
+    pub part: AccessPart,
+    /// Its place among the same parts of the box, from zero: the second link among its words is 1.
+    pub nth: u32,
+}
+
+/// What of a box an [`AccessOrigin`] names.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum AccessPart {
+    /// The box itself.
+    Whole,
+    /// Words it draws: a paragraph, or one stretch of a paragraph with boxes set among its words.
+    Words,
+    /// A link among the words it draws.
+    Link,
+}
+
 /// One thing a screen reader can land on.
 ///
 /// A snapshot is a list of these that is also a tree: each node names the one it sits in by [`parent`](Self::parent), and comes after it and before that one's next sibling. Read in order, the list is the reading order a reader walks; read by its parents, it is the nesting a reader steps into — a grid's rows and their cells, a list box's options, a dialog's content.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccessNode {
-    /// A stable identity within this window for as long as the widget lives. `None` for text that is not a control, which nothing needs to address.
+    /// What a request names the node by, for as long as the control it is lives. `None` for text and the rest of what is no control, which nothing is asked of.
     pub id: Option<AccessId>,
+    /// What the node was read from, which tells it from every other of the snapshot and names it again in the next one.
+    pub origin: AccessOrigin,
     /// The node this one sits in, by its place in the same snapshot, which is always before this one. `None` for a node the window holds directly.
     pub parent: Option<usize>,
     /// What kind of thing the node is, which decides how a reader announces it and what actions it takes.

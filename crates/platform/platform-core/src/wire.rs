@@ -17,14 +17,14 @@ use wire_core::{
 
 use crate::guest::RawHandles;
 use crate::{
-    AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, AppId, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon,
-    DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId,
-    FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime, ImeTarget, Key,
-    KeyboardConvention, LinkOpening, LocalDate, LocationFormat, MimeType, ModifiersState, NamedKey,
-    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, Representation,
-    ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale, TextSelection,
-    TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    AccessAction, AccessAudit, AccessId, AccessNode, AccessOrigin, AccessPart, AccessRule,
+    AccessSeverity, AccessViolation, ActionSupport, AppId, ColorScheme, Cursor, Delivery,
+    DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData,
+    Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime,
+    ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate, LocationFormat, MimeType,
+    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
+    Representation, ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale,
+    TextSelection, TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -466,8 +466,20 @@ impl Wire for FocusId {
 }
 
 wire_struct!(AccessId { surface, id });
+wire_enum!(AccessPart {
+    Whole = 0,
+    Words = 1,
+    Link = 2,
+});
+wire_struct!(AccessOrigin {
+    surface,
+    element,
+    part,
+    nth
+});
 wire_struct!(AccessNode {
     id,
+    origin,
     parent,
     role,
     role_description,

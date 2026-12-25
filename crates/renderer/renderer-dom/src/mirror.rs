@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 
-use platform_core::{AccessAction, AccessId, AccessNode, Event, Role, Utterance};
+use platform_core::{AccessAction, AccessId, AccessNode, AccessOrigin, Event, Role, Utterance};
 use rustc_hash::FxHashMap;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -40,7 +40,7 @@ pub struct AccessMirror {
 struct Shown {
     element: web_sys::Element,
     tag: &'static str,
-    id: Option<AccessId>,
+    origin: AccessOrigin,
     text: Option<web_sys::Text>,
     /// Which saying of its text the live region the element stands for is at: a new one is a new text node, which a reader is told of as words added to the region.
     utterance: Option<Utterance>,
@@ -95,7 +95,7 @@ impl AccessMirror {
         })
     }
 
-    /// Brings the mirror in line with `nodes`, a snapshot listed as [`AccessNode`] says: the element of a control that is still there is kept, so a reader resting on it stays where it is, and only what changed is written.
+    /// Brings the mirror in line with `nodes`, a snapshot listed as [`AccessNode`] says: the element of what is still there is kept wherever it now stands, so a reader resting on it stays where it is and is told only of what arrives in a live region, and only what changed is written.
     pub fn show(&mut self, nodes: &[AccessNode]) {
         let Some(document) = self.root.owner_document() else {
             return;
@@ -169,44 +169,28 @@ impl AccessMirror {
         self.shown = nodes.to_vec();
     }
 
-    /// An element for each of `nodes`, in order — the one a control already had where it is still the same kind of element, otherwise the next one of its kind that stood for text, otherwise a new one — and the elements no node claimed.
+    /// An element for each of `nodes`, in order, the one standing for the same thing already where it is still the same kind of element, and the elements no node claimed.
     fn claim_elements(
         &mut self,
         document: &web_sys::Document,
         nodes: &[AccessNode],
     ) -> (Vec<Shown>, Vec<Shown>) {
-        let mut controls: FxHashMap<AccessId, Shown> = FxHashMap::default();
-        let mut unaddressed: Vec<Option<Shown>> = Vec::new();
-        for shown in self.elements.drain(..) {
-            match shown.id {
-                Some(id) => {
-                    controls.insert(id, shown);
-                }
-                None => unaddressed.push(Some(shown)),
-            }
-        }
         let mut gone = Vec::new();
+        let mut standing: FxHashMap<AccessOrigin, Shown> = FxHashMap::default();
+        for shown in self.elements.drain(..) {
+            gone.extend(standing.insert(shown.origin, shown));
+        }
         let mut claimed = Vec::with_capacity(nodes.len());
         for node in nodes {
             let tag = tag_of(&node.role);
-            let kept = match node.id {
-                Some(id) => controls.remove(&id).and_then(|shown| {
-                    if shown.tag == tag {
-                        Some(shown)
-                    } else {
-                        gone.push(shown);
-                        None
-                    }
-                }),
-                None => unaddressed
-                    .iter_mut()
-                    .find(|slot| slot.as_ref().is_some_and(|shown| shown.tag == tag))
-                    .and_then(Option::take),
+            let (kept, replaced) = match standing.remove(&node.origin) {
+                Some(shown) if shown.tag == tag => (Some(shown), None),
+                shown => (None, shown),
             };
+            gone.extend(replaced);
             claimed.push(kept.unwrap_or_else(|| Shown::create(document, tag, node)));
         }
-        gone.extend(controls.into_values());
-        gone.extend(unaddressed.into_iter().flatten());
+        gone.extend(standing.into_values());
         (claimed, gone)
     }
 
@@ -274,7 +258,7 @@ impl Shown {
         Self {
             element,
             tag,
-            id: node.id,
+            origin: node.origin,
             text: None,
             utterance: None,
         }

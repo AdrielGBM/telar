@@ -27,6 +27,12 @@ impl EventHandler<TestWindow> for TestHandler {
         vec![crate::AccessNode {
             role_description: None,
             id: Some(crate::AccessId::own(crate::FocusId(1))),
+            origin: crate::AccessOrigin {
+                surface: None,
+                element: None,
+                part: crate::AccessPart::Words,
+                nth: 0,
+            },
             parent: None,
             role: crate::Role::Button,
             name: "test button".to_string(),

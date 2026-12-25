@@ -7,6 +7,12 @@ fn field_node(focused: bool) -> AccessNode {
     AccessNode {
         role_description: None,
         id: Some(AccessId::own(crate::FocusId(7))),
+        origin: crate::AccessOrigin {
+            surface: None,
+            element: None,
+            part: crate::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role: Role::Button,
         name: "Field".to_owned(),

@@ -18,6 +18,12 @@ impl ReportsSurface for Field {
         vec![AccessNode {
             role_description: None,
             id: Some(AccessId::own(platform_core::FocusId(3))),
+            origin: platform_core::AccessOrigin {
+                surface: None,
+                element: None,
+                part: platform_core::AccessPart::Words,
+                nth: 0,
+            },
             parent: None,
             role: Role::TextInput,
             name: "Name".to_owned(),

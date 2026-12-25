@@ -1190,6 +1190,12 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
     let node = AccessNode {
         role_description: None,
         id: Some(AccessId::own(focus::FocusId(3))),
+        origin: platform_core::AccessOrigin {
+            surface: None,
+            element: None,
+            part: platform_core::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role: Role::Button,
         name: "Inside".to_string(),
@@ -2022,10 +2028,17 @@ fn a_menu_in_a_modal_layer_holds_its_items() {
     );
 }
 
+const UNPLACED: AccessOrigin = AccessOrigin {
+    surface: None,
+    element: None,
+    part: AccessPart::Whole,
+    nth: 0,
+};
+
 fn bare(role: Role, name: &str, at: Rect, parent: Option<usize>) -> AccessNode {
     AccessNode {
         parent,
-        ..unaddressed(role, name.to_string(), at)
+        ..unaddressed(UNPLACED, role, name.to_string(), at)
     }
 }
 

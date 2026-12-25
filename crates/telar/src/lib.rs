@@ -169,8 +169,8 @@ pub use layout_core::{
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppContext,
-    ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
+    AccessAudit, AccessId, AccessNode, AccessOrigin, AccessPart, AccessRule, AccessSeverity,
+    AccessViolation, AppContext, ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
 };
 // Always on: kernel functionality, not an opt-in module. The transpiler emits `motion::` paths against this.
 pub use motion_core as motion;

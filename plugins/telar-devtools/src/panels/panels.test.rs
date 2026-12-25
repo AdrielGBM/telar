@@ -62,6 +62,12 @@ fn access_node(name: &str, role: Role, rect: Rect) -> AccessNode {
     AccessNode {
         role_description: None,
         id: Some(telar::AccessId::own(telar::FocusId(1))),
+        origin: telar::AccessOrigin {
+            surface: None,
+            element: None,
+            part: telar::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role,
         name: name.to_owned(),

@@ -447,6 +447,12 @@ fn node() -> AccessNode {
     AccessNode {
         role_description: Some(String::from("carousel")),
         id: Some(own(4)),
+        origin: crate::AccessOrigin {
+            surface: None,
+            element: Some(semantics_core::ElementId(12)),
+            part: crate::AccessPart::Whole,
+            nth: 0,
+        },
         parent: Some(0),
         role: Role::TreeItem,
         name: "Fila".into(),
@@ -505,6 +511,12 @@ fn audit() -> AccessAudit {
             AccessNode {
                 role_description: None,
                 id: None,
+                origin: crate::AccessOrigin {
+                    surface: None,
+                    element: Some(semantics_core::ElementId(12)),
+                    part: crate::AccessPart::Whole,
+                    nth: 0,
+                },
                 parent: None,
                 role: Role::Label,
                 name: String::new(),

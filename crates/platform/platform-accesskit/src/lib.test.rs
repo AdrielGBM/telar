@@ -1,11 +1,40 @@
 use geometry_core::{Rect, Size};
-use platform_core::{FocusId, HeadingLevel, Link, SurfaceKey};
+use platform_core::{AccessOrigin, AccessPart, FocusId, HeadingLevel, Link, SurfaceKey, Utterance};
 use std::num::{NonZeroU32, NonZeroU64};
 
 use super::*;
 
 fn own(id: u64) -> AccessId {
     AccessId::own(FocusId(id))
+}
+
+/// A window showing `nodes` to a reader, and the tree it published.
+fn shown(
+    nodes: &[AccessNode],
+    frame: WindowFrame,
+    lang: Option<&LocaleTag>,
+) -> (PublishedTree, TreeUpdate) {
+    let mut tree = PublishedTree::default();
+    let mut update = None;
+    tree.publish(
+        || (nodes.to_vec(), lang.cloned()),
+        frame,
+        |build| update = Some(build()),
+    );
+    (tree, update.expect("the reader takes the tree"))
+}
+
+fn tree_update(nodes: &[AccessNode], frame: WindowFrame, lang: Option<&LocaleTag>) -> TreeUpdate {
+    shown(nodes, frame, lang).1
+}
+
+fn requested_action(
+    request: &ActionRequest,
+    nodes: &[AccessNode],
+) -> Option<(AccessId, AccessAction)> {
+    shown(nodes, window("Editor"), None)
+        .0
+        .requested_action(request)
 }
 
 /// The name each node of `update` is read by, as every AccessKit adapter reads it: a label's from its value, anything else's from its label.
@@ -55,6 +84,12 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
     AccessNode {
         role_description: None,
         id: id.map(own),
+        origin: AccessOrigin {
+            surface: None,
+            element: None,
+            part: AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role,
         name: name.to_string(),
@@ -108,7 +143,7 @@ fn the_window_is_the_root_and_everything_hangs_from_it() {
     assert_eq!(update.nodes[1].1.role(), AkRole::Label);
 }
 
-/// A control keeps its identity across frames, so a reader is not told the button appeared anew every time anything else on screen moved. The label beside it has no identity to keep and does not need one.
+/// A control keeps its identity across frames, so a reader is not told the button appeared anew every time anything else on screen moved.
 #[test]
 fn a_control_keeps_the_same_node_id_between_updates() {
     let first = tree_update(
@@ -627,8 +662,8 @@ mod from_a_screen {
     use renderer_core::{Color, RectStyle, TextStyle};
     use ui_core::{
         Accessible, ComponentList, Container, FixedLayer, Input, LayoutItem, Lines, PageAnchor,
-        ScrollPage, ScrollViewport, StyledContainer, Text, TextRun, WindowRoot, box_item, focus,
-        use_page_anchor_at,
+        ReactiveList, ScrollPage, ScrollViewport, StyledContainer, Text, TextRun, WindowRoot,
+        box_item, focus, use_page_anchor_at,
     };
 
     use super::*;
@@ -1115,6 +1150,61 @@ mod from_a_screen {
         assert_eq!(root.language(), Some("en"));
     }
 
+    /// What is announced as a log of the paragraphs `before` comes to hold the paragraphs `after`, each paragraph the one it was wherever it now stands.
+    fn heard_in_a_log(before: &[&'static str], after: &[&'static str]) -> Vec<String> {
+        let said = signal(before.to_vec());
+        let tree = mount_with(move || {
+            let paragraphs = ReactiveList::new(
+                LayoutStyle::new().flex_column(),
+                move || said.get(),
+                |words: &&'static str| *words,
+                |line| Ok(box_item(words(line.peek())?)),
+            )?;
+            let log = Container::new(LayoutStyle::new().flex_column(), vec![box_item(paragraphs)])?
+                .a11y_role(platform_core::Role::Log);
+            Ok(box_item(log))
+        });
+        let mut published = PublishedTree::default();
+        let mut updates = Vec::new();
+        let mut show = || {
+            ui_core::relayout_if_dirty();
+            let nodes = ui_core::accessibility::snapshot(&tree.commands());
+            published.publish(
+                || (nodes, None),
+                window("Conversation"),
+                |build| updates.push(build()),
+            );
+        };
+        show();
+        said.set(after.to_vec());
+        show();
+        announced(updates)
+    }
+
+    #[test]
+    fn a_paragraph_arriving_above_others_in_a_log_is_announced_alone() {
+        let heard = heard_in_a_log(&["Second", "Third"], &["First", "Second", "Third"]);
+        assert_eq!(heard, ["First"]);
+    }
+
+    #[test]
+    fn a_paragraph_arriving_between_two_in_a_log_is_announced_alone() {
+        let heard = heard_in_a_log(&["First", "Third"], &["First", "Second", "Third"]);
+        assert_eq!(heard, ["Second"]);
+    }
+
+    #[test]
+    fn a_paragraph_leaving_a_log_has_none_of_the_others_announced() {
+        let heard = heard_in_a_log(&["First", "Second", "Third"], &["Second", "Third"]);
+        assert!(heard.is_empty(), "announced {heard:?}");
+    }
+
+    #[test]
+    fn paragraphs_changing_places_in_a_log_are_not_announced() {
+        let heard = heard_in_a_log(&["First", "Second"], &["Second", "First"]);
+        assert!(heard.is_empty(), "announced {heard:?}");
+    }
+
     /// Tab walks the controls in the order they were built, and the tree's focus follows each step, so a reader announces the control the keyboard is on.
     #[test]
     fn the_tree_s_focus_follows_the_tab_order() {
@@ -1463,7 +1553,7 @@ fn each_node_is_a_child_of_the_one_it_sits_in() {
     ];
     let update = tree_update(&nodes, window("Explorer"), None);
     let window = update_of(&update, ROOT);
-    assert_eq!(window.children(), [label_id(0), control_id(own(1))]);
+    assert_eq!(window.children(), [update.nodes[0].0, control_id(own(1))]);
     assert_eq!(
         update_of(&update, control_id(own(1))).children(),
         [control_id(own(2)), control_id(own(5))]
@@ -2043,20 +2133,20 @@ fn announced(updates: Vec<TreeUpdate>) -> Vec<String> {
     heard.0
 }
 
-fn status_at(words: &str, utterance: Option<Utterance>) -> TreeUpdate {
+fn status_at(words: &str, utterance: Option<Utterance>) -> Vec<AccessNode> {
     let list = node(None, Role::List, "Folders");
     let status = AccessNode {
         utterance,
         ..node(None, Role::Status, words)
     };
-    tree_update(&[list, status], window("Folders"), None)
+    vec![list, status]
 }
 
 /// A step refused at the end of a list says "Position 4 of 4" again, as a saying of its own: every adapter announces it, though the words are the ones the status held.
 #[test]
 fn a_live_region_saying_the_same_words_again_is_announced_again() {
     let first = Utterance::FIRST;
-    let heard = announced(vec![
+    let heard = announced_showing(vec![
         status_at("Position 3 of 4", Some(first)),
         status_at("Position 4 of 4", Some(first.next())),
         status_at("Position 4 of 4", Some(first.next().next())),
@@ -2069,7 +2159,7 @@ fn a_live_region_saying_the_same_words_again_is_announced_again() {
 #[test]
 fn a_live_region_drawn_again_at_the_same_saying_is_not_announced() {
     let said = Some(Utterance::FIRST.next());
-    let heard = announced(vec![
+    let heard = announced_showing(vec![
         status_at("Position 4 of 4", said),
         status_at("Position 4 of 4", said),
     ]);
@@ -2080,7 +2170,7 @@ fn a_live_region_drawn_again_at_the_same_saying_is_not_announced() {
 /// A region that counts no sayings is announced as its words change, and only then.
 #[test]
 fn a_live_region_counting_no_sayings_is_announced_as_its_words_change() {
-    let heard = announced(vec![
+    let heard = announced_showing(vec![
         status_at("Saving", None),
         status_at("Saved", None),
         status_at("Saved", None),

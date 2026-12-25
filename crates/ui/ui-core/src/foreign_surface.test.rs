@@ -96,6 +96,12 @@ fn button(id: AccessId, name: &str) -> AccessNode {
     AccessNode {
         role_description: None,
         id: Some(id),
+        origin: platform_core::AccessOrigin {
+            surface: None,
+            element: None,
+            part: platform_core::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role: Role::Button,
         name: name.to_string(),

@@ -12,8 +12,8 @@ use geometry_core::{Bands, Rect, Transform};
 use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
 use platform_core::{
-    AccessAction, AccessId, AccessNode, ActionSupport, CurrentKind, Event, Link, Role, SetPosition,
-    SurfaceKey, Value,
+    AccessAction, AccessId, AccessNode, AccessOrigin, AccessPart, ActionSupport, CurrentKind,
+    ElementId, Event, Link, Role, SetPosition, SurfaceKey, Value,
 };
 use renderer_core::DrawCommand;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -125,6 +125,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             named_controls[i] = label.is_some();
             let node = AccessNode {
                 id: Some(AccessId::own(e.id)),
+                origin: whole(e.node),
                 parent: None,
                 role_description: None,
                 role: reading
@@ -216,6 +217,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 }),
                 drawn_at: Some(named.opened_at),
                 drawn_in: Some(named.node),
+                origin: whole(named.node),
                 control: None,
                 slot: None,
             })
@@ -293,7 +295,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                             .as_ref()
                             .and_then(|named| named.value.clone()),
                         modal: piece.drawn_in.is_some_and(|node| modal(&piece.role, node)),
-                        ..unaddressed(piece.role, piece.text, piece.rect)
+                        ..unaddressed(piece.origin, piece.role, piece.text, piece.rect)
                     },
                     &reading,
                 );
@@ -359,7 +361,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     AccessNode {
                         position: stated.position,
                         value: stated.value.clone(),
-                        ..unaddressed(stated.role.clone(), String::new(), rect)
+                        ..unaddressed(whole(stated.node), stated.role.clone(), String::new(), rect)
                     },
                     &reading,
                 );
@@ -377,7 +379,12 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 let node = structure.help.clone().said_on(
                     AccessNode {
                         modal: modal(&structure.role, structure.node),
-                        ..unaddressed(structure.role.clone(), String::new(), rect)
+                        ..unaddressed(
+                            whole(structure.node),
+                            structure.role.clone(),
+                            String::new(),
+                            rect,
+                        )
                     },
                     &reading,
                 );
@@ -397,7 +404,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     AccessNode {
                         lang: titled.lang.clone(),
                         direction: titled.direction,
-                        ..unaddressed(titled.role.clone(), name, rect)
+                        ..unaddressed(whole(titled.node), titled.role.clone(), name, rect)
                     },
                     &reading,
                 );
@@ -405,7 +412,13 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             }),
     );
 
+    let mut read_whole: FxHashMap<AccessOrigin, u32> = FxHashMap::default();
     for f in &mut found {
+        if f.node.origin.part == AccessPart::Whole {
+            let times = read_whole.entry(f.node.origin).or_insert(0);
+            f.node.origin.nth = *times;
+            *times += 1;
+        }
         f.node.silent = f
             .holds
             .or(f.within)
@@ -442,10 +455,21 @@ fn name_what_is_controlled(found: &mut [Found]) {
     }
 }
 
+/// The origin of a node read for the box at `node` itself.
+fn whole(node: NodeId) -> AccessOrigin {
+    AccessOrigin {
+        surface: None,
+        element: Some(ElementId(node.into())),
+        part: AccessPart::Whole,
+        nth: 0,
+    }
+}
+
 /// A node nothing addresses and that carries no state, as text, a named box and a stated box begin before saying what sets each apart.
-fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
+fn unaddressed(origin: AccessOrigin, role: Role, name: String, rect: Rect) -> AccessNode {
     AccessNode {
         id: None,
+        origin,
         parent: None,
         role,
         name,
@@ -1084,6 +1108,7 @@ struct Piece {
     drawn_at: Option<usize>,
     /// The innermost box a run of text was drawn in, or the named box itself.
     drawn_in: Option<NodeId>,
+    origin: AccessOrigin,
     /// The innermost control a run of text was drawn inside, which names it whatever scrolling or clipping has done to where it shows.
     control: Option<NodeId>,
     /// For a run of the words of a paragraph holding boxes among them, the paragraph's element and the run's place among its stretches and boxes: see [`Found::slot`].
@@ -1436,6 +1461,8 @@ struct Reading {
     announced: FxHashSet<NodeId>,
     /// Each box set among a paragraph's words, with the paragraph's element and the box's place among those boxes, counted from zero: what it says is read where it stands among the words.
     held: FxHashMap<NodeId, (NodeId, usize)>,
+    /// How many stretches of words and how many links each box has drawn so far in the walk, `None` for what is drawn in no box: see [`AccessOrigin::nth`].
+    drawn: FxHashMap<(Option<NodeId>, AccessPart), u32>,
     /// How many of its boxes each paragraph holding boxes among its words has opened so far in the walk, by the paragraph's element.
     holding: FxHashMap<NodeId, usize>,
 }
@@ -1747,6 +1774,8 @@ impl Reading {
                         _ => vec![inline.text.into_owned()],
                     };
                     let boxed = stretches.len() > 1;
+                    let read_from =
+                        reading.origin_of_next(innermost, AccessPart::Words, stretches.len());
                     let slot_of = |stretch: usize| {
                         innermost
                             .filter(|_| boxed)
@@ -1771,6 +1800,10 @@ impl Reading {
                             named_box: None,
                             drawn_at: Some(at),
                             drawn_in: innermost,
+                            origin: AccessOrigin {
+                                nth: read_from.nth + stretch as u32,
+                                ..read_from
+                            },
                             control,
                             slot: slot_of(stretch),
                         };
@@ -1808,6 +1841,7 @@ impl Reading {
                             Some(ruby) => renderer_core::ruby_inline(words, ruby),
                             None => words.to_string(),
                         };
+                        let origin = reading.origin_of_next(innermost, AccessPart::Link, 1);
                         reading.text.push(Piece {
                             text: words,
                             rect: placed,
@@ -1818,6 +1852,7 @@ impl Reading {
                             named_box: None,
                             drawn_at: Some(at),
                             drawn_in: innermost,
+                            origin,
                             control,
                             slot: slot_of(stretch),
                         });
@@ -1828,6 +1863,24 @@ impl Reading {
         });
         reading.resolve_titles();
         reading
+    }
+
+    /// The origin of the next `part` drawn in `node`, `many` of them counted from here.
+    fn origin_of_next(
+        &mut self,
+        node: Option<NodeId>,
+        part: AccessPart,
+        many: usize,
+    ) -> AccessOrigin {
+        let drawn = self.drawn.entry((node, part)).or_insert(0);
+        let nth = *drawn;
+        *drawn += many as u32;
+        AccessOrigin {
+            surface: None,
+            element: node.map(|node| ElementId(node.into())),
+            part,
+            nth,
+        }
     }
 
     /// Keeps in the name of each box named by its content only what a browser reaches of it in the document. What is inside a named box reaches it only while that box, and every named box between it and the box named by its content, is read in place of words it draws, as a document says such a box's name as text and keeps the controls inside it ([`Role::name_replaces_content`]); otherwise the box's name stands for all of it. Each named box keeps [`Named::titled`] only while its name reaches that name.
@@ -1981,6 +2034,12 @@ impl NestedSurface {
     pub fn place(&self, node: AccessNode) -> AccessNode {
         AccessNode {
             rect: self.place_rect(node.rect),
+            origin: AccessOrigin {
+                surface: Some(
+                    surface_seen(self.surface, node.origin.surface).unwrap_or(self.surface),
+                ),
+                ..node.origin
+            },
             id: node.id.and_then(|id| self.qualify(id)),
             active_descendant: node.active_descendant.and_then(|id| self.qualify(id)),
             controls: node.controls.and_then(|id| self.qualify(id)),
@@ -1993,19 +2052,22 @@ impl NestedSurface {
     }
 }
 
-// A control of the surface itself takes the surface's key; one a surface nested deeper already named keeps that name, since keys are unique here, but a foreign surface names the surfaces nested in it in its own numbering, which here names other surfaces.
 pub(crate) fn qualify(surface: SurfaceKey, id: AccessId) -> Option<AccessId> {
-    let surface = match id.surface {
-        None => surface,
-        Some(guest) if crate::foreign_surface::is_foreign(surface) => {
-            crate::foreign_surface::nested_key_of(surface, guest)?
-        }
-        Some(deeper) => deeper,
-    };
     Some(AccessId {
-        surface: Some(surface),
+        surface: Some(surface_seen(surface, id.surface)?),
         id: id.id,
     })
+}
+
+/// The key here of the surface a node read inside `surface` says it belongs to: `surface` itself for `None`, and for one nested deeper the key it already has, since keys are unique here; but a foreign surface names the surfaces nested in it in its own numbering, which here names other surfaces.
+fn surface_seen(surface: SurfaceKey, named: Option<SurfaceKey>) -> Option<SurfaceKey> {
+    match named {
+        None => Some(surface),
+        Some(guest) if crate::foreign_surface::is_foreign(surface) => {
+            crate::foreign_surface::nested_key_of(surface, guest)
+        }
+        Some(deeper) => Some(deeper),
+    }
 }
 
 /// Carries out a screen reader's `action` on the control `id` names in [`snapshot`] of the surface entered now.

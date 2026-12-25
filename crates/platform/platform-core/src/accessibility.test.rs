@@ -23,6 +23,12 @@ fn node(role: Role, name: &str) -> AccessNode {
     AccessNode {
         role_description: None,
         id: None,
+        origin: crate::AccessOrigin {
+            surface: None,
+            element: None,
+            part: crate::AccessPart::Words,
+            nth: 0,
+        },
         parent: None,
         role,
         name: name.to_string(),

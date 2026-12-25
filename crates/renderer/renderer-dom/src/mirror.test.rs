@@ -7,8 +7,8 @@ use std::cell::RefCell;
 use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
-    AccessNode, ActionSupport, Delivery, Event, EventHandler, HeadingLevel, NumericValue, Platform,
-    Role, Toggled, Utterance, Value, WindowConfig,
+    AccessNode, AccessOrigin, AccessPart, ActionSupport, Delivery, ElementId, Event, EventHandler,
+    HeadingLevel, NumericValue, Platform, Role, Toggled, Utterance, Value, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -44,9 +44,19 @@ fn host_with_drawing() -> (web_sys::HtmlElement, web_sys::Element) {
     (host, drawing)
 }
 
+/// A node read for a box of its own, the one its name picks out, wherever it stands.
 fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
+    let element = name
+        .bytes()
+        .fold(7, |id: u64, byte| id.wrapping_mul(31) + u64::from(byte));
     AccessNode {
         id: None,
+        origin: AccessOrigin {
+            surface: None,
+            element: Some(ElementId(element)),
+            part: AccessPart::Whole,
+            nth: 0,
+        },
         parent,
         role,
         role_description: None,
@@ -451,6 +461,37 @@ fn a_status_saying_its_words_again_holds_them_in_a_new_text() {
     assert!(!again.is_same_node(Some(&first)));
     assert_eq!(again.text_content().as_deref(), Some("Position 4 of 4"));
     assert_eq!(status.child_nodes().length(), 1);
+    drop(mirror);
+    host.remove();
+}
+
+/// A paragraph put above others in a log leaves the elements of those it pushes down where they are and with the words they had, so a reader is told of the new one alone.
+#[wasm_bindgen_test]
+fn a_paragraph_arriving_in_a_log_leaves_the_elements_of_the_others() {
+    let (host, drawing) = host_with_drawing();
+    let mut mirror = AccessMirror::before(&drawing).expect("a mirror beside the canvas");
+    let mut show = |paragraphs: &[&str]| -> Vec<(String, web_sys::Node)> {
+        let log = node(Role::Log, "Conversation", None);
+        let lines = paragraphs
+            .iter()
+            .map(|words| node(Role::Label, words, Some(0)));
+        mirror.show(&std::iter::once(log).chain(lines).collect::<Vec<_>>());
+        let held = named(&host, "Conversation").children();
+        (0..held.length())
+            .filter_map(|index| held.item(index))
+            .map(|line| (line.text_content().unwrap_or_default(), line.into()))
+            .collect()
+    };
+
+    let before = show(&["Second", "Third"]);
+    let after = show(&["First", "Second", "Third"]);
+
+    assert_eq!(after.len(), 3);
+    assert_eq!(after[0].0, "First");
+    for (was, is) in before.iter().zip(&after[1..]) {
+        assert_eq!(was.0, is.0);
+        assert!(is.1.is_same_node(Some(&was.1)), "{:?} was made again", is.0);
+    }
     drop(mirror);
     host.remove();
 }
