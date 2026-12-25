@@ -1039,19 +1039,23 @@ pub(super) fn unparenthesized(attr: &telar_parser::Attr) -> (&str, usize) {
 
 /// The expression inside a redundant paren pair, or `None` when the parens carry meaning.
 ///
-/// `key(expr)` is how the markup delimits a value that would otherwise run to end of line, so the parens are punctuation rather than grammar and emitting them warns `unused_parens` in code the author cannot edit. A top-level comma makes them a tuple, which is grammar, and stays — except in a closure, whose parameter list has a comma of its own.
+/// `key(expr)` is how the markup delimits a value that would otherwise run to end of line, so the parens are punctuation rather than grammar and emitting them warns `unused_parens` in code the author cannot edit. They are grammar, and stay, around nothing, around a list, and where the first and the last are two pairs, as in `(a) < (b)`. A top-level comma makes a list, except one of a closure's parameters or a type's arguments.
 pub(crate) fn redundant_parens(expr: &str) -> Option<&str> {
-    let inner = expr.trim().strip_prefix('(')?.strip_suffix(')')?;
-    let is_closure = inner.starts_with('|') || inner.trim_start().starts_with("move |");
+    let expr = expr.trim();
+    let inner = expr.strip_prefix('(')?.strip_suffix(')')?;
+    if inner.trim().is_empty() {
+        return None;
+    }
     let mut depth = 0i32;
-    for c in inner.chars() {
-        match c {
-            '(' | '[' | '{' => depth += 1,
-            ')' if depth == 0 => return None,
-            ')' | ']' | '}' => depth -= 1,
-            ',' if depth == 0 && !is_closure => return None,
+    let mut listed = false;
+    for (_, byte) in crate::lexer::code_bytes(inner, 0) {
+        match byte {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' if depth == 0 => return None,
+            b')' | b']' | b'}' => depth -= 1,
+            b',' => listed |= depth == 0,
             _ => {}
         }
     }
-    Some(inner)
+    (depth == 0 && (!listed || crate::rust::is_parenthesized(expr))).then_some(inner)
 }

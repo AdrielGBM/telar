@@ -1,4 +1,4 @@
-//! Every attribute that reads state follows it, or is refused: what no attribute may do is take the value once and say nothing.
+//! What the value of an attribute comes to, over every tag and every attribute: one that reads state follows it or is refused, never taken once with nothing said, and one written in parentheses leaves none behind that the compiler calls unused.
 
 use super::*;
 use syn::punctuated::Punctuated;
@@ -64,7 +64,7 @@ fn line(tag: &str, key: &str, value: &str) -> String {
     } else {
         ""
     };
-    let colon = if key.ends_with("_style") && value.starts_with('(') {
+    let colon = if STATE_STYLE_KEYS.contains(&key) && value.starts_with('(') {
         ""
     } else {
         ":"
@@ -82,13 +82,22 @@ fn line(tag: &str, key: &str, value: &str) -> String {
 }
 
 fn transpiled(tag: &str, key: &str, value: &str) -> String {
-    let source = format!(
-        "[logic]\nlet probe = signal(1);\n[view]\n{}\n",
-        line(tag, key, value)
-    );
+    transpiled_view(&line(tag, key, value))
+}
+
+fn transpiled_view(view: &str) -> String {
+    let source = format!("[logic]\nlet probe = signal(1);\n[view]\n{view}\n");
     crate::transpile_source(&source, "demo", None, None)
         .unwrap_or_else(|error| panic!("{source}: {error}"))
         .rust_code
+}
+
+/// The expressions a macro is handed as a list, which a visitor of the file it stands in does not enter.
+fn macro_items(mac: &syn::Macro) -> Vec<syn::Expr> {
+    let items = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+    mac.parse_body_with(items)
+        .map(|items| items.into_iter().collect())
+        .unwrap_or_default()
 }
 
 /// Where the generated code reads the signal `probe`: inside a closure, which runs again as it changes, or outside every one, where it is read as the view is built.
@@ -118,16 +127,15 @@ impl<'ast> Visit<'ast> for Reads {
     }
 
     fn visit_macro(&mut self, mac: &'ast syn::Macro) {
-        let items = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
-        if let Ok(items) = mac.parse_body_with(items) {
-            let mut held = Reads {
-                closures: self.closures,
-                ..Reads::default()
-            };
-            items.iter().for_each(|item| held.visit_expr(item));
-            self.followed += held.followed;
-            self.once += held.once;
-        }
+        let mut held = Reads {
+            closures: self.closures,
+            ..Reads::default()
+        };
+        macro_items(mac)
+            .iter()
+            .for_each(|item| held.visit_expr(item));
+        self.followed += held.followed;
+        self.once += held.once;
     }
 
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
@@ -230,4 +238,119 @@ fn an_attribute_that_reads_state_follows_it_or_is_refused() {
         }
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));
+}
+
+/// The pairs of parentheses `rustc` calls unused: around a whole argument, a closure's body, what a `let` binds, a condition and the value of a block.
+#[derive(Default)]
+struct UnusedPairs(usize);
+
+impl UnusedPairs {
+    fn judge(&mut self, expr: &syn::Expr) {
+        self.0 += usize::from(matches!(expr, syn::Expr::Paren(_)));
+    }
+}
+
+impl<'ast> Visit<'ast> for UnusedPairs {
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        call.args.iter().for_each(|arg| self.judge(arg));
+        syn::visit::visit_expr_call(self, call);
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        call.args.iter().for_each(|arg| self.judge(arg));
+        syn::visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_closure(&mut self, closure: &'ast syn::ExprClosure) {
+        self.judge(&closure.body);
+        syn::visit::visit_expr_closure(self, closure);
+    }
+
+    fn visit_expr_if(&mut self, branch: &'ast syn::ExprIf) {
+        self.judge(&branch.cond);
+        syn::visit::visit_expr_if(self, branch);
+    }
+
+    fn visit_expr_match(&mut self, choice: &'ast syn::ExprMatch) {
+        self.judge(&choice.expr);
+        syn::visit::visit_expr_match(self, choice);
+    }
+
+    fn visit_local_init(&mut self, init: &'ast syn::LocalInit) {
+        self.judge(&init.expr);
+        syn::visit::visit_local_init(self, init);
+    }
+
+    fn visit_block(&mut self, block: &'ast syn::Block) {
+        if let Some(syn::Stmt::Expr(value, None)) = block.stmts.last() {
+            self.judge(value);
+        }
+        syn::visit::visit_block(self, block);
+    }
+
+    fn visit_macro(&mut self, mac: &'ast syn::Macro) {
+        let mut held = UnusedPairs::default();
+        for item in macro_items(mac) {
+            held.visit_expr(&item);
+        }
+        self.0 += held.0;
+    }
+}
+
+/// How many unused pairs `code` holds, `None` for none and where it is no Rust, its value refused.
+fn unused_pairs(code: &str) -> Option<usize> {
+    let mut pairs = UnusedPairs::default();
+    pairs.visit_file(&syn::parse_file(code).ok()?);
+    (pairs.0 > 0).then_some(pairs.0)
+}
+
+/// A value in parentheses, which a `.rsx` line needs where Rust does not, reaches the generated code without them: the author cannot take them out of there.
+#[test]
+fn a_value_in_parentheses_generates_no_pair_the_compiler_calls_unused() {
+    let mut unused = Vec::new();
+    for (tag, _) in builtin_tags() {
+        for spec in tag_attr_specs(tag) {
+            for value in [
+                "($probe.0)",
+                "(probe.0)",
+                "(held(\")\"))",
+                "(Vec::<(u8, u8)>::new())",
+            ] {
+                unused.extend(
+                    unused_pairs(&transpiled(tag, spec.key, value))
+                        .map(|pairs| format!("`{tag} {}:{value}`: {pairs}", spec.key)),
+                );
+            }
+        }
+    }
+    assert!(unused.is_empty(), "{}", unused.join("\n"));
+}
+
+#[test]
+fn a_component_call_given_a_value_in_parentheses_generates_no_unused_pair() {
+    for view in [
+        "chip label:($probe.0)",
+        "chip label:(probe.0) on_press:(held)",
+        "chip label:(held(\")\"))",
+    ] {
+        let code = transpiled_view(view);
+        assert_eq!(unused_pairs(&code), None, "{view}:\n{code}");
+    }
+}
+
+/// The parentheses that are the value's own stay: a tuple's, and those a cast or a comparison binds by.
+#[test]
+fn a_value_keeps_the_parentheses_that_mean_something() {
+    for (written, kept) in [
+        ("((1, 2))", "(1, 2)"),
+        ("(1, 2)", "(1, 2)"),
+        ("()", "()"),
+        ("(($probe + 1) as f32)", "(probe.get() + 1) as f32"),
+        ("((a < b) == c)", "(a < b) == c"),
+        ("({ let x = 1; x })", "{ let x = 1; x }"),
+        ("(\"a (b, c\")", "\"a (b, c\""),
+    ] {
+        let code = transpiled("svg", "src", written);
+        assert!(code.contains(kept), "{written}: {code}");
+    }
 }

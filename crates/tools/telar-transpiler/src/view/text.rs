@@ -205,7 +205,7 @@ impl ViewGen<'_> {
                 );
             }
             if let Some(to) = span_attrs.iter().find(|a| a.key == "to") {
-                let value = to.value.text().trim();
+                let (value, _) = super::unparenthesized(to);
                 errors.extend(super::container::refused_external(value));
                 let read = super::signals::substitute_reads(value, self.theme_access);
                 let _ = write!(
@@ -714,7 +714,9 @@ pub(super) fn font_family_expr(attr: &Attr, theme: ThemeAccess) -> String {
             let raw = value.text().trim();
             registry::keyword(registry::FONT_FAMILY_VALUES, raw)
                 .map(str::to_string)
-                .unwrap_or_else(|| super::signals::substitute_reads(raw, theme))
+                .unwrap_or_else(|| {
+                    super::signals::substitute_reads(super::unparenthesized(attr).0, theme)
+                })
         }
     }
 }

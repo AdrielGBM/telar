@@ -219,6 +219,13 @@ pub(crate) fn is_fixed_expr(expr: &str) -> bool {
             .is_some_and(|parsed| fixed(&parsed))
 }
 
+/// Whether `expr`, its `$` reads as written, is one expression in a pair of parentheses rather than a tuple.
+pub(crate) fn is_parenthesized(expr: &str) -> bool {
+    let read = expr.replace('$', " ");
+    Fallback::forced(|| syn::parse_str::<syn::Expr>(&read))
+        .is_ok_and(|parsed| matches!(parsed, syn::Expr::Paren(_)))
+}
+
 /// Whether `expr` is a name or a field of one (`anchor`, `props.anchor`): a value handed over as it is, with nothing worked out.
 pub(crate) fn is_place(expr: &str) -> bool {
     fn place(expr: &syn::Expr) -> bool {

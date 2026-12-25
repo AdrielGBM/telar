@@ -177,10 +177,9 @@ impl ViewGen<'_> {
             Some((a, Value::Expr(expr) | Value::Directive(expr))) if !expr.trim().is_empty() => {
                 let v = expr.trim();
                 if v.contains('$') {
-                    let data_fn = self.owning(
-                        &[v],
-                        &format!("move || {}", substitute_reads(v, self.theme_access)),
-                    );
+                    let (written, _) = super::unparenthesized(a);
+                    let read = substitute_reads(written, self.theme_access);
+                    let data_fn = self.owning(&[v], &format!("move || {read}"));
                     return (String::new(), data_fn);
                 }
                 let lead = expr.len() - expr.trim_start().len();

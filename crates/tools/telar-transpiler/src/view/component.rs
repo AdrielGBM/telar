@@ -610,11 +610,14 @@ impl ViewGen<'_> {
         };
         let style = self.make_layout_style(&el.tag, &el.attributes);
         // Deliberately not the prop ladder: that resolves a bare lowercase name against the theme, so a drawing called `draw_paths` came out as a color constant.
-        let text = paint.value.text().trim();
+        let (text, offset) = super::unparenthesized(paint);
         let closure = match text.starts_with('|') || text.starts_with("move |") {
             true => self.emit_closure_value(paint),
             false => {
-                let written = format!("{}{text}", expr_marker(paint.value_start, text.len()));
+                let written = format!(
+                    "{}{text}",
+                    expr_marker(paint.value_start + offset, text.len())
+                );
                 self.by_value(text, written.clone()).unwrap_or(written)
             }
         };
