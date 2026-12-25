@@ -9,7 +9,7 @@ use telar::{
     Accessible, Align, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys,
     Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
     LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList,
-    ReadSignal, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
+    ReadSignal, Rect, RectStyle, Region, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
     StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
     focus::{self, Role, SetPosition},
     layout_signal, memo, signal, untrack, use_direction_at,
@@ -209,10 +209,9 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
             .map(ColumnShape::of)
             .collect::<Vec<_>>()
     };
-    let table = ReactiveList::with_style(
+    let table = Region::new(
         LayoutStyle::column().grow(1.0).min_height(0.0),
-        move || vec![shape()],
-        |shape: &Vec<ColumnShape>| shape.clone(),
+        shape,
         move |_| built(&setup, untrack(listed), listed),
     )?;
     Ok(box_item(table))

@@ -3,10 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Container,
-    Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
-    Overlay, Press, PressAway, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal,
-    ShapeStyle, StyledContainer, Tone, box_item, children, effect,
+    Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Handler,
+    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
+    Press, PressAway, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle,
+    StyledContainer, Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
     layout_signal, memo, signal, untrack,
 };
@@ -57,18 +57,11 @@ pub(crate) fn before_chevron(size: ControlSize, trailing: Children) -> Children 
 pub(crate) fn while_open(
     open: RwSignal<bool>,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-) -> Result<ReactiveList, LayoutError> {
-    ReactiveList::new(
-        move || vec![open.get()],
-        |o: &bool| *o,
-        move |is_open: bool| -> Result<Box<dyn LayoutItem>, LayoutError> {
-            match is_open {
-                true => build(),
-                // Closed: an empty placeholder, with no overlay registered, so nothing blocks the page.
-                false => Ok(box_item(Container::new(LayoutStyle::new(), vec![])?)),
-            }
-        },
-        0.0,
+) -> Result<Region, LayoutError> {
+    Region::when(
+        LayoutStyle::column(),
+        move || open.get().then_some(()),
+        move |()| build(),
     )
 }
 
@@ -202,7 +195,7 @@ pub(crate) enum Landing {
 /// What [`list_box`] makes of a trigger: the trigger, now the combobox that opens the list; the holder of the list while it is open, which stands anywhere beside the trigger; and the box the list drops from and lines up under, named once it is built.
 pub(crate) struct Opening {
     pub trigger: StyledContainer,
-    pub holder: ReactiveList,
+    pub holder: Region,
     pub anchor: Anchor,
 }
 
@@ -328,7 +321,7 @@ pub(crate) fn drop_list<T: RowKey>(
     beside: impl Fn(&Rc<Options<T>>, f32, RwSignal<Option<FocusId>>) -> Result<Beside, LayoutError>
     + 'static,
     opened: impl Fn(&Rc<Options<T>>) + 'static,
-) -> Result<ReactiveList, LayoutError> {
+) -> Result<Region, LayoutError> {
     let Dropping {
         size,
         rows,

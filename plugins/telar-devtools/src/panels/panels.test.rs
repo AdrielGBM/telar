@@ -253,10 +253,9 @@ fn the_summary_wraps_in_its_pane_and_the_pane_closes_cleanly_once_the_audit_is_i
     let shown = telar::signal(true);
     let inspection = Inspection::new();
     let canvas = mounted(move || {
-        let layer = telar::ReactiveList::with_style(
+        let layer = telar::Region::when(
             telar::LayoutStyle::new().absolute_fill().flex_row(),
-            move || if shown.get() { vec![()] } else { Vec::new() },
-            |_: &()| (),
+            move || shown.get().then_some(()),
             move |()| {
                 telar_components::split_pane(
                     telar_components::SplitPaneProps::props()

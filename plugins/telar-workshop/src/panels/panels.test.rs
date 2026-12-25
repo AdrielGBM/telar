@@ -735,7 +735,7 @@ fn the_layout_panel_lists_the_preview_s_components_with_its_root_chosen() {
             "{expected:?} is shown: {shown:?}"
         );
     }
-    for host in ["SurfaceRoot", "ReactiveList", "ErrorBoundary"] {
+    for host in ["SurfaceRoot", "ReactiveList", "Region", "ErrorBoundary"] {
         assert!(
             !shown.iter().any(|text| text == host),
             "{host} is the workshop's, not the preview's: {shown:?}"

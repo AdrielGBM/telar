@@ -16,7 +16,7 @@ use std::rc::Rc;
 use telar::preview::{CaughtFailures, PreviewContext, PreviewEntry};
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Container, LayoutError, LayoutItem,
-    LayoutStyle, ReactiveList, Rect, RectStyle, Role, RwSignal, ShapeStyle, SizeDimension,
+    LayoutStyle, Rect, RectStyle, Region, Role, RwSignal, ShapeStyle, SizeDimension,
     StyledContainer, Text, TextWrap, box_item, children, effect, layout_signal, memo, modifiers,
     on_cleanup, signal,
 };
@@ -53,17 +53,12 @@ fn canvas_with(state: &WorkshopState, header: Header) -> Result<Box<dyn LayoutIt
     }
     let selected = state.clone();
     let mounting = state.clone();
-    let canvas = ReactiveList::with_style(
+    let canvas = Region::when(
         fill(),
         move || {
             let remounts = selected.remounts();
-            selected
-                .selected()
-                .map(|entry| (entry, remounts))
-                .into_iter()
-                .collect::<Vec<_>>()
+            selected.selected().map(|entry| (entry, remounts))
         },
-        |(entry, remounts): &(PreviewEntry, u64)| (entry.id, *remounts),
         move |(entry, _)| mount(&mounting, entry, header),
     )?;
     Ok(box_item(canvas))
@@ -162,10 +157,9 @@ fn header(
         spread.get() > room
     });
     let state = state.clone();
-    let controls = ReactiveList::with_style(
+    let controls = Region::new(
         LayoutStyle::row().align(AlignItems::CENTER).shrink(0.0),
-        move || vec![folded.get()],
-        |folded: &bool| *folded,
+        move || folded.get(),
         move |folded| match folded {
             false => spread_out(&tools, size.clone(), &state, spread),
             true => folded_up(&tools, size.clone(), &state),

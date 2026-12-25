@@ -12,11 +12,10 @@ use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, markup};
 use telar::ControlSize;
-use telar::preview::PreviewEntry;
 use telar::{
     AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Press,
-    Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, layout_signal,
-    memo, signal,
+    Reactive, RectStyle, Region, RwSignal, SurfaceAmendment, box_item, effect, layout_signal, memo,
+    signal,
 };
 use telar_components::{
     ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,
@@ -157,11 +156,9 @@ fn subtle_rule() -> SurfaceAmendment {
 /// Folds the panels down to their strip of tabs, or unfolds them; with the panels on the right, where a strip of tabs has no room to stand on its own, it hides them instead.
 fn fold_button(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let (collapsed, position) = (state.panel_collapsed(), state.panel_position());
-    let shape = move || (collapsed.get(), position.get());
-    let button = ReactiveList::with_style(
+    let button = Region::new(
         LayoutStyle::row().shrink(0.0),
-        move || vec![shape()],
-        |shape: &(bool, PanelPosition)| *shape,
+        move || (collapsed.get(), position.get()),
         move |(folded, position)| {
             let (icon, label) = match (position, folded) {
                 (PanelPosition::Right, _) => (icon!("lucide:chevron-right"), HIDE_PANELS),
@@ -250,10 +247,9 @@ fn tools(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let shown = state.panel_tab();
     let state = state.clone();
-    let tools = ReactiveList::with_style(
+    let tools = Region::new(
         LayoutStyle::row().align(AlignItems::CENTER).shrink(0.0),
-        move || vec![(shown.get(), folded.get())],
-        |key: &(PanelTab, bool)| *key,
+        move || (shown.get(), folded.get()),
         move |(tab, folded)| match folded {
             true => match tool_rows(&state, tab) {
                 Some(rows) => more_button(MORE_PANEL_TOOLS, rows),
@@ -366,16 +362,13 @@ fn switch_row(label: &'static str, on: RwSignal<bool>) -> ItemProps<&'static str
 fn reset_all(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let edited = state.clone();
     let state = state.clone();
-    let cell = ReactiveList::with_style(
+    let cell = Region::when(
         LayoutStyle::row(),
         move || {
             edited
                 .selected()
                 .filter(|entry| edited.args(entry).states().iter().any(|arg| arg.edited))
-                .into_iter()
-                .collect()
         },
-        |entry: &PreviewEntry| entry.id,
         move |entry| {
             let args = state.args(&entry);
             let on_press = move |_| args.reset();

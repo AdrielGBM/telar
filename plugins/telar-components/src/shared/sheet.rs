@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-    Movable, NodeId, PointerButton, PressAway, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
-    Side, StyledContainer, Transition, box_item, box_transform, effect, layout_signal, memo,
-    signal, untrack, use_context, use_surface_width, use_theme_tokens,
+    Movable, NodeId, PointerButton, PressAway, Rect, RectStyle, Region, RwSignal, ShapeStyle, Side,
+    StyledContainer, Transition, box_item, box_transform, effect, layout_signal, memo, signal,
+    untrack, use_context, use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
@@ -129,14 +129,13 @@ pub(crate) fn standing(
     pinned.backdrop().set(Some(scrim.layout_node()));
     let paint: Rc<dyn Fn(Rect) -> RectStyle> = Rc::new(paint);
     let on_arrived = sheet.on_arrived;
-    let forms = ReactiveList::swapping(
+    let forms = Region::swapping(
         LayoutStyle::column()
             .grow(1.0)
             .min_height(0.0)
             .justify(JustifyContent::END)
             .align(AlignItems::STRETCH),
-        move || vec![presentation.get()],
-        |form: &Presentation| *form,
+        move || presentation.get(),
         move |form| {
             let outlet = box_item(panel.outlet(outlet_style())?);
             let shown = match form {

@@ -283,6 +283,7 @@ ReadSignal
 Rect
 RectStyle
 Rectangle
+Region
 RedrawCheckError
 RedrawWaker
 RelayoutHook

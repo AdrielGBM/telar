@@ -3,11 +3,11 @@
 use std::num::NonZeroU16;
 
 use telar::preview::host::{ArgState, Args};
-use telar::preview::{ControlKind, PreviewEntry, PropDefault};
+use telar::preview::{ControlKind, PropDefault};
 use telar::{
     Accessible, AlignItems, Border, ChildSlot, Children, Container, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle, StyledContainer,
-    TemplateTrack, Text, box_item, children, fragment_keyed, place_item,
+    LayoutScrollArea, LayoutStyle, Reactive, RectStyle, Region, StyledContainer, TemplateTrack,
+    Text, box_item, children, fragment_keyed, place_item,
 };
 use telar_components::{ButtonProps, TagProps, TooltipProps, tag, tooltip};
 use telar_devtools::{
@@ -41,10 +41,9 @@ const ARG_EXAMPLES: &[Example] = &[
 pub(super) fn controls(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let selected = state.clone();
     let state = state.clone();
-    let panel = ReactiveList::with_style(
+    let panel = Region::new(
         workbench_fill(),
-        move || vec![selected.selected()],
-        |entry: &Option<PreviewEntry>| entry.map(|entry| entry.id),
+        move || selected.selected(),
         move |entry| match entry {
             Some(entry) => preview_controls(state.args(&entry)),
             None => EmptyState::new(NOTHING_SELECTED).build(),
@@ -55,10 +54,9 @@ pub(super) fn controls(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Lay
 
 fn preview_controls(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let listed = args.clone();
-    let controls = ReactiveList::with_style(
+    let controls = Region::new(
         workbench_fill(),
-        move || vec![!listed.states().is_empty()],
-        |has_args: &bool| *has_args,
+        move || !listed.states().is_empty(),
         move |has_args| match has_args {
             true => scrolling(table(args.clone())?),
             false => EmptyState::new(NO_ARGS)
@@ -80,13 +78,9 @@ fn arg_count(state: &WorkshopState) -> usize {
 /// [`arg_count`] for the panel's tab; nothing while there are none.
 pub(super) fn count_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let state = state.clone();
-    let count = ReactiveList::with_style(
+    let count = Region::when(
         LayoutStyle::row(),
-        move || match arg_count(&state) {
-            0 => Vec::new(),
-            count => vec![count],
-        },
-        |count: &usize| *count,
+        move || Some(arg_count(&state)).filter(|count| *count > 0),
         |count| {
             tag(TagProps::props()
                 .label(Reactive::of(move || count.to_string()))
@@ -99,13 +93,9 @@ pub(super) fn count_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, 
 /// The controls of the preview `args` belong to, at the height of their rows, for a page that scrolls them with the rest of it. Nothing until the preview reads an arg.
 pub(crate) fn arg_table(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let listed = args.clone();
-    let table = ReactiveList::with_style(
+    let table = Region::when(
         LayoutStyle::column(),
-        move || match listed.states().is_empty() {
-            true => Vec::new(),
-            false => vec![()],
-        },
-        |_: &()| (),
+        move || (!listed.states().is_empty()).then_some(()),
         move |()| table(args.clone()),
     )?;
     Ok(box_item(table))
@@ -324,13 +314,9 @@ fn default_text(arg: &ArgState) -> String {
 fn reset(binding: &Binding) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let state = binding.state;
     let binding = binding.clone();
-    let cell = ReactiveList::with_style(
+    let cell = Region::when(
         LayoutStyle::row(),
-        move || match state.with(|arg| arg.edited && arg.default.is_some()) {
-            true => vec![()],
-            false => Vec::new(),
-        },
-        |_: &()| (),
+        move || state.with(|arg| (arg.edited && arg.default.is_some()).then_some(())),
         move |()| reset_button(&binding),
     )?;
     Ok(box_item(cell))

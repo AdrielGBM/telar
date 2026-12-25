@@ -8,9 +8,8 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList,
-    box_item,
+    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, Rect,
+    RectStyle, Region, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
@@ -116,10 +115,9 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         empty,
     });
     let shape = shaped(rows, opens);
-    let list = ReactiveList::with_style(
+    let list = Region::new(
         LayoutStyle::column().grow(1.0).min_height(0.0),
-        move || vec![shape.get()],
-        |shape: &Shape| *shape,
+        move || shape.get(),
         move |shape| built(&setup, rows, shape),
     )?;
     Ok(box_item(list))

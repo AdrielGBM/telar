@@ -8,8 +8,8 @@ mod frame;
 
 use telar::preview::PreviewEntry;
 use telar::{
-    AlignItems, Container, JustifyContent, LayoutError, LayoutItem, ReactiveList, Role, Text,
-    box_item, children,
+    AlignItems, Container, JustifyContent, LayoutError, LayoutItem, Region, Role, Text, box_item,
+    children,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 
@@ -29,16 +29,13 @@ pub(crate) fn docs(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutE
     }
     let selected = state.clone();
     let building = state.clone();
-    let docs = ReactiveList::with_style(
+    let docs = Region::when(
         workbench_fill(),
         move || {
             selected
                 .selected()
                 .map(|entry| (entry.package, entry.title))
-                .into_iter()
-                .collect()
         },
-        |component: &(Option<&'static str>, &'static str)| *component,
         move |(package, title)| page(&building, package, title),
     )?;
     Ok(box_item(docs))

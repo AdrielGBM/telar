@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use crate::backend::SegmentNodeInfo;
-use crate::{BuildFailure, ErrorBoundary, LayoutError, LayoutItem, LayoutStyle, ReactiveList};
+use crate::{BuildFailure, ErrorBoundary, LayoutError, LayoutItem, LayoutStyle, Region};
 
 use super::PreviewContext;
 
@@ -21,10 +21,9 @@ pub fn remounting(
     let ctx = Rc::new(ctx);
     let build = Rc::new(build);
     let fallback = Rc::new(fallback);
-    let mounts = ReactiveList::with_style(
+    let mounts = Region::new(
         filling(),
-        move || vec![args.remounts()],
-        |remounts: &u64| *remounts,
+        move || args.remounts(),
         move |_| {
             let (ctx, build, fallback) = (Rc::clone(&ctx), Rc::clone(&build), Rc::clone(&fallback));
             let boundary = ErrorBoundary::with_style(

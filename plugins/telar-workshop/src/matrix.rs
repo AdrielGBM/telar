@@ -11,10 +11,10 @@ use telar::__markup::{MarkupCall, markup};
 use telar::preview::host::ArgState;
 use telar::preview::{ArgValue, Axis, Matrices, Matrix, MatrixCell, PreviewEntry};
 use telar::{
-    Accessible, AlignItems, Clip, ClippedItem, ColorScheme, Container, JustifyContent, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, Reactive, ReactiveList, RectStyle, Role, RwSignal,
-    ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children, signal,
-    use_resolved_scheme, use_theme_tokens,
+    Accessible, AlignItems, Clip, ClippedItem, Container, JustifyContent, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, Reactive, RectStyle, Region, Role, RwSignal, ShapeStyle,
+    StyledContainer, Text, TextWrap, batch, box_item, children, signal, use_resolved_scheme,
+    use_theme_tokens,
 };
 use telar_components::{
     ButtonProps, EmptyStateProps, ItemProps, ItemToggle, NoKey, Rows, SeparatorProps, empty_state,
@@ -25,13 +25,13 @@ use telar_icons::icon;
 
 pub(crate) use plan::{CustomAxis, MatrixAxes, PickedAxis};
 
-use self::cell::CELL_OUTER_WIDTH;
+use self::cell::{CELL_OUTER_WIDTH, Toolbar};
 use self::plan::{
     GLOBAL_AXES, Grid, MATRIX_WARN_AT, Plan, Problem, declared_axes, grids, varied_args,
 };
 use crate::canvas::{HEADER_HEIGHT, states};
 use crate::more_menu::more_button;
-use crate::settings::{CanvasSettings, CanvasSize, ModeChoice};
+use crate::settings::{CanvasSize, ModeChoice};
 use crate::state::{ViewMode, WorkshopState};
 use crate::strings::{
     self, MATRIX_AXES_MENU, MATRIX_CAPPED, MATRIX_CELLS, MATRIX_EMPTY, MATRIX_INVALID,
@@ -51,10 +51,9 @@ pub(crate) fn matrix(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
     }
     let selected = state.clone();
     let building = state.clone();
-    let page = ReactiveList::with_style(
+    let page = Region::when(
         workbench_fill(),
-        move || selected.selected().into_iter().collect(),
-        |entry: &PreviewEntry| entry.id,
+        move || selected.selected(),
         move |entry| page(&building, entry),
     )?;
     Ok(box_item(page))
@@ -231,7 +230,7 @@ fn open_in_canvas(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let focus = state.matrix_focus();
     let opening = state.clone();
-    let offered = ReactiveList::with_style(
+    let offered = Region::when(
         LayoutStyle::row(),
         move || {
             let focused = focus.get();
@@ -240,11 +239,8 @@ fn open_in_canvas(
                     .iter()
                     .find(|cell| Some(&cell.id) == focused.as_ref())
                     .cloned()
-                    .into_iter()
-                    .collect()
             })
         },
-        |cell: &MatrixCell| cell.id.clone(),
         move |cell| {
             let state = opening.clone();
             tool_button(
@@ -292,34 +288,13 @@ pub(super) fn open_cell(state: &WorkshopState, entry: &PreviewEntry, cell: &Matr
 }
 
 /// What the cells are built from: a change to any of it mounts every cell afresh, so each runs its play again in what it now shows.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Asked {
     axes: MatrixAxes,
-    settings: Rc<CanvasSettings>,
-    scheme: ColorScheme,
+    toolbar: Rc<Toolbar>,
     remounts: u64,
     /// The args edited in the Controls panel, which every cell takes under its own values.
     edited: Edited,
-}
-
-impl Asked {
-    /// Keyed on the mode the cells resolve for a preview asking for `asked`, so a change of scheme remounts them only where it changes what they show.
-    fn key(&self, asked: Option<&str>) -> impl std::hash::Hash + use<> {
-        let settings = &self.settings;
-        (
-            self.axes.clone(),
-            settings.mode.mode(asked, self.scheme),
-            settings.locale.clone(),
-            settings.direction,
-            settings.high_contrast,
-            settings.background,
-            self.remounts,
-            self.edited
-                .iter()
-                .map(|(name, value)| (*name, value.to_string()))
-                .collect::<Vec<_>>(),
-        )
-    }
 }
 
 fn cells(
@@ -329,18 +304,18 @@ fn cells(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let asking = state.clone();
     let building = state.clone();
-    let cells = ReactiveList::with_style(
+    let cells = Region::new(
         workbench_fill(),
-        move || {
-            vec![Asked {
-                axes: asking.matrix_axes().get(),
-                settings: Rc::new(asking.canvas_settings().get()),
-                scheme: use_resolved_scheme(),
-                remounts: asking.remounts(),
-                edited: edited_args(&asking.args(&entry).states()),
-            }]
+        move || Asked {
+            axes: asking.matrix_axes().get(),
+            toolbar: Rc::new(
+                asking
+                    .canvas_settings()
+                    .with(|settings| Toolbar::over(settings, &entry, use_resolved_scheme())),
+            ),
+            remounts: asking.remounts(),
+            edited: edited_args(&asking.args(&entry).states()),
         },
-        move |asked: &Asked| asked.key(entry.env.mode),
         move |asked| {
             let args = building.args(&entry).states();
             let planned = plan::plan(&entry, &asked.axes, &args, &Matrices::installed());
@@ -348,13 +323,7 @@ fn cells(
                 Ok(plan) => {
                     shown.set(Rc::from(plan.cells.as_slice()));
                     keep_focus_on(&building, &plan.cells);
-                    planned_cells(
-                        &building,
-                        entry,
-                        &plan,
-                        (asked.settings, asked.scheme),
-                        Rc::clone(&asked.edited),
-                    )
+                    planned_cells(&building, entry, &plan, &asked.toolbar, &asked.edited)
                 }
                 Err(problem) => {
                     shown.set(Rc::from([]));
@@ -391,8 +360,8 @@ fn planned_cells(
     state: &WorkshopState,
     entry: PreviewEntry,
     plan: &Plan,
-    (settings, scheme): (Rc<CanvasSettings>, ColorScheme),
-    edited: Edited,
+    toolbar: &Rc<Toolbar>,
+    edited: &Edited,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut items = Vec::new();
     if let Some(warning) = warning(plan) {
@@ -401,13 +370,7 @@ fn planned_cells(
     let args = state.args(&entry).states();
     let plays = |cell: &MatrixCell| plan.plays_in(cell, &args);
     for grid in grids(&plan.cells) {
-        items.push(table(
-            state,
-            entry,
-            &grid,
-            (&settings, scheme, &edited),
-            &plays,
-        )?);
+        items.push(table(state, entry, &grid, (toolbar, edited), &plays)?);
     }
     let column = Container::new(
         LayoutStyle::column()
@@ -450,7 +413,7 @@ fn table(
     state: &WorkshopState,
     entry: PreviewEntry,
     grid: &Grid,
-    (settings, scheme, edited): (&Rc<CanvasSettings>, ColorScheme, &Edited),
+    (toolbar, edited): (&Rc<Toolbar>, &Edited),
     plays: &dyn Fn(&MatrixCell) -> bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let headed = grid.rows.iter().any(|row| row.heading.is_some());
@@ -473,7 +436,7 @@ fn table(
                 state,
                 entry,
                 matrix_cell.clone(),
-                (Rc::clone(settings), scheme, Rc::clone(edited)),
+                (Rc::clone(toolbar), Rc::clone(edited)),
                 plays(matrix_cell),
             )?);
         }

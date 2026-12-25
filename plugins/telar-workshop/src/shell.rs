@@ -11,7 +11,7 @@ use std::rc::Rc;
 use telar::ControlSize;
 use telar::{
     Accessible, Axis, Children, Clip, ClippedItem, Color, Container, Key, LayoutError, LayoutItem,
-    LayoutStyle, Movable, Reactive, ReactiveList, RectStyle, Role, ShapeStyle, SizeDimension,
+    LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle, SizeDimension,
     StyledContainer, SurfaceAmendment, box_item, effect, use_theme_tokens,
 };
 use telar_components::{
@@ -81,10 +81,9 @@ fn body(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let regions = Regions::new(state)?;
     let building = state.clone();
     let gap = metrics::gap_sm(ControlSize::Regular);
-    let body = ReactiveList::with_style(
+    let body = Region::new(
         workbench_fill().pad_x(gap).pad_bottom(gap),
-        move || vec![arrangement.get().sidebar_in_drawer()],
-        |in_drawer: &bool| *in_drawer,
+        move || arrangement.get().sidebar_in_drawer(),
         move |in_drawer| match in_drawer {
             false => beside_sidebar(&building, &regions),
             true => under_drawer(&building, &regions),
@@ -186,10 +185,9 @@ fn workspace(state: &WorkshopState, regions: &Regions) -> Result<Box<dyn LayoutI
     let position = state.panel_position();
     let building = state.clone();
     let regions = regions.clone();
-    let workspace = ReactiveList::with_style(
+    let workspace = Region::new(
         workbench_fill(),
-        move || vec![position.get()],
-        |position: &PanelPosition| *position,
+        move || position.get(),
         move |position| split_workspace(&building, &regions, position),
     )?;
     Ok(box_item(workspace))
@@ -233,10 +231,9 @@ fn split_workspace(
 fn canvas_pane(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let view = state.view();
     let building = state.clone();
-    let shown = ReactiveList::with_style(
+    let shown = Region::new(
         workbench_fill(),
-        move || vec![view.get()],
-        |view: &ViewMode| *view,
+        move || view.get(),
         move |view| match view {
             ViewMode::Canvas => canvas::canvas(&building),
             ViewMode::Matrix => matrix::matrix(&building),

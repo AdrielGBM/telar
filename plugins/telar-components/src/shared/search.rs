@@ -4,7 +4,7 @@ use std::ops::Range;
 use std::rc::Rc;
 use telar::{
     Children, ConsumedKeys, ControlSize, Key, LayoutError, LayoutItem, LayoutStyle, Reactive,
-    ReactiveList, RwSignal, SizeDimension, box_item, focus::FocusId, place_item,
+    Region, RwSignal, SizeDimension, box_item, focus::FocusId, place_item,
 };
 
 use crate::EmptyContent;
@@ -201,7 +201,7 @@ fn beside_rows(
 }
 
 /// What a search says beside its rows.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq)]
 enum Said {
     Loading,
     NothingFound,
@@ -218,40 +218,35 @@ fn status(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let says_empty = empty.is_some();
     let said = move || match (loading.get(), says_empty && !matches()) {
-        (true, _) => vec![Said::Loading],
-        (false, true) => vec![Said::NothingFound],
-        (false, false) => Vec::new(),
+        (true, _) => Some(Said::Loading),
+        (false, true) => Some(Said::NothingFound),
+        (false, false) => None,
     };
-    let list = ReactiveList::with_style(
-        LayoutStyle::column(),
-        said,
-        |said| *said,
-        move |said| match said {
-            Said::Loading => {
-                let marker = Children::one(move || {
-                    let spinner = crate::spinner(
-                        crate::SpinnerProps::props()
-                            .label(Reactive::of(|| strings::text(strings::LOADING)))
-                            .label_hidden(true)
-                            .size(size)
-                            .build(),
-                    )?;
-                    let shown = telar::Container::new(LayoutStyle::row(), vec![spinner])?;
-                    Ok(box_item(telar::Accessible::a11y_hidden(shown)))
-                });
-                let label = Reactive::of(|| strings::text(strings::LOADING));
-                let status = list::status_row(size, label, marker, Rc::clone(&lead), row_height)?;
-                Ok(box_item(status))
-            }
-            Said::NothingFound => no_results(
-                empty
-                    .as_ref()
-                    .expect("only a list that says when nothing matches says it"),
-                size,
-            ),
-        },
-    )?;
-    Ok(box_item(list))
+    let shown = Region::when(LayoutStyle::column(), said, move |said| match said {
+        Said::Loading => {
+            let marker = Children::one(move || {
+                let spinner = crate::spinner(
+                    crate::SpinnerProps::props()
+                        .label(Reactive::of(|| strings::text(strings::LOADING)))
+                        .label_hidden(true)
+                        .size(size)
+                        .build(),
+                )?;
+                let shown = telar::Container::new(LayoutStyle::row(), vec![spinner])?;
+                Ok(box_item(telar::Accessible::a11y_hidden(shown)))
+            });
+            let label = Reactive::of(|| strings::text(strings::LOADING));
+            let status = list::status_row(size, label, marker, Rc::clone(&lead), row_height)?;
+            Ok(box_item(status))
+        }
+        Said::NothingFound => no_results(
+            empty
+                .as_ref()
+                .expect("only a list that says when nothing matches says it"),
+            size,
+        ),
+    })?;
+    Ok(box_item(shown))
 }
 
 /// The ranges of a row's label a query matched, `None` while the query finds the row nowhere.

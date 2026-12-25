@@ -7,8 +7,8 @@ use std::rc::Rc;
 use telar::preview::PreviewEntry;
 use telar::preview::host::{PreviewRequest, duplicate_ids, requested_preview, test_report_path};
 use telar::{
-    App, Color, LayoutError, LayoutItem, LayoutStyle, ReactiveList, RectStyle, ShapeStyle,
-    SizeDimension, StyledContainer, box_item, reset_layout_runtime, use_resolved_scheme,
+    App, Color, LayoutError, LayoutItem, LayoutStyle, RectStyle, Region, ShapeStyle, SizeDimension,
+    StyledContainer, box_item, reset_layout_runtime, use_resolved_scheme,
 };
 use telar_devtools::{WorkbenchTheme, use_workbench_tokens, workbench_scope};
 
@@ -105,12 +105,11 @@ fn workshop(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let chrome = state.chrome();
     let building = state.clone();
-    let shown = ReactiveList::with_style(
+    let shown = Region::new(
         LayoutStyle::column()
             .width(SizeDimension::Percent(1.0))
             .height(SizeDimension::Percent(1.0)),
-        move || vec![chrome.get()],
-        |chrome: &bool| *chrome,
+        move || chrome.get(),
         move |chrome| match chrome {
             true => shell(&building, project_name.clone()),
             false => canvas_alone(&building),

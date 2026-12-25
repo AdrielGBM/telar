@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NodeId,
-    Reactive, ReactiveList, Rect, RectStyle, Role, RwSignal, StyledContainer, Text, TextWrap,
-    box_item, children, layout_signal, memo, on_cleanup, signal, style_follows,
+    Reactive, ReactiveList, Rect, RectStyle, Region, Role, RwSignal, StyledContainer, Text,
+    TextWrap, box_item, children, layout_signal, memo, on_cleanup, signal, style_follows,
 };
 use telar::{ControlSize, ReadSignal};
 use telar_components::metrics::{control_height, control_pad_x};
@@ -225,14 +225,10 @@ fn middle(
             false => middle.grow(1.0).basis(0.0),
         }
     };
-    let middle = ReactiveList::with_style(
+    let middle = Region::when(
         style(),
-        move || match placement.get() {
-            FindPlacement::Field => vec![()],
-            FindPlacement::Button => Vec::new(),
-        },
-        |_: &()| (),
-        move |_| {
+        move || (placement.get() == FindPlacement::Field).then_some(()),
+        move |()| {
             find_field(
                 FindFieldProps::props()
                     .keymap(keymap.clone())

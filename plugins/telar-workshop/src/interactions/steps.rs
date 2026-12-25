@@ -7,8 +7,8 @@ use telar::preview::Frame;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Color, ConsumedKeys, Container, Key, LayoutError,
     LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey, NodeId, Reactive, ReactiveList, RectStyle,
-    Role, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text, box_item, children,
-    signal, use_theme_tokens,
+    Region, Role, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text, box_item,
+    children, signal, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
 use telar_components::{
@@ -77,10 +77,9 @@ fn shown(state: &WorkshopState) -> Shown {
 pub(crate) fn panel(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.clone();
     let building = state.clone();
-    let body = ReactiveList::with_style(
+    let body = Region::new(
         workbench_fill(),
-        move || vec![shown(&watching)],
-        |shown: &Shown| *shown,
+        move || shown(&watching),
         move |shown| match shown {
             Shown::NothingSelected => EmptyState::new(NOTHING_SELECTED).build(),
             Shown::NoPlay => EmptyState::new(NO_PLAY)
@@ -104,10 +103,9 @@ pub(crate) fn panel(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
 pub(crate) fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let interactions = state.interactions().clone();
     let picked = interactions.clone();
-    let live = ReactiveList::with_style(
+    let live = Region::when(
         LayoutStyle::row(),
-        move || picked.picked().map(|_| ()).into_iter().collect(),
-        |_: &()| (),
+        move || picked.picked().map(|_| ()),
         move |()| {
             let interactions = interactions.clone();
             button(
@@ -145,18 +143,15 @@ pub(crate) fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
 pub(crate) fn tab_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.clone();
     let interactions = state.interactions().clone();
-    let tally = ReactiveList::with_style(
+    let tally = Region::when(
         LayoutStyle::row(),
         move || match shown(&watching) {
             Shown::Steps(_) => interactions
                 .run()
                 .filter(|run| run.ran)
-                .map(|run| (run.steps.len(), run.verdict()))
-                .into_iter()
-                .collect(),
-            _ => Vec::new(),
+                .map(|run| (run.steps.len(), run.verdict())),
+            _ => None,
         },
-        |tally: &(usize, Verdict)| *tally,
         |(count, verdict)| {
             tag(TagProps::props()
                 .label(Reactive::of(move || count.to_string()))

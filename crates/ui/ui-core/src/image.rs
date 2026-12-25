@@ -21,7 +21,7 @@ use crate::input_region::control_height;
 use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
 use crate::layout_leaf::LayoutLeaf;
 use crate::loading::Loading;
-use crate::reactive_list::ReactiveList;
+use crate::region::Region;
 use crate::styled_container::{StyledContainer, style_follows};
 use crate::text::Text;
 
@@ -89,16 +89,18 @@ impl IntoReactive<ImageSource> for crate::AssetState<Arc<ImageData>> {
     }
 }
 
-impl ImageSource {
-    /// What the image shows, as the list it is drawn by keys it: a new picture is a new leaf, since its fitted rect is worked out from the picture.
-    fn key(&self) -> (u8, u64) {
-        match self {
-            Self::Loading => (0, 0),
-            Self::Ready(data) => (1, data.id()),
-            Self::Failed => (2, 0),
+/// Two pictures are equal when their pixels are, which their id stands for.
+impl PartialEq for ImageSource {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Ready(data), Self::Ready(other)) => data.id() == other.id(),
+            (Self::Loading, Self::Loading) | (Self::Failed, Self::Failed) => true,
+            _ => false,
         }
     }
+}
 
+impl ImageSource {
     /// The size the image is when nothing places it: the picture's own, or a control's height square while there is none.
     fn natural_size(&self) -> (f32, f32) {
         match self {
@@ -125,7 +127,7 @@ struct Look {
 ///
 /// While the picture loads it is the theme's loading placeholder at the size it will take, moving as the theme's loading motion says; where it cannot be had, a quiet box that shows `alt` instead. Its size is the picture's, or a control's height square while there is no picture yet; a single side placed in pixels has the other worked out from the picture's proportions. Place its size before the picture arrives and the page does not move when it does.
 pub struct Image {
-    list: ReactiveList,
+    shown: Region,
     look: Rc<RefCell<Look>>,
 }
 
@@ -151,14 +153,14 @@ impl Image {
                 })
             }
         };
-        let list = {
+        let shown = {
             let source = Rc::clone(&source);
             let look = Rc::clone(&look);
-            ReactiveList::with_style(
+            // A new picture is a new leaf, since its fitted rect is worked out from the picture.
+            Region::new(
                 own_box(&source()),
-                move || vec![source()],
-                ImageSource::key,
-                move |shown: ImageSource| {
+                move || source(),
+                move |shown| {
                     let item: Box<dyn LayoutItem> = match shown {
                         ImageSource::Ready(data) => box_item(Bitmap::new(
                             filling(),
@@ -174,8 +176,8 @@ impl Image {
                 },
             )?
         };
-        style_follows(list.layout_node(), move || own_box(&source()));
-        Ok(Self { list, look })
+        style_follows(shown.layout_node(), move || own_box(&source()));
+        Ok(Self { shown, look })
     }
 
     /// Draws the picture nine-sliced across the whole box: its corners at their own size, its edges stretched along the sides and its middle over the rest, the way a frame or a panel skin is drawn. Takes the place of the fit, which has nothing left to place.
@@ -205,11 +207,11 @@ impl Image {
 
 impl Component for Image {
     fn view(&self) -> RenderNode {
-        self.list.view()
+        self.shown.view()
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
-        self.list.on_event(event)
+        self.shown.on_event(event)
     }
 
     fn debug_name(&self) -> &'static str {
@@ -219,7 +221,7 @@ impl Component for Image {
 
 impl LayoutItem for Image {
     fn layout_node(&self) -> NodeId {
-        self.list.layout_node()
+        self.shown.layout_node()
     }
 }
 

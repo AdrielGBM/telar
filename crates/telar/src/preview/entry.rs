@@ -300,6 +300,8 @@ impl SourceSpan {
 /// One preview: where it is written, how its canvas is set up, and the fn that builds it.
 ///
 /// Built with [`PreviewEntry::new`] and the `const` setters, so a generated table stays a `const` and a field added later is not a breaking change. A Rust preview starts from [`preview!`](super::preview) instead, which fills in the id, the package, the location, the source and the props, and goes on with the same setters.
+///
+/// Two are equal when they share an id, which names one preview.
 #[non_exhaustive]
 #[derive(Clone, Copy)]
 pub struct PreviewEntry {
@@ -348,6 +350,14 @@ pub struct PreviewEntry {
     /// The props of the component under preview, for its docs and controls.
     pub props: Option<fn() -> &'static PropsSchema>,
 }
+
+impl PartialEq for PreviewEntry {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Eq for PreviewEntry {}
 
 impl PreviewEntry {
     /// A preview with the given id, component, variant name and builder, and every other setting at its default.

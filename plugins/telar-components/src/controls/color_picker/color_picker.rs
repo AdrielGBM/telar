@@ -1059,12 +1059,11 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     })?;
     let written = {
         let picker = picker.clone();
-        telar::ReactiveList::with_style(
+        telar::Region::when(
             // Beside the fields the select takes a share of the room too small to see; alone on its line, wrapped above them, it takes the line.
             LayoutStyle::row().grow(FIELDS_SHARE).min_width(0.0),
-            move || format.get().into_iter().collect::<Vec<_>>(),
-            |format: &ColorFormat| *format,
-            move |format: ColorFormat| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move || format.get(),
+            move |format| {
                 let channels = match format {
                     ColorFormat::Hex => return hex_field(&picker, alpha),
                     ColorFormat::Rgb => rgb_fields(alpha),

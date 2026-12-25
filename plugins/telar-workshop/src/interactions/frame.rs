@@ -3,7 +3,7 @@
 use telar::preview::Frame;
 use telar::{
     Accessible, AlignItems, Canvas, Container, DrawCommand, LayoutError, LayoutItem, LayoutStyle,
-    Reactive, ReactiveList, Rect, RectStyle, RenderNode, Role, ShapeStyle, Size, SizeDimension,
+    Reactive, Rect, RectStyle, Region, RenderNode, Role, ShapeStyle, Size, SizeDimension,
     StyledContainer, Text, Transform, box_item, children, composite_surface, use_theme_tokens,
 };
 use telar_components::{ButtonProps, button};
@@ -20,10 +20,9 @@ const THUMBNAIL_MAX_WIDTH: f32 = WORKBENCH_GRID * 30.0;
 pub(crate) fn frame_layer(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.interactions().clone();
     let building = state.interactions().clone();
-    let layer = ReactiveList::with_style(
+    let layer = Region::when(
         LayoutStyle::new().absolute_fill(),
-        move || watching.shown_key().into_iter().collect(),
-        |key: &(u64, usize)| *key,
+        move || watching.shown_key(),
         move |_| match building.shown() {
             Some(shown) => cover(&building, shown),
             None => Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?)),

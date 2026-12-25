@@ -4,7 +4,7 @@ use telar::Tone;
 use telar::preview::snapshot::{FileStatus, Moment, SnapshotResult, SnapshotStatus};
 use telar::{
     AlignItems, Children, Container, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Reactive, ReactiveList, Role, Text, box_item, children, use_theme_tokens,
+    LayoutStyle, Reactive, Region, Role, Text, box_item, children, use_theme_tokens,
 };
 use telar_components::{
     ButtonProps, CodeSpan, CodeViewProps, LineMark, TabProps, TabsProps, TagProps, TokenKind,
@@ -27,7 +27,7 @@ use crate::strings::{
 const MESSAGE_MAX_WIDTH: f32 = WORKBENCH_GRID * 90.0;
 
 /// What the panel shows for the snapshot under review.
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq)]
 enum Shown {
     NothingSelected,
     NoReport,
@@ -37,7 +37,7 @@ enum Shown {
 }
 
 /// The snapshot of the canvas under review at the moment chosen, and every moment the run snapshotted it at.
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq)]
 struct Reviewed {
     result: SnapshotResult,
     moments: Vec<Moment>,
@@ -74,10 +74,9 @@ fn shown(state: &WorkshopState) -> Shown {
 pub(crate) fn panel(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.clone();
     let review = state.snapshots().clone();
-    let body = ReactiveList::with_style(
+    let body = Region::new(
         workbench_fill(),
-        move || vec![shown(&watching)],
-        |shown: &Shown| format!("{shown:?}"),
+        move || shown(&watching),
         move |shown| match shown {
             Shown::NothingSelected => message(NOTHING_SELECTED, None, None),
             Shown::NoReport => message(SNAPSHOT_NO_REPORT, Some(SNAPSHOT_NO_REPORT_HINT), None),
@@ -99,15 +98,14 @@ pub(crate) fn panel(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
 /// How many snapshots of the selected preview the last test run failed, in red on the panel's tab; nothing when none did.
 pub(crate) fn tab_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.clone();
-    let count = ReactiveList::with_style(
+    let count = Region::when(
         LayoutStyle::row(),
         move || {
             let drifted = watching
                 .selected()
                 .map_or(0, |entry| watching.snapshots().drifted(entry.id));
-            (drifted > 0).then_some(drifted).into_iter().collect()
+            (drifted > 0).then_some(drifted)
         },
-        |drifted: &usize| *drifted,
         |drifted| {
             tag(TagProps::props()
                 .label(Reactive::of(move || drifted.to_string()))
@@ -145,10 +143,9 @@ fn reviewed(
     let mut column = vec![box_item(header), failure(review)?];
     if result.status != SnapshotStatus::Failed {
         let (mode, opacity, swipe) = (review.mode(), review.opacity(), review.swipe());
-        let shown = ReactiveList::with_style(
+        let shown = Region::new(
             fill(),
-            move || vec![mode.get()],
-            |mode: &CompareMode| *mode,
+            move || mode.get(),
             move |mode| compared(&pictures, mode, opacity, swipe),
         )?;
         let mut content = children![shown];
@@ -306,10 +303,9 @@ fn accept(review: &SnapshotReview, id: &str) -> Result<Box<dyn LayoutItem>, Layo
 /// Why the last accept failed, while it stands.
 fn failure(review: &SnapshotReview) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let review = review.clone();
-    let line = ReactiveList::with_style(
+    let line = Region::when(
         LayoutStyle::row().shrink(0.0),
-        move || review.failure().into_iter().collect(),
-        |error: &String| error.clone(),
+        move || review.failure(),
         |error| {
             let text = Text::declaring(
                 move || strings::text_with(SNAPSHOT_ACCEPT_FAILED, &error),

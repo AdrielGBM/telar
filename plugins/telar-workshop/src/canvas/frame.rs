@@ -5,10 +5,10 @@ use std::rc::{Rc, Weak};
 use telar::preview::{Globals, Layout};
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
-    JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, Reactive,
-    ReactiveList, ReadSignal, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle, Size,
-    SizeDimension, StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect,
-    layout_signal, memo, signal,
+    JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, Reactive, ReadSignal,
+    Rect, RectStyle, Region, RenderNode, Role, RwSignal, ShapeStyle, Size, SizeDimension,
+    StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect, layout_signal, memo,
+    signal,
 };
 use telar_components::{
     ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
@@ -93,10 +93,9 @@ fn framed(
         checker(rect, edge(device.get()), background.get())
     })?;
     let shown = Rc::clone(&canvas);
-    let surface = ReactiveList::with_style(
+    let surface = Region::new(
         growing().width(SizeDimension::Percent(1.0)),
-        move || vec![viewport.get().is_some()],
-        |fixed: &bool| *fixed,
+        move || viewport.get().is_some(),
         move |fixed| surface_frame(Rc::clone(&shown), fixed),
     )?;
     let surface = Container::new(

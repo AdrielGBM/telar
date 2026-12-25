@@ -1,9 +1,9 @@
 //! The name of what a [`DragSession`] carries, drawn beside the pointer over everything else on the surface.
 
 use telar::{
-    BorderRadius, Container, ControlSize, DragSession, LayoutError, LayoutItem, LayoutStyle,
-    Overlay, ReactiveList, RectStyle, ShapeStyle, StyledContainer, Text, TextWrap, Transform,
-    box_item, children, use_theme_tokens,
+    BorderRadius, ControlSize, DragSession, LayoutError, LayoutItem, LayoutStyle, Overlay,
+    RectStyle, Region, ShapeStyle, StyledContainer, Text, TextWrap, Transform, box_item, children,
+    use_theme_tokens,
 };
 
 use crate::shared;
@@ -16,28 +16,19 @@ pub(crate) fn drag_label<P: Clone + 'static>(
     shown: impl Fn() -> bool + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let session = session.clone();
-    let list = ReactiveList::new(
-        {
-            let session = session.clone();
-            move || vec![shown() && session.label().is_some()]
-        },
-        |showing: &bool| *showing,
-        move |showing| {
-            if !showing {
-                return Ok(box_item(Container::new(
-                    LayoutStyle::new().width(0.0).height(0.0),
-                    vec![],
-                )?));
-            }
+    let carried = session.clone();
+    let label = Region::when(
+        LayoutStyle::column(),
+        move || (shown() && carried.label().is_some()).then_some(()),
+        move |()| {
             let session = session.clone();
             Ok(box_item(Overlay::click_through(
                 LayoutStyle::new(),
                 move || Ok(vec![chip(&session)?]),
             )?))
         },
-        0.0,
     )?;
-    Ok(box_item(list))
+    Ok(box_item(label))
 }
 
 fn chip<P: Clone + 'static>(session: &DragSession<P>) -> Result<Box<dyn LayoutItem>, LayoutError> {

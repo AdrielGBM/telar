@@ -757,13 +757,12 @@ pub(crate) fn shown_while(
     style: LayoutStyle,
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let list = telar::ReactiveList::with_style(
+    let shown = telar::Region::when(
         style.shrink(0.0),
-        move || if show() { vec![()] } else { Vec::new() },
-        |()| (),
+        move || show().then_some(()),
         move |()| build(),
     )?;
-    Ok(box_item(list))
+    Ok(box_item(shown))
 }
 
 /// `sequence` the way the platform writes it, `⇧⌘Z` on a Mac and `Ctrl+Shift+Z` elsewhere, step after step (`Ctrl+K, then S`): what a hint shows and a reader hears.

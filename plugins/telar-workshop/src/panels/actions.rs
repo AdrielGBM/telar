@@ -3,7 +3,7 @@
 use telar::preview::{ActionCall, ActionLog};
 use telar::{
     Accessible, Container, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, Reactive,
-    ReactiveList, Role, box_item, children, memo,
+    ReactiveList, Region, Role, box_item, children, memo,
 };
 use telar_components::{TagProps, tag};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill};
@@ -14,7 +14,7 @@ use crate::empty_state::EmptyState;
 use crate::state::WorkshopState;
 use crate::strings::{self, ACTIONS, NO_ACTIONS, NO_ACTIONS_HINT, NO_MATCHING_ACTIONS};
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq)]
 enum Shown {
     Nothing,
     NoMatches,
@@ -26,17 +26,13 @@ pub(super) fn actions(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
     let log = state.actions();
     let filter = state.actions_filter();
     let listed = memo(move || matching(&log.calls(), &filter.get()));
-    let body = ReactiveList::with_style(
+    let body = Region::new(
         workbench_fill(),
-        move || {
-            let shown = match (log.last().is_some(), listed.with(Vec::is_empty)) {
-                (false, _) => Shown::Nothing,
-                (true, true) => Shown::NoMatches,
-                (true, false) => Shown::Calls,
-            };
-            vec![shown]
+        move || match (log.last().is_some(), listed.with(Vec::is_empty)) {
+            (false, _) => Shown::Nothing,
+            (true, true) => Shown::NoMatches,
+            (true, false) => Shown::Calls,
         },
-        |shown: &Shown| *shown,
         move |shown| match shown {
             Shown::Nothing => EmptyState::new(NO_ACTIONS).about(NO_ACTIONS_HINT).build(),
             Shown::NoMatches => EmptyState::new(NO_MATCHING_ACTIONS).build(),
@@ -44,13 +40,9 @@ pub(super) fn actions(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
         },
     )?;
     let filtering = state.clone();
-    let bar = ReactiveList::with_style(
+    let bar = Region::when(
         LayoutStyle::row().shrink(0.0),
-        move || match log.last().is_some() {
-            true => vec![()],
-            false => Vec::new(),
-        },
-        |_: &()| (),
+        move || log.last().is_some().then_some(()),
         move |()| {
             let bar = Container::new(
                 LayoutStyle::row()
@@ -96,13 +88,9 @@ fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 /// How many calls `log` took since it was last emptied, for the panel's tab; nothing while there are none.
 pub(super) fn count_badge(log: ActionLog) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let count = ReactiveList::with_style(
+    let count = Region::when(
         LayoutStyle::row(),
-        move || match log.count() {
-            0 => Vec::new(),
-            _ => vec![()],
-        },
-        |_: &()| (),
+        move || (log.count() > 0).then_some(()),
         move |()| {
             tag(TagProps::props()
                 .label(Reactive::of(move || log.count().to_string()))

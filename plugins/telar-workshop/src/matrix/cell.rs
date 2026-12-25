@@ -12,9 +12,10 @@ use super::Edited;
 use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Children, Color, ColorScheme, Container,
-    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, Memo, Reactive, ReactiveList, RectStyle,
-    RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer, SurfaceFrame, Text, ViewRange,
-    box_item, children, effect, memo, on_cleanup, scroll_progress_signal, signal, use_theme_tokens,
+    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, LocaleTag, Memo, ModeId, Reactive,
+    ReactiveList, RectStyle, Region, RelayoutHook, Role, RwSignal, ShapeStyle, Size,
+    StyledContainer, SurfaceFrame, Text, ViewRange, box_item, children, effect, memo, on_cleanup,
+    scroll_progress_signal, signal, use_theme_tokens,
 };
 use telar_components::{
     ContextMenuProps, ItemProps, NoKey, Rows, TagProps, TooltipProps, context_menu, item, tag,
@@ -109,29 +110,48 @@ impl Status {
     }
 }
 
-/// Gives `globals`, already holding what the preview asks for, the toolbar's settings over it, its mode as the workshop's `scheme` resolves it, and then the cell's own; a canvas left with no direction reads in its locale's.
-pub(crate) fn seed(
-    globals: &Globals,
-    settings: &CanvasSettings,
-    scheme: ColorScheme,
-    entry: &PreviewEntry,
-    cell: &MatrixCell,
-) {
-    if let Some(mode) = settings.mode.mode(entry.env.mode, scheme) {
-        globals.mode().set(Some(mode));
+/// What the canvas toolbar sets of every cell of a preview's matrix, resolved for that preview, so a change of what no cell takes, or of a scheme the preview does not follow, leaves it equal.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Toolbar {
+    mode: Option<ModeId>,
+    locale: Option<LocaleTag>,
+    direction: Option<Direction>,
+    high_contrast: Option<bool>,
+    background: Option<Color>,
+}
+
+impl Toolbar {
+    /// What `settings` set over what `entry` asks for, the mode as the workshop's `scheme` resolves it.
+    pub(crate) fn over(
+        settings: &CanvasSettings,
+        entry: &PreviewEntry,
+        scheme: ColorScheme,
+    ) -> Self {
+        Self {
+            mode: settings.mode.mode(entry.env.mode, scheme),
+            locale: settings.locale.clone(),
+            direction: settings.direction,
+            high_contrast: settings.high_contrast,
+            background: settings.background.color(entry.env.background),
+        }
     }
-    if let Some(locale) = &settings.locale {
+}
+
+/// Gives `globals`, already holding what the preview asks for, the `toolbar`'s settings over it, and then the cell's own; a canvas left with no direction reads in its locale's.
+pub(crate) fn seed(globals: &Globals, toolbar: &Toolbar, cell: &MatrixCell) {
+    if let Some(mode) = &toolbar.mode {
+        globals.mode().set(Some(mode.clone()));
+    }
+    if let Some(locale) = &toolbar.locale {
         globals.locale().set(Some(locale.clone()));
     }
-    if let Some(direction) = settings.direction {
+    if let Some(direction) = toolbar.direction {
         globals.direction().set(Some(direction));
     }
-    if let Some(high) = settings.high_contrast {
+    if let Some(high) = toolbar.high_contrast {
         globals.high_contrast().set(Some(high));
     }
-    globals
-        .background()
-        .set(settings.background.color(entry.env.background));
+    globals.background().set(toolbar.background);
     cell.seed(globals);
     if globals.direction().peek().is_none()
         && let Some(locale) = globals.locale().peek()
@@ -159,7 +179,7 @@ pub(super) fn cell(
     state: &WorkshopState,
     entry: PreviewEntry,
     cell: MatrixCell,
-    (settings, scheme, edited): (Rc<CanvasSettings>, ColorScheme, Edited),
+    (toolbar, edited): (Rc<Toolbar>, Edited),
     plays: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = cell_label(&cell);
@@ -191,8 +211,7 @@ pub(super) fn cell(
                 &mounting,
                 &entry,
                 &cell,
-                &settings,
-                scheme,
+                &toolbar,
                 Mount {
                     checks,
                     focused,
@@ -380,8 +399,7 @@ fn mounted(
     state: &WorkshopState,
     entry: &PreviewEntry,
     cell: &MatrixCell,
-    settings: &CanvasSettings,
-    scheme: ColorScheme,
+    toolbar: &Toolbar,
     mount: Mount,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Mount {
@@ -400,7 +418,7 @@ fn mounted(
         Ok(ctx) => ctx,
         Err(error) => return failed(error.to_string()),
     };
-    seed(&ctx.globals(), settings, scheme, entry, cell);
+    seed(&ctx.globals(), toolbar, cell);
     let play = match Play::mount_with(entry, ctx, viewport) {
         Ok(play) => play,
         Err(error) => return failed(error.message),
@@ -417,13 +435,9 @@ fn mounted(
     let frame = SurfaceFrame::sized(Rc::clone(&canvas), LayoutStyle::new().shrink(0.0))?;
     follow_while_focused(state, focused, canvas);
     let inspection = state.inspection();
-    let marks = ReactiveList::with_style(
+    let marks = Region::when(
         LayoutStyle::new().absolute_fill(),
-        move || match focused.get() {
-            true => vec![()],
-            false => Vec::new(),
-        },
-        |_: &()| (),
+        move || focused.get().then_some(()),
         move |()| inspection_marks(InspectionMarksProps::props().inspection(inspection).build()),
     )?;
     let marks =

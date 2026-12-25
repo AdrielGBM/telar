@@ -11,7 +11,7 @@ use telar::focus::{self, Role};
 use telar::preview::PreviewEntry;
 use telar::{
     Accessible, AlignItems, BorderRadius, Children, Clip, ClippedItem, Container, Key, LayoutError,
-    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Reactive, ReactiveList, RectStyle, RwSignal,
+    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Reactive, RectStyle, Region, RwSignal,
     StyledContainer, Template, Text, TextWrap, Tone, box_item, children, effect, memo, signal,
     use_theme_tokens,
 };
@@ -42,10 +42,9 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
             .on_close(move || asked.set(None))
             .target(Children::one(move || {
                 let body_panel = body_panel.clone();
-                let body = ReactiveList::with_style(
+                let body = Region::new(
                     LayoutStyle::column().grow(1.0).min_height(0.0),
-                    move || vec![items.with(Vec::is_empty)],
-                    |is_empty: &bool| *is_empty,
+                    move || items.with(Vec::is_empty),
                     move |is_empty| match is_empty {
                         true => empty(&body_panel),
                         false => tree(&body_panel),

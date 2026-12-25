@@ -3,9 +3,8 @@
 use telar::preview::host::mount_preview;
 use telar::preview::{Layout, PreviewContext, PreviewEntry};
 use telar::{
-    Container, LayoutError, LayoutItem, LayoutStyle, Lazy, ReactiveList, SizeDimension,
-    StyledContainer, SurfaceFrame, ViewRange, box_item, children, effect, scroll_progress_signal,
-    signal,
+    Container, LayoutError, LayoutItem, LayoutStyle, Lazy, Region, SizeDimension, StyledContainer,
+    SurfaceFrame, ViewRange, box_item, children, effect, scroll_progress_signal, signal,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card};
 
@@ -50,10 +49,9 @@ pub(super) fn eager(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let counted = state.clone();
     let mounting = state.clone();
-    let mounts = ReactiveList::with_style(
+    let mounts = Region::new(
         LayoutStyle::column(),
-        move || vec![counted.remounts()],
-        |remounts: &u64| *remounts,
+        move || counted.remounts(),
         move |_| mount(&mounting, entry),
     )?;
     Ok(box_item(mounts))
