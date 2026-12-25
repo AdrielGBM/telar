@@ -39,7 +39,7 @@ fn logging(threshold: impl IntoReactive<f32>) -> (DragGesture, Log) {
     let mut drag = DragGesture::default();
     drag.set_threshold(threshold.into_reactive());
     let sink = log.clone();
-    drag.set(Handler::from(move |x, y| {
+    drag.set(KeptHandler::from(move |x, y| {
         sink.borrow_mut().push(((x, y), drag_start()))
     }));
     (drag, log)
@@ -122,7 +122,7 @@ fn a_live_drag_is_canceled_only_from_its_own_surface() {
         let (mut drag, _log) = logging(0.0);
         drag.transact(Rc::new(Transaction::new(reactive_core::signal(0.0_f32))));
         let seen = canceled.clone();
-        drag.set_cancel(Handler::from(move || seen.set(true)));
+        drag.set_cancel(KeptHandler::from(move || seen.set(true)));
         drag.press(&press_at(10.0, 10.0), RECT, RECT);
         drag
     });

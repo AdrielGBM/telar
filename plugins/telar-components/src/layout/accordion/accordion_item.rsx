@@ -40,9 +40,9 @@ pub struct Props {
     /// What stands before the title, level with its first line: an `icon` or a `picture`. Nothing by default.
     #[props(default)]
     pub leading: Children,
-    /// Amends the paint of the header, the item's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`AccordionTokens`] is the right instrument instead.
+    /// Amends the paint of the header, the item's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`AccordionTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the item holds, under its header while it is open.
     #[props(default)]
     pub children: Children,

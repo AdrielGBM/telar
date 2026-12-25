@@ -1,8 +1,8 @@
 use telar::testing::Scoped;
 use telar::{
     AvailableSpace, BorderRadius, ComponentList, Container, ControlSize, DrawCommand, KeySequence,
-    KeyboardConvention, LayoutItem, LayoutStyle, Look, Paint, Reactive, RectStyle,
-    SurfaceAmendment, Tone, Variant, box_item, compute_layout,
+    KeyboardConvention, LayoutItem, LayoutStyle, Look, Paint, Reactive, RectStyle, Tone, Variant,
+    box_item, compute_layout,
 };
 
 use crate::look::ToneLook;
@@ -124,8 +124,7 @@ fn the_corner_is_the_theme_s_item_role_until_the_kbd_tokens_name_one() {
 
 #[test]
 fn a_style_amendment_reshapes_every_cap() {
-    let flat: SurfaceAmendment =
-        std::rc::Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
+    let flat = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
     let tree = mounted(KbdProps::props().shortcut("Ctrl+K").style(flat).build());
     let painted = caps(&tree);
     assert_eq!(painted.len(), 2);

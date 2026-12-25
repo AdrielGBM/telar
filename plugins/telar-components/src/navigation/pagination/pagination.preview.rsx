@@ -1,7 +1,7 @@
 [logic]
 use std::rc::Rc;
 
-use crate::{PageTarget, PaginationParts, strings};
+use crate::{PaginationParts, strings};
 use telar::preview::by_role;
 use telar::{Key, Link, Location, NamedKey, Role};
 
@@ -11,8 +11,8 @@ fn version_page(page: usize) -> Location {
         .with_param("page", page.to_string())
 }
 
-fn versions() -> PageTarget {
-    Rc::new(|page| version_page(page).into())
+fn versions() -> Handler<fn(usize) -> LinkTarget> {
+    Handler::from(|page| version_page(page).into())
 }
 
 fn page(canvas: &telar::preview::Play, number: usize) -> telar::preview::Query {

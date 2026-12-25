@@ -1,11 +1,9 @@
-use std::rc::Rc;
-
 use crate::test_support::{find_text, tall_body, text_body};
 use crate::{DialogKind, DialogProps, DialogTokens, IconContent, dialog};
 use telar::{
     AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize,
-    DrawCommand, LayoutItem, LayoutStyle, RectStyle, ShapeStyle, StyledContainer, box_item,
-    compute_layout, focus::Role, new_container, relayout_if_dirty, signal,
+    DrawCommand, Handler, LayoutItem, LayoutStyle, RectStyle, ShapeStyle, StyledContainer,
+    box_item, compute_layout, focus::Role, new_container, relayout_if_dirty, signal,
 };
 
 const CONFIRM: telar::OverlayName = telar::OverlayName::new("confirm-test");
@@ -275,9 +273,9 @@ fn a_style_amendment_restyles_the_card_over_its_own_paint() {
         DialogProps::props()
             .open(signal(true))
             .title("Confirm")
-            .style(Rc::new(move |paint: RectStyle, _: telar::Rect| {
+            .style(move |paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(ink).with_radius(BorderRadius::all(0.0))
-            }) as telar::SurfaceAmendment)
+            })
             .build(),
     );
     let paint = card_paint(&tree);
@@ -763,4 +761,78 @@ fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
         told.so_far(),
         ["open", "body", "close", "open", "body", "close"]
     );
+}
+
+/// What a button in a dialog starts itself ends with the dialog, and what a handler written outside starts arrives though the dialog closed as it was pressed.
+#[test]
+fn work_belongs_to_where_its_handler_is_written_the_dialog_or_the_page_that_opened_it() {
+    let open = signal(false);
+    let (previewed, exported) = (signal(0u32), signal(0u32));
+    let mut tree = telar::testing::scoped(|| {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        telar::backend::set_surface_size(telar::Size::new(400.0, 400.0));
+        let export = Handler::from(move || {
+            telar::spawn_task(|| 1u32, move |files| exported.update(|all| *all += files));
+        });
+        let dialog = dialog(
+            DialogProps::props()
+                .open(open)
+                .title("Export")
+                .children(Children::one(move || {
+                    crate::button(
+                        crate::ButtonProps::props()
+                            .label("Export")
+                            .on_press(move |_| {
+                                telar::spawn_task(
+                                    || 1u32,
+                                    move |pages| previewed.update(|all| *all += pages),
+                                );
+                                export.run();
+                                open.set(false);
+                            })
+                            .build(),
+                    )
+                }))
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[dialog.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(dialog)
+    });
+    open.set(true);
+    relayout_if_dirty();
+    telar::testing::settle_motion();
+    let export = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Export")
+        .expect("the dialog shows its button")
+        .rect;
+    let (x, y) = telar::testing::center(export);
+    telar::testing::route(&mut tree, &telar::testing::press(x, y));
+    telar::testing::route(&mut tree, &telar::testing::release(x, y));
+    relayout_if_dirty();
+    telar::testing::settle_motion();
+    assert!(!find_text(&tree.commands(), "Export"), "the dialog closed");
+
+    let deadline = web_time::Instant::now() + std::time::Duration::from_secs(5);
+    while exported.peek() == 0 || !telar::running_tasks().is_empty() {
+        assert!(
+            web_time::Instant::now() < deadline,
+            "the export never arrived"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        telar::backend::drain_tasks();
+    }
+    assert_eq!((previewed.peek(), exported.peek()), (0, 1));
 }

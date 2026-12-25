@@ -84,9 +84,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// A color the washes of its rows and the characters a search matched are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves the theme's washes and draws the matches in the theme's accent.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// Amends the paint of the card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
+    /// Amends the paint of the card — its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What opens it: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the command menu makes the control that opens it. Nothing by default, for a command menu its `open` opens.
     #[props(default)]
     pub trigger: Children,

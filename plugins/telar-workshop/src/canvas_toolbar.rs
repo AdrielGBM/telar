@@ -394,7 +394,7 @@ impl Setting for Action {
             ButtonProps::props()
                 .icon(self.icon.clone())
                 .label(Reactive::of(move || strings::text(name)))
-                .maybe_on_press(Some(self.act.clone()))
+                .maybe_on_press(Some(self.act))
                 .build(),
         )
     }
@@ -403,7 +403,7 @@ impl Setting for Action {
         let name = self.name;
         let row = ItemProps::props()
             .label(Reactive::of(move || strings::text(name)))
-            .maybe_on_press(Some(self.act.clone()))
+            .maybe_on_press(Some(self.act))
             .build();
         MarkupCall::call(rows, row, item)
     }
@@ -460,7 +460,7 @@ impl<T: RowKey> Choice<T> {
             |rows, label, act| {
                 let row = ItemProps::props()
                     .label(label.reactive())
-                    .maybe_on_press(Some(act.clone()))
+                    .maybe_on_press(Some(*act))
                     .build();
                 MarkupCall::call(rows, row, item)
             },

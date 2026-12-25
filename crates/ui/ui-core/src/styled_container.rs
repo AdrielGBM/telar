@@ -17,7 +17,6 @@ use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::Handler;
 use crate::child_host::{ChildSlot, DynHost};
 use crate::context::{layout_signal, new_container};
 use crate::cursor::{self, CursorClaim};
@@ -30,6 +29,7 @@ use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, ShownFollower, Stance, Transition};
 use crate::press::{Press, PressGesture};
 use crate::surface_context::HomeSurface;
+use crate::{Handler, KeptHandler};
 
 /// The bool is [`KeyAnswer::took`], resolved at the builder so dispatch has one shape to call.
 type KeyTable = Rc<dyn Fn(&Key) -> bool>;
@@ -287,10 +287,10 @@ impl StateStyle {
 /// What the box wants told about the pointer, beyond press and drag.
 #[derive(Default)]
 struct PointerHooks {
-    hover: Option<Handler<fn(bool)>>,
+    hover: Option<KeptHandler<fn(bool)>>,
     // The continuous half of `hover`, which reports only the crossings.
-    moved: Option<Handler<fn(f32, f32)>>,
-    scroll: Option<Handler<fn(f32, f32)>>,
+    moved: Option<KeptHandler<fn(f32, f32)>>,
+    scroll: Option<KeptHandler<fn(f32, f32)>>,
     cursor: Option<CursorClaim>,
     engagement: Option<Engagement>,
 }
@@ -385,7 +385,7 @@ struct Focusable {
     presented: bool,
     roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
     // Set by `entered`: what hands the keyboard back to the control around the box, which a box going while the keyboard is inside it runs too.
-    entered: Option<Handler>,
+    entered: Option<KeptHandler>,
     // What was declared about the control before the box was registered as one, run with its id once it is, so a declaration does not depend on coming after the role.
     pending: Vec<Box<dyn FnOnce(FocusId)>>,
 }
@@ -410,7 +410,7 @@ pub struct StyledContainer {
     // How the box comes and goes as the conditional it is built in shows and takes it out, drawn outside its own transform.
     presence: Option<Mount>,
     // What `on_arrived` runs, waiting for a presence declared after it.
-    arrived: Option<Handler>,
+    arrived: Option<KeptHandler>,
     // What `styled_by` keeps the box at, which a presence declared after it still plays through.
     shown: Option<ShownFollower>,
     // What `anchored:` sets it beside, which a presence that emerges from its target reads the side of.
@@ -980,20 +980,23 @@ impl StyledContainer {
     }
 
     /// Runs `arrived` each time the box has finished arriving through its [`presence`](Self::presence), declared before or after this: once its entrance has played, or as it is built where nothing plays, as under reduced motion or for a box drawn with the view itself. A box that leaves before it gets there has not arrived, and one shown again arrives again. A box that declares no presence never runs it.
-    pub fn on_arrived(self, arrived: impl Fn() + 'static) -> Self {
-        self.maybe_on_arrived(Some(Handler::from(arrived)))
-    }
-
-    /// [`on_arrived`](Self::on_arrived) for a handler the caller may not have supplied.
-    pub fn maybe_on_arrived(mut self, arrived: Option<Handler>) -> Self {
-        let Some(arrived) = arrived else {
-            return self;
-        };
+    #[track_caller]
+    pub fn on_arrived(mut self, arrived: impl Into<KeptHandler>) -> Self {
+        let arrived = arrived.into();
         match self.presence {
             Some(mount) => mount.tell_arrival(arrived),
             None => self.arrived = Some(arrived),
         }
         self
+    }
+
+    /// [`on_arrived`](Self::on_arrived) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_arrived(self, arrived: Option<Handler>) -> Self {
+        match arrived {
+            Some(arrived) => self.on_arrived(arrived),
+            None => self,
+        }
     }
 
     fn place_matrix(&mut self) {
@@ -1508,7 +1511,7 @@ impl StyledContainer {
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn presses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        self.press.pass_on(Handler::from(move |_: Press| {
+        self.press.pass_on(KeptHandler::from(move |_: Press| {
             if let Some(id) = target()
                 && !focus::perform(id, focus::AccessAction::Activate)
             {
@@ -1521,7 +1524,7 @@ impl StyledContainer {
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads by focusing it, opening nothing, as a caption takes the keyboard to the control it names: a select is focused and stays shut, a file input's button is focused and picks nothing. The control shows its ring, since the tap landed somewhere else. The box is no target of its own: it is found only where it is laid out, and takes no point from the grown area of a control beside it, a slider's thumb under a caption. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn focuses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        self.press.pass_on(Handler::from(move |_: Press| {
+        self.press.pass_on(KeptHandler::from(move |_: Press| {
             if let Some(id) = target() {
                 focus::perform(id, focus::AccessAction::Focus);
             }
@@ -1614,8 +1617,9 @@ impl StyledContainer {
     }
 
     /// Makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
-    pub fn entered(mut self, leave: impl Into<Handler>) -> Self {
-        let leave: Handler = leave.into();
+    #[track_caller]
+    pub fn entered(mut self, leave: impl Into<KeptHandler>) -> Self {
+        let leave: KeptHandler = leave.into();
         let node = self.node;
         focus::mark_entered(node, leave.clone());
         let escape: Rc<Cell<Option<crate::DismissRegistration>>> = Rc::default();
@@ -1757,16 +1761,21 @@ impl StyledContainer {
 
     /// Make the box itself pressable: `f(press)` fires on a tap (release, not press) inside the box; a child widget that handles the press wins, and a scroll gesture started on the box does not fire it. [`Press`] tells which press of a run it is, and whether it opens the box's link once `f` has run, in place of what is shown or beside it.
     pub fn on_press(self, f: impl Fn(Press) + 'static) -> Self {
-        self.maybe_on_press(Some(Handler::from(f)))
+        self.pressed(KeptHandler::from(f))
     }
 
     /// [`on_press`](Self::on_press) for a handler the caller may not have supplied.
     ///
     /// What a wrapper component needs to forward an optional callback. A box whose press handler is a no-op still reports the tap `Handled`, so "no handler" would become "swallows the click" — a display-only chip eating a press instead of letting it through. `None` leaves the box exactly as it was; the `maybe_*` pairs below say the same for every other event whose absence the box can observe.
-    pub fn maybe_on_press(mut self, on_press: Option<Handler<fn(Press)>>) -> Self {
-        let Some(on_press) = on_press else {
-            return self;
-        };
+    #[track_caller]
+    pub fn maybe_on_press(self, on_press: Option<Handler<fn(Press)>>) -> Self {
+        match on_press {
+            Some(on_press) => self.pressed(on_press.keep()),
+            None => self,
+        }
+    }
+
+    fn pressed(mut self, on_press: KeptHandler<fn(Press)>) -> Self {
         self.press.set(on_press);
         self.mark_interactive(Answering::Operated);
         self
@@ -1776,12 +1785,19 @@ impl StyledContainer {
     ///
     /// Opt-in per box rather than folded into `on_press`, because a non-primary press otherwise falls through to whatever is behind it — silently swallowing right-clicks on every pressable box would break that. It reports the button; a box that opens a menu about what it holds answers [`on_context_menu`](Self::on_context_menu) instead, which a finger asks for too.
     pub fn on_non_primary_press(self, f: impl Fn(PointerButton) + 'static) -> Self {
-        self.maybe_on_non_primary_press(Some(Handler::from(f)))
+        self.pressed_otherwise(KeptHandler::from(f))
     }
 
     /// [`on_non_primary_press`](Self::on_non_primary_press) for a handler the caller may not have supplied.
-    pub fn maybe_on_non_primary_press(mut self, f: Option<Handler<fn(PointerButton)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_non_primary_press(self, f: Option<Handler<fn(PointerButton)>>) -> Self {
+        match f {
+            Some(f) => self.pressed_otherwise(f.keep()),
+            None => self,
+        }
+    }
+
+    fn pressed_otherwise(mut self, f: KeptHandler<fn(PointerButton)>) -> Self {
         self.press.set_alt_press(f);
         self.mark_interactive(Answering::Operated);
         self
@@ -1791,12 +1807,19 @@ impl StyledContainer {
     ///
     /// Like `on_non_primary_press`, it takes no primary press from the box around: a box answering only this is no button, and a tap on it still reaches whatever holds it.
     pub fn on_context_menu(self, f: impl Fn(f32, f32) + 'static) -> Self {
-        self.maybe_on_context_menu(Some(Handler::from(f)))
+        self.asked_for_menu(KeptHandler::from(f))
     }
 
     /// [`on_context_menu`](Self::on_context_menu) for a handler the caller may not have supplied.
-    pub fn maybe_on_context_menu(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_context_menu(self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        match f {
+            Some(f) => self.asked_for_menu(f.keep()),
+            None => self,
+        }
+    }
+
+    fn asked_for_menu(mut self, f: KeptHandler<fn(f32, f32)>) -> Self {
         self.press.set_context_menu(f);
         crate::text_selection::answers_long_press(self.node);
         self.mark_interactive(Answering::Operated);
@@ -1804,46 +1827,59 @@ impl StyledContainer {
     }
 
     /// Fire `on_double_press` on a primary tap that completes a double press of the box, after [`on_press`](Self::on_press): the second press of a run, the fourth and every other one after, where each press of the run landed on the box, as the window counted them ([`Event::PointerPressed`]'s `count`). The keyboard never fires it, since a key activates the box once a press. For a second press that does something in place of what the first did, rather than after it, read [`Press::count`] in `on_press`.
-    pub fn on_double_press(self, on_double_press: impl Into<Handler>) -> Self {
-        self.maybe_on_double_press(Some(on_double_press.into()))
-    }
-
-    /// [`on_double_press`](Self::on_double_press) for a handler the caller may not have supplied.
-    pub fn maybe_on_double_press(mut self, on_double_press: Option<Handler>) -> Self {
-        let Some(on_double_press) = on_double_press else {
-            return self;
-        };
+    #[track_caller]
+    pub fn on_double_press(mut self, on_double_press: impl Into<KeptHandler>) -> Self {
+        let on_double_press = on_double_press.into();
         self.press.set_double_press(on_double_press);
         self.mark_interactive(Answering::Operated);
         self
     }
 
+    /// [`on_double_press`](Self::on_double_press) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_double_press(self, on_double_press: Option<Handler>) -> Self {
+        match on_double_press {
+            Some(on_double_press) => self.on_double_press(on_double_press),
+            None => self,
+        }
+    }
+
     /// Fires once a finger or a pen pressed inside the box rests there for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press), timed on the clock, without traveling past the tap slop; lifting it then completes no tap, on this box or on anything it holds or sits in. Moving past the slop, lifting it sooner, a drag or a scroll taking the stroke, or the pointer being canceled ends it unfired. A mouse held still is a press like any other: a mouse asks for more with its other buttons.
     ///
     /// The innermost box that answers a long press takes it, whichever takes the tap, unless something inside took the whole stroke as a drag. It fires alongside [`on_context_menu`](Self::on_context_menu) on a box that answers both.
-    pub fn on_long_press(self, on_long_press: impl Into<Handler>) -> Self {
-        self.maybe_on_long_press(Some(on_long_press.into()))
-    }
-
-    /// [`on_long_press`](Self::on_long_press) for a handler the caller may not have supplied.
-    pub fn maybe_on_long_press(mut self, on_long_press: Option<Handler>) -> Self {
-        let Some(on_long_press) = on_long_press else {
-            return self;
-        };
+    #[track_caller]
+    pub fn on_long_press(mut self, on_long_press: impl Into<KeptHandler>) -> Self {
+        let on_long_press = on_long_press.into();
         self.press.set_long_press(on_long_press);
         crate::text_selection::answers_long_press(self.node);
         self.mark_interactive(Answering::Operated);
         self
     }
 
+    /// [`on_long_press`](Self::on_long_press) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_long_press(self, on_long_press: Option<Handler>) -> Self {
+        match on_long_press {
+            Some(on_long_press) => self.on_long_press(on_long_press),
+            None => self,
+        }
+    }
+
     /// `on_drag` never says the pointer let go, so a threshold gesture decides here; a release the drag never saw (pointer left the window, a child consumed it) reports the last position, and a canceled transacted drag ends in `on_drag_cancel` instead.
     pub fn on_drag_end(self, f: impl Fn(f32, f32) + 'static) -> Self {
-        self.maybe_on_drag_end(Some(Handler::from(f)))
+        self.drag_ended(KeptHandler::from(f))
     }
 
     /// [`on_drag_end`](Self::on_drag_end) for a handler the caller may not have supplied.
-    pub fn maybe_on_drag_end(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_drag_end(self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        match f {
+            Some(f) => self.drag_ended(f.keep()),
+            None => self,
+        }
+    }
+
+    fn drag_ended(mut self, f: KeptHandler<fn(f32, f32)>) -> Self {
         self.drag.set_end(f);
         self.mark_interactive(Answering::Operated);
         self
@@ -1851,19 +1887,27 @@ impl StyledContainer {
 
     /// Reports the pointer position, local to the box, on a press inside it and on every move until release.
     pub fn on_drag(self, f: impl Fn(f32, f32) + 'static) -> Self {
-        self.maybe_on_drag(Some(Handler::from(f)))
+        self.dragged(KeptHandler::from(f))
     }
 
     /// [`on_drag`](Self::on_drag) for a handler the caller may not have supplied.
-    pub fn maybe_on_drag(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_drag(self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        match f {
+            Some(f) => self.dragged(f.keep()),
+            None => self,
+        }
+    }
+
+    fn dragged(mut self, f: KeptHandler<fn(f32, f32)>) -> Self {
         self.drag.set(f);
         self.mark_interactive(Answering::Operated);
         self
     }
 
     /// Runs `f` as a stroke of the primary button or the secondary one begins on this box, once, as the button goes down: what a press away from an overlay asks it to close with, since a hand that presses away and moves on never lets go over it.
-    pub fn on_press_start(self, f: impl Into<Handler>) -> Self {
+    #[track_caller]
+    pub fn on_press_start(self, f: impl Into<KeptHandler>) -> Self {
         let f = f.into();
         let begun = Rc::new(Cell::new(false));
         let over = Rc::clone(&begun);
@@ -1929,17 +1973,20 @@ impl StyledContainer {
     }
 
     /// Fires when a transacted drag is canceled, after its transaction has reverted. See [`drag_transaction`](Self::drag_transaction).
-    pub fn on_drag_cancel(self, on_cancel: impl Into<Handler>) -> Self {
-        self.maybe_on_drag_cancel(Some(on_cancel.into()))
+    #[track_caller]
+    pub fn on_drag_cancel(mut self, on_cancel: impl Into<KeptHandler>) -> Self {
+        let on_cancel = on_cancel.into();
+        self.drag.set_cancel(on_cancel);
+        self
     }
 
     /// [`on_drag_cancel`](Self::on_drag_cancel) for a handler the caller may not have supplied.
-    pub fn maybe_on_drag_cancel(mut self, on_cancel: Option<Handler>) -> Self {
-        let Some(on_cancel) = on_cancel else {
-            return self;
-        };
-        self.drag.set_cancel(on_cancel);
-        self
+    #[track_caller]
+    pub fn maybe_on_drag_cancel(self, on_cancel: Option<Handler>) -> Self {
+        match on_cancel {
+            Some(on_cancel) => self.on_drag_cancel(on_cancel),
+            None => self,
+        }
     }
 
     /// Starts an OS drag carrying what `payload` answers once a press here travels past a tap's slop, and tells `on_ended` how it ended; a `None` payload lets the stroke go undragged.
@@ -1977,12 +2024,19 @@ impl StyledContainer {
     ///
     /// Registers the box as a pointer target, like [`on_scroll`](Self::on_scroll) does for the same reason: a surface that carves its input region from its content (a click-through overlay) never receives a move event over a box it left out of that region, so a hover it did not register is a hover it can't observe.
     pub fn on_hover(self, f: impl Fn(bool) + 'static) -> Self {
-        self.maybe_on_hover(Some(Handler::from(f)))
+        self.hovered(KeptHandler::from(f))
     }
 
     /// [`on_hover`](Self::on_hover) for a handler the caller may not have supplied.
-    pub fn maybe_on_hover(mut self, f: Option<Handler<fn(bool)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_hover(self, f: Option<Handler<fn(bool)>>) -> Self {
+        match f {
+            Some(f) => self.hovered(f.keep()),
+            None => self,
+        }
+    }
+
+    fn hovered(mut self, f: KeptHandler<fn(bool)>) -> Self {
         self.pointer.hover = Some(f);
         self.mark_interactive(Answering::Watches);
         self
@@ -2019,12 +2073,19 @@ impl StyledContainer {
     ///
     /// The continuous half of [`on_hover`](Self::on_hover), which reports only the crossings. It is what a surface that answers to *where* the pointer is needs: highlighting the face under the cursor, previewing a snap, stretching a dimension line. Fires for touch as well as mouse, since a drag on a touchscreen asks the same question.
     pub fn on_pointer_move(self, f: impl Fn(f32, f32) + 'static) -> Self {
-        self.maybe_on_pointer_move(Some(Handler::from(f)))
+        self.pointer_moved(KeptHandler::from(f))
     }
 
     /// [`on_pointer_move`](Self::on_pointer_move) for a handler the caller may not have supplied.
-    pub fn maybe_on_pointer_move(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_pointer_move(self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        match f {
+            Some(f) => self.pointer_moved(f.keep()),
+            None => self,
+        }
+    }
+
+    fn pointer_moved(mut self, f: KeptHandler<fn(f32, f32)>) -> Self {
         self.pointer.moved = Some(f);
         self.mark_interactive(Answering::Watches);
         self
@@ -2034,12 +2095,19 @@ impl StyledContainer {
     ///
     /// Targeted by hit-testing the wheel's own position, so it answers a wheel that arrives before the pointer has moved at all. A scrollable child (a scroll area inside the box) gets first refusal and keeps it.
     pub fn on_scroll(self, f: impl Fn(f32, f32) + 'static) -> Self {
-        self.maybe_on_scroll(Some(Handler::from(f)))
+        self.scrolled(KeptHandler::from(f))
     }
 
     /// [`on_scroll`](Self::on_scroll) for a handler the caller may not have supplied.
-    pub fn maybe_on_scroll(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_scroll(self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        match f {
+            Some(f) => self.scrolled(f.keep()),
+            None => self,
+        }
+    }
+
+    fn scrolled(mut self, f: KeptHandler<fn(f32, f32)>) -> Self {
         self.pointer.scroll = Some(f);
         self.mark_interactive(Answering::Watches);
         self
@@ -2101,12 +2169,19 @@ impl StyledContainer {
 
     /// Make the box focusable and fire `f(true)`/`f(false)` when it gains/loses keyboard focus. It joins the tab order (Tab/Shift-Tab reach it) and takes focus on tap. Use it to drive a focus ring or to build a custom focusable widget on top of a `box`.
     pub fn on_focus(self, f: impl Fn(bool) + 'static) -> Self {
-        self.maybe_on_focus(Some(Handler::from(f)))
+        self.focus_changed(KeptHandler::from(f))
     }
 
     /// [`on_focus`](Self::on_focus) for a handler the caller may not have supplied.
-    pub fn maybe_on_focus(mut self, f: Option<Handler<fn(bool)>>) -> Self {
-        let Some(f) = f else { return self };
+    #[track_caller]
+    pub fn maybe_on_focus(self, f: Option<Handler<fn(bool)>>) -> Self {
+        match f {
+            Some(f) => self.focus_changed(f.keep()),
+            None => self,
+        }
+    }
+
+    fn focus_changed(mut self, f: KeptHandler<fn(bool)>) -> Self {
         let id = *self.focusable.id.get_or_insert_with(focus::next_id);
         focus::register_at(id, focus::FocusKind::Widget, self.node);
         self.registered(id);

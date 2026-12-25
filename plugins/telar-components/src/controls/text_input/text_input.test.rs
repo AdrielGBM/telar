@@ -10,8 +10,8 @@ use crate::controls::text_input::text_input::*;
 use crate::shared;
 use crate::test_support::find_text;
 use telar::{
-    Border, BorderRadius, LayoutItem, LayoutStyle, PasteAnswer, PasteRequest, Reactive, RectStyle,
-    RwSignal, StyledContainer, SurfaceAmendment, TextWrap, signal,
+    Border, BorderRadius, LayoutItem, LayoutStyle, PasteAnswer, Reactive, RectStyle, RwSignal,
+    StyledContainer, TextWrap, signal,
 };
 
 // Returns the field mounted and its absolute box rect. Valid only when `label` is empty: a labeled field's outer node is the wrapping column, offset above the box by the caption row.
@@ -210,10 +210,10 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
             .label_hidden(true)
             .value(value)
             .on_submit(move || submit.set(true))
-            .on_key(Rc::new(move |key: &Key, _: ModifiersState| {
+            .on_key(move |key, _| {
                 sink.borrow_mut().push(key.clone());
                 matches!(key, Key::Named(NamedKey::Enter))
-            }))
+            })
             .build(),
     );
     let _ = tree.commands();
@@ -393,8 +393,7 @@ fn the_frame_is_the_theme_s_control_boundary_at_its_hairline_width() {
 
 #[test]
 fn a_style_amendment_reshapes_the_box() {
-    let flat: SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
+    let flat = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
     let tree = mounted(
         TextInputProps::props()
             .label("Name")
@@ -781,15 +780,13 @@ fn a_paste_hook_decides_what_a_field_of_either_kind_inserts() {
                 .label_hidden(true)
                 .value(value)
                 .multiline(multiline)
-                .on_paste(Rc::new(move |request: PasteRequest| {
-                    match request.pasted.strip_prefix("app:") {
-                        Some(_) => {
-                            value.set("taken".to_string());
-                            PasteAnswer::HandledByApp
-                        }
-                        None => PasteAnswer::Insert(request.pasted.to_uppercase()),
+                .on_paste(move |request| match request.pasted.strip_prefix("app:") {
+                    Some(_) => {
+                        value.set("taken".to_string());
+                        PasteAnswer::HandledByApp
                     }
-                }))
+                    None => PasteAnswer::Insert(request.pasted.to_uppercase()),
+                })
                 .build(),
         );
         let _ = tree.commands();
@@ -821,10 +818,10 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
                 .label_hidden(true)
                 .value(value)
                 .multiline(multiline)
-                .on_paste(Rc::new(move |request: PasteRequest| {
-                    *hearing.borrow_mut() = Some((request.text.to_string(), request.selection));
+                .on_paste(move |request| {
+                    *hearing.borrow_mut() = Some((request.text, request.selection));
                     PasteAnswer::HandledByApp
-                }))
+                })
                 .build(),
         );
         let _ = tree.commands();

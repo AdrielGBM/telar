@@ -14,7 +14,7 @@ use renderer_core::{Color, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::context::{compute_layout, layout_signal, mark_dirty, new_container};
 use crate::input_region::{Answering, InputHandle, Placement};
 use crate::layout_item::LayoutItem;
@@ -141,7 +141,7 @@ pub struct SurfaceScaffold {
     root_rect: Option<ReadSignal<Rect>>,
     content: Box<dyn LayoutItem>,
     scrim: Option<Scrim>,
-    dismiss: Option<Handler>,
+    dismiss: Option<KeptHandler>,
     edge: ScaffoldPlace,
     transition: Option<SurfaceTransition>,
     input: InputHandle,
@@ -154,7 +154,7 @@ impl SurfaceScaffold {
         align: AlignItems,
         margin: (i32, i32, i32, i32),
         scrim: Option<Scrim>,
-        dismiss: Option<Handler>,
+        dismiss: Option<KeptHandler>,
         content: Box<dyn LayoutItem>,
     ) -> Result<Self, LayoutError> {
         let panel_node = content.layout_node();

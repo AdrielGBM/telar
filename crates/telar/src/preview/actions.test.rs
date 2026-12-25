@@ -157,15 +157,16 @@ fn the_probe_leaves_anything_but_a_callback_as_it_was() {
     let label = crate::__preview_action!(log, "label", String::from("Save"));
     let style: Rc<dyn Fn(u32) -> u32> = Rc::new(|value| value + 1);
     let style = crate::__preview_action!(log, "style", style);
-    let unset: Option<Rc<dyn Fn() -> bool>> = None;
-    let unset = crate::__preview_action!(log, "enabled", unset);
+    let page: Option<Handler<fn(usize) -> String>> = Some(Handler::from(|page| format!("{page}")));
+    let page = crate::__preview_action!(log, "page_label", page);
     assert_eq!(label, "Save");
     assert_eq!(style(1), 2);
-    assert!(
-        unset.is_none(),
-        "a callback that returns a value is not an action"
+    assert_eq!(page.expect("still set").run(3), "3");
+    assert_eq!(
+        log.count(),
+        0,
+        "a callback that answers is asked as a view is drawn, and is no action"
     );
-    assert_eq!(log.count(), 0);
 }
 
 #[test]

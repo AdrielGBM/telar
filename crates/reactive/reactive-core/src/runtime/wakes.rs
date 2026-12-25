@@ -14,7 +14,7 @@ pub(super) const WATCHED_ROUNDS: usize = 16;
 const SHOWN: usize = 12;
 
 /// Where a signal, a memo or an effect was made. Kept in a development build alone, so a shipping one pays nothing for it.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct MadeAt {
     #[cfg(debug_assertions)]
     at: &'static Location<'static>,

@@ -66,9 +66,9 @@ pub struct Props {
     /// Whether the tag is unavailable. While true it draws muted, in a muted wash where its variant is filled and a muted frame where it is outlined, and is announced as disabled; a filter or a tag in a trigger takes no pointer, key or assistive press and is skipped by Tab, and the control in `action` is disabled with it.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Amends the paint of the tag — its **principal surface** — whatever it does. See [`telar::SurfaceStyle`] for when a theme token or [`TagTokens`] is the right instrument instead.
+    /// Amends the paint of the tag — its **principal surface** — whatever it does. See [`telar::amend_surface`] for when a theme token or [`TagTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// How tall the tag's body stands at `size`: half a control and a spacing unit, so a tag moves half as far between sizes as a control does, and never below the smallest pointer target where it is `pressable`, a filter or in a trigger.

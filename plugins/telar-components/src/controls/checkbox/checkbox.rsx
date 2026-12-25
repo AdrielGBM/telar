@@ -68,9 +68,9 @@ pub struct Props {
     /// Fires with the new state on every toggle.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
-    /// Amends the paint of the box — the checkbox's **principal surface** — checked and unchecked. See [`telar::SurfaceStyle`] for when a theme token or [`CheckboxTokens`] is the right instrument instead.
+    /// Amends the paint of the box — the checkbox's **principal surface** — checked and unchecked. See [`telar::amend_surface`] for when a theme token or [`CheckboxTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

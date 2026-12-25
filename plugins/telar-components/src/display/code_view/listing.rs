@@ -9,7 +9,8 @@ use std::rc::Rc;
 use telar::focus::SetPosition;
 use telar::highlight::{Highlight, SyntaxKind};
 use telar::{
-    Color, Declared, DecorationStyle, FontStyle, Memo, Paint, Span, Tone, memo, use_theme_tokens,
+    Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, Span, Tone, memo,
+    use_theme_tokens,
 };
 
 use crate::display::code_view::code_view::CodeViewTokens;
@@ -130,9 +131,6 @@ impl CodeSpan {
         Self { range, kind }
     }
 }
-
-/// What a caller's palette restyles a kind of token with.
-pub type TokenStyler = Rc<dyn Fn(TokenKind) -> Declared>;
 
 /// How a whole line is set apart: washed in a tone to call it out, or as a line a change added or removed, which also carries a `+` or `−` beside its number and is heard as added or removed.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -735,7 +733,11 @@ impl Drawn {
 }
 
 /// What a code row drawn on `ground` declares for its runs: each token in its style, its color taken toward the ink just far enough to read on `ground` (at 7:1 where the person asked for more contrast), and each stretch a mark covers underlined wavy in its tone over that, cut where either changes so no two runs overlap.
-pub(crate) fn row_spans(row: &Row, styler: &TokenStyler, ground: Color) -> Vec<Span> {
+pub(crate) fn row_spans(
+    row: &Row,
+    styler: Handler<fn(TokenKind) -> Declared>,
+    ground: Color,
+) -> Vec<Span> {
     let owed = shared::text_contrast();
     let legible = |declared: Declared| match declared.color {
         Some(Paint::Solid(color)) => {
@@ -770,7 +772,7 @@ pub(crate) fn row_spans(row: &Row, styler: &TokenStyler, ground: Color) -> Vec<S
             if token.is_none() && mark.is_none() {
                 return None;
             }
-            let declared = token.map_or_else(Declared::default, |kind| legible(styler(kind)));
+            let declared = token.map_or_else(Declared::default, |kind| legible(styler.run(kind)));
             let declared = match mark {
                 Some(tone) => declared
                     .with_underline(true)

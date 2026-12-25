@@ -15,7 +15,7 @@ use ui_tree::{
 use crate::context::layout_signal;
 use crate::dismiss::{CloseCause, CloseRequest, DismissRegistration, Heard};
 use crate::focus::Walked;
-use crate::handler::Handler;
+use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
 use crate::input_region::{
     Answering, InputHandle, peek_hidden, receives_input, use_hidden, visible_rect, withhold,
@@ -587,7 +587,7 @@ impl Modality {
 /// The see-through sheet a dismissable overlay lays what it holds out in, by `style`, as large as the surface however much it holds: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is, when a press away [dismisses](PressAway::Dismisses) the overlay.
 fn backdrop(
     style: &LayoutStyle,
-    dismiss: Handler<fn(CloseRequest)>,
+    dismiss: KeptHandler<fn(CloseRequest)>,
     press_away: PressAway,
     children: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -642,7 +642,7 @@ pub struct Overlay {
 
 /// What closes a dismissable overlay, where on the dismiss stack it stands — within the control it was opened from once that is named, within its own content until then — and where the keyboard has to be for it to hear Escape.
 struct Dismissal {
-    dismiss: Handler<fn(CloseRequest)>,
+    dismiss: KeptHandler<fn(CloseRequest)>,
     /// Where the keyboard has to be while it names no control it was opened from.
     heard: Heard,
     layer: NodeId,
@@ -651,7 +651,7 @@ struct Dismissal {
 }
 
 impl Dismissal {
-    fn new(dismiss: Handler<fn(CloseRequest)>, heard: Heard, content: NodeId) -> Rc<Self> {
+    fn new(dismiss: KeptHandler<fn(CloseRequest)>, heard: Heard, content: NodeId) -> Rc<Self> {
         let dismissal = Rc::new(Self {
             dismiss,
             heard,
@@ -715,9 +715,10 @@ impl Overlay {
     /// An overlay that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, or [holds](CloseRequest::hold) it open. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
     ///
     /// A [modal](Modality::Modal) one lays what it holds out on a sheet as large as the surface, and a stroke on the sheet runs `dismiss` when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. A [modeless](Modality::Modeless) one lays what it holds out over the surface as the layout style places it and takes only a press on its own boxes, as a box of the page would: a press anywhere else reaches the page, and runs `dismiss` as it goes down when `press_away` dismisses it. Escape and Back run `dismiss` only while the keyboard is inside it or on the control it was [opened from](Self::owned_by), and are the page's while it is anywhere else on the page.
+    #[track_caller]
     pub fn dismissable(
         layout_style: LayoutStyle,
-        dismiss: impl Into<Handler<fn(CloseRequest)>>,
+        dismiss: impl Into<KeptHandler<fn(CloseRequest)>>,
         modality: Modality,
         press_away: PressAway,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
@@ -740,9 +741,10 @@ impl Overlay {
     }
 
     /// A [modeless](Modality::Modeless) overlay holding what the control it was [opened from](Self::owned_by) discloses, as a navigation menu's panel under its item: it leaves the keyboard where it is as it opens, so a pointer resting on that control opens it without moving focus, and is otherwise the modeless one [`dismissable`](Self::dismissable) makes. Only a press on its own boxes is its, its stops come right after that control's, before whatever follows it, as a disclosure's content follows its button (after the page's while it names none), Escape and Back run `dismiss` only while the keyboard is inside it or on that control, `press_away` says what a press anywhere else does, and as it goes it gives the keyboard back to where it was as it opened while the keyboard is still inside it. A document puts what it holds right after that control, so the browser's own Tab walks it there too.
+    #[track_caller]
     pub fn disclosed(
         layout_style: LayoutStyle,
-        dismiss: impl Into<Handler<fn(CloseRequest)>>,
+        dismiss: impl Into<KeptHandler<fn(CloseRequest)>>,
         press_away: PressAway,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
@@ -901,7 +903,7 @@ impl Overlay {
 
 /// What closes a dismissable overlay, what a press away from it does, and whether it takes the keyboard as it opens.
 struct Dismiss {
-    handler: Handler<fn(CloseRequest)>,
+    handler: KeptHandler<fn(CloseRequest)>,
     press_away: PressAway,
     arrival: Arrival,
 }

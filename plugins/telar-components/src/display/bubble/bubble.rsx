@@ -118,9 +118,9 @@ pub struct Props {
     /// Where along that edge the reactions sit, set in from it by the bubble's padding: on the side the bubble stands on, by default, or at the edge's start or its end.
     #[props(default)]
     pub reactions_align: ReactionsAlign,
-    /// Amends the paint of the bubble — its **principal surface** — at rest, hovered and pressed. See [`telar::SurfaceStyle`] for when a theme token or [`BubbleTokens`] is the right instrument instead.
+    /// Amends the paint of the bubble — its **principal surface** — at rest, hovered and pressed. See [`telar::amend_surface`] for when a theme token or [`BubbleTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let opener = TriggerMember::find();

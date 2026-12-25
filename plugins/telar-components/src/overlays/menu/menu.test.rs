@@ -1119,9 +1119,7 @@ fn a_menu_s_style_amends_its_panel() {
         let item = menu(
             MenuProps::props()
                 .trigger(crate::test_support::menu_trigger("File"))
-                .style(Rc::new(move |paint: RectStyle, _: telar::Rect| {
-                    paint.with_fill(blue)
-                }))
+                .style(move |paint: RectStyle, _: telar::Rect| paint.with_fill(blue))
                 .children(labelled(&["New", "Open"]))
                 .build(),
         )
@@ -2112,7 +2110,7 @@ fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
                 menu(
                     MenuProps::props()
                         .trigger(crate::test_support::menu_trigger("Font"))
-                        .style(Rc::new(|paint: RectStyle, r: Rect| {
+                        .style(|paint: RectStyle, r: Rect| {
                             paint.with_fill(Paint::Gradient(Gradient::linear(
                                 Point::new(r.x, r.y),
                                 Point::new(r.x, r.y + r.height),
@@ -2121,7 +2119,7 @@ fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
                                     (1.0, Color::rgb(0.9, 0.9, 0.9)),
                                 ],
                             )))
-                        }))
+                        })
                         .children(labelled(FONTS))
                         .build(),
                 )

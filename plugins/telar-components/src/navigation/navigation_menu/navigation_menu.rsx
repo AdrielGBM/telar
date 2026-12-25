@@ -78,12 +78,12 @@ pub struct Props {
     /// How long the pointer rests on an item before its panel opens, while no other shows. `None` (the default) is the theme's [`HoverTokens::panel_delay`](crate::HoverTokens::panel_delay).
     #[props(some, default)]
     pub open_delay: Option<Duration>,
-    /// Amends the paint of the bar, the menu's **principal surface**: a band behind it, say. See [`telar::SurfaceStyle`] for when a theme token or [`NavigationMenuTokens`] is the right instrument instead.
+    /// Amends the paint of the bar, the menu's **principal surface**: a band behind it, say. See [`telar::amend_surface`] for when a theme token or [`NavigationMenuTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Amends the paint of the panel: its fill, frame and corners.
     #[props(some, default)]
-    pub panel_style: Option<SurfaceAmendment>,
+    pub panel_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The items: [`navigation_menu_item`](crate::navigation_menu_item)s.
     #[props(default)]
     pub children: Children,

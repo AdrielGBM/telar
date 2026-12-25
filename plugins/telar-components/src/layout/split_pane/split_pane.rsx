@@ -3,9 +3,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
-    NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, SurfaceAmendment,
-    Transaction, drag_start,
+    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Handler, Key,
+    NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, Transaction, drag_start,
     focus::{Role, Step},
     step_factor, use_direction, use_direction_at,
 };
@@ -323,9 +322,9 @@ pub struct Props {
     /// A landmark around the pane that takes the rest and the splitter, for a split whose panes are landmarks: a reader then finds the splitter inside a region rather than between two, collapsed or not. The sized pane stays the caller's to announce. `None` (the default) leaves the splitter between the panes.
     #[props(some, default)]
     pub region: Option<SplitRegion>,
-    /// Amends the paint of the rule drawn in the gap — the split's **principal surface** — at rest and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`SplitPaneTokens`] is the right instrument instead.
+    /// Amends the paint of the rule drawn in the gap — the split's **principal surface** — at rest and while dragged. See [`telar::amend_surface`] for when a theme token or [`SplitPaneTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the first pane holds: at the inline start of a row, or at the top of a column.
     #[props(default)]
     pub first: Children,
@@ -407,17 +406,17 @@ let open = {
         }
     }
 };
-let toggle: Rc<dyn Fn()> = {
+let toggle: Handler = {
     let collapsed = collapsed.clone();
-    Rc::new(move || {
+    Handler::from(move || {
         if collapsible {
             collapsed.set(!collapsed.peek());
         }
     })
 };
-let move_to: Rc<dyn Fn(f32)> = {
+let move_to: Handler<fn(f32)> = {
     let (range, total, open) = (Rc::clone(&range), Rc::clone(&total), open.clone());
-    Rc::new(move |raw: f32| {
+    Handler::from(move |raw: f32| {
         let (lo, hi) = range();
         let Some(next) = unit.of_px(raw.clamp(lo, hi), total()) else {
             return;
@@ -427,12 +426,11 @@ let move_to: Rc<dyn Fn(f32)> = {
     })
 };
 let drag_to = {
-    let (range, move_to, collapsed) =
-        (Rc::clone(&range), Rc::clone(&move_to), collapsed.clone());
+    let (range, move_to, collapsed) = (Rc::clone(&range), move_to, collapsed.clone());
     move |raw: f32| {
         let (lo, _) = range();
         if !(collapsible && sizing.shuts(raw, lo)) {
-            move_to(raw);
+            move_to.run(raw);
             return;
         }
         // Shut by a drag, the pane keeps the size it had before the stroke, which is what opening it again brings back.
@@ -479,12 +477,8 @@ let cancel = {
     }
 };
 let stepped = {
-    let (collapsed, move_to, open, bound_px) = (
-        collapsed.clone(),
-        Rc::clone(&move_to),
-        open.clone(),
-        bound_px.clone(),
-    );
+    let (collapsed, move_to, open, bound_px) =
+        (collapsed.clone(), move_to, open.clone(), bound_px.clone());
     move |direction: Step| match (direction, collapsed.peek()) {
         (Step::Increment, true) => {
             open();
@@ -497,13 +491,13 @@ let stepped = {
                 Step::Increment => step,
                 Step::Decrement => -step,
             };
-            move_to(bound_px() + grows);
+            move_to.run(bound_px() + grows);
             transaction.target().peek() != before
         }
     }
 };
 let keys = {
-    let (collapsed, toggle) = (collapsed.clone(), Rc::clone(&toggle));
+    let (collapsed, toggle) = (collapsed.clone(), toggle);
     move |key: &Key| -> bool {
         let held = telar::modifiers();
         let Key::Named(named) = key else {
@@ -519,14 +513,14 @@ let keys = {
         if grows != 0.0 {
             match collapsed.peek() {
                 true => open(),
-                false => move_to(bound_px() + grows * step * step_factor(held)),
+                false => move_to.run(bound_px() + grows * step * step_factor(held)),
             }
             return true;
         }
         match named {
-            NamedKey::Home => move_to(f32::NEG_INFINITY),
-            NamedKey::End => move_to(f32::INFINITY),
-            NamedKey::Enter if collapsible => toggle(),
+            NamedKey::Home => move_to.run(f32::NEG_INFINITY),
+            NamedKey::End => move_to.run(f32::INFINITY),
+            NamedKey::Enter if collapsible => toggle.run(),
             _ => return false,
         }
         true
@@ -576,7 +570,7 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 hit_outset_y:(along_split(orientation, Axis::Vertical, $tokens.thickness() / 2.0).unwrap_or(0.0))
                 cursor:(resize_cursor) drag_threshold:(telar::DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
-                on_double_press:(move || toggle()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
+                on_double_press:(move || toggle.run()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
                 on_hover:(move |now| pointer.over_trigger(now))
             box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
                     width:(along_split(orientation, Axis::Horizontal, $handles.rule_width().min($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, $handles.rule_width().min($tokens.thickness())))

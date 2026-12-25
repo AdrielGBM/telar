@@ -63,6 +63,15 @@ impl TreeViewTokens {
     }
 }
 
+/// A key a tree hears, as its `on_key` is asked about it.
+#[derive(Clone, Debug)]
+pub struct TreeKey<K> {
+    /// The key pressed.
+    pub key: Key,
+    /// The node the keyboard is on, `None` in a tree with no rows.
+    pub node: Option<TreeNode<K>>,
+}
+
 /// What is under a node of a tree: nothing, the nodes it holds, or nodes the tree's [`TreeLoader`] is to fetch the first time it opens.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum TreeChildren<K> {
@@ -313,7 +322,7 @@ pub struct TreeViewProps<K: RowKey> {
     pub on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. It hears only the keys the tree keeps and those [`consumes_keys`](Self::consumes_keys) names. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and bound to a [`Selection::Many`] on Shift with them, so any other combination with a modifier held is never the tree's.
     #[props(some, default)]
-    pub on_key: Option<TreeKeyHandler<K>>,
+    pub on_key: Option<Handler<fn(TreeKey<K>) -> bool>>,
     /// The keys and chords [`on_key`](Self::on_key) answers on top of the tree's own: a key the tree keeps is offered to the handler first, and one neither keeps reaches neither, so an app's F2 or Delete is named here (`ConsumedKeys::function_key(2) | ConsumedKeys::DELETE`).
     #[props(default)]
     pub consumes_keys: ConsumedKeys,
@@ -339,9 +348,6 @@ pub struct TreeViewProps<K: RowKey> {
     #[props(default)]
     pub empty: EmptyContent,
 }
-
-/// What [`TreeViewProps::on_key`] is: told a key and the node the keyboard is on, if any, and answering whether it took the key.
-pub type TreeKeyHandler<K> = Rc<dyn Fn(&Key, Option<&TreeNode<K>>) -> bool>;
 
 /// A tree of rows given as data, with expand and collapse, keyboard navigation, type-ahead, a bound selection of one or several rows, checks, children loaded on open and, given a [`TreeDrag`], rows carried and payloads taken.
 pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -716,7 +722,7 @@ struct Tree<K: RowKey> {
     on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// The context menu whose target the tree is in, which its rows open.
     menu: Option<ContextMenuContext>,
-    on_key: Option<TreeKeyHandler<K>>,
+    on_key: Option<Handler<fn(TreeKey<K>) -> bool>>,
     select_branches: bool,
     drag: Option<Rc<dyn Dragging<K>>>,
     template: Template<TreeNode<K>>,
@@ -962,7 +968,10 @@ impl<K: RowKey> Tree<K> {
         let rows = self.state.entries();
         let at = self.state.at(&rows);
         if let Some(on_key) = &self.on_key
-            && on_key(key, at.map(|i| &rows[i].node))
+            && on_key.run(TreeKey {
+                key: key.clone(),
+                node: at.map(|i| rows[i].node.clone()),
+            })
         {
             return true;
         }

@@ -103,7 +103,7 @@ canvas.expect_value(month.clone(), "December")?;
 canvas.expect_focused(by_role(Role::SpinButton).named("Day"))?;
 
 [preview "A date it does not have" args(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
-date_input label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:(Rc::new(weekend) as Rc<dyn Fn(Date<Iso>) -> bool>)
+date_input label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:weekend
 
 [play]
 let field = by_role(Role::SpinButton).named("Month");

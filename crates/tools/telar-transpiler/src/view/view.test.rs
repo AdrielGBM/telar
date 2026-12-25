@@ -2815,7 +2815,7 @@ fn a_turbofished_closure_keeping_callee_is_not_wrapped_again() {
     }
 }
 
-const SURFACE_PROPS: &str = "[logic]\npub struct Props {\n    #[props(some, default)]\n    pub style: Option<SurfaceAmendment>,\n}\n";
+const SURFACE_PROPS: &str = "[logic]\npub struct Props {\n    #[props(some, default)]\n    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,\n}\n";
 
 /// `surface:` runs the caller's amendment over the finished style after the box's own paint, in the base and in each state that swaps it, each closure taking its own copy of the prop.
 #[test]
@@ -3628,7 +3628,7 @@ fn a_gradient_in_a_class_on_a_component_fills_its_surface_by_the_surface_s_rect(
     .rust_code;
     assert!(
         code.contains(
-            ".style(std::rc::Rc::new(move |__s: RectStyle, r: Rect| __s.with_fill(Paint::Gradient(Gradient::linear(Point::new(r.x + r.width * 0.5, r.y), Point::new(r.x + r.width * 0.5, r.y + r.height)"
+            ".style(move |__s: RectStyle, r: Rect| __s.with_fill(Paint::Gradient(Gradient::linear(Point::new(r.x + r.width * 0.5, r.y), Point::new(r.x + r.width * 0.5, r.y + r.height)"
         ),
         "{code}"
     );

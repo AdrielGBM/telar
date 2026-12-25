@@ -8,7 +8,7 @@ use platform_core::{Event, ModifiersState, PointerButton};
 use reactive_core::{Reactive, SurfaceHandle, Transaction};
 use ui_tree::EventResult;
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::pointer::PointerButtons;
 
 /// What armed a drag: the button pressed, what was held down at that moment, and where it landed.
@@ -64,7 +64,7 @@ struct Live {
     // The surface whose events may cancel it: Escape or a press on one window says nothing about a stroke in another.
     surface: Option<SurfaceHandle>,
     button: PointerButton,
-    cancel: Handler,
+    cancel: KeptHandler,
     /// What a held stroke is told of the pointer: `None` for a box's own drag, which hears the pointer through the tree.
     follow: Option<Rc<dyn Fn(Held)>>,
 }
@@ -99,7 +99,7 @@ pub(crate) fn hold_stroke(button: PointerButton, follow: impl Fn(Held) + 'static
     let id = next_live();
     let cancel = {
         let follow = Rc::clone(&follow);
-        Handler::from(move || follow(Held::Canceled))
+        KeptHandler::from(move || follow(Held::Canceled))
     };
     LIVE.with(|l| {
         l.borrow_mut().push(Live {
@@ -193,7 +193,7 @@ struct Stroke {
     id: u64,
     transaction: Rc<dyn GestureTransaction>,
     canceled: Rc<Cell<bool>>,
-    cancel: Handler,
+    cancel: KeptHandler,
 }
 
 impl Drop for Stroke {
@@ -248,8 +248,8 @@ pub enum DragAxis {
 
 /// A drag gesture any container can opt into: reports the pointer position on a press inside its bounds and on every move until release. Because pointer events are broadcast to every widget, a drag keeps receiving moves even after the pointer leaves the widget's bounds — no explicit pointer capture is needed. Coordinates are reported *local to the widget* (relative to its rect origin), so a slider maps `x / width` to a value regardless of where the widget sits; they can go negative or exceed the size once the pointer leaves the bounds.
 pub(crate) struct DragGesture {
-    on_drag: Option<Handler<fn(f32, f32)>>,
-    on_drag_end: Option<Handler<fn(f32, f32)>>,
+    on_drag: Option<KeptHandler<fn(f32, f32)>>,
+    on_drag_end: Option<KeptHandler<fn(f32, f32)>>,
     /// Which buttons may start it. The primary one alone by default, which is every slider and splitter in the catalog; a viewport widens it, because a modeler pans with the button the OS calls secondary.
     arms: PointerButtons,
     /// Where the press landed (widget-local) and what armed it, for as long as the gesture is live.
@@ -272,7 +272,7 @@ pub(crate) struct DragGesture {
     within: Option<Box<dyn Fn() -> Rect>>,
     /// Opened when the drag starts and decided when it ends: the release commits, and Escape, another button, a lost focus or the box going away revert.
     transaction: Option<Rc<dyn GestureTransaction>>,
-    on_cancel: Option<Handler>,
+    on_cancel: Option<KeptHandler>,
     /// Present while this drag owns an open transaction. A drag whose transaction was already open elsewhere joins it without one, and leaves the decision to whoever opened it.
     stroke: Option<Stroke>,
 }
@@ -312,11 +312,11 @@ impl Drop for DragGesture {
 }
 
 impl DragGesture {
-    pub(crate) fn set(&mut self, on_drag: Handler<fn(f32, f32)>) {
+    pub(crate) fn set(&mut self, on_drag: KeptHandler<fn(f32, f32)>) {
         self.on_drag = Some(on_drag);
     }
 
-    pub(crate) fn set_end(&mut self, on_drag_end: Handler<fn(f32, f32)>) {
+    pub(crate) fn set_end(&mut self, on_drag_end: KeptHandler<fn(f32, f32)>) {
         self.on_drag_end = Some(on_drag_end);
     }
 
@@ -345,7 +345,7 @@ impl DragGesture {
         self.transaction = Some(transaction);
     }
 
-    pub(crate) fn set_cancel(&mut self, on_cancel: Handler) {
+    pub(crate) fn set_cancel(&mut self, on_cancel: KeptHandler) {
         self.on_cancel = Some(on_cancel);
     }
 
@@ -362,7 +362,7 @@ impl DragGesture {
             let canceled = canceled.clone();
             let transaction = transaction.clone();
             let on_cancel = self.on_cancel.clone();
-            Handler::from(move || {
+            KeptHandler::from(move || {
                 if canceled.replace(true) {
                     return;
                 }

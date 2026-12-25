@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::test_support::{PanelRole, PanelTheme, find_text, tall_body, text_body};
 use crate::{DrawerProps, DrawerTokens, drawer};
 use telar::{
@@ -233,9 +231,7 @@ fn a_drawer_above_or_below_spans_the_surface_s_width_and_rounds_the_corners_faci
 
 #[test]
 fn a_style_amendment_repaints_the_panel_and_an_absent_one_leaves_the_surface() {
-    let transparent =
-        Rc::new(|paint: RectStyle, _: telar::Rect| paint.with_fill(Color::TRANSPARENT))
-            as telar::SurfaceAmendment;
+    let transparent = |paint: RectStyle, _: telar::Rect| paint.with_fill(Color::TRANSPARENT);
     let tree = open_drawer(
         DrawerProps::props()
             .title("Layers")
@@ -317,10 +313,7 @@ fn a_style_amendment_restyles_the_panel_over_the_theme_s_scrim() {
         DrawerProps::props()
             .title("Layers")
             .side(Side::End)
-            .style(
-                Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
-                    as telar::SurfaceAmendment,
-            )
+            .style(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
             .build(),
     );
     let paint = panel(&tree).1;

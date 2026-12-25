@@ -110,7 +110,7 @@ pub struct Props {
     pub variant: Variant = Variant::Outline,
     /// Amends the paint of the card it is, its **principal surface**.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let file = props.file.clone();

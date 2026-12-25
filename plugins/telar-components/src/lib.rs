@@ -292,7 +292,7 @@ pub use collections::table::content::{
 pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use collections::tree_view::tree_view::{
-    TreeChildren, TreeKeyHandler, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
+    TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
 };
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
@@ -306,7 +306,7 @@ pub use controls::date_picker::days::{DatePreset, DateRange, today};
 pub use controls::file_input::file_input::{FileInputProps, file_input};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
-    Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,
+    NumberButtons, NumberInputProps, NumberInputTokens, number_input,
 };
 pub use controls::radio_group::radio::{RadioProps, RadioTokens, radio};
 pub use controls::radio_group::radio_group::{RadioGroupProps, radio_group};
@@ -315,7 +315,7 @@ pub use controls::select::select::{SelectProps, SelectTokens, select};
 pub use controls::slider::slider::{SliderMark, SliderProps, SliderTokens, SliderValue, slider};
 pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{
-    InputKeyHandler, InputPasteHandler, TextAutofill, TextInputProps, TextInputTokens, text_input,
+    TextAutofill, TextInputProps, TextInputTokens, text_input,
 };
 pub use controls::time_input::time_input::{TimeInputProps, time_input};
 pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
@@ -333,9 +333,7 @@ pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
 pub use display::carousel::carousel::{CarouselArrows, CarouselProps, carousel};
 pub use display::carousel::carousel_item::{CarouselItemProps, carousel_item};
 pub use display::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
-pub use display::code_view::listing::{
-    CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind, TokenStyler,
-};
+pub use display::code_view::listing::{CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
@@ -387,9 +385,7 @@ pub use navigation::navigation_menu::navigation_menu_item::{
 pub use navigation::navigation_menu::navigation_menu_link::{
     NavigationMenuLinkProps, navigation_menu_link,
 };
-pub use navigation::pagination::pagination::{
-    PageTarget, PaginationParts, PaginationProps, pagination,
-};
+pub use navigation::pagination::pagination::{PaginationParts, PaginationProps, pagination};
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};

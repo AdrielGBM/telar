@@ -119,7 +119,7 @@ pub(crate) fn head(
             .label_hidden(true)
             .placeholder(searching.placeholder.clone())
             .size(size)
-            .on_key(Rc::new(move |key: &Key, _| keys(key)))
+            .on_key(move |key, _| keys(&key))
             .consumes_keys(ConsumedKeys::TAB)
             .active_descendant(pointing)
             .controls(controls)

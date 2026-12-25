@@ -13,13 +13,15 @@ mod cells;
 mod effects;
 mod flush;
 mod owner;
+#[cfg(debug_assertions)]
+mod reruns;
 mod signals;
 mod site_cell;
 mod surface;
 mod wakes;
 
 pub use cells::live_cell_count;
-pub(crate) use cells::{insert_cell, is_tearing_down, stored_cell};
+pub(crate) use cells::{Slot, is_tearing_down};
 pub(crate) use effects::{
     force_run_effect, pull_pending_memos, reads_state, register_effect, register_memo_effect,
     reschedule_memo, run_effect, untracked,
@@ -83,6 +85,8 @@ pub(crate) struct EffectEntry {
     /// The version of each source as it was first read, so one that moves later in the same run is seen to have moved.
     pub(crate) source_versions: Vec<u64>,
     pub(crate) made_at: MadeAt,
+    #[cfg(debug_assertions)]
+    has_run: bool,
     /// 0 with no sources, otherwise one above the highest memo it reads, a plain signal counting as 0.
     pub(crate) height: u32,
 }
@@ -116,7 +120,7 @@ pub(crate) struct Runtime {
     pub(crate) disposed_surfaces: FxHashSet<SurfaceHandle>,
     pub(crate) effects: SlotMap<EffectId, EffectEntry>,
     pub(crate) signals: SlotMap<SignalId, SignalStorage>,
-    /// The values [`crate::OwnerCell`] handles name, which nothing subscribes to.
+    /// The values owners keep, which nothing subscribes to.
     cells: SlotMap<CellId, Rc<dyn std::any::Any>>,
     pub(crate) batch_depth: usize,
     pub(crate) pending: Vec<EffectId>,
@@ -143,6 +147,11 @@ pub(crate) struct Runtime {
     /// The (effect, signal) pairs already reported as waking themselves, so the warning is said once rather than on every pass of a loop that has no other end.
     #[cfg(debug_assertions)]
     pub(crate) self_waking: FxHashSet<(EffectId, SignalId)>,
+    #[cfg(debug_assertions)]
+    running: Vec<reruns::Running>,
+    /// The effects, and the places a handle is made at, already reported as making one more each run.
+    #[cfg(debug_assertions)]
+    piling_up: FxHashSet<(EffectId, MadeAt)>,
 }
 
 impl Runtime {
@@ -178,6 +187,10 @@ impl Runtime {
             wakes: None,
             #[cfg(debug_assertions)]
             self_waking: FxHashSet::default(),
+            #[cfg(debug_assertions)]
+            running: Vec::new(),
+            #[cfg(debug_assertions)]
+            piling_up: FxHashSet::default(),
         }
     }
 }

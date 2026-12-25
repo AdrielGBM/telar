@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use telar::{
-    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, Handler,
+    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, KeptHandler,
     LayoutError, LayoutItem, Memo, NodeId, ReadSignal, Rect, StyledContainer, layout_signal,
 };
 
@@ -76,7 +76,7 @@ impl<K: RowKey> TreeDrag<K> {
         let rules = Rc::new(Rules {
             carries: Box::new(carries),
             accepts: Box::new(accepts),
-            on_drop: Handler::from(on_drop),
+            on_drop: KeptHandler::from(on_drop),
         });
         Self(Rc::new(move |rows| {
             Rc::new(Bound {
@@ -96,9 +96,9 @@ impl<K: RowKey> TreeDrag<K> {
 
 type Carries<K, P> = Box<dyn Fn(&TreeNode<K>) -> Option<P>>;
 type Accepts<K, P> = Box<dyn Fn(&P, &TreeTarget<K>) -> bool>;
-type OnDrop<K, P> = Handler<fn(P, TreeTarget<K>)>;
+type OnDrop<K, P> = KeptHandler<fn(P, TreeTarget<K>)>;
 
-struct Rules<K, P> {
+struct Rules<K: RowKey, P: 'static> {
     carries: Carries<K, P>,
     accepts: Accepts<K, P>,
     on_drop: OnDrop<K, P>,

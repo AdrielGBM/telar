@@ -7,7 +7,7 @@ use telar::{
 
 use crate::controls::text_input::text_input::*;
 use std::rc::Rc;
-use telar::{Children, Key, ModifiersState, RwSignal, signal};
+use telar::{Children, Key, RwSignal, signal};
 
 const SEARCH: &str = "Search";
 
@@ -185,12 +185,12 @@ fn enter_submits_the_query_as_it_stands() {
 fn a_list_under_the_input_hears_its_keys_first() {
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
-    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH).on_key(Rc::new(
-        move |key: &Key, _modifiers: ModifiersState| {
+    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH).on_key(
+        move |key, _modifiers| {
             sink.borrow_mut().push(format!("{key:?}"));
             matches!(key, Key::Named(NamedKey::ArrowDown | NamedKey::Escape))
         },
-    )));
+    ));
     mounted.focus_field();
     mounted.type_text("a");
     mounted.send(named(NamedKey::ArrowDown));

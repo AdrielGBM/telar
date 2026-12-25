@@ -27,7 +27,7 @@ pub struct Props {
     pub leading: Children,
     /// Amends the paint of the link, its **principal surface**, at rest and hovered.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

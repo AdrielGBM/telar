@@ -15,7 +15,7 @@ use services_core::{AsService, Provided};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::context::{
     layout_signal, mark_dirty, new_container_holding, set_children, set_display, set_layout_style,
 };
@@ -256,7 +256,7 @@ impl Mount {
     }
 
     /// Runs `arrived` each time the entrance has played to its end, or at once where the box starts in place: never while the box is on its way out.
-    pub(crate) fn tell_arrival(&self, arrived: Handler) {
+    pub(crate) fn tell_arrival(&self, arrived: KeptHandler) {
         let (progress, leaving) = (self.progress, self.leaving);
         let told = Cell::new(false);
         effect(move || {

@@ -1,10 +1,8 @@
-use std::rc::Rc;
-
 use crate::{CommandMenuProps, CommandMenuTokens, NoKey, Rows, command_menu};
 use telar::testing::{key_with, route};
 use telar::{
-    AccessNode, AvailableSpace, BorderRadius, Color, ComponentList, ControlSize, DrawCommand, Key,
-    LayoutStyle, Paint, Rect, RectStyle, RwSignal, ShapeStyle, SurfaceAmendment, ThemeExtensions,
+    AccessNode, AvailableSpace, BorderRadius, Color, ComponentList, ControlSize, DrawCommand,
+    Handler, Key, LayoutStyle, Paint, Rect, RectStyle, RwSignal, ShapeStyle, ThemeExtensions,
     ThemeTokens, compute_layout, focus, focus::Role, inspect, new_container, relayout_if_dirty,
     signal,
 };
@@ -162,17 +160,14 @@ impl ThemeTokens for Themed {
 }
 
 /// An open command menu's card, as it is drawn and as it is painted.
-fn card(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
+fn card(style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>) -> (Rect, RectStyle) {
     crate::test_support::fresh_layout_runtime();
     let open = signal(false);
     let props = CommandMenuProps::props()
         .label("Commands")
         .open(open)
         .children(rows());
-    let props = match style {
-        Some(style) => props.style(style),
-        None => props,
-    };
+    let props = props.maybe_style(style);
     let tree = telar::testing::scoped(|| {
         let menu = command_menu(props.build()).unwrap();
         let root = new_container(
@@ -231,9 +226,9 @@ fn the_card_takes_the_dialog_corner_and_the_token_width_until_its_tokens_name_th
         }),
     });
     let green = Color::rgba(0.1, 0.6, 0.2, 1.0);
-    let (rect, style) = card(Some(Rc::new(move |style: RectStyle, _: telar::Rect| {
-        style.with_fill(green)
-    })));
+    let (rect, style) = card(Some(Handler::from(
+        move |style: RectStyle, _: telar::Rect| style.with_fill(green),
+    )));
     assert_eq!(style.radius, BorderRadius::all(5.0));
     assert_eq!(rect.width, 300.0);
     assert_eq!(

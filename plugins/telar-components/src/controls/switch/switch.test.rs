@@ -228,8 +228,7 @@ fn the_switch_scales_with_its_size() {
 
 #[test]
 fn a_style_amendment_reshapes_the_track_on_and_off() {
-    let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
+    let square = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
     for on in [false, true] {
         crate::test_support::fresh_layout_runtime();
         telar::set_theme(Plain::default());
@@ -238,7 +237,7 @@ fn a_style_amendment_reshapes_the_track_on_and_off() {
                 SwitchProps::props()
                     .label("Wi-Fi")
                     .selected(signal(on))
-                    .style(square.clone())
+                    .style(square)
                     .build(),
             )
             .unwrap()
@@ -423,9 +422,7 @@ fn the_knob_moves_inside_its_track_either_way_the_words_run() {
                 SwitchProps::props()
                     .label("Wi-Fi")
                     .selected(on)
-                    .style(Rc::new(|paint: RectStyle, _: telar::Rect| {
-                        paint.with_fill(TRACK)
-                    }))
+                    .style(|paint: RectStyle, _: telar::Rect| paint.with_fill(TRACK))
                     .build(),
             )
             .unwrap();

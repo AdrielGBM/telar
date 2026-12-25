@@ -189,9 +189,9 @@ fn rearranging(layers: RwSignal<Vec<TreeNode<Layer>>>) -> TreeDrag<Layer> {
 }
 
 /// Delete takes the layer the keyboard is on out of `layers`.
-fn deleting(layers: RwSignal<Vec<TreeNode<Layer>>>) -> TreeKeyHandler<Layer> {
-    Rc::new(move |key: &Key, node: Option<&TreeNode<Layer>>| {
-        let (Key::Named(NamedKey::Delete), Some(node)) = (key, node) else {
+fn deleting(layers: RwSignal<Vec<TreeNode<Layer>>>) -> Handler<fn(TreeKey<Layer>) -> bool> {
+    Handler::from(move |asked: TreeKey<Layer>| {
+        let (Key::Named(NamedKey::Delete), Some(node)) = (asked.key, asked.node) else {
             return false;
         };
         let id = node.id;

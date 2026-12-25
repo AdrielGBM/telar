@@ -28,7 +28,7 @@ pub(crate) struct Props {
     pub size: ControlSize,
     /// Amends the paint of the card.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The side of the surface its stack stands against, above or below, which it crosses in from as it is posted.
     pub side: Side,
 }

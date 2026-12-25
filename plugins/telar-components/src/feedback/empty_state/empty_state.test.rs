@@ -163,17 +163,16 @@ fn a_second_empty_state_in_a_collection_s_slot_is_refused() {
 fn a_gradient_its_style_fills_it_with_runs_across_the_surface_drawn() {
     use telar::{Color, DrawCommand, Gradient, GradientKind, Paint, Point, ShapeStyle};
     crate::test_support::fresh_layout_runtime();
-    let down: telar::SurfaceAmendment =
-        std::rc::Rc::new(|style: telar::RectStyle, r: telar::Rect| {
-            style.with_fill(Paint::Gradient(Gradient::linear(
-                Point::new(r.x, r.y),
-                Point::new(r.x, r.y + r.height),
-                &[
-                    (0.0, Color::rgb(0.2, 0.3, 0.9)),
-                    (1.0, Color::rgb(0.9, 0.9, 0.9)),
-                ],
-            )))
-        });
+    let down = |style: telar::RectStyle, r: telar::Rect| {
+        style.with_fill(Paint::Gradient(Gradient::linear(
+            Point::new(r.x, r.y),
+            Point::new(r.x, r.y + r.height),
+            &[
+                (0.0, Color::rgb(0.2, 0.3, 0.9)),
+                (1.0, Color::rgb(0.9, 0.9, 0.9)),
+            ],
+        )))
+    };
     let built = empty_state(
         EmptyStateProps::props()
             .title("Start your first design")

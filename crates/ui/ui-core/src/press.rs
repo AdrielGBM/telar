@@ -14,7 +14,7 @@ use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
 use ui_tree::EventResult;
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::pointer::{Pointing, TouchPress};
 use crate::press_count::PressRun;
 
@@ -70,10 +70,10 @@ fn raised_within<R>(
 pub(crate) struct PressGesture {
     // Shared with the focus order, so a control activated without a pointer runs exactly what a tap runs.
     primary: Rc<Primary>,
-    on_non_primary_press: Option<Handler<fn(PointerButton)>>,
-    on_double_press: Option<Handler>,
-    on_long_press: Option<Handler>,
-    on_context_menu: Option<Handler<fn(f32, f32)>>,
+    on_non_primary_press: Option<KeptHandler<fn(PointerButton)>>,
+    on_double_press: Option<KeptHandler>,
+    on_long_press: Option<KeptHandler>,
+    on_context_menu: Option<KeptHandler<fn(f32, f32)>>,
     // Read as a finger lands rather than as the box is built, so a theme changed since times the next long press.
     long_press_after: Option<Memo<Duration>>,
     run: PressRun,
@@ -118,7 +118,7 @@ pub struct Press {
 /// What a primary press fires: the box's own handler, then where its link goes.
 #[derive(Default)]
 struct Primary {
-    on_press: RefCell<Option<Handler<fn(Press)>>>,
+    on_press: RefCell<Option<KeptHandler<fn(Press)>>>,
     // Where a link goes on an activation, followed after `on_press` has run, opening it as the activation asked: a box that is a link and also does something keeps both.
     follow: RefCell<Option<Rc<dyn Fn() -> Option<Destination>>>>,
 }
@@ -159,12 +159,12 @@ impl Primary {
 }
 
 impl PressGesture {
-    pub(crate) fn set(&mut self, on_press: Handler<fn(Press)>) {
+    pub(crate) fn set(&mut self, on_press: KeptHandler<fn(Press)>) {
         *self.primary.on_press.borrow_mut() = Some(on_press);
     }
 
     /// A tap that runs `on_press` to pass it on to a control elsewhere, as a label passes one to the control it names: it fires as any tap does, and the box is no button for it, since the control is one already.
-    pub(crate) fn pass_on(&mut self, on_press: Handler<fn(Press)>) {
+    pub(crate) fn pass_on(&mut self, on_press: KeptHandler<fn(Press)>) {
         self.set(on_press);
         self.passes_on = true;
     }
@@ -201,12 +201,12 @@ impl PressGesture {
         self.primary.is_set() && !self.passes_on
     }
 
-    pub(crate) fn set_long_press(&mut self, on_long_press: Handler) {
+    pub(crate) fn set_long_press(&mut self, on_long_press: KeptHandler) {
         self.on_long_press = Some(on_long_press);
         self.time_long_presses();
     }
 
-    pub(crate) fn set_context_menu(&mut self, on_context_menu: Handler<fn(f32, f32)>) {
+    pub(crate) fn set_context_menu(&mut self, on_context_menu: KeptHandler<fn(f32, f32)>) {
         self.on_context_menu = Some(on_context_menu);
         self.time_long_presses();
     }
@@ -217,11 +217,11 @@ impl PressGesture {
             .get_or_insert_with(|| memo(|| use_theme_tokens().motion_long_press()));
     }
 
-    pub(crate) fn set_alt_press(&mut self, on_non_primary_press: Handler<fn(PointerButton)>) {
+    pub(crate) fn set_alt_press(&mut self, on_non_primary_press: KeptHandler<fn(PointerButton)>) {
         self.on_non_primary_press = Some(on_non_primary_press);
     }
 
-    pub(crate) fn set_double_press(&mut self, on_double_press: Handler) {
+    pub(crate) fn set_double_press(&mut self, on_double_press: KeptHandler) {
         self.on_double_press = Some(on_double_press);
     }
 

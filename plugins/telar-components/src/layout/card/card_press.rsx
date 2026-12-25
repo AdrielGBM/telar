@@ -15,7 +15,7 @@ pub(crate) struct Props {
     pub disabled: Reactive<bool>,
     /// The caller's amendment of the card's paint, whose corner the ring follows.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The card.
     #[props(default)]
     pub children: Children,

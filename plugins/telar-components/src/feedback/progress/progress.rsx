@@ -49,10 +49,10 @@ pub struct Props {
     pub tone: Reactive<Tone>,
     /// Amends the paint of the fill, the part of the track the reading has reached: `fill_style:@class` on the call.
     #[props(some, default)]
-    pub fill_style: Option<SurfaceAmendment>,
-    /// Amends the paint of the track — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ProgressTokens`] is the right instrument instead.
+    pub fill_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
+    /// Amends the paint of the track — its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`ProgressTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

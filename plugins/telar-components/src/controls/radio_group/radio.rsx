@@ -63,9 +63,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Whether it cannot be chosen now, besides while its group cannot: it takes no press, the arrows pass over it, it is announced as disabled, and it draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Amends the paint of the ring — the radio's **principal surface** — chosen and not. See [`telar::SurfaceStyle`] for when a theme token or [`RadioTokens`] is the right instrument instead.
+    /// Amends the paint of the ring — the radio's **principal surface** — chosen and not. See [`telar::amend_surface`] for when a theme token or [`RadioTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let group = use_membership::<RadioGroupContext<T>>();

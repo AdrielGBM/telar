@@ -51,9 +51,9 @@ pub struct Props {
     /// Fires with the color every change makes, typed or picked.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
-    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The swatches the picker offers: [`toggle_item`](crate::toggle_item)s whose value is a `Color`, as a [`color_picker`](crate::color_picker)'s children are.
     #[props(default)]
     pub children: Children,
@@ -87,10 +87,10 @@ effect({
         }
     }
 });
-let take: Rc<dyn Fn(&str) -> bool> = {
+let take: Handler<fn(String) -> bool> = {
     let (on_change, value) = (props.on_change.clone(), value.clone());
-    Rc::new(move |typed: &str| {
-        let Some(color) = Color::from_hex(typed) else {
+    Handler::from(move |typed: String| {
+        let Some(color) = Color::from_hex(&typed) else {
             return false;
         };
         let color = if alpha {
@@ -108,35 +108,32 @@ let take: Rc<dyn Fn(&str) -> bool> = {
     })
 };
 effect({
-    let take = Rc::clone(&take);
+    let take = take;
     move || {
         let typed = draft.get();
         if typed.len() == 6 || (alpha && typed.len() == 8) {
-            untrack(|| take(&typed));
+            untrack(|| take.run(typed));
         }
     }
 });
-let settle: Rc<dyn Fn()> = {
-    let (take, value) = (Rc::clone(&take), value.clone());
-    Rc::new(move || {
-        take(&draft.peek());
+let settle: Handler = {
+    let (take, value) = (take, value.clone());
+    Handler::from(move || {
+        take.run(draft.peek());
         draft.set(digits(value.peek()));
     })
 };
 let left = Cell::new(false);
 effect({
-    let settle = Rc::clone(&settle);
+    let settle = settle;
     move || {
         let typing = held.get().is_some_and(focus::is_focused);
         if left.replace(typing) && !typing {
-            untrack(|| settle());
+            untrack(|| settle.run());
         }
     }
 });
-let submit = {
-    let settle = Rc::clone(&settle);
-    Handler::from(move || settle())
-};
+let submit = settle;
 let cancel = {
     let value = value.clone();
     Handler::from(move || draft.set(digits(value.peek())))

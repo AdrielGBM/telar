@@ -41,7 +41,7 @@ pub(crate) struct Props {
     pub close_shown: Reactive<bool> = Reactive::Const(true),
     /// Amends the paint of the card.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the notice says and offers.
     #[props(default)]
     pub children: Children,

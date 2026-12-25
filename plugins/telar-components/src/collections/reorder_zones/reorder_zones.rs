@@ -11,7 +11,7 @@ use telar::__markup::{
 use telar::{
     Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, Chord,
     ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession,
-    DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem, LayoutStyle, Memo,
+    DropArea, DropAreaId, DropPlace, KeptHandler, Key, LayoutError, LayoutItem, LayoutStyle, Memo,
     NamedKey, NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowItem,
     RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows,
     after_settle, box_item, chord_pressed, effect,
@@ -179,13 +179,13 @@ impl Zone {
 }
 
 type Accepts<P> = Rc<dyn Fn(&P, DropPlace<ZonePlace>) -> bool>;
-type OnDrop<P> = Handler<fn(P, DropPlace<ZonePlace>)>;
-type OnDetach<P> = Handler<fn(P, (f32, f32))>;
+type OnDrop<P> = KeptHandler<fn(P, DropPlace<ZonePlace>)>;
+type OnDetach<P> = KeptHandler<fn(P, (f32, f32))>;
 type Label = Rc<dyn Fn(ZonePlace) -> String>;
-type OnActivate = Handler<fn(ZonePlace)>;
+type OnActivate = KeptHandler<fn(ZonePlace)>;
 
 /// What a group asks and tells its caller.
-struct Reports<P> {
+struct Reports<P: 'static> {
     accepts: Option<Accepts<P>>,
     on_drop: Option<OnDrop<P>>,
     on_detach: Option<OnDetach<P>>,
@@ -193,7 +193,7 @@ struct Reports<P> {
     on_activate: Option<OnActivate>,
 }
 
-impl<P> Default for Reports<P> {
+impl<P: 'static> Default for Reports<P> {
     fn default() -> Self {
         Self {
             accepts: None,
@@ -264,13 +264,13 @@ impl<P: Clone + 'static> ReorderGroup<P> {
 
     /// Told what landed where. An item put back in the gap it came out of is not reported.
     pub fn on_drop(self, on_drop: impl Fn(P, DropPlace<ZonePlace>) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_drop = Some(Handler::from(on_drop));
+        self.0.reports.borrow_mut().on_drop = Some(KeptHandler::from(on_drop));
         self
     }
 
     /// Lets an item dropped over no area that accepts it leave the group, told where it was dropped in surface coordinates.
     pub fn on_detach(self, on_detach: impl Fn(P, (f32, f32)) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_detach = Some(Handler::from(on_detach));
+        self.0.reports.borrow_mut().on_detach = Some(KeptHandler::from(on_detach));
         self
     }
 
@@ -282,7 +282,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
 
     /// Told which item a click or Enter opened: a press that never traveled past the drag threshold, or Enter on the focused item. Without it the group takes neither, and Enter stays with whatever is around it.
     pub fn on_activate(self, on_activate: impl Fn(ZonePlace) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_activate = Some(Handler::from(on_activate));
+        self.0.reports.borrow_mut().on_activate = Some(KeptHandler::from(on_activate));
         self
     }
 

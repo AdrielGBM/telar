@@ -45,9 +45,9 @@ pub struct Props {
     /// The width the frame takes where what holds it leaves the room, never wider than what holds it, when it is the box its call places. `None` (the default) takes the width of the box around it.
     #[props(some, into, default)]
     pub preferred_width: Option<Reactive<f32>>,
-    /// Amends the paint of the frame, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// How much further than the row's gap what the trailing edge holds, `height` tall and perhaps a control the pointer operates, stands from what is typed into: that keeps every point of its own rect, so without it a control smaller than [`MIN_TARGET`](telar::MIN_TARGET) would be found across less than that on that side.

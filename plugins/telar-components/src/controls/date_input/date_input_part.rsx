@@ -23,7 +23,8 @@ pub(crate) struct Props {
     /// Which way the parts run, which the left and right arrows walk.
     pub reads: Direction,
     /// Hands the keyboard to the part `by` places on from `field`, answering whether there was one: the next or the one before, across every part the field holds.
-    pub walk: Rc<dyn Fn(DateField, isize) -> bool>,
+    #[props(some, default)]
+    pub walk: Option<Handler<fn(DateField, isize) -> bool>>,
     /// Whether the date typed fails its checks.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
@@ -52,8 +53,8 @@ let calendar = move || Calendar::current(algorithm);
 let draft = parts.draft(field);
 let held = parts.held(field);
 let walk = {
-    let walk = Rc::clone(&props.walk);
-    move |by: isize| walk(field, by) || true
+    let walk = props.walk;
+    move |by: isize| walk.is_some_and(|walk| walk.run(field, by)) || true
 };
 effect({
     let (parts, walk) = (parts.clone(), walk.clone());

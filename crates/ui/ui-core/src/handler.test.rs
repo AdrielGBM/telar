@@ -1,7 +1,11 @@
 use std::cell::{Cell, RefCell};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use reactive_core::{RwSignal, dispose_owner, owner_scope, provide_context, signal, with_context};
+use reactive_core::{
+    OwnerCell, RwSignal, dispose_owner, live_cell_count, owner_scope, provide_context, signal,
+    with_context,
+};
 
 use super::*;
 
@@ -15,10 +19,10 @@ fn counting() -> (Rc<Cell<u32>>, impl Fn() + Clone + 'static) {
 }
 
 #[test]
-fn a_clone_runs_the_same_callback() {
+fn a_copy_runs_the_same_callback() {
     let (count, bump) = counting();
     let handler = Handler::from(bump);
-    let copy = handler.clone();
+    let copy = handler;
 
     handler.run();
     copy.run();
@@ -35,7 +39,7 @@ fn a_handler_is_called_with_its_argument() {
     };
 
     handler.run(true);
-    handler.clone().run(false);
+    handler.run(false);
 
     assert_eq!(*seen.borrow(), [true, false]);
 }
@@ -147,22 +151,123 @@ fn a_handler_wrapped_in_another_still_runs_under_its_own_owner() {
 }
 
 #[test]
-fn a_handler_whose_owner_is_gone_runs_under_its_caller_s() {
-    let (read, handler) = {
-        let writer = owner_scope();
-        provide_context(1u32);
-        let made = reading();
-        let gone = writer.id();
-        drop(writer);
-        dispose_owner(gone);
-        made
-    };
+fn a_handler_answers_with_what_its_callback_returns() {
+    let label: Handler<fn(usize) -> String> = Handler::from(|page| format!("Page {page}"));
+    let kept = label.keep();
+
+    assert_eq!(label.run(2), "Page 2");
+    assert_eq!(kept.run(3), "Page 3");
+}
+
+#[test]
+fn a_kept_handler_runs_under_its_own_owner_and_under_its_caller_s_once_that_is_gone() {
+    let writer = owner_scope();
+    provide_context(1u32);
+    let (read, handler) = reading();
+    let kept = handler.keep();
+    let gone = writer.id();
+    drop(writer);
     let _caller = owner_scope();
     provide_context(2u32);
 
-    handler.run();
+    kept.run();
+    dispose_owner(gone);
+    kept.run();
 
-    assert_eq!(*read.borrow(), [Some(2)]);
+    assert_eq!(*read.borrow(), [Some(1), Some(2)]);
+}
+
+fn panic_message<R>(f: impl FnOnce() -> R) -> String {
+    let Err(payload) = catch_unwind(AssertUnwindSafe(f)) else {
+        panic!("expected a panic");
+    };
+    payload
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_handler_whose_owner_is_gone_panics_naming_where_it_was_made_and_where_it_was_run() {
+    let writer = owner_scope();
+    let made = line!() + 1;
+    let handler: Handler<fn(bool)> = Handler::from(|_| ());
+    let gone = writer.id();
+    drop(writer);
+    dispose_owner(gone);
+
+    let run = line!() + 1;
+    let message = panic_message(|| handler.run(true));
+
+    assert!(
+        message.contains("handler of type fn(bool) run after its owner was disposed"),
+        "{message}"
+    );
+    assert!(
+        message.contains(&format!("run at: {}:{run}", file!())),
+        "{message}"
+    );
+    if cfg!(debug_assertions) {
+        assert!(
+            message.contains(&format!("made at: {}:{made}", file!())),
+            "{message}"
+        );
+    }
+    assert!(panic_message(|| handler.keep()).contains("kept after its owner was disposed"));
+}
+
+#[test]
+fn a_box_handed_a_handler_whose_owner_is_gone_names_the_line_that_hands_it() {
+    let writer = owner_scope();
+    let handler = Handler::from(|| ());
+    let gone = writer.id();
+    drop(writer);
+    dispose_owner(gone);
+
+    let handed = line!() + 1;
+    let message = panic_message(|| crate::DismissRegistration::confirmable(|_| (), handler));
+
+    assert!(
+        message.contains(&format!("kept at: {}:{handed}", file!())),
+        "{message}"
+    );
+}
+
+/// What a row's remove button does: the row goes while the handler that took it away is still running.
+#[test]
+fn a_handler_that_disposes_its_own_owner_has_its_state_until_it_returns() {
+    let row = owner_scope();
+    let name = OwnerCell::new(String::from("Layer 1"));
+    let seen: Rc<RefCell<Vec<String>>> = Rc::default();
+    let held = Rc::clone(&seen);
+    let captured = String::from("captured");
+    let owner = row.id();
+    let remove = Handler::from(move || {
+        held.borrow_mut().push(name.get());
+        dispose_owner(owner);
+        held.borrow_mut().push(captured.clone());
+    });
+    drop(row);
+
+    remove.run();
+
+    assert_eq!(*seen.borrow(), ["Layer 1", "captured"]);
+    assert!(panic_message(|| remove.run()).contains("after its owner was disposed"));
+}
+
+#[test]
+fn a_handler_goes_with_its_owner_and_a_box_given_a_closure_keeps_none() {
+    let before = live_cell_count();
+    let scope = owner_scope();
+    let handler: Handler<fn(bool)> = Handler::from(|_| ());
+    assert_eq!(live_cell_count(), before + 1);
+    let _registration = crate::DismissRegistration::new(|_| ());
+    let _kept = handler.keep();
+    assert_eq!(live_cell_count(), before + 1);
+    let gone = scope.id();
+    drop(scope);
+    dispose_owner(gone);
+    assert_eq!(live_cell_count(), before);
 }
 
 #[test]

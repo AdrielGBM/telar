@@ -60,9 +60,9 @@ pub struct Props {
     /// How large the notice is drawn: its padding, text, tile, Close and the gaps between them, as [`ControlSize`] works them out. What its `action` holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the notice, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`NoticeTokens`] is the right instrument instead.
+    /// Amends the paint of the notice, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`NoticeTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

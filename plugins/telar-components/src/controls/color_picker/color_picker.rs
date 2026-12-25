@@ -8,7 +8,7 @@ use telar::{
     Color, ConsumedKeys, Container, Cursor, Direction, Gradient, Handler, Key, LayoutError,
     LayoutItem, LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive,
     Rect, RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
-    SurfaceAmendment, Text, Tone, Transform, Variant, amend_surface, box_item, children, effect,
+    Text, Tone, Transform, Variant, amend_surface, box_item, children, effect,
     focus::{self, FocusId, Role, Step},
     signal, step_factor, use_direction, use_direction_at,
 };
@@ -125,9 +125,9 @@ pub struct ColorPickerProps {
     /// Fires with the color every drag, key, typed value or swatch picks.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
-    /// Amends the paint of the saturation and brightness area — the picker's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ColorPickerTokens`] is the right instrument instead.
+    /// Amends the paint of the saturation and brightness area — the picker's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`ColorPickerTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The swatches offered under the fields: [`toggle_item`](crate::toggle_item)s whose value is a `Color`, each holding what it is drawn as, a disc of its color, and named by its label. The one whose color the picker holds is pressed.
     #[props(default)]
     pub children: Children,
@@ -291,7 +291,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let parts = {
         let picker = picker.clone();
         Children::new(move || {
-            let mut rows: Vec<Box<dyn LayoutItem>> = vec![area(&picker, style.clone())?];
+            let mut rows: Vec<Box<dyn LayoutItem>> = vec![area(&picker, style)?];
             let mut sliders: Vec<Box<dyn LayoutItem>> = vec![hue_slider(&picker)?];
             if alpha {
                 sliders.push(alpha_slider(&picker)?);
@@ -491,7 +491,7 @@ fn area_key(picker: &Picker, own: Axis, sliders: [Option<FocusId>; 2], key: &Key
 /// The saturation (across) and brightness (up) of the current hue, dragged as one or stepped as two sliders, one per axis, that are one Tab stop between them.
 fn area(
     picker: &Picker,
-    style: Option<SurfaceAmendment>,
+    style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let hsv = picker.hsv;
     let area_node = telar::signal(None::<telar::NodeId>);
@@ -854,16 +854,13 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             }
         })
     };
-    let on_key = {
-        let apply = apply.clone();
-        Rc::new(move |key: &Key, _: ModifiersState| {
-            match key {
-                Key::Named(NamedKey::Tab) => apply.run(),
-                Key::Named(NamedKey::Escape) => text.set(hex_of(value.peek(), alpha)),
-                _ => {}
-            }
-            false
-        })
+    let on_key = move |key: Key, _: ModifiersState| {
+        match key {
+            Key::Named(NamedKey::Tab) => apply.run(),
+            Key::Named(NamedKey::Escape) => text.set(hex_of(value.peek(), alpha)),
+            _ => {}
+        }
+        false
     };
     let field = text_input(
         TextInputProps::props()
@@ -1138,11 +1135,11 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
             .variant(Variant::Ghost)
             .gap(shared::gap_xs(picker.size))
             .distribute(true)
-            .item_style(Rc::new(move |style: RectStyle, _: Rect| {
+            .item_style(move |style, _| {
                 style.with_radius(BorderRadius::all(shared::pill_radius(
                     shared::control_height(size),
                 )))
-            }))
+            })
             .size(picker.size)
             .disabled(Reactive::of(move || disabled()))
             .on_toggle(choose)

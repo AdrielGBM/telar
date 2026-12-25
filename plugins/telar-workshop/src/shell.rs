@@ -6,13 +6,11 @@
 //!
 //! Each region is an area: a framed surface over the backdrop, set a gap apart from its neighbors and from the window's edges. The gap between two areas is the splitter that resizes them.
 
-use std::rc::Rc;
-
 use telar::ControlSize;
 use telar::{
     Accessible, Axis, Children, Clip, ClippedItem, Color, Container, Key, LayoutError, LayoutItem,
     LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle, SizeDimension,
-    StyledContainer, SurfaceAmendment, box_item, effect, use_theme_tokens,
+    StyledContainer, box_item, effect, use_theme_tokens,
 };
 use telar_components::{
     DrawerProps, PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitRegion, drawer, metrics,
@@ -164,9 +162,9 @@ fn under_drawer(
             .open(state.sidebar_drawer())
             .extent(width)
             .title(Reactive::of(|| strings::text(PREVIEWS)))
-            .style(Rc::new(|paint: RectStyle, _: telar::Rect| {
+            .style(|paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(use_workbench_tokens().sidebar_background)
-            }) as SurfaceAmendment)
+            })
             .children(Children::one(move || place(&sidebar)))
             .build(),
     )?;

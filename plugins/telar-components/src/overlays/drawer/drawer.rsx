@@ -776,9 +776,9 @@ pub struct Props {
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// Amends the paint of the panel — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DrawerTokens`] is the right instrument instead.
+    /// Amends the paint of the panel — its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`DrawerTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What opens the drawer: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the drawer makes the control that opens it. Nothing by default, for a drawer its `open` opens.
     #[props(default)]
     pub trigger: Children,

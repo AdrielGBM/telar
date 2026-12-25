@@ -229,13 +229,13 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
                 None => props,
             };
             let props = match number.integer {
-                true => props.parse(Rc::new(|text: &str| {
+                true => props.parse(|text: String| {
                     text.trim()
                         .parse::<f32>()
                         .ok()
                         .filter(|value| value.is_finite())
                         .map(f32::round)
-                })),
+                }),
                 false => props,
             };
             number_input(props.build())?

@@ -176,7 +176,7 @@ impl ViewGen<'_> {
         (closure, layer_calls)
     }
 
-    /// The `SurfaceStyle` a `surface:` names, as the value rather than a reading of it.
+    /// The amendment a `surface:` names, as the value rather than a reading of it.
     fn surface_expr(&self, attr: &Attr) -> String {
         let text = attr.value.text();
         let lead = text.len() - text.trim_start().len();

@@ -128,7 +128,7 @@ canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect(by_role(Role::Button).named("March 22, 2024"))?;
 
 [preview "Limits and booked days" signals(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
-date_picker label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:(Rc::new(weekend) as Rc<dyn Fn(Date<Iso>) -> bool>)
+date_picker label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:weekend
 
 [play]
 canvas.expect_disabled(by_role(Role::GridCell).named("Sunday, March 3, 2024"), true)?;

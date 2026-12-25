@@ -1,4 +1,3 @@
-use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -934,10 +933,7 @@ fn a_style_amendment_restyles_every_notice() {
     let tree = one_notice(
         ToasterProps::props()
             .toasts(queue)
-            .style(
-                Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
-                    as telar::SurfaceAmendment,
-            )
+            .style(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
             .build(),
         queue,
     );

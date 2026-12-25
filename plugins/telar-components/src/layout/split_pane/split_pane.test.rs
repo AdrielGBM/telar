@@ -3,12 +3,13 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, counted_press, hold, moved, named, press, release, scoped};
 use telar::{
-    Axis, Component, ComponentList, Delivery, LayoutItem, NamedKey, PressCount, Text, focus,
+    Axis, Component, ComponentList, Delivery, Handler, LayoutItem, NamedKey, PressCount, Text,
+    focus,
 };
 
 use telar::{
     Accessible, BorderRadius, Children, Direction, LayoutStyle, ReadSignal, Rect, RectStyle, Role,
-    RwSignal, ShapeStyle, StyledContainer, SurfaceAmendment, box_item, signal,
+    RwSignal, ShapeStyle, StyledContainer, box_item, signal,
 };
 
 use crate::layout::split_pane::split_pane::{
@@ -1203,7 +1204,7 @@ impl telar::ThemeTokens for Plain {
     }
 }
 
-fn bar_paint(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
+fn bar_paint(style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>) -> (Rect, RectStyle) {
     let mut props = SplitPaneProps::props().build();
     props.style = style;
     Split::held_as(props, panes(), Split::mounted)
@@ -1259,9 +1260,8 @@ fn a_hairline_gap_is_still_grabbed_beside_it() {
 #[test]
 fn a_style_amendment_reshapes_the_bar() {
     telar::set_theme(Plain::default());
-    let tint: SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_fill(telar::Color::rgb(0.9, 0.1, 0.1)));
-    let (_, style) = bar_paint(Some(tint));
+    let tint = |s: RectStyle, _: telar::Rect| s.with_fill(telar::Color::rgb(0.9, 0.1, 0.1));
+    let (_, style) = bar_paint(Some(tint.into()));
     assert_eq!(
         style.fill.map(|f| f.solid_color()),
         Some(telar::Color::rgb(0.9, 0.1, 0.1))

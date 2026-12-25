@@ -194,7 +194,7 @@ fn a_class_on_a_component_call_amends_its_surface_and_reads_the_component() {
     );
     let call = &code[code.find("menu(MenuProps::props()").expect("the call")..];
     assert!(
-        call.contains(".style(std::rc::Rc::new(")
+        call.contains(".style(move |__s: RectStyle, _: Rect|")
             && call.contains(".with_radius(BorderRadius::all(size))"),
         "{code}"
     );

@@ -93,6 +93,8 @@ fn insert_effect(
             source_slots: Vec::new(),
             source_versions: Vec::new(),
             made_at,
+            #[cfg(debug_assertions)]
+            has_run: false,
             height: 0,
         });
         if let Some(storage) = produces.and_then(|memo| rt.signals.get_mut(memo)) {
@@ -440,6 +442,8 @@ fn run(id: EffectId, mode: Run) {
         let mut rt = rt.borrow_mut();
         rt.observer_stack.push(id);
         rt.running_effects += 1;
+        #[cfg(debug_assertions)]
+        super::reruns::enter(&mut rt, id);
         let depth = rt.owner_stack.len();
         if let Some(owner) = owner
             && rt.owners.contains_key(owner)
@@ -455,6 +459,8 @@ fn run(id: EffectId, mode: Run) {
                 let mut rt = rt.borrow_mut();
                 rt.observer_stack.pop();
                 rt.running_effects -= 1;
+                #[cfg(debug_assertions)]
+                super::reruns::leave(&mut rt);
                 truncate_scopes(&mut rt, self.0)
             });
             end_stand_ins(ended);

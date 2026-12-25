@@ -15,7 +15,7 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
     pub(crate) variant: Variant,
-    pub(crate) item_style: Option<SurfaceAmendment>,
+    pub(crate) item_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     pub(crate) disabled: Rc<dyn Fn() -> bool>,
     /// Whether the group is drawn invalid, which every item not pressed shows in the frame it draws in the danger tone.
     pub(crate) invalid: Rc<dyn Fn() -> bool>,
@@ -80,7 +80,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub distribute: bool,
     /// Amends the surface of every item that amends none of its own, as a [`button`](crate::button)'s `style` does: the round shape a row of swatches takes.
     #[props(some, default)]
-    pub item_style: Option<SurfaceAmendment>,
+    pub item_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Whether the whole group is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, no item can be pressed, the group is skipped by Tab, and every item is announced as disabled and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,

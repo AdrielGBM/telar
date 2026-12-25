@@ -373,6 +373,7 @@ fn a_callback_prop_with_a_default_derives() {
     for source in [
         "struct P { #[props(some, default)] on_toggle: Option<telar::Handler<fn(bool)>> }",
         "struct P { #[props(default = Handler::from(telar::window::close))] on_close: Handler }",
+        "struct P { #[props(some, default)] page_label: Option<Handler<fn(usize) -> String>> }",
     ] {
         expand_str(source).unwrap_or_else(|error| panic!("{source}: {error}"));
     }

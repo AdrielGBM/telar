@@ -1,5 +1,5 @@
 [logic]
-use telar::{Binding, Rect, Size, SurfaceAmendment};
+use telar::{Binding, Rect, Size};
 
 use crate::layout::resizable::resize_handle::{
     ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
@@ -62,9 +62,9 @@ pub struct Props {
     /// The radius of the content's corners, in px, for content drawn rounded: the handles' rules run along the straight of each edge, short of the curves. 0 (the default) for square content.
     #[props(into, default)]
     pub radius: Reactive<f32>,
-    /// Amends the paint of every handle, the resizable's **principal surface**, at rest, under the pointer and while dragged. See [`telar::SurfaceStyle`] for when a theme token or [`ResizableTokens`](crate::ResizableTokens) is the right instrument instead.
+    /// Amends the paint of every handle, the resizable's **principal surface**, at rest, under the pointer and while dragged. See [`telar::amend_surface`] for when a theme token or [`ResizableTokens`](crate::ResizableTokens) is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The content, laid out in a column of that size that clips what overflows it.
     #[props(default)]
     pub children: Children,

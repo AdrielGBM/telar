@@ -26,7 +26,7 @@ pub struct Props {
     pub separator: Children,
     /// Amends the paint of the breadcrumb, its **principal surface**.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The crumbs, from the top of the path down to the page shown: [`breadcrumb_item`](crate::breadcrumb_item)s.
     #[props(default)]
     pub children: Children,

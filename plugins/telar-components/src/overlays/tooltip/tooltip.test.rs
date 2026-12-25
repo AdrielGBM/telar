@@ -1023,7 +1023,9 @@ impl telar::ThemeTokens for Themed {
 }
 
 /// A hovered tooltip saying "Move", with `style` given.
-fn hovered(style: Option<telar::SurfaceAmendment>) -> telar::testing::Scoped<ComponentList> {
+fn hovered(
+    style: Option<telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle>>,
+) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     let mut props = TooltipProps::props()
         .text("Move")
@@ -1100,7 +1102,7 @@ fn the_bubble_s_corner_follows_the_tooltip_tokens_and_its_caller_s_amendment() {
     drop(tree);
 
     let green = Color::rgba(0.1, 0.6, 0.2, 1.0);
-    let tree = hovered(Some(std::rc::Rc::new(
+    let tree = hovered(Some(telar::Handler::from(
         move |style: RectStyle, _: telar::Rect| style.with_fill(green),
     )));
     assert_eq!(bubble(&tree).0.fill, Some(Paint::Solid(green)));

@@ -12,9 +12,9 @@ pub struct Props {
     /// What the bar is for, the name a reader hears it by: "Editor", "Main".
     #[props(into)]
     pub label: Reactive<String>,
-    /// Amends the paint of the bar — this component's **principal surface**: a band behind it, say. See [`telar::SurfaceStyle`] for when a theme token is the right instrument instead.
+    /// Amends the paint of the bar — this component's **principal surface**: a band behind it, say. See [`telar::amend_surface`] for when a theme token is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The menus, laid out along the bar: [`menu`](crate::menu)s, each with a [`button`](crate::button) in its `trigger` slot.
     #[props(default)]
     pub children: Children,

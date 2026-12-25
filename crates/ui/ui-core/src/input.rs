@@ -8,11 +8,11 @@ use reactive_core::{Binding, IntoReactive, Reactive, RwSignal, effect, untrack};
 use renderer_core::{Autofill, Characters, LetterCase, TextKind, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::Handler;
 use crate::focus;
 use crate::layout_item::LeafWidget;
 use crate::layout_leaf::LayoutLeaf;
 use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Scrub, Underline};
+use crate::{Handler, KeptHandler};
 
 /// An editable text field bound to a `Binding<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
 ///
@@ -130,29 +130,37 @@ impl Input {
     }
 
     /// Runs when Enter is pressed while a field of [`Lines::One`] is focused (e.g. submit a form / run a search), and in a field of several whose [`EnterKey`](crate::EnterKey) submits; in any other field of several Enter breaks the line.
-    pub fn on_submit(mut self, on_submit: impl Into<Handler>) -> Self {
+    #[track_caller]
+    pub fn on_submit(mut self, on_submit: impl Into<KeptHandler>) -> Self {
         self.editor.on_submit = Some(on_submit.into());
         self
     }
 
     /// [`on_submit`](Self::on_submit) for a handler the caller may not have been handed: `None` leaves Enter to the field.
-    pub fn maybe_on_submit(mut self, on_submit: Option<Handler>) -> Self {
-        self.editor.on_submit = on_submit;
-        self
+    #[track_caller]
+    pub fn maybe_on_submit(self, on_submit: Option<Handler>) -> Self {
+        match on_submit {
+            Some(on_submit) => self.on_submit(on_submit),
+            None => self,
+        }
     }
 
     /// Runs when Escape is pressed while focused, just before the field hands the keyboard back.
     ///
     /// **The other half of [`on_submit`](Self::on_submit).** A field that can be committed but not abandoned is half a contract, and the missing half is the one a caller cannot write for itself: Escape is a key a focused field eats, so an application watching from outside sees the keyboard leave and has no way to tell «they gave up» from «they clicked somewhere else» — opposite answers wherever losing focus commits.
-    pub fn on_cancel(mut self, on_cancel: impl Into<Handler>) -> Self {
+    #[track_caller]
+    pub fn on_cancel(mut self, on_cancel: impl Into<KeptHandler>) -> Self {
         self.editor.on_cancel = Some(on_cancel.into());
         self
     }
 
     /// [`on_cancel`](Self::on_cancel) for a handler the caller may not have been handed.
-    pub fn maybe_on_cancel(mut self, on_cancel: Option<Handler>) -> Self {
-        self.editor.on_cancel = on_cancel;
-        self
+    #[track_caller]
+    pub fn maybe_on_cancel(self, on_cancel: Option<Handler>) -> Self {
+        match on_cancel {
+            Some(on_cancel) => self.on_cancel(on_cancel),
+            None => self,
+        }
     }
 
     /// Hears every key pressed while the field holds the keyboard, before the field acts on it; answering `true` takes the key from the field.
@@ -181,19 +189,13 @@ impl Input {
     /// Hears the paste about to happen, however it was asked for: the shortcut or, where the target reports it, a menu or a middle click (see `docs/keyboard.md`). The [`PasteRequest`] carries the pasted text, the field's current text and the byte range of it the paste replaces (empty at the caret). It answers [`PasteAnswer::Insert`] with the text to put in place of the selection, or [`PasteAnswer::HandledByApp`] when it took the paste and nothing is to be inserted. A field with no hook inserts what was pasted.
     ///
     /// What a field that must not take the clipboard as it is needs: a hook on the key could not see a paste that never came through the keyboard. A paste the hook transforms is one change of the bound value.
-    pub fn on_paste(
-        mut self,
-        f: impl for<'a> Fn(PasteRequest<'a>) -> PasteAnswer + 'static,
-    ) -> Self {
+    pub fn on_paste(mut self, f: impl Fn(PasteRequest) -> PasteAnswer + 'static) -> Self {
         self.editor.on_paste = Some(Box::new(f));
         self
     }
 
     /// [`on_paste`](Self::on_paste) for a hook the caller may not have been handed: `None` inserts what was pasted.
-    pub fn maybe_on_paste(
-        self,
-        f: Option<impl for<'a> Fn(PasteRequest<'a>) -> PasteAnswer + 'static>,
-    ) -> Self {
+    pub fn maybe_on_paste(self, f: Option<impl Fn(PasteRequest) -> PasteAnswer + 'static>) -> Self {
         match f {
             Some(f) => self.on_paste(f),
             None => self,
@@ -305,10 +307,11 @@ impl Input {
     /// Makes the field of [`Lines::One`] a combobox typed into: its text filters a list of choices it opens, which a reader hears it name as a list box while the keyboard stays in the field, and the list shows while `expanded` reads true. `open` runs on a primary press on the field, once the press has put the caret, and when the field is [activated](focus::AccessAction::Activate) without a pointer, by a reader or a tap a box around it passes on, once the field has taken the keyboard: what opens the list.
     ///
     /// Point a reader at the list with [`controls`](Self::controls) and at the row its cursor rests on with [`active_descendant`](Self::active_descendant); the keys that walk it are the caller's, heard through [`on_key`](Self::on_key) before the field acts on them.
+    #[track_caller]
     pub fn combo_box(
         mut self,
         expanded: impl Fn() -> bool + 'static,
-        open: impl Into<Handler>,
+        open: impl Into<KeptHandler>,
     ) -> Self {
         debug_assert!(
             self.editor.role == focus::Role::TextInput,

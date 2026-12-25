@@ -28,7 +28,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub disabled: Reactive<bool>,
     /// Amends the paint of its surface, as a [`button`](crate::button)'s `style` does, in place of the group's `item_style`.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Drawn in place of the label, centered where an icon stands: a disc of the color a swatch offers.
     #[props(default)]
     pub children: Children,
@@ -81,7 +81,7 @@ let style = {
     let (pressed, disabled) = (selected.clone(), disabled.clone());
     let marked =
         move || wrong.as_ref().is_some_and(|wrong| wrong()) && !pressed.get() && !disabled();
-    Rc::new(move |paint: RectStyle, rect: Rect| {
+    move |paint: RectStyle, rect: Rect| {
         let paint = match marked() {
             true => {
                 // A ghost item draws no frame of its own, so it takes the one an outline item draws.
@@ -96,10 +96,10 @@ let style = {
             false => paint,
         };
         match &own {
-            Some(own) => own(paint, rect),
+            Some(own) => own.run(paint, rect),
             None => paint,
         }
-    }) as SurfaceAmendment
+    }
 };
 
 [view]

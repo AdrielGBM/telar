@@ -129,20 +129,43 @@ impl Exclusion {
     }
 }
 
-/// A callback prop's handler, and the arguments of the closure its setter takes.
+/// A callback prop's handler, and the arguments and the answer of the closure its setter takes.
 pub struct Callback {
     /// The `Handler<…>` type as the field writes it.
     handler: Type,
     arguments: Vec<Type>,
+    /// `-> R`, or nothing for a callback that answers nothing.
+    output: syn::ReturnType,
     /// Whether the field holds an `Option` of the handler.
     optional: bool,
 }
 
 impl Callback {
-    /// The function type the handler is named by, `fn(A, B)`, which [`IntoHandler`](telar::IntoHandler) is keyed on.
+    /// The function type the handler is named by, `fn(A, B)` or `fn(A) -> R`, which [`IntoHandler`](telar::IntoHandler) is keyed on.
     fn signature(&self) -> TokenStream2 {
-        let arguments = &self.arguments;
-        quote! { fn(#(#arguments),*) }
+        let (arguments, output) = (&self.arguments, &self.output);
+        quote! { fn(#(#arguments),*) #output }
+    }
+
+    /// The bound of the closure the prop's setter takes.
+    fn closure(&self) -> TokenStream2 {
+        let (arguments, output) = (&self.arguments, &self.output);
+        quote! { impl ::core::ops::Fn(#(#arguments),*) #output + 'static }
+    }
+
+    /// This callback with each of its types as `retyped` writes it.
+    fn retyped(&self, retyped: impl Fn(&Type) -> Type) -> Self {
+        Self {
+            handler: retyped(&self.handler),
+            arguments: self.arguments.iter().map(&retyped).collect(),
+            output: match &self.output {
+                syn::ReturnType::Default => syn::ReturnType::Default,
+                syn::ReturnType::Type(arrow, ty) => {
+                    syn::ReturnType::Type(*arrow, Box::new(retyped(ty)))
+                }
+            },
+            optional: self.optional,
+        }
     }
 }
 
@@ -155,16 +178,16 @@ impl Prop {
     ///
     /// **`impl Into<T>` is opt-in, and that is not timidity.** A generic parameter leaves a literal's type unconstrained, so it falls back — `.size(20.0)` infers `f64` and needs `f32: From<f64>`, which does not exist (a warning today, a hard error soon), and `.span(5)` infers `i32` and needs `u32: From<i32>`, which is an error already. Coercion is right for a prop whose type exists to accept several shapes, `Reactive<T>` above all; it is wrong for a plain number. Declaring it means forgetting it fails loudly on the author's line instead of quietly bending a literal.
     ///
-    /// **`some` and `into` are separate knobs because they answer separate questions.** `Option<Reactive< String>>` wants both — the caller writes `title:"Export"` and means `Some(Reactive::from(…))`. But `Option<Rc<dyn Fn() -> bool>>` wants only `some`: a shared closure reaches its `dyn` type by unsizing, which is a coercion at a known parameter type and not an `Into` a generic can find. Folding them into one attribute makes one of those two cases impossible to express.
+    /// **`some` and `into` are separate knobs because they answer separate questions.** `Option<Reactive< String>>` wants both — the caller writes `title:"Export"` and means `Some(Reactive::from(…))`. But `Option<Rc<dyn Fn(&Key)>>` wants only `some`: a shared closure reaches its `dyn` type by unsizing, which is a coercion at a known parameter type and not an `Into` a generic can find. Folding them into one attribute makes one of those two cases impossible to express.
     ///
     /// **A callback's setter is bounded by `Fn` itself**, since that bound is the only one rustc reads a closure's argument types from: through an `Into<Handler<fn(bool)>>`, `.on_toggle(|on| …)` would need `|on: bool|`.
     fn setter_param(&self) -> (TokenStream2, TokenStream2) {
         let ty = &self.ty;
         if let Some(callback) = &self.callback {
-            let (handler, arguments) = (&callback.handler, &callback.arguments);
+            let handler = &callback.handler;
             let held = quote! { <#handler as ::core::convert::From<_>>::from(value) };
             return (
-                quote! { impl ::core::ops::Fn(#(#arguments),*) + 'static },
+                callback.closure(),
                 match callback.optional {
                     true => quote! { ::core::option::Option::Some(#held) },
                     false => held,
@@ -284,6 +307,7 @@ impl Prop {
             let store = required.unwrap_or_else(|| quote! { self.#maybe(value) });
             return quote! {
                 #[doc(hidden)]
+                #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #forward<S>(self, value: impl ::telar::__markup::PropOption<#inner, #kind, S>) -> #returns {
                     let value = ::telar::__markup::PropOption::into_option(value);
                     #store
@@ -294,6 +318,7 @@ impl Prop {
             let (param, _) = self.setter_param();
             return quote! {
                 #[doc(hidden)]
+                #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #forward(self, value: #param) -> #returns {
                     self.#name(value)
                 }
@@ -303,6 +328,7 @@ impl Prop {
         let maybe = format_ident!("maybe_{}", name.unraw());
         quote! {
             #[doc(hidden)]
+            #[cfg_attr(debug_assertions, track_caller)]
             pub fn #forward(self, value: impl ::telar::IntoHandler<#signature>) -> #returns {
                 self.#maybe(::telar::IntoHandler::into_handler(value))
             }
@@ -318,6 +344,7 @@ impl Prop {
         let setter = format_ident!("__template_{}", name.unraw());
         quote! {
             #[doc(hidden)]
+            #[cfg_attr(debug_assertions, track_caller)]
             pub fn #setter(
                 self,
                 build: impl ::core::ops::Fn(#value) -> ::core::result::Result<
@@ -341,6 +368,7 @@ impl Prop {
         if let Some(inner) = reactive_inner(&target) {
             return quote! {
                 #[doc(hidden)]
+                #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #follow<V: ::telar::IntoReactive<#inner>>(
                     self,
                     read: impl Fn() -> V + 'static,
@@ -399,8 +427,8 @@ impl Prop {
     }
 }
 
-/// What a `Handler<fn(A, B)>` is called with, `[A, B]`, and nothing for a bare `Handler`, written by any path that ends in it; `None` for any other type. A handler named by anything but its `fn(…)` is refused, since the closure its setter takes is spelled from those arguments.
-fn handler_arguments(ty: &Type) -> Result<Option<Vec<Type>>, syn::Error> {
+/// What a `Handler<fn(A, B) -> R>` is called with, `[A, B]`, and answers, `-> R`, both nothing for a bare `Handler`, written by any path that ends in it; `None` for any other type. A handler named by anything but its `fn(…)` is refused, since the closure its setter takes is spelled from it.
+fn handler_signature(ty: &Type) -> Result<Option<(Vec<Type>, syn::ReturnType)>, syn::Error> {
     let Type::Path(path) = ty else {
         return Ok(None);
     };
@@ -411,26 +439,23 @@ fn handler_arguments(ty: &Type) -> Result<Option<Vec<Type>>, syn::Error> {
         return Ok(None);
     }
     let signature = match &last.arguments {
-        syn::PathArguments::None => return Ok(Some(Vec::new())),
+        syn::PathArguments::None => return Ok(Some((Vec::new(), syn::ReturnType::Default))),
         syn::PathArguments::AngleBracketed(args) => {
             match args.args.iter().collect::<Vec<_>>()[..] {
-                [syn::GenericArgument::Type(Type::FnPtr(signature))]
-                    if matches!(signature.output, syn::ReturnType::Default) =>
-                {
-                    Some(signature)
-                }
+                [syn::GenericArgument::Type(Type::FnPtr(signature))] => Some(signature),
                 _ => None,
             }
         }
         syn::PathArguments::Parenthesized(_) => None,
     };
     match signature {
-        Some(signature) => Ok(Some(
+        Some(signature) => Ok(Some((
             signature.inputs.iter().map(|arg| arg.ty.clone()).collect(),
-        )),
+            signature.output.clone(),
+        ))),
         None => Err(syn::Error::new(
             last.arguments.span(),
-            "a callback prop names what its handler is called with as `Handler<fn(…)>`, since its setter takes a closure of those arguments",
+            "a callback prop names what its handler is called with as `Handler<fn(…)>`, since its setter takes a closure of that type",
         )),
     }
 }
@@ -446,7 +471,7 @@ fn callback_of(
     let key = name.unraw();
     if !some
         && let Some(inner) = option_inner(ty)
-        && handler_arguments(&inner)?.is_some()
+        && handler_signature(&inner)?.is_some()
     {
         return Err(syn::Error::new(
             ty.span(),
@@ -458,7 +483,7 @@ fn callback_of(
     let held = some.then(|| option_inner(ty)).flatten();
     let optional = held.is_some();
     let handler = held.unwrap_or_else(|| ty.clone());
-    let Some(arguments) = handler_arguments(&handler)? else {
+    let Some((arguments, output)) = handler_signature(&handler)? else {
         return Ok(None);
     };
     if into {
@@ -480,6 +505,7 @@ fn callback_of(
     Ok(Some(Callback {
         handler,
         arguments,
+        output,
         optional,
     }))
 }
@@ -717,9 +743,9 @@ impl Retyped {
                 }
             }
             Some(callback) => {
-                let handler = retyped(&callback.handler);
-                let arguments: Vec<Type> = callback.arguments.iter().map(retyped).collect();
-                let signature = quote! { fn(#(#arguments),*) };
+                let callback = callback.retyped(retyped);
+                let (handler, signature, closure) =
+                    (&callback.handler, callback.signature(), callback.closure());
                 let maybe = format_ident!("maybe_{}", name.unraw());
                 let made = quote! { <#handler as ::core::convert::From<_>>::from(value) };
                 let started = match &prop.default {
@@ -745,7 +771,8 @@ impl Retyped {
                     "[`{name}`](Self::{name}) for a handler held already, such as a component's own callback prop handed on: `None` leaves the prop as it was."
                 );
                 quote! {
-                    pub fn #name<#generic>(self, value: impl ::core::ops::Fn(#(#arguments),*) + 'static) -> #returns {
+                    #[cfg_attr(debug_assertions, track_caller)]
+                    pub fn #name<#generic>(self, value: #closure) -> #returns {
                         #body
                     }
 
@@ -756,6 +783,7 @@ impl Retyped {
                     }
 
                     #[doc(hidden)]
+                    #[cfg_attr(debug_assertions, track_caller)]
                     pub fn #forward<#generic>(self, value: impl ::telar::IntoHandler<#signature>) -> #returns {
                         self.#maybe(::telar::IntoHandler::into_handler(value))
                     }
@@ -1232,6 +1260,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let body = rebuilt(name, &stored);
         quote! {
             impl #declared #builder #before #where_clause {
+                #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #name(self, value: #param) -> #returns {
                     #body
                 }
@@ -1285,6 +1314,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         let others = with_own(true, others);
         quote! {
             impl #others #builder #before #where_clause {
+                #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #name(self, value: #param) -> #builder #after {
                     #carried
                 }

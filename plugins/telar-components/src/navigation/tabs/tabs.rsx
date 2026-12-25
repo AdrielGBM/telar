@@ -263,9 +263,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Whether a horizontal bar too narrow for its tabs fades them toward each edge past which more of them run, as a scroll that [fades its edges](telar::LayoutScrollArea::fade_edges) does, so the bar shows it runs on. On by default.
     #[props(default = true)]
     pub fade_edges: bool,
-    /// Amends the paint of the bar, its **principal surface**: the rule of a line bar, a band behind the whole bar. See [`telar::SurfaceStyle`] for when a theme token or [`TabsTokens`] is the right instrument instead.
+    /// Amends the paint of the bar, its **principal surface**: the rule of a line bar, a band behind the whole bar. See [`telar::amend_surface`] for when a theme token or [`TabsTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What stands at the end of the bar, for tools that act on the panel shown: after the tabs at the inline end of a horizontal bar, the tabs taking the room left, and under the tabs of a vertical one.
     #[props(default)]
     pub trailing: Children,

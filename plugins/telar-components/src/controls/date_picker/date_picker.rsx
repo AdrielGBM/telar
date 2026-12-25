@@ -49,7 +49,7 @@ pub struct Props {
     pub max: Option<Date<Iso>>,
     /// Which days cannot be picked, besides those outside [`min`](Self::min) and [`max`](Self::max): days already booked. They are still walked to, announced as unavailable.
     #[props(some, default)]
-    pub unavailable: Option<Rc<dyn Fn(Date<Iso>) -> bool>>,
+    pub unavailable: Option<Handler<fn(Date<Iso>) -> bool>>,
     /// How many months are shown side by side, the first holding the day picked or today. At least one.
     #[props(default = 1)]
     pub months: usize,
@@ -112,12 +112,12 @@ let active = signal(start);
 let anchor = signal(None::<Date<Iso>>);
 let (min, max) = (props.min, props.max);
 let blocked = props.unavailable.clone();
-let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
+let out_of_reach: Handler<fn(Date<Iso>) -> bool> = {
     let blocked = blocked.clone();
-    Rc::new(move |date: Date<Iso>| {
+    Handler::from(move |date: Date<Iso>| {
         min.is_some_and(|min| date < min)
             || max.is_some_and(|max| date > max)
-            || blocked.as_ref().is_some_and(|blocked| blocked(date))
+            || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
     })
 };
 let within = move |date: Date<Iso>| match (min, max) {
@@ -181,17 +181,17 @@ let period_roving = RovingGroup::grid(
     },
     move || period_grid.get(),
 );
-let pick: Rc<dyn Fn(Date<Iso>)> = {
+let pick: Handler<fn(Date<Iso>)> = {
     let (out_of_reach, disabled, on_change, on_range_change, range, value) = (
-        Rc::clone(&out_of_reach),
+        out_of_reach,
         Rc::clone(&disabled),
         props.on_change.clone(),
         props.on_range_change.clone(),
         range.clone(),
         value.clone(),
     );
-    Rc::new(move |date: Date<Iso>| {
-        if disabled() || out_of_reach(date) {
+    Handler::from(move |date: Date<Iso>| {
+        if disabled() || out_of_reach.run(date) {
             return;
         }
         active.set(date);
@@ -228,13 +228,13 @@ let chosen_by = {
     }
 };
 let within_reach = {
-    let out_of_reach = Rc::clone(&out_of_reach);
+    let out_of_reach = out_of_reach;
     move |picks: Picks| {
         let picked = picks.as_range();
-        !out_of_reach(picked.start()) && !out_of_reach(picked.end())
+        !out_of_reach.run(picked.start()) && !out_of_reach.run(picked.end())
     }
 };
-let apply: Rc<dyn Fn(Picks)> = {
+let apply: Handler<fn(Picks)> = {
     let (within_reach, disabled, on_change, on_range_change, range, value) = (
         within_reach.clone(),
         Rc::clone(&disabled),
@@ -243,7 +243,7 @@ let apply: Rc<dyn Fn(Picks)> = {
         range.clone(),
         value.clone(),
     );
-    Rc::new(move |picks: Picks| {
+    Handler::from(move |picks: Picks| {
         if disabled() || !within_reach(picks) {
             return;
         }
@@ -266,10 +266,10 @@ let apply: Rc<dyn Fn(Picks)> = {
         }
     })
 };
-let pick_period: Rc<dyn Fn(Date<Iso>)> = {
+let pick_period: Handler<fn(Date<Iso>)> = {
     let (disabled, roving, period_roving) =
         (Rc::clone(&disabled), roving.clone(), period_roving.clone());
-    Rc::new(move |period: Date<Iso>| {
+    Handler::from(move |period: Date<Iso>| {
         let View::Periods(periods) = view.peek() else {
             return;
         };
@@ -385,7 +385,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                 button label:($preset.label().to_string()) variant:ghost tone:ink size:size
                         selected:chosen
                         disabled:(unavailable() || !within_reach(picks))
-                        on_press:(move |_| apply(picks))
+                        on_press:(move |_| apply.run(picks))
     col role:namedgroup a11y_label:$props.label described:(described()) invalid:(invalid()) gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         row align:center gap:(shared::gap_xs(size))
@@ -419,7 +419,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                         text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                             for (date, in_month) in week
                                                 date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
-                                                        algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
+                                                        algorithm:algorithm pick:(pick) out_of_reach:(out_of_reach) disabled:(unavailable()) size:size
                 View::Periods(periods)
                     let periods = periods.peek()
                     grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width track_node_id:period_grid autofocus:fallback
@@ -427,5 +427,5 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                             box role:row contents
                                 for period in $line key iso_key(*period)
                                     date_picker_period period:(period.peek()) periods:periods roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
-                                            algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
+                                            algorithm:algorithm pick:(pick_period) out_of_reach:(move |period| period_out_of_reach(periods, period))
                                             disabled:(unavailable()) size:size

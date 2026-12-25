@@ -6,8 +6,10 @@ use telar::{BorderRadius, Characters, Key, LetterCase, NamedKey, RectStyle, Role
 
 const ENTER_ALL: &str = "Enter all 6 digits.";
 
-fn square_cells() -> telar::SurfaceAmendment {
-    Rc::new(|style: RectStyle, _: telar::Rect| style.with_radius(BorderRadius::all(2.0)))
+fn square_cells() -> telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle> {
+    telar::Handler::from(|style: RectStyle, _: telar::Rect| {
+        style.with_radius(BorderRadius::all(2.0))
+    })
 }
 
 [previews "Controls/Code input" layout:centered]

@@ -1,4 +1,3 @@
-use std::rc::Rc;
 use std::time::Duration;
 
 use telar::focus::Role;
@@ -585,7 +584,7 @@ fn its_words_follow_the_locale_and_the_caller() {
                 .dots(true)
                 .previous_label("Back")
                 .next_label(Reactive::Const(String::from("On")))
-                .dot_label(Rc::new(|number: usize| format!("Place {number}")))
+                .dot_label(|number| format!("Place {number}"))
                 .build(),
         )
     });

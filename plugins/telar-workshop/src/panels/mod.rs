@@ -8,14 +8,12 @@ mod editors;
 
 use std::cell::Cell;
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, markup};
 use telar::ControlSize;
 use telar::{
     AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Press,
-    Reactive, RectStyle, Region, RwSignal, SurfaceAmendment, box_item, effect, layout_signal, memo,
-    signal,
+    Reactive, Rect, RectStyle, Region, RwSignal, box_item, effect, layout_signal, memo, signal,
 };
 use telar_components::{
     ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,
@@ -63,7 +61,7 @@ pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
             .value(state.panel_tab())
             .label(strings::reactive(PANELS))
             .appearance(TabsAppearance::Line)
-            .style(subtle_rule())
+            .style(subtle_rule)
             .trailing(Children::one(move || end(&ends, &room, folded)))
             .children(Children::new(move || {
                 TABS.into_iter()
@@ -143,14 +141,14 @@ fn end(
 }
 
 /// The strip's rule in the workbench's own quiet line.
-fn subtle_rule() -> SurfaceAmendment {
-    Rc::new(|style: RectStyle, _: telar::Rect| match style.border {
+fn subtle_rule(style: RectStyle, _: Rect) -> RectStyle {
+    match style.border {
         Some(border) => style.with_border(Border {
             paint: use_workbench_tokens().border_subtle.into(),
             ..border
         }),
         None => style,
-    })
+    }
 }
 
 /// Folds the panels down to their strip of tabs, or unfolds them; with the panels on the right, where a strip of tabs has no room to stand on its own, it hides them instead.

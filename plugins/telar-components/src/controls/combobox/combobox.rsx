@@ -112,9 +112,9 @@ pub struct Props<T: RowKey> {
     /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message.
     #[props(default)]
     pub empty: EmptyContent,
-    /// Amends the paint of the frame, the combobox's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
+    /// Amends the paint of the frame, the combobox's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The choices, in the order the list shows them and the tags of a combobox of several stand in: [`option`](crate::option)s whose value is a `T`, under a [`group`](crate::group) where they share a heading, and parted by a [`separator`](crate::separator). Declared rather than built: the combobox reads the labels of the choices it holds from them, and builds only the rows on screen while its list is open.
     #[props(default)]
     pub children: Rows<T>,
@@ -340,9 +340,9 @@ if let Some(on_query) = props.on_query {
     });
 }
 
-let after_pick: Rc<dyn Fn()> = {
+let after_pick: Handler = {
     let (fill, restore) = (Rc::clone(&fill), Rc::clone(&restore));
-    Rc::new(move || match several {
+    Handler::from(move || match several {
         true => fill(String::new()),
         false => {
             dropped.open.set(false);
@@ -351,14 +351,14 @@ let after_pick: Rc<dyn Fn()> = {
     })
 };
 let picked = {
-    let after_pick = Rc::clone(&after_pick);
-    Handler::from(move |_: T| after_pick())
+    let after_pick = after_pick;
+    Handler::from(move |_: T| after_pick.run())
 };
 let create = props.on_create.map(|on_create| {
-    let after_pick = Rc::clone(&after_pick);
+    let after_pick = after_pick;
     Handler::from(move |typed: String| {
         on_create.run(typed);
-        after_pick();
+        after_pick.run();
     })
 });
 let clear = props.on_clear.map(|on_clear| {
@@ -372,11 +372,11 @@ let clear = props.on_clear.map(|on_clear| {
         }
     })
 });
-let remove: Rc<dyn Fn(&T)> = {
+let remove: Handler<fn(T)> = {
     let selection = selection.clone();
-    Rc::new(move |value: &T| {
+    Handler::from(move |value: T| {
         if let Selection::Many { rows, .. } = &selection {
-            rows.update(|rows| rows.retain(|row| row != value));
+            rows.update(|rows| rows.retain(|row| *row != value));
         }
     })
 };
@@ -386,7 +386,7 @@ let on_key = {
         Rc::clone(&written),
         Rc::clone(&open_at),
         Rc::clone(&restore),
-        Rc::clone(&remove),
+        remove,
     );
     move |key: &Key, modifiers: ModifiersState| -> bool {
         let options = dropped.shown.peek().filter(|_| dropped.open.peek());
@@ -395,7 +395,7 @@ let on_key = {
             (Key::Named(NamedKey::Backspace), _) if several && text.with(String::is_empty) => {
                 match untrack(|| chosen.get()).last() {
                     Some((value, _)) => {
-                        remove(value);
+                        remove.run(value.clone());
                         true
                     }
                     None => false,
@@ -580,11 +580,11 @@ let chips = match several {
             move || chosen.get(),
             |(value, _)| value.clone(),
             move |chosen| {
-                let remove = Rc::clone(&remove);
+                let remove = remove;
                 chip(
                     size,
                     Reactive::of(move || chosen.get().1),
-                    Handler::from(move || remove(&chosen.peek().0)),
+                    Handler::from(move || remove.run(chosen.peek().0)),
                     line,
                 )
             },

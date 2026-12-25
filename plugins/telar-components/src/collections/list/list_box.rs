@@ -184,7 +184,7 @@ fn built<K: RowKey>(
             RowSelection::new(setup.selection.clone()),
             |_| true,
             RowPlaces::measured(viewport, size, row_height, setup.wrap),
-            setup.on_activate.clone(),
+            setup.on_activate,
         );
         let options = Options::new(
             state,

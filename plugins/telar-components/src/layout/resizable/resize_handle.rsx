@@ -2,8 +2,8 @@
 use std::rc::Rc;
 
 use telar::{
-    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, ModifiersState,
-    NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Transaction,
+    Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Handler, Key,
+    ModifiersState, NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, Transaction,
     focus::{Role, Step},
     step_factor, untrack, use_direction, use_direction_at,
 };
@@ -374,7 +374,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub label: Option<Reactive<String>>,
     /// Amends the paint of the handle at rest, under the pointer and while dragged.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let edge = props.edge;

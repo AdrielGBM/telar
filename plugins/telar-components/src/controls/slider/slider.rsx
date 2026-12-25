@@ -7,8 +7,8 @@ use telar::{
     AlignItems, Axis, Binding, Border, BoxText, Children, Clip, ClippedItem, Container,
     ControlSize, Direction, Handler, Insets, JustifyContent, LayoutError, LayoutItem,
     LayoutStyle, Look, NodeId, NumericValue, Reactive, RectStyle, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, SurfaceAmendment, Text, Tone, Transaction, Value, Variant,
-    amend_surface, box_item,
+    SizeDimension, StyledContainer, Text, Tone, Transaction, Value, Variant, amend_surface,
+    box_item,
     focus::{self, FocusId, Role, Step},
     signal, use_direction_at,
 };
@@ -18,7 +18,7 @@ use crate::shared::edit::write_through;
 use crate::shared::field_member::FieldMember;
 use crate::shared::{self, Wash};
 use crate::strings;
-use crate::{CaptionedProps, Format, LabelPlacement, captioned};
+use crate::{CaptionedProps, LabelPlacement, captioned};
 
 /// A slider's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -168,7 +168,7 @@ pub struct Props<T: SliderValue> {
     pub readout: bool,
     /// How a value is written where [`readout`](Self::readout) writes it, and the words a reader hears for each thumb's value. `None` (the default) writes the number with up to three decimals after the language's separator, as a [`number_input`](crate::number_input) does, and leaves a reader the bare number.
     #[props(some, default)]
-    pub format: Option<Format>,
+    pub format: Option<Handler<fn(f32) -> String>>,
     /// A small caption by the track, and what a reader calls each thumb. With `label_hidden` it is not drawn and still names the thumbs.
     #[props(into)]
     pub label: Reactive<String>,
@@ -198,10 +198,10 @@ pub struct Props<T: SliderValue> {
     pub track: Children,
     /// Amends the paint of the fill, the part of the track between the start and the thumb, or between the first thumb and the last.
     #[props(some, default)]
-    pub fill_style: Option<SurfaceAmendment>,
-    /// Amends the paint of the track, the slider's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`SliderTokens`] is the right instrument instead.
+    pub fill_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
+    /// Amends the paint of the track, the slider's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`SliderTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// How the slider is drawn while it reads: its tone, disabled or not, and the ink of the place it sits in, which its colors are worked out from.
@@ -473,9 +473,9 @@ let transaction = Transaction::new(value.clone())
             }
         }
     });
-let commit: Rc<dyn Fn(usize, f32) -> bool> = {
+let commit: Handler<fn(usize, f32) -> bool> = {
     let value = value.clone();
-    Rc::new(move |index: usize, at: f32| {
+    Handler::from(move |index: usize, at: f32| {
         let now = value.peek();
         let low = match index {
             0 => min,
@@ -511,7 +511,7 @@ let said = {
         .ok()?;
         Some(Value::Number {
             reading,
-            text: format.as_ref().map(|format| format(at).into()),
+            text: format.as_ref().map(|format| format.run(at).into()),
         })
     }
 };
@@ -533,8 +533,8 @@ for index in 0..T::THUMBS {
     };
     let painted = paint.clone();
     let shift = {
-        let (commit, value) = (Rc::clone(&commit), value.clone());
-        move |distance: f32| commit(index, value.peek().thumb(index) + distance)
+        let (commit, value) = (commit, value.clone());
+        move |distance: f32| commit.run(index, value.peek().thumb(index) + distance)
     };
     let name = {
         let label = label.clone();
@@ -581,15 +581,15 @@ for index in 0..T::THUMBS {
             }
         })
         .on_assign({
-            let commit = Rc::clone(&commit);
+            let commit = commit;
             move |assigned| {
                 assigned
                     .reading()
-                    .is_some_and(|reading| commit(index, snap(reading.now() as f32)))
+                    .is_some_and(|reading| commit.run(index, snap(reading.now() as f32)))
             }
         })
         .on_key({
-            let commit = Rc::clone(&commit);
+            let commit = commit;
             move |key: &telar::Key| {
                 use telar::NamedKey::*;
                 let rising = match (orientation, use_direction_at(thumb_node)) {
@@ -604,8 +604,8 @@ for index in 0..T::THUMBS {
                     telar::Key::Named(ArrowLeft) => shift(-rising * stride * factor),
                     telar::Key::Named(PageUp) => shift(page),
                     telar::Key::Named(PageDown) => shift(-page),
-                    telar::Key::Named(Home) => commit(index, min),
-                    telar::Key::Named(End) => commit(index, max),
+                    telar::Key::Named(Home) => commit.run(index, min),
+                    telar::Key::Named(End) => commit.run(index, max),
                     _ => return false,
                 };
                 true
@@ -780,7 +780,7 @@ let lane = lane
                 index
             });
             grabbed.set(Some(index));
-            commit(index, at);
+            commit.run(index, at);
         }
     })
     .on_drag_end({
@@ -820,14 +820,15 @@ let control = box_item(Container::new(control_box(), parts)?.styled_by(control_b
 
 let written = readout.then(|| {
     let value = value.clone();
-    let format: Format = format.unwrap_or_else(|| Rc::new(shared::plain_number));
+    let format: Handler<fn(f32) -> String> =
+        format.unwrap_or_else(|| Handler::from(shared::plain_number));
     Children::one(move || {
-        let (format, value) = (Rc::clone(&format), value.clone());
+        let (format, value) = (format, value.clone());
         let text = Text::declaring(
             move || {
                 let now = value.get();
                 (0..T::THUMBS)
-                    .map(|index| format(now.thumb(index)))
+                    .map(|index| format.run(now.thumb(index)))
                     .collect::<Vec<_>>()
                     .join(" – ")
             },

@@ -74,9 +74,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Whether it cannot be chosen now: it takes no press, the arrows pass over it, it is announced as disabled, and it draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Amends the paint of the tab's box, its **principal surface**, chosen or not, at rest, hovered and pressed. See [`telar::SurfaceStyle`] for when a theme token or [`TabsTokens`] is the right instrument instead.
+    /// Amends the paint of the tab's box, its **principal surface**, chosen or not, at rest, hovered and pressed. See [`telar::amend_surface`] for when a theme token or [`TabsTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The tab's panel, shown after the bar while the tab is chosen: built the first time it is, and kept from then on.
     #[props(default)]
     pub children: Children,

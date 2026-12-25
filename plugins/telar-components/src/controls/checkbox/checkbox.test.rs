@@ -204,12 +204,11 @@ fn the_box_scales_with_the_checkbox_s_size() {
 
 #[test]
 fn a_style_amendment_reshapes_the_box_checked_and_unchecked() {
-    let round: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(5.0)));
+    let round = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(5.0));
     for on in [false, true] {
         crate::test_support::fresh_layout_runtime();
         let mut props = checked(on);
-        props.style = Some(round.clone());
+        props.style = Some(round.into());
         assert_eq!(
             drawn(props).style.radius,
             BorderRadius::all(5.0),

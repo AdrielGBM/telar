@@ -19,7 +19,8 @@ pub(crate) struct Props {
     /// The day an empty part steps from.
     pub around: Rc<dyn Fn() -> Date<Iso>>,
     /// Hands the keyboard to the part `by` places on from a part of this date, across every date the field holds.
-    pub walk: Rc<dyn Fn(&Parts, DateField, isize) -> bool>,
+    #[props(some, default)]
+    pub walk: Option<Handler<fn(Parts, DateField, isize) -> bool>>,
     /// Whether the date typed fails its checks.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
@@ -50,9 +51,9 @@ let shape = move || {
         calendar().numeric_layout().to_vec(),
     )
 };
-let walk: Rc<dyn Fn(DateField, isize) -> bool> = {
-    let (walk, parts) = (Rc::clone(&props.walk), parts.clone());
-    Rc::new(move |field, by| walk(&parts, field, by))
+let walk: Handler<fn(DateField, isize) -> bool> = {
+    let (walk, parts) = (props.walk, parts.clone());
+    Handler::from(move |field, by| walk.is_some_and(|walk| walk.run(parts.clone(), field, by)))
 };
 let around = Rc::clone(&props.around);
 let (invalid, described) = (props.invalid.clone(), props.described.clone());
@@ -71,7 +72,7 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                     match piece
                         DatePiece::Field(part)
                             date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:(Rc::clone(&around))
-                                    reads:reads walk:(Rc::clone(&walk)) invalid:(invalid.get()) described:(described.get()) size:size
+                                    reads:reads walk:(walk) invalid:(invalid.get()) described:(described.get()) size:size
                                     described_by:(described_by.get()) required:(required.get()) tone:(tone.clone())
                         DatePiece::Between(between)
                             text "{between}" color:(shared::muted()) a11y:hidden

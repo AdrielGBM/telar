@@ -169,7 +169,7 @@ fn a_control_in_a_slot_of_the_trigger_s_button_shows_nothing() {
     let sink = Rc::clone(&pinned);
     let pin: telar::Handler<fn(telar::Press)> = (move |_| sink.set(sink.get() + 1)).into();
     let trigger = Children::one(move || {
-        let pin = pin.clone();
+        let pin = pin;
         button(
             ButtonProps::props()
                 .label("Filters")
@@ -178,7 +178,7 @@ fn a_control_in_a_slot_of_the_trigger_s_button_shows_nothing() {
                         ButtonProps::props()
                             .label("Pin")
                             .icon(crate::Mark::Plus)
-                            .maybe_on_press(Some(pin.clone()))
+                            .maybe_on_press(Some(pin))
                             .build(),
                     )
                 }))

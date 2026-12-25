@@ -164,7 +164,7 @@ pub use focus_ring::{FocusRing, focus_ring};
 pub use foreign_surface::{ForeignBoundary, ForeignSurface};
 pub use frame_focus::{FrameFocus, KeyRoute};
 pub use guest_surface::{GuestAudit, GuestSurface};
-pub use handler::{Handler, HandlerSignature, IntoHandler};
+pub use handler::{Handler, HandlerSignature, IntoHandler, KeptHandler};
 pub use height_index::HeightIndex;
 pub use image::{Image, ImageSource};
 pub use ime_target::peek_ime_target;
@@ -255,7 +255,7 @@ pub use surface_fade::SurfaceFade;
 pub use surface_font::{init_surface_font_family, set_font_family, use_font_family};
 pub use surface_frame::SurfaceFrame;
 pub use surface_links::{FollowedLink, LinkCatcher, LinkFollowing};
-pub use surface_style::{SurfaceAmendment, SurfaceStyle, amend_surface};
+pub use surface_style::amend_surface;
 pub use surface_title::{
     TitleParts, compose_title, init_surface_title, peek_surface_title, set_app_title,
     set_page_title, set_title_format, use_surface_title,

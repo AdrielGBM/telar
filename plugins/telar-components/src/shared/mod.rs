@@ -220,7 +220,7 @@ pub fn pill(rect: Rect) -> BorderRadius {
 pub(crate) fn painted_corner(
     corner: f32,
     rect: Rect,
-    style: &Option<telar::SurfaceAmendment>,
+    style: &Option<telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle>>,
 ) -> f32 {
     telar::amend_surface(
         telar::RectStyle::default().with_radius(BorderRadius::all(corner)),

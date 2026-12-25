@@ -355,6 +355,8 @@ pub use theme_core::{
 #[cfg(feature = "svg")]
 pub use ui_core::Svg;
 #[cfg(feature = "runtime")]
+pub use ui_core::amend_surface;
+#[cfg(feature = "runtime")]
 pub use ui_core::{
     Breakpoints, breakpoint, layout_grid, peek_surface_size, surface_conventions,
     surface_uri_schemes, use_safe_area_insets, use_surface_height, use_surface_scale_factor,
@@ -372,8 +374,6 @@ pub use ui_core::{
     scroll_progress_signal, scroll_progress_signal_along, scroll_takes_stroke, scroll_viewports_of,
     use_page_anchor_at, use_primary_scroll, use_scroll_viewport,
 };
-#[cfg(feature = "runtime")]
-pub use ui_core::{SurfaceAmendment, SurfaceStyle, amend_surface};
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     TitleParts, compose_title, peek_surface_title, set_page_title, set_title_format,
@@ -398,7 +398,7 @@ pub use ui_core::{
     FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, Image, ImageSource, Inherited,
     Input, IntoAnchorTarget, IntoClip, IntoDirection, IntoHandler, IntoLinkTarget,
     IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, ItemCursor, Joined,
-    KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea,
+    KeptHandler, KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea,
     LayoutTransition, Lazy, Lines, LinkTarget, Look, MIN_TARGET, Mask, MemberId, Members,
     Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen, PasteAnswer,
     PasteRequest, Path, PointerButtons, Presence, Press, PressAway, ReactiveList, Rectangle,

@@ -101,7 +101,7 @@ pub(crate) fn standing(
         sheet.size,
         None,
         vec![DrawerSnap::Content],
-        sheet.dismiss.clone(),
+        sheet.dismiss,
     );
     let swipe = pinned.swipe();
     let scrim = StyledContainer::new(
@@ -137,9 +137,7 @@ pub(crate) fn standing(
             let outlet = box_item(panel.outlet(outlet_style())?);
             let shown = match form {
                 Presentation::Floating => floating(outlet),
-                Presentation::Sheet => {
-                    sheet_form(&pinned, outlet, Rc::clone(&paint), on_arrived.clone())
-                }
+                Presentation::Sheet => sheet_form(&pinned, outlet, Rc::clone(&paint), on_arrived),
             }?;
             painted.set(Some(shown.layout_node()));
             Ok(shown)

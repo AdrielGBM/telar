@@ -56,9 +56,9 @@ pub struct Props {
     /// Runs when the link is pressed, before it is followed, handed the [`Press`]: whether the link then opens in place or beside.
     #[props(some, default)]
     pub on_press: Option<Handler<fn(Press)>>,
-    /// Amends the paint of the link's box — its **principal surface** — at rest and hovered. See [`telar::SurfaceStyle`] for when a theme token or [`LinkTokens`] is the right instrument instead.
+    /// Amends the paint of the link's box — its **principal surface** — at rest and hovered. See [`telar::amend_surface`] for when a theme token or [`LinkTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let to = props.to.clone();

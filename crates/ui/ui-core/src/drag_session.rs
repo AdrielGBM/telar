@@ -22,7 +22,7 @@ use web_time::Instant;
 use crate::Axis;
 use crate::context::layout_signal;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
-use crate::handler::Handler;
+use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
 use crate::input_region::{
     DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
@@ -90,16 +90,16 @@ pub struct AreaLayout {
 }
 
 /// A box the pointer can pick a payload up from: see [`DragSession::item`].
-pub struct DragItem<P> {
+pub struct DragItem<P: 'static> {
     payload: Rc<dyn Fn() -> Option<P>>,
     label: Option<Rc<dyn Fn() -> String>>,
     threshold: f32,
-    on_detach: Option<Handler<fn(P, (f32, f32))>>,
+    on_detach: Option<KeptHandler<fn(P, (f32, f32))>>,
     along: Option<Axis>,
     within: Option<Rc<dyn Fn() -> Rect>>,
 }
 
-impl<P> DragItem<P> {
+impl<P: 'static> DragItem<P> {
     /// An item that carries what `payload` answers as the drag starts; `None` leaves the stroke undragged.
     pub fn new(payload: impl Fn() -> Option<P> + 'static) -> Self {
         Self {
@@ -131,7 +131,7 @@ impl<P> DragItem<P> {
     /// Told the payload and where on the surface it was let go, when it is let go over no area that accepts it.
     pub fn on_detach(self, on_detach: impl Fn(P, (f32, f32)) + 'static) -> Self {
         Self {
-            on_detach: Some(Handler::from(on_detach)),
+            on_detach: Some(KeptHandler::from(on_detach)),
             ..self
         }
     }
@@ -154,16 +154,16 @@ impl<P> DragItem<P> {
 }
 
 /// A place a carried payload can be dropped: see [`DragSession::area`].
-pub struct DropArea<P> {
+pub struct DropArea<P: 'static> {
     node: NodeId,
     axis: Axis,
     layout: Rc<dyn Fn() -> AreaLayout>,
     accepts: Rc<dyn Fn(&P, DropPlace<usize>) -> bool>,
-    on_drop: Handler<fn(P, DropPlace<usize>)>,
+    on_drop: KeptHandler<fn(P, DropPlace<usize>)>,
     on_hold: Option<Rc<dyn Fn(&P, usize)>>,
 }
 
-impl<P> DropArea<P> {
+impl<P: 'static> DropArea<P> {
     /// The box `node`, whose items run along `axis`, on one line or wrapping onto further lines across it. `accepts` answers whether a payload may land at a place, and `on_drop` is told one that did.
     ///
     /// Until [`layout`](Self::layout) says otherwise the area is the box's own rect with no items, so the only place in it is `Between(0)`.
@@ -183,7 +183,7 @@ impl<P> DropArea<P> {
                 items: Vec::new(),
             }),
             accepts: Rc::new(accepts),
-            on_drop: Handler::from(on_drop),
+            on_drop: KeptHandler::from(on_drop),
             on_hold: None,
         }
     }
@@ -207,7 +207,7 @@ impl<P> DropArea<P> {
 
 /// A drag in progress, as the widgets that draw it read it.
 #[derive(Clone)]
-struct Stroke<P> {
+struct Stroke<P: 'static> {
     payload: P,
     label: Option<Arc<str>>,
     /// The item it was picked up from.
@@ -222,13 +222,13 @@ struct Stroke<P> {
 }
 
 /// What a session holds while a stroke runs, beyond what the widgets read: the pointer it follows, what watches the areas move, and the item's own say over where the payload goes.
-struct Hand<P> {
+struct Hand<P: 'static> {
     _held: HeldStroke,
     watch: OwnerId,
     item: Rc<DragItem<P>>,
 }
 
-impl<P> Drop for Hand<P> {
+impl<P: 'static> Drop for Hand<P> {
     fn drop(&mut self) {
         dispose_owner(self.watch);
     }
@@ -816,7 +816,7 @@ fn gap_at(items: &[Rect], run: Run, at: (f32, f32)) -> usize {
 /// Where in `area`, laid out as `layout`, `payload` lands with the pointer at `at`, or `None` where the area accepts it nowhere near.
 ///
 /// The pointer is measured against the line of items it is on: the last line it has reached across the axis, or the first. Over an item that accepts the payload inside, the middle half of it is inside and each outer quarter the gap on that side; over one that does not, each half is the gap on its side. Between the items, it is the gap the pointer is in. A place the area refuses gives way to the other one the pointer is near, and a gap refused next to an item refused inside is no place at all.
-fn place_at<P>(
+fn place_at<P: 'static>(
     area: &DropArea<P>,
     payload: &P,
     layout: &AreaLayout,

@@ -148,9 +148,9 @@ pub struct Props {
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// Amends the paint of the dialog's card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DialogTokens`] is the right instrument instead.
+    /// Amends the paint of the dialog's card — its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`DialogTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the dialog is: a [`Standard`](DialogKind::Standard) dialog, the default, which draws a Close and which a press on the scrim closes, or an [`Alert`](DialogKind::Alert), which asks for an answer, draws no Close and stays up when the scrim is pressed.
     #[props(default)]
     pub kind: DialogKind,

@@ -12,8 +12,8 @@ use telar::{
     ConsumedKeys, Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key,
     KeySequence, LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint,
     Press, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport,
-    ShapeStyle, Side, StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList,
-    amend_surface, box_item, effect,
+    ShapeStyle, Side, StyledContainer, Text, TextWrap, Tone, VirtualList, amend_surface, box_item,
+    effect,
     focus::{self, FocusId, Role},
     layout_signal, memo, on_cleanup, owner_in_force, signal, untrack, with_owner,
 };
@@ -59,13 +59,13 @@ pub(crate) struct Config {
     /// The box every panel is kept inside, as well as inside the window.
     pub(crate) within: Option<Reactive<Option<NodeId>>>,
     /// Amends every panel's paint.
-    pub(crate) style: SurfaceStyle,
+    pub(crate) style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Tints the rows' washes. `ink` leaves the theme's.
     pub(crate) tone: Reactive<Tone>,
     /// Closes the whole menu: a row committed, Escape on its first panel, a press away.
     pub(crate) close: Handler,
     /// Moves to the menu beside this one in a bar of menus, toward where a line reads on when told `true` and back when told `false`, answering whether there was one: what the arrows along the line do where no submenu opens or shuts. `None` for a menu that stands alone.
-    pub(crate) across: Option<Rc<dyn Fn(bool) -> bool>>,
+    pub(crate) across: Option<Handler<fn(bool) -> bool>>,
 }
 
 impl Config {
@@ -463,7 +463,7 @@ impl<K: RowKey> Menu<K> {
         self.config
             .across
             .as_ref()
-            .is_some_and(|across| across(forward))
+            .is_some_and(|across| across.run(forward))
     }
 
     /// Puts the cursor on the first row of `panel` it can take.

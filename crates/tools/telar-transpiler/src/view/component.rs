@@ -389,7 +389,7 @@ impl ViewGen<'_> {
             &raw,
             &format!("move |__s: RectStyle, {rect}: Rect| __s{chain}"),
         );
-        Some(format!("std::rc::Rc::new({closure})"))
+        Some(closure)
     }
 
     /// Emits a `children` placeholder, `children props.header [with:value] [in:ctx | member_of:group]`: builds the `Children` its expression names where it stands, or the `Template` from the value `with:` names, and splices them into the enclosing container's child accumulator, with `ctx` readable to them when `in:` provides one, or as members of `group` when `member_of:` names one. Dynamic, so the container builds a child vec (see `forces_child_vec`).

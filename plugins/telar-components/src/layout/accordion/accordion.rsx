@@ -65,7 +65,7 @@ pub struct Props {
     pub size: ControlSize,
     /// Amends the paint of the stack round its items, its **principal surface**: a frame round them, say.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The items: [`accordion_item`](crate::accordion_item)s.
     #[props(default)]
     pub children: Children,

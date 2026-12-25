@@ -8,7 +8,7 @@ use std::rc::Rc;
 use layout_core::NodeId;
 use reactive_core::{RwSignal, Transaction, effect, on_cleanup, signal};
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::surface_context::HomeSurface;
 
 /// What a person did that asks an overlay to close.
@@ -69,7 +69,7 @@ struct Entry {
     /// The box the overlay is declared in; while it or an ancestor is out of layout flow the entry is skipped.
     within: Option<NodeId>,
     heard: Heard,
-    dismiss: Handler<fn(CloseRequest)>,
+    dismiss: KeptHandler<fn(CloseRequest)>,
     /// Whether its handler is running now, which looks for what else to close under it rather than at it again.
     asked: bool,
     enter: OnEnter,
@@ -111,7 +111,7 @@ impl Heard {
 /// What Enter does with an entry while it is the topmost one shown.
 enum OnEnter {
     /// Closes it through this handler.
-    Confirms(Handler),
+    Confirms(KeptHandler),
     /// Goes on to the tree: the overlay is what Enter is about, and it takes no confirmation.
     Stops,
     /// Looks past it to the entry under it: a hint, which Enter is never about.
@@ -148,7 +148,7 @@ fn publish_depth() {
 fn push(
     within: Option<NodeId>,
     heard: Heard,
-    dismiss: Handler<fn(CloseRequest)>,
+    dismiss: KeptHandler<fn(CloseRequest)>,
     enter: OnEnter,
 ) -> DismissId {
     let id = NEXT_ID.with(|n| {
@@ -183,26 +183,30 @@ pub struct DismissRegistration {
 
 impl DismissRegistration {
     /// Registers an open overlay as the new top of the active surface's dismiss stack: `dismiss` closes it, or [holds](CloseRequest::hold) it open, which keeps its place on the stack.
-    pub fn new(dismiss: impl Into<Handler<fn(CloseRequest)>>) -> Self {
+    #[track_caller]
+    pub fn new(dismiss: impl Into<KeptHandler<fn(CloseRequest)>>) -> Self {
         Self::registered(push(None, Heard::Anywhere, dismiss.into(), OnEnter::Stops))
     }
 
     /// A registration for an overlay declared in the box `within`: Escape and Back skip it while that box or any ancestor is out of layout flow, as inside a parked [`Movable`](crate::Movable), and reach it again once it is shown.
-    pub fn within(within: NodeId, dismiss: impl Into<Handler<fn(CloseRequest)>>) -> Self {
+    #[track_caller]
+    pub fn within(within: NodeId, dismiss: impl Into<KeptHandler<fn(CloseRequest)>>) -> Self {
         Self::heard_within(within, Heard::Anywhere, dismiss)
     }
 
     /// [`within`](Self::within) for an overlay Escape, Back and Enter reach only while the keyboard is where `heard` says.
+    #[track_caller]
     pub(crate) fn heard_within(
         within: NodeId,
         heard: Heard,
-        dismiss: impl Into<Handler<fn(CloseRequest)>>,
+        dismiss: impl Into<KeptHandler<fn(CloseRequest)>>,
     ) -> Self {
         Self::registered(push(Some(within), heard, dismiss.into(), OnEnter::Stops))
     }
 
     /// A registration for a hint shown on the box `within`, such as a tooltip: Escape and Back put it away as they do any overlay, and skip it while the box is hidden as [`within`](Self::within) says, but Enter looks past it to the overlay under it, since a hint is never what Enter is about.
-    pub fn hint_within(within: NodeId, dismiss: impl Into<Handler<fn(CloseRequest)>>) -> Self {
+    #[track_caller]
+    pub fn hint_within(within: NodeId, dismiss: impl Into<KeptHandler<fn(CloseRequest)>>) -> Self {
         Self::registered(push(
             Some(within),
             Heard::Anywhere,
@@ -212,9 +216,10 @@ impl DismissRegistration {
     }
 
     /// A registration Enter can close too, through `confirm`, while it is the top. See [`confirm_top`].
+    #[track_caller]
     pub fn confirmable(
-        dismiss: impl Into<Handler<fn(CloseRequest)>>,
-        confirm: impl Into<Handler>,
+        dismiss: impl Into<KeptHandler<fn(CloseRequest)>>,
+        confirm: impl Into<KeptHandler>,
     ) -> Self {
         Self::registered(push(
             None,
@@ -225,10 +230,11 @@ impl DismissRegistration {
     }
 
     /// [`confirmable`](Self::confirmable) for an overlay declared in the box `within`; see [`within`](Self::within).
+    #[track_caller]
     pub fn confirmable_within(
         within: NodeId,
-        dismiss: impl Into<Handler<fn(CloseRequest)>>,
-        confirm: impl Into<Handler>,
+        dismiss: impl Into<KeptHandler<fn(CloseRequest)>>,
+        confirm: impl Into<KeptHandler>,
     ) -> Self {
         Self::registered(push(
             Some(within),
@@ -240,8 +246,8 @@ impl DismissRegistration {
 
     fn from_parts(
         within: Option<NodeId>,
-        dismiss: Handler<fn(CloseRequest)>,
-        confirm: Handler,
+        dismiss: KeptHandler<fn(CloseRequest)>,
+        confirm: KeptHandler,
     ) -> Self {
         Self::registered(push(
             within,
@@ -306,7 +312,7 @@ fn take(id: DismissId) -> Option<Entry> {
 }
 
 /// Marks the entry `id` as asked and hands back what closes it, or marks it as asked no more where `asked` is false.
-fn mark_asked(id: DismissId, asked: bool) -> Option<Handler<fn(CloseRequest)>> {
+fn mark_asked(id: DismissId, asked: bool) -> Option<KeptHandler<fn(CloseRequest)>> {
     with_stack(|s| {
         let entry = s.entries.iter_mut().find(|e| e.id == id)?;
         entry.asked = asked;
@@ -412,14 +418,14 @@ fn dismiss_with_transaction_in<T: Clone + PartialEq + 'static>(
     }
     let cancel = {
         let holding = holding.clone();
-        Handler::from(move |_: CloseRequest| {
+        KeptHandler::from(move |_: CloseRequest| {
             if holding.replace(false) {
                 let _ = transaction.revert();
             }
             open.set(false);
         })
     };
-    let confirm = Handler::from(move || open.set(false));
+    let confirm = KeptHandler::from(move || open.set(false));
     let registered: Cell<Option<DismissRegistration>> = Cell::new(None);
     effect(move || {
         if open.get() {

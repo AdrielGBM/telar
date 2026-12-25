@@ -1,21 +1,21 @@
 [logic]
-use crate::{Format, LabelPlacement, SliderMark};
+use crate::{LabelPlacement, SliderMark};
 use std::rc::Rc;
 use telar::preview::by_role;
 use telar::{Axis, Key, NamedKey, Role};
 
 const OPACITY_NOTE: &str = "How much of the layer shows through";
 
-fn percent() -> Format {
-    Rc::new(|share| format!("{:.0}%", share * 100.0))
+fn percent() -> Handler<fn(f32) -> String> {
+    Handler::from(|share| format!("{:.0}%", share * 100.0))
 }
 
-fn frames() -> Format {
-    Rc::new(|frame| format!("{frame:.0}"))
+fn frames() -> Handler<fn(f32) -> String> {
+    Handler::from(|frame| format!("{frame:.0}"))
 }
 
-fn exposure() -> Format {
-    Rc::new(|stops| format!("{stops:+.1}"))
+fn exposure() -> Handler<fn(f32) -> String> {
+    Handler::from(|stops| format!("{stops:+.1}"))
 }
 
 fn exposure_marks() -> Vec<SliderMark> {

@@ -98,9 +98,9 @@ pub struct Props {
     /// What a reader calls the stack. `None` (the default) uses the localized `telar_components.notifications` message.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
-    /// Amends the paint of each notice's card, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`ToastTokens`] is the right instrument instead.
+    /// Amends the paint of each notice's card, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`ToastTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

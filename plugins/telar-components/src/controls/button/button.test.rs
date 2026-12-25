@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, AvailableSpace, Border, BorderRadius, Color, Component, ComponentList, ControlSize,
-    Delivery, DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive,
-    RectStyle, SurfaceAmendment, Tone, Variant, compute_layout,
+    Delivery, DrawCommand, Event, Handler, LayoutItem, LayoutStyle, PointerButton, PointerSource,
+    Reactive, RectStyle, Tone, Variant, compute_layout,
     focus::Role,
     layout_signal, new_container,
     testing::{Scoped, scoped},
@@ -428,8 +428,7 @@ fn a_style_amendment_reshapes_every_state() {
         control: 9.0,
         buttons: None,
     });
-    let square: SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
+    let square = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
     let mut tree = laid_out(
         ButtonProps::props()
             .label("Save")
@@ -1254,4 +1253,48 @@ fn a_soft_toggle_that_is_on_is_framed_in_its_tone() {
         .border
         .map_or(Color::TRANSPARENT, |border| border.paint.solid_color());
     assert_eq!(frame, Color::TRANSPARENT);
+}
+
+/// A row taken away by a button inside it, with the keyboard, leaves the keyboard working on the rows that stay.
+#[test]
+fn a_row_its_own_button_takes_away_leaves_the_keyboard_to_the_rows_that_stay() {
+    use telar::__markup::{MarkupCall, MarkupEach, markup};
+    use telar::testing::{mount, named, route};
+    use telar::{Children, NamedKey, focus, signal};
+
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let layers = signal(vec!["Sky", "Sea"]);
+    let build = move || {
+        let rows: Children = markup(move |rows| {
+            MarkupEach::each(
+                rows,
+                move || layers.get(),
+                |layer: &&str| *layer,
+                move |row, layer| {
+                    let remove: Handler<fn(telar::Press)> = Handler::from(move |_| {
+                        let name = layer.peek();
+                        layers.update(|layers| layers.retain(|kept| *kept != name));
+                        assert_eq!(layer.peek(), name, "the row's own state is still there");
+                    });
+                    let props = ButtonProps::props()
+                        .label("Remove")
+                        .on_press(move |press| remove.run(press))
+                        .build();
+                    MarkupCall::call(row, props, button)
+                },
+                0.0,
+            )
+        });
+        telar::Container::new(LayoutStyle::new().flex_column(), rows.build().unwrap()).unwrap()
+    };
+    let mut tree = mount(build, 200, 100);
+
+    focus::focus_next();
+    route(&mut tree, &named(NamedKey::Enter));
+    assert_eq!(layers.peek(), ["Sea"]);
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    focus::focus_next();
+    route(&mut tree, &named(NamedKey::Enter));
+    assert!(layers.peek().is_empty());
 }

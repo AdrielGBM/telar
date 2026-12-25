@@ -99,5 +99,9 @@ name = "code_view"
 harness = false
 
 [[bench]]
+name = "control_build"
+harness = false
+
+[[bench]]
 name = "table_edit"
 harness = false

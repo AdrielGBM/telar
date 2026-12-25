@@ -182,6 +182,7 @@ InvalidStep
 ItemCursor
 Joined
 JustifyContent
+KeptHandler
 Key
 KeyAnswer
 KeyNav
@@ -334,7 +335,6 @@ SourceOpener
 Span
 Stroke
 StyledContainer
-SurfaceAmendment
 SurfaceCanvas
 SurfaceControl
 SurfaceConventions
@@ -342,7 +342,6 @@ SurfaceEnv
 SurfaceFade
 SurfaceFrame
 SurfaceKey
-SurfaceStyle
 SurfaceToken
 SurfaceTransition
 Svg

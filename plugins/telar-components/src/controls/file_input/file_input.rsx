@@ -53,9 +53,9 @@ pub struct Props {
     /// Fires with the files every change leaves the field holding: a pick, a clear, a removal.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Vec<PickedFile>)>>,
-    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

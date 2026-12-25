@@ -38,12 +38,12 @@ pub struct Props {
     /// The inset round the body, in logical pixels. `None` (the default) is [`metrics::gap_lg`](crate::metrics::gap_lg) at the frame's size; an application window whose content owns the whole area under the strip passes 0.
     #[props(some, default)]
     pub body_pad: Option<f32>,
-    /// Amends the paint of the card, the frame's **principal surface**: its fill, its corners, its frame. See [`telar::SurfaceStyle`].
+    /// Amends the paint of the card, the frame's **principal surface**: its fill, its corners, its frame. See [`telar::amend_surface`].
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Amends the paint of the title strip.
     #[props(some, default)]
-    pub bar_style: Option<SurfaceAmendment>,
+    pub bar_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;
@@ -65,7 +65,7 @@ let card = props.style.clone();
 // What the card is rounded by is what its own paint says, so the handles follow a floating panel's corners.
 let rounded = move || {
     let painted = card.as_ref().map_or_else(RectStyle::default, |amend| {
-        amend(RectStyle::default(), card_rect.get())
+        amend.run(RectStyle::default(), card_rect.get())
     });
     match peek_direction() {
         Direction::Ltr => painted.radius.bottom_right,

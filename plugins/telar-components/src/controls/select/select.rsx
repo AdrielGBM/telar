@@ -97,9 +97,9 @@ pub struct Props<T: RowKey> {
     /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message. It goes with [`search`](Self::search), and is refused without it.
     #[props(default)]
     pub empty: EmptyContent,
-    /// Amends the paint of the frame, the select's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
+    /// Amends the paint of the frame, the select's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The choices, in the order the list shows them: [`option`](crate::option)s whose value is a `T`, which names each, under a [`group`](crate::group) where they share a heading, and parted by a [`separator`](crate::separator). Declared rather than built: the select reads the label of the choice it holds from them while its list is shut, and builds only the rows on screen while it is open.
     #[props(default)]
     pub children: Rows<T>,

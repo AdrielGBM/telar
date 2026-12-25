@@ -149,32 +149,26 @@ pub struct Props {
     pub disabled: Reactive<bool>,
     /// Hears the keys pressed while the field holds the keyboard, before the field acts on it; answering `true` takes the key from the field. What a field that walks a list of suggestions under it needs: the arrows and Enter are keys a focused field keeps for itself. It is offered only those and the ones [`consumes_keys`](Self::consumes_keys) names.
     #[props(some, default)]
-    pub on_key: Option<InputKeyHandler>,
+    pub on_key: Option<Handler<fn(Key, ModifiersState) -> bool>>,
     /// The keys and chords [`on_key`](Self::on_key) answers on top of those a field keeps (what it types and edits with, Enter, Escape and the clipboard chords): the hook is offered no other key, so one that accepts a suggestion on Tab names `ConsumedKeys::TAB` here.
     #[props(default)]
     pub consumes_keys: ConsumedKeys,
     /// Hears the paste about to happen, with the pasted text, the input's current text and the byte range the paste replaces, however it was asked for (the shortcut or, where the target reports it, a menu or a middle click; see `docs/keyboard.md`), and answers [`PasteAnswer::Insert`] with the text to put in place of the selection or [`PasteAnswer::HandledByApp`] when the application took the paste itself and nothing is inserted. `None` (the default) inserts what was pasted. A paste it transforms is one change of `value`.
     #[props(some, default)]
-    pub on_paste: Option<InputPasteHandler>,
+    pub on_paste: Option<Handler<fn(PasteRequest) -> PasteAnswer>>,
     /// The suggestion a field like that has its cursor on, so a reader announces it while the keyboard stays in the field. `None` (the default) points at nothing.
     #[props(some, default)]
     pub active_descendant: Option<Rc<dyn Fn() -> Option<FocusId>>>,
     /// The list of suggestions such an input opens, so a reader is told where they are and the row [`active_descendant`](Self::active_descendant) names is looked for in it. `None` (the default) names none.
     #[props(some, default)]
     pub controls: Option<Rc<dyn Fn() -> Option<FocusId>>>,
-    /// Amends the paint of the framed box — the input's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the framed box — the input's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Receives the id the editor typed into holds in the tab order, once the input exists, and is emptied when the input goes. For the caller that has to take the keyboard to the input later, as `track_focus_id:$sig` does on an `input`.
     #[props(some, into, default)]
     pub track_focus_id: Option<RwSignal<Option<FocusId>>>,
 }
-
-/// What [`TextInputProps::on_key`] is called with: the key and the modifiers held with it.
-pub type InputKeyHandler = Rc<dyn Fn(&Key, ModifiersState) -> bool>;
-
-/// What [`TextInputProps::on_paste`] is called with: the pasted text, the input's current text and the range of it the paste replaces.
-pub type InputPasteHandler = Rc<dyn for<'a> Fn(PasteRequest<'a>) -> PasteAnswer>;
 
 /// Which of a field's boxes is the item its call places, and so the one that takes [`TextInputTokens::width`] as its preferred width: the frame alone, the caption's column around it, or the column that also holds the count under it; or none of them, inside a [`field`](crate::field) that is placed at that width in their stead. Every box inside the one placed takes the width of the box around it.
 #[derive(Clone, Copy, PartialEq)]
@@ -282,15 +276,15 @@ fn cleared_by(
 
 /// `on_key` with Escape emptying `value` through `clear` while it holds text, once `on_key` has heard it and left it.
 fn escape_clears(
-    on_key: Option<InputKeyHandler>,
+    on_key: Option<Handler<fn(Key, ModifiersState) -> bool>>,
     value: Binding<String>,
     clear: Handler,
-) -> InputKeyHandler {
-    Rc::new(move |key: &Key, modifiers: ModifiersState| {
-        if on_key.as_ref().is_some_and(|hook| hook(key, modifiers)) {
+) -> Handler<fn(Key, ModifiersState) -> bool> {
+    Handler::from(move |key: Key, modifiers: ModifiersState| {
+        let escape = matches!(key, Key::Named(telar::NamedKey::Escape));
+        if on_key.is_some_and(|hook| hook.run(key, modifiers)) {
             return true;
         }
-        let escape = matches!(key, Key::Named(telar::NamedKey::Escape));
         if escape && value.with(|text| !text.is_empty()) {
             clear.run();
             return true;
@@ -533,9 +527,9 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     track_focus_id:line track_text:lines_text
                     on_submit:submit text_kind:kind autofill:autofill
-                    on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                    on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                     consumes_keys:(props.consumes_keys)
-                    on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
+                    on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
@@ -544,9 +538,9 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                 font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:submit text_kind:kind autofill:autofill secret:(!$shown)
-                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                 consumes_keys:(props.consumes_keys)
-                on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
+                on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                 active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                 controls:(props.controls.as_ref().and_then(|read| read()))
@@ -556,9 +550,9 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:submit
                 text_kind:kind autofill:autofill
-                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                 consumes_keys:(props.consumes_keys)
-                on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
+                on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                 active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                 controls:(props.controls.as_ref().and_then(|read| read()))

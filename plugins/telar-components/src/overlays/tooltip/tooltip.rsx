@@ -80,9 +80,9 @@ pub struct Props {
     /// How large the bubble is drawn: its padding, its text, its keycaps, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. The trigger is the caller's, sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the bubble, this component's **principal surface**, the thing a caller means when they point at a tooltip. See [`telar::SurfaceStyle`] for when a theme token or [`TooltipTokens`] is the right instrument instead.
+    /// Amends the paint of the bubble, this component's **principal surface**, the thing a caller means when they point at a tooltip. See [`telar::amend_surface`] for when a theme token or [`TooltipTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// The trigger the bubble describes.
     #[props(default)]
     pub children: Children,

@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::navigation::navigation_menu::context::Entry;
 use crate::shared;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
@@ -27,11 +25,14 @@ pub(crate) struct Props {
     /// The signal it writes where it is laid out into, which the line under the item whose panel shows moves to.
     pub rect: RwSignal<Rect>,
     /// Runs as the pointer comes onto it or leaves it.
-    pub hovered: Rc<dyn Fn(bool)>,
+    #[props(some, default)]
+    pub on_hover: Option<Handler<fn(bool)>>,
     /// Runs as the pointer moves over it.
-    pub moved: Rc<dyn Fn()>,
+    #[props(some, default)]
+    pub on_pointer_move: Option<Handler>,
     /// Amends the paint of the item.
-    pub style: Option<SurfaceAmendment>,
+    #[props(some, default)]
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let opener = TriggerMember::find();
@@ -51,13 +52,15 @@ let answer = opener.on_key();
 let kept = opener.consumes();
 let press = move || opener.press();
 let roving = Some(props.roving.clone());
-let (hovered, moved) = (props.hovered.clone(), props.moved.clone());
+let moved = props
+    .on_pointer_move
+    .map(|moved| move |_x: f32, _y: f32| moved.run());
 let (node, rect) = (props.node, props.rect);
 
 [view]
 row role:button a11y_label:$props.label current:$props.current disabled:(unavailable()) on_press:(move |_| press())
         roving:roving track_focus_id:held track_node_id:node track_rect:rect
-        on_hover:(move |over| hovered(over)) on_pointer_move:(move |_x, _y| moved())
+        on_hover:props.on_hover on_pointer_move:(moved.map(Handler::<fn(f32, f32)>::from))
         on_key:answer consumes_keys:(kept())
         align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size)) pad_x:(shared::control_pad_x(size))
         text_wrap:nowrap font_size:(size.text_scale())em radius:(shared::radius_control())

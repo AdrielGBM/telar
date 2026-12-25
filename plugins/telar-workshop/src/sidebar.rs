@@ -166,8 +166,8 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
             .on_clear(|| {})
             .track_focus_id(focus)
             .on_submit(move || submit.select_first_match())
-            .on_key(Rc::new(
-                move |key: &Key, modifiers: telar::ModifiersState| match key {
+            .on_key(
+                move |key: Key, modifiers: telar::ModifiersState| match key {
                     Key::Named(NamedKey::ArrowDown) if modifiers.is_plain() => {
                         keys.focus_tree();
                         true
@@ -178,7 +178,7 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
                     }
                     _ => false,
                 },
-            ))
+            )
             .build(),
     )?;
     telar::place_item(field.layout_node(), |style| {

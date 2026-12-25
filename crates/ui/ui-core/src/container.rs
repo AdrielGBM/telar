@@ -7,13 +7,13 @@ use reactive_core::{ReadSignal, RwSignal};
 use renderer_core::Declared;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::Handler;
 use crate::child_host::{ChildSlot, DynHost};
 use crate::context::{layout_signal, new_container};
 use crate::input_region::{self, Answering, InputHandle, InputMode};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
 use crate::press::{Press, PressGesture};
+use crate::{Handler, KeptHandler};
 
 /// The plain flex box: children, an optional tap gesture, and nothing painted.
 pub struct Container {
@@ -119,16 +119,21 @@ impl Container {
 
     /// Make the container itself pressable: `f(press)` fires on a tap (release, not press) inside it; a child widget that handles the press wins, and a scroll gesture started on it does not fire it. [`Press`] tells whether the press opens a link, which a plain container never does.
     pub fn on_press(self, f: impl Fn(Press) + 'static) -> Self {
-        self.maybe_on_press(Some(Handler::from(f)))
+        self.pressed(KeptHandler::from(f))
     }
 
     /// [`on_press`](Self::on_press) for a handler the caller may not have supplied.
     ///
     /// Markup hands this form any `on_press:` whose value is not a closure literal, through [`IntoHandler`](crate::IntoHandler), which is how a wrapper component forwards its own handler. `None` leaves the container untouched: a no-op handler would still report the tap `Handled`, turning a display-only row into one that swallows it.
-    pub fn maybe_on_press(mut self, on_press: Option<Handler<fn(Press)>>) -> Self {
-        let Some(on_press) = on_press else {
-            return self;
-        };
+    #[track_caller]
+    pub fn maybe_on_press(self, on_press: Option<Handler<fn(Press)>>) -> Self {
+        match on_press {
+            Some(on_press) => self.pressed(on_press.keep()),
+            None => self,
+        }
+    }
+
+    fn pressed(mut self, on_press: KeptHandler<fn(Press)>) -> Self {
         self.press.set(on_press);
         self.mark_interactive();
         self

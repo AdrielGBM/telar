@@ -384,7 +384,7 @@ impl telar::ThemeTokens for Plain {
 /// The ring and the dot of one radio [`chosen`] at `size`, in paint order.
 fn ring_and_dot(
     size: ControlSize,
-    style: Option<telar::SurfaceAmendment>,
+    style: Option<telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle>>,
 ) -> Vec<(telar::Rect, RectStyle)> {
     telar::testing::scoped(|| {
         let item = chosen(size, style);
@@ -401,10 +401,13 @@ fn ring_and_dot(
 }
 
 /// One radio, chosen, at `size`.
-fn chosen(size: ControlSize, style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
+fn chosen(
+    size: ControlSize,
+    style: Option<telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle>>,
+) -> Box<dyn LayoutItem> {
     let ring = Children::one(move || {
         let mut props = RadioProps::props().value(0usize).label("Small").build();
-        props.style = style.clone();
+        props.style = style;
         radio(props)
     });
     radio_group(
@@ -473,9 +476,8 @@ fn the_ring_and_its_dot_scale_with_the_group_s_size() {
 #[test]
 fn a_style_amendment_reshapes_the_ring() {
     crate::test_support::fresh_layout_runtime();
-    let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
-    let [(_, ring), (_, dot)] = ring_and_dot(ControlSize::Regular, Some(square))[..] else {
+    let square = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
+    let [(_, ring), (_, dot)] = ring_and_dot(ControlSize::Regular, Some(square.into()))[..] else {
         panic!("a chosen radio paints its ring and its dot");
     };
     assert_eq!(ring.radius, BorderRadius::all(0.0));

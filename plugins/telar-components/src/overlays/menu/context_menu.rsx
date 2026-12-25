@@ -103,9 +103,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// The box every panel is kept inside, as well as inside the window, by the node id the signal holds: a pane, for a menu that belongs to one. It is followed as it moves and is resized while the menu is open. `None` (the default) is the window alone.
     #[props(some, into, default)]
     pub within: Option<Reactive<Option<NodeId>>>,
-    /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
+    /// Amends the paint of every panel — this component's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the menu is about: the area a secondary press, a long press or the context-menu key asks for it on.
     pub target: Children,
     /// The rows, as a [`menu`](crate::menu)'s are, keyed by the `K` its `on_activate` takes where a row's `key:` names it.

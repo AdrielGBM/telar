@@ -192,7 +192,7 @@ impl fmt::Debug for ActionLog {
     }
 }
 
-/// A callback whose calls a preview records: a [`Handler`] of up to three arguments, or an `Option` of one.
+/// A callback whose calls a preview records: a [`Handler`] of up to three arguments that answers nothing, or an `Option` of one.
 ///
 /// Each argument is recorded by its `Debug` text. The code `#[derive(Props)]` generates also logs a handler whose arguments have no `Debug`, recording those by their type's name, and leaves any other field as it is.
 pub trait IntoAction: Sized {

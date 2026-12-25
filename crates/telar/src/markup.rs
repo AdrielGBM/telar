@@ -27,6 +27,6 @@ pub use ui_core::{
 #[cfg(feature = "runtime")]
 pub fn on_dismiss(
     dismiss: impl Fn(ui_core::CloseRequest) + 'static,
-) -> ui_core::Handler<fn(ui_core::CloseRequest)> {
+) -> ui_core::KeptHandler<fn(ui_core::CloseRequest)> {
     dismiss.into()
 }

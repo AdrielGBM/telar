@@ -48,7 +48,7 @@ pub struct Props {
     pub max: Option<Date<Iso>>,
     /// Which days cannot be picked or typed, besides those outside [`min`](Self::min) and [`max`](Self::max): with a [`range`](Self::range), its first and last.
     #[props(some, default)]
-    pub unavailable: Option<Rc<dyn Fn(Date<Iso>) -> bool>>,
+    pub unavailable: Option<Handler<fn(Date<Iso>) -> bool>>,
     /// The calendar the dates are typed and picked in, in place of the one the active locale prefers. `None` (the default) follows the locale.
     #[props(some, default)]
     pub calendar: Option<CalendarAlgorithm>,
@@ -79,9 +79,9 @@ pub struct Props {
     /// Fires with the range each time the user types or picks a day that changes it, `None` where what is typed makes none: what a field holding a [`range`](Self::range) says in place of [`on_change`](Self::on_change).
     #[props(some, default)]
     pub on_range_change: Option<Handler<fn(Option<DateRange>)>>,
-    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;
@@ -96,12 +96,12 @@ let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
-let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
+let out_of_reach: Handler<fn(Date<Iso>) -> bool> = {
     let blocked = props.unavailable.clone();
-    Rc::new(move |date: Date<Iso>| {
+    Handler::from(move |date: Date<Iso>| {
         min.is_some_and(|min| date < min)
             || max.is_some_and(|max| date > max)
-            || blocked.as_ref().is_some_and(|blocked| blocked(date))
+            || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
     })
 };
 let dates: Rc<[Parts]> = (0..held.count()).map(|_| Parts::new()).collect();
@@ -133,14 +133,14 @@ let typed = {
     });
     member.unfinished_when(move || unfinished().then(|| strings::text(message)));
 }
-let changed: Rc<dyn Fn()> = {
+let changed: Handler = {
     let (on_change, on_range_change, held) = (
         props.on_change.clone(),
         props.on_range_change.clone(),
         held.clone(),
     );
     let reported = Cell::new(held.peek());
-    Rc::new(move || {
+    Handler::from(move || {
         let now = held.peek();
         if reported.replace(now.clone()) == now {
             return;
@@ -160,16 +160,12 @@ let changed: Rc<dyn Fn()> = {
     })
 };
 effect({
-    let (dates, typed, out_of_reach, held) = (
-        Rc::clone(&dates),
-        typed.clone(),
-        Rc::clone(&out_of_reach),
-        held.clone(),
-    );
+    let (dates, typed, out_of_reach, held) =
+        (Rc::clone(&dates), typed.clone(), out_of_reach, held.clone());
     move || {
         let kept = held.dates();
         let calendar = calendar();
-        if untrack(|| Held::made(&typed(&calendar), &*out_of_reach)) != kept {
+        if untrack(|| Held::made(&typed(&calendar), &|date| out_of_reach.run(date))) != kept {
             untrack(|| {
                 for (at, date) in dates.iter().enumerate() {
                     date.write(
@@ -182,24 +178,20 @@ effect({
     }
 });
 effect({
-    let (typed, out_of_reach, changed, held) = (
-        typed.clone(),
-        Rc::clone(&out_of_reach),
-        Rc::clone(&changed),
-        held.clone(),
-    );
+    let (typed, out_of_reach, changed, held) =
+        (typed.clone(), out_of_reach, changed, held.clone());
     move || {
-        let made = Held::made(&typed(&untrack(calendar)), &*out_of_reach);
+        let made = Held::made(&typed(&untrack(calendar)), &|date| out_of_reach.run(date));
         if made != held.peek() {
             held.set(made);
-            changed();
+            changed.run();
         }
     }
 });
 let field_invalid = member.invalid();
 let fails_at = {
-    let (typed, out_of_reach) = (typed.clone(), Rc::clone(&out_of_reach));
-    move |at: usize| Held::fails(&typed(&calendar()), at, &*out_of_reach)
+    let (typed, out_of_reach) = (typed.clone(), out_of_reach);
+    move |at: usize| Held::fails(&typed(&calendar()), at, &|date| out_of_reach.run(date))
 };
 let invalid = {
     let (field_invalid, fails_at) = (field_invalid.clone(), fails_at.clone());
@@ -223,9 +215,11 @@ effect({
     let dates = Rc::clone(&dates);
     move || ringed.set(Parts::framed(&calendar(), &dates))
 });
-let walk: Rc<dyn Fn(&Parts, DateField, isize) -> bool> = {
+let walk: Handler<fn(Parts, DateField, isize) -> bool> = {
     let dates = Rc::clone(&dates);
-    Rc::new(move |from: &Parts, field, by| Parts::walk(&calendar(), &dates, from, field, by))
+    Handler::from(move |from: Parts, field, by| {
+        Parts::walk(&calendar(), &dates, &from, field, by)
+    })
 };
 member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
@@ -239,18 +233,18 @@ let caption = match props.label_hidden {
 };
 let one_date = matches!(held, Held::Date(_));
 let picked_day = {
-    let changed = Rc::clone(&changed);
+    let changed = changed;
     move |_: Date<Iso>| {
-        changed();
+        changed.run();
         if one_date {
             open.set(false);
         }
     }
 };
 let picked_range = {
-    let changed = Rc::clone(&changed);
+    let changed = changed;
     move |_: DateRange| {
-        changed();
+        changed.run();
         open.set(false);
     }
 };
@@ -285,13 +279,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         if at > 0
                             text "–" color:(shared::muted()) a11y:hidden
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
-                                walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
-                                walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             children trailing slot:"trailing"
             popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame

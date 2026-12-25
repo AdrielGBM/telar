@@ -37,9 +37,9 @@ pub struct Props {
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// How the caps carry their color.
     pub variant: Variant = Variant::Soft,
-    /// Amends the paint of every cap — the shortcut's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`KbdTokens`] is the right instrument instead.
+    /// Amends the paint of every cap — the shortcut's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`KbdTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// How tall a cap stands for text `em` in size: one line of it, and the space above and below it.

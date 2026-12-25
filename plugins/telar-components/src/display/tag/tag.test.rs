@@ -6,8 +6,7 @@ use telar::preview::{Play, PreviewContext, PreviewEntry, by_role, by_text};
 use telar::{
     Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, Delivery,
     DrawCommand, Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
-    PointerSource, Rect, RectStyle, Role, SurfaceAmendment, Toggled, compute_layout, layout_signal,
-    new_container,
+    PointerSource, Rect, RectStyle, Role, Toggled, compute_layout, layout_signal, new_container,
     testing::{Scoped, scoped},
 };
 
@@ -144,7 +143,7 @@ fn acting(name: &'static str, run: impl Into<telar::Handler>) -> telar::Children
         )?
         .stop(Role::Button)
         .on_press({
-            let run = run.clone();
+            let run = run;
             move |_| run.run()
         })
         .a11y_label(move || name);
@@ -234,8 +233,7 @@ fn the_corner_is_the_item_role_until_the_tag_tokens_name_one() {
 
 #[test]
 fn a_style_amendment_reshapes_the_tag() {
-    let flat: SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
+    let flat = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0));
     let (tree, _) = mounted(TagProps::props().label("Beta").style(flat).build());
     let painted = first_painted(&tree);
     assert_eq!(painted.radius, BorderRadius::all(0.0));
@@ -312,7 +310,7 @@ fn small_remove(name: &'static str, run: telar::Handler<fn(telar::Press)>) -> te
                 .icon("lucide:x")
                 .label(name)
                 .size(ControlSize::Small)
-                .maybe_on_press(Some(run.clone()))
+                .maybe_on_press(Some(run))
                 .build(),
         )
     })
@@ -989,10 +987,10 @@ fn a_pill_tag_states_its_painted_corner_to_what_its_action_holds() {
             }))
             .build();
         if pill {
-            let rounded: SurfaceAmendment = Rc::new(|style: RectStyle, _: telar::Rect| {
+            let rounded = |style: RectStyle, _: telar::Rect| {
                 style.with_radius(BorderRadius::all(BorderRadius::FULL))
-            });
-            props.style = Some(rounded);
+            };
+            props.style = Some(rounded.into());
         }
         let (tree, _) = mounted(props);
         let frame = seen
@@ -1146,7 +1144,7 @@ fn the_action_of_a_tag_in_a_menu_s_trigger_opens_nothing() {
     let (tree, _) = in_a_menu_s_trigger(move || {
         TagProps::props()
             .label("Type")
-            .action(small_remove("Remove Type", remove.clone()))
+            .action(small_remove("Remove Type", remove))
             .build()
     });
     let heard = telar::inspect::snapshot(&tree.commands());

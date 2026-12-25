@@ -105,7 +105,7 @@ impl EmptyState {
                 items.push(button(
                     ButtonProps::props()
                         .label(Reactive::of(move || strings::text(label)))
-                        .maybe_on_press(Some(on_press.clone()))
+                        .maybe_on_press(Some(*on_press))
                         .build(),
                 )?);
             }

@@ -250,7 +250,7 @@ fn built<K: RowKey>(
                 RowSelection::new(walked.selection.clone()),
                 |_| true,
                 places.clone(),
-                walked.on_activate.clone(),
+                walked.on_activate,
             )
         });
         let table = Rc::new(Table {
@@ -259,7 +259,7 @@ fn built<K: RowKey>(
             places,
             grid,
             sort: setup.sort.clone(),
-            on_sort_change: setup.on_sort_change.clone(),
+            on_sort_change: setup.on_sort_change,
             widths: setup.widths.clone(),
             row_height,
         });

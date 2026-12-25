@@ -353,8 +353,8 @@ pub(crate) fn drop_list<T: RowKey>(
         let (rows, tone, picked, create, selection) = (
             Rc::clone(&rows),
             tone.clone(),
-            picked.clone(),
-            create.clone(),
+            picked,
+            create,
             selection.clone(),
         );
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
@@ -394,9 +394,9 @@ pub(crate) fn drop_list<T: RowKey>(
                     let options = Options::new(
                         state,
                         Host::Dropped(Picking {
-                            picked: picked.clone(),
+                            picked,
                             gesture,
-                            create: create.clone(),
+                            create,
                         }),
                         tone.clone(),
                         Shape::Options,

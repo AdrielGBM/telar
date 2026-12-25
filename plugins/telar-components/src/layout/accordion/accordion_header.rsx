@@ -35,7 +35,7 @@ pub(crate) struct Props {
     pub leading: Children,
     /// Amends the paint of the header.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let opener = TriggerMember::find();

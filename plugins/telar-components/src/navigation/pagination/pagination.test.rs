@@ -7,7 +7,7 @@ use telar::{
     locale_tag, relayout_if_dirty, set_locale, signal,
 };
 
-use crate::{PageTarget, PaginationParts, PaginationProps, pagination};
+use crate::{PaginationParts, PaginationProps, pagination};
 
 /// A desktop window: wider than the theme's breakpoint.
 const WIDE: (u32, u32) = (800, 200);
@@ -356,12 +356,12 @@ fn with_to_every_control_is_a_link_to_its_page() {
             .segment("results")
             .with_param("page", page.to_string())
     };
-    let to: PageTarget = Rc::new(move |page| page_of(page).into());
+    let to = move |page| page_of(page).into();
     let mounted = Mounted::new(WIDE, move || {
         PaginationProps::props()
             .pages(5usize)
             .value(signal(3usize))
-            .to(to.clone())
+            .to(to)
             .build()
     });
     let link_to = |page: usize| Role::Link(Link::to(page_of(page).into()));
@@ -429,7 +429,7 @@ fn a_page_opened_beside_leaves_the_page_shown_and_one_opened_in_place_moves_it()
             .segment("results")
             .with_param("page", page.to_string())
     };
-    let to: PageTarget = Rc::new(move |page| page_of(page).into());
+    let to = move |page| page_of(page).into();
     let value = signal(3usize);
     let heard = Rc::new(RefCell::new(Vec::new()));
     let mut mounted = Mounted::new(WIDE, {
@@ -439,7 +439,7 @@ fn a_page_opened_beside_leaves_the_page_shown_and_one_opened_in_place_moves_it()
             PaginationProps::props()
                 .pages(5usize)
                 .value(value)
-                .to(to.clone())
+                .to(to)
                 .on_change(move |page| heard.borrow_mut().push(page))
                 .build()
         }

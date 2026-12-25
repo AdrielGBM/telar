@@ -20,7 +20,7 @@ use std::cell::{Cell, RefCell};
 use crate::roster::Roster;
 use ui_tree::EventResult;
 
-use crate::Handler;
+use crate::KeptHandler;
 
 /// Allocated with [`next_id`].
 pub use platform_core::FocusId;
@@ -115,7 +115,7 @@ struct Entry {
     role: Role,
     stop: Stop,
     /// For a control [presented](register_presented) by another, how its owner moves its cursor onto it: what asking to focus it does, since it never holds focus itself.
-    reach: Option<Handler>,
+    reach: Option<KeptHandler>,
     /// What the control does when it is asked to act rather than pressed or keyed. See [`perform`].
     actions: Actions,
     /// For a scroll area, whether its content can scroll now: it is a stop only then, and only while no stop inside it is reachable. See [`register_scroller`].
@@ -178,14 +178,14 @@ impl Stop {
 #[derive(Clone)]
 pub enum ReachedBy {
     /// The cursor of the owner that presents it, as a toolbar's item or a tree's row: the handler moves that cursor onto the control, and is what a reader moving to it runs.
-    Owner(Handler),
+    Owner(KeptHandler),
     /// The control it is a part of, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so nothing moves to the part, and a reader presses it where it is.
     Control,
 }
 
 impl<F: Fn() + 'static> From<F> for ReachedBy {
     fn from(reach: F) -> Self {
-        Self::Owner(Handler::from(reach))
+        Self::Owner(KeptHandler::from(reach))
     }
 }
 
@@ -259,7 +259,7 @@ struct FocusState {
     starts: FxHashSet<NodeId>,
     autofocused: FxHashMap<NodeId, Rc<dyn Fn() -> bool>>,
     // The boxes entered from the control around them, each with what hands the keyboard back to it. See [`mark_entered`].
-    entered: FxHashMap<NodeId, Handler>,
+    entered: FxHashMap<NodeId, KeptHandler>,
     // Bumped when a gate or an ownership link is registered, so the guard re-reads an ancestry it could not have subscribed to yet.
     reach: RwSignal<u64>,
     // Bumped when an entry joins or leaves the order, so a scroll area re-reads whether a stop inside it takes its own away.
@@ -846,7 +846,7 @@ pub fn hand_back(id: FocusId) {
 
 /// What takes the keyboard back from a field that hands it back.
 enum TakenBack {
-    Entered(Handler),
+    Entered(KeptHandler),
     Given(FocusId),
 }
 
@@ -2654,7 +2654,8 @@ pub fn unmark_autofocus(node: NodeId) {
 /// Marks `node` as a box entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid, and `leave` as what hands the keyboard back to that control. Withdrawn with [`unmark_entered`].
 ///
 /// While the keyboard is outside the box, the controls inside it are no Tab stops: that control reaches the box, and [`enter`] hands the keyboard in. Once the keyboard is inside, Tab walks them in place, going on from the last to the stop after them and back from the first to the stop before, and a field inside that [hands the keyboard back](hand_back) on Escape runs `leave`.
-pub fn mark_entered(node: NodeId, leave: impl Into<Handler>) {
+#[track_caller]
+pub fn mark_entered(node: NodeId, leave: impl Into<KeptHandler>) {
     let leave = leave.into();
     with_focus(|s| s.entered.insert(node, leave));
     layers_changed();
@@ -2670,12 +2671,12 @@ pub fn unmark_entered(node: NodeId) {
 }
 
 /// What hands the keyboard back to the control around a box [entered](mark_entered) from it that the keyboard is inside now, as it was when the keyboard arrived, if any.
-fn entered_holding() -> Option<Handler> {
+fn entered_holding() -> Option<KeptHandler> {
     with_focus_ref(|s| s.inside.iter().find_map(|at| s.entered.get(at).cloned()))
 }
 
 /// Runs `leave` once the batch settles, should the keyboard be nowhere then: what hands it back to the control around a box entered from it once the box, or the control inside holding the keyboard, goes.
-fn leave_once_settled(leave: Handler) {
+fn leave_once_settled(leave: KeptHandler) {
     let surface = reactive_core::current_surface();
     reactive_core::after_settle(move || {
         if reactive_core::current_surface() == surface && current().is_none() {

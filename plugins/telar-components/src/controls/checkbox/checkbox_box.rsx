@@ -26,7 +26,7 @@ pub(crate) struct Props {
     pub invalid: Reactive<bool>,
     /// Amends the paint of the box, checked and unchecked.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// The side of the mark in a box of side `side`: inset from the box's edge by the gap between the parts of a control.

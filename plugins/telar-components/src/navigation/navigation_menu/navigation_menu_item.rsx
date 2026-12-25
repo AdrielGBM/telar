@@ -35,7 +35,7 @@ pub struct Props {
     pub open: Option<Binding<bool>>,
     /// Amends the paint of the item, its **principal surface**, at rest and hovered.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What its panel holds: [`navigation_menu_link`](crate::navigation_menu_link)s and what introduces them. Unused by a link.
     #[props(default)]
     pub children: Children,
@@ -185,14 +185,14 @@ let opens = to.is_none().then(|| {
     let _ = made.set(panel.clone());
     let hovered = {
         let pointer = pointer.clone();
-        Rc::new(move |over: bool| {
+        Handler::<fn(bool)>::from(move |over| {
             if over && dismissed.peek() {
                 dismissed.set(false);
             }
             pointer.over_trigger(over);
-        }) as Rc<dyn Fn(bool)>
+        })
     };
-    let moved: Rc<dyn Fn()> = Rc::new(move || pointer.moved());
+    let moved: Handler = Handler::from(move || pointer.moved());
     (opener, (hovered, moved), panel)
 });
 
@@ -224,9 +224,9 @@ let trigger = opens.map(|(opener, (hovered, moved), _)| {
                 .roving(roving.clone())
                 .node(node)
                 .rect(rect)
-                .hovered(hovered.clone())
-                .moved(moved.clone())
-                .style(style.clone())
+                .maybe_on_hover(Some(hovered))
+                .maybe_on_pointer_move(Some(moved))
+                .maybe_style(style)
                 .build(),
         )
     });

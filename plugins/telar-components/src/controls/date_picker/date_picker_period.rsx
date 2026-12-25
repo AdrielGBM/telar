@@ -21,9 +21,11 @@ pub(crate) struct Props {
     /// The calendar the period is named in, `None` for the locale's.
     pub algorithm: Option<CalendarAlgorithm>,
     /// Picks the period.
-    pub pick: Rc<dyn Fn(Date<Iso>)>,
+    #[props(some, default)]
+    pub pick: Option<Handler<fn(Date<Iso>)>>,
     /// Whether no day of a period can be picked.
-    pub out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool>,
+    #[props(some, default)]
+    pub out_of_reach: Option<Handler<fn(Date<Iso>) -> bool>>,
     /// Whether the whole date picker is unavailable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -49,12 +51,16 @@ let roving = Some((props.roving.clone(), member));
 let showing = props.showing.clone();
 let current = move || periods.holds(&calendar(), period, showing.get());
 let unavailable = {
-    let (out_of_reach, disabled) = (Rc::clone(&props.out_of_reach), props.disabled.clone());
-    move || disabled.get() || out_of_reach(period)
+    let (out_of_reach, disabled) = (props.out_of_reach, props.disabled.clone());
+    move || disabled.get() || out_of_reach.is_some_and(|rule| rule.run(period))
 };
 let press = {
-    let pick = Rc::clone(&props.pick);
-    move || pick(period)
+    let pick = props.pick;
+    move || {
+        if let Some(pick) = pick {
+            pick.run(period);
+        }
+    }
 };
 let accent = move || Tone::default().color(telar::use_theme_tokens().ink());
 let ink = {

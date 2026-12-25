@@ -180,7 +180,7 @@ fn no_findings(findings: impl IntoIterator<Item = String>) {
     assert!(findings.is_empty(), "\n{}", findings.join("\n"));
 }
 
-/// `on_` is what the component calls, `track_` the caller's signal it writes, and nothing else starts so.
+/// `on_` is what the component calls to tell of something, `track_` the caller's signal it writes, and nothing else starts so. What it calls for an answer is named for the answer, `format` or `style`, unless what it asks is about something that happened, as `on_key` is.
 #[test]
 fn a_prop_says_which_way_its_value_goes() {
     no_findings(props().iter().filter_map(|prop| {
@@ -189,8 +189,10 @@ fn a_prop_says_which_way_its_value_goes() {
             .split('<')
             .next()
             .is_some_and(|ty| ty.ends_with("Handler"));
+        let answers = called && prop.ty.contains("->");
         let written = argument_of(&prop.ty, "RwSignal").is_some();
-        (prop.name.starts_with("on_") != called || prop.name.starts_with("track_") != written)
+        (prop.name.starts_with("on_") != called && !answers
+            || prop.name.starts_with("track_") != written)
             .then(|| prop.to_string())
     }));
 }
@@ -249,7 +251,7 @@ fn a_suffix_keeps_its_promise() {
     no_findings(props.iter().filter_map(|prop| {
         let keeps = match prop.name {
             "size" => prop.ty.contains("ControlSize"),
-            name if name.ends_with("_style") => prop.ty == "SurfaceAmendment",
+            name if name.ends_with("_style") => prop.ty == "Handler<fn(RectStyle,Rect)->RectStyle>",
             name if name.ends_with("_icon") => prop.ty == "IconContent",
             name if name.ends_with("_label") => prop.ty.contains("String"),
             name => name.strip_prefix("narrow_").is_none_or(|wide| {

@@ -64,9 +64,9 @@ pub struct Props {
     /// Fires with the time each time the user types one that changes it, `None` where what is typed makes no time.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Option<Time>)>>,
-    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;
@@ -151,9 +151,9 @@ effect({
     let parts = parts.clone();
     move || ringed.set(parts.framed(&clock()))
 });
-let walk: Rc<dyn Fn(TimeField, isize) -> bool> = {
+let walk: Handler<fn(TimeField, isize) -> bool> = {
     let parts = parts.clone();
-    Rc::new(move |from: TimeField, by| parts.walk(&clock(), from, by))
+    Handler::from(move |from: TimeField, by| parts.walk(&clock(), from, by))
 };
 let shape = move || {
     let clock = clock();
@@ -183,11 +183,11 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         for piece in pieces.clone()
                             match piece
                                 TimePiece::Field(TimeField::Period)
-                                    time_input_period parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
+                                    time_input_period parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(walk)
                                             invalid:(invalid()) described:(described()) size:size
                                             described_by:(note.get()) required:(required()) tone:(props.tone.clone())
                                 TimePiece::Field(part)
-                                    time_input_part field:part parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
+                                    time_input_part field:part parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(walk)
                                             invalid:(invalid()) described:(described()) size:size
                                             described_by:(note.get()) required:(required()) tone:(props.tone.clone())
                                 TimePiece::Between(between)

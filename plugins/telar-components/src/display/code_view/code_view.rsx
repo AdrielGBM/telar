@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::display::code_view::listing::{
-    self, CodeLanguage, CodeNote, CodeSpan, LineMark, Lines, TokenKind, TokenStyler, Written,
+    self, CodeLanguage, CodeNote, CodeSpan, LineMark, Lines, TokenKind, Written,
 };
 use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
@@ -108,13 +108,13 @@ pub struct Props {
     pub label: Reactive<String>,
     /// Restyles each kind of token over the theme's own choice, for a palette of the caller's.
     #[props(some, default)]
-    pub restyle_token: Option<TokenStyler>,
+    pub restyle_token: Option<Handler<fn(TokenKind) -> Declared>>,
     /// What the block as a whole says: `neutral`, the default, in the theme's quiet surface; `danger` for a failed command's output, its frame and its ground in that tone.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
-    /// Amends the paint of the block's frame, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CodeViewTokens`] is the right instrument instead.
+    /// Amends the paint of the block's frame, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`CodeViewTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the block is, at the start of its header, on one line cut short where it does not fit: a file's name, "Terminal". `None` (the default) draws no title.
     #[props(some, into, default)]
     pub title: Option<Reactive<String>>,
@@ -202,10 +202,10 @@ let lines = {
     })
 };
 let count = lines.count();
-let styler: TokenStyler = props
+let styler: Handler<fn(TokenKind) -> Declared> = props
     .restyle_token
     .clone()
-    .unwrap_or_else(|| Rc::new(listing::theme_token_style));
+    .unwrap_or_else(|| Handler::from(listing::theme_token_style));
 let signed = lines.signed();
 let block: RwSignal<Option<telar::NodeId>> = signal(None);
 let last_number = lines.last_number();
@@ -285,11 +285,11 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                                         _ => String::new(),
                                     })
                     if $props.wrap
-                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:1 min_width:0
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:1 min_width:0
                                 text_wrap:wrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
                     else
-                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:0 min_width:$widest
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:0 min_width:$widest
                                 text_wrap:nowrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
     if !headed && (props.copyable || props.action.is_handed())

@@ -16,11 +16,6 @@ use telar::{
     TextAlign, TextKind, Tone, Transaction, Variant, step_factor, use_membership,
 };
 
-/// Turns the value into the text the input shows and starts typing from, before its unit.
-pub type Format = Rc<dyn Fn(f32) -> String>;
-/// Reads typed text, its unit already taken off, back into a value; `None` refuses it and leaves the value as it was.
-pub type Parse = Rc<dyn Fn(&str) -> Option<f32>>;
-
 /// Pointer travel per step of a drag, before Shift or Alt scale it: coarse, since a field is a few characters wide and a drag that crossed a whole value in that distance could not be aimed.
 const PIXELS_PER_STEP: f32 = 4.0;
 
@@ -102,10 +97,10 @@ pub struct Props {
     pub unit: Reactive<String>,
     /// `None` shows the number with up to three decimals and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`.
     #[props(some, default)]
-    pub format: Option<Format>,
+    pub format: Option<Handler<fn(f32) -> String>>,
     /// `None` accepts any finite decimal number, its decimals after the language's separator or after a point.
     #[props(some, default)]
-    pub parse: Option<Parse>,
+    pub parse: Option<Handler<fn(String) -> Option<f32>>>,
     /// Where the buttons that step it are drawn: both sides by default.
     #[props(default)]
     pub buttons: NumberButtons,
@@ -130,9 +125,9 @@ pub struct Props {
     /// Fires with the new value whenever it changes, however it was changed.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(f32)>>,
-    /// Amends the paint of the frame, the input's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    /// Amends the paint of the frame, the input's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Receives the id the number is typed into holds in the tab order, once the input exists, and is emptied when it goes.
     #[props(some, into, default)]
     pub track_focus_id: Option<RwSignal<Option<FocusId>>>,
@@ -166,10 +161,10 @@ fn worked_out_step(min: f32, max: f32) -> f32 {
 }
 
 /// The number as the input shows it: formatted, and its unit after it.
-fn written(format: &Format, value: f32, unit: &str) -> String {
+fn written(format: Handler<fn(f32) -> String>, value: f32, unit: &str) -> String {
     match unit.is_empty() {
-        true => format(value),
-        false => format!("{} {unit}", format(value)),
+        true => format.run(value),
+        false => format!("{} {unit}", format.run(value)),
     }
 }
 
@@ -193,10 +188,9 @@ struct Dragged {
 fn step_button(
     picture: IconContent,
     name: &'static str,
-    press: Rc<dyn Fn()>,
+    press: Handler,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let built = Children::one(move || {
-        let press = Rc::clone(&press);
         crate::button(
             ButtonProps::props()
                 .label(Reactive::of(move || strings::text(name)))
@@ -204,7 +198,7 @@ fn step_button(
                 .size(ControlSize::Small)
                 .variant(Variant::Ghost)
                 .tone(Tone::Ink)
-                .on_press(move |_| press())
+                .on_press(move |_| press.run())
                 .build(),
         )
     })
@@ -258,12 +252,12 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
             .unwrap_or_else(|| signal(0.0_f32.clamp(min, max)).into()),
     )
 });
-let format: Format = props
+let format: Handler<fn(f32) -> String> = props
     .format
     .clone()
-    .unwrap_or_else(|| Rc::new(shared::plain_number));
-let parse: Parse = props.parse.clone().unwrap_or_else(|| {
-    Rc::new(|text| decimal(text, &strings::text(strings::DECIMAL_SEPARATOR)))
+    .unwrap_or_else(|| Handler::from(shared::plain_number));
+let parse: Handler<fn(String) -> Option<f32>> = props.parse.clone().unwrap_or_else(|| {
+    Handler::from(|text: String| decimal(&text, &strings::text(strings::DECIMAL_SEPARATOR)))
 });
 let unit = props.unit.clone();
 let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
@@ -294,11 +288,11 @@ let caption_mark = member.caption_mark();
 let line: RwSignal<Option<FocusId>> = props.track_focus_id.unwrap_or_else(|| signal(None));
 let shown = {
     let (format, unit) = (format.clone(), unit.clone());
-    move |now: f32| written(&format, now, &unit.get())
+    move |now: f32| written(format, now, &unit.get())
 };
 let draft = signal(shown(transaction.target().peek()));
 let on_change = props.on_change.clone();
-let set: Rc<dyn Fn(f32)> = Rc::new(move |next: f32| {
+let set: Handler<fn(f32)> = Handler::from(move |next: f32| {
     let before = transaction.target().peek();
     write_through(transaction, next.clamp(min, max));
     if transaction.target().peek() != before
@@ -320,42 +314,42 @@ let read = {
             true => typed,
             false => typed.strip_suffix(unit.as_str()).unwrap_or(typed),
         };
-        parse(number)
+        parse.run(number.to_owned())
     }
 };
-let commit_draft: Rc<dyn Fn()> = {
-    let (read, set, show) = (read.clone(), Rc::clone(&set), show.clone());
-    Rc::new(move || {
+let commit_draft: Handler = {
+    let (read, set, show) = (read.clone(), set, show.clone());
+    Handler::from(move || {
         if let Some(typed) = read(&draft.peek()) {
-            set(typed);
+            set.run(typed);
         }
         show();
     })
 };
 let enter = {
-    let (commit_draft, form) = (Rc::clone(&commit_draft), use_membership::<FormContext>());
+    let (commit_draft, form) = (commit_draft, use_membership::<FormContext>());
     move || {
-        commit_draft();
+        commit_draft.run();
         if let Some(form) = &form {
             form.submit();
         }
     }
 };
-let step_by: Rc<dyn Fn(f32) -> bool> = {
-    let (commit_draft, set, show) = (Rc::clone(&commit_draft), Rc::clone(&set), show.clone());
-    Rc::new(move |steps: f32| {
-        commit_draft();
+let step_by: Handler<fn(f32) -> bool> = {
+    let (commit_draft, set, show) = (commit_draft, set, show.clone());
+    Handler::from(move |steps: f32| {
+        commit_draft.run();
         let before = transaction.target().peek();
-        set(shared::landed(before + steps * step, before, step));
+        set.run(shared::landed(before + steps * step, before, step));
         show();
         transaction.target().peek() != before
     })
 };
-let go_to: Rc<dyn Fn(f32)> = {
-    let (set, show) = (Rc::clone(&set), show.clone());
-    Rc::new(move |end: f32| {
+let go_to: Handler<fn(f32)> = {
+    let (set, show) = (set, show.clone());
+    Handler::from(move |end: f32| {
         if end.is_finite() {
-            set(end);
+            set.run(end);
             show();
         }
     })
@@ -371,29 +365,29 @@ let go_to: Rc<dyn Fn(f32)> = {
     });
 }
 {
-    let commit_draft = Rc::clone(&commit_draft);
+    let commit_draft = commit_draft;
     let had = Cell::new(false);
     effect(move || {
         let has = line.get().is_some_and(telar::focus::is_focused);
         if had.replace(has) && !has {
-            commit_draft();
+            commit_draft.run();
         }
     });
 }
 let keys = {
-    let (step_by, go_to) = (Rc::clone(&step_by), Rc::clone(&go_to));
+    let (step_by, go_to) = (step_by, go_to);
     move |key: &Key, modifiers: ModifiersState| match key {
         _ if shared::walk_chord(key, modifiers) => false,
-        Key::Named(NamedKey::ArrowUp) => step_by(1.0) || true,
-        Key::Named(NamedKey::ArrowDown) => step_by(-1.0) || true,
-        Key::Named(NamedKey::PageUp) => step_by(PAGE) || true,
-        Key::Named(NamedKey::PageDown) => step_by(-PAGE) || true,
+        Key::Named(NamedKey::ArrowUp) => step_by.run(1.0) || true,
+        Key::Named(NamedKey::ArrowDown) => step_by.run(-1.0) || true,
+        Key::Named(NamedKey::PageUp) => step_by.run(PAGE) || true,
+        Key::Named(NamedKey::PageDown) => step_by.run(-PAGE) || true,
         Key::Named(NamedKey::Home) if min.is_finite() => {
-            go_to(min);
+            go_to.run(min);
             true
         }
         Key::Named(NamedKey::End) if max.is_finite() => {
-            go_to(max);
+            go_to.run(max);
             true
         }
         _ => false,
@@ -413,24 +407,24 @@ let reading = {
     }
 };
 let stepped = {
-    let step_by = Rc::clone(&step_by);
+    let step_by = step_by;
     move |direction: Step| match direction {
-        Step::Increment => step_by(1.0),
-        Step::Decrement => step_by(-1.0),
+        Step::Increment => step_by.run(1.0),
+        Step::Decrement => step_by.run(-1.0),
     }
 };
 let assigned = {
-    let (set, show) = (Rc::clone(&set), show.clone());
+    let (set, show) = (set, show.clone());
     move |assigned: &telar::Value| {
         assigned.reading().is_some_and(|reading| {
-            set(reading.now() as f32);
+            set.run(reading.now() as f32);
             show();
             true
         })
     }
 };
 let scrub = {
-    let (set, show) = (Rc::clone(&set), show.clone());
+    let (set, show) = (set, show.clone());
     let dragged = Rc::new(Cell::new(None::<Dragged>));
     let opened = Rc::new(Cell::new(false));
     move |event: Scrub| match event {
@@ -486,7 +480,7 @@ let scrub = {
                     .clamp(min, max);
             held.last = next;
             dragged.set(Some(held));
-            set(next);
+            set.run(next);
             show();
         }
         Scrub::Ended => {
@@ -497,10 +491,9 @@ let scrub = {
         }
     }
 };
-let press = |steps: f32| -> Rc<dyn Fn()> {
-    let step_by = Rc::clone(&step_by);
-    Rc::new(move || {
-        step_by(steps);
+let press = |steps: f32| {
+    Handler::from(move || {
+        step_by.run(steps);
     })
 };
 let down = props
@@ -514,11 +507,11 @@ let up = props
 type Build = Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
 let minus: Build = {
     let (down, press) = (down.clone(), press(-1.0));
-    Rc::new(move || step_button(down.clone(), strings::DECREASE, Rc::clone(&press)))
+    Rc::new(move || step_button(down.clone(), strings::DECREASE, press))
 };
 let plus: Build = {
     let (up, press) = (up.clone(), press(1.0));
-    Rc::new(move || step_button(up.clone(), strings::INCREASE, Rc::clone(&press)))
+    Rc::new(move || step_button(up.clone(), strings::INCREASE, press))
 };
 let gap = shared::gap_xs(size);
 let (leading, trailing) = match props.buttons {

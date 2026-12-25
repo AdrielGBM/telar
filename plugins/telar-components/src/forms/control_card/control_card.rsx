@@ -26,18 +26,18 @@ pub struct Props {
     /// How large the card is drawn: its padding, its description and its icon, as [`ControlSize`] works them out; the size of the control it holds.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the card, its **principal surface**, in every state, after the frame the control's state gives it. See [`telar::SurfaceStyle`] for when a theme token or [`CardTokens`] is the right instrument instead.
+    /// Amends the paint of the card, its **principal surface**, in every state, after the frame the control's state gives it. See [`telar::amend_surface`] for when a theme token or [`CardTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// The card's frame and fill as the control's state and the pointer leave them, then the caller's amendment.
 fn framed(
     control: ControlCardContext,
     hovered: RwSignal<bool>,
-    style: Option<SurfaceAmendment>,
-) -> SurfaceAmendment {
-    Rc::new(move |rest: RectStyle, rect: Rect| {
+    style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
+) -> Handler<fn(RectStyle, Rect) -> RectStyle> {
+    Handler::from(move |rest: RectStyle, rect: Rect| {
         let ink = telar::use_theme_tokens().ink();
         let (frame, width) = match (control.disabled(), control.chosen()) {
             (true, _) => (shared::muted(), CardTokens::current().border_width()),

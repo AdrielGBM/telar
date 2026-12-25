@@ -21,7 +21,7 @@ use renderer_core::{
 use ui_tree::{EventResult, RenderNode};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::Handler;
+use crate::KeptHandler;
 use crate::cap_band::CapBandCache;
 use crate::caret::Blink;
 use crate::caret_keys::{CaretKey, Reach};
@@ -55,7 +55,7 @@ const TAB_INSERT: &str = "    ";
 type KeyHandler = dyn Fn(&Key, ModifiersState) -> bool;
 
 /// What hears the text about to be pasted, and says what becomes of it.
-type PasteHandler = dyn for<'a> Fn(PasteRequest<'a>) -> PasteAnswer;
+type PasteHandler = dyn Fn(PasteRequest) -> PasteAnswer;
 
 /// What hears a drag across the field.
 type ScrubHandler = dyn Fn(Scrub);
@@ -80,11 +80,11 @@ pub enum Scrub {
 ///
 /// `pasted` is whatever the gesture brought, before the editor admits it. `text` is the field's value as it stands and `selection` the bytes of it the paste replaces: an empty range is the caret, where the paste is inserted.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PasteRequest<'a> {
+pub struct PasteRequest {
     /// What the gesture brought, before the editor admits it.
-    pub pasted: &'a str,
+    pub pasted: String,
     /// The field's value as it stands.
-    pub text: &'a str,
+    pub text: String,
     /// The byte range of `text` the paste replaces; empty at the caret.
     pub selection: Range<usize>,
 }
@@ -323,8 +323,8 @@ pub(crate) struct Editor {
     drawn_caret: Rc<Cell<Option<ImeTarget>>>,
     presses: PressRun,
     drag: Option<Drag>,
-    pub(crate) on_submit: Option<Handler>,
-    pub(crate) on_cancel: Option<Handler>,
+    pub(crate) on_submit: Option<KeptHandler>,
+    pub(crate) on_cancel: Option<KeptHandler>,
     pub(crate) on_key: Option<Box<KeyHandler>>,
     /// The keys [`on_key`](Self::on_key) hears on top of those the field edits with. See [`Input::consumes_keys`](crate::Input::consumes_keys).
     pub(crate) heard: Option<Rc<dyn Fn() -> ConsumedKeys>>,
@@ -340,7 +340,7 @@ pub(crate) struct Editor {
     /// What a reader hears the field as: a field of its lines, a spin button, whose double-click takes the whole number, or a combobox typed into.
     pub(crate) role: focus::Role,
     /// Runs after a primary press has put the caret: what opens the list a combobox typed into drops.
-    pub(crate) on_press: Option<Handler>,
+    pub(crate) on_press: Option<KeptHandler>,
     _input: InputHandle,
 }
 
@@ -891,8 +891,8 @@ impl Editor {
         };
         let inserted = match &self.on_paste {
             Some(hook) => match hook(PasteRequest {
-                pasted,
-                text: &current,
+                pasted: pasted.to_owned(),
+                text: current.clone(),
                 selection,
             }) {
                 PasteAnswer::Insert(text) => text,

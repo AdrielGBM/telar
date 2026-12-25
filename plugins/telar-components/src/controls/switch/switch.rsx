@@ -137,7 +137,7 @@ fn track_style(on: bool, ink: &TrackInk, radius: BorderRadius) -> RectStyle {
 pub(crate) fn switch_track(
     on: impl Fn() -> bool + Clone + 'static,
     ink: TrackInk,
-    style: Option<SurfaceAmendment>,
+    style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     size: impl Fn() -> SwitchSize + Copy + 'static,
 ) -> Result<StyledContainer, LayoutError> {
     let knob_on = on.clone();
@@ -213,9 +213,9 @@ pub struct Props {
     /// Fires with the new state on every toggle.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
-    /// Amends the paint of the track — the switch's **principal surface** — on and off. See [`telar::SurfaceStyle`] for when a theme token or [`SwitchTokens`] is the right instrument instead.
+    /// Amends the paint of the track — the switch's **principal surface** — on and off. See [`telar::amend_surface`] for when a theme token or [`SwitchTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

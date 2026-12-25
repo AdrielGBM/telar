@@ -442,7 +442,9 @@ fn painted(build: impl FnOnce() -> Box<dyn LayoutItem>) -> [(Rect, RectStyle); 3
     [rects[0], rects[1], thumb]
 }
 
-fn plain_slider(style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
+fn plain_slider(
+    style: Option<telar::Handler<fn(telar::RectStyle, telar::Rect) -> telar::RectStyle>>,
+) -> Box<dyn LayoutItem> {
     let mut props = SliderProps::props()
         .label("Opacity")
         .label_hidden(true)
@@ -518,9 +520,8 @@ fn the_slider_scales_with_its_size() {
 #[test]
 fn a_style_amendment_reshapes_the_track() {
     crate::test_support::fresh_layout_runtime();
-    let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(telar::BorderRadius::all(0.0)));
-    let [(_, track), _, (_, thumb)] = painted(|| plain_slider(Some(square)));
+    let square = |s: RectStyle, _: telar::Rect| s.with_radius(telar::BorderRadius::all(0.0));
+    let [(_, track), _, (_, thumb)] = painted(|| plain_slider(Some(square.into())));
     assert_eq!(track.radius, telar::BorderRadius::all(0.0));
     assert_ne!(thumb.radius, telar::BorderRadius::all(0.0));
 }
@@ -694,7 +695,7 @@ fn readout_writes_the_value_as_format_says_or_as_a_plain_number() {
     });
     assert!(crate::test_support::find_text(&plain, "0.25"));
 
-    let percent: crate::Format = Rc::new(|share| format!("{:.0}%", share * 100.0));
+    let percent = |share: f32| format!("{:.0}%", share * 100.0);
     let formatted = drawn_commands(|| {
         slider(
             SliderProps::props()

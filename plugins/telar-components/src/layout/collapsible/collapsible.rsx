@@ -19,7 +19,7 @@ pub struct Props {
     pub disabled: Reactive<bool>,
     /// Amends the paint of the box round its trigger and what it holds, its **principal surface**: a frame round them, say.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What opens and shuts it: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the collapsible makes the one that does.
     pub trigger: Children,
     /// What it holds, under its trigger while it is open.

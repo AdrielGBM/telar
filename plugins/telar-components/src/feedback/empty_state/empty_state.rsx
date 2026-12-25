@@ -61,9 +61,9 @@ pub struct Props {
     /// How large it is drawn: its padding, tile, text and the space between them, as [`ControlSize`] works them out, `small` inside a list or a menu and `large` as a whole page. What its `children` and `media` hold is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the empty state, its **principal surface**: its corners, its frame and its fill. See [`telar::SurfaceStyle`] for when a theme token or [`EmptyStateTokens`] is the right instrument instead.
+    /// Amends the paint of the empty state, its **principal surface**: its corners, its frame and its fill. See [`telar::amend_surface`] for when a theme token or [`EmptyStateTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let host = EmptyStateHost::find();

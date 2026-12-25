@@ -317,7 +317,7 @@ fn a_dialog_closed_takes_the_work_its_own_content_started_and_no_other() {
         button(
             ButtonProps::props()
                 .label("Save")
-                .maybe_on_press(Some(written_outside.clone()))
+                .maybe_on_press(Some(written_outside))
                 .build(),
         )
     });

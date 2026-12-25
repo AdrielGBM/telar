@@ -841,12 +841,13 @@ fn commanded(shape: impl FnOnce(Builder) -> Builder) -> (Mounted, Heard) {
     let hearing = heard.clone();
     let tree = Mounted::focused(catalog(), move |props| {
         shape(props)
-            .on_key(Rc::new(move |key: &Key, node: Option<&Node>| {
-                hearing
-                    .borrow_mut()
-                    .push((key.clone(), node.map(|node| node.id.to_string())));
-                *key == Key::Named(NamedKey::F2)
-            }))
+            .on_key(move |asked| {
+                hearing.borrow_mut().push((
+                    asked.key.clone(),
+                    asked.node.map(|node| node.id.to_string()),
+                ));
+                asked.key == Key::Named(NamedKey::F2)
+            })
             .consumes_keys(telar::ConsumedKeys::function_key(2))
     });
     (tree, heard)

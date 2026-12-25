@@ -41,7 +41,7 @@ pub struct Props {
     pub size: ControlSize,
     /// Amends the paint of the column the items stand in, its **principal surface**: a frame round them, a rule along its start edge.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let size = props.size;

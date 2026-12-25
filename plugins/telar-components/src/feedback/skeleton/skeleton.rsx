@@ -31,7 +31,7 @@ pub struct Props {
     pub size: ControlSize,
     /// Amends the paint of every box the skeleton draws, a bar of its lines included — its **principal surface** — its corners and frame, since its fill stays the theme's loading paint.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// How much of a line's text size a bar stands: about the height its letters take, so a line apart leaves the gap between lines of text.

@@ -50,7 +50,7 @@ pub struct Props {
     pub size: ControlSize,
     /// Amends the paint of the item, its **principal surface**: a border round it, for a row that stands apart from the ones around it.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let opener = TriggerMember::find();

@@ -9,7 +9,7 @@ use telar::Handler;
 use crate::shared::rows::RowKey;
 
 /// The caller's `on_activate`, and the rows the last two presses chose alone, which a double press activates when they are the row it lands on.
-pub(crate) struct Activation<K> {
+pub(crate) struct Activation<K: RowKey> {
     on_activate: Option<Handler<fn(K)>>,
     chosen_alone: RefCell<[Option<K>; 2]>,
 }

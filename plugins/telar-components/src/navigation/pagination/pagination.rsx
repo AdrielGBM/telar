@@ -10,9 +10,6 @@ use crate::strings;
 use telar::focus::{self, FocusId};
 use telar::{Binding, ControlSize, Handler, LinkOpening, LinkTarget, Press};
 
-/// Where the link of a page goes, from the page's number counted from 1: the route that shows that page.
-pub type PageTarget = Rc<dyn Fn(usize) -> LinkTarget>;
-
 /// What a [`pagination`] draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum PaginationParts {
@@ -53,9 +50,9 @@ pub struct Props {
     /// What is drawn: everything (`All`, the default), the numbers alone (`Numbers`), which needs `pages`, or Previous and Next alone (`Arrows`).
     #[props(default)]
     pub parts: PaginationParts,
-    /// Where the link of each page goes, which makes every page, Previous and Next a link. `None` (the default) makes them buttons.
+    /// Where the link of each page goes, from the page's number counted from 1, which makes every page, Previous and Next a link. `None` (the default) makes them buttons.
     #[props(some, default)]
-    pub to: Option<PageTarget>,
+    pub to: Option<Handler<fn(usize) -> LinkTarget>>,
     /// How large the controls are drawn: their height, padding, words and arrows, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -70,7 +67,7 @@ pub struct Props {
     pub next_label: Option<Reactive<String>>,
     /// Amends the paint of the row, its **principal surface**.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 if props.pages.is_none() && props.parts == PaginationParts::Numbers {
@@ -109,9 +106,9 @@ let slots = {
         })
     })
 };
-let go: Rc<dyn Fn(usize, Press)> = {
+let go: Handler<fn(usize, Press)> = {
     let (value, on_change) = (value.clone(), props.on_change.clone());
-    Rc::new(move |page: usize, press: Press| {
+    Handler::from(move |page: usize, press: Press| {
         if press.opens == Some(LinkOpening::Beside) || page == value.peek() {
             return;
         }
@@ -125,7 +122,7 @@ let pressing = {
     let go = go.clone();
     move |page: usize| {
         let go = go.clone();
-        Handler::from(move |press| go(page, press))
+        Handler::from(move |press| go.run(page, press))
     }
 };
 let stepping = {
@@ -139,14 +136,14 @@ let stepping = {
             } else {
                 page.saturating_sub(1).max(1)
             };
-            go(to, press)
+            go.run(to, press)
         })
     }
 };
 let to = props.to.clone();
 let target = {
     let to = to.clone();
-    move |page: usize| to.as_ref().map(|to| to(page))
+    move |page: usize| to.as_ref().map(|to| to.run(page))
 };
 let step_target = {
     let (current, can_back, can_forward) =
@@ -158,8 +155,8 @@ let step_target = {
             LinkTarget::of(move || {
                 let page = current();
                 match forward {
-                    true => can_forward().then(|| to(page + 1).read()).flatten(),
-                    false => can_back().then(|| to(page - 1).read()).flatten(),
+                    true => can_forward().then(|| to.run(page + 1).read()).flatten(),
+                    false => can_back().then(|| to.run(page - 1).read()).flatten(),
                 }
             })
         })

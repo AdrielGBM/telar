@@ -76,8 +76,8 @@ layout item. Nested content is a prop too, `pub children: Children`, declared on
 
 ```rust
 use telar::{
-    BorderRadius, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, RectStyle,
-    StyledContainer, SurfaceAmendment, SurfaceStyle, Text, amend_surface, box_item, use_theme_tokens,
+    BorderRadius, Handler, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, Rect, RectStyle,
+    StyledContainer, Text, amend_surface, box_item, use_theme_tokens,
 };
 
 #[derive(Props)]
@@ -85,12 +85,11 @@ pub struct PillProps {
     #[props(into, default)]
     pub label: Reactive<String>,
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let PillProps { label, style } = props;
-    let surface: SurfaceStyle = style;
     let label = Text::declaring(move || label.get(), LayoutStyle::new(), |inherited| {
         inherited.with_color(use_theme_tokens().on_primary())
     })?;
@@ -100,7 +99,7 @@ pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let base = RectStyle::default()
                 .with_fill(use_theme_tokens().primary())
                 .with_radius(BorderRadius::all(rect.width.min(rect.height) / 2.0));
-            amend_surface(base, rect, &surface)
+            amend_surface(base, rect, &style)
         },
         vec![box_item(label)],
     )?;
@@ -261,7 +260,7 @@ box, which may not exist: `rows.page_anchors(|| vec![(key, name), …])` names, 
 that names one, brings it to the top of the view as [`page_anchor:`](links.md#anchors) does a box.
 
 
-### `@class` and `SurfaceStyle`
+### `@class` and the `style` prop
 
 `@class` on a component call restyles the component's **principal surface**, the one a caller means when they
 point at it: a button's box, a select's frame, a tooltip's bubble. The transpiler compiles the properties the
@@ -270,9 +269,9 @@ and passes it as the `style` prop. The amendment is handed the rect the surface 
 `fill: linear(…)` or `radial(…)` is laid over the surface as a box's is; a `stroke` is one color, and a gradient there
 is refused on the call's line. A component accepts it by
 
-1. declaring a `style` prop of type `Option<SurfaceAmendment>` with `#[props(some, default)]` (spelled with the
-   `Option`, not as `SurfaceStyle`, so the setter takes the amendment `@class` hands it), and
-2. running its finished style for that surface through `amend_surface(style, rect, &surface)` on every state, hover
+1. declaring a `style` prop of type `Option<Handler<fn(RectStyle, Rect) -> RectStyle>>` with
+   `#[props(some, default)]`, a callback prop whose setter takes the closure `@class` hands it, and
+2. running its finished style for that surface through `amend_surface(style, rect, &props.style)` on every state, hover
    and press included, `rect` being the one its style closure is handed.
 
 It takes the finished style rather than naming a property because a component resolves its surface per state,

@@ -65,9 +65,9 @@ pub struct Props {
     /// How large the card is drawn: its padding, the space between what it holds, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. What it holds and the trigger are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the card, this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`HoverCardTokens`] is the right instrument instead.
+    /// Amends the paint of the card, this component's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`HoverCardTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the card is about: a link, an avatar, anything whose press does its own thing.
     pub trigger: Children,
     /// What the card holds, in a column.

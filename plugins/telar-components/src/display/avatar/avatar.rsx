@@ -71,9 +71,9 @@ pub struct Props {
     /// Drawn on the indicator, which grows to hold it: an icon, or one of the catalog's marks, in the ink that reads on its tone.
     #[props(some, into, default)]
     pub indicator_icon: Option<IconContent>,
-    /// Amends the paint of the avatar — its **principal surface**, the shape its picture or initials are cut to — a `radius:` squaring it off included. See [`telar::SurfaceStyle`] for when a theme token or [`AvatarTokens`] is the right instrument instead.
+    /// Amends the paint of the avatar — its **principal surface**, the shape its picture or initials are cut to — a `radius:` squaring it off included. See [`telar::amend_surface`] for when a theme token or [`AvatarTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 /// What an avatar shows of itself.

@@ -20,7 +20,8 @@ pub(crate) struct Props {
     /// Which way the parts run, which the left and right arrows walk.
     pub reads: Direction,
     /// Hands the keyboard to the part `by` places on from the period, answering whether there was one.
-    pub walk: Rc<dyn Fn(TimeField, isize) -> bool>,
+    #[props(some, default)]
+    pub walk: Option<Handler<fn(TimeField, isize) -> bool>>,
     /// Whether the time typed fails its checks.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
@@ -61,8 +62,8 @@ effect(move || {
     }
 });
 let walk = {
-    let walk = Rc::clone(&props.walk);
-    move |by: isize| walk(TimeField::Period, by) || true
+    let walk = props.walk;
+    move |by: isize| walk.is_some_and(|walk| walk.run(TimeField::Period, by)) || true
 };
 let step = {
     let parts = parts.clone();

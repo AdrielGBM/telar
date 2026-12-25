@@ -107,7 +107,7 @@ pub struct Props {
     pub pause_label: Option<Reactive<String>>,
     /// What the dot of a position is called, given its number from 1. `None` (the default) is "Go to slide 3", the localized `telar_components.go_to_slide` message.
     #[props(some, default)]
-    pub dot_label: Option<Rc<dyn Fn(usize) -> String>>,
+    pub dot_label: Option<Handler<fn(usize) -> String>>,
 }
 
 /// The words of a control: the caller's, or the locale's under `key`.
@@ -217,7 +217,7 @@ let toggle_face = IconContent::drawn(Children::one(move || {
 let toggle = move |_: Press| playing.update(|on| *on = !*on);
 let dot_label = props.dot_label.clone();
 let dot_name = move |position: usize| match &dot_label {
-    Some(own) => own(position + 1),
+    Some(own) => own.run(position + 1),
     None => strings::text_with(
         strings::GO_TO_SLIDE,
         &[("position", &(position + 1).to_string())],

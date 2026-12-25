@@ -16,6 +16,8 @@ struct PickerProps {
     on_move: Option<Handler<fn(usize, usize)>>,
     #[props(some, default)]
     on_resize: Option<Handler<fn(f32, f32)>>,
+    #[props(some, default)]
+    page_label: Option<Handler<fn(usize) -> String>>,
 }
 
 fn run(props: &PickerProps) {
@@ -67,6 +69,27 @@ fn a_closure_handed_to_a_callback_setter_takes_its_argument_types_from_the_handl
     assert_eq!(resized.get(), 4.0);
 }
 
+/// A rule the caller gives and the component asks, set as any callback is: by a closure, by a handler held already, and by a name.
+#[test]
+fn a_callback_that_answers_is_set_as_any_other() {
+    let label = PickerProps::props()
+        .label("Pages")
+        .page_label(|page| format!("Page {}", page.saturating_add(1)))
+        .build()
+        .page_label
+        .expect("set");
+    assert_eq!(label.run(2), "Page 3");
+    let handed_on = [
+        PickerProps::props().maybe_page_label(Some(label)),
+        PickerProps::props().__forward_page_label(label),
+        PickerProps::props().__follow_page_label(move || Some(label)),
+    ];
+    for props in handed_on {
+        let label = props.label("Pages").build().page_label.expect("set");
+        assert_eq!(label.run(4), "Page 5");
+    }
+}
+
 /// What a component does with its own callback props when it calls another: hands each on as it holds it, an `Option` of a `Handler`.
 #[test]
 fn a_handler_held_already_is_handed_on_with_maybe() {
@@ -84,9 +107,9 @@ fn a_handler_held_already_is_handed_on_with_maybe() {
         .build();
     let inner = PickerProps::props()
         .label("Inner")
-        .maybe_on_open(outer.on_open.clone())
-        .maybe_on_toggle(outer.on_toggle.clone())
-        .maybe_on_resize(outer.on_resize.clone())
+        .maybe_on_open(outer.on_open)
+        .maybe_on_toggle(outer.on_toggle)
+        .maybe_on_resize(outer.on_resize)
         .build();
     run(&inner);
     assert!(opened.get(), "the inner props run the outer `on_open`");
@@ -133,7 +156,7 @@ fn a_named_value_reaches_a_callback_prop_whatever_it_holds() {
         move |_: bool| toggles.set(toggles.get() + 1)
     };
     let handler: Handler<fn(bool)> = Handler::from(count.clone());
-    let given: Option<Handler<fn(bool)>> = Some(handler.clone());
+    let given: Option<Handler<fn(bool)>> = Some(handler);
     let unset: Option<Handler<fn(bool)>> = None;
     let moves = cell::<usize>();
     let on_move: Handler<fn(usize, usize)> = {
@@ -147,7 +170,7 @@ fn a_named_value_reaches_a_callback_prop_whatever_it_holds() {
         PickerProps::props().__forward_on_toggle(given),
     ] {
         run(&props
-            .__forward_on_move(on_move.clone())
+            .__forward_on_move(on_move)
             .__forward_label("Pick")
             .build());
     }
@@ -172,7 +195,7 @@ fn a_worked_out_handler_reaches_a_callback_prop() {
     };
     let props = PickerProps::props()
         .label("Pick")
-        .__follow_on_toggle(move || Some(handler.clone()))
+        .__follow_on_toggle(move || Some(handler))
         .build();
     run(&props);
     assert!(toggled.get());

@@ -101,9 +101,9 @@ pub struct Props {
     pub size: ControlSize,
     /// How far the card is set apart from what it sits on: `outline` (the default), the theme's border with no fill; `soft`, the quiet surface with no frame; `solid`, the quiet surface inside the border, for a card a view leads with; `ghost`, no frame, no fill and no padding. A reader meets every variant alike.
     pub variant: Variant = Variant::Outline,
-    /// Amends the paint of the card, its **principal surface**, after the hover wash of a card pressed as a whole. See [`telar::SurfaceStyle`] for when a theme token or [`CardTokens`] is the right instrument instead.
+    /// Amends the paint of the card, its **principal surface**, after the hover wash of a card pressed as a whole. See [`telar::amend_surface`] for when a theme token or [`CardTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let opener = TriggerMember::find();
@@ -146,10 +146,10 @@ let cover = TriggerMember::slot(&props.cover);
 let body = TriggerMember::slot(&props.children);
 let footer = TriggerMember::slot(&props.footer);
 let hovered = signal(false);
-let painted: Option<SurfaceAmendment> = match pressed {
+let painted: Option<Handler<fn(RectStyle, Rect) -> RectStyle>> = match pressed {
     true => {
         let (style, unavailable) = (props.style.clone(), unavailable.clone());
-        Some(Rc::new(move |rest: RectStyle, rect: Rect| {
+        Some(Handler::from(move |rest: RectStyle, rect: Rect| {
             amend_surface(washed(rest, hovered.get() && !unavailable()), rect, &style)
         }))
     }

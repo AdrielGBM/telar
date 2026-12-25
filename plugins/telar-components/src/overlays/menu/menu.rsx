@@ -91,9 +91,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// Amends the paint of every panel, its submenus' included — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
+    /// Amends the paint of every panel, its submenus' included — this component's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: while it holds something, the panel shows every row at any depth that fuzzily matches by its label, the matched characters drawn in its `tone` or the theme's accent, by one of its `keywords`, or by the label of a `group` it is in, each row found inside a `submenu` led by the labels of the submenus it is in, and the heading of each group holding one; a `submenu` is found by its own label and opens as it does unsearched. Rows keep the order they are written in, and a `separator` stands only between rows that show. The cursor goes to the first row shown as the query changes, the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only what `empty` shows under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
     #[props(default)]
     pub search: bool,
@@ -202,7 +202,7 @@ let trigger = match &in_bar {
 };
 let across = in_bar.as_ref().map(|(bar, me, _)| {
     let (bar, me) = (bar.clone(), *me);
-    Rc::new(move |forward: bool| bar.across(me, forward)) as Rc<dyn Fn(bool) -> bool>
+    Handler::<fn(bool) -> bool>::from(move |forward| bar.across(me, forward))
 });
 let search = Searching::when(
     props.search,

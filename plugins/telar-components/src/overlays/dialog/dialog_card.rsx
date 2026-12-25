@@ -49,7 +49,7 @@ pub(crate) struct Props {
     pub close_label: Option<Reactive<String>>,
     /// Amends the paint of the card.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// Drawn on a tile washed in its `tone`, before the title and the description, its side [`TileTokens::side`](crate::TileTokens::side). `None` (the default) draws no tile.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,

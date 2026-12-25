@@ -4,7 +4,7 @@ use std::marker::PhantomData;
 use std::panic::Location;
 use std::rc::Rc;
 
-use crate::runtime::{self, CellId, HeldAt, MadeAt, OpenBatch, SiteCell};
+use crate::runtime::{self, HeldAt, OpenBatch, SiteCell, Slot};
 
 /// A value kept by the owner active when it was made and freed with it, read through a `Copy` handle that any number of closures can capture. Nothing subscribes to it: what a view shows and has to follow is a [`signal`](crate::signal).
 ///
@@ -20,11 +20,8 @@ use crate::runtime::{self, CellId, HeldAt, MadeAt, OpenBatch, SiteCell};
 /// assert_eq!(visited.with(Vec::len), 2);
 /// ```
 pub struct OwnerCell<T: 'static> {
-    id: CellId,
-    // In the handle and not the slot: the slot is gone when a read has to say where it was made.
-    made_at: MadeAt,
+    slot: Slot,
     _marker: PhantomData<T>,
-    _ui_thread_only: PhantomData<*const ()>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `T`, which names what the cell holds and never what the handle stores.
@@ -39,7 +36,7 @@ impl<T: 'static> Copy for OwnerCell<T> {}
 /// Two handles are equal when they name the same cell, whatever it holds.
 impl<T: 'static> PartialEq for OwnerCell<T> {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
+        self.slot == other.slot
     }
 }
 
@@ -50,10 +47,8 @@ impl<T: 'static> OwnerCell<T> {
     #[cfg_attr(debug_assertions, track_caller)]
     pub fn new(value: T) -> Self {
         Self {
-            id: runtime::insert_cell(Rc::new(SiteCell::new(value))),
-            made_at: MadeAt::here(),
+            slot: Slot::new(Rc::new(SiteCell::new(value))),
             _marker: PhantomData,
-            _ui_thread_only: PhantomData,
         }
     }
 
@@ -69,7 +64,7 @@ impl<T: 'static> OwnerCell<T> {
     /// Changes the value in place, waking nothing; `f` may read anything and write any signal, whose effects run after it returns, but touching this cell inside it panics. Does nothing for a cell that a teardown in progress has already freed.
     #[track_caller]
     pub fn update(&self, f: impl FnOnce(&mut T)) {
-        let Some(cell) = runtime::stored_cell::<SiteCell<T>>(self.id) else {
+        let Some(cell) = self.stored() else {
             if runtime::is_tearing_down() {
                 return;
             }
@@ -83,9 +78,14 @@ impl<T: 'static> OwnerCell<T> {
         batch.close();
     }
 
+    fn stored(&self) -> Option<Rc<SiteCell<T>>> {
+        let cell = self.slot.get()?;
+        Some(cell.downcast().expect("cell type mismatch"))
+    }
+
     #[track_caller]
     fn read<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        let Some(cell) = runtime::stored_cell::<SiteCell<T>>(self.id) else {
+        let Some(cell) = self.stored() else {
             self.freed("read");
         };
         match cell.try_read() {
@@ -98,14 +98,10 @@ impl<T: 'static> OwnerCell<T> {
     #[track_caller]
     fn freed(&self, action: &str) -> ! {
         let type_name = std::any::type_name::<T>();
-        panic!(
-            "cell of type {type_name} {action} after its owner was disposed.\n  \
-             made at: {}\n  \
-             {action} at: {}\n\
-             A cell goes with the owner it was made under: what may outlive that owner has to keep the value, not \
-             the handle.",
-            self.made_at,
-            Location::caller()
+        self.slot.gone(
+            format_args!("cell of type {type_name}"),
+            action,
+            "the value",
         )
     }
 
@@ -120,7 +116,7 @@ impl<T: 'static> OwnerCell<T> {
              last taken: {held}\n\
              A cell cannot be updated while one of its own `.with` / `.update` closures is running, nor read while \
              its own `.update` is: copy what you need out of the closure and touch the cell after it returns.",
-            self.made_at,
+            self.slot,
             Location::caller()
         )
     }

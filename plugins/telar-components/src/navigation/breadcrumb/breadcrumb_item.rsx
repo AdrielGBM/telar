@@ -27,7 +27,7 @@ pub struct Props {
     pub on_press: Option<Handler<fn(Press)>>,
     /// Amends the paint of the crumb, its **principal surface**, at rest and hovered.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
 let Some(trail) = use_membership::<BreadcrumbContext>() else {

@@ -6,8 +6,8 @@ use telar::{
     AvailableSpace, BorderRadius, Children, Color, ColorScheme, ComponentList, Container,
     ControlSize, Declared, DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler,
     LayoutItem, LayoutStyle, Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta,
-    ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus, layout_signal,
-    relayout_if_dirty, signal,
+    ShapeStyle, Span, Tone, box_item, compute_layout, focus, layout_signal, relayout_if_dirty,
+    signal,
 };
 
 use crate::CopyTokens;
@@ -179,10 +179,10 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
         &[CodeSpan::new(0..3, TokenKind::Keyword)],
         &[CodeNote::new(1, 2..6)],
     );
-    let styler: listing::TokenStyler = Rc::new(listing::theme_token_style);
+    let styler = Handler::from(listing::theme_token_style);
     let spans = listing::row_spans(
         &rows[0],
-        &styler,
+        styler,
         listing::row_ground(None, crate::shared::surface_alt()),
     );
     assert_eq!(
@@ -538,10 +538,10 @@ fn a_mark_s_message_is_drawn_and_heard_under_its_line() {
 fn drawn_number_with(color: Color) -> Option<Paint> {
     let mounted = Mounted::new(
         source_props()
-            .restyle_token(Rc::new(move |kind| match kind {
+            .restyle_token(move |kind| match kind {
                 TokenKind::Number => Declared::default().with_color(color),
                 _ => Declared::default(),
-            }))
+            })
             .build(),
     );
     let spans = mounted
@@ -792,10 +792,7 @@ fn a_style_amendment_restyles_the_frame() {
     let mounted = Mounted::new(
         source_props()
             .copyable(false)
-            .style(
-                Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
-                    as SurfaceAmendment,
-            )
+            .style(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
             .build(),
     );
     let paint = crate::test_support::first_painted(&mounted.tree);
@@ -1125,10 +1122,10 @@ fn a_line_added_leaves_the_lines_above_it_as_they_were_drawn() {
             .label("Output")
             .code(code)
             .language(CodeLanguage::Rust)
-            .restyle_token(Rc::new(move |kind| {
+            .restyle_token(move |kind| {
                 styled.borrow_mut().push(kind);
                 listing::theme_token_style(kind)
-            }))
+            })
             .build(),
     );
     assert!(asked.borrow().contains(&TokenKind::Comment));

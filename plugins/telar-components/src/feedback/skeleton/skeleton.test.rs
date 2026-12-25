@@ -1,10 +1,8 @@
-use std::rc::Rc;
-
 use telar::testing::{Scoped, drawn_text, scoped};
 use telar::{
     AvailableSpace, Color, ComponentList, Container, Direction, DrawCommand, LayoutError,
-    LayoutItem, LayoutStyle, LoadingMotion, Rect, RectStyle, ShapeStyle, SurfaceAmendment, Text,
-    ThemeTokens, box_item, compute_layout, provide_theme, relayout_if_dirty,
+    LayoutItem, LayoutStyle, LoadingMotion, Rect, RectStyle, ShapeStyle, Text, ThemeTokens,
+    box_item, compute_layout, provide_theme, relayout_if_dirty,
 };
 
 use crate::test_support::fresh_layout_runtime;
@@ -92,11 +90,11 @@ fn a_skeleton_draws_one_placeholder_or_one_a_line() {
 #[test]
 fn a_style_shapes_the_placeholder_but_never_colors_it() {
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
-    let style = Rc::new(move |paint: RectStyle, _: telar::Rect| {
+    let style = move |paint: RectStyle, _: telar::Rect| {
         paint
             .with_fill(red)
             .with_radius(telar::BorderRadius::all(2.0))
-    }) as SurfaceAmendment;
+    };
     let tree = one(SkeletonProps::props().style(style).build());
     let [(_, drawn)] = placeholders(&tree)[..] else {
         panic!("one placeholder in the theme's loading fill");

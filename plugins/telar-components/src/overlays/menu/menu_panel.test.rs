@@ -1068,10 +1068,10 @@ fn the_theme_s_tokens_set_a_menu_s_geometry_and_its_style_amends_the_panel() {
     let menu = context_menu(
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .style(Rc::new(move |style: RectStyle, _: telar::Rect| RectStyle {
+            .style(move |style: RectStyle, _: telar::Rect| RectStyle {
                 border: None,
                 ..style.with_fill(blue)
-            }))
+            })
             .children(written(vec![Line::Row("copiar")], &said))
             .build(),
     )

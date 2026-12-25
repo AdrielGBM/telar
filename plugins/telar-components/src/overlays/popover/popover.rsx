@@ -60,9 +60,9 @@ pub struct Props {
     /// How large the panel is drawn: its padding, the space between what it holds, and its distance from the trigger, as [`ControlSize`] works them out. What it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the panel — the popover's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`PopoverTokens`] is the right instrument instead.
+    /// Amends the paint of the panel — the popover's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`PopoverTokens`] is the right instrument instead.
     #[props(some, default)]
-    pub style: Option<SurfaceAmendment>,
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the popover opens beside: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens it.
     pub trigger: Children,
     /// The box the panel opens beside in place of the trigger, by the node id the signal holds, as a field opens its picker under its whole frame while only the button in it opens the picker. `None` (the default) opens it beside the trigger.
