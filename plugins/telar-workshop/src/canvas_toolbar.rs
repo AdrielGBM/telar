@@ -102,6 +102,7 @@ fn mode(settings: RwSignal<CanvasSettings>) -> Choice<ModeChoice> {
 fn environment_settings(state: &WorkshopState, other: RwSignal<bool>) -> Vec<Box<dyn Setting>> {
     let settings = state.canvas_settings();
     let state = state.clone();
+    let ask = Handler::from(move |_| other.set(true));
     vec![
         Box::new(mode(settings)),
         Box::new(Choice::listing(
@@ -112,7 +113,7 @@ fn environment_settings(state: &WorkshopState, other: RwSignal<bool>) -> Vec<Box
                 let mut rows = optional(LOCALE_DEFAULT, locales);
                 rows.push(Row::Action {
                     label: Label::Key(LOCALE_OTHER),
-                    act: Handler::from(move |_| other.set(true)),
+                    act: ask,
                 });
                 rows
             },

@@ -9,7 +9,8 @@ use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, ReadSignal,
-    Rect, RectStyle, Region, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item,
+    Rect, RectStyle, Region, RowGroup, RwSignal, Span, StyledContainer, Text, Tone, VirtualList,
+    box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
@@ -296,12 +297,15 @@ impl<K: RowKey> Options<K> {
                 ..
             })
         );
-        let query = state.query();
+        let offered = state
+            .query()
+            .filter(|_| creates)
+            .map(|query| (query, creating(query)));
         let shown = state.shown(Clone::clone, move |rows, found| {
             let view = rows.found_view(found);
-            match (creates, query) {
-                (true, Some(query)) => query.with(|typed| rows.offering(view, typed, creating)),
-                _ => view,
+            match &offered {
+                Some((query, item)) => query.with(|typed| rows.offering(view, typed, item)),
+                None => view,
             }
         });
         let led = memo(move || {
@@ -984,12 +988,11 @@ fn list_keys(multiple: bool, shape: Shape) -> ConsumedKeys {
     ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every_key(multiple) | walked
 }
 
-/// The row offered to create an option of `typed`, called by the localized `telar_components.create` message.
-fn creating(typed: &str) -> ItemProps {
-    let typed = typed.to_string();
+/// The row offered to create an option of what `query` holds, called by the localized `telar_components.create` message.
+fn creating(query: RwSignal<String>) -> ItemProps {
     ItemProps::props()
         .label(Reactive::of(move || {
-            strings::text_with(strings::CREATE, &[("query", &typed)])
+            query.with(|typed| strings::text_with(strings::CREATE, &[("query", typed.trim())]))
         }))
         .build()
 }

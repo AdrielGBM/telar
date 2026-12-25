@@ -1067,13 +1067,8 @@ impl<K: RowKey> RowCollection<K> {
         })
     }
 
-    /// `shown`, the rows a host shows of these, followed by the row it offers for `typed`, the text typed into it with the spaces at its ends left out: named [`RowId::Query`] and drawn as `item` makes it of that text. Offered only while `typed` holds more than spaces and none of these rows the cursor stops on is called exactly that.
-    pub(crate) fn offering(
-        &self,
-        shown: Self,
-        typed: &str,
-        item: impl FnOnce(&str) -> ItemProps,
-    ) -> Self {
+    /// `shown`, the rows a host shows of these, followed by the row it offers for `typed`, the text typed into it with the spaces at its ends left out: named [`RowId::Query`] and drawn as `item`, which says that text. Offered only while `typed` holds more than spaces and none of these rows the cursor stops on is called exactly that.
+    pub(crate) fn offering(&self, shown: Self, typed: &str, item: &ItemProps) -> Self {
         let typed = typed.trim();
         let named = self
             .iter()
@@ -1081,7 +1076,6 @@ impl<K: RowKey> RowCollection<K> {
         if typed.is_empty() || named {
             return shown;
         }
-        let item = item(typed);
         let offered = Row {
             id: RowId::Query,
             kind: RowKind::Item,
@@ -1091,7 +1085,7 @@ impl<K: RowKey> RowCollection<K> {
             text: item.label.get(),
             keywords: Vec::new(),
             disabled: false,
-            held: Rc::new(Offered(item)),
+            held: Rc::new(Offered(item.clone())),
             _within: Within::nothing(),
         };
         let rows = shown.iter().cloned().chain([Rc::new(offered)]).collect();

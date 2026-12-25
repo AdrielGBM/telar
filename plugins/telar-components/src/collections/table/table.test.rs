@@ -1929,7 +1929,7 @@ fn a_table_gives_back_every_signal_of_the_rows_that_go() {
     let source = signal(files());
     let declared = content(columns(), move || source.get());
     let mounted = RefCell::new(Mounted::mount(declared, 300.0, true));
-    let held = crate::test_support::signals_held_each_round(|| {
+    let held: [_; 3] = crate::test_support::held_each_round(|| {
         source.set(many(40));
         mounted.borrow_mut().settle();
         source.set(files());

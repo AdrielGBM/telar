@@ -673,7 +673,7 @@ fn the_label_of_the_item_in_hand_is_drawn_only_while_it_is_carried() {
 #[test]
 fn a_zone_gives_back_every_signal_of_the_items_that_go() {
     let board = virtual_board();
-    let held = crate::test_support::signals_held_each_round(|| {
+    let held: [_; 3] = crate::test_support::held_each_round(|| {
         board.items.set((10_000..10_040).collect());
         board.settle();
         board.items.set((0..MANY as u32).collect());

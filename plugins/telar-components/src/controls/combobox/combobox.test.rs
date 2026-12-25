@@ -419,6 +419,26 @@ fn a_creating_combobox_offers_a_row_for_what_names_no_option() {
 }
 
 #[test]
+fn a_creating_combobox_keeps_nothing_of_the_rows_it_offered_for_each_letter() {
+    let tree = RefCell::new(mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .on_create(|_: String| {})
+            .children(typefaces())
+            .build(),
+    ));
+    focus_field();
+    type_in(&mut tree.borrow_mut(), "a");
+    let held: [_; 3] = crate::test_support::held_each_round(|| {
+        type_in(&mut tree.borrow_mut(), "bcdef");
+        for _ in "bcdef".chars() {
+            key(&mut tree.borrow_mut(), NamedKey::Backspace);
+        }
+    });
+    assert_eq!(held[0], held[2], "{held:?}");
+}
+
+#[test]
 fn a_combobox_of_several_keeps_its_choices_as_tags_each_removed_by_its_button() {
     let (rows, selection) = several();
     let mut tree = mounted(

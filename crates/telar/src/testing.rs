@@ -20,7 +20,9 @@ use crate::{
     PointerSource, PressCount,
 };
 
-pub use reactive_core::{advance_clock, live_signal_count, reset_runtime, reset_timers};
+pub use reactive_core::{
+    advance_clock, live_cell_count, live_signal_count, reset_runtime, reset_timers,
+};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
 pub use renderer_dom::{CanvasTextMetrics, DomRenderer};
 #[cfg(feature = "hardware")]

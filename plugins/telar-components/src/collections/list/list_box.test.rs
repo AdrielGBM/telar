@@ -808,7 +808,7 @@ fn the_rows_follow_what_their_markup_reads() {
 #[test]
 fn a_list_gives_back_every_signal_of_the_rows_that_go() {
     let mounted = Mounted::one(fruit(), 300.0);
-    let held = crate::test_support::signals_held_each_round(|| {
+    let held: [_; 3] = crate::test_support::held_each_round(|| {
         mounted.rows.set(numbered(40));
         mounted.settle();
         mounted.rows.set(fruit());

@@ -2153,7 +2153,7 @@ fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
 
 /// A menu lists its rows again each time it opens, so what it listed the last time goes.
 #[test]
-fn a_menu_gives_back_every_signal_of_the_rows_it_listed_as_it_closes() {
+fn a_menu_opened_and_closed_a_hundred_times_keeps_nothing_of_the_rows_it_listed() {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let names = signal(vec![(1u8, "before"), (2, "second")]);
@@ -2185,7 +2185,7 @@ fn a_menu_gives_back_every_signal_of_the_rows_it_listed_as_it_closes() {
         route(&mut tree.borrow_mut(), &named(key));
         settle(&tree.borrow());
     };
-    let held = crate::test_support::signals_held_each_round(|| {
+    let held: [_; 100] = crate::test_support::held_each_round(|| {
         press(NamedKey::ArrowDown);
         names.set(vec![(1, "after"), (3, "third"), (4, "fourth")]);
         settle(&tree.borrow());
@@ -2194,5 +2194,5 @@ fn a_menu_gives_back_every_signal_of_the_rows_it_listed_as_it_closes() {
         telar::testing::settle_motion();
         settle(&tree.borrow());
     });
-    assert_eq!(held[0], held[2], "{held:?}");
+    assert_eq!(held[0], held[99], "{held:?}");
 }

@@ -754,10 +754,13 @@ pub(crate) fn shown(
     }
 }
 
-/// How many signals are held after each of three `round`s that end showing what they began with: as many each time, unless something that went left one behind.
-pub(crate) fn signals_held_each_round(round: impl Fn()) -> [usize; 3] {
+/// How many signals and how many handles' values are held after each of `N` `round`s that end showing what they began with: as many each time, unless something that went, or ran again, left one behind.
+pub(crate) fn held_each_round<const N: usize>(round: impl Fn()) -> [(usize, usize); N] {
     std::array::from_fn(|_| {
         round();
-        telar::testing::live_signal_count()
+        (
+            telar::testing::live_signal_count(),
+            telar::testing::live_cell_count(),
+        )
     })
 }
