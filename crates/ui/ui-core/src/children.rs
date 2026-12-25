@@ -8,7 +8,7 @@ use rustc_hash::FxHashMap;
 use geometry_core::BorderRadius;
 use layout_core::{LayoutError, NodeId};
 use platform_core::Event;
-use reactive_core::OwnerId;
+use reactive_core::{KEEP_GIVES, Kept, OwnerId};
 use services_core::{AsContext, AsMembership, Provided};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -25,28 +25,40 @@ use crate::layout_item::{Child, LayoutItem, build_owned, make_child};
 /// The children see whatever is in force where the recipe runs — a [`provide_theme`](crate::provide_theme) scope, a context, anything an owner above provides — exactly as a child written inline there would. That is why a `children` placeholder builds its recipe where it stands rather than once up front.
 ///
 /// The default is no recipe at all, which is what a component's children prop holds when its caller handed it none: it builds nothing, and [`is_handed`](Self::is_handed) tells it apart from a recipe the caller wrote, without building either.
-#[derive(Clone, Default)]
-pub struct Children(Option<Rc<Recipe>>);
+///
+/// A `Copy` handle: the recipe is kept by the owner active when it was made and goes with it, after which building it panics.
+#[derive(Clone, Copy, Default)]
+pub struct Children(Option<Kept<Recipe>>);
 
 type Recipe = dyn Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>;
 
 impl Children {
     /// Children built by calling `build` each time a parent needs them.
-    pub fn new(
-        build: impl Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
-    ) -> Self {
-        Self(Some(Rc::new(build)))
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn new<B>(build: B) -> Self
+    where
+        B: Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
+    {
+        Self(Some(Kept::new(build, |held| {
+            held.downcast::<B>().expect("recipe type mismatch")
+        })))
     }
 
     /// A recipe that builds one item, the same as [`Children::new`] over `Ok(vec![build()?])`.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn one(build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static) -> Self {
         Self::new(move || Ok(vec![build()?]))
     }
 
     /// Builds the children under the current owner, so they see the theme and contexts in force where this is called. What a `children` placeholder runs where it stands, once per placement.
+    #[track_caller]
     pub fn build(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-        match &self.0 {
-            Some(recipe) => recipe(),
+        match self.0 {
+            Some(recipe) => recipe.open(
+                format_args!("children"),
+                "built",
+                "children made under one that lives as long",
+            )(),
             None => Ok(Vec::new()),
         }
     }
@@ -59,6 +71,7 @@ impl Children {
     /// Builds the children with `context` visible to every one of them, and to anything they build in turn.
     ///
     /// The scope is nested, so a select inside a select's own row shadows the outer one rather than colliding with it. It does not close when this returns: each child is mounted under the owner that provides it, so the context is still in force when the child draws or one of its handlers fires later.
+    #[track_caller]
     pub fn build_with<T: Context>(
         &self,
         context: T,
@@ -69,6 +82,7 @@ impl Children {
     /// Builds the children as members of a group, with `membership` visible through [`use_membership`] to every one of them and to anything they build in turn, except content drawn apart from where it is declared: see [`Membership`].
     ///
     /// Nested like [`build_with`](Self::build_with): a group inside a member of another group of the same type shadows it, while memberships of other types stay in force.
+    #[track_caller]
     pub fn build_with_membership<T: Membership>(
         &self,
         membership: T,
@@ -79,15 +93,17 @@ impl Children {
     /// The same recipe, built where no membership of type `T` is in force while every other membership and every context still is: what a member of a group builds the content of its own slots with, so a control a caller sets there is no member of that group too.
     ///
     /// A recipe not handed stays one not handed, and where no membership of type `T` is in force the recipe builds as it would anywhere.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn without_membership<T: Membership>(&self) -> Self {
-        let Some(recipe) = self.0.clone() else {
-            return Self(None);
-        };
+        if !self.is_handed() {
+            return Self::default();
+        }
+        let held = *self;
         Self::new(move || {
             let memberships = Memberships::current();
             match memberships.get::<T>() {
-                Some(_) => within(memberships.without::<T>(), || recipe()),
-                None => recipe(),
+                Some(_) => within(memberships.without::<T>(), || held.build()),
+                None => held.build(),
             }
         })
     }
@@ -98,17 +114,22 @@ impl Children {
 /// [`Children`] with an argument: the component decides when to build it, how many times and with which value, and builds it where it places it, so what it builds sees the theme and contexts in force there. In `.rsx` a call fills a prop of this type with children that name the value they are built from with `with:`, `row slot:"row" with:node`, and the component places it with `children props.row with:value`.
 ///
 /// The default is no recipe at all, which a component tells apart with [`is_handed`](Self::is_handed) to draw something of its own in its place.
-pub struct Template<T>(Option<Rc<TemplateRecipe<T>>>);
+///
+/// A `Copy` handle, as [`Children`] is; what may outlive the owner it goes with holds what [`keep`](Self::keep) gives.
+pub struct Template<T: 'static>(Option<Kept<TemplateRecipe<T>>>);
 
 type TemplateRecipe<T> = dyn Fn(T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>;
 
-impl<T> Clone for Template<T> {
+// Hand-written, because `#[derive]` would bound these on `T`, which names what the recipe takes and never what the handle stores.
+impl<T: 'static> Clone for Template<T> {
     fn clone(&self) -> Self {
-        Self(self.0.clone())
+        *self
     }
 }
 
-impl<T> Default for Template<T> {
+impl<T: 'static> Copy for Template<T> {}
+
+impl<T: 'static> Default for Template<T> {
     fn default() -> Self {
         Self(None)
     }
@@ -116,23 +137,46 @@ impl<T> Default for Template<T> {
 
 impl<T: 'static> Template<T> {
     /// A recipe building what `build` makes of each value it is handed.
-    pub fn new(
-        build: impl Fn(T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
-    ) -> Self {
-        Self(Some(Rc::new(build)))
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn new<B>(build: B) -> Self
+    where
+        B: Fn(T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
+    {
+        Self(Some(Kept::new(build, |held| {
+            held.downcast::<B>().expect("recipe type mismatch")
+        })))
     }
 
     /// A recipe that builds one item, the same as [`Template::new`] over `Ok(vec![build(value)?])`.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn one(build: impl Fn(T) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static) -> Self {
         Self::new(move |value| Ok(vec![build(value)?]))
     }
 
     /// Builds what the recipe makes of `value` under the current owner, so it sees the theme and contexts in force where this is called. Nothing when the call handed no recipe.
+    #[track_caller]
     pub fn build(&self, value: T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-        match &self.0 {
+        match self.recipe("built") {
             Some(recipe) => recipe(value),
             None => Ok(Vec::new()),
         }
+    }
+
+    /// The recipe itself, for whoever may outlive the owner this handle goes with, as a queue of notices does: taken while that owner is alive.
+    #[track_caller]
+    pub fn keep(self) -> KeptTemplate<T> {
+        KeptTemplate(self.recipe("kept"))
+    }
+
+    #[track_caller]
+    fn recipe(&self, used: &str) -> Option<Rc<TemplateRecipe<T>>> {
+        self.0.map(|recipe| {
+            recipe.open(
+                format_args!("template of {}", std::any::type_name::<T>()),
+                used,
+                KEEP_GIVES,
+            )
+        })
     }
 
     /// Whether the call handed a recipe, which a component draws in place of what it would draw itself.
@@ -141,6 +185,7 @@ impl<T: 'static> Template<T> {
     }
 
     /// [`build`](Self::build) with `context` visible to what it builds, as [`Children::build_with`].
+    #[track_caller]
     pub fn build_with<C: Context>(
         &self,
         value: T,
@@ -150,6 +195,7 @@ impl<T: 'static> Template<T> {
     }
 
     /// [`build`](Self::build) with what it builds made members of a group, as [`Children::build_with_membership`].
+    #[track_caller]
     pub fn build_with_membership<M: Membership>(
         &self,
         value: T,
@@ -158,6 +204,32 @@ impl<T: 'static> Template<T> {
         within(Memberships::current().with(membership), || {
             self.build(value)
         })
+    }
+}
+
+/// What [`Template::keep`] gives: the recipe itself, for whoever may outlive the owner the template goes with.
+pub struct KeptTemplate<T: 'static>(Option<Rc<TemplateRecipe<T>>>);
+
+impl<T: 'static> Clone for KeptTemplate<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<T: 'static> KeptTemplate<T> {
+    /// What [`Template::build`] makes of `value`.
+    pub fn build(&self, value: T) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        match &self.0 {
+            Some(recipe) => recipe(value),
+            None => Ok(Vec::new()),
+        }
+    }
+}
+
+impl<T: 'static> From<Template<T>> for KeptTemplate<T> {
+    #[track_caller]
+    fn from(template: Template<T>) -> Self {
+        template.keep()
     }
 }
 

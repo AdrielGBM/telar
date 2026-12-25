@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use telar::focus::{self, Role};
 use telar::{
-    Handler, Memo, RwSignal, Template, Timer, Tone, detached, effect, on_cleanup, run_after,
+    Handler, KeptTemplate, Memo, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after,
     signal, spawn_task,
 };
 
@@ -22,7 +22,7 @@ pub enum ToastEnd {
     /// Nothing: it stays until it is dismissed, for one that asks something of the reader.
     Dismissed,
     /// Its action: a control of the caller's that acts on the notice, "Undo" or "Retry", set after what it says. It is built with the handler that puts the notice away, which the control runs once it has acted; the notice gives it its place and its own Tab stop, and the control brings its own name, size and behavior. Never its time being up, since reaching the control can take a reader longer than any notice lasts.
-    Action(Template<Handler>),
+    Action(KeptTemplate<Handler>),
     /// Nothing, while the work it tells of is under way: it turns a spinner in the ink of the text in place of its tone's icon, is heard with no tone's word in the stack's status whatever its tone, and stays until [`Toasts::update`] says what came of the work, or it is dismissed.
     Loading,
 }
@@ -80,7 +80,7 @@ impl Toast {
 
     /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed.
     ///
-    /// What `action` builds, the state it makes and the work its controls start belong to the toaster showing the notice, not to the notice nor to the component that posted it: once the notice is gone they are kept until that work has arrived, and an "Undo" offered by a dialog that closes as it offers it works all the same. Work may then arrive after the component that posted the notice is gone, so have it write what outlives that component, or state made in `action`.
+    /// What `action` builds, the state it makes and the work its controls start belong to the toaster showing the notice, not to the notice nor to the component that posted it: once the notice is gone they are kept until that work has arrived, and an "Undo" offered by a dialog that closes as it offers it works all the same. The notice keeps `action` itself, so it may be built, and its work arrive, after the component that posted the notice is gone: have it write what outlives that component, or state made in `action`, and hand it a handler of that component as [`Handler::keep`](telar::Handler::keep) gives it.
     ///
     /// ```ignore
     /// show_toast(Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
@@ -90,8 +90,9 @@ impl Toast {
     ///     }).build())
     /// })));
     /// ```
-    pub fn with_action(mut self, action: Template<Handler>) -> Self {
-        self.end = ToastEnd::Action(action);
+    #[track_caller]
+    pub fn with_action(mut self, action: impl Into<KeptTemplate<Handler>>) -> Self {
+        self.end = ToastEnd::Action(action.into());
         self
     }
 

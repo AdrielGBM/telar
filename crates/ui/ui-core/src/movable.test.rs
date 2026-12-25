@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, NodeId, SizeDimension};
@@ -86,7 +86,7 @@ fn fill() -> LayoutStyle {
 
 /// The subtree beside a sidebar when `wide`, and under a header otherwise: two arrangements rebuilt around it, as a window crossing a breakpoint rebuilds them.
 fn arranged(movable: &Movable, wide: RwSignal<bool>) -> Region {
-    let movable = movable.clone();
+    let movable = *movable;
     Region::new(
         LayoutStyle::new().flex_column().width(WIDTH).height(HEIGHT),
         move || wide.get(),
@@ -262,7 +262,7 @@ fn the_newest_live_outlet_shows_the_subtree_and_the_one_before_takes_it_back() {
     let marker = Container::new(LayoutStyle::new().width(10.0).height(10.0), vec![]).unwrap();
     let marker_node = marker.layout_node();
     let second_shown = signal(true);
-    let showing = movable.clone();
+    let showing = movable;
     let second = Region::when(
         LayoutStyle::new().flex_column(),
         move || second_shown.get().then_some(()),
@@ -381,12 +381,12 @@ fn a_subtree_moved_within_one_turn_keeps_its_focus() {
 }
 
 #[test]
-fn dropping_the_last_handle_frees_the_subtree_and_empties_its_outlet() {
+fn disposing_the_owner_it_was_made_under_frees_the_subtree_and_empties_its_outlet() {
     reset_layout_runtime();
     focus::clear();
     let baseline = live_node_count();
     let probe = Rc::new(Probe::default());
-    let movable = Movable::new(probe.build()).unwrap();
+    let (movable, scope) = scoped(|| Movable::new(probe.build()).unwrap());
     let content = movable.layout_node().unwrap();
     let outlet = movable.outlet(fill()).unwrap();
     let holder = Container::new(LayoutStyle::new().flex_column(), vec![box_item(outlet)]).unwrap();
@@ -395,7 +395,7 @@ fn dropping_the_last_handle_frees_the_subtree_and_empties_its_outlet() {
     let root = SegmentRoot::mount(holder);
     assert!(opened_at(&root.commands(), content).is_some());
 
-    drop(movable);
+    dispose_owner(scope);
 
     assert!(
         layout_signal(content).is_none(),
@@ -439,8 +439,17 @@ fn the_scope_it_was_made_in_frees_it_even_while_a_handle_and_an_outlet_remain() 
     );
     assert!(!outlet.is_showing());
     assert_eq!(movable.layout_node(), None);
+    assert!(!movable.is_shown());
     drop(outlet);
-    drop(movable);
+}
+
+#[test]
+#[should_panic(expected = "movable subtree shown after its owner was disposed")]
+fn asking_for_an_outlet_once_the_subtree_s_owner_is_gone_panics() {
+    reset_layout_runtime();
+    let (movable, scope) = scoped(|| Movable::new(|| block(10.0, 10.0)).unwrap());
+    dispose_owner(scope);
+    let _ = movable.outlet(fill());
 }
 
 /// A subtree made and shown inside a row that is taken out stands where it is shown until every cleanup of the row has run, as any box built in the row does: a cleanup giving the keyboard back from inside it still finds it there.
@@ -465,7 +474,6 @@ fn a_subtree_made_in_a_row_taken_out_stays_in_place_through_the_row_s_cleanups()
                 on_cleanup(move || {
                     let hung = layout_reactive::parent(content) == Some(outlet_node);
                     cleaned.set(Some((content, Some(hung))));
-                    drop(movable);
                 });
                 seen.set(Some((content, None)));
                 Ok(box_item(outlet))
@@ -497,15 +505,13 @@ fn disposing_both_ends_in_one_wave_leaves_nothing_behind_whichever_goes_first() 
 
 fn one_wave(outlet_first: bool) {
     let probe = Rc::new(Probe::default());
-    let ((holder, movable), scope) = scoped(|| {
+    let (holder, scope) = scoped(|| {
         // A wave runs the cleanups of the scope made first first.
         let early = scoped(|| ()).1;
         let movable = Movable::new(probe.build()).unwrap();
         let outlet_scope = if outlet_first { early } else { scoped(|| ()).1 };
         let outlet = with_owner(Some(outlet_scope), || movable.outlet(fill()).unwrap());
-        let holder =
-            Container::new(LayoutStyle::new().flex_column(), vec![box_item(outlet)]).unwrap();
-        (holder, movable)
+        Container::new(LayoutStyle::new().flex_column(), vec![box_item(outlet)]).unwrap()
     });
     let holder_node = holder.layout_node();
     lay_out(holder_node);
@@ -514,7 +520,6 @@ fn one_wave(outlet_first: bool) {
     dispose_owner(scope);
     remove_node(holder_node);
     drop(holder);
-    drop(movable);
 }
 
 #[test]
@@ -645,11 +650,12 @@ fn an_outlet_released_on_another_surfaces_turn_moves_the_subtree_in_its_own_tree
 }
 
 #[test]
-fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_freed() {
+fn a_handler_inside_that_disposes_the_subtree_s_owner_finishes_before_it_is_freed() {
     reset_layout_runtime();
-    let kept: Rc<RefCell<Option<Movable>>> = Rc::default();
     let after_drop = Rc::new(Cell::new(None));
-    let (keeping, seeing) = (Rc::clone(&kept), Rc::clone(&after_drop));
+    let seeing = Rc::clone(&after_drop);
+    let scope = owner_scope();
+    let owner = scope.id();
     let movable = Movable::new(move || {
         let presses = signal(0u32);
         Ok(box_item(
@@ -659,16 +665,16 @@ fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_fr
                 vec![],
             )?
             .on_press(move |_| {
-                drop(keeping.borrow_mut().take());
+                dispose_owner(owner);
                 presses.update(|count| *count += 1);
                 seeing.set(Some(presses.get()));
             }),
         ))
     })
     .unwrap();
+    drop(scope);
     let content = movable.layout_node().unwrap();
     let outlet = movable.outlet(fill()).unwrap();
-    *kept.borrow_mut() = Some(movable);
     let holder = Container::new(LayoutStyle::new().flex_column(), vec![box_item(outlet)]).unwrap();
     let node = holder.layout_node();
     let tree = ComponentList::new(holder);
@@ -679,7 +685,7 @@ fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_fr
     assert_eq!(
         after_drop.get(),
         Some(1),
-        "its state outlived the drop until it returned"
+        "its state outlived its owner until it returned"
     );
     assert!(
         layout_signal(content).is_none(),
@@ -688,13 +694,12 @@ fn a_handler_inside_that_drops_the_last_handle_finishes_before_the_subtree_is_fr
 }
 
 #[test]
-fn a_handle_outliving_its_surface_touches_no_other_tree_when_it_drops() {
+fn an_outlet_outliving_its_surface_touches_no_other_tree_when_it_drops() {
     let home = Surface::new();
     let away = Surface::new();
-    let (movable, outlet) = home.with_entered(|| {
+    let outlet = home.with_entered(|| {
         let movable = Movable::new(|| block(10.0, 10.0)).unwrap();
-        let outlet = movable.outlet(fill()).unwrap();
-        (movable, outlet)
+        movable.outlet(fill()).unwrap()
     });
     drop(home);
 
@@ -703,7 +708,6 @@ fn a_handle_outliving_its_surface_touches_no_other_tree_when_it_drops() {
             .map(|_| layout_reactive::new_container(LayoutStyle::new(), &[]).unwrap())
             .collect::<Vec<_>>();
         drop(outlet);
-        drop(movable);
 
         assert!(
             namesakes.iter().all(|&node| layout_signal(node).is_some()),
@@ -721,7 +725,7 @@ enum Place {
 
 /// The subtree's one outlet inside a hidden box, inside a shown one, or nowhere at all, as `place` says: the arrangement is rebuilt around it whenever that changes.
 fn placed(movable: &Movable, place: RwSignal<Place>) -> Region {
-    let movable = movable.clone();
+    let movable = *movable;
     Region::new(
         LayoutStyle::new().flex_column().width(WIDTH).height(HEIGHT),
         move || place.get(),

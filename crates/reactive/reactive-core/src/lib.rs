@@ -28,7 +28,7 @@ pub use clock::{
     thread_clock_now,
 };
 pub use effect::{effect, reads_state, untrack};
-pub use kept::Kept;
+pub use kept::{KEEP_GIVES, Kept};
 pub use leased::{Leased, WeakLeased};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;

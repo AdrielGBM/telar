@@ -99,7 +99,7 @@ fn an_empty_state_inside_its_actions_does_not_take_the_collection_s_status() {
             .empty(crate::EmptyContent::new(move || {
                 EmptyStateProps::props()
                     .title("No layers yet")
-                    .children(inner.clone())
+                    .children(inner)
                     .build()
             }))
             .build(),

@@ -90,7 +90,7 @@ impl Mounted {
             let built = list(
                 ListProps::props()
                     .children(declare(rows))
-                    .selection(selection.clone())
+                    .selection(selection)
                     .on_change(move |rows| sink.borrow_mut().push(rows))
                     .label("Fruit")
                     .build(),
@@ -353,7 +353,7 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
         let built = list(
             ListProps::props()
                 .children(looped(rows))
-                .selection(selection.clone())
+                .selection(selection)
                 .label("Fruit")
                 .build(),
         )
@@ -551,7 +551,7 @@ fn enter_reaches_the_cursor_s_row_after_the_wheel_scrolls_it_out_of_view() {
             let built = list(
                 ListProps::props()
                     .children(looped(rows))
-                    .selection(selection.clone())
+                    .selection(selection)
                     .on_activate(move |key: String| sink.borrow_mut().push(key))
                     .label("Rows")
                     .build(),
@@ -667,7 +667,7 @@ fn two_groups() -> Mounted {
             let built = list(
                 ListProps::props()
                     .children(rows)
-                    .selection(selection.clone())
+                    .selection(selection)
                     .label("Kit")
                     .build(),
             )
@@ -1327,7 +1327,7 @@ fn refused_in_a_trigger(rows: Rows<String>, selection: Selection<String>) -> Str
             let built = list(
                 ListProps::props()
                     .children(rows.clone())
-                    .selection(selection.clone())
+                    .selection(selection)
                     .label("Project")
                     .build(),
             );
@@ -1881,7 +1881,7 @@ fn refused_in_an_action(action: telar::Children) -> String {
         let row = ItemProps::props()
             .key("brushes".to_string())
             .label("Brushes")
-            .action(action.clone())
+            .action(action)
             .build();
         MarkupCall::call(rows, row, item)
     });

@@ -153,10 +153,7 @@ impl BreadcrumbContext {
 
     /// What stands between two crumbs, built in each: the caller's, or `None` for the chevron.
     pub(crate) fn separator(&self) -> Option<Children> {
-        self.0
-            .separator
-            .is_handed()
-            .then(|| self.0.separator.clone())
+        self.0.separator.is_handed().then(|| self.0.separator)
     }
 
     /// How wide the breadcrumb would stand with every crumb it draws when nothing presses on it, `None` until each has been drawn: the width it asks for, so it is given more room again as room comes back.

@@ -1,11 +1,11 @@
 //! [`Movable`]: a subtree built once and shown wherever its newest live outlet stands, moved there rather than built again.
 
 use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use platform_core::Event;
-use reactive_core::{RwSignal, batch, on_cleanup, signal, with_owner};
+use reactive_core::{Kept, RwSignal, batch, on_cleanup, signal, with_owner};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{new_container, new_container_holding, set_children};
@@ -27,9 +27,9 @@ use crate::surface_context::HomeSurface;
 ///
 /// It is shown only on the surface it was built on: an outlet asked for on another one is an error. An outlet must not stand inside the subtree it shows.
 ///
-/// A cheap handle: clones share the one subtree, which is freed when the last clone drops or the scope `new` was called in is disposed, whichever comes first. An outlet does not keep it alive.
-#[derive(Clone)]
-pub struct Movable(Rc<Shared>);
+/// A `Copy` handle: the subtree is kept by the owner `new` was called under and freed with it, after which an outlet still standing is empty and asking for one panics. A subtree to let go of sooner is made under an owner of its own.
+#[derive(Clone, Copy)]
+pub struct Movable(Kept<Shared>);
 
 struct Shared {
     home: HomeSurface,
@@ -52,6 +52,7 @@ struct Outlet {
 
 impl Movable {
     /// Builds the subtree now, under an owner of its own beneath the current one, and parks it until an outlet shows it.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new(
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
     ) -> Result<Self, LayoutError> {
@@ -68,40 +69,43 @@ impl Movable {
             }
         };
         layout_reactive::free_with(parking, node);
-        let shared = Rc::new(Shared {
+        let shared = Shared {
             home: HomeSurface::here(),
             content: RefCell::new(Some(content)),
             outlets: RefCell::new(Vec::new()),
             shown: Cell::new(false),
             parking,
             next_outlet: Cell::new(0),
-        });
-        let disposing = Rc::downgrade(&shared);
+        };
+        let movable = Self(Kept::new(shared, |held| {
+            held.downcast::<Shared>().expect("subtree type mismatch")
+        }));
         with_owner(owner, || {
             on_cleanup(move || {
-                if let Some(shared) = disposing.upgrade() {
+                if let Some(shared) = movable.0.get() {
                     shared.dispose();
                 }
             })
         });
-        Ok(Self(shared))
+        Ok(movable)
     }
 
     /// A box laid out with `style` that shows the subtree from now on, taking it from whichever outlet showed it before. Dropped or disposed, it hands the subtree back to the newest outlet still alive.
+    #[track_caller]
     pub fn outlet(&self, style: LayoutStyle) -> Result<MovableOutlet, LayoutError> {
-        if HomeSurface::here() != self.0.home {
+        let shared = self.open("shown");
+        if HomeSurface::here() != shared.home {
             return Err(LayoutError::Engine(
                 "a movable subtree is shown only on the surface it was built on".into(),
             ));
         }
         let node = new_container_holding(Occupancy::One, style, &[])?;
         let hosting = signal(false);
-        let id = self.0.next_outlet.get();
-        self.0.next_outlet.set(id + 1);
-        let movable = Rc::downgrade(&self.0);
-        let releasing = movable.clone();
-        on_cleanup(move || release(&releasing, id));
-        self.0.claim(Outlet { id, node, hosting });
+        let id = shared.next_outlet.get();
+        shared.next_outlet.set(id + 1);
+        let movable = *self;
+        on_cleanup(move || movable.release(id));
+        shared.claim(Outlet { id, node, hosting });
         Ok(MovableOutlet {
             node,
             id,
@@ -112,12 +116,27 @@ impl Movable {
 
     /// Whether an outlet shows the subtree right now, rather than it being parked.
     pub fn is_shown(&self) -> bool {
-        self.0.shown.get()
+        self.0.get().is_some_and(|shared| shared.shown.get())
     }
 
     /// The subtree's root layout node, until it is freed.
     pub fn layout_node(&self) -> Option<NodeId> {
-        self.0.content_node()
+        self.0.get()?.content_node()
+    }
+
+    #[track_caller]
+    fn open(&self, used: &str) -> Rc<Shared> {
+        self.0.open(
+            format_args!("movable subtree"),
+            used,
+            "a subtree made under one that lives as long",
+        )
+    }
+
+    fn release(&self, id: u64) {
+        if let Some(shared) = self.0.get() {
+            shared.release(id);
+        }
     }
 }
 
@@ -204,12 +223,6 @@ impl Drop for Shared {
     }
 }
 
-fn release(movable: &Weak<Shared>, id: u64) {
-    if let Some(shared) = movable.upgrade() {
-        shared.release(id);
-    }
-}
-
 /// A subtree hung from a new parent inherits from new ancestors and may have moved under a hidden or disabled one, and no declaration changed to say so.
 fn moved() {
     crate::inherit::restructured();
@@ -221,7 +234,7 @@ pub struct MovableOutlet {
     node: NodeId,
     id: u64,
     hosting: RwSignal<bool>,
-    movable: Weak<Shared>,
+    movable: Movable,
 }
 
 impl MovableOutlet {
@@ -241,7 +254,7 @@ impl Component for MovableOutlet {
     fn view(&self) -> RenderNode {
         let content = self
             .is_showing()
-            .then(|| self.movable.upgrade())
+            .then(|| self.movable.0.get())
             .flatten()
             .and_then(|shared| shared.content.borrow().as_ref().map(Child::boundary))
             .unwrap_or(RenderNode::Empty);
@@ -252,8 +265,8 @@ impl Component for MovableOutlet {
         if !self.hosting.peek() {
             return EventResult::Ignored;
         }
-        // Held for the whole dispatch, so a handler inside that drops the last handle frees the subtree once it has returned.
-        let Some(shared) = self.movable.upgrade() else {
+        // Held for the whole dispatch, so a handler inside that disposes the owner of the subtree frees the subtree once it has returned.
+        let Some(shared) = self.movable.0.get() else {
             return EventResult::Ignored;
         };
         let Some(content) = shared.content.borrow().clone() else {
@@ -269,7 +282,7 @@ impl Component for MovableOutlet {
 
 impl Drop for MovableOutlet {
     fn drop(&mut self) {
-        release(&self.movable, self.id);
+        self.movable.release(self.id);
     }
 }
 

@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use crate::runtime::Slot;
 
-/// What whoever may outlive the owner of a handle holds in its place.
-pub(crate) const WHAT_OUTLIVES: &str = "what its `keep()` gives while the owner is alive";
+/// What whoever may outlive the owner of a handle that has a `keep()` holds in its place, as [`Kept::open`] says it.
+pub const KEEP_GIVES: &str = "what its `keep()` gives while the owner is alive";
 
 /// A value the owner active when it was made keeps and frees, handed out as it is through a `Copy` handle: what the framework's own handles, a component's callback or its children, are made of.
 ///
@@ -47,12 +47,12 @@ impl<T: ?Sized + 'static> Kept<T> {
         self.slot.get().map(self.open)
     }
 
-    /// [`get`](Self::get) for a handle that names itself `what` as it is `used` once its owner is gone, which panics saying where it was made and used, and that what outlives the owner keeps what `keep()` gives.
+    /// [`get`](Self::get) for a handle that names itself `what` as it is `used` once its owner is gone, which panics saying where it was made and used, and that what outlives the owner has to hold `instead`.
     #[track_caller]
-    pub fn open(self, what: fmt::Arguments<'_>, used: &str) -> Rc<T> {
+    pub fn open(self, what: fmt::Arguments<'_>, used: &str, instead: &str) -> Rc<T> {
         match self.get() {
             Some(value) => value,
-            None => self.slot.gone(what, used, WHAT_OUTLIVES),
+            None => self.slot.gone(what, used, instead),
         }
     }
 }

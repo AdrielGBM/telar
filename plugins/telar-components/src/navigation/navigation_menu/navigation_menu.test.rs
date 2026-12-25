@@ -328,7 +328,7 @@ fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
             NavigationMenuProps::props()
                 .label("Product areas")
                 .orientation(telar::Axis::Vertical)
-                .children(areas.clone())
+                .children(areas)
                 .build(),
         )?])
     });
@@ -338,7 +338,7 @@ fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
                 NavigationMenuItemProps::props()
                     .label("Product")
                     .open(signal(true))
-                    .children(submenu.clone())
+                    .children(submenu)
                     .build(),
             )?,
             navigation_menu_item(

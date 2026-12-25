@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::{BorderRadius, Color};
 use layout_core::{AvailableSpace, LayoutStyle};
+use reactive_core::{dispose_owner, owner_scope};
 use renderer_core::{DrawCommand, RectStyle, ShapeStyle};
 use ui_tree::ComponentList;
 
@@ -47,6 +48,45 @@ fn a_child_outside_any_parent_sees_nothing() {
     let seen = Rc::new(RefCell::new(Vec::new()));
     spy(seen.clone()).build().unwrap();
     assert_eq!(*seen.borrow(), vec![None]);
+}
+
+/// A recipe goes with the owner it was made under, as whatever it captured does.
+#[test]
+#[should_panic(expected = "children built after its owner was disposed")]
+fn children_built_once_the_owner_they_go_with_is_gone_panic() {
+    reset_layout_runtime();
+    let scope = owner_scope();
+    let children = spy(Rc::default());
+    dispose_owner(scope.id());
+    drop(scope);
+    let _ = children.build();
+}
+
+#[test]
+#[should_panic(expected = "built after its owner was disposed")]
+fn a_template_built_once_the_owner_it_goes_with_is_gone_panics() {
+    reset_layout_runtime();
+    let scope = owner_scope();
+    let template = Template::new(|_: u32| Ok(Vec::new()));
+    dispose_owner(scope.id());
+    drop(scope);
+    let _ = template.build(1);
+}
+
+#[test]
+fn a_kept_template_is_built_after_the_owner_it_went_with_is_gone() {
+    reset_layout_runtime();
+    let scope = owner_scope();
+    let template = Template::one(|width: f32| {
+        Ok(box_item(Container::new(
+            LayoutStyle::new().width(width),
+            vec![],
+        )?))
+    });
+    let kept = template.keep();
+    dispose_owner(scope.id());
+    drop(scope);
+    assert_eq!(kept.build(10.0).unwrap().len(), 1);
 }
 
 /// The context closes with the build. A widget made afterwards is not inside that menu, and must not find it lying around.
@@ -104,10 +144,7 @@ fn children_see_what_is_provided_where_they_are_placed() {
     reset_layout_runtime();
     let seen = Rc::new(RefCell::new(Vec::new()));
     let children = spy(seen.clone());
-    let placement = {
-        let children = children.clone();
-        Children::new(move || children.build())
-    };
+    let placement = Children::new(move || children.build());
     placement.build_with(Menu("placed")).unwrap();
     children.build().unwrap();
     assert_eq!(*seen.borrow(), vec![Some("placed"), None]);

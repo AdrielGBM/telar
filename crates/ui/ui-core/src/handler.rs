@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use reactive_core::{Kept, OwnerId, owner_in_force, with_owner};
+use reactive_core::{KEEP_GIVES, Kept, OwnerId, owner_in_force, with_owner};
 
 /// A callback, named by the function type it is called as: `Handler` (`Handler<fn()>`) takes no argument, `Handler<fn(bool)>` one, `Handler<fn(f32, f32)>` two, and `Handler<fn(usize) -> String>` answers.
 ///
@@ -116,8 +116,11 @@ impl<S: HandlerSignature> Handler<S> {
     #[track_caller]
     fn open(self, used: &str) -> Rc<S::Callback> {
         let signature = std::any::type_name::<S>();
-        self.run
-            .open(format_args!("handler of type {signature}"), used)
+        self.run.open(
+            format_args!("handler of type {signature}"),
+            used,
+            KEEP_GIVES,
+        )
     }
 }
 

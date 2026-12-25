@@ -817,6 +817,37 @@ fn a_notice_offered_by_what_closed_with_it_does_its_action_all_the_same() {
     assert_eq!(restored.get(), 1);
 }
 
+/// What the action runs is a handler of the page that posted the notice, which leaves while the notice is still up.
+#[test]
+fn an_action_that_keeps_a_handler_of_the_page_runs_it_after_the_page_is_gone() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let restored = signal(0u32);
+    let page = owner_scope();
+    let left = page.id();
+    let undo = Handler::from(move || restored.set(1)).keep();
+    mounted
+        .queue
+        .push(
+            Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
+                let undo = undo.clone();
+                let props = ButtonProps::props().label("Undo").on_press(move |_| {
+                    undo.run();
+                    dismiss.run();
+                });
+                button(props.build())
+            })),
+        );
+    drop(page);
+    mounted.settle();
+    dispose_owner(left);
+    mounted.settle();
+
+    mounted.press("Undo");
+
+    assert_eq!(restored.get(), 1);
+    assert!(mounted.queue.is_empty());
+}
+
 #[test]
 fn a_toaster_that_goes_takes_along_the_work_of_the_actions_it_showed() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);

@@ -1,10 +1,11 @@
-use std::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, Children, Container, ControlSize, Handler, LayoutError, LayoutItem, LayoutStyle,
-    Movable, OwnerId, TaskEvent, TaskRegistration, Template, after_settle, box_item, current_owner,
-    observe_tasks, on_cleanup, owner_is_alive, owner_within, running_tasks, with_owner,
+    AlignItems, Children, Container, ControlSize, Handler, KeptTemplate, LayoutError, LayoutItem,
+    LayoutStyle, Movable, OwnerId, TaskEvent, TaskRegistration, after_settle, box_item,
+    dispose_owner, observe_tasks, on_cleanup, owner_is_alive, owner_scope, owner_within,
+    running_tasks, with_owner,
 };
 
 use crate::overlays::toast::toast::{Toast, ToastEnd};
@@ -27,23 +28,21 @@ pub(crate) fn action_of(
         let (controls, owner) = with_owner(toaster, || controls(&action, dismiss.clone(), size))?;
         let outlet = controls.outlet(LayoutStyle::new())?;
         on_cleanup(move || {
-            if let Some(owner) = owner {
-                with_owner(toaster, || keep_while_working(controls, owner));
-            }
+            with_owner(toaster, || dispose_once_idle(owner));
         });
         Ok(box_item(outlet))
     })
 }
 
-/// The controls `action` builds, and the owner they and whatever they start belong to.
+/// The controls `action` builds, and an owner of their own that they and whatever they start belong to.
 fn controls(
-    action: &Template<Handler>,
+    action: &KeptTemplate<Handler>,
     dismiss: impl Fn() + 'static,
     size: ControlSize,
-) -> Result<(Movable, Option<OwnerId>), LayoutError> {
-    let mut owner = None;
+) -> Result<(Movable, OwnerId), LayoutError> {
+    let scope = owner_scope();
+    let owner = scope.id();
     let controls = Movable::new(|| -> Result<Box<dyn LayoutItem>, LayoutError> {
-        owner = current_owner();
         let line = move || {
             LayoutStyle::new()
                 .flex_row()
@@ -52,51 +51,42 @@ fn controls(
         };
         let built = action.build(Handler::from(dismiss))?;
         Ok(box_item(Container::new(line(), built)?.styled_by(line)))
-    })?;
-    Ok((controls, owner))
-}
-
-/// Controls whose card is gone, let go of once nothing they started runs.
-struct Kept {
-    controls: RefCell<Option<Movable>>,
-    owner: OwnerId,
-    listening: RefCell<Option<TaskRegistration>>,
-}
-
-impl Kept {
-    fn let_go(&self) {
-        drop(self.listening.take());
-        drop(self.controls.take());
+    });
+    drop(scope);
+    match controls {
+        Ok(controls) => Ok((controls, owner)),
+        Err(error) => {
+            dispose_owner(owner);
+            Err(error)
+        }
     }
 }
 
-fn keep_while_working(controls: Movable, owner: OwnerId) {
+/// Lets go of the controls `owner` keeps, whose card is gone, once nothing they started runs.
+fn dispose_once_idle(owner: OwnerId) {
     if !is_working(owner) {
+        dispose_owner(owner);
         return;
     }
-    let kept = Rc::new(Kept {
-        controls: RefCell::new(Some(controls)),
-        owner,
-        listening: RefCell::new(None),
-    });
-    let listener = Rc::clone(&kept);
-    let listening = observe_tasks(move |event| {
+    let listening: Rc<Cell<Option<TaskRegistration>>> = Rc::default();
+    let listener = Rc::clone(&listening);
+    listening.set(Some(observe_tasks(move |event| {
         if !matches!(event, TaskEvent::Ended(..)) {
             return;
         }
-        if !owner_is_alive(listener.owner) {
-            listener.let_go();
+        if !owner_is_alive(owner) {
+            drop(listener.take());
             return;
         }
-        let kept = Rc::clone(&listener);
+        let listener = Rc::clone(&listener);
         // Not at once, since a task may end inside the callback of another, which may still start more.
         after_settle(move || {
-            if !is_working(kept.owner) {
-                kept.let_go();
+            if !is_working(owner) {
+                drop(listener.take());
+                dispose_owner(owner);
             }
         });
-    });
-    kept.listening.replace(Some(listening));
+    })));
 }
 
 fn is_working(owner: OwnerId) -> bool {

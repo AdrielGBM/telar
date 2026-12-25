@@ -101,8 +101,6 @@ impl<T> Default for TabSettings<T> {
 struct BuiltTab<T, R: Clone + Debug + Eq + 'static> {
     tab: T,
     host: Rc<RefCell<NavHost<R>>>,
-    /// The host built once and shown wherever the tab's root places it, so a frame that rearranges itself moves the pages rather than building them again. Held here because an outlet does not keep what it shows alive.
-    _pages: Movable,
     root: Root,
 }
 
@@ -135,7 +133,7 @@ impl<R: Clone + Debug + Eq + 'static> LayoutItem for TabPages<R> {
     }
 }
 
-fn place(pages: &Movable) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn place(pages: Movable) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(pages.outlet(filling())?))
 }
 
@@ -429,7 +427,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
             ));
         };
         let owner = mint_owner(self.owner);
-        let (host, pages, root) = match with_owner(Some(owner), || self.build_tab(tab, nav)) {
+        let (host, root) = match with_owner(Some(owner), || self.build_tab(tab, nav)) {
             Ok(built) => built,
             Err(error) => {
                 dispose_owner(owner);
@@ -441,7 +439,6 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
             shown.tabs.push(BuiltTab {
                 tab: tab.clone(),
                 host,
-                _pages: pages,
                 root,
             });
             shown.tabs.iter().map(|built| built.root.node).collect()
@@ -454,7 +451,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
         &self,
         tab: &T,
         nav: Navigator<R>,
-    ) -> Result<(Rc<RefCell<NavHost<R>>>, Movable, Root), LayoutError> {
+    ) -> Result<(Rc<RefCell<NavHost<R>>>, Root), LayoutError> {
         let factory = self.factory.clone();
         let owner = tab.clone();
         let host = NavHost::new(
@@ -464,24 +461,19 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
         )?
         .with_transition(self.settings.transition);
         let host = Rc::new(RefCell::new(host));
+        // Built once and shown wherever the root places it, so a frame that rearranges itself moves the pages rather than building them again.
         let pages = Movable::new({
             let host = host.clone();
             move || Ok(box_item(TabPages(host)))
         })?;
-        let root = self.build_root(tab, &pages)?;
-        Ok((host, pages, root))
+        let root = self.build_root(tab, pages)?;
+        Ok((host, root))
     }
 
     /// Builds what `tab` shows: the frame around `pages`, or `pages` alone.
-    fn build_root(&self, tab: &T, pages: &Movable) -> Result<Root, LayoutError> {
+    fn build_root(&self, tab: &T, pages: Movable) -> Result<Root, LayoutError> {
         let item = match &self.settings.frame {
-            Some(frame) => frame(
-                tab,
-                Children::one({
-                    let pages = pages.clone();
-                    move || place(&pages)
-                }),
-            ),
+            Some(frame) => frame(tab, Children::one(move || place(pages))),
             None => place(pages),
         }?;
         Ok(Root {

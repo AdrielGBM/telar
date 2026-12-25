@@ -313,7 +313,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             )?));
             rows.push(fields(&picker, alpha)?);
             if children.is_handed() {
-                rows.push(swatch_row(&picker, children.clone())?);
+                rows.push(swatch_row(&picker, children)?);
             }
             Ok(rows)
         })

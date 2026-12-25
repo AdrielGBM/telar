@@ -351,7 +351,7 @@ pub(crate) fn drop_list<T: RowKey>(
     let holder = while_open(open, move || {
         let (frame, frame_rect) = anchor.get();
         let (rows, tone, picked, create, selection) =
-            (Rc::clone(&rows), tone, picked, create, selection.clone());
+            (Rc::clone(&rows), tone, picked, create, selection);
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
         let content = move || {
             let row_height = ListTokens::current().row_height(size);
@@ -377,7 +377,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             let rows = Rc::clone(&rows);
                             move || rows()
                         },
-                        RowSelection::new(selection.clone()),
+                        RowSelection::new(selection),
                         |_| true,
                         RowPlaces::measured(viewport, size, row_height, false),
                         None,

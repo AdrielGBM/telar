@@ -499,7 +499,7 @@ fn framing(framed: u8, log: &FrameLog) -> Option<Rc<TabFrame<u8>>> {
             )?));
         }
         builds.borrow_mut().push(tab);
-        *kept.borrow_mut() = Some(pages.clone());
+        *kept.borrow_mut() = Some(pages);
         let panel = telar::Text::declaring(|| "Explorer".to_string(), LayoutStyle::new(), |t| t)?;
         let mut items: Vec<Box<dyn LayoutItem>> = vec![telar::box_item(panel)];
         items.extend(pages.build()?);
@@ -570,11 +570,7 @@ fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
     let (mut host, stacks, h) = build_framed(framing(0, &log));
     stacks.push(10);
     tick(&mut host);
-    let pages = log
-        .pages
-        .borrow()
-        .clone()
-        .expect("the frame was handed its pages");
+    let pages = log.pages.borrow().expect("the frame was handed its pages");
     let elsewhere = telar::Container::new(
         LayoutStyle::new().flex_column().width(300.0).height(120.0),
         pages.build().unwrap(),

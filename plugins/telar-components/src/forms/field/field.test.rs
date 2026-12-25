@@ -307,7 +307,7 @@ fn a_control_in_a_slot_of_the_field_s_control_is_no_member_of_the_field() {
         crate::text_input(
             crate::TextInputProps::props()
                 .label("Message")
-                .footer(footer.clone())
+                .footer(footer)
                 .build(),
         )
     });

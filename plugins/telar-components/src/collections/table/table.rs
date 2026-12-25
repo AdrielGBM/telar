@@ -247,7 +247,7 @@ fn built<K: RowKey>(
         let grid = setup.grid.as_ref().map(|walked| {
             CollectionState::new(
                 move || ordered.get(),
-                RowSelection::new(walked.selection.clone()),
+                RowSelection::new(walked.selection),
                 |_| true,
                 places.clone(),
                 walked.on_activate,

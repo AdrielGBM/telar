@@ -56,6 +56,7 @@ fn open<T>(place: Kept<dyn Place<T>>, used: &str) -> Rc<dyn Place<T>> {
     place.open(
         format_args!("binding of type {}", std::any::type_name::<T>()),
         used,
+        "a binding made under one that lives as long",
     )
 }
 

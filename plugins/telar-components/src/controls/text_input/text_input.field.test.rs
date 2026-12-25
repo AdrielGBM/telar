@@ -30,7 +30,7 @@ fn wrapped(
         let field_props = std::cell::RefCell::new(Some(field_props));
         move || {
             field(FieldProps {
-                children: control.clone(),
+                children: control,
                 ..field_props
                     .borrow_mut()
                     .take()

@@ -181,7 +181,7 @@ fn built<K: RowKey>(
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().grow(1.0), |viewport| {
         let state = CollectionState::new(
             rows,
-            RowSelection::new(setup.selection.clone()),
+            RowSelection::new(setup.selection),
             |_| true,
             RowPlaces::measured(viewport, size, row_height, setup.wrap),
             setup.on_activate,
@@ -770,7 +770,7 @@ impl<K: RowKey> Options<K> {
             item.detail,
             item.disabled,
             item.to.clone(),
-            item.action.clone(),
+            item.action,
         );
         let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
         let acted = action.is_handed();

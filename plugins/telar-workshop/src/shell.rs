@@ -91,7 +91,7 @@ fn body(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// What an arrangement places, each built once and moved into whichever arrangement is current.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Regions {
     sidebar: Movable,
     canvas: Movable,
@@ -108,7 +108,7 @@ impl Regions {
     }
 }
 
-fn place(region: &Movable) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn place(region: Movable) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(region.outlet(workbench_fill())?))
 }
 
@@ -117,7 +117,7 @@ fn beside_sidebar(
     state: &WorkshopState,
     regions: &Regions,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (building, regions) = (state.clone(), regions.clone());
+    let (building, regions) = (state.clone(), *regions);
     split_pane(
         SplitPaneProps::props()
             .pane_size(PaneSize::Px(state.sidebar_width().into()))
@@ -128,10 +128,7 @@ fn beside_sidebar(
             .radius(Reactive::of(|| use_theme_tokens().radius_control()))
             .label(Reactive::of(|| strings::text(RESIZE_SIDEBAR)))
             .region(SplitRegion::new(Role::Main, strings::reactive(WORKSPACE)))
-            .first(Children::one({
-                let regions = regions.clone();
-                move || sidebar_pane(&regions)
-            }))
+            .first(Children::one(move || sidebar_pane(&regions)))
             .second(Children::one(move || workspace(&building, &regions)))
             .build(),
     )
@@ -140,7 +137,7 @@ fn beside_sidebar(
 fn sidebar_pane(regions: &Regions) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let pane = area(
         || use_workbench_tokens().sidebar_background,
-        place(&regions.sidebar)?,
+        place(regions.sidebar)?,
     )?
     .role(Role::Navigation)
     .a11y_label(|| strings::text(PREVIEWS));
@@ -156,7 +153,7 @@ fn under_drawer(
         .sidebar_width()
         .peek()
         .clamp(SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH);
-    let sidebar = regions.sidebar.clone();
+    let sidebar = regions.sidebar;
     let drawer = drawer(
         DrawerProps::props()
             .open(state.sidebar_drawer())
@@ -165,7 +162,7 @@ fn under_drawer(
             .style(|paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(use_workbench_tokens().sidebar_background)
             })
-            .children(Children::one(move || place(&sidebar)))
+            .children(Children::one(move || place(sidebar)))
             .build(),
     )?;
     let workspace = Container::new(
@@ -182,7 +179,7 @@ fn under_drawer(
 fn workspace(state: &WorkshopState, regions: &Regions) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let position = state.panel_position();
     let building = state.clone();
-    let regions = regions.clone();
+    let regions = *regions;
     let workspace = Region::new(
         workbench_fill(),
         move || position.get(),
@@ -203,7 +200,7 @@ fn split_workspace(
         ),
         PanelPosition::Right => (Axis::Horizontal, 0.0),
     };
-    let regions = regions.clone();
+    let regions = *regions;
     split_pane(
         SplitPaneProps::props()
             .orientation(orientation)
@@ -216,11 +213,8 @@ fn split_workspace(
             .divider(false)
             .radius(Reactive::of(|| use_theme_tokens().radius_control()))
             .label(Reactive::of(|| strings::text(RESIZE_PANELS)))
-            .first(Children::one({
-                let regions = regions.clone();
-                move || place(&regions.canvas)
-            }))
-            .second(Children::one(move || place(&regions.panels)))
+            .first(Children::one(move || place(regions.canvas)))
+            .second(Children::one(move || place(regions.panels)))
             .build(),
     )
 }

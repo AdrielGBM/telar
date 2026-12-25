@@ -174,7 +174,7 @@ impl<T: Clone + 'static> Reactive<T> {
             None => slot.gone(
                 format_args!("reading of type {}", std::any::type_name::<T>()),
                 "read",
-                crate::kept::WHAT_OUTLIVES,
+                crate::kept::KEEP_GIVES,
             ),
         }
     }
