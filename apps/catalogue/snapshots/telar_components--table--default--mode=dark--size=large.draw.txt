@@ -361,35 +361,6 @@ element group
                             end
                           end
                         end
-                        element row
-                          element gridcell
-                            element group
-                              clip 10,585 92x45
-                                matrix 1,0,0,1,10,585
-                                  text 0,13 92x18.9 "file_012.toml" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 142,585 64x45
-                                matrix 1,0,0,1,142,585
-                                  text 0,13 64.22x18.9 "Manifest" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 335,585 59x45
-                                matrix 1,0,0,1,335,585
-                                  text 0,13 59.06x18.9 "43.9 KB" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                        end
                         element group
                         end
                       end

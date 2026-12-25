@@ -393,35 +393,6 @@ element group
                             end
                           end
                         end
-                        element row
-                          element gridcell
-                            element group
-                              clip 8,504 79x36
-                                matrix 1,0,0,1,8,504
-                                  text 0,10 79x16.8 "file_481.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 211,504 40x36
-                                matrix 1,0,0,1,211,504
-                                  text 0,10 40.64x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 351,504 45x36
-                                matrix 1,0,0,1,351,504
-                                  text 0,10 45.06x16.8 "13.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                        end
                         element group
                         end
                       end

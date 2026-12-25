@@ -12,40 +12,44 @@ element group
                   element group
                     element group
                       element group
-                        element row
-                          element gridcell
-                            element group
+                        element group
+                          element row
+                            element gridcell
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,12,10
-                                    matrix 1,0,0,1,2,5
-                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,12,10
+                                      matrix 1,0,0,1,2,5
+                                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                              element group
+                                element group
+                                  clip 32,10 208x16
+                                    matrix 1,0,0,1,32,10
+                                      text 0,0 208x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                     end
                                   end
                                 end
                               end
-                              element group
-                              end
                             end
                             element group
                               element group
-                                clip 32,10 208x16
-                                  matrix 1,0,0,1,32,10
-                                    text 0,0 208x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element gridcell
-                              element group
-                                element group
-                                  element button
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,12
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,12
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end
@@ -57,43 +61,47 @@ element group
                         end
                       end
                       element group
-                        element row
-                          element group
-                            rect 20,36 1x36 fill=#3d4252ff
-                          end
-                          element gridcell
+                        element group
+                          element row
                             element group
+                              rect 20,36 1x36 fill=#3d4252ff
+                            end
+                            element gridcell
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,28,46
-                                    matrix 1,0,0,1,5,2
-                                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,28,46
+                                      matrix 1,0,0,1,5,2
+                                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                              element group
+                                element group
+                                  clip 48,46 192x16
+                                    matrix 1,0,0,1,48,46
+                                      text 0,0 192x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                     end
                                   end
                                 end
                               end
-                              element group
-                              end
                             end
                             element group
                               element group
-                                clip 48,46 192x16
-                                  matrix 1,0,0,1,48,46
-                                    text 0,0 192x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element gridcell
-                              element group
-                                element group
-                                  element button
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,48
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,48
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end
@@ -105,34 +113,38 @@ element group
                         end
                       end
                       element group
-                        element row
-                          rect 4,72 272x36 fill=#ffffff0d radius=6
-                          element group
-                            rect 20,72 1x36 fill=#3d4252ff
-                          end
-                          element gridcell
+                        element group
+                          element row
+                            rect 4,72 272x36 fill=#ffffff0d radius=6
                             element group
+                              rect 20,72 1x36 fill=#3d4252ff
                             end
-                            element group
+                            element gridcell
                               element group
-                                clip 48,82 192x16
-                                  matrix 1,0,0,1,48,82
-                                    text 0,0 192x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              end
+                              element group
+                                element group
+                                  clip 48,82 192x16
+                                    matrix 1,0,0,1,48,82
+                                      text 0,0 192x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end
                             end
-                          end
-                          element group
-                            element gridcell
+                            element group
                               element group
-                                element group
-                                  element button
-                                    rect 244,78 24x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,84
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        rect 244,78 24x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,84
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end
@@ -144,37 +156,41 @@ element group
                         end
                       end
                       element group
-                        element row
-                          element group
-                            rect 20,108 1x36 fill=#3d4252ff
-                          end
-                          element gridcell
+                        element group
+                          element row
                             element group
+                              rect 20,108 1x36 fill=#3d4252ff
                             end
-                            element group
+                            element gridcell
                               element group
-                                clip 48,118 148x16
-                                  matrix 1,0,0,1,48,118
-                                    text 0,0 148x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              end
+                              element group
+                                element group
+                                  clip 48,118 148x16
+                                    matrix 1,0,0,1,48,118
+                                      text 0,0 148x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,200,118
+                                    text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                                   end
                                 end
                               end
-                              element group
-                                matrix 1,0,0,1,200,118
-                                  text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                                end
-                              end
                             end
-                          end
-                          element group
-                            element gridcell
+                            element group
                               element group
-                                element group
-                                  element button
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,120
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,120
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end
@@ -186,40 +202,44 @@ element group
                         end
                       end
                       element group
-                        element row
-                          element gridcell
-                            element group
+                        element group
+                          element row
+                            element gridcell
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,12,154
-                                    matrix 1,0,0,1,5,2
-                                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,12,154
+                                      matrix 1,0,0,1,5,2
+                                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                              element group
+                                element group
+                                  clip 32,154 208x16
+                                    matrix 1,0,0,1,32,154
+                                      text 0,0 208x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                     end
                                   end
                                 end
                               end
-                              element group
-                              end
                             end
                             element group
                               element group
-                                clip 32,154 208x16
-                                  matrix 1,0,0,1,32,154
-                                    text 0,0 208x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element gridcell
-                              element group
-                                element group
-                                  element button
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,156
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,156
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end
@@ -231,29 +251,33 @@ element group
                         end
                       end
                       element group
-                        element row
-                          element gridcell
-                            element group
-                            end
-                            element group
+                        element group
+                          element row
+                            element gridcell
                               element group
-                                clip 32,190 208x16
-                                  matrix 1,0,0,1,32,190
-                                    text 0,0 208x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              end
+                              element group
+                                element group
+                                  clip 32,190 208x16
+                                    matrix 1,0,0,1,32,190
+                                      text 0,0 208x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end
                             end
-                          end
-                          element group
-                            element gridcell
+                            element group
                               element group
-                                element group
-                                  element button
+                                element gridcell
+                                  element group
                                     element group
-                                      element drawing
-                                        matrix 1,0,0,1,250,192
-                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,250,192
+                                              path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                            end
+                                          end
                                         end
                                       end
                                     end

@@ -12,37 +12,39 @@ element group
                   element group
                     element group
                       element group
-                        element treeitem
-                          element group
+                        element group
+                          element treeitem
                             element group
-                              element drawing
-                                matrix 1,0,0,1,12,10
-                                  matrix 1,0,0,1,2,5
-                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,12,10
+                                    matrix 1,0,0,1,2,5
+                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                              end
+                            end
+                            element group
+                              element group
+                                rect 32,10 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                                element drawing
+                                  matrix 1,0,0,1,36,14
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4 L8,4 stroke=1.5 stroke-color=#0d0f1fff
+                                    end
                                   end
                                 end
                               end
                             end
                             element group
-                            end
-                          end
-                          element group
-                            element group
-                              rect 32,10 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
-                              element drawing
-                                matrix 1,0,0,1,36,14
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4 L8,4 stroke=1.5 stroke-color=#0d0f1fff
+                              element group
+                                clip 52,10 196x16
+                                  matrix 1,0,0,1,52,10
+                                    text 0,0 196x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                   end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              clip 52,10 196x16
-                                matrix 1,0,0,1,52,10
-                                  text 0,0 196x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
                             end
@@ -50,40 +52,42 @@ element group
                         end
                       end
                       element group
-                        element treeitem
-                          element group
-                            rect 20,36 1x36 fill=#3d4252ff
-                          end
-                          element group
+                        element group
+                          element treeitem
                             element group
-                              element drawing
-                                matrix 1,0,0,1,28,46
-                                  matrix 1,0,0,1,2,5
-                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                              rect 20,36 1x36 fill=#3d4252ff
+                            end
+                            element group
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,28,46
+                                    matrix 1,0,0,1,2,5
+                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                              end
+                            end
+                            element group
+                              element group
+                                rect 48,46 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                                element drawing
+                                  matrix 1,0,0,1,52,50
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4 L8,4 stroke=1.5 stroke-color=#0d0f1fff
+                                    end
                                   end
                                 end
                               end
                             end
                             element group
-                            end
-                          end
-                          element group
-                            element group
-                              rect 48,46 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
-                              element drawing
-                                matrix 1,0,0,1,52,50
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4 L8,4 stroke=1.5 stroke-color=#0d0f1fff
+                              element group
+                                clip 68,46 180x16
+                                  matrix 1,0,0,1,68,46
+                                    text 0,0 180x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                   end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              clip 68,46 180x16
-                                matrix 1,0,0,1,68,46
-                                  text 0,0 180x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
                             end
@@ -91,73 +95,41 @@ element group
                         end
                       end
                       element group
-                        element treeitem
-                          rect 4,72 252x36 border=2 border-color=#ebedf5ff radius=6
-                          rect 6,74 248x32 border=1 border-color=#1c1f29ff radius=4
-                          element group
-                            rect 20,72 1x36 fill=#3d4252ff
-                          end
-                          element group
-                            rect 36,72 1x36 fill=#3d4252ff
-                          end
-                          element group
-                          end
-                          element group
+                        element group
+                          element treeitem
+                            rect 4,72 252x36 border=2 border-color=#ebedf5ff radius=6
+                            rect 6,74 248x32 border=1 border-color=#1c1f29ff radius=4
                             element group
-                              rect 64,82 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
-                              element drawing
-                                matrix 1,0,0,1,68,86
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                              rect 20,72 1x36 fill=#3d4252ff
+                            end
+                            element group
+                              rect 36,72 1x36 fill=#3d4252ff
+                            end
+                            element group
+                            end
+                            element group
+                              element group
+                                rect 64,82 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                                element drawing
+                                  matrix 1,0,0,1,68,86
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                                    end
                                   end
                                 end
                               end
                             end
-                          end
-                          element group
                             element group
-                              clip 84,82 119x16
-                                matrix 1,0,0,1,84,82
-                                  text 0,0 119x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,207,82
-                                text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element group
-                        element treeitem
-                          rect 4,108 252x36 fill=#ffffff1a radius=6
-                          element group
-                            rect 20,108 1x36 fill=#3d4252ff
-                          end
-                          element group
-                            rect 36,108 1x36 fill=#3d4252ff
-                          end
-                          element group
-                          end
-                          element group
-                            element group
-                              rect 64,118 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              element drawing
-                                matrix 1,0,0,1,68,122
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              element group
+                                clip 84,82 119x16
+                                  matrix 1,0,0,1,84,82
+                                    text 0,0 119x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                   end
                                 end
                               end
-                            end
-                          end
-                          element group
-                            element group
-                              clip 84,118 164x16
-                                matrix 1,0,0,1,84,118
-                                  text 0,0 164x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              element group
+                                matrix 1,0,0,1,207,82
+                                  text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                                 end
                               end
                             end
@@ -165,29 +137,35 @@ element group
                         end
                       end
                       element group
-                        element treeitem
-                          element group
-                            rect 20,144 1x36 fill=#3d4252ff
-                          end
-                          element group
-                          end
-                          element group
+                        element group
+                          element treeitem
+                            rect 4,108 252x36 fill=#ffffff1a radius=6
                             element group
-                              rect 48,154 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              element drawing
-                                matrix 1,0,0,1,52,158
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              rect 20,108 1x36 fill=#3d4252ff
+                            end
+                            element group
+                              rect 36,108 1x36 fill=#3d4252ff
+                            end
+                            element group
+                            end
+                            element group
+                              element group
+                                rect 64,118 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                element drawing
+                                  matrix 1,0,0,1,68,122
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                    end
                                   end
                                 end
                               end
                             end
-                          end
-                          element group
                             element group
-                              clip 68,154 180x16
-                                matrix 1,0,0,1,68,154
-                                  text 0,0 180x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              element group
+                                clip 84,118 164x16
+                                  matrix 1,0,0,1,84,118
+                                    text 0,0 164x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  end
                                 end
                               end
                             end
@@ -195,72 +173,31 @@ element group
                         end
                       end
                       element group
-                        element treeitem
-                          element group
-                            rect 20,180 1x36 fill=#3d4252ff
-                          end
-                          element group
-                          end
-                          element group
+                        element group
+                          element treeitem
                             element group
-                              rect 48,190 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              element drawing
-                                matrix 1,0,0,1,52,194
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              clip 68,190 136x16
-                                matrix 1,0,0,1,68,190
-                                  text 0,0 136x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
-                              end
+                              rect 20,144 1x36 fill=#3d4252ff
                             end
                             element group
-                              matrix 1,0,0,1,208,190
-                                text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                              end
                             end
-                          end
-                        end
-                      end
-                      element group
-                        element treeitem
-                          element group
                             element group
-                              element drawing
-                                matrix 1,0,0,1,12,226
-                                  matrix 1,0,0,1,5,2
-                                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                              element group
+                                rect 48,154 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                element drawing
+                                  matrix 1,0,0,1,52,158
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                    end
                                   end
                                 end
                               end
                             end
                             element group
-                            end
-                          end
-                          element group
-                            element group
-                              rect 32,226 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              element drawing
-                                matrix 1,0,0,1,36,230
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              element group
+                                clip 68,154 180x16
+                                  matrix 1,0,0,1,68,154
+                                    text 0,0 180x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                   end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              clip 52,226 196x16
-                                matrix 1,0,0,1,52,226
-                                  text 0,0 196x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
                             end
@@ -268,26 +205,105 @@ element group
                         end
                       end
                       element group
-                        element treeitem
-                          element group
-                          end
-                          element group
+                        element group
+                          element treeitem
                             element group
-                              rect 32,262 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              element drawing
-                                matrix 1,0,0,1,36,266
-                                  matrix 1,0,0,1,0,0
-                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                              rect 20,180 1x36 fill=#3d4252ff
+                            end
+                            element group
+                            end
+                            element group
+                              element group
+                                rect 48,190 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                element drawing
+                                  matrix 1,0,0,1,52,194
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                clip 68,190 136x16
+                                  matrix 1,0,0,1,68,190
+                                    text 0,0 136x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  end
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,208,190
+                                  text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element treeitem
+                            element group
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,12,226
+                                    matrix 1,0,0,1,5,2
+                                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                              end
+                            end
+                            element group
+                              element group
+                                rect 32,226 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                element drawing
+                                  matrix 1,0,0,1,36,230
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                clip 52,226 196x16
+                                  matrix 1,0,0,1,52,226
+                                    text 0,0 196x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                   end
                                 end
                               end
                             end
                           end
-                          element group
+                        end
+                      end
+                      element group
+                        element group
+                          element treeitem
                             element group
-                              clip 52,262 196x16
-                                matrix 1,0,0,1,52,262
-                                  text 0,0 196x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                            element group
+                              element group
+                                rect 32,262 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                element drawing
+                                  matrix 1,0,0,1,36,266
+                                    matrix 1,0,0,1,0,0
+                                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                clip 52,262 196x16
+                                  matrix 1,0,0,1,52,262
+                                    text 0,0 196x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  end
                                 end
                               end
                             end

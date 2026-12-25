@@ -390,35 +390,6 @@ element group
                             end
                           end
                         end
-                        element row
-                          element gridcell
-                            element group
-                              clip 323,504 73x36
-                                matrix 1,0,0,1,323,504
-                                  text 0,10 73.08x16.8 "file_013.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 232,504 32x36
-                                matrix 1,0,0,1,232,504
-                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
-                          end
-                          element gridcell
-                            element group
-                              clip 8,504 45x36
-                                matrix 1,0,0,1,8,504
-                                  text 0,10 45.2x16.8 "10.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
-                          end
-                        end
                         element group
                         end
                       end
