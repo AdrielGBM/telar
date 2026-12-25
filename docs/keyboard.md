@@ -422,6 +422,13 @@ A block is no Tab stop. The surface holds one selection: a new one replaces it, 
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
 value) is the control's and takes no part.
 
+A selection outlives what changes around it. Text that grows keeps what was selected of it, a paragraph
+arriving between the two ends is selected with the rest, and one arriving past them is reached by a drag
+already begun, by Shift and by `Mod+A`. A paragraph that leaves with an end in it hands that end to the
+nearest edge of the one beside it, toward the other end, so what stays selected was selected before; the
+selection goes once none of the paragraphs it knew is left. In a document the browser holds the selection,
+and the text under it is changed in place, so it does the same.
+
 The band behind what is selected is the theme's `selection`. A document selects with its own selection
 instead, in the browser's colors: the host keeps the document's selection off everything but a block, and a
 block lets it in for all it holds but its controls, so a page selects exactly what every other target does.

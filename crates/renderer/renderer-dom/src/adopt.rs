@@ -109,7 +109,7 @@ pub(crate) fn patch_attribute(node: &web_sys::Element, name: &str, value: Option
     crate::reconcile::set_or_clear(node, name, value);
 }
 
-/// Brings `live`'s children in line with `wanted`'s, keeping every node that is already the one wanted: text is rewritten in its node, an element of the same kind keeps its place and has its attributes patched, and only a node of another kind is replaced.
+/// Brings the shapes `live` holds in line with `wanted`'s, keeping every node that is already the one wanted: text is rewritten in its node, an element of the same kind keeps its place and has its attributes patched, and only a node of another kind is replaced.
 ///
 /// `wanted` is a detached element the caller built the content into, so what is compared is what the browser made of both.
 pub(crate) fn morph_children(live: &web_sys::Node, wanted: &web_sys::Node) {

@@ -9,12 +9,11 @@ use renderer_core::{Color, DrawCommand, ImageData, TextStyle};
 
 use crate::box_key::BoxKey;
 use crate::document::{
-    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, CAUGHT_ATTRIBUTE, Content,
-    DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID,
-    SPOKEN_ATTRIBUTE, Surface, Words,
+    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, Content, DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE,
+    ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
 };
-use crate::markup::{attribute, escape_html};
-use crate::runs::{RUN_ATTRIBUTE, RUN_BOX_ATTRIBUTE, Run};
+use crate::inline::{Inline, InlineElement, Said, write_markup};
+use crate::markup::attribute;
 
 /// One frame as a page writes it before the app runs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -158,15 +157,12 @@ fn write_box(out: &mut String, node: &BoxNode) {
     if node.tag == "img" {
         return;
     }
-    if let Some(name) = &node.spoken {
-        out.push_str("<span");
-        attribute(out, SPOKEN_ATTRIBUTE, "");
-        out.push('>');
-        out.push_str(&escape_html(name));
-        out.push_str("</span>");
-    }
     match &node.content {
         Content::Children { children, pieces } => {
+            if let Some(name) = &node.spoken {
+                let spoken = InlineElement::new("span").with(SPOKEN_ATTRIBUTE, "");
+                write_markup(out, &[Inline::Element(spoken.saying(name))]);
+            }
             for child in children {
                 match child {
                     Node::Box(child) => write_box(out, child),
@@ -179,21 +175,13 @@ fn write_box(out: &mut String, node: &BoxNode) {
             }
         }
         Content::Text { text, runs, muted } => {
-            let wrapped = node.spoken.is_some() || *muted;
-            if wrapped {
-                out.push_str("<span");
-                if *muted {
-                    attribute(out, "aria-hidden", "true");
-                }
-                out.push('>');
-            }
-            match runs {
-                Some(runs) => write_runs(out, runs, node.key),
-                None => out.push_str(&escape_html(text)),
-            }
-            if wrapped {
-                out.push_str("</span>");
-            }
+            let said = Said {
+                spoken: node.spoken.as_deref(),
+                text,
+                runs: runs.as_deref(),
+                muted: *muted,
+            };
+            write_markup(out, &said.inlines(node.key));
         }
         Content::Drawing(markup) => out.push_str(markup),
     }
@@ -213,10 +201,8 @@ fn write_paint(out: &mut String, node: &PaintNode, owner: Option<BoxKey>, presen
         attribute(out, "aria-hidden", "true");
     }
     out.push('>');
-    match (&node.runs, owner) {
-        (Some(runs), Some(owner)) => write_runs(out, runs, owner),
-        _ => out.push_str(&escape_html(&node.text)),
-    }
+    let said = Said::plain(&node.text, owner.and(node.runs.as_deref()));
+    write_markup(out, &said.inlines(owner.unwrap_or_default()));
     out.push_str("</div>");
 }
 
@@ -227,44 +213,8 @@ fn write_words(out: &mut String, words: &Words, owner: BoxKey) {
         attribute(out, "aria-hidden", "true");
     }
     out.push('>');
-    write_runs(out, &words.runs, owner);
+    write_markup(out, &crate::runs::inlines(&words.runs, owner));
     out.push_str("</span>");
-}
-
-fn write_runs(out: &mut String, runs: &[Run], owner: BoxKey) {
-    let content = |out: &mut String, run: &Run| match &run.ruby {
-        Some(ruby) => crate::runs::ruby_markup(out, &run.text, ruby),
-        None => out.push_str(&escape_html(&run.text)),
-    };
-    for run in runs.iter().filter(|run| !run.held) {
-        match (&run.link, run.css.is_empty()) {
-            (None, true) => content(out, run),
-            (link, _) => {
-                let tag = if link.is_some() { "a" } else { "span" };
-                let _ = write!(out, "<{tag}");
-                if !run.css.is_empty() {
-                    attribute(out, "style", &run.css);
-                }
-                if let Some(link) = link {
-                    attribute(out, "href", &link.href);
-                    if link.opens_beside {
-                        attribute(out, "target", "_blank");
-                    }
-                    if link.external {
-                        attribute(out, "rel", "noopener");
-                    }
-                    if link.caught {
-                        attribute(out, CAUGHT_ATTRIBUTE, "");
-                    }
-                    attribute(out, RUN_BOX_ATTRIBUTE, &owner.to_string());
-                    attribute(out, RUN_ATTRIBUTE, &link.run.to_string());
-                }
-                out.push('>');
-                content(out, run);
-                let _ = write!(out, "</{tag}>");
-            }
-        }
-    }
 }
 
 #[cfg(test)]

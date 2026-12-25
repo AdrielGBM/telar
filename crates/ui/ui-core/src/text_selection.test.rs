@@ -15,6 +15,7 @@ use super::Selectable;
 use crate::container::Container;
 use crate::context::reset_layout_runtime;
 use crate::layout_item::{LayoutItem, box_item};
+use crate::reactive_list::ReactiveList;
 use crate::styled_container::StyledContainer;
 use crate::text::{Text, TextRun};
 use crate::window_root::WindowRoot;
@@ -56,6 +57,11 @@ impl Page {
         crate::pointer::observe_pointer(&event);
         let tree = &mut self.tree;
         reactive_core::batch(|| tree.on_event(&event))
+    }
+
+    /// Lays out what changed since the last frame, as the runner does before it draws.
+    fn settle(&mut self) {
+        crate::relayout_if_dirty();
     }
 
     fn press(&mut self, (x, y): (f32, f32), source: PointerSource) {
@@ -581,4 +587,174 @@ fn the_words_inside_a_box_among_the_words_are_no_paragraph_of_their_own() {
         page.copied().as_deref(),
         Some("Title\nPress Ctrl K to search")
     );
+}
+
+/// A selectable column holding one paragraph for each string `said` lists, kept by the string it says, with the node each was built on.
+struct Thread {
+    said: reactive_core::RwSignal<Vec<&'static str>>,
+    nodes: Rc<std::cell::RefCell<Vec<(&'static str, NodeId)>>>,
+}
+
+impl Thread {
+    fn new(said: Vec<&'static str>) -> (Self, Page) {
+        let said = signal(said);
+        let nodes = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let built = Rc::clone(&nodes);
+        let list = ReactiveList::new(
+            LayoutStyle::new().flex_column().width(300.0),
+            move || said.get(),
+            |said: &&'static str| *said,
+            move |said| {
+                let (item, node) = paragraph(said.peek());
+                built.borrow_mut().push((said.peek(), node));
+                Ok(item)
+            },
+        )
+        .unwrap();
+        let page = Page::new(block(vec![box_item(list)]));
+        (Self { said, nodes }, page)
+    }
+
+    fn says(&self, page: &mut Page, said: Vec<&'static str>) {
+        self.said.set(said);
+        page.settle();
+    }
+
+    fn node(&self, said: &str) -> NodeId {
+        let nodes = self.nodes.borrow();
+        let (_, node) = nodes.iter().rev().find(|(held, _)| *held == said).unwrap();
+        *node
+    }
+}
+
+#[test]
+fn a_selection_stays_when_a_paragraph_it_does_not_reach_is_replaced() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["First words", "Still arriving"]);
+
+    page.drag(
+        start_of(thread.node("First words")),
+        end_of(thread.node("First words")),
+    );
+    thread.says(&mut page, vec!["First words", "Arrived whole", "And more"]);
+
+    assert_eq!(page.copied().as_deref(), Some("First words"));
+    assert_eq!(selection_bands(&page), 1);
+}
+
+#[test]
+fn a_selection_ending_in_a_paragraph_that_leaves_ends_where_the_one_before_it_does() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["Above", "Between", "a | b"]);
+
+    page.drag(start_of(thread.node("Above")), end_of(thread.node("a | b")));
+    thread.says(&mut page, vec!["Above", "Between", "a", "b"]);
+
+    assert_eq!(page.copied().as_deref(), Some("Above\nBetween"));
+}
+
+#[test]
+fn a_selection_starting_in_a_paragraph_that_leaves_starts_where_the_one_after_it_does() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["Gone", "Kept", "Last"]);
+
+    page.drag(start_of(thread.node("Gone")), end_of(thread.node("Last")));
+    thread.says(&mut page, vec!["Kept", "Last"]);
+
+    assert_eq!(page.copied().as_deref(), Some("Kept\nLast"));
+}
+
+#[test]
+fn a_selection_goes_with_the_only_paragraph_it_was_in_and_with_the_last_of_its_block() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["One", "Two"]);
+
+    page.drag(start_of(thread.node("Two")), end_of(thread.node("Two")));
+    thread.says(&mut page, vec!["One"]);
+    assert_eq!(page.copied(), None);
+
+    page.shifted(NamedKey::Home);
+    assert_eq!(
+        page.copied().as_deref(),
+        Some("One"),
+        "the caret stood at the end of the paragraph before"
+    );
+
+    thread.says(&mut page, vec![]);
+    assert_eq!(page.copied(), None);
+    assert_eq!(
+        page.shifted(NamedKey::Home),
+        EventResult::Ignored,
+        "with no text left in the block there is no selection to stretch"
+    );
+}
+
+#[test]
+fn a_paragraph_arriving_inside_a_selection_is_part_of_it() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["Top", "Bottom"]);
+
+    page.drag(start_of(thread.node("Top")), end_of(thread.node("Bottom")));
+    thread.says(&mut page, vec!["Top", "Middle", "Bottom"]);
+
+    assert_eq!(page.copied().as_deref(), Some("Top\nMiddle\nBottom"));
+    assert_eq!(selection_bands(&page), 3);
+}
+
+#[test]
+fn shift_and_the_arrows_reach_a_paragraph_that_arrived_after_the_press() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["Upper"]);
+
+    page.click(start_of(thread.node("Upper")));
+    thread.says(&mut page, vec!["Upper", "Lower"]);
+    page.shifted(NamedKey::ArrowDown);
+
+    assert_eq!(page.copied().as_deref(), Some("Upper\n"));
+}
+
+#[test]
+fn a_drag_begun_before_a_paragraph_arrived_goes_on_into_it() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["Pressed here"]);
+
+    page.press(start_of(thread.node("Pressed here")), PointerSource::Mouse);
+    thread.says(&mut page, vec!["Pressed here", "Came later"]);
+    page.move_to(end_of(thread.node("Came later")));
+
+    assert_eq!(page.copied().as_deref(), Some("Pressed here\nCame later"));
+}
+
+#[test]
+fn a_paragraph_that_grows_inside_a_selection_is_selected_whole_and_one_the_selection_ends_in_keeps_its_end()
+ {
+    fresh();
+    let middle = signal("grows".to_string());
+    let last = signal("ends".to_string());
+    let (top, top_node) = paragraph("Top");
+    let growing = |said: reactive_core::RwSignal<String>| {
+        Text::new(move || said.get(), LayoutStyle::new(), style).unwrap()
+    };
+    let (middle_text, last_text) = (growing(middle), growing(last));
+    let last_node = last_text.layout_node();
+    let mut page = Page::new(block(vec![top, box_item(middle_text), box_item(last_text)]));
+
+    page.drag(start_of(top_node), end_of(last_node));
+    middle.set("grows on".to_string());
+    last.set("ends no more".to_string());
+    page.settle();
+
+    assert_eq!(page.copied().as_deref(), Some("Top\ngrows on\nends"));
+}
+
+#[test]
+fn a_paragraph_that_changed_places_is_copied_where_it_stands_now() {
+    fresh();
+    let (thread, mut page) = Thread::new(vec!["a", "b", "c"]);
+
+    page.drag(start_of(thread.node("a")), end_of(thread.node("c")));
+    thread.says(&mut page, vec!["a", "c", "b"]);
+
+    assert_eq!(page.copied().as_deref(), Some("a\nc"));
+    assert_eq!(selection_bands(&page), 2);
 }

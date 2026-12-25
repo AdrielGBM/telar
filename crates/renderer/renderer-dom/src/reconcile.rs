@@ -18,6 +18,7 @@ use crate::document::{
     self, AUDIT_ATTRIBUTE, BoxNode, Content, Described, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node,
     PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
 };
+use crate::inline::{Said, Shown};
 use crate::paint;
 
 const SVG_NS: &str = "http://www.w3.org/2000/svg";
@@ -60,9 +61,7 @@ struct Live {
     tag: &'static str,
     /// What was last written to its `style` attribute, so an unchanged frame writes nothing.
     style: String,
-    text: String,
-    /// The markup last written into a drawing element.
-    drawn: String,
+    holds: Holds,
     /// The paint this box carries that is not a box, as the children standing in for it.
     pieces: Vec<Piece>,
     /// The paint a nested surface drawn in this box carries at its own level, as the children standing in for it among the surface's roots.
@@ -86,6 +85,16 @@ struct Live {
     served_pieces: std::collections::VecDeque<web_sys::Element>,
 }
 
+impl Live {
+    /// Lets go of the children that stood for what the element held, once it holds something else in their place.
+    fn forget_children(&mut self) {
+        self.pieces.clear();
+        self.paint.clear();
+        self.words.clear();
+        self.spoken = None;
+    }
+}
+
 /// Writes an attribute, or takes it off where there is nothing to say. Removing matters as much as setting: a box that stops being a link keeps sending the reader somewhere until the `href` goes.
 pub(crate) fn set_or_clear(node: &web_sys::Element, name: &str, value: Option<&str>) {
     match value {
@@ -104,50 +113,23 @@ struct Spoken {
     utterance: Option<Utterance>,
 }
 
-/// What an element holding text is written with: the name it is read by in place of the text, then the text, which a reader skips when it is muted.
-struct Written<'a> {
-    spoken: Option<&'a str>,
-    text: &'a str,
-    runs: Option<&'a [crate::runs::Run]>,
-    muted: bool,
-    owner: BoxKey,
-}
-
-impl<'a> Written<'a> {
-    fn plain(text: &'a str, runs: Option<&'a [crate::runs::Run]>, owner: BoxKey) -> Self {
-        Self {
-            spoken: None,
-            text,
-            runs,
-            muted: false,
-            owner,
-        }
-    }
-
-    /// A string that changes whenever what is written does.
-    fn signature(&self) -> String {
-        let text = match self.runs {
-            Some(runs) => crate::runs::signature(runs),
-            None => self.text.to_string(),
-        };
-        match (self.spoken, self.muted) {
-            (None, false) => text,
-            (spoken, muted) => format!(
-                "\u{4}{}\u{4}{}{text}",
-                spoken.unwrap_or_default(),
-                u8::from(muted)
-            ),
-        }
-    }
+/// What an element was last told to hold.
+enum Holds {
+    /// Nothing yet: a new element is empty, and a served one holds what it was served with.
+    Unread,
+    Text(Shown),
+    /// The markup of a drawing.
+    Drawing(String),
+    Children,
 }
 
 /// One thing an element paints inside itself that the browser has to place rather than lay out.
 struct Piece {
     node: web_sys::Element,
     style: String,
-    text: String,
+    /// What it was last told to say, or `None` for one that has to be read first.
+    shown: Option<Shown>,
     muted: bool,
-    adopted: bool,
 }
 
 impl Piece {
@@ -155,9 +137,8 @@ impl Piece {
         Self {
             node,
             style: String::new(),
-            text: String::new(),
+            shown: None,
             muted: false,
-            adopted: false,
         }
     }
 
@@ -166,8 +147,7 @@ impl Piece {
             style: node.get_attribute("style").unwrap_or_default(),
             muted: node.get_attribute("aria-hidden").as_deref() == Some("true"),
             node,
-            text: String::new(),
-            adopted: true,
+            shown: None,
         }
     }
 
@@ -179,16 +159,16 @@ impl Piece {
         runs: Option<&[crate::runs::Run]>,
         owner: BoxKey,
     ) {
-        let written = Written::plain(text, runs, owner);
-        let wanted = written.signature();
-        if std::mem::take(&mut self.adopted) {
-            morph_text(document, &self.node, &written);
-        } else if self.text != wanted {
-            write_text(document, &self.node, &written);
+        let said = Said::plain(text, runs);
+        if self
+            .shown
+            .as_ref()
+            .is_some_and(|shown| shown.as_said() == said)
+        {
+            return;
         }
-        if self.text != wanted {
-            self.text = wanted;
-        }
+        crate::inline::bring(document, &self.node, self.shown.as_ref(), said, owner);
+        self.shown = Some(said.into());
     }
 }
 
@@ -593,43 +573,39 @@ impl Reconciler {
         }
         match &node.content {
             Content::Drawing(markup) => {
-                if adopted {
-                    morph_drawing(&document, &live.node, markup);
-                } else if live.drawn != *markup {
-                    live.node.set_inner_html(markup);
-                }
-                if live.drawn != *markup {
-                    live.drawn = markup.clone();
-                    live.text.clear();
-                    live.pieces.clear();
-                    live.paint.clear();
-                    live.words.clear();
+                if !matches!(&live.holds, Holds::Drawing(drawn) if drawn == markup) {
+                    match adopted {
+                        true => morph_drawing(&document, &live.node, markup),
+                        false => live.node.set_inner_html(markup),
+                    }
+                    live.forget_children();
+                    live.holds = Holds::Drawing(markup.clone());
                 }
             }
             Content::Text { text, runs, muted } => {
-                let written = Written {
+                let said = Said {
                     spoken: node.spoken.as_deref(),
                     text,
                     runs: runs.as_deref(),
                     muted: *muted,
-                    owner: node.key,
                 };
-                let wanted = written.signature();
-                if adopted {
-                    morph_text(&document, &live.node, &written);
-                } else if live.text != wanted {
-                    write_text(&document, &live.node, &written);
-                }
-                if live.text != wanted {
-                    live.text = wanted;
-                    live.pieces.clear();
-                    live.paint.clear();
-                    live.words.clear();
-                    live.spoken = None;
+                let was = match &live.holds {
+                    Holds::Text(was) => Some(was),
+                    Holds::Unread => None,
+                    // Read as nothing once emptied: what it held is boxes and shapes, none of which is any part of a text.
+                    Holds::Drawing(_) | Holds::Children => {
+                        live.node.set_text_content(None);
+                        None
+                    }
+                };
+                if was.is_none_or(|was| was.as_said() != said) {
+                    crate::inline::bring(&document, &live.node, was, said, node.key);
+                    live.forget_children();
+                    live.holds = Holds::Text(said.into());
                 }
             }
             Content::Children { pieces, .. } => {
-                live.text.clear();
+                live.holds = Holds::Children;
                 fill_pieces(&document, live, node.key, pieces, &mut wanted);
                 crate::order::arrange(&own, &wanted, |_| {});
             }
@@ -804,8 +780,7 @@ impl Reconciler {
                 node: node.clone(),
                 tag,
                 style,
-                text: String::new(),
-                drawn: String::new(),
+                holds: Holds::Unread,
                 pieces: Vec::new(),
                 paint: Vec::new(),
                 words: Vec::new(),
@@ -909,51 +884,11 @@ fn fill_pieces(
     live.served_pieces.clear();
 }
 
-/// Replaces `node`'s children with what `written` says: the text, or its runs when it has spans, after the name it is read by in place of them, if any, and inside an element a reader skips when it is muted. Wipes the children with it, which is the point: the element carries the text itself now.
-fn write_text(document: &web_sys::Document, node: &web_sys::Element, written: &Written) {
-    if written.spoken.is_none() && !written.muted {
-        fill_text(document, node, written);
-        return;
-    }
-    node.set_text_content(None);
-    if let Some(name) = written.spoken
-        && let Some(spoken) = spoken_span(document)
-    {
-        spoken.set_text_content(Some(name));
-        let _ = node.append_child(&spoken);
-    }
-    let Ok(shown) = document.create_element("span") else {
-        return;
-    };
-    if written.muted {
-        let _ = shown.set_attribute("aria-hidden", "true");
-    }
-    fill_text(document, &shown, written);
-    let _ = node.append_child(&shown);
-}
-
-fn fill_text(document: &web_sys::Document, node: &web_sys::Element, written: &Written) {
-    match written.runs {
-        Some(runs) => crate::runs::write(document, node, runs, written.owner),
-        None => node.set_text_content(Some(written.text)),
-    }
-}
-
 /// An empty element for the name a box is read by in place of what it draws, which the reset keeps off the page.
 fn spoken_span(document: &web_sys::Document) -> Option<web_sys::Element> {
     let span = document.create_element("span").ok()?;
     let _ = span.set_attribute(SPOKEN_ATTRIBUTE, "");
     Some(span)
-}
-
-/// The same content brought into a served element, keeping every text node and inline element already there that says the same.
-fn morph_text(document: &web_sys::Document, node: &web_sys::Element, written: &Written) {
-    let Ok(wanted) = document.create_element("div") else {
-        write_text(document, node, written);
-        return;
-    };
-    write_text(document, &wanted, written);
-    crate::adopt::morph_children(node.as_ref(), wanted.as_ref());
 }
 
 /// A drawing's markup brought into a served `<svg>`, keeping every shape already there: a picture the page could not carry whole gains only what it lacked.

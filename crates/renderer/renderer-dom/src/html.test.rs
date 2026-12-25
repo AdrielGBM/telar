@@ -9,6 +9,7 @@ use renderer_core::{
 };
 
 use super::*;
+use crate::document::CAUGHT_ATTRIBUTE;
 
 fn open(id: u64, semantics: Semantics, layout: &str, rect: Rect) -> DrawCommand {
     DrawCommand::PushElement {

@@ -27,7 +27,7 @@ services-core = { workspace = true }
 
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent", "ScrollBehavior", "ScrollToOptions", "WheelEvent"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent", "ScrollBehavior", "ScrollToOptions", "WheelEvent", "CharacterData"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 
@@ -39,7 +39,7 @@ ui-core = { workspace = true }
 ui-tree = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 wasm-bindgen-test = { workspace = true }
-web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "NodeList", "FocusEvent", "FontFace", "FontFaceSet", "Blob", "BlobPropertyBag", "Url", "MouseEvent", "MouseEventInit", "PointerEvent", "PointerEventInit", "MutationObserver", "MutationObserverInit", "MutationRecord", "Range", "CompositionEvent", "CompositionEventInit", "InputEventInit", "ClipboardEventInit", "DataTransfer", "ClipboardEvent", "WheelEventInit"] }
+web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "NodeList", "FocusEvent", "FontFace", "FontFaceSet", "Blob", "BlobPropertyBag", "Url", "MouseEvent", "MouseEventInit", "PointerEvent", "PointerEventInit", "MutationObserver", "MutationObserverInit", "MutationRecord", "Range", "CompositionEvent", "CompositionEventInit", "InputEventInit", "ClipboardEventInit", "DataTransfer", "ClipboardEvent", "WheelEventInit", "Selection"] }
 web-time = { workspace = true }
 
 [[test]]
@@ -189,3 +189,7 @@ path = "src/list_place.test.rs"
 [[test]]
 name = "sideways_wheel"
 path = "src/sideways_wheel.test.rs"
+
+[[test]]
+name = "selection"
+path = "src/selection.test.rs"

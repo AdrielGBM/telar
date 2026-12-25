@@ -15,6 +15,7 @@ mod box_key;
 mod browser_edits;
 mod document;
 mod html;
+mod inline;
 mod markup;
 mod order;
 mod paint;

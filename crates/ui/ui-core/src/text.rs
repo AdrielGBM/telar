@@ -565,7 +565,7 @@ fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
 #[derive(Default)]
 struct Selecting {
     presses: PressRun,
-    drag: Option<crate::text_selection::Drag>,
+    drag: Option<Granularity>,
     held: Option<Held>,
     cursor: Option<crate::cursor::CursorClaim>,
 }
@@ -691,7 +691,8 @@ impl Text {
                             y,
                             granularity,
                             extending,
-                        );
+                        )
+                        .then_some(granularity);
                     }
                     PointerSource::Touch { .. } => self.hold(x, y),
                 }
@@ -699,8 +700,8 @@ impl Text {
             }
             Event::PointerMoved { x, y, source } => {
                 let (x, y) = (*x as f32, *y as f32);
-                if let Some(drag) = self.selecting.drag {
-                    crate::text_selection::drag_to(drag);
+                if let Some(granularity) = self.selecting.drag {
+                    crate::text_selection::drag_to(granularity);
                 }
                 if let Some(held) = &self.selecting.held
                     && !held.fired.get()
@@ -771,7 +772,7 @@ impl Text {
         style: &TextStyle,
         drawn_in: Rect,
     ) -> Option<RenderNode> {
-        let range = self.paragraph.band()?;
+        let range = self.paragraph.selected_in(text)?;
         let laid = crate::text_selection::Laid::new(
             text.to_string(),
             spans.map(<[Span]>::to_vec),

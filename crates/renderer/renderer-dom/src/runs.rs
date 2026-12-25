@@ -1,8 +1,8 @@
 //! A paragraph with spans as a document writes it: one inline element per span, an `<a href>` for a span that links, a `<ruby>` for a span with a reading, and plain text between them.
 
-use std::fmt::Write;
-
 use renderer_core::{Destination, Span, SurfaceLinks, TextStyle};
+
+use crate::inline::{Inline, InlineElement, push_text};
 
 /// The attribute naming the text box an in-paragraph link belongs to, for the click a document takes back.
 pub(crate) const RUN_BOX_ATTRIBUTE: &str = "data-telar-run-box";
@@ -123,106 +123,69 @@ pub(crate) fn fit_reading(
     )
 }
 
-/// A string that changes whenever what the runs write does, for telling a frame that restyled a run from one that did not.
-pub(crate) fn signature(runs: &[Run]) -> String {
-    let mut out = String::from("\u{1}");
-    for run in runs {
-        let _ = write!(out, "{}\u{2}{}\u{2}{}\u{2}", run.text, run.css, run.held);
-        if let Some(link) = &run.link {
-            let _ = write!(out, "{}\u{2}{}\u{2}{}", link.href, link.run, link.caught);
+/// `runs` as the inline elements and text a paragraph of box `owner` holds, the boxes set among them apart.
+pub(crate) fn inlines(runs: &[Run], owner: crate::box_key::BoxKey) -> Vec<Inline> {
+    let mut out = Vec::new();
+    for run in runs.iter().filter(|run| !run.held) {
+        let around = around(run, owner);
+        let into = |out: &mut Vec<Inline>| match &run.ruby {
+            Some(ruby) => out.push(Inline::Element(ruby_element(&run.text, ruby))),
+            None => push_text(out, &run.text),
+        };
+        match around {
+            Some(mut element) => {
+                into(&mut element.holds);
+                out.push(Inline::Element(element));
+            }
+            None => into(&mut out),
         }
-        if let Some(ruby) = &run.ruby {
-            let _ = write!(out, "\u{4}{}\u{2}{}", ruby.reading, ruby.css);
-        }
-        out.push('\u{3}');
     }
     out
 }
 
-/// Replaces `node`'s children with `runs`, the text of box `owner`.
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn write(
-    document: &web_sys::Document,
-    node: &web_sys::Element,
-    runs: &[Run],
-    owner: crate::box_key::BoxKey,
-) {
-    node.set_text_content(None);
-    for run in runs.iter().filter(|run| !run.held) {
-        let content: web_sys::Node = match &run.ruby {
-            None => document.create_text_node(&run.text).into(),
-            Some(ruby) => match ruby_element(document, &run.text, ruby) {
-                Some(element) => element.into(),
-                None => continue,
-            },
-        };
-        let child: web_sys::Node = match (&run.link, run.css.is_empty()) {
-            (None, true) => content,
-            (link, _) => {
-                let tag = if link.is_some() { "a" } else { "span" };
-                let Ok(element) = document.create_element(tag) else {
-                    continue;
-                };
-                if !run.css.is_empty() {
-                    let _ = element.set_attribute("style", &run.css);
-                }
-                if let Some(link) = link {
-                    let _ = element.set_attribute("href", &link.href);
-                    if link.opens_beside {
-                        let _ = element.set_attribute("target", "_blank");
-                    }
-                    if link.external {
-                        let _ = element.set_attribute("rel", "noopener");
-                    }
-                    if link.caught {
-                        let _ = element.set_attribute(crate::document::CAUGHT_ATTRIBUTE, "");
-                    }
-                    let _ = element.set_attribute(RUN_BOX_ATTRIBUTE, &owner.to_string());
-                    let _ = element.set_attribute(RUN_ATTRIBUTE, &link.run.to_string());
-                }
-                let _ = element.append_child(&content);
-                element.into()
-            }
-        };
-        let _ = node.append_child(&child);
+/// The element `run` is written inside, where it links or is styled.
+fn around(run: &Run, owner: crate::box_key::BoxKey) -> Option<InlineElement> {
+    let styled = |tag| match run.css.is_empty() {
+        true => InlineElement::new(tag),
+        false => InlineElement::new(tag).with("style", &*run.css),
+    };
+    let Some(link) = &run.link else {
+        return (!run.css.is_empty()).then(|| styled("span"));
+    };
+    let mut element = styled("a").with("href", &*link.href);
+    if link.opens_beside {
+        element = element.with("target", "_blank");
     }
+    if link.external {
+        element = element.with("rel", "noopener");
+    }
+    if link.caught {
+        element = element.with(crate::document::CAUGHT_ATTRIBUTE, "");
+    }
+    Some(
+        element
+            .with(RUN_BOX_ATTRIBUTE, owner.to_string())
+            .with(RUN_ATTRIBUTE, link.run.to_string()),
+    )
 }
 
 /// `<ruby>base<rp>(</rp><rt>reading</rt><rp>)</rp></ruby>`: the parentheses are what a browser that sets no ruby shows, and what a screen reader reading the text aloud says around the reading.
-#[cfg(target_arch = "wasm32")]
-fn ruby_element(
-    document: &web_sys::Document,
-    base: &str,
-    ruby: &RunRuby,
-) -> Option<web_sys::Element> {
-    let element = document.create_element("ruby").ok()?;
-    let _ = element.set_attribute("style", RUBY_STYLE);
-    let _ = element.append_child(&document.create_text_node(base));
-    let parenthesis = |mark: &str| -> Option<web_sys::Node> {
-        let rp = document.create_element("rp").ok()?;
-        rp.set_text_content(Some(mark));
-        Some(rp.into())
-    };
-    let rt = document.create_element("rt").ok()?;
-    let _ = rt.set_attribute("style", &ruby.css);
-    rt.set_text_content(Some(&ruby.reading));
-    let _ = element.append_child(&parenthesis("(")?);
-    let _ = element.append_child(&rt);
-    let _ = element.append_child(&parenthesis(")")?);
-    Some(element)
-}
-
-/// The markup of `ruby_element`, for a document written ahead of time.
-pub(crate) fn ruby_markup(out: &mut String, base: &str, ruby: &RunRuby) {
-    out.push_str("<ruby");
-    crate::markup::attribute(out, "style", RUBY_STYLE);
-    out.push('>');
-    out.push_str(&crate::markup::escape_html(base));
-    out.push_str("<rp>(</rp><rt");
-    crate::markup::attribute(out, "style", &ruby.css);
-    out.push('>');
-    out.push_str(&crate::markup::escape_html(&ruby.reading));
-    out.push_str("</rt><rp>)</rp></ruby>");
+fn ruby_element(base: &str, ruby: &RunRuby) -> InlineElement {
+    let mut holds = Vec::new();
+    push_text(&mut holds, base);
+    holds.extend(
+        [
+            InlineElement::new("rp").saying("("),
+            InlineElement::new("rt")
+                .with("style", &*ruby.css)
+                .saying(&ruby.reading),
+            InlineElement::new("rp").saying(")"),
+        ]
+        .map(Inline::Element),
+    );
+    InlineElement::new("ruby")
+        .with("style", RUBY_STYLE)
+        .holding(holds)
 }
 
 #[cfg(test)]

@@ -569,6 +569,36 @@ fn document_position_by(node: NodeId, reading: Reading) -> DocumentPosition {
     DocumentPosition { root: at, path }
 }
 
+/// Visits `root` and every box declared inside it, in the order [`document_position`] gives them, going into a box only where `visit` answers that it should. A walk down a subtree costs its boxes once, where asking each its position costs the siblings of every box above it.
+pub(crate) fn visit_inside(root: NodeId, mut visit: impl FnMut(NodeId) -> bool) {
+    let mut linked: HashMap<NodeId, Vec<(u64, NodeId)>> = HashMap::new();
+    with_input_ref(|r| {
+        for (&node, link) in &r.links {
+            linked
+                .entry(link.owner)
+                .or_default()
+                .push((link.order, node));
+        }
+    });
+    let mut next = vec![root];
+    while let Some(at) = next.pop() {
+        if !visit(at) {
+            continue;
+        }
+        let children = layout_reactive::children(at);
+        next.extend(
+            children
+                .into_iter()
+                .rev()
+                .filter(|&child| link_of(child).is_none()),
+        );
+        if let Some(mut contents) = linked.remove(&at) {
+            contents.sort_unstable_by_key(|&(order, _)| std::cmp::Reverse(order));
+            next.extend(contents.into_iter().map(|(_, node)| node));
+        }
+    }
+}
+
 fn placement_at(node: NodeId, index: usize) -> Option<Placement> {
     with_input_ref(|r| {
         r.placements
