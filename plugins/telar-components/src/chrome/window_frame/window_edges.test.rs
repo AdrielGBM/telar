@@ -8,7 +8,7 @@ const HEIGHT: f32 = 300.0;
 
 fn window() -> Box<dyn LayoutItem> {
     let content = StyledContainer::new(
-        LayoutStyle::new().flex_grow(1.0),
+        LayoutStyle::new().grow(1.0),
         |_| RectStyle::default(),
         Vec::new(),
     )

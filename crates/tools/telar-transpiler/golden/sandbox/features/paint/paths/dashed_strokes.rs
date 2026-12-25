@@ -118,7 +118,7 @@ pub fn dashed_strokes(props: DashedStrokesProps) -> Result<Box<dyn LayoutItem>, 
                 Path::new(LayoutStyle::new().width(80.0).height(80.0).bordered(), { let theme = theme.clone(); move |_: Rect| (__path_data.clone(), PathStyle { fill: None, stroke: Some(Stroke::new(theme.get().warning, 2.0).with_dash(&[8.0, 4.0], 4.0)), shadow: None, fill_rule: FillRule::Winding }) })?
             };
             let __path_2 = __path_2.a11y_label(|| "A dashed star");
-            Container::new(LayoutStyle::new().flex_row().gap(28.0).align_items(AlignItems::CENTER).flex_wrap(), children![__path_0, __path_1, __path_2])?
+            Container::new(LayoutStyle::new().flex_row().gap(28.0).align(AlignItems::CENTER).wrap(), children![__path_0, __path_1, __path_2])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(16.0).width(SizeDimension::Percent(1.0)), children![__canvas_0, __row_0])?
     };

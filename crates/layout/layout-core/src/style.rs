@@ -93,7 +93,7 @@ impl From<SizeDimension> for LengthPercentage {
 ///
 /// Here rather than in the painter because a box has to *be* a whole number of steps, not merely be drawn as one. A backend that quantizes rounds each edge of a box independently — the only way two boxes sharing an edge share a cell rather than leaving a seam — which makes the steps a box covers `round((y + h) / step) - round(y / step)`: a function of where it is as well as how big it is. Snap `h` and that collapses to `h / step` for every `y`, so a box keeps its size while it scrolls and two identical boxes agree wherever they landed.
 ///
-/// It also buys symmetry for free. `padding_vertical` sets top and bottom from one value, so snapping that value gives the same cells above and below by construction; it was rounding the two *edges* separately that let one side absorb a cell the other did not.
+/// It also buys symmetry for free. `pad_y` sets top and bottom from one value, so snapping that value gives the same cells above and below by construction; it was rounding the two *edges* separately that let one side absorb a cell the other did not.
 ///
 /// Percentages and `auto` pass through untouched: both resolve against a container this cannot see, and a percentage of a snapped parent is the parent's problem, not this one's.
 /// The pixels a length resolves to, or zero for a percentage — which cannot be resolved without the containing block, and treating it as no room is the safe half of the guess: the border gets its cell and the box is a shade roomier than it had to be.
@@ -168,7 +168,7 @@ enum Slot {
     PaddingRight,
     MarginTop,
     MarginBottom,
-    /// Written only by [`LayoutStyle::margin_from_left`]: a position in the viewport rather than air around the box.
+    /// Written only by [`LayoutStyle::margin_left`]: a position in the viewport rather than air around the box.
     MarginLeft,
     InsetTop,
     InsetBottom,
@@ -291,7 +291,7 @@ pub(crate) struct LogicalStyle {
     pub(crate) sticky: Sticky,
     /// Set by [`LayoutStyle::contents`].
     pub(crate) contents: bool,
-    /// Set by [`LayoutStyle::grid_even_columns`], and cleared by [`LayoutStyle::grid_template_columns`].
+    /// Set by [`LayoutStyle::cols`], and cleared by [`LayoutStyle::col_tracks`].
     pub(crate) even_columns: Option<u16>,
 }
 
@@ -366,7 +366,7 @@ pub struct LayoutStyle {
 impl LayoutStyle {
     /// A **block** box, as in CSS: children stack vertically and the flex properties do nothing.
     ///
-    /// Worth saying out loud because the ones that do nothing do it silently. [`gap`](Self::gap), [`justify_content`](Self::justify_content) and [`align_items`](Self::align_items) all belong to flex layout, so on a box that never called [`flex_row`](Self::flex_row) or [`flex_column`](Self::flex_column), nor started from [`row`](Self::row) or [`column`](Self::column), they are accepted and ignored — a row written without `flex_row` comes out as a column, and the reading on screen is not "that row is a column" but "why is this panel twice as tall as it should be".
+    /// Worth saying out loud because the ones that do nothing do it silently. [`gap`](Self::gap), [`justify`](Self::justify) and [`align`](Self::align) all belong to flex layout, so on a box that never called [`flex_row`](Self::flex_row) or [`flex_column`](Self::flex_column), nor started from [`row`](Self::row) or [`column`](Self::column), they are accepted and ignored — a row written without `flex_row` comes out as a column, and the reading on screen is not "that row is a column" but "why is this panel twice as tall as it should be".
     pub fn new() -> Self {
         Self {
             inner: Style {
@@ -491,7 +491,7 @@ impl LayoutStyle {
     }
 
     /// Lets flex items wrap onto further lines instead of shrinking to fit one.
-    pub fn flex_wrap(mut self) -> Self {
+    pub fn wrap(mut self) -> Self {
         self.inner.flex_wrap = FlexWrap::Wrap;
         self
     }
@@ -650,25 +650,25 @@ impl LayoutStyle {
     }
 
     /// How much of the room left over on the main axis this item takes, relative to its siblings' factors.
-    pub fn flex_grow(mut self, grow: f32) -> Self {
+    pub fn grow(mut self, grow: f32) -> Self {
         self.inner.flex_grow = grow;
         self
     }
 
     /// How much this item shrinks, relative to its siblings' factors, when the main axis has too little room.
-    pub fn flex_shrink(mut self, shrink: f32) -> Self {
+    pub fn shrink(mut self, shrink: f32) -> Self {
         self.inner.flex_shrink = shrink;
         self
     }
 
     /// The size the item starts from on the main axis, before it grows or shrinks.
-    pub fn flex_basis(mut self, dim: impl Into<SizeDimension>) -> Self {
+    pub fn basis(mut self, dim: impl Into<SizeDimension>) -> Self {
         self.put(Slot::FlexBasis, dim.into());
         self
     }
 
     /// Padding on all four sides.
-    pub fn padding_all(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad(mut self, size: impl Into<SizeDimension>) -> Self {
         let d = size.into();
         // Snapped per axis, not once: the two steps differ, and a cell is taller than it is wide.
         for slot in [
@@ -683,7 +683,7 @@ impl LayoutStyle {
     }
 
     /// Padding on the left and right edges. Physical, so it does not swap under RTL.
-    pub fn padding_horizontal(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_x(mut self, size: impl Into<SizeDimension>) -> Self {
         let d = size.into();
         self.put(Slot::PaddingLeft, d);
         self.put(Slot::PaddingRight, d);
@@ -691,7 +691,7 @@ impl LayoutStyle {
     }
 
     /// Padding on the top and bottom edges.
-    pub fn padding_vertical(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_y(mut self, size: impl Into<SizeDimension>) -> Self {
         let d = size.into();
         self.put(Slot::PaddingTop, d);
         self.put(Slot::PaddingBottom, d);
@@ -699,79 +699,79 @@ impl LayoutStyle {
     }
 
     /// Padding on the top edge.
-    pub fn padding_top(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_top(mut self, size: impl Into<SizeDimension>) -> Self {
         self.put(Slot::PaddingTop, size.into());
         self
     }
 
     /// Padding on the bottom edge.
-    pub fn padding_bottom(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_bottom(mut self, size: impl Into<SizeDimension>) -> Self {
         self.put(Slot::PaddingBottom, size.into());
         self
     }
 
-    /// Padding on the left edge in logical pixels. Physical, so it does not swap under RTL the way [`padding_start`](Self::padding_start) does.
-    pub fn padding_left(mut self, px: f32) -> Self {
+    /// Padding on the left edge in logical pixels. Physical, so it does not swap under RTL the way [`pad_start`](Self::pad_start) does.
+    pub fn pad_left(mut self, px: f32) -> Self {
         self.put(Slot::PaddingLeft, SizeDimension::Px(px));
         self
     }
 
-    /// Padding on the right edge in logical pixels. Physical, so it does not swap under RTL the way [`padding_end`](Self::padding_end) does.
-    pub fn padding_right(mut self, px: f32) -> Self {
+    /// Padding on the right edge in logical pixels. Physical, so it does not swap under RTL the way [`pad_end`](Self::pad_end) does.
+    pub fn pad_right(mut self, px: f32) -> Self {
         self.put(Slot::PaddingRight, SizeDimension::Px(px));
         self
     }
 
     /// Padding on the edge the text starts from — `left` under [`Direction::Ltr`], `right` under [`Direction::Rtl`].
-    pub fn padding_start(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_start(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.padding_start = Some(size.into());
         self
     }
 
     /// Padding on the edge the text runs toward — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
-    pub fn padding_end(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn pad_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.padding_end = Some(size.into());
         self
     }
 
     /// All four margins at once, named by axis rather than by side so they follow the writing direction.
     pub fn margin(self, m: Margin) -> Self {
-        self.margin_block_start(m.block_start)
-            .margin_block_end(m.block_end)
-            .margin_inline_start(m.inline_start)
-            .margin_inline_end(m.inline_end)
+        self.margin_top(m.block_start)
+            .margin_bottom(m.block_end)
+            .margin_start(m.inline_start)
+            .margin_end(m.inline_end)
     }
 
     /// Margin on the edge the block axis starts from — the top, in every writing mode this engine supports.
-    pub fn margin_block_start(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn margin_top(mut self, size: impl Into<SizeDimension>) -> Self {
         self.put(Slot::MarginTop, size.into());
         self
     }
 
     /// Margin on the edge the block axis ends at — the bottom.
-    pub fn margin_block_end(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn margin_bottom(mut self, size: impl Into<SizeDimension>) -> Self {
         self.put(Slot::MarginBottom, size.into());
         self
     }
 
     /// Margin on the edge the text starts from — `left` under [`Direction::Ltr`], `right` under [`Direction::Rtl`].
-    pub fn margin_inline_start(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn margin_start(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.margin_start = Some(size.into());
         self
     }
 
     /// Margin on the edge the text runs toward — `right` under [`Direction::Ltr`], `left` under [`Direction::Rtl`].
-    pub fn margin_inline_end(mut self, size: impl Into<SizeDimension>) -> Self {
+    pub fn margin_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.margin_end = Some(size.into());
         self
     }
 
     /// A margin from the viewport's physical left edge, which does **not** follow the writing direction.
     ///
-    /// The one place that is right: placing an in-flow box at an x already worked out in physical viewport coordinates — a dropdown panel under its trigger, a picker under its anchor. Those come from a laid-out rect, so mirroring them under RTL would put the panel on the wrong side of the screen. For a margin that is part of a box's own spacing, use [`margin_inline_start`](Self::margin_inline_start).
+    /// The one place that is right: placing an in-flow box at an x already worked out in physical viewport coordinates — a dropdown panel under its trigger, a picker under its anchor. Those come from a laid-out rect, so mirroring them under RTL would put the panel on the wrong side of the screen. For a margin that is part of a box's own spacing, use [`margin_start`](Self::margin_start).
     ///
     /// The right margin goes `auto` with it, which pins the box to that x in a column under either direction: a column's cross-axis start is the inline start, the right edge under RTL, and an auto margin outranks the alignment that would otherwise carry the box there.
-    pub fn margin_from_left(mut self, px: f32) -> Self {
+    pub fn margin_left(mut self, px: f32) -> Self {
         self.put(Slot::MarginLeft, SizeDimension::Px(px));
         self.inner.margin.right = LengthPercentageAuto::auto();
         self
@@ -820,12 +820,12 @@ impl LayoutStyle {
     }
 
     /// How children are aligned on the cross axis.
-    pub fn align_items(mut self, value: AlignItems) -> Self {
+    pub fn align(mut self, value: AlignItems) -> Self {
         self.inner.align_items = value;
         self
     }
 
-    /// Stretches this child across the cross axis, overriding the parent's `align_items`.
+    /// Stretches this child across the cross axis, overriding the parent's `align`.
     pub fn align_self_stretch(mut self) -> Self {
         self.inner.align_self = Some(taffy::AlignSelf::STRETCH);
         self
@@ -839,26 +839,26 @@ impl LayoutStyle {
         self
     }
 
-    /// Overrides the parent's `align_items` for this child, centering it on the cross axis instead of stretching — so a fixed-size child (e.g. a square icon chip) keeps its size and stays centered.
+    /// Overrides the parent's `align` for this child, centering it on the cross axis instead of stretching — so a fixed-size child (e.g. a square icon chip) keeps its size and stays centered.
     pub fn align_self_center(mut self) -> Self {
         self.inner.align_self = Some(taffy::AlignSelf::CENTER);
         self
     }
 
-    /// Aligns this child to the start of the cross axis, overriding the parent's `align_items`.
+    /// Aligns this child to the start of the cross axis, overriding the parent's `align`.
     pub fn align_self_start(mut self) -> Self {
         self.inner.align_self = Some(taffy::AlignSelf::FLEX_START);
         self
     }
 
-    /// Aligns this child to the end of the cross axis, overriding the parent's `align_items`.
+    /// Aligns this child to the end of the cross axis, overriding the parent's `align`.
     pub fn align_self_end(mut self) -> Self {
         self.inner.align_self = Some(taffy::AlignSelf::FLEX_END);
         self
     }
 
     /// How children are spread along the main axis.
-    pub fn justify_content(mut self, value: JustifyContent) -> Self {
+    pub fn justify(mut self, value: JustifyContent) -> Self {
         self.inner.justify_content = value;
         self
     }
@@ -869,21 +869,21 @@ impl LayoutStyle {
         self
     }
 
-    /// How each item of a grid sits across its cell: at a side, centered, or stretched to the cell's width, the default; [`align_items`](Self::align_items) places it down the cell.
+    /// How each item of a grid sits across its cell: at a side, centered, or stretched to the cell's width, the default; [`align`](Self::align) places it down the cell.
     pub fn justify_items(mut self, value: AlignItems) -> Self {
         self.inner.justify_items = value;
         self
     }
 
     /// The explicit column tracks of a grid.
-    pub fn grid_template_columns(mut self, tracks: Vec<TemplateTrack>) -> Self {
+    pub fn col_tracks(mut self, tracks: Vec<TemplateTrack>) -> Self {
         self.logical.even_columns = None;
         self.put_tracks(TrackSlot::TemplateColumns, tracks);
         self
     }
 
     /// `count` columns of one width, a whole number of steps, the widest that fit side by side: as the grid widens they all widen by a step at once, where shares of the room would hand each step to one column after another and shift every box beside it. The room less than a step a column left over is split to either side. A column is wider only where what it holds cannot fit in it, and where the grid's width is not known yet each takes what its content needs, as `1fr` does. A count of 0 is one column, so a count read from state can pass through it.
-    pub fn grid_even_columns(mut self, count: u16) -> Self {
+    pub fn cols(mut self, count: u16) -> Self {
         let count = count.max(1);
         self.put_tracks(
             TrackSlot::TemplateColumns,
@@ -894,25 +894,25 @@ impl LayoutStyle {
     }
 
     /// The explicit row tracks of a grid.
-    pub fn grid_template_rows(mut self, tracks: Vec<TemplateTrack>) -> Self {
+    pub fn row_tracks(mut self, tracks: Vec<TemplateTrack>) -> Self {
         self.put_tracks(TrackSlot::TemplateRows, tracks);
         self
     }
 
-    /// Sizes the implicit rows a grid creates beyond its `grid_template_rows` — the tracks explicit placement (`grid_row`) or overflow auto-placed items land on. Defaults to `auto`, which is what taffy assumes when this is never called.
-    pub fn grid_auto_rows(mut self, tracks: Vec<TemplateTrack>) -> Self {
+    /// Sizes the implicit rows a grid creates beyond its `row_tracks` — the tracks explicit placement (`row_at`) or overflow auto-placed items land on. Defaults to `auto`, which is what taffy assumes when this is never called.
+    pub fn auto_rows(mut self, tracks: Vec<TemplateTrack>) -> Self {
         self.put_tracks(TrackSlot::AutoRows, tracks);
         self
     }
 
-    /// Sizes the implicit columns, as [`Self::grid_auto_rows`] does for rows.
-    pub fn grid_auto_columns(mut self, tracks: Vec<TemplateTrack>) -> Self {
+    /// Sizes the implicit columns, as [`Self::auto_rows`] does for rows.
+    pub fn auto_cols(mut self, tracks: Vec<TemplateTrack>) -> Self {
         self.put_tracks(TrackSlot::AutoColumns, tracks);
         self
     }
 
     /// Has the item span `count` column tracks from where auto-placement puts it.
-    pub fn grid_column_span(mut self, count: u16) -> Self {
+    pub fn col_span(mut self, count: u16) -> Self {
         self.inner.grid_column = taffy::geometry::Line {
             start: GridPlacement::Span(count),
             end: GridPlacement::Auto,
@@ -921,7 +921,7 @@ impl LayoutStyle {
     }
 
     /// Has the item span `count` row tracks from where auto-placement puts it.
-    pub fn grid_row_span(mut self, count: u16) -> Self {
+    pub fn row_span(mut self, count: u16) -> Self {
         self.inner.grid_row = taffy::geometry::Line {
             start: GridPlacement::Span(count),
             end: GridPlacement::Auto,
@@ -930,7 +930,7 @@ impl LayoutStyle {
     }
 
     /// Places the item at an explicit column line (1-based, or negative to count from the end, as CSS defines) and has it span `span` tracks from there. Overlap with another explicitly placed item is not checked — that's the caller's job. Leaving the row auto on an otherwise-pinned item still moves taffy's shared auto-placement cursor, which can shift where a later, fully auto-placed sibling lands — pin both axes to avoid that.
-    pub fn grid_column(mut self, start: i16, span: u16) -> Self {
+    pub fn col_at(mut self, start: i16, span: u16) -> Self {
         self.inner.grid_column = taffy::geometry::Line {
             start: GridPlacement::Line(start.into()),
             end: GridPlacement::Span(span),
@@ -938,8 +938,8 @@ impl LayoutStyle {
         self
     }
 
-    /// Places the item at an explicit row line, as [`Self::grid_column`] does for columns.
-    pub fn grid_row(mut self, start: i16, span: u16) -> Self {
+    /// Places the item at an explicit row line, as [`Self::col_at`] does for columns.
+    pub fn row_at(mut self, start: i16, span: u16) -> Self {
         self.inner.grid_row = taffy::geometry::Line {
             start: GridPlacement::Line(start.into()),
             end: GridPlacement::Span(span),
@@ -948,7 +948,7 @@ impl LayoutStyle {
     }
 
     /// The ratio of width to height the box keeps when only one of the two is set.
-    pub fn aspect_ratio(mut self, ratio: f32) -> Self {
+    pub fn aspect(mut self, ratio: f32) -> Self {
         self.inner.aspect_ratio = Some(ratio);
         self
     }

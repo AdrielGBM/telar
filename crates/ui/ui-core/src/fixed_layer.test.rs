@@ -133,14 +133,14 @@ fn where_it_is_declared_it_takes_no_room_and_adds_no_gap() {
 fn a_layer_styled_by_state_still_takes_no_room_where_it_is_declared() {
     reset_layout_runtime();
     set_surface_size(SURFACE);
-    let filler = block(LayoutStyle::new().flex_grow(1.0));
+    let filler = block(LayoutStyle::new().grow(1.0));
     let filler_node = filler.layout_node();
     let padding = reactive_core::signal(16.0f32);
-    let layer = FixedLayer::new(LayoutStyle::new().padding_all(padding.peek()), || {
+    let layer = FixedLayer::new(LayoutStyle::new().pad(padding.peek()), || {
         Ok(vec![block(LayoutStyle::new().height(48.0))])
     })
     .unwrap()
-    .styled_by(move || LayoutStyle::new().padding_all(padding.get()));
+    .styled_by(move || LayoutStyle::new().pad(padding.get()));
     let column = Container::new(
         LayoutStyle::new()
             .flex_column()
@@ -389,7 +389,7 @@ fn a_box_in_a_layer_scaled_from_its_start_takes_the_pointer_where_it_is_drawn() 
         let layer = FixedLayer::new(
             LayoutStyle::new()
                 .flex_column()
-                .align_items(layout_core::AlignItems::START),
+                .align(layout_core::AlignItems::START),
             || Ok(vec![Box::new(badge)]),
         )?;
         let content = Container::new(

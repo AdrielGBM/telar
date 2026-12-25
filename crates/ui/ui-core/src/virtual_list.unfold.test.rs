@@ -49,7 +49,7 @@ impl Mounted {
                     let source = move || items.get();
                     let row = |_, item: usize| {
                         let row = StyledContainer::new(
-                            LayoutStyle::new().height(ROW).flex_shrink(0.0),
+                            LayoutStyle::new().height(ROW).shrink(0.0),
                             move |_: Rect| RectStyle::default().with_fill(painted(item)),
                             Vec::new(),
                         )?
@@ -400,7 +400,7 @@ fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
                 RunMotion::Unfold(tween(Duration::from_millis(PLAY_MS), Easing::Linear)),
                 |_, (id, label): (usize, &str)| {
                     let row = StyledContainer::new(
-                        LayoutStyle::new().height(ROW).flex_shrink(0.0),
+                        LayoutStyle::new().height(ROW).shrink(0.0),
                         move |_: Rect| RectStyle::default().with_fill(painted(id)),
                         Vec::new(),
                     )?

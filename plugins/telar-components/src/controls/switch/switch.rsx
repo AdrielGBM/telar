@@ -78,11 +78,11 @@ fn knob_box(SwitchSize { knob, .. }: SwitchSize) -> LayoutStyle {
 
 fn track_box(SwitchSize { knob, inset }: SwitchSize) -> LayoutStyle {
     LayoutStyle::row()
-        .flex_shrink(0.0)
+        .shrink(0.0)
         .width(knob * 2.0 + inset * 2.0)
         .height(knob + inset * 2.0)
-        .padding_all(inset)
-        .align_items(AlignItems::CENTER)
+        .pad(inset)
+        .align(AlignItems::CENTER)
 }
 
 /// What a track is painted in: the tone it fills with while on, and whether it is disabled or invalid, each read as it changes.

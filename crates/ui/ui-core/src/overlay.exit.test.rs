@@ -34,7 +34,7 @@ fn words(caption: &'static str) -> Text {
 
 fn button(caption: &'static str) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::new().padding_all(5.0),
+        LayoutStyle::new().pad(5.0),
         |_| RectStyle::default(),
         vec![box_item(words(caption))],
     )
@@ -80,7 +80,7 @@ impl Page {
                             let answer = button("Inside");
                             inside.set(answer.focus_id());
                             let scrim = StyledContainer::new(
-                                LayoutStyle::new().flex_column().flex_grow(1.0),
+                                LayoutStyle::new().flex_column().grow(1.0),
                                 |_| RectStyle::default().with_fill(SCRIM),
                                 vec![box_item(words("Dialog body")), box_item(answer)],
                             )?
@@ -94,7 +94,7 @@ impl Page {
             )
         };
         let root = Container::from_slots(
-            LayoutStyle::new().flex_column().flex_grow(1.0),
+            LayoutStyle::new().flex_column().grow(1.0),
             vec![ChildSlot::stat(box_item(opener)), dialog],
         )
         .unwrap();
@@ -278,7 +278,7 @@ fn a_row_taken_out_goes_at_once_rather_than_wait_on_the_hint_over_it() {
     motion_core::reset();
     let (row, hint) = (signal(true), signal(false));
     let root = Container::from_slots(
-        LayoutStyle::new().flex_column().flex_grow(1.0),
+        LayoutStyle::new().flex_column().grow(1.0),
         vec![row_with_hint(row, hint)],
     )
     .unwrap();

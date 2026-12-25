@@ -29,7 +29,7 @@ fn mounted(open: RwSignal<bool>, low: bool) -> ComponentList {
     let root = new_container(
         LayoutStyle::new()
             .flex_column()
-            .justify_content(justify)
+            .justify(justify)
             .width(800.0)
             .height(400.0),
         &[item.layout_node()],

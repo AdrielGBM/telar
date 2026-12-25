@@ -43,9 +43,9 @@ pub fn subtree_theme(props: SubtreeThemeProps) -> Result<Box<dyn LayoutItem>, La
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![__text_2])?
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![__text_2])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(14.0).gap(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __text_1, __sbox_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().pad(14.0).gap(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __text_1, __sbox_0])?
         };
             Ok(Box::new(__col_1) as Box<dyn LayoutItem>)
         })?;

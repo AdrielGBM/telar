@@ -977,7 +977,7 @@ fn opened_under(top: f32, size: ControlSize) -> (telar::Rect, telar::Rect, f32, 
         )
         .unwrap();
         let root = telar::Container::new(
-            LayoutStyle::new().flex_column().padding_top(top),
+            LayoutStyle::new().flex_column().pad_top(top),
             vec![telar::box_item(item)],
         )
         .unwrap();
@@ -1035,7 +1035,7 @@ fn opened_with_bars(top: f32, side: telar::Side, kept: telar::Insets) -> Rect {
             )
             .unwrap();
             telar::Container::new(
-                LayoutStyle::new().flex_column().padding_top(top),
+                LayoutStyle::new().flex_column().pad_top(top),
                 vec![telar::box_item(item)],
             )
             .unwrap()
@@ -1825,7 +1825,7 @@ fn opened_lined_up(align: telar::Align) -> (Rect, Rect) {
         )
         .unwrap();
         let row = telar::Container::new(
-            LayoutStyle::row().justify_content(telar::JustifyContent::CENTER),
+            LayoutStyle::row().justify(telar::JustifyContent::CENTER),
             vec![item],
         )
         .unwrap();

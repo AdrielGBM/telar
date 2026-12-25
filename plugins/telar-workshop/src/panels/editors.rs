@@ -302,7 +302,7 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
         LayoutStyle::new()
             .width(SWATCH_SIZE)
             .height(SWATCH_SIZE)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         move |_| {
             let color = match state.with(|arg| arg.value.clone()) {
                 Some(ArgValue::Color(color)) => color,
@@ -453,7 +453,7 @@ fn read_only(binding: &Binding) -> Result<Editor, LayoutError> {
 fn inline(items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let row = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(WORKBENCH_GRID),
         items,
     )?;
@@ -462,5 +462,5 @@ fn inline(items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, Layout
 
 /// A field beside something else in its cell takes the room the cell leaves it.
 fn grows(style: LayoutStyle) -> LayoutStyle {
-    style.flex_grow(1.0).min_width(0.0)
+    style.grow(1.0).min_width(0.0)
 }

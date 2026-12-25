@@ -65,9 +65,9 @@ pub fn breakpoints(props: BreakpointsProps) -> Result<Box<dyn LayoutItem>, Layou
                 } else {
                     __slots.extend(__node_0_build()?);
                 }
-                Container::from_slots(LayoutStyle::new().flex_row().flex_wrap().gap(12.0), __slots)?
+                Container::from_slots(LayoutStyle::new().flex_row().wrap().gap(12.0), __slots)?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_0])?.styled_by({ let gutter = gutter.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)) })
+            StyledContainer::new(LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.pad(__v)).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_0])?.styled_by({ let gutter = gutter.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.pad(__v)).width(SizeDimension::Percent(1.0)) })
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0).width(SizeDimension::Percent(1.0)), children![__text_0, __sbox_0])?
     };

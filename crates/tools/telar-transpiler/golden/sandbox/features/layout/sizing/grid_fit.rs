@@ -45,7 +45,7 @@ pub fn grid_fit(props: GridFitProps) -> Result<Box<dyn LayoutItem>, LayoutError>
         } else {
             __slots.extend(__node_1_build()?);
         }
-        Container::from_slots(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(10.0).width(SizeDimension::Percent(1.0)), __slots)?
+        Container::from_slots(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(10.0).width(SizeDimension::Percent(1.0)), __slots)?
     };
     Ok(Box::new(__node_0))
 }

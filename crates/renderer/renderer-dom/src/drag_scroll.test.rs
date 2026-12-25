@@ -63,7 +63,7 @@ fn row(own_drags: bool) -> Row {
         let items: Vec<Box<dyn LayoutItem>> = (0..6)
             .map(|shade| {
                 let item = StyledContainer::new(
-                    LayoutStyle::new().width(ITEM).height(40.0).flex_shrink(0.0),
+                    LayoutStyle::new().width(ITEM).height(40.0).shrink(0.0),
                     move |_| RectStyle::filled(Color::from_rgb_u8(40 * shade, 90, 200), 0.0),
                     vec![],
                 )

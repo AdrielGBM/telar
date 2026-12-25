@@ -682,7 +682,7 @@ fn generates_counter() {
     assert!(code.contains("count.update(|n| *n += 1)"), "{code}");
     assert!(
         code.contains(
-            "Container::new(LayoutStyle::new().flex_column().width(240.0).padding_all(20.0).gap(12.0).flex_column().align_items(AlignItems::CENTER), children!["
+            "Container::new(LayoutStyle::new().flex_column().width(240.0).pad(20.0).gap(12.0).flex_column().align(AlignItems::CENTER), children!["
         ),
         "{code}"
     );
@@ -2266,7 +2266,7 @@ fn the_parenthesized_form_reaches_every_multi_token_value() {
     );
     let cols = paint_code("grid cols(1fr 2fr)");
     assert!(
-        cols.contains(".display_grid().grid_template_columns("),
+        cols.contains(".display_grid().col_tracks("),
         "cols:\n{cols}"
     );
     let drag = paint_code("box drag_button(secondary auxiliary)");

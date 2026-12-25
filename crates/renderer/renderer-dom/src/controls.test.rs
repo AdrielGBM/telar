@@ -70,7 +70,7 @@ fn stateful(
         || TextStyle::new(16.0, Color::BLACK),
     )?;
     let control = StyledContainer::new(
-        LayoutStyle::new().flex_row().padding_all(6.0),
+        LayoutStyle::new().flex_row().pad(6.0),
         |_| RectStyle::default(),
         vec![box_item(text)],
     )?

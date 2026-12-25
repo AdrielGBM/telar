@@ -74,7 +74,7 @@ pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
             .build(),
     )?;
     telar::place_item(bar.layout_node(), |style| {
-        style.flex_grow(1.0).min_width(0.0).min_height(0.0)
+        style.grow(1.0).min_width(0.0).min_height(0.0)
     })?;
     unfold_on_a_tab(state);
     Ok(bar)
@@ -120,7 +120,7 @@ fn end(
     room: &Room,
     folded: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let spacer = Container::new(LayoutStyle::new().flex_grow(1.0).min_width(0.0), Vec::new())?;
+    let spacer = Container::new(LayoutStyle::new().grow(1.0).min_width(0.0), Vec::new())?;
     let spare = layout_signal(spacer.layout_node()).expect("the spacer is laid out");
     let measured = room.spare;
     effect(move || {
@@ -129,11 +129,11 @@ fn end(
     // Level with the tabs, which a line bar stands on its rule.
     let end = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::END)
-            .flex_grow(1.0)
+            .align(AlignItems::END)
+            .grow(1.0)
             .min_height(HEADER_HEIGHT)
             .gap(WORKBENCH_GRID)
-            .padding_end(HEADER_PAD),
+            .pad_end(HEADER_PAD),
         vec![
             box_item(spacer),
             tools(state, folded, room.tools)?,
@@ -159,7 +159,7 @@ fn fold_button(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
     let (collapsed, position) = (state.panel_collapsed(), state.panel_position());
     let shape = move || (collapsed.get(), position.get());
     let button = ReactiveList::with_style(
-        LayoutStyle::row().flex_shrink(0.0),
+        LayoutStyle::row().shrink(0.0),
         move || vec![shape()],
         |shape: &(bool, PanelPosition)| *shape,
         move |(folded, position)| {
@@ -251,9 +251,7 @@ fn tools(
     let shown = state.panel_tab();
     let state = state.clone();
     let tools = ReactiveList::with_style(
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0),
+        LayoutStyle::row().align(AlignItems::CENTER).shrink(0.0),
         move || vec![(shown.get(), folded.get())],
         |key: &(PanelTab, bool)| *key,
         move |(tab, folded)| match folded {
@@ -263,7 +261,7 @@ fn tools(
             },
             false => {
                 let spread = Container::new(
-                    LayoutStyle::row().flex_shrink(0.0),
+                    LayoutStyle::row().shrink(0.0),
                     vec![spread_tools(&state, tab)?],
                 )?;
                 let laid = layout_signal(spread.layout_node()).expect("the tools are laid out");

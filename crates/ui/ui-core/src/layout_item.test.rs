@@ -40,7 +40,7 @@ fn a_press_outside_the_clip_never_reaches_what_it_hides() {
             .flex_row()
             .width(100.0)
             .height(20.0)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         |_r| RectStyle::default(),
         vec![],
     )
@@ -160,7 +160,7 @@ fn the_overflow_is_hovered_only_where_the_clip_shows_it() {
             .flex_row()
             .width(100.0)
             .height(20.0)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         |_r| RectStyle::default(),
         vec![],
     )
@@ -200,7 +200,7 @@ fn a_paint_only_clip_lets_the_pointer_through() {
             .flex_row()
             .width(100.0)
             .height(20.0)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         |_r| RectStyle::default(),
         vec![],
     )
@@ -275,7 +275,7 @@ fn switchable_clip<T: IntoClip>(clip: impl Fn() -> T + 'static) -> (ClippedItem,
             .flex_row()
             .width(100.0)
             .height(20.0)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         |_r| RectStyle::default(),
         vec![],
     )

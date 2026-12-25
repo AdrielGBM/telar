@@ -26,7 +26,7 @@ pub fn grid_tracks(props: GridTracksProps) -> Result<Box<dyn LayoutItem>, Layout
         let __sbox_2 = {
             StyledContainer::new(LayoutStyle::new().flex_column().height(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
-        Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fr(1.0), TemplateTrack::fr(2.0), TemplateTrack::fr(1.0)]).gap(10.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2])?
+        Container::new(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::fr(1.0), TemplateTrack::fr(2.0), TemplateTrack::fr(1.0)]).gap(10.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2])?
     };
     Ok(Box::new(__node_0))
 }

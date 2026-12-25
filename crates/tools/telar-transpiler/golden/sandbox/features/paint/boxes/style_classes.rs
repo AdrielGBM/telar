@@ -25,7 +25,7 @@ pub fn style_classes(props: StyleClassesProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,9 +35,9 @@ pub fn style_classes(props: StyleClassesProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_1])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap(), children![__sbox_0, __sbox_1])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().ink).with_text_align(TextAlign::Center) })
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap(), children![__sbox_0, __sbox_1])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().ink).with_text_align(TextAlign::Center) })
     };
     Ok(Box::new(__row_0))
 }

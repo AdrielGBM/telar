@@ -44,7 +44,7 @@ fn canvas() -> Rc<NestedCanvas> {
     Rc::new(
         NestedCanvas::new(crate::Size::new(1.0, 1.0), || {
             let page = StyledContainer::new(
-                fill().flex_column().gap(8.0).padding_all(8.0),
+                fill().flex_column().gap(8.0).pad(8.0),
                 |_| RectStyle::default().with_fill(Color::WHITE),
                 vec![button(Some("Inside"))?, button(None)?],
             )?;

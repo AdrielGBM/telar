@@ -37,11 +37,8 @@ fn opened(count: usize, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usi
                 .build(),
         )
         .unwrap();
-        let root = Container::new(
-            LayoutStyle::new().flex_column().padding_top(top),
-            vec![field],
-        )
-        .unwrap();
+        let root =
+            Container::new(LayoutStyle::new().flex_column().pad_top(top), vec![field]).unwrap();
         telar::backend::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
         compute_layout(
             root.layout_node(),
@@ -402,7 +399,7 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
     let root = telar::Container::new(
         telar::LayoutStyle::new()
             .flex_row()
-            .align_items(telar::AlignItems::CENTER)
+            .align(telar::AlignItems::CENTER)
             .width(WINDOW_WIDTH)
             .height(WINDOW_HEIGHT),
         items,

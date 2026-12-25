@@ -180,7 +180,7 @@ move || vec![wide.get()]
             } else {
                 __slots.extend(__node_6_build()?);
             }
-            Container::from_slots(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER).flex_grow(1.0).min_width(0.0), __slots)?
+            Container::from_slots(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).grow(1.0).min_width(0.0), __slots)?
         };
         __slots.push(ChildSlot::stat(box_item(__row_1)));
         let __node_7 = {
@@ -216,7 +216,7 @@ move || vec![wide.get()]
         };
         place_item(__node_9.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
         __slots.push(ChildSlot::stat(box_item(__node_9)));
-        StyledContainer::from_slots(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).flex_shrink(0.0).align_items(AlignItems::CENTER).gap(12.0).padding_horizontal(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, __slots)?.role(::telar::Role::Banner)
+        StyledContainer::from_slots(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, __slots)?.role(::telar::Role::Banner)
     };
     Ok(Box::new(__row_0))
 }

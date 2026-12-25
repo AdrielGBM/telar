@@ -296,16 +296,14 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             let channels = sliders.len();
             let slider_column = Container::new(
                 LayoutStyle::column()
-                    .flex_grow(1.0)
+                    .grow(1.0)
                     .min_width(0.0)
                     .gap(channel_gap(size))
-                    .justify_content(telar::JustifyContent::CENTER),
+                    .justify(telar::JustifyContent::CENTER),
                 sliders,
             )?;
             rows.push(box_item(Container::new(
-                LayoutStyle::row()
-                    .align_items(AlignItems::CENTER)
-                    .gap(gap(size)),
+                LayoutStyle::row().align(AlignItems::CENTER).gap(gap(size)),
                 vec![
                     chip(size, picker.value.clone(), chip_size(size, channels))?,
                     box_item(slider_column),
@@ -565,7 +563,7 @@ fn area(
     let area = StyledContainer::new(
         LayoutStyle::new()
             .width(telar::SizeDimension::Percent(1.0))
-            .aspect_ratio(1.0 / AREA_RATIO),
+            .aspect(1.0 / AREA_RATIO),
         move |r| {
             let hue = from_hsv(
                 Hsv {
@@ -800,7 +798,7 @@ pub(crate) fn chip(
         vec![],
     )?;
     let chip = Container::new(
-        LayoutStyle::new().width(side).height(side).flex_shrink(0.0),
+        LayoutStyle::new().width(side).height(side).shrink(0.0),
         vec![
             checker(control_size, || ColorPickerTokens::current().radius())?,
             box_item(face),
@@ -870,7 +868,7 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
     telar::place_item(field.layout_node(), move |style| {
         style
             .width(telar::SizeDimension::Auto)
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_width(shared::measure(size, HEX_EMS))
     })?;
     Ok(field)
@@ -958,10 +956,10 @@ fn channel_field(
     .a11y_hidden();
     let column = Container::new(
         LayoutStyle::column()
-            .flex_grow(1.0)
-            .flex_basis(shared::measure(size, CHANNEL_EMS))
+            .grow(1.0)
+            .basis(shared::measure(size, CHANNEL_EMS))
             .min_width(shared::measure(size, CHANNEL_EMS))
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(shared::gap_xs(size)),
         vec![field, box_item(mark)],
     )?;
@@ -1055,15 +1053,15 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     telar::place_item(chooser.layout_node(), move |style| {
         style
             .width(telar::SizeDimension::Auto)
-            .flex_basis(shared::measure(size, FORMAT_EMS))
-            .flex_grow(1.0)
-            .flex_shrink(0.0)
+            .basis(shared::measure(size, FORMAT_EMS))
+            .grow(1.0)
+            .shrink(0.0)
     })?;
     let written = {
         let picker = picker.clone();
         telar::ReactiveList::with_style(
             // Beside the fields the select takes a share of the room too small to see; alone on its line, wrapped above them, it takes the line.
-            LayoutStyle::row().flex_grow(FIELDS_SHARE).min_width(0.0),
+            LayoutStyle::row().grow(FIELDS_SHARE).min_width(0.0),
             move || format.get().into_iter().collect::<Vec<_>>(),
             |format: &ColorFormat| *format,
             move |format: ColorFormat| -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -1078,9 +1076,9 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
                     .collect::<Result<Vec<_>, _>>()?;
                 let row = Container::new(
                     LayoutStyle::row()
-                        .flex_grow(1.0)
+                        .grow(1.0)
                         .min_width(0.0)
-                        .flex_wrap()
+                        .wrap()
                         .gap(shared::gap_xs(size)),
                     built,
                 )?;
@@ -1090,8 +1088,8 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     };
     let row = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::START)
-            .flex_wrap()
+            .align(AlignItems::START)
+            .wrap()
             .gap(shared::gap_sm(size)),
         vec![chooser, box_item(written)],
     )?;

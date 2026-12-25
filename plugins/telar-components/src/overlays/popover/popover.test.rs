@@ -159,7 +159,7 @@ fn opened_in_a_root(root_height: f32, trigger_at: f32) -> (telar::Rect, telar::R
                     .flex_column()
                     .width(200.0)
                     .height(root_height)
-                    .padding_top(trigger_at),
+                    .pad_top(trigger_at),
                 vec![item],
             )
             .expect("the root builds")

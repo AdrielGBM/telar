@@ -120,10 +120,7 @@ fn right_to_left_a_box_across_enters_at_the_left_edge_as_the_view_goes_on() {
     crate::context::set_direction(i18n_core::Direction::Rtl);
     let wide = |width: f32| {
         Canvas::new(
-            LayoutStyle::new()
-                .width(width)
-                .height(40.0)
-                .flex_shrink(0.0),
+            LayoutStyle::new().width(width).height(40.0).shrink(0.0),
             |_| RenderNode::Empty,
         )
         .unwrap()

@@ -497,7 +497,7 @@ fn laid_out_box() -> layout_reactive::NodeId {
             .flex_row()
             .width(200.0)
             .height(100.0)
-            .padding_all(4.0)
+            .pad(4.0)
             .gap(6.0),
         &[child],
     )

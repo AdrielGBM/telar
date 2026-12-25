@@ -151,7 +151,7 @@ fn what_follows_three_lines_stands_where_it_follows_three_lines_of_text() {
         )?;
         let side = |items: Vec<Box<dyn LayoutItem>>| -> Result<Box<dyn LayoutItem>, LayoutError> {
             Ok(box_item(Container::new(
-                LayoutStyle::column().flex_grow(1.0).flex_basis(0.0),
+                LayoutStyle::column().grow(1.0).basis(0.0),
                 items,
             )?))
         };

@@ -19,10 +19,7 @@ fn depth() -> f32 {
 fn block(width: f32, height: f32) -> Box<dyn LayoutItem> {
     box_item(
         Container::new(
-            LayoutStyle::new()
-                .width(width)
-                .height(height)
-                .flex_shrink(0.0),
+            LayoutStyle::new().width(width).height(height).shrink(0.0),
             vec![],
         )
         .unwrap(),

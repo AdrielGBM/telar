@@ -127,7 +127,7 @@ pub(crate) fn popup(
         fill,
     } = spec;
     let mut handed = None;
-    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_shrink(1.0), |viewport| {
+    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().shrink(1.0), |viewport| {
         let Content {
             rows,
             cursor,
@@ -187,8 +187,8 @@ pub(crate) fn popup(
     }
 
     let gap = search.as_ref().map_or(0.0, |search| search.gap);
-    let panel_box = move || LayoutStyle::column().padding_all(padding).gap(gap);
-    let shrunk_box = move || panel_box().min_height(0.0).flex_shrink(1.0);
+    let panel_box = move || LayoutStyle::column().pad(padding).gap(gap);
+    let shrunk_box = move || panel_box().min_height(0.0).shrink(1.0);
     let painted: Rc<OnceCell<Painted>> = Rc::default();
     let strips: Rc<dyn Fn() -> Option<Paint>> = {
         let painted = Rc::clone(&painted);
@@ -206,7 +206,7 @@ pub(crate) fn popup(
             Place::Anchored { .. } | Place::Opened { .. } => None,
         };
         move || {
-            let list_box = LayoutStyle::column().flex_shrink(1.0).min_height(0.0);
+            let list_box = LayoutStyle::column().shrink(1.0).min_height(0.0);
             let list_box = match max_height {
                 Some(max_height) => list_box.max_height(max_height),
                 None => list_box,
@@ -349,7 +349,7 @@ fn floating(
     let frame = {
         let anchored = Rc::clone(&anchored);
         move || {
-            let frame = LayoutStyle::column().align_items(AlignItems::STRETCH);
+            let frame = LayoutStyle::column().align(AlignItems::STRETCH);
             widened(frame, &*anchored, width, placed)
         }
     };
@@ -410,8 +410,8 @@ fn edge(
                 .inset_start(0.0)
                 .inset_end(0.0)
                 .height(edge_height(size))
-                .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::CENTER)
+                .align(AlignItems::CENTER)
+                .justify(JustifyContent::CENTER)
                 .shown(more());
             match end {
                 End::Top => strip.inset_top(0.0),

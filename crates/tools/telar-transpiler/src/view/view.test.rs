@@ -88,7 +88,7 @@ fn class_paint_promotes_container_and_is_consumed() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("StyledContainer::new(LayoutStyle::new().flex_column().padding_all(8.0),"),
+        code.contains("StyledContainer::new(LayoutStyle::new().flex_column().pad(8.0),"),
         "painted col should be a StyledContainer laid out by its class:\n{code}"
     );
     assert!(
@@ -103,7 +103,7 @@ fn multiple_classes_compose_layout_and_paint() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("LayoutStyle::new().flex_column().align_items(AlignItems::START),"),
+        code.contains("LayoutStyle::new().flex_column().align(AlignItems::START),"),
         "the second class's `align` replaces the first's:\n{code}"
     );
     assert!(
@@ -118,7 +118,7 @@ fn classed_box_is_a_flex_container() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            "LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(100.0)"
+            "LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(100.0)"
         ),
         "a classed box must be a flex container so align/justify apply:\n{}",
         out.rust_code
@@ -250,7 +250,7 @@ fn overlay_builds_overlay_widget() {
         "overlay emits an Overlay widget:\n{code}"
     );
     assert!(
-        code.contains(".align_items(") && code.contains(".justify_content("),
+        code.contains(".align(") && code.contains(".justify("),
         "overlay forwards layout attrs for positioning content:\n{code}"
     );
 }
@@ -266,7 +266,7 @@ fn layer_builds_a_fixed_layer_laid_out_like_an_overlay() {
         "a layer is a column, as an overlay is:\n{code}"
     );
     assert!(
-        code.contains(".justify_content(") && code.contains(".padding_all("),
+        code.contains(".justify(") && code.contains(".pad("),
         "and takes the layout keys that place its boxes against the surface:\n{code}"
     );
     assert!(!code.contains("compile_error!"), "{code}");
@@ -1153,7 +1153,7 @@ fn a_computed_layout_value_is_re_resolved_even_without_a_sigil() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(measured())).declared(), |__s, __v| __s.gap(__v)).padding_all(8.0))"
+            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(measured())).declared(), |__s, __v| __s.gap(__v)).pad(8.0))"
         ),
         "a call is a reading:\n{}",
         out.rust_code
@@ -1177,7 +1177,7 @@ fn a_text_s_layout_value_that_reads_state_is_re_resolved_as_a_box_s_is() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ")?.styled_by({ let wide = wide.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(wide.get())).declared(), |__s, __v| __s.width(__v)).padding_all(4.0) })"
+            ")?.styled_by({ let wide = wide.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(wide.get())).declared(), |__s, __v| __s.width(__v)).pad(4.0) })"
         ),
         "{}",
         out.rust_code
@@ -1201,7 +1201,7 @@ fn a_fraction_of_the_surface_needs_no_effect_of_its_own() {
     .rust_code;
     assert!(
         out.contains(
-            ".width(SizeDimension::SurfaceWidth(0.5)).height(SizeDimension::SurfaceHeight(1.0)).padding_all(SizeDimension::SurfaceMin(0.02))"
+            ".width(SizeDimension::SurfaceWidth(0.5)).height(SizeDimension::SurfaceHeight(1.0)).pad(SizeDimension::SurfaceMin(0.02))"
         ),
         "{out}"
     );
@@ -1218,7 +1218,7 @@ fn a_re_resolving_style_copies_only_what_another_reader_needs() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v)))"
+            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.pad(__v)))"
         ),
         "{}",
         out.rust_code
@@ -1228,7 +1228,7 @@ fn a_re_resolving_style_copies_only_what_another_reader_needs() {
     let out = crate::transpile_source(shared, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by({ let side = side.clone(); let __props_pad = props.pad.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(__props_pad)).declared(), |__s, __v| __s.padding_all(__v)) })"
+            ".styled_by({ let side = side.clone(); let __props_pad = props.pad.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(__props_pad)).declared(), |__s, __v| __s.pad(__v)) })"
         ),
         "{}",
         out.rust_code
@@ -1244,7 +1244,7 @@ fn a_values_own_parens_do_not_reach_the_output() {
         .unwrap()
         .rust_code;
     assert!(out.contains(".declaring_if((&::telar::__markup::Handed(space::lg() * 2.0)).declared(), |__s, __v| __s.gap(__v))"), "{out}");
-    assert!(out.contains(".declaring_if((&::telar::__markup::Handed(::ui::scale::md())).declared(), |__s, __v| __s.padding_all(__v))"), "{out}");
+    assert!(out.contains(".declaring_if((&::telar::__markup::Handed(::ui::scale::md())).declared(), |__s, __v| __s.pad(__v))"), "{out}");
     assert!(
         out.contains("Handed(tint(on))).declared(), |__s, __v| __s.with_fill(__v)"),
         "{out}"
@@ -1734,7 +1734,7 @@ fn the_one_spelling_of_each_still_works() {
             "[view]\ntext \"x\" font_weight:600\n",
             ".with_font_weight(600)",
         ),
-        ("[view]\ncol wrap\n    text \"x\"\n", ".flex_wrap()"),
+        ("[view]\ncol wrap\n    text \"x\"\n", ".wrap()"),
         (
             "[view]\ntext \"x\" max_lines:2 ellipsis\n",
             ".with_clamp(const { ::core::num::NonZeroU16::new(2).unwrap() }, true)",
@@ -1846,7 +1846,7 @@ fn a_name_the_author_has_in_scope_is_still_carried_through() {
         out.rust_code
     );
     assert!(
-        out.rust_code.contains(".declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v))"),
+        out.rust_code.contains(".declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.pad(__v))"),
         "and so is a field access: {}",
         out.rust_code
     );
@@ -3069,7 +3069,7 @@ fn a_component_call_places_the_item_it_returns() {
             && code.contains(
                 "place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0))"
             )
-            && code.contains(".flex_grow("),
+            && code.contains(".grow("),
         "the call places the item over what it declares:\n{code}"
     );
     let placed = &code[code.find("place_item(").unwrap()..];
@@ -3094,10 +3094,7 @@ fn a_class_on_a_component_call_places_the_item_too() {
         .find("place_item(")
         .unwrap_or_else(|| panic!("the class places the item:\n{code}"));
     let placement = &code[placed..];
-    let (width, grow) = (
-        placement.find(".width(240.0)"),
-        placement.find(".flex_grow("),
-    );
+    let (width, grow) = (placement.find(".width(240.0)"), placement.find(".grow("));
     assert!(
         matches!((width, grow), (Some(width), Some(grow)) if width < grow),
         "the class first, then the call's own:\n{code}"

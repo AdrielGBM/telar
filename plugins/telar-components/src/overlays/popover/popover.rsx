@@ -119,8 +119,8 @@ let panel = {
         )?;
         let dialog_box = move || {
             LayoutStyle::column()
-                .padding_all(tokens.get().pad(size))
-                .flex_shrink(1.0)
+                .pad(tokens.get().pad(size))
+                .shrink(1.0)
                 .min_height(0.0)
         };
         let (named, described) = (label.clone(), described.clone());
@@ -147,9 +147,7 @@ let panel = {
             let paint = paint.clone();
             move |outlet| {
                 let paint = paint.clone();
-                let frame = LayoutStyle::column()
-                    .align_items(AlignItems::STRETCH)
-                    .bordered();
+                let frame = LayoutStyle::column().align(AlignItems::STRETCH).bordered();
                 let panel = StyledContainer::new(
                     frame,
                     move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),

@@ -82,7 +82,7 @@ fn body(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let building = state.clone();
     let gap = metrics::gap_sm(ControlSize::Regular);
     let body = ReactiveList::with_style(
-        workbench_fill().padding_horizontal(gap).padding_bottom(gap),
+        workbench_fill().pad_x(gap).pad_bottom(gap),
         move || vec![arrangement.get().sidebar_in_drawer()],
         |in_drawer: &bool| *in_drawer,
         move |in_drawer| match in_drawer {

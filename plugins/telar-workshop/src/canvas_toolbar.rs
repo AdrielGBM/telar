@@ -74,7 +74,7 @@ pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutIt
             .build(),
     )?;
     let held = Container::new(
-        LayoutStyle::row().align_items(AlignItems::CENTER),
+        LayoutStyle::row().align(AlignItems::CENTER),
         vec![menu, asked],
     )?;
     Ok(box_item(held))
@@ -585,7 +585,7 @@ impl<T: RowKey> Setting for Choice<T> {
         )?;
         let width = self.width;
         telar::place_item(field.layout_node(), move |style| {
-            style.width(width).flex_shrink(0.0)
+            style.width(width).shrink(0.0)
         })?;
         Ok(field)
     }

@@ -39,7 +39,7 @@ pub fn direction(props: DirectionProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__text_0, __text_1, __text_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().ink) })
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__text_0, __text_1, __text_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().ink) })
         };
         let __row_1 = {
             let __text_3 = {
@@ -63,7 +63,7 @@ pub fn direction(props: DirectionProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__text_3, __text_4, __text_5])?.declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary) })
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__text_3, __text_4, __text_5])?.declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary) })
         };
         let __row_1 = __row_1.dir(::telar::Direction::Ltr);
         Container::new(LayoutStyle::new().flex_column().gap(10.0), children![__row_0, __row_1])?.declaring(move || Declared::default().with_font_size(13.0))

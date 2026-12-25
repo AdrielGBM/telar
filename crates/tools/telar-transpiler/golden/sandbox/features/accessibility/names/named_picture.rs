@@ -47,7 +47,7 @@ pub fn named_picture(props: NamedPictureProps) -> Result<Box<dyn LayoutItem>, La
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__svg_0, __svg_1, __text_0])?
+        Container::new(LayoutStyle::new().flex_row().gap(20.0).align(AlignItems::CENTER), children![__svg_0, __svg_1, __text_0])?
     };
     Ok(Box::new(__row_0))
 }

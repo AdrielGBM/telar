@@ -24,7 +24,7 @@ pub fn content_alignment(props: ContentAlignmentProps) -> Result<Box<dyn LayoutI
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink).with_text_align(TextAlign::Center) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(96.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?
+        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(96.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?
     };
     Ok(Box::new(__sbox_0))
 }

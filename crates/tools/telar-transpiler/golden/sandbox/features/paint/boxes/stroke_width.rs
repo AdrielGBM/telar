@@ -26,7 +26,7 @@ pub fn stroke_width(props: StrokeWidthProps) -> Result<Box<dyn LayoutItem>, Layo
         let __sbox_2 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(120.0).height(56.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().success), [4.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap().align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap().align(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?
     };
     Ok(Box::new(__row_0))
 }

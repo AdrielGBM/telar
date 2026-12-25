@@ -16,14 +16,11 @@ fn page(bar: LayoutStyle) -> Page {
         .new_leaf(LayoutStyle::new().width(40.0).height(10.0))
         .unwrap();
     let bar = engine
-        .new_container(bar.height(50.0).padding_all(5.0), &[label])
+        .new_container(bar.height(50.0).pad(5.0), &[label])
         .unwrap();
     let section = engine
         .new_container(
-            LayoutStyle::new()
-                .flex_column()
-                .height(600.0)
-                .padding_top(20.0),
+            LayoutStyle::new().flex_column().height(600.0).pad_top(20.0),
             &[bar],
         )
         .unwrap();
@@ -173,7 +170,7 @@ fn a_sticky_box_switched_off_stays_in_the_flow() {
                 .sticky_when(false)
                 .inset_top(30.0)
                 .height(50.0)
-                .padding_all(5.0),
+                .pad(5.0),
         )
         .unwrap();
     page.engine
@@ -199,7 +196,7 @@ fn a_sticky_box_switched_back_on_sticks_again() {
                 .sticky_when(true)
                 .inset_top(10.0)
                 .height(50.0)
-                .padding_all(5.0),
+                .pad(5.0),
         )
         .unwrap();
     page.engine

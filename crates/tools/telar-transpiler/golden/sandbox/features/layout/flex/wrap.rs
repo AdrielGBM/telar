@@ -45,7 +45,7 @@ pub fn wrap(props: WrapProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         } else {
             __slots.extend(__node_0_build()?);
         }
-        Container::from_slots(LayoutStyle::new().flex_row().gap(10.0).flex_wrap(), __slots)?
+        Container::from_slots(LayoutStyle::new().flex_row().gap(10.0).wrap(), __slots)?
     };
     Ok(Box::new(__row_0))
 }

@@ -69,10 +69,10 @@ pub(crate) enum Scrim {
 /// The box `panel` is shown in, beside its control or on a sheet: as large as what the panel holds, up to the room the box around it leaves, past which the panel scrolls what it holds.
 fn outlet_style() -> LayoutStyle {
     LayoutStyle::column()
-        .align_items(AlignItems::STRETCH)
+        .align(AlignItems::STRETCH)
         .min_width(0.0)
         .min_height(0.0)
-        .flex_shrink(1.0)
+        .shrink(1.0)
 }
 
 /// `panel`, built once, standing as `stands` says, read reactively: [`Presentation::now`] for a panel that follows the surface's width. Floating, it stands as `floating` sets the box it is shown in, beside its control or centered over the page; on a sheet, it is pinned to the bottom of the window over a scrim, painted as `paint` says on the drawer's corners. As the surface is resized across the breakpoint while it is open, the panel moves from one to the other rather than being built again, so what it holds, the keyboard inside it and what a reader knows of it stay as they are.
@@ -131,10 +131,10 @@ pub(crate) fn standing(
     let on_arrived = sheet.on_arrived;
     let forms = ReactiveList::swapping(
         LayoutStyle::column()
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_height(0.0)
-            .justify_content(JustifyContent::END)
-            .align_items(AlignItems::STRETCH),
+            .justify(JustifyContent::END)
+            .align(AlignItems::STRETCH),
         move || vec![presentation.get()],
         |form: &Presentation| *form,
         move |form| {
@@ -190,17 +190,17 @@ fn sheet_form(
         move || {
             let (margins, clear) = (pinned.margins(), pinned.clear());
             let held = LayoutStyle::column()
-                .align_items(AlignItems::STRETCH)
+                .align(AlignItems::STRETCH)
                 .min_width(0.0)
                 .min_height(0.0)
-                .margin_block_start(margins.top)
-                .margin_block_end(margins.bottom)
-                .margin_inline_start(margins.start)
-                .margin_inline_end(margins.end)
-                .padding_top(pinned.pad() + clear.top)
-                .padding_bottom(clear.bottom)
-                .padding_start(clear.start)
-                .padding_end(clear.end)
+                .margin_top(margins.top)
+                .margin_bottom(margins.bottom)
+                .margin_start(margins.start)
+                .margin_end(margins.end)
+                .pad_top(pinned.pad() + clear.top)
+                .pad_bottom(clear.bottom)
+                .pad_start(clear.start)
+                .pad_end(clear.end)
                 .bordered();
             match pinned.max_height() {
                 Some(max) => held.max_height(max),

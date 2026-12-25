@@ -418,7 +418,7 @@ fn an_imported_class_styles_the_importer() {
     assert!(!row_code.contains("compile_error!"), "{row_code}");
     assert!(
         row_code.contains(
-            "LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER).bordered()"
+            "LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).bordered()"
         ),
         "{row_code}"
     );

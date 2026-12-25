@@ -162,7 +162,7 @@ mod measured {
                         if header == 0.0 {
                             return Ok(box_item(list));
                         }
-                        let block = LayoutStyle::new().height(header).flex_shrink(0.0);
+                        let block = LayoutStyle::new().height(header).shrink(0.0);
                         let block = match sticky {
                             true => block.sticky().inset_top(0.0),
                             false => block,
@@ -1077,7 +1077,7 @@ mod resized {
         let page = Container::new(
             LayoutStyle::new()
                 .flex_column()
-                .justify_content(JustifyContent::END),
+                .justify(JustifyContent::END),
             vec![box_item(scroll)],
         )
         .unwrap();

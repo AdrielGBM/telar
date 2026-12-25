@@ -63,7 +63,7 @@ fn sliding(
             .width(SizeDimension::Percent(1.0))
             .min_width(0.0)
             .min_height(0.0)
-            .flex_grow(f32::from(arrangement.axis == Axis::Vertical)),
+            .grow(f32::from(arrangement.axis == Axis::Vertical)),
         |viewport| {
             handed = Some(viewport);
             Ok(box_item(held))
@@ -175,7 +175,7 @@ fn content(carousel: &Carousel, height: Option<f32>) -> LayoutStyle {
     let arrangement = carousel.arrangement;
     let style = LayoutStyle::new().display_grid();
     let style = match height {
-        Some(height) => style.height(height).align_items(AlignItems::START),
+        Some(height) => style.height(height).align(AlignItems::START),
         None => style,
     };
     if arrangement.fade {
@@ -186,14 +186,14 @@ fn content(carousel: &Carousel, height: Option<f32>) -> LayoutStyle {
     match arrangement.axis {
         Axis::Horizontal => style
             .gap(arrangement.gap)
-            .grid_auto_columns(lane)
-            .padding_start(track.lead)
-            .padding_end(track.trail),
+            .auto_cols(lane)
+            .pad_start(track.lead)
+            .pad_end(track.trail),
         Axis::Vertical => style
             .gap(arrangement.gap)
-            .grid_auto_rows(lane)
+            .auto_rows(lane)
             .width(SizeDimension::Percent(1.0))
-            .padding_top(track.lead)
-            .padding_bottom(track.trail),
+            .pad_top(track.lead)
+            .pad_bottom(track.trail),
     }
 }

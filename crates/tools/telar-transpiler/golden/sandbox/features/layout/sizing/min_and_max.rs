@@ -19,15 +19,15 @@ pub fn min_and_max(props: MinAndMaxProps) -> Result<Box<dyn LayoutItem>, LayoutE
     let __col_0 = {
         let __row_0 = {
             let __sbox_0 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).flex_grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
+                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).flex_grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
+                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
             let __sbox_2 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).flex_grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
+                StyledContainer::new(LayoutStyle::new().flex_column().min_width(200.0).grow(1.0).height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(10.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2])?
+            Container::new(LayoutStyle::new().flex_row().gap(10.0).wrap(), children![__sbox_0, __sbox_1, __sbox_2])?
         };
         let __row_1 = {
             let __sbox_3 = {
@@ -38,7 +38,7 @@ pub fn min_and_max(props: MinAndMaxProps) -> Result<Box<dyn LayoutItem>, LayoutE
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().min_height(72.0).width(130.0).padding_all(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
+                StyledContainer::new(LayoutStyle::new().flex_column().min_height(72.0).width(130.0).pad(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
             };
             let __sbox_4 = {
                 let __text_1 = {
@@ -48,9 +48,9 @@ pub fn min_and_max(props: MinAndMaxProps) -> Result<Box<dyn LayoutItem>, LayoutE
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().min_height(72.0).width(130.0).padding_all(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_1])?
+                StyledContainer::new(LayoutStyle::new().flex_column().min_height(72.0).width(130.0).pad(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_1])?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::START), children![__sbox_3, __sbox_4])?
+            Container::new(LayoutStyle::new().flex_row().gap(10.0).align(AlignItems::START), children![__sbox_3, __sbox_4])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(16.0).width(SizeDimension::Percent(1.0)), children![__row_0, __row_1])?
     };

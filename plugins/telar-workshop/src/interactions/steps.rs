@@ -134,7 +134,7 @@ pub(crate) fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layout
     )?;
     let tools = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(WORKBENCH_GRID * 1.5),
         vec![box_item(live), auto_run, replay],
     )?;
@@ -185,7 +185,7 @@ fn steps(interactions: &Interactions) -> Result<Box<dyn LayoutItem>, LayoutError
         .role(Role::List)
         .a11y_label(|| strings::text(PLAY_STEPS));
     list_node.set(Some(list.layout_node()));
-    let scroll = LayoutScrollArea::new(LayoutStyle::new().flex_grow(1.0), box_item(list))?
+    let scroll = LayoutScrollArea::new(LayoutStyle::new().grow(1.0), box_item(list))?
         .stop_label(|| strings::text(PLAY_STEPS));
     let column = Container::new(
         workbench_fill(),
@@ -216,9 +216,9 @@ fn summary(interactions: &Interactions) -> Result<Box<dyn LayoutItem>, LayoutErr
     )?;
     let line = Container::new(
         LayoutStyle::row()
-            .flex_shrink(0.0)
-            .padding_horizontal(WORKBENCH_GRID * 1.5)
-            .padding_vertical(WORKBENCH_GRID),
+            .shrink(0.0)
+            .pad_x(WORKBENCH_GRID * 1.5)
+            .pad_y(WORKBENCH_GRID),
         children![text],
     )?
     .role(Role::Status);
@@ -318,8 +318,8 @@ fn step_row(rows: &Rc<Rows>, row: Row) -> Result<Box<dyn LayoutItem>, LayoutErro
     let row = StyledContainer::new(
         LayoutStyle::column()
             .gap(WORKBENCH_GRID / 2.0)
-            .padding_horizontal(WORKBENCH_GRID * 1.5)
-            .padding_vertical(WORKBENCH_GRID),
+            .pad_x(WORKBENCH_GRID * 1.5)
+            .pad_y(WORKBENCH_GRID),
         move |_| row_paint(picked(), failed),
         items,
     )?;
@@ -377,9 +377,9 @@ fn failure(
     }
     let details = Container::new(
         LayoutStyle::column()
-            .align_items(AlignItems::START)
+            .align(AlignItems::START)
             .gap(WORKBENCH_GRID)
-            .padding_start(NUMBER_WIDTH + MARK_WIDTH + WORKBENCH_GRID * 2.0),
+            .pad_start(NUMBER_WIDTH + MARK_WIDTH + WORKBENCH_GRID * 2.0),
         items,
     )?;
     Ok(box_item(details))
@@ -389,7 +389,7 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
     let number = (index + 1).to_string();
     let number = Text::declaring(
         move || number.clone(),
-        LayoutStyle::new().width(NUMBER_WIDTH).flex_shrink(0.0),
+        LayoutStyle::new().width(NUMBER_WIDTH).shrink(0.0),
         |text| workbench_muted(workbench_mono(text)),
     )?;
     let shape = mark_of(&step.status);
@@ -397,9 +397,9 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
     let mark = Container::new(
         LayoutStyle::new()
             .width(MARK_WIDTH)
-            .flex_shrink(0.0)
+            .shrink(0.0)
             .flex_row()
-            .align_items(AlignItems::CENTER),
+            .align(AlignItems::CENTER),
         vec![metrics::drawn_mark(
             ControlSize::Regular,
             MarkBeside::Control,
@@ -410,15 +410,12 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
     let action = step.action.clone();
     let action = Text::declaring(
         move || action.clone(),
-        LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_basis(0.0)
-            .min_width(0.0),
+        LayoutStyle::new().grow(1.0).basis(0.0).min_width(0.0),
         workbench_mono,
     )?;
     let head = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(WORKBENCH_GRID),
         |_| RectStyle::default(),
         children![number, mark, action],

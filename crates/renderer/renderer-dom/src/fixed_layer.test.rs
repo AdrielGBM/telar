@@ -97,7 +97,7 @@ fn mount() {
             .flex_row()
             .width(SizeDimension::Percent(1.0))
             .height(BAR_HEIGHT)
-            .padding_all(8.0),
+            .pad(8.0),
         |_| filled(200),
         vec![box_item(bar_button)],
     )

@@ -139,17 +139,17 @@ let set = {
                 return LayoutStyle::new()
                     .width(SizeDimension::Percent(1.0))
                     .display_grid()
-                    .grid_template_columns(vec![TemplateTrack::fit(column)])
+                    .col_tracks(vec![TemplateTrack::fit(column)])
                     .gap(spacing)
                     .justify_items(AlignItems::CENTER)
-                    .align_items(AlignItems::CENTER);
+                    .align(AlignItems::CENTER);
             }
             let style = LayoutStyle::new()
                 .flex_axis(orientation)
                 .gap(spacing.max(0.0));
             match (orientation, spacing > 0.0) {
-                (Axis::Horizontal, true) => style.align_items(AlignItems::CENTER).flex_wrap(),
-                _ => style.align_items(AlignItems::STRETCH),
+                (Axis::Horizontal, true) => style.align(AlignItems::CENTER).wrap(),
+                _ => style.align(AlignItems::STRETCH),
             }
         };
         let (named, described, invalid, unavailable) = (

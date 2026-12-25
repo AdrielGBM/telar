@@ -660,7 +660,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     let row = telar::new_container(
         LayoutStyle::new()
             .flex_row()
-            .align_items(telar::AlignItems::START)
+            .align(telar::AlignItems::START)
             .width(136.0),
         &[item.layout_node()],
     )
@@ -697,7 +697,7 @@ fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
                     .build(),
             )
             .unwrap(),
-            |style| style.flex_grow(1.0),
+            |style| style.grow(1.0),
         )
     };
     let (short, long) = (grown(0), grown(2));
@@ -776,7 +776,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
     let row = telar::new_container(
         LayoutStyle::new()
             .flex_row()
-            .align_items(telar::AlignItems::CENTER)
+            .align(telar::AlignItems::CENTER)
             .width(600.0),
         &[hugging],
     )

@@ -6,13 +6,7 @@ fn week(engine: &mut LayoutEngine, cell: LayoutStyle) -> (NodeId, Vec<NodeId>) {
         .map(|_| engine.new_leaf(cell.clone()).unwrap())
         .collect();
     let grid = engine
-        .new_container(
-            LayoutStyle::new()
-                .display_grid()
-                .grid_even_columns(7)
-                .gap(4.0),
-            &cells,
-        )
+        .new_container(LayoutStyle::new().display_grid().cols(7).gap(4.0), &cells)
         .unwrap();
     (grid, cells)
 }
@@ -100,7 +94,7 @@ fn even_columns_of_a_grid_sized_by_its_content_are_as_wide_as_the_widest_cell() 
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_even_columns(2)
+                .cols(2)
                 .width(SizeDimension::Content),
             &[narrow, wide],
         )
@@ -133,16 +127,10 @@ fn an_even_column_a_grid_takes_from_what_it_holds_keeps_it_unwrapped() {
     };
     let cells = [words(&mut engine), words(&mut engine)];
     let grid = engine
-        .new_container(
-            LayoutStyle::new().display_grid().grid_even_columns(2),
-            &cells,
-        )
+        .new_container(LayoutStyle::new().display_grid().cols(2), &cells)
         .unwrap();
     let root = engine
-        .new_container(
-            LayoutStyle::row().align_items(crate::AlignItems::START),
-            &[grid],
-        )
+        .new_container(LayoutStyle::row().align(crate::AlignItems::START), &[grid])
         .unwrap();
     engine
         .compute_layout(
@@ -165,15 +153,12 @@ fn a_count_of_no_columns_lays_the_items_out_in_one() {
         .map(|_| engine.new_leaf(LayoutStyle::new().height(20.0)).unwrap())
         .collect();
     let grid = engine
-        .new_container(
-            LayoutStyle::new().display_grid().grid_even_columns(3),
-            &cells,
-        )
+        .new_container(LayoutStyle::new().display_grid().cols(3), &cells)
         .unwrap();
     widths_at(&mut engine, grid, &cells, 300.0);
 
     engine
-        .set_style(grid, LayoutStyle::new().display_grid().grid_even_columns(0))
+        .set_style(grid, LayoutStyle::new().display_grid().cols(0))
         .unwrap();
 
     assert_eq!(

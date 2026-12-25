@@ -133,7 +133,7 @@ fn mounted(build: fn() -> Result<Box<dyn LayoutItem>, LayoutError>) -> Scoped<Co
         let window = telar::Container::new(
             LayoutStyle::new()
                 .flex_column()
-                .align_items(telar::AlignItems::START),
+                .align(telar::AlignItems::START),
             vec![item],
         )
         .expect("the window builds");

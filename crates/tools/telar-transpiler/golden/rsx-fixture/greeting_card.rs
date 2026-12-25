@@ -36,7 +36,7 @@ pub fn greeting_card(props: GreetingCardProps) -> Result<Box<dyn LayoutItem>, La
                 move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(::telar::use_theme_tokens().on_primary()),
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_row().gap(8.0).padding_all(12.0).align_items(AlignItems::CENTER), move |_| RectStyle::default().with_fill(::telar::use_theme_tokens().primary()).with_radius(BorderRadius::all(::telar::use_theme_tokens().radius())), children![__svg_0, __node_0, __text_0])?
+        StyledContainer::new(LayoutStyle::new().flex_row().gap(8.0).pad(12.0).align(AlignItems::CENTER), move |_| RectStyle::default().with_fill(::telar::use_theme_tokens().primary()).with_radius(BorderRadius::all(::telar::use_theme_tokens().radius())), children![__svg_0, __node_0, __text_0])?
     };
     Ok(Box::new(__row_0))
 }

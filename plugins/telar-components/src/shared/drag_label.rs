@@ -64,8 +64,8 @@ fn chip<P: Clone + 'static>(session: &DragSession<P>) -> Result<Box<dyn LayoutIt
             .absolute()
             .inset_top(0.0)
             .inset_start(0.0)
-            .padding_horizontal(shared::gap_md(size))
-            .padding_vertical(shared::gap_xs(size))
+            .pad_x(shared::gap_md(size))
+            .pad_y(shared::gap_xs(size))
     };
     let pointer = session.clone();
     let chip = StyledContainer::new(

@@ -30,7 +30,7 @@ pub fn absolute(props: AbsoluteProps) -> Result<Box<dyn LayoutItem>, LayoutError
         let __sbox_2 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().inset_bottom(12.0).inset_start(12.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __sbox_1, __sbox_2])?
+        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).pad(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0, __sbox_1, __sbox_2])?
     };
     Ok(Box::new(__sbox_0))
 }

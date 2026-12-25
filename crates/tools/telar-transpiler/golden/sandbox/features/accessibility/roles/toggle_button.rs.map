@@ -67,6 +67,6 @@
 66	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-604..629	2351	`|_| bold.set(!bold.get())`
-891..920	3748	`|_| italic.set(!italic.get())`
-1060..1066	4104	`styles`
+604..629	2337	`|_| bold.set(!bold.get())`
+891..920	3720	`|_| italic.set(!italic.get())`
+1060..1066	4076	`styles`

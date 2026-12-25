@@ -26,7 +26,7 @@ pub fn focusable_box(props: FocusableBoxProps) -> Result<Box<dyn LayoutItem>, La
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(16.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.focus_style({ let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }).on_focus({ let focused = focused.clone(); move |f| focused.set(f) })
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(16.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.focus_style({ let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }).on_focus({ let focused = focused.clone(); move |f| focused.set(f) })
     };
     Ok(Box::new(__sbox_0))
 }

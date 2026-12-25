@@ -410,7 +410,7 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
     for item in built {
         let held = held_by(&*item, &claimed)?;
         let cell = StyledContainer::new(
-            LayoutStyle::row().align_items(AlignItems::CENTER),
+            LayoutStyle::row().align(AlignItems::CENTER),
             |_| RectStyle::default(),
             vec![item],
         )?

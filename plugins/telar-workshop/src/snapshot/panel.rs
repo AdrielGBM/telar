@@ -136,9 +136,9 @@ fn reviewed(
     }
     let header = Container::new(
         LayoutStyle::row()
-            .flex_wrap()
-            .flex_shrink(0.0)
-            .align_items(AlignItems::CENTER)
+            .wrap()
+            .shrink(0.0)
+            .align(AlignItems::CENTER)
             .gap(WORKBENCH_GRID * 1.5),
         header,
     )?;
@@ -161,7 +161,7 @@ fn reviewed(
     let column = Container::new(
         workbench_fill()
             .gap(WORKBENCH_GRID)
-            .padding_all(WORKBENCH_GRID * 1.5),
+            .pad(WORKBENCH_GRID * 1.5),
         column,
     )?;
     Ok(box_item(column))
@@ -307,7 +307,7 @@ fn accept(review: &SnapshotReview, id: &str) -> Result<Box<dyn LayoutItem>, Layo
 fn failure(review: &SnapshotReview) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let review = review.clone();
     let line = ReactiveList::with_style(
-        LayoutStyle::row().flex_shrink(0.0),
+        LayoutStyle::row().shrink(0.0),
         move || review.failure().into_iter().collect(),
         |error: &String| error.clone(),
         |error| {
@@ -346,7 +346,7 @@ fn draw_diff(result: &SnapshotResult) -> Result<Option<Box<dyn LayoutItem>>, Lay
     )?;
     let caption = Text::declaring(
         || strings::text(SNAPSHOT_DRAW_DIFF),
-        LayoutStyle::new().flex_shrink(0.0),
+        LayoutStyle::new().shrink(0.0),
         |text| workbench_muted(text.with_font_weight(600)),
     )?;
     let scroll =
@@ -417,9 +417,9 @@ fn message(
     let centered = Container::new(
         workbench_fill()
             .gap(WORKBENCH_GRID)
-            .padding_all(WORKBENCH_GRID * 2.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .pad(WORKBENCH_GRID * 2.0)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         items,
     )?
     .role(Role::Status);
@@ -428,15 +428,15 @@ fn message(
 
 fn spacer() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(
-        LayoutStyle::new().flex_grow(1.0),
+        LayoutStyle::new().grow(1.0),
         Vec::new(),
     )?))
 }
 
 fn fill() -> LayoutStyle {
     LayoutStyle::column()
-        .flex_grow(1.0)
-        .flex_basis(0.0)
+        .grow(1.0)
+        .basis(0.0)
         .min_width(0.0)
         .min_height(0.0)
 }

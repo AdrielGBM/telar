@@ -10,11 +10,8 @@ fn shown(props: SpinnerProps) -> telar::testing::Scoped<(Rect, ComponentList)> {
     telar::testing::scoped(|| {
         let widget = spinner(props).unwrap();
         let node = widget.layout_node();
-        let row = Container::new(
-            LayoutStyle::row().align_items(AlignItems::CENTER),
-            vec![widget],
-        )
-        .unwrap();
+        let row =
+            Container::new(LayoutStyle::row().align(AlignItems::CENTER), vec![widget]).unwrap();
         telar::testing::lay_out(row.layout_node(), 100.0, 100.0);
         let rect = telar::visible_rect(node).expect("the spinner is laid out");
         (rect, ComponentList::new(row))

@@ -25,7 +25,7 @@ pub fn one_side(props: OneSideProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), [0.0, 0.0, 2.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), [0.0, 0.0, 2.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0])?
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,7 +35,7 @@ pub fn one_side(props: OneSideProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(2.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(2.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__text_1])?
         };
         let __sbox_2 = {
             let __text_2 = {
@@ -45,9 +45,9 @@ pub fn one_side(props: OneSideProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), [3.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__text_2])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), [3.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__text_2])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap().align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().ink).with_text_align(TextAlign::Center) })
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap().align(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().ink).with_text_align(TextAlign::Center) })
     };
     Ok(Box::new(__row_0))
 }

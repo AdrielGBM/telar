@@ -121,9 +121,9 @@ impl EmptyState {
         };
         let content = empty_state(state)?;
         let scroll =
-            LayoutScrollArea::new(LayoutStyle::new().flex_shrink(1.0).min_height(0.0), content)?;
+            LayoutScrollArea::new(LayoutStyle::new().shrink(1.0).min_height(0.0), content)?;
         let centered = Container::new(
-            workbench_fill().justify_content(JustifyContent::CENTER),
+            workbench_fill().justify(JustifyContent::CENTER),
             children![scroll],
         )?;
         Ok(box_item(centered))
@@ -139,8 +139,8 @@ fn snippets(examples: &'static [Example]) -> Result<Box<dyn LayoutItem>, LayoutE
     let row = Container::new(
         LayoutStyle::row()
             .width(SizeDimension::Percent(1.0))
-            .flex_wrap()
-            .justify_content(JustifyContent::CENTER)
+            .wrap()
+            .justify(JustifyContent::CENTER)
             .gap(WORKBENCH_GRID * 2.0),
         snippets,
     )?;
@@ -161,10 +161,10 @@ fn snippet(example: Example) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .label(example.language.caption().to_string())
             .build(),
     )?;
-    place_item(code.layout_node(), |style| style.flex_grow(1.0))?;
+    place_item(code.layout_node(), |style| style.grow(1.0))?;
     let column = Container::new(
         LayoutStyle::column()
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_width(0.0)
             .gap(WORKBENCH_GRID / 2.0),
         vec![box_item(caption), code],

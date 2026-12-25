@@ -309,14 +309,14 @@ fn faint_body_text_fails_contrast_where_the_same_ink_passes_as_large_text() {
 fn contrast_is_measured_against_the_fill_behind_the_text() {
     fn light_on_dark(_: &PreviewContext) -> Built {
         column(vec![box_item(StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default().with_fill(INK),
             vec![label("Inverted", 14.0, PAPER)],
         )?)])
     }
     fn gray_on_a_translucent_veil(_: &PreviewContext) -> Built {
         column(vec![box_item(StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default().with_fill(Color::rgba(0.0, 0.0, 0.0, 0.5)),
             vec![label("Veiled", 24.0, GRAY)],
         )?)])
@@ -379,8 +379,8 @@ fn a_list_drawn_over_its_trigger_does_not_crowd_it() {
         let list = FixedLayer::new(
             LayoutStyle::new()
                 .flex_column()
-                .padding_top(padding)
-                .padding_left(padding),
+                .pad_top(padding)
+                .pad_left(padding),
             || {
                 Ok(vec![
                     button(Some("First"), 80.0, 24.0),
@@ -541,8 +541,8 @@ fn layered(inside_top: f32) -> Built {
     let layer = FixedLayer::new(
         LayoutStyle::new()
             .flex_column()
-            .padding_top(inside_top)
-            .padding_left(crate::preview::host::PAGE_PADDING),
+            .pad_top(inside_top)
+            .pad_left(crate::preview::host::PAGE_PADDING),
         || Ok(vec![button(Some("Inside"), 40.0, 40.0)]),
     )?;
     Ok(box_item(Container::new(
@@ -641,8 +641,8 @@ fn disclosing(_: &PreviewContext) -> Built {
     let panel = crate::Overlay::disclosed(
         LayoutStyle::new()
             .flex_column()
-            .padding_top(120.0)
-            .padding_left(crate::preview::host::PAGE_PADDING),
+            .pad_top(120.0)
+            .pad_left(crate::preview::host::PAGE_PADDING),
         || {},
         crate::PressAway::Dismisses,
         || Ok(vec![button(Some("Design"), 60.0, 40.0)]),
@@ -834,7 +834,7 @@ fn a_field_needs_an_edge_or_a_fill_that_stands_out_from_the_page() {
 fn frame_around_field(edge: Color) -> Box<dyn LayoutItem> {
     box_item(
         StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             move |_| RectStyle::default().with_border(Border::uniform(edge, 1.0)),
             vec![field(RectStyle::default)],
         )
@@ -1076,14 +1076,11 @@ fn a_stop_out_of_view_is_judged_by_the_ring_it_wears_in_view() {
 /// A dark-ringed stop under `above` px of empty room in a box 40 px tall that clips what it holds and does not scroll, so focus cannot bring what it hides into view.
 fn below_in_a_clip(above: f32) -> Built {
     let room = box_item(Container::new(
-        LayoutStyle::new()
-            .width(80.0)
-            .height(above)
-            .flex_shrink(0.0),
+        LayoutStyle::new().width(80.0).height(above).shrink(0.0),
         vec![],
     )?);
     let stop = row(
-        LayoutStyle::new().flex_shrink(0.0),
+        LayoutStyle::new().shrink(0.0),
         vec![ringed(|_| {
             RectStyle::default().with_border(Border::uniform(INK, 3.0))
         })],

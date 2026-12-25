@@ -82,8 +82,8 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 181..192	1431	`Slot::Empty`
-380..395	2506	`Slot::Filled(n)`
-517..518	2746	`n`
-611..640	3765	`|_| slot.set(Slot::Filled(7))`
-679..684	3910	`ghost`
-695..720	3958	`|_| slot.set(Slot::Empty)`
+380..395	2492	`Slot::Filled(n)`
+517..518	2732	`n`
+611..640	3737	`|_| slot.set(Slot::Filled(7))`
+679..684	3882	`ghost`
+695..720	3930	`|_| slot.set(Slot::Empty)`

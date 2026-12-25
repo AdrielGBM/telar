@@ -40,7 +40,7 @@ fn words(text: &'static str) -> Text {
 
 fn button(caption: &'static str) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::new().padding_horizontal(8.0),
+        LayoutStyle::new().pad_x(8.0),
         |_| RectStyle::default(),
         vec![box_item(words(caption))],
     )

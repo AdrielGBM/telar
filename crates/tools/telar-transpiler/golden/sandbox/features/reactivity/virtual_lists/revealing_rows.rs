@@ -40,7 +40,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
             let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
             let __node_1 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
             let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::__markup::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2])?
         };
         let __node_3 = {
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
@@ -71,7 +71,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).padding_horizontal(12.0).padding_vertical(10.0).gap(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0, __text_1])?
+                        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).pad_x(12.0).pad_y(10.0).gap(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0, __text_1])?
                     };
                     Ok(box_item(__col_1))
                 }

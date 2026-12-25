@@ -125,10 +125,7 @@ impl ViewGen<'_> {
         if view_box.is_some() && width != height {
             return match declared(&["aspect"]) {
                 true => String::new(),
-                false => format!(
-                    ".aspect_ratio({})",
-                    format_f32(natural_width / natural_height)
-                ),
+                false => format!(".aspect({})", format_f32(natural_width / natural_height)),
             };
         }
         let mut size = String::new();

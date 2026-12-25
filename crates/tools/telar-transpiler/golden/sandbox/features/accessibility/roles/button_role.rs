@@ -27,7 +27,7 @@ pub fn button_role(props: ButtonRoleProps) -> Result<Box<dyn LayoutItem>, Layout
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(8.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.on_press({ let presses = presses.clone(); move |_| presses.update(|__v| *__v += 1) }).cursor(Cursor::Pointer).stop(::telar::Role::Button)
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(8.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.on_press({ let presses = presses.clone(); move |_| presses.update(|__v| *__v += 1) }).cursor(Cursor::Pointer).stop(::telar::Role::Button)
         };
         let __sbox_0 = __sbox_0.a11y_label(|| "Add one");
         let __text_1 = {
@@ -37,7 +37,7 @@ pub fn button_role(props: ButtonRoleProps) -> Result<Box<dyn LayoutItem>, Layout
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_1])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__sbox_0, __text_1])?
     };
     Ok(Box::new(__row_0))
 }

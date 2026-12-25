@@ -26,7 +26,7 @@ pub fn align(props: AlignProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_2 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(70.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
-        Container::new(LayoutStyle::new().flex_row().align_items(AlignItems::CENTER).gap(10.0).height(80.0), children![__sbox_0, __sbox_1, __sbox_2])?
+        Container::new(LayoutStyle::new().flex_row().align(AlignItems::CENTER).gap(10.0).height(80.0), children![__sbox_0, __sbox_1, __sbox_2])?
     };
     Ok(Box::new(__row_0))
 }

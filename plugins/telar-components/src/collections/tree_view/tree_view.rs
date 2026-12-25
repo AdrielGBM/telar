@@ -539,12 +539,12 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
 }
 
 fn fill() -> LayoutStyle {
-    LayoutStyle::new().flex_grow(1.0)
+    LayoutStyle::new().grow(1.0)
 }
 
 /// Only across: the virtual list places its rows from the content's top, so space above them would stand every row off where it reckons it is.
 fn inset_box(size: ControlSize) -> LayoutStyle {
-    LayoutStyle::column().padding_horizontal(TreeViewTokens::current().inset(size))
+    LayoutStyle::column().pad_x(TreeViewTokens::current().inset(size))
 }
 
 /// The nodes as given. Equal only to itself, so the memo notifies on every new tree rather than comparing whole trees.
@@ -1315,11 +1315,11 @@ fn cell_row<K: RowKey>(
     let level = row.position.level;
     let node_box = move || {
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
+            .align(AlignItems::CENTER)
+            .grow(1.0)
+            .shrink(1.0)
             .min_width(0.0)
-            .padding_start(indent_of(level, size))
+            .pad_start(indent_of(level, size))
             .gap(shared::gap_sm(size))
     };
     let (label, detail, unavailable) = (
@@ -1341,11 +1341,11 @@ fn cell_row<K: RowKey>(
     }
     let action_box = move || {
         LayoutStyle::row()
-            .align_items(AlignItems::STRETCH)
-            .flex_shrink(0.0)
+            .align(AlignItems::STRETCH)
+            .shrink(0.0)
             .gap(shared::gap_sm(size))
-            .padding_start(shared::gap_sm(size))
-            .padding_end(TreeViewTokens::current().pad_x(size))
+            .pad_start(shared::gap_sm(size))
+            .pad_end(TreeViewTokens::current().pad_x(size))
     };
     let action = action_cells(tree, &id, action_box, |part| {
         tree.action.build_with_membership(row.node.clone(), part)
@@ -1353,13 +1353,7 @@ fn cell_row<K: RowKey>(
     let mut cells = guides(tree, row)?;
     cells.extend([box_item(node), action]);
     let places = tree.state.places().clone();
-    let row_box = move || {
-        places.sized(
-            LayoutStyle::row()
-                .align_items(AlignItems::STRETCH)
-                .flex_shrink(0.0),
-        )
-    };
+    let row_box = move || places.sized(LayoutStyle::row().align(AlignItems::STRETCH).shrink(0.0));
     let label = row.node.label.clone();
     let hovered = !row.node.disabled;
     Ok(
@@ -1422,10 +1416,10 @@ fn content<K: RowKey>(
     };
     let content = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(shared::gap_sm(size))
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
+            .grow(1.0)
+            .shrink(1.0)
             .min_width(0.0),
         drawn,
     )?
@@ -1448,10 +1442,7 @@ fn label_and_detail<K>(
     let label = node.label.clone();
     let text = Text::declaring(
         move || label.to_string(),
-        LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0),
+        LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
         move |t| t.with_text_wrap(wrap),
     )?;
     let mut drawn: Vec<Box<dyn LayoutItem>> =
@@ -1459,7 +1450,7 @@ fn label_and_detail<K>(
     if let Some(detail) = node.detail.clone() {
         drawn.push(box_item(Text::declaring(
             move || detail.to_string(),
-            LayoutStyle::new().flex_shrink(0.0),
+            LayoutStyle::new().shrink(0.0),
             move |t| {
                 let (font_size, ink) = (
                     t.font_size * shared::CAPTION_RATIO,
@@ -1527,8 +1518,8 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
     };
     let centered = || {
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
     };
     let chevron = shared::shown_while(
         {
@@ -1620,9 +1611,9 @@ fn caret_column(size: ControlSize, line: f32) -> LayoutStyle {
     LayoutStyle::row()
         .width(shared::icon_size(size))
         .height(line)
-        .flex_shrink(0.0)
-        .align_items(AlignItems::CENTER)
-        .justify_content(JustifyContent::CENTER)
+        .shrink(0.0)
+        .align(AlignItems::CENTER)
+        .justify(JustifyContent::CENTER)
 }
 
 /// How far in from the tree's start a row of `level` starts what it shows.
@@ -1635,10 +1626,10 @@ fn row_box(level: NonZeroU32, places: &RowPlaces) -> LayoutStyle {
     let size = places.size();
     places.sized(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
-            .padding_start(indent_of(level, size))
-            .padding_end(TreeViewTokens::current().pad_x(size))
+            .align(AlignItems::CENTER)
+            .shrink(0.0)
+            .pad_start(indent_of(level, size))
+            .pad_end(TreeViewTokens::current().pad_x(size))
             .gap(shared::gap_sm(size)),
     )
 }

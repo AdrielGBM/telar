@@ -54,7 +54,7 @@
 53	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-220..257	1783	`|_dx, dy| wheel.set(wheel.get() + dy)`
-281..320	1875	`|button| alt.set(format!("{button:?}"))`
-453..458	2092	`wheel`
-519..522	2466	`alt`
+220..257	1775	`|_dx, dy| wheel.set(wheel.get() + dy)`
+281..320	1867	`|button| alt.set(format!("{button:?}"))`
+453..458	2084	`wheel`
+519..522	2458	`alt`

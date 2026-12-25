@@ -23,12 +23,12 @@ pub fn text_fields(props: TextFieldsProps) -> Result<Box<dyn LayoutItem>, Layout
         let __sbox_0 = {
             let __input_0 = Input::declaring(name.clone(), ::telar::Lines::One, LayoutStyle::new(), { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) })?;
             let __input_0 = __input_0.a11y_label(|| "Name");
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(10.0).width(300.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__input_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(10.0).width(300.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__input_0])?
         };
         let __sbox_1 = {
             let __input_1 = Input::declaring(email.clone(), ::telar::Lines::One, LayoutStyle::new(), { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) })?;
             let __input_1 = __input_1.a11y_label(|| "Email");
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(10.0).width(300.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__input_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(10.0).width(300.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__input_1])?
         };
         let __text_0 = {
             Text::declaring(

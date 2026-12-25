@@ -45,7 +45,7 @@ pub(super) fn actions(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
     )?;
     let filtering = state.clone();
     let bar = ReactiveList::with_style(
-        LayoutStyle::row().flex_shrink(0.0),
+        LayoutStyle::row().shrink(0.0),
         move || match log.last().is_some() {
             true => vec![()],
             false => Vec::new(),
@@ -54,9 +54,9 @@ pub(super) fn actions(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
         move |()| {
             let bar = Container::new(
                 LayoutStyle::row()
-                    .flex_grow(1.0)
-                    .padding_horizontal(WORKBENCH_GRID * 1.5)
-                    .padding_vertical(WORKBENCH_GRID / 2.0),
+                    .grow(1.0)
+                    .pad_x(WORKBENCH_GRID * 1.5)
+                    .pad_y(WORKBENCH_GRID / 2.0),
                 vec![tools(&filtering)?],
             )?;
             Ok(box_item(bar))
@@ -121,7 +121,7 @@ fn calls(listed: Memo<Vec<ActionCall>>) -> Result<Box<dyn LayoutItem>, LayoutErr
     let log = Container::column(children![rows])?
         .role(Role::Log)
         .a11y_label(|| strings::text(ACTIONS));
-    let scroll = LayoutScrollArea::new(LayoutStyle::new().flex_grow(1.0), box_item(log))?
+    let scroll = LayoutScrollArea::new(LayoutStyle::new().grow(1.0), box_item(log))?
         .stop_label(|| strings::text(ACTIONS));
     Ok(box_item(scroll))
 }

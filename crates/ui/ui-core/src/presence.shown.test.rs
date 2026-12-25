@@ -57,7 +57,7 @@ impl Page {
             LayoutStyle::new()
                 .width(100.0)
                 .height(PANEL)
-                .flex_shrink(0.0)
+                .shrink(0.0)
                 .shown(open.get())
         };
         let panel = {
@@ -78,10 +78,7 @@ impl Page {
             }
         };
         let after = Container::new(
-            LayoutStyle::new()
-                .width(100.0)
-                .height(AFTER)
-                .flex_shrink(0.0),
+            LayoutStyle::new().width(100.0).height(AFTER).shrink(0.0),
             Vec::new(),
         )
         .unwrap()

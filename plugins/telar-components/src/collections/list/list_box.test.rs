@@ -931,7 +931,7 @@ fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
     });
     let built = list(ListProps::props().label("Fruit").children(rows).build())
         .expect("the rows are declared");
-    let region = telar::Container::new(telar::LayoutStyle::column().flex_grow(1.0), vec![built])
+    let region = telar::Container::new(telar::LayoutStyle::column().grow(1.0), vec![built])
         .expect("a region builds");
     let declared = telar::Color::rgba(0.9, 0.2, 0.1, 1.0);
     telar::declare(

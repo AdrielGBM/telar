@@ -25,7 +25,7 @@ pub fn lookup(props: LookupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER).flex_wrap(), children![__node_0, __text_0])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER).wrap(), children![__node_0, __text_0])?
     };
     Ok(Box::new(__row_0))
 }

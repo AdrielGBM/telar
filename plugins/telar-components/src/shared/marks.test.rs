@@ -29,11 +29,8 @@ fn check_as_an_icon() -> Marked {
 /// What `build` makes, laid out alone in a row of a 200 × 100 window.
 fn shown(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
     telar::testing::scoped(|| {
-        let row = Container::new(
-            LayoutStyle::row().align_items(AlignItems::CENTER),
-            vec![build()],
-        )
-        .unwrap();
+        let row =
+            Container::new(LayoutStyle::row().align(AlignItems::CENTER), vec![build()]).unwrap();
         telar::testing::lay_out(row.layout_node(), 200.0, 100.0);
         ComponentList::new(row)
     })

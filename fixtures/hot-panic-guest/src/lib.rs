@@ -49,7 +49,7 @@ impl PanicsOnPress {
         let card =
             greeting_card(GreetingCardProps::props().name("Ada").build()).expect("the card builds");
         let panel = StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::filled(use_theme_tokens().surface_alt(), 4.0),
             vec![box_item(label), box_item(field), save, missing, card],
         )

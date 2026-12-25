@@ -22,7 +22,7 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                 let __sbox_1 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Normal)
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_1])?
+                StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_1])?
             };
             let __text_0 = {
                 Text::declaring(
@@ -31,14 +31,14 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_0, __text_0])?
         };
         let __col_1 = {
             let __sbox_2 = {
                 let __sbox_3 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Multiply)
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_3])?
+                StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_3])?
             };
             let __text_1 = {
                 Text::declaring(
@@ -47,14 +47,14 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_2, __text_1])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_2, __text_1])?
         };
         let __col_2 = {
             let __sbox_4 = {
                 let __sbox_5 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Screen)
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_5])?
+                StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_5])?
             };
             let __text_2 = {
                 Text::declaring(
@@ -63,14 +63,14 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_4, __text_2])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_4, __text_2])?
         };
         let __col_3 = {
             let __sbox_6 = {
                 let __sbox_7 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::Difference)
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_7])?
+                StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_7])?
             };
             let __text_3 = {
                 Text::declaring(
@@ -79,14 +79,14 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_6, __text_3])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_6, __text_3])?
         };
         let __col_4 = {
             let __sbox_8 = {
                 let __sbox_9 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(96.0).height(96.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(10.0)) }, children![])?.blend(|| BlendMode::ColorDodge)
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_9])?
+                StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(96.0).height(96.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(10.0) } }, children![__sbox_9])?
             };
             let __text_4 = {
                 Text::declaring(
@@ -95,9 +95,9 @@ pub fn blend_modes(props: BlendModesProps) -> Result<Box<dyn LayoutItem>, Layout
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_8, __text_4])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_8, __text_4])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(16.0).flex_wrap().padding_all(12.0), children![__col_0, __col_1, __col_2, __col_3, __col_4])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
+        Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap().pad(12.0), children![__col_0, __col_1, __col_2, __col_3, __col_4])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
     };
     Ok(Box::new(__row_0))
 }

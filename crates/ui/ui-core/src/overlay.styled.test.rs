@@ -41,10 +41,10 @@ fn panel_tops(kind: Kind) -> (f32, f32) {
         let panel = Container::new(LayoutStyle::new().width(100.0).height(40.0), Vec::new())
             .expect("the panel builds");
         let panel_node = panel.layout_node();
-        let overlay = overlay(kind, LayoutStyle::new().padding_top(inset.peek()), || {
+        let overlay = overlay(kind, LayoutStyle::new().pad_top(inset.peek()), || {
             Ok(vec![Box::new(panel) as Box<dyn LayoutItem>])
         })
-        .styled_by(move || LayoutStyle::new().padding_top(inset.get()));
+        .styled_by(move || LayoutStyle::new().pad_top(inset.get()));
         let page = Container::new(
             LayoutStyle::new().width(SURFACE).height(SURFACE),
             vec![Box::new(overlay)],

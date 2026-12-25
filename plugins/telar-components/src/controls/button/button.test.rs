@@ -229,7 +229,7 @@ fn a_button_under_a_provider_paints_with_that_theme() {
     let plain = button(ButtonProps::props().label("A").build()).unwrap();
     let plain_rect = layout_signal(plain.layout_node()).unwrap();
     let row = telar::Container::new(
-        LayoutStyle::new().flex_row().align_items(AlignItems::START),
+        LayoutStyle::new().flex_row().align(AlignItems::START),
         vec![Box::new(themed), plain],
     )
     .unwrap();
@@ -701,8 +701,8 @@ fn centered(item: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList>
             LayoutStyle::row()
                 .width(200.0)
                 .height(80.0)
-                .align_items(AlignItems::CENTER)
-                .justify_content(telar::JustifyContent::CENTER),
+                .align(AlignItems::CENTER)
+                .justify(telar::JustifyContent::CENTER),
             vec![item()],
         )
         .unwrap();

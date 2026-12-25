@@ -60,7 +60,7 @@ pub fn preview_nodes(walk: &[SegmentNodeInfo]) -> Vec<SegmentNodeInfo> {
 fn filling() -> LayoutStyle {
     LayoutStyle::new()
         .flex_column()
-        .flex_grow(1.0)
+        .grow(1.0)
         .min_width(0.0)
         .min_height(0.0)
 }

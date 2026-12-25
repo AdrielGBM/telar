@@ -52,7 +52,7 @@ fn column(rows: RwSignal<Vec<(u32, f32)>>) -> Result<ReactiveList, LayoutError> 
         move || rows.get(),
         |(key, height): &(u32, f32)| (*key, height.to_bits()),
         |(key, height)| {
-            let row = Canvas::new(LayoutStyle::new().height(height).flex_shrink(0.0), |_| {
+            let row = Canvas::new(LayoutStyle::new().height(height).shrink(0.0), |_| {
                 RenderNode::Empty
             })?;
             Ok(box_item(row.page_anchor(move || format!("row-{key}"))))

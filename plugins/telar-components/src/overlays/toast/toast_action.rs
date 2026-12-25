@@ -47,7 +47,7 @@ fn controls(
         let line = move || {
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::CENTER)
+                .align(AlignItems::CENTER)
                 .gap(shared::gap_sm(size))
         };
         let built = action.build(Handler::from(dismiss))?;

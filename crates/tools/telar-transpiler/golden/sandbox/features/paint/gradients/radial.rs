@@ -28,7 +28,7 @@ pub fn radial(props: RadialProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_0, __text_0])?
         };
         let __col_1 = {
             let __sbox_1 = {
@@ -41,7 +41,7 @@ pub fn radial(props: RadialProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_1])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_1, __text_1])?
         };
         let __col_2 = {
             let __sbox_2 = {
@@ -54,9 +54,9 @@ pub fn radial(props: RadialProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_2, __text_2])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_2, __text_2])?
         };
-        Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(12.0).width(SizeDimension::Percent(1.0)), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
+        Container::new(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0)))]).gap(12.0).width(SizeDimension::Percent(1.0)), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
     };
     Ok(Box::new(__node_0))
 }

@@ -38,7 +38,7 @@ fn input_visual_png() {
             .flex_column()
             .width(300.0)
             .height(46.0)
-            .padding_all(12.0),
+            .pad(12.0),
         |_r| {
             RectStyle::default()
                 .with_fill(Color::from_rgb_u8(30, 33, 40))
@@ -53,7 +53,7 @@ fn input_visual_png() {
             .flex_column()
             .width(w as f32)
             .height(h as f32)
-            .padding_all(40.0),
+            .pad(40.0),
         &[field.layout_node()],
     )
     .unwrap();
@@ -136,7 +136,7 @@ fn slider_visual_png() {
             .flex_column()
             .width(w as f32)
             .height(h as f32)
-            .padding_all(40.0),
+            .pad(40.0),
         &[track.layout_node()],
     )
     .unwrap();
@@ -184,7 +184,7 @@ fn overlay_visual_png() {
             .flex_column()
             .width(w as f32)
             .height(h as f32)
-            .padding_all(20.0),
+            .pad(20.0),
         |_r| RectStyle::default().with_fill(Color::from_rgb_u8(32, 36, 44)),
         vec![box_item(label)],
     )
@@ -201,7 +201,7 @@ fn overlay_visual_png() {
             .flex_column()
             .width(220.0)
             .height(90.0)
-            .padding_all(20.0),
+            .pad(20.0),
         |_r| {
             RectStyle::default()
                 .with_fill(Color::from_rgb_u8(60, 66, 82))
@@ -224,8 +224,8 @@ fn overlay_visual_png() {
     let overlay = Overlay::new(
         LayoutStyle::new()
             .flex_column()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         || Ok(vec![box_item(dialog)]),
     )
     .unwrap();

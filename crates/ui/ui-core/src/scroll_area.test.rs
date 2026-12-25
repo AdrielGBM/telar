@@ -214,7 +214,7 @@ fn a_taller_viewport_pulls_the_view_back_into_the_content() {
     let scroll = LayoutScrollArea::new(
         LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_height(0.0),
         Box::new(content),
     )
@@ -1204,10 +1204,7 @@ fn a_wheel_over_an_inner_area_that_cannot_take_it_scrolls_the_one_around_it() {
     })
     .unwrap();
     let inner = LayoutScrollArea::new(
-        LayoutStyle::new()
-            .width(400.0)
-            .height(100.0)
-            .flex_shrink(0.0),
+        LayoutStyle::new().width(400.0).height(100.0).shrink(0.0),
         Box::new(wide),
     )
     .unwrap();
@@ -1281,8 +1278,8 @@ fn scroll_area_laid_out_in_bounded_flex(row: bool, style: LayoutStyle) -> Rect {
 fn a_scroll_area_in_a_bounded_column_shrinks_and_scrolls_without_a_zero_minimum() {
     for style in [
         LayoutStyle::new(),
-        LayoutStyle::new().flex_grow(1.0),
-        LayoutStyle::new().flex_shrink(1.0),
+        LayoutStyle::new().grow(1.0),
+        LayoutStyle::new().shrink(1.0),
     ] {
         let rect = scroll_area_laid_out_in_bounded_flex(false, style);
         assert_eq!(rect.height, 100.0);
@@ -1293,8 +1290,8 @@ fn a_scroll_area_in_a_bounded_column_shrinks_and_scrolls_without_a_zero_minimum(
 fn a_scroll_area_in_a_bounded_row_shrinks_and_scrolls_without_a_zero_minimum() {
     for style in [
         LayoutStyle::new(),
-        LayoutStyle::new().flex_grow(1.0),
-        LayoutStyle::new().flex_shrink(1.0),
+        LayoutStyle::new().grow(1.0),
+        LayoutStyle::new().shrink(1.0),
     ] {
         let rect = scroll_area_laid_out_in_bounded_flex(true, style);
         assert_eq!(rect.width, 200.0);

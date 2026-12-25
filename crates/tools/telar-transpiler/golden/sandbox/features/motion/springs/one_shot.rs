@@ -55,7 +55,7 @@ pub fn one_shot(props: OneShotProps) -> Result<Box<dyn LayoutItem>, LayoutError>
             )?
         };
         let __node_0 = button(ButtonProps::props().label("Replay").on_press({ let progress = progress.clone(); move |_| progress.restart() }).build())?;
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER).flex_wrap(), children![__canvas_0, __text_0, __node_0])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER).wrap(), children![__canvas_0, __text_0, __node_0])?
     };
     Ok(Box::new(__row_0))
 }

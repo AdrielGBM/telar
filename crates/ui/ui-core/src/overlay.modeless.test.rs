@@ -47,7 +47,7 @@ fn words(caption: &'static str) -> Text {
 
 fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::new().width(width).padding_all(5.0),
+        LayoutStyle::new().width(width).pad(5.0),
         |_| RectStyle::default(),
         vec![box_item(words(caption))],
     )
@@ -96,9 +96,7 @@ impl Page {
                     }
                     let inside = Rc::clone(&inside);
                     let overlay = Overlay::dismissable(
-                        LayoutStyle::new()
-                            .flex_row()
-                            .justify_content(JustifyContent::END),
+                        LayoutStyle::new().flex_row().justify(JustifyContent::END),
                         move || open.set(false),
                         Modality::Modeless,
                         press_away,
@@ -127,7 +125,7 @@ impl Page {
             )
         };
         let root = StyledContainer::from_slots(
-            LayoutStyle::new().flex_column().flex_grow(1.0),
+            LayoutStyle::new().flex_column().grow(1.0),
             |_| RectStyle::default(),
             vec![
                 ChildSlot::stat(box_item(opener)),
@@ -344,9 +342,7 @@ impl Form {
             .a11y_label(|| "Panel");
             let dialog_id = dialog.focus_id().expect("a box that takes focus has an id");
             let layer = Overlay::dismissable(
-                LayoutStyle::new()
-                    .flex_row()
-                    .justify_content(JustifyContent::END),
+                LayoutStyle::new().flex_row().justify(JustifyContent::END),
                 move || open.set(false),
                 modality,
                 modality.press_away(),
@@ -355,7 +351,7 @@ impl Form {
             .unwrap()
             .owned_by(opener_node);
             let root = Container::new(
-                LayoutStyle::new().flex_column().flex_grow(1.0),
+                LayoutStyle::new().flex_column().grow(1.0),
                 vec![box_item(opener), box_item(layer)],
             )
             .unwrap();

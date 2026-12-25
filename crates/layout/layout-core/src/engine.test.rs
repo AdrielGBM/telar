@@ -148,7 +148,7 @@ fn flipping_direction_moves_logical_padding_to_the_other_edge() {
                 .flex_column()
                 .width(300.0)
                 .height(100.0)
-                .padding_start(20.0),
+                .pad_start(20.0),
             &[child],
         )
         .unwrap();
@@ -184,7 +184,7 @@ fn restyling_a_node_drops_the_logical_edges_it_no_longer_has() {
     // A stale entry would keep re-applying the old padding on every flip.
     let mut engine = LayoutEngine::new();
     let node = engine
-        .new_leaf(LayoutStyle::new().padding_start(20.0).width(50.0))
+        .new_leaf(LayoutStyle::new().pad_start(20.0).width(50.0))
         .unwrap();
     engine
         .set_style(node, LayoutStyle::new().width(50.0))
@@ -380,7 +380,7 @@ fn three_column_grid(engine: &mut LayoutEngine, children: &[NodeId]) -> NodeId {
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![
+                .col_tracks(vec![
                     TemplateTrack::px(50.0),
                     TemplateTrack::px(50.0),
                     TemplateTrack::px(50.0),
@@ -398,7 +398,7 @@ fn three_column_grid(engine: &mut LayoutEngine, children: &[NodeId]) -> NodeId {
 fn engine_grid_explicit_placement_puts_the_item_at_the_requested_cell() {
     let mut engine = LayoutEngine::new();
     let item = engine
-        .new_leaf(LayoutStyle::new().grid_column(2, 1).grid_row(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(2, 1).row_at(1, 1))
         .unwrap();
     three_column_grid(&mut engine, &[item]);
 
@@ -412,13 +412,13 @@ fn engine_grid_explicit_placement_puts_the_item_at_the_requested_cell() {
 fn an_absolute_box_fills_the_cell_of_the_grid_it_names() {
     use crate::track::TemplateTrack;
     let mut engine = LayoutEngine::new();
-    let in_second_column = || LayoutStyle::new().grid_column(2, 1).absolute_fill();
+    let in_second_column = || LayoutStyle::new().col_at(2, 1).absolute_fill();
     let inner = engine.new_leaf(in_second_column()).unwrap();
     let nested = engine
         .new_container(
             in_second_column()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::px(10.0), TemplateTrack::px(30.0)]),
+                .col_tracks(vec![TemplateTrack::px(10.0), TemplateTrack::px(30.0)]),
             &[inner],
         )
         .unwrap();
@@ -438,9 +438,7 @@ fn an_absolute_box_fills_the_cell_of_the_grid_it_names() {
 #[test]
 fn engine_grid_explicit_span_covers_tracks_from_its_start() {
     let mut engine = LayoutEngine::new();
-    let item = engine
-        .new_leaf(LayoutStyle::new().grid_column(1, 2))
-        .unwrap();
+    let item = engine.new_leaf(LayoutStyle::new().col_at(1, 2)).unwrap();
     three_column_grid(&mut engine, &[item]);
 
     let rect = engine.layout(item).unwrap();
@@ -456,12 +454,7 @@ fn engine_grid_explicit_span_covers_tracks_from_its_start() {
 fn engine_grid_mixes_auto_and_explicit_cells() {
     let mut engine = LayoutEngine::new();
     let pinned = engine
-        .new_leaf(
-            LayoutStyle::new()
-                .grid_column(2, 1)
-                .grid_row(1, 1)
-                .height(40.0),
-        )
+        .new_leaf(LayoutStyle::new().col_at(2, 1).row_at(1, 1).height(40.0))
         .unwrap();
     let auto = engine.new_leaf(LayoutStyle::new().height(40.0)).unwrap();
     three_column_grid(&mut engine, &[pinned, auto]);
@@ -481,10 +474,10 @@ fn engine_grid_mixes_auto_and_explicit_cells() {
 fn engine_grid_two_explicit_items_on_the_same_cell_overlap() {
     let mut engine = LayoutEngine::new();
     let a = engine
-        .new_leaf(LayoutStyle::new().grid_column(1, 1).grid_row(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(1, 1))
         .unwrap();
     let b = engine
-        .new_leaf(LayoutStyle::new().grid_column(1, 1).grid_row(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(1, 1))
         .unwrap();
     three_column_grid(&mut engine, &[a, b]);
 
@@ -500,14 +493,14 @@ fn engine_grid_explicit_row_template_sizes_the_row_an_item_lands_at() {
     use crate::track::TemplateTrack;
     let mut engine = LayoutEngine::new();
     let item = engine
-        .new_leaf(LayoutStyle::new().grid_column(1, 1).grid_row(2, 1))
+        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(2, 1))
         .unwrap();
     let root = engine
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::px(100.0)])
-                .grid_template_rows(vec![TemplateTrack::px(30.0), TemplateTrack::px(50.0)])
+                .col_tracks(vec![TemplateTrack::px(100.0)])
+                .row_tracks(vec![TemplateTrack::px(30.0), TemplateTrack::px(50.0)])
                 .width(100.0)
                 .height(80.0),
             &[item],
@@ -523,7 +516,7 @@ fn engine_grid_explicit_row_template_sizes_the_row_an_item_lands_at() {
     assert_eq!(rect.height, 50.0_f32, "and stretches to fill it");
 }
 
-/// `grid_auto_rows` sizes the implicit rows an overflowing auto-placed item creates beyond the explicit template — here, the whole grid, since no `grid_template_rows` is given at all.
+/// `auto_rows` sizes the implicit rows an overflowing auto-placed item creates beyond the explicit template — here, the whole grid, since no `row_tracks` is given at all.
 #[test]
 fn engine_grid_auto_rows_sizes_implicit_rows() {
     use crate::track::TemplateTrack;
@@ -534,8 +527,8 @@ fn engine_grid_auto_rows_sizes_implicit_rows() {
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::px(100.0)])
-                .grid_auto_rows(vec![TemplateTrack::px(40.0)])
+                .col_tracks(vec![TemplateTrack::px(100.0)])
+                .auto_rows(vec![TemplateTrack::px(40.0)])
                 .width(100.0)
                 .height(80.0),
             &[first, second],
@@ -547,7 +540,7 @@ fn engine_grid_auto_rows_sizes_implicit_rows() {
     let second_rect = engine.layout(second).unwrap();
     assert_eq!(
         first_rect.height, 40.0_f32,
-        "the one-column grid forces both auto items into their own implicit row, sized by grid_auto_rows"
+        "the one-column grid forces both auto items into their own implicit row, sized by auto_rows"
     );
     assert_eq!(
         second_rect.y, 40.0_f32,
@@ -648,7 +641,7 @@ fn a_grid_column_sized_by_the_surface_follows_a_resize() {
                 .display_grid()
                 .width(300.0)
                 .height(100.0)
-                .grid_template_columns(vec![
+                .col_tracks(vec![
                     TemplateTrack::length(SizeDimension::SurfaceWidth(0.1)),
                     TemplateTrack::fr(1.0),
                 ]),
@@ -749,7 +742,7 @@ fn a_measured_leaf_hears_the_content_width_of_the_box_holding_it() {
                 }),
             )
             .unwrap();
-        let holder = LayoutStyle::new().width(300.0).padding_all(20.0);
+        let holder = LayoutStyle::new().width(300.0).pad(20.0);
         let holder = if row {
             holder.flex_row()
         } else {
@@ -787,8 +780,8 @@ fn the_box_model_is_what_layout_resolved_on_physical_edges() {
                 .flex_column()
                 .width(300.0)
                 .height(100.0)
-                .padding_start(20.0)
-                .padding_vertical(4.0)
+                .pad_start(20.0)
+                .pad_y(4.0)
                 .gap(6.0),
             &[child],
         )
@@ -826,7 +819,7 @@ fn a_percentage_gap_is_taken_against_the_content_area() {
                 .flex_row()
                 .width(200.0)
                 .height(100.0)
-                .padding_all(10.0)
+                .pad(10.0)
                 .gap_x(SizeDimension::Percent(0.5)),
         )
         .unwrap();
@@ -855,13 +848,13 @@ fn content_sized_column(track: crate::track::TemplateTrack) -> f32 {
             .unwrap(),
     ];
     let wrapping = engine
-        .new_container(LayoutStyle::row().flex_wrap(), &boxes)
+        .new_container(LayoutStyle::row().wrap(), &boxes)
         .unwrap();
     let root = engine
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![track, TemplateTrack::fr(1.0)])
+                .col_tracks(vec![track, TemplateTrack::fr(1.0)])
                 .width(60.0),
             &[wrapping],
         )
@@ -986,7 +979,7 @@ fn a_box_at_a_share_of_its_height_gives_up_the_rest_and_holds_its_content_whole(
         .new_leaf(LayoutStyle::new().width(50.0).height(40.0))
         .unwrap();
     let opening = engine
-        .new_container(LayoutStyle::column().padding_all(5.0), &[inner])
+        .new_container(LayoutStyle::column().pad(5.0), &[inner])
         .unwrap();
     let after = engine
         .new_leaf(LayoutStyle::new().width(50.0).height(10.0))
@@ -1013,7 +1006,7 @@ fn a_box_at_a_share_of_its_height_gives_up_the_rest_and_holds_its_content_whole(
     );
 
     engine
-        .set_style(opening, LayoutStyle::column().padding_all(10.0))
+        .set_style(opening, LayoutStyle::column().pad(10.0))
         .unwrap();
     lay_out(&mut engine, root);
     assert_eq!(
@@ -1032,7 +1025,7 @@ fn a_box_at_a_share_of_its_height_gives_up_the_rest_and_holds_its_content_whole(
 fn a_box_of_a_declared_height_at_a_share_of_it_gives_up_the_rest() {
     let mut engine = LayoutEngine::new();
     let opening = engine
-        .new_leaf(LayoutStyle::new().width(50.0).height(40.0).flex_shrink(0.0))
+        .new_leaf(LayoutStyle::new().width(50.0).height(40.0).shrink(0.0))
         .unwrap();
     let after = engine
         .new_leaf(LayoutStyle::new().width(50.0).height(10.0))

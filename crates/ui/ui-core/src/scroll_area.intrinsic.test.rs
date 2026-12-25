@@ -53,7 +53,7 @@ fn lay_out(
 }
 
 fn shrink_to_fit() -> LayoutStyle {
-    LayoutStyle::new().flex_row().align_items(AlignItems::START)
+    LayoutStyle::new().flex_row().align(AlignItems::START)
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn in_a_shrink_to_fit_parent_the_viewport_is_its_content_size() {
 fn a_fixed_parent_bounds_the_viewport_and_the_content_keeps_its_size() {
     let laid = lay_out(
         LayoutStyle::new().flex_column().width(300.0).height(100.0),
-        LayoutStyle::new().flex_grow(1.0),
+        LayoutStyle::new().grow(1.0),
         || content_box(CONTENT_WIDTH, 1000.0),
     );
     assert_eq!(
@@ -92,7 +92,7 @@ fn a_fixed_parent_bounds_the_viewport_and_the_content_keeps_its_size() {
 fn content_of_auto_width_fills_the_viewport_width() {
     let laid = lay_out(
         LayoutStyle::new().flex_column().width(300.0).height(100.0),
-        LayoutStyle::new().flex_grow(1.0),
+        LayoutStyle::new().grow(1.0),
         || {
             Box::new(
                 Container::new(

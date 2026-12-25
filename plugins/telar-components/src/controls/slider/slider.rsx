@@ -271,8 +271,8 @@ fn spot(orientation: Axis, size: ControlSize, share: f32) -> LayoutStyle {
         .absolute()
         .width(thumb_size(size))
         .height(thumb_size(size))
-        .align_items(AlignItems::CENTER)
-        .justify_content(JustifyContent::CENTER);
+        .align(AlignItems::CENTER)
+        .justify(JustifyContent::CENTER);
     let spot = match orientation {
         Axis::Horizontal => spot.inset_top(0.0),
         Axis::Vertical => spot.inset_start(0.0),
@@ -314,19 +314,17 @@ fn mark_labels(
         let (share, label) = (*share, label.clone());
         let text = Text::declaring(
             move || label.get(),
-            LayoutStyle::new().flex_shrink(0.0),
+            LayoutStyle::new().shrink(0.0),
             caption_text(size, false),
         )?;
         let at = move || {
-            let at = LayoutStyle::row()
-                .absolute()
-                .align_items(AlignItems::CENTER);
+            let at = LayoutStyle::row().absolute().align(AlignItems::CENTER);
             let at = match orientation {
                 Axis::Horizontal => at
                     .inset_top(0.0)
                     .inset_bottom(0.0)
                     .width(thumb_size(size))
-                    .justify_content(JustifyContent::CENTER),
+                    .justify(JustifyContent::CENTER),
                 Axis::Vertical => at.inset_start(0.0).height(thumb_size(size)),
             };
             along(at, orientation, share)
@@ -654,7 +652,7 @@ let fill_box = {
     }
 };
 let track_box = move || {
-    let track = LayoutStyle::new().flex_grow(1.0);
+    let track = LayoutStyle::new().grow(1.0);
     match orientation {
         Axis::Horizontal => track.height(track_thickness(size)),
         Axis::Vertical => track.width(track_thickness(size)),
@@ -662,7 +660,7 @@ let track_box = move || {
 };
 let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
     true => box_item(Container::new(
-        LayoutStyle::column().flex_grow(1.0),
+        LayoutStyle::column().grow(1.0),
         drawn_track.build()?,
     )?),
     false => {
@@ -737,7 +735,7 @@ let lane_box = move || {
             .width(thumb_size(size))
             .height(length(size)),
     };
-    lane.align_items(AlignItems::CENTER)
+    lane.align(AlignItems::CENTER)
 };
 let lane = StyledContainer::new(
     lane_box(),

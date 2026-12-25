@@ -117,7 +117,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     });
     let shape = shaped(rows, opens);
     let list = ReactiveList::with_style(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+        LayoutStyle::column().grow(1.0).min_height(0.0),
         move || vec![shape.get()],
         |shape: &Shape| *shape,
         move |shape| built(&setup, rows, shape),
@@ -180,7 +180,7 @@ fn built<K: RowKey>(
     let size = setup.size;
     let row_height = ListTokens::current().row_height(size);
     let mut made: Option<Rc<Options<K>>> = None;
-    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
+    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().grow(1.0), |viewport| {
         let state = CollectionState::new(
             rows,
             RowSelection::new(setup.selection.clone()),
@@ -723,9 +723,9 @@ impl<K: RowKey> Options<K> {
             let size = places.size();
             places.sized(
                 LayoutStyle::row()
-                    .align_items(AlignItems::CENTER)
-                    .flex_shrink(0.0)
-                    .padding_horizontal(ListTokens::current().pad_x(size)),
+                    .align(AlignItems::CENTER)
+                    .shrink(0.0)
+                    .pad_x(ListTokens::current().pad_x(size)),
             )
         };
         let linked = to.is_some();
@@ -801,12 +801,12 @@ impl<K: RowKey> Options<K> {
         let content_box = move || {
             let pad = ListTokens::current().pad_x(size);
             LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
-                .flex_grow(1.0)
-                .flex_shrink(1.0)
+                .align(AlignItems::CENTER)
+                .grow(1.0)
+                .shrink(1.0)
                 .min_width(0.0)
-                .padding_start(pad)
-                .padding_end(if acted { 0.0 } else { pad })
+                .pad_start(pad)
+                .pad_end(if acted { 0.0 } else { pad })
         };
         let unavailable = disabled.clone();
         let content = StyledContainer::new(content_box(), |_| RectStyle::default(), vec![drawn])?
@@ -823,24 +823,19 @@ impl<K: RowKey> Options<K> {
         if acted {
             let action_box = move || {
                 LayoutStyle::row()
-                    .align_items(AlignItems::STRETCH)
-                    .flex_shrink(0.0)
+                    .align(AlignItems::STRETCH)
+                    .shrink(0.0)
                     .gap(shared::gap_sm(size))
-                    .padding_start(shared::gap_md(size))
-                    .padding_end(ListTokens::current().pad_x(size))
+                    .pad_start(shared::gap_md(size))
+                    .pad_end(ListTokens::current().pad_x(size))
             };
             cells.push(action_cells(self, &id, action_box, |part| {
                 TriggerMember::slot(&action).build_with_membership(part)
             })?);
         }
         let places = self.state.places().clone();
-        let row_box = move || {
-            places.sized(
-                LayoutStyle::row()
-                    .align_items(AlignItems::STRETCH)
-                    .flex_shrink(0.0),
-            )
-        };
+        let row_box =
+            move || places.sized(LayoutStyle::row().align(AlignItems::STRETCH).shrink(0.0));
         let built =
             StyledContainer::new(row_box(), self.wash(&id, &tint, &disabled, false), cells)?
                 .styled_by(row_box)
@@ -864,9 +859,9 @@ impl<K: RowKey> Options<K> {
         let stop = RowCell::content(id.clone());
         let link = StyledContainer::new(
             LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
-                .flex_grow(1.0)
-                .flex_shrink(1.0)
+                .align(AlignItems::CENTER)
+                .grow(1.0)
+                .shrink(1.0)
                 .min_width(0.0),
             |_| RectStyle::default(),
             vec![drawn],
@@ -906,10 +901,7 @@ impl<K: RowKey> Options<K> {
                 .children(TriggerMember::slot(&leading))
                 .build(),
         )?;
-        let layout = LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0);
+        let layout = LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0);
         let style = move |t| {
             let text = shared::control_text(size, t, 1.0).with_text_wrap(wrap);
             match disabled.get() {
@@ -979,10 +971,10 @@ impl<K: RowKey> Options<K> {
         }
         let content = Container::new(
             LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
+                .align(AlignItems::CENTER)
                 .gap(shared::gap_md(size))
-                .flex_grow(1.0)
-                .flex_shrink(1.0)
+                .grow(1.0)
+                .shrink(1.0)
                 .min_width(0.0),
             drawn,
         )?

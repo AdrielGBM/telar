@@ -30,7 +30,7 @@ impl Mask {
             LayoutStyle::new()
                 .absolute_fill()
                 .flex_column()
-                .justify_content(JustifyContent::CENTER),
+                .justify(JustifyContent::CENTER),
             &[source.layout_node()],
         )?;
         let node = new_container(layout_style, &[content.layout_node(), over])?;

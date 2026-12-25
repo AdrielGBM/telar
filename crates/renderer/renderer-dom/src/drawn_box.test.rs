@@ -77,8 +77,8 @@ fn inset(children: Vec<Box<dyn LayoutItem>>) -> Container {
     Container::new(
         LayoutStyle::new()
             .flex_column()
-            .padding_left(INSET.0)
-            .padding_top(INSET.1),
+            .pad_left(INSET.0)
+            .pad_top(INSET.1),
         children,
     )
     .expect("the column builds")

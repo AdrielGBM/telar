@@ -28,7 +28,7 @@ pub fn inline_boxes(props: InlineBoxesProps) -> Result<Box<dyn LayoutItem>, Layo
                         move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_font_family(FontFamily::Monospace),
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(3.0) } }, children![__text_1])?
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(3.0) } }, children![__text_1])?
             };
             Text::runs(
                 vec![

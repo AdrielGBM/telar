@@ -70,7 +70,7 @@ fn row(asked: Asked, direction: Direction) -> Row {
                         LayoutStyle::new()
                             .width(ITEM)
                             .height(item_height)
-                            .flex_shrink(0.0),
+                            .shrink(0.0),
                         move |_| RectStyle::filled(Color::from_rgb_u8(40 * shade, 90, 200), 0.0),
                         vec![],
                     )

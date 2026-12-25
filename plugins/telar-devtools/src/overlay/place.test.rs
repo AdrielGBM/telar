@@ -374,7 +374,7 @@ fn row(label: &'static str, value: &'static str) -> Result<Box<dyn LayoutItem>, 
     Ok(box_item(Container::new(
         LayoutStyle::row()
             .width(SizeDimension::Percent(1.0))
-            .justify_content(JustifyContent::SPACE_BETWEEN),
+            .justify(JustifyContent::SPACE_BETWEEN),
         vec![text(label)?, text(value)?],
     )?))
 }

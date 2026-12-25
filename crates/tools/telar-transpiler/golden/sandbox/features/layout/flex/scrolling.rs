@@ -34,7 +34,7 @@ pub fn scrolling(props: ScrollingProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
                                 )?
                             };
-                            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
+                            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__sbox_0)));
                     }
@@ -54,7 +54,7 @@ pub fn scrolling(props: ScrollingProps) -> Result<Box<dyn LayoutItem>, LayoutErr
             } else {
                 __slots.extend(__node_1_build()?);
             }
-            Container::from_slots(LayoutStyle::new().flex_column().gap(8.0).padding_horizontal(2.0).width(SizeDimension::Percent(1.0)), __slots)?
+            Container::from_slots(LayoutStyle::new().flex_column().gap(8.0).pad_x(2.0).width(SizeDimension::Percent(1.0)), __slots)?
         };
         LayoutScrollArea::new(LayoutStyle::new().height(160.0).width(SizeDimension::Percent(1.0)), Box::new(__col_0))?
     };

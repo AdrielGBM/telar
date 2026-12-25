@@ -74,10 +74,7 @@ fn mount() {
     .expect("the track builds");
 
     let overflow = StyledContainer::new(
-        LayoutStyle::new()
-            .width(300.0)
-            .height(20.0)
-            .flex_shrink(0.0),
+        LayoutStyle::new().width(300.0).height(20.0).shrink(0.0),
         |_| filled(),
         vec![],
     )
@@ -92,7 +89,7 @@ fn mount() {
     let clipped = ClippedItem::following(box_item(strip), move || cut.get());
 
     let page = Container::new(
-        LayoutStyle::new().flex_column().gap(12.0).padding_all(16.0),
+        LayoutStyle::new().flex_column().gap(12.0).pad(16.0),
         vec![box_item(clipped), box_item(track)],
     )
     .expect("the page builds");

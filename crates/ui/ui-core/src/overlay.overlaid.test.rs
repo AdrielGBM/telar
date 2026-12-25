@@ -23,9 +23,7 @@ fn with_sheet(open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, layout_core::
         |()| {
             let overlay = Overlay::new(LayoutStyle::column(), || {
                 let scrim = StyledContainer::new(
-                    LayoutStyle::column()
-                        .flex_grow(1.0)
-                        .justify_content(JustifyContent::END),
+                    LayoutStyle::column().grow(1.0).justify(JustifyContent::END),
                     |_| RectStyle::default(),
                     vec![paint(
                         LayoutStyle::new()
@@ -106,7 +104,7 @@ fn a_sheet_open_in_a_nested_canvas_is_placed_where_its_frame_shows_it() {
     let canvas = canvas(move || {
         let frame = crate::SurfaceFrame::sized(nested, LayoutStyle::new())?;
         Ok(box_item(Container::new(
-            LayoutStyle::column().padding_top(100.0).padding_left(100.0),
+            LayoutStyle::column().pad_top(100.0).pad_left(100.0),
             vec![box_item(frame)],
         )?))
     });

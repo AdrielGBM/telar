@@ -23,7 +23,7 @@ fn words(caption: &'static str) -> Text {
 
 fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::new().width(width).padding_all(5.0),
+        LayoutStyle::new().width(width).pad(5.0),
         |_| RectStyle::default(),
         vec![box_item(words(caption))],
     )
@@ -76,7 +76,7 @@ impl Page {
                     let overlay = Overlay::disclosed(
                         LayoutStyle::new()
                             .flex_row()
-                            .justify_content(layout_core::JustifyContent::END),
+                            .justify(layout_core::JustifyContent::END),
                         move || open.set(false),
                         PressAway::Dismisses,
                         move || {
@@ -99,7 +99,7 @@ impl Page {
             )
         };
         let root = StyledContainer::from_slots(
-            LayoutStyle::new().flex_column().flex_grow(1.0),
+            LayoutStyle::new().flex_column().grow(1.0),
             |_| RectStyle::default(),
             vec![
                 ChildSlot::stat(box_item(opener)),

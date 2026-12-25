@@ -781,9 +781,9 @@ impl<K: RowKey> Menu<K> {
         let row_box = {
             move || {
                 LayoutStyle::row()
-                    .align_items(AlignItems::CENTER)
+                    .align(AlignItems::CENTER)
                     .height(MenuTokens::current().row_height(size))
-                    .padding_horizontal(ListTokens::current().pad_x(size))
+                    .pad_x(ListTokens::current().pad_x(size))
                     .gap(shared::gap_md(size))
             }
         };
@@ -955,9 +955,9 @@ impl<K: RowKey> Menu<K> {
             LayoutStyle::row()
                 .width(shared::icon_size(size))
                 .shown(ticked.get())
-                .flex_shrink(0.0)
-                .align_items(AlignItems::CENTER)
-                .justify_content(telar::JustifyContent::CENTER)
+                .shrink(0.0)
+                .align(AlignItems::CENTER)
+                .justify(telar::JustifyContent::CENTER)
         };
         let column = Container::new(column(), tick)?
             .styled_by(column)
@@ -974,7 +974,7 @@ impl<K: RowKey> Menu<K> {
         disabled: &Reactive<bool>,
         tone: &Reactive<Tone>,
     ) -> Result<Text, LayoutError> {
-        let layout = LayoutStyle::new().flex_grow(1.0).min_width(0.0);
+        let layout = LayoutStyle::new().grow(1.0).min_width(0.0);
         let style = {
             let (menu, disabled, tone) = (self.clone(), disabled.clone(), tone.clone());
             move |t| {
@@ -1006,7 +1006,7 @@ impl<K: RowKey> Menu<K> {
     fn quiet_text(size: ControlSize, text: Reactive<String>) -> Result<Text, LayoutError> {
         Text::declaring(
             move || text.get(),
-            LayoutStyle::new().flex_shrink(0.0),
+            LayoutStyle::new().shrink(0.0),
             move |t| {
                 shared::control_text(size, t, DETAIL_RATIO)
                     .with_text_wrap(TextWrap::NoWrap)
@@ -1265,9 +1265,9 @@ fn leading_column<K: RowKey>(
         LayoutStyle::row()
             .min_width(shared::icon_size(size))
             .shown(led.get())
-            .flex_shrink(0.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(telar::JustifyContent::CENTER)
+            .shrink(0.0)
+            .align(AlignItems::CENTER)
+            .justify(telar::JustifyContent::CENTER)
     };
     let column = Container::new(column(), leading.build()?)?.styled_by(column);
     Ok(box_item(column))

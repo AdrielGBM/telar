@@ -23,7 +23,7 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
         let __row_0 = {
             let __node_0 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&pinned)).label("Stage sticks").build())?;
             let __node_1 = switch(SwitchProps::props().__forward_selected(::core::clone::Clone::clone(&cut)).label("Strip clips").build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(16.0).flex_wrap(), children![__node_0, __node_1])?
+            Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap(), children![__node_0, __node_1])?
         };
         let __node_2 = {
             let __col_1 = {
@@ -43,7 +43,7 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.styled_by({ let pinned = pinned.clone(); move || LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER) })
+                        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.styled_by({ let pinned = pinned.clone(); move || LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER) })
                     };
                     Container::new(LayoutStyle::new().flex_column().height(600.0).width(SizeDimension::Percent(1.0)), children![__sbox_0])?
                 };
@@ -72,7 +72,7 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                                     )?
                                 };
-                                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).flex_shrink(0.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![__text_2])?
+                                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).shrink(0.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![__text_2])?
                             };
                             __slots.push(ChildSlot::stat(box_item(__sbox_3)));
                         }
@@ -94,7 +94,7 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                 }
                 Container::from_slots(LayoutStyle::new().flex_row().gap(8.0), __slots)?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(220.0).height(40.0).padding_all(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(220.0).height(40.0).pad(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_1])?
         };
         let __node_4 = ClippedItem::following(box_item(__sbox_2), { let cut = cut.clone(); move || cut.get() });
         Container::new(LayoutStyle::new().flex_column().gap(12.0).width(SizeDimension::Percent(1.0)), children![__row_0, __node_2, __node_4])?

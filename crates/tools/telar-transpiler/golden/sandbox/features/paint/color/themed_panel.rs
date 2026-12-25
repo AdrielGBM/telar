@@ -45,7 +45,7 @@ pub fn themed_panel(props: ThemedPanelProps) -> Result<Box<dyn LayoutItem>, Layo
             __children.extend(props.children.build_with(ctx)?);
             Container::new(LayoutStyle::new().flex_column().gap(6.0), __children)?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(10.0)) }, children![__col_1])?
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(10.0)) }, children![__col_1])?
     };
         Ok(Box::new(__col_0) as Box<dyn LayoutItem>)
     })?;

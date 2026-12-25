@@ -39,13 +39,13 @@ pub fn idle_sway(props: IdleSwayProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                 )?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_0, __node_1, __text_0])?
+            Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__node_0, __node_1, __text_0])?
         };
         let __sbox_0 = {
             let __sbox_1 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let swing = swing.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (swing.get()) as f32, (0) as f32) })
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().height(24.0).width(260.0).align_items(AlignItems::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().height(24.0).width(260.0).align(AlignItems::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
         };
         let __text_1 = {
             Text::declaring(

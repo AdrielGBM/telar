@@ -45,9 +45,9 @@ pub fn sampled_timeline(props: SampledTimelineProps) -> Result<Box<dyn LayoutIte
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).flex_grow(1.0), children![__node_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).grow(1.0), children![__node_0, __text_0])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).align_items(AlignItems::CENTER), children![__sbox_0, __col_0])?
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).align(AlignItems::CENTER), children![__sbox_0, __col_0])?
     };
     Ok(Box::new(__row_0))
 }

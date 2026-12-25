@@ -44,10 +44,10 @@ fn picture_box(engine: &mut LayoutEngine, place: impl Fn(LayoutStyle) -> LayoutS
         .new_container(
             place(
                 LayoutStyle::row()
-                    .flex_shrink(0.0)
+                    .shrink(0.0)
                     .width(SizeDimension::Content)
                     .height(SizeDimension::Content)
-                    .aspect_ratio(2.0),
+                    .aspect(2.0),
             ),
             &[picture],
         )
@@ -107,9 +107,7 @@ fn a_content_cross_size_keeps_the_alignment_its_parent_asks_for() {
     );
     let column = engine
         .new_container(
-            LayoutStyle::column()
-                .width(700.0)
-                .align_items(AlignItems::CENTER),
+            LayoutStyle::column().width(700.0).align(AlignItems::CENTER),
             &[text],
         )
         .unwrap();
@@ -235,9 +233,7 @@ fn a_content_flex_basis_starts_an_item_at_its_content_unwrapped() {
     let mut engine = LayoutEngine::new();
     let text = sentence(
         &mut engine,
-        LayoutStyle::new()
-            .flex_basis(SizeDimension::Content)
-            .flex_shrink(0.0),
+        LayoutStyle::new().basis(SizeDimension::Content).shrink(0.0),
     );
     let row = engine
         .new_container(LayoutStyle::row().width(800.0), &[text])
@@ -256,7 +252,7 @@ fn a_content_grid_track_is_as_wide_as_what_it_holds_unwrapped() {
             LayoutStyle::new()
                 .display_grid()
                 .width(800.0)
-                .grid_template_columns(vec![
+                .col_tracks(vec![
                     TemplateTrack::length(SizeDimension::Content),
                     TemplateTrack::fr(1.0),
                 ]),

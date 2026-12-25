@@ -311,10 +311,7 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
     let drawn_in = Container::new(LayoutStyle::new().width(100.0).height(40.0), vec![]).unwrap();
     let node = drawn_in.layout_node();
     let host = Container::new(
-        LayoutStyle::new()
-            .width(400.0)
-            .height(400.0)
-            .padding_all(20.0),
+        LayoutStyle::new().width(400.0).height(400.0).pad(20.0),
         vec![Box::new(drawn_in)],
     )
     .unwrap();

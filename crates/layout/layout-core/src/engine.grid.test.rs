@@ -11,7 +11,7 @@ fn laid_out_box(engine: &mut LayoutEngine) -> (NodeId, NodeId) {
             LayoutStyle::new()
                 .width(20.0)
                 .height(20.0)
-                .margin_inline_start(13.0),
+                .margin_start(13.0),
         )
         .unwrap();
     let root = engine
@@ -67,12 +67,12 @@ fn a_centered_box_lands_on_a_whole_cell() {
             LayoutStyle::row()
                 .height(80.0)
                 .gap(10.0)
-                .align_items(AlignItems::CENTER),
+                .align(AlignItems::CENTER),
             &boxes,
         )
         .unwrap();
     let root = engine
-        .new_container(LayoutStyle::new().padding_top(16.0), &[row])
+        .new_container(LayoutStyle::new().pad_top(16.0), &[row])
         .unwrap();
     engine
         .compute_layout(

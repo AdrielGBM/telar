@@ -79,7 +79,7 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
     let frame = SurfaceFrame::filling(
         surface,
         LayoutStyle::new()
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_height(0.0)
             .width(SizeDimension::Percent(1.0)),
     )?;
@@ -92,8 +92,8 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
     let height = move || fixed.unwrap_or_else(|| drawn.get().max(MIN_HEIGHT));
     let box_style = move || {
         LayoutStyle::column()
-            .flex_shrink(0.0)
-            .padding_all(BORDER)
+            .shrink(0.0)
+            .pad(BORDER)
             .height(height() + 2.0 * BORDER)
     };
     let framed = StyledContainer::new(box_style(), |_| workbench_card(), children![frame])?

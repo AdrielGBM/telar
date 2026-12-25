@@ -228,9 +228,7 @@ fn slot(
             .map(|build| build())
             .collect::<Result<_, _>>()?;
         let pair = Container::new(
-            LayoutStyle::row()
-                .align_items(telar::AlignItems::CENTER)
-                .gap(gap),
+            LayoutStyle::row().align(telar::AlignItems::CENTER).gap(gap),
             built,
         )?;
         let pair = box_item(pair);

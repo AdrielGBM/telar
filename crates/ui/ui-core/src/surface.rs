@@ -162,31 +162,22 @@ impl SurfaceScaffold {
         let base = LayoutStyle::new()
             .width(SizeDimension::Percent(1.0))
             .height(SizeDimension::Percent(1.0))
-            .padding_top(mt as f32)
-            .padding_right(mr as f32)
-            .padding_bottom(mb as f32)
-            .padding_left(ml as f32);
+            .pad_top(mt as f32)
+            .pad_right(mr as f32)
+            .pad_bottom(mb as f32)
+            .pad_left(ml as f32);
         let style = match edge {
             ScaffoldPlace::Top => base
                 .flex_column()
-                .justify_content(JustifyContent::START)
-                .align_items(align),
-            ScaffoldPlace::Bottom => base
-                .flex_column()
-                .justify_content(JustifyContent::END)
-                .align_items(align),
-            ScaffoldPlace::Left => base
-                .flex_row()
-                .justify_content(JustifyContent::START)
-                .align_items(align),
-            ScaffoldPlace::Right => base
-                .flex_row()
-                .justify_content(JustifyContent::END)
-                .align_items(align),
+                .justify(JustifyContent::START)
+                .align(align),
+            ScaffoldPlace::Bottom => base.flex_column().justify(JustifyContent::END).align(align),
+            ScaffoldPlace::Left => base.flex_row().justify(JustifyContent::START).align(align),
+            ScaffoldPlace::Right => base.flex_row().justify(JustifyContent::END).align(align),
             ScaffoldPlace::Center => base
                 .flex_column()
-                .justify_content(JustifyContent::CENTER)
-                .align_items(AlignItems::CENTER),
+                .justify(JustifyContent::CENTER)
+                .align(AlignItems::CENTER),
         };
         let root = new_container(style, &[panel_node])?;
         let panel_rect = layout_signal(panel_node);

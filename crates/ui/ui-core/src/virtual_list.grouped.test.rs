@@ -47,7 +47,7 @@ impl Mounted {
                 let source = || (0..60).collect::<Vec<usize>>();
                 let row = |_, at: usize| {
                     let row = StyledContainer::new(
-                        LayoutStyle::new().height(ROW).flex_shrink(0.0),
+                        LayoutStyle::new().height(ROW).shrink(0.0),
                         |_: Rect| RectStyle::default(),
                         Vec::new(),
                     )?

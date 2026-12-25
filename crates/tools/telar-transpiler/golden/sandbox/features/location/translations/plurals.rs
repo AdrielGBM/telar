@@ -28,7 +28,7 @@ pub fn plurals(props: PluralsProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             )?
         };
         let __node_1 = button(ButtonProps::props().label("More").variant(::telar::__markup::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|__v| *__v += 1) }).build())?;
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__node_0, __text_0, __node_1])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__node_0, __text_0, __node_1])?
     };
     Ok(Box::new(__row_0))
 }

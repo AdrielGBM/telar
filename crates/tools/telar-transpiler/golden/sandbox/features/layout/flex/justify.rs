@@ -27,7 +27,7 @@ pub fn justify(props: JustifyProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             let __sbox_2 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(28.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
-            Container::new(LayoutStyle::new().flex_row().justify_content(JustifyContent::SPACE_BETWEEN).gap(8.0), children![__sbox_0, __sbox_1, __sbox_2])?
+            Container::new(LayoutStyle::new().flex_row().justify(JustifyContent::SPACE_BETWEEN).gap(8.0), children![__sbox_0, __sbox_1, __sbox_2])?
         };
         let __row_1 = {
             let __sbox_3 = {
@@ -36,7 +36,7 @@ pub fn justify(props: JustifyProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
             let __sbox_4 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().width(40.0).height(28.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
-            Container::new(LayoutStyle::new().flex_row().justify_content(JustifyContent::CENTER).gap(8.0), children![__sbox_3, __sbox_4])?
+            Container::new(LayoutStyle::new().flex_row().justify(JustifyContent::CENTER).gap(8.0), children![__sbox_3, __sbox_4])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0), children![__row_0, __row_1])?
     };

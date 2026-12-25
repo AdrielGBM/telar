@@ -202,7 +202,7 @@ impl Mounted {
     fn hugging(props: CodeViewProps) -> Self {
         Self::in_box(
             props,
-            LayoutStyle::row().align_items(telar::AlignItems::START),
+            LayoutStyle::row().align(telar::AlignItems::START),
             |style| style,
         )
     }
@@ -879,7 +879,7 @@ fn a_growing_block_takes_the_room_its_parent_leaves() {
         kept.height()
     );
     drop(kept);
-    let grown = Mounted::placed(source_props().build(), |style| style.flex_grow(1.0));
+    let grown = Mounted::placed(source_props().build(), |style| style.grow(1.0));
     assert_eq!(grown.height(), 400.0);
 }
 

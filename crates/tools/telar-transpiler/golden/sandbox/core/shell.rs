@@ -79,7 +79,7 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     if wide.get() {
                         let __col_1 = {
                             let __node_2 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(SIDEBAR_WIDTH).flex_shrink(0.0).height(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__node_2])?
+                            StyledContainer::new(LayoutStyle::new().flex_column().width(SIDEBAR_WIDTH).shrink(0.0).height(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__node_2])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__col_1)));
                     }
@@ -111,12 +111,12 @@ move || vec![wide.get()]
                             Ok(__children)
                         }
                     ).build())?;
-                Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(0.0).height(SizeDimension::Percent(1.0)), children![__node_3])?
+                Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(0.0).height(SizeDimension::Percent(1.0)), children![__node_3])?
             };
             __slots.push(ChildSlot::stat(box_item(__col_2)));
-            Container::from_slots(LayoutStyle::new().flex_row().flex_grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)), __slots)?
+            Container::from_slots(LayoutStyle::new().flex_row().grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)), __slots)?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.padding_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.padding_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.padding_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.padding_end(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().background).with_radius(BorderRadius::zero()) }, children![__node_0, __row_0])?.styled_by({ let insets = insets.clone(); let inset_start = inset_start.clone(); let inset_end = inset_end.clone(); move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.padding_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.padding_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.padding_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.padding_end(__v)) })
+        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().background).with_radius(BorderRadius::zero()) }, children![__node_0, __row_0])?.styled_by({ let insets = insets.clone(); let inset_start = inset_start.clone(); let inset_end = inset_end.clone(); move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)) })
     };
     Ok(Box::new(__col_0))
 }

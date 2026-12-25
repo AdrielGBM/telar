@@ -97,7 +97,7 @@ fn bin(props: BinProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         |text| text,
     )?;
     let bin = StyledContainer::new(
-        LayoutStyle::new().padding_all(16.0),
+        LayoutStyle::new().pad(16.0),
         |_| RectStyle::default(),
         vec![box_item(count)],
     )?;

@@ -34,4 +34,4 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 188..195	1022	`focused`
-134..152	1718	`|f| focused.set(f)`
+134..152	1710	`|f| focused.set(f)`

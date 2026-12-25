@@ -343,10 +343,7 @@ fn pointer_events_reach_the_frame_in_its_own_coordinates_and_scale() {
                 let target = swatch(Color::BLACK, LayoutStyle::new().width(20.0).height(20.0))?
                     .on_press(move |_| pressed.set(pressed.get() + 1));
                 Ok(boxed(Probe {
-                    inner: boxed(Container::new(
-                        fill().padding_all(10.0),
-                        vec![boxed(target)],
-                    )?),
+                    inner: boxed(Container::new(fill().pad(10.0), vec![boxed(target)])?),
                     moved_to,
                 }))
             })
@@ -647,7 +644,7 @@ fn a_modal_open_inside_a_frame_holds_tab_until_it_closes() {
                 0.0,
             )?;
             Ok(boxed(Container::new(
-                fill().flex_column().padding_top(40.0),
+                fill().flex_column().pad_top(40.0),
                 vec![focusable(Color::BLACK, under), boxed(dialog)],
             )?))
         },
@@ -1613,12 +1610,12 @@ fn the_windows_walk_lists_a_frames_components_where_the_frame_shows_them() {
     let canvas = Rc::new(
         NestedCanvas::new(Size::new(1.0, 1.0), || {
             let padded = StyledContainer::new(
-                LayoutStyle::new().width(40.0).height(20.0).padding_all(4.0),
+                LayoutStyle::new().width(40.0).height(20.0).pad(4.0),
                 |_| RectStyle::default().with_fill(Color::BLACK),
                 vec![],
             )?;
             Ok(boxed(Container::new(
-                fill().padding_all(10.0),
+                fill().pad(10.0),
                 vec![boxed(padded)],
             )?))
         })

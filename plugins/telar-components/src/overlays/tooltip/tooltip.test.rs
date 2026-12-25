@@ -539,10 +539,10 @@ fn placed_button(
 /// Where a call places a control is where the control is laid out, under a hint or not: stretched, grown or sized, a hinted button takes the box an unhinted one does.
 #[test]
 fn a_hinted_trigger_is_placed_as_it_would_be_without_the_hint() {
-    let start = || LayoutStyle::column().align_items(telar::AlignItems::START);
+    let start = || LayoutStyle::column().align(telar::AlignItems::START);
     let placements: [(LayoutStyle, fn(LayoutStyle) -> LayoutStyle); 3] = [
         (start(), |style| style.align_self_stretch()),
-        (LayoutStyle::row(), |style| style.flex_grow(1.0)),
+        (LayoutStyle::row(), |style| style.grow(1.0)),
         (start(), |style| style.width(200.0).height(60.0)),
     ];
     for (parent, place) in placements {
@@ -833,7 +833,7 @@ fn a_long_name_wraps_at_the_bubble_s_maximum_width() {
     );
 }
 
-/// A bubble is as wide as what it says, up to its cap. It was taking the cap whatever it had to say, because the layer its chip sits in was a `LayoutStyle::new()` — a CSS **block**, where a child fills its containing block and `align_items` means nothing. A two-word hint in a 240px box does not read as a hint, and nothing about it looks like a layout mode being wrong.
+/// A bubble is as wide as what it says, up to its cap. It was taking the cap whatever it had to say, because the layer its chip sits in was a `LayoutStyle::new()` — a CSS **block**, where a child fills its containing block and `align` means nothing. A two-word hint in a 240px box does not read as a hint, and nothing about it looks like a layout mode being wrong.
 #[test]
 fn a_bubble_is_as_wide_as_what_it_says() {
     crate::test_support::fresh_layout_runtime();
@@ -940,8 +940,8 @@ fn name_span_beside(side: Side, direction: telar::Direction) -> (f32, f32) {
                 .flex_column()
                 .width(400.0)
                 .height(400.0)
-                .padding_horizontal(160.0)
-                .padding_vertical(180.0),
+                .pad_x(160.0)
+                .pad_y(180.0),
             &[tooltip.layout_node()],
         )
         .unwrap();

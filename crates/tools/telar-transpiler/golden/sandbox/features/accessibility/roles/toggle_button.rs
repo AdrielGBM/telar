@@ -38,7 +38,7 @@ pub fn toggle_button(props: ToggleButtonProps) -> Result<Box<dyn LayoutItem>, La
                     { let bold = bold.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).declaring_if((&::telar::__markup::Handed(if bold.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)).with_font_weight(700) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(32.0).height(32.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); let bold = bold.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(6.0) }.declaring_if((&::telar::__markup::Handed(if bold.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.on_press({ let bold = bold.clone(); move |_| bold.set(!bold.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Button).toggled({ let bold = bold.clone(); move || bold.get() })
+            StyledContainer::new(LayoutStyle::new().flex_column().width(32.0).height(32.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); let bold = bold.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(6.0) }.declaring_if((&::telar::__markup::Handed(if bold.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.on_press({ let bold = bold.clone(); move |_| bold.set(!bold.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Button).toggled({ let bold = bold.clone(); move || bold.get() })
         };
         let __sbox_0 = __sbox_0.a11y_label(|| "Bold");
         let __sbox_1 = {
@@ -50,7 +50,7 @@ pub fn toggle_button(props: ToggleButtonProps) -> Result<Box<dyn LayoutItem>, La
                     { let italic = italic.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).declaring_if((&::telar::__markup::Handed(if italic.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)).with_font_style(FontStyle::Italic) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(32.0).height(32.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); let italic = italic.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(6.0) }.declaring_if((&::telar::__markup::Handed(if italic.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_1])?.on_press({ let italic = italic.clone(); move |_| italic.set(!italic.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Button).toggled({ let italic = italic.clone(); move || italic.get() })
+            StyledContainer::new(LayoutStyle::new().flex_column().width(32.0).height(32.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); let italic = italic.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(6.0) }.declaring_if((&::telar::__markup::Handed(if italic.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_1])?.on_press({ let italic = italic.clone(); move |_| italic.set(!italic.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Button).toggled({ let italic = italic.clone(); move || italic.get() })
         };
         let __sbox_1 = __sbox_1.a11y_label(|| "Italic");
         let __text_2 = {
@@ -60,7 +60,7 @@ pub fn toggle_button(props: ToggleButtonProps) -> Result<Box<dyn LayoutItem>, La
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __text_2])?
+        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__sbox_0, __sbox_1, __text_2])?
     };
     Ok(Box::new(__row_0))
 }

@@ -986,10 +986,7 @@ fn scrolled_controls(
             let controls = (0..count)
                 .map(|_| {
                     let control = StyledContainer::new(
-                        LayoutStyle::new()
-                            .width(100.0)
-                            .height(40.0)
-                            .flex_shrink(0.0),
+                        LayoutStyle::new().width(100.0).height(40.0).shrink(0.0),
                         |_r| renderer_core::RectStyle::default(),
                         vec![],
                     )?

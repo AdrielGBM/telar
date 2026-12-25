@@ -649,7 +649,7 @@ mod from_a_screen {
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let label = words(content)?;
         let link = StyledContainer::new(
-            LayoutStyle::new().padding_horizontal(4.0),
+            LayoutStyle::new().pad_x(4.0),
             |_| RectStyle::default(),
             vec![box_item(label)],
         )?
@@ -681,7 +681,7 @@ mod from_a_screen {
     /// What the catalog's `button` is to a reader: a box around its words that is a button and presses.
     fn button(label: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let control = StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default(),
             vec![box_item(words(label)?)],
         )?
@@ -700,7 +700,7 @@ mod from_a_screen {
             .a11y_label(move || caption);
         let line = input.focus_id();
         let frame = StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default(),
             vec![box_item(input)],
         )?
@@ -765,7 +765,7 @@ mod from_a_screen {
         let hidden =
             Container::new(LayoutStyle::new(), vec![box_item(words("Decoration")?)])?.a11y_hidden();
         let column = Container::new(
-            LayoutStyle::new().flex_column().gap(12.0).padding_all(16.0),
+            LayoutStyle::new().flex_column().gap(12.0).pad(16.0),
             vec![
                 box_item(heading),
                 save,
@@ -1006,7 +1006,7 @@ mod from_a_screen {
     /// What `box to:page_anchor("…") current:(…)` builds in `.rsx` for a bar over the page: a link current while its section is the place under the bar.
     fn section_link(name: &'static str, section: &'static str) -> StyledContainer {
         StyledContainer::new(
-            LayoutStyle::new().padding_horizontal(4.0),
+            LayoutStyle::new().pad_x(4.0),
             |_| RectStyle::default(),
             vec![box_item(words(name).expect("a link's words"))],
         )

@@ -78,9 +78,9 @@ pub fn section_page(props: SectionPageProps) -> Result<Box<dyn LayoutItem>, Layo
                 } else {
                     __slots.extend(__node_2_build()?);
                 }
-                Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).max_width(960.0).padding_all(32.0).gap(32.0), __slots)?.role(::telar::Role::Main)
+                Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).max_width(960.0).pad(32.0).gap(32.0), __slots)?.role(::telar::Role::Main)
             };
-            Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).align_items(AlignItems::CENTER), children![__col_1])?
+            Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).align(AlignItems::CENTER), children![__col_1])?
         };
             Ok(Box::new(__col_0) as Box<dyn LayoutItem>)
         })?

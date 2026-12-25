@@ -231,7 +231,7 @@ let panel = {
             move || {
                 let card = dialog_card(card)?;
                 place_item(card.layout_node(), |style| {
-                    style.flex_shrink(1.0).min_width(0.0).min_height(0.0)
+                    style.shrink(1.0).min_width(0.0).min_height(0.0)
                 })?;
                 Ok(card)
             }
@@ -252,7 +252,7 @@ let panel = {
                 let fits = move || room.inside(tokens.get().pad(size));
                 let frame_box = move || {
                     LayoutStyle::column()
-                        .align_items(AlignItems::STRETCH)
+                        .align(AlignItems::STRETCH)
                         .min_width(tokens.get().min_width(size).min(fits().width))
                         .max_width(tokens.get().max_width(size).min(fits().width))
                         .max_height(fits().height)
@@ -271,14 +271,14 @@ let panel = {
                 let centered_box = move || {
                     let pad = Clear::kept(backdrop.get()).plus(tokens.get().pad(size));
                     LayoutStyle::column()
-                        .flex_grow(1.0)
+                        .grow(1.0)
                         .min_height(0.0)
-                        .align_items(AlignItems::CENTER)
-                        .justify_content(JustifyContent::CENTER)
-                        .padding_top(pad.top)
-                        .padding_bottom(pad.bottom)
-                        .padding_start(pad.start)
-                        .padding_end(pad.end)
+                        .align(AlignItems::CENTER)
+                        .justify(JustifyContent::CENTER)
+                        .pad_top(pad.top)
+                        .pad_bottom(pad.bottom)
+                        .pad_start(pad.start)
+                        .pad_end(pad.end)
                 };
                 let centered = Container::new(centered_box(), vec![box_item(frame)])?
                     .styled_by(centered_box);

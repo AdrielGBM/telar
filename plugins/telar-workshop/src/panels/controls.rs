@@ -112,7 +112,7 @@ pub(crate) fn arg_table(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> 
 }
 
 fn scrolling(table: Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let scroll = LayoutScrollArea::new(LayoutStyle::new().flex_grow(1.0), table)?
+    let scroll = LayoutScrollArea::new(LayoutStyle::new().grow(1.0), table)?
         .stop_label(|| strings::text(CONTROLS));
     Ok(box_item(scroll))
 }
@@ -206,7 +206,7 @@ fn table(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let table = Container::from_slots(
         LayoutStyle::new()
             .display_grid()
-            .grid_template_columns(Column::ALL.map(Column::track).to_vec()),
+            .col_tracks(Column::ALL.map(Column::track).to_vec()),
         slots,
     )?;
     Ok(box_item(table))
@@ -276,10 +276,7 @@ fn doc(name: &'static str, doc: &'static str) -> Result<Box<dyn LayoutItem>, Lay
             .children(Children::new(move || {
                 let text = Text::declaring(
                     move || doc.to_string(),
-                    LayoutStyle::new()
-                        .flex_grow(1.0)
-                        .flex_basis(0.0)
-                        .min_width(0.0),
+                    LayoutStyle::new().grow(1.0).basis(0.0).min_width(0.0),
                     |text| workbench_muted(text).with_clamp(DOC_LINES, true),
                 )?;
                 Ok(vec![box_item(text)])
@@ -287,7 +284,7 @@ fn doc(name: &'static str, doc: &'static str) -> Result<Box<dyn LayoutItem>, Lay
             .build(),
     )?;
     place_item(hinted.layout_node(), |style| {
-        style.flex_grow(1.0).align_self_stretch()
+        style.grow(1.0).align_self_stretch()
     })?;
     Ok(hinted)
 }
@@ -374,10 +371,10 @@ fn cell(
     };
     let cell = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .padding_start(start)
-            .padding_end(end)
-            .padding_vertical(WORKBENCH_GRID),
+            .align(AlignItems::CENTER)
+            .pad_start(start)
+            .pad_end(end)
+            .pad_y(WORKBENCH_GRID),
         |_| {
             RectStyle::default().with_border(Border::per_side(
                 use_workbench_tokens().border_subtle,

@@ -26,7 +26,7 @@ pub fn link_in_language(props: LinkInLanguageProps) -> Result<Box<dyn LayoutItem
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || in_locale(locale_tag!("en"))).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || in_locale(locale_tag!("en"))).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
             };
             let __sbox_1 = {
                 let __text_1 = {
@@ -37,9 +37,9 @@ pub fn link_in_language(props: LinkInLanguageProps) -> Result<Box<dyn LayoutItem
                     )?
                 };
                 let __text_1 = __text_1.lang(|| ::telar::i18n::locale_tag!("es"));
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || in_locale(locale_tag!("es"))).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || in_locale(locale_tag!("es"))).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
             };
-            Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_0, __sbox_1])?
+            Container::new(LayoutStyle::new().flex_row().gap(10.0).align(AlignItems::CENTER).wrap(), children![__sbox_0, __sbox_1])?
         };
         Container::new(LayoutStyle::new().flex_column(), children![__row_0])?
     };

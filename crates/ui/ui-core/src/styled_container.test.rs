@@ -1946,7 +1946,7 @@ fn a_captured_box_carries_the_css_it_asked_for() {
         LayoutStyle::new()
             .flex_row()
             .width(300.0)
-            .padding_all(24.0)
+            .pad(24.0)
             .gap(8.0),
         |_r| RectStyle::default(),
         vec![],
@@ -3477,10 +3477,7 @@ fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
     .stop(focus::Role::Button);
     let inner = control.focus_id().expect("a control");
     let mut frame = StyledContainer::new(
-        LayoutStyle::new()
-            .width(100.0)
-            .height(40.0)
-            .padding_all(10.0),
+        LayoutStyle::new().width(100.0).height(40.0).pad(10.0),
         |_r| RectStyle::default(),
         vec![crate::box_item(control)],
     )

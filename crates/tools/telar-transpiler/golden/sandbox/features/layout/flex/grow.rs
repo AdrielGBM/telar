@@ -18,13 +18,13 @@ pub fn grow(props: GrowProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __row_0 = {
         let __sbox_0 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?
+            StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         let __sbox_1 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(2.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
+            StyledContainer::new(LayoutStyle::new().flex_column().grow(2.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().purple).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         let __sbox_2 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(6.0)) }, children![])?
+            StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).height(36.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().danger).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__sbox_0, __sbox_1, __sbox_2])?
     };

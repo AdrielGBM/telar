@@ -43,7 +43,7 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
             .target(Children::one(move || {
                 let body_panel = body_panel.clone();
                 let body = ReactiveList::with_style(
-                    LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+                    LayoutStyle::column().grow(1.0).min_height(0.0),
                     move || vec![items.with(Vec::is_empty)],
                     |is_empty: &bool| *is_empty,
                     move |is_empty| match is_empty {
@@ -56,11 +56,9 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
             .children(context::rows(state, asked))
             .build(),
     )?;
-    telar::place_item(body.layout_node(), |style| {
-        style.flex_grow(1.0).min_height(0.0)
-    })?;
+    telar::place_item(body.layout_node(), |style| style.grow(1.0).min_height(0.0))?;
     let sidebar = Container::new(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+        LayoutStyle::column().grow(1.0).min_height(0.0),
         vec![search_field_item(&panel)?, body],
     )?;
     Ok(box_item(sidebar))
@@ -191,9 +189,7 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
         panel.state.set_search_field(id);
     }
     let margin = Container::new(
-        LayoutStyle::column()
-            .flex_shrink(0.0)
-            .padding_all(WORKBENCH_GRID),
+        LayoutStyle::column().shrink(0.0).pad(WORKBENCH_GRID),
         children![field],
     )?;
     Ok(box_item(margin))
@@ -221,8 +217,8 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
         )?;
         let clear = StyledContainer::new(
             LayoutStyle::row()
-                .padding_horizontal(WORKBENCH_GRID)
-                .padding_vertical(WORKBENCH_GRID / 2.0),
+                .pad_x(WORKBENCH_GRID)
+                .pad_y(WORKBENCH_GRID / 2.0),
             |_| RectStyle::default().with_radius(BorderRadius::all(WORKBENCH_RADIUS)),
             children![label],
         )?
@@ -233,8 +229,8 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     }
     let column = Container::new(
         LayoutStyle::column()
-            .align_items(AlignItems::START)
-            .padding_horizontal(WORKBENCH_GRID * 2.0)
+            .align(AlignItems::START)
+            .pad_x(WORKBENCH_GRID * 2.0)
             .gap(WORKBENCH_GRID),
         children,
     )?;
@@ -246,17 +242,14 @@ fn row(node: TreeNode<Arc<str>>) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError
     let label = node.label.clone();
     let text = Text::declaring(
         move || label.to_string(),
-        LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0),
+        LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
         |text| text.with_text_wrap(TextWrap::NoWrap),
     )?;
     let mut drawn = vec![box_item(ClippedItem::new(box_item(text), Clip::both()))];
     match (node.is_branch(), node.detail) {
         (true, Some(count)) => drawn.push(box_item(Text::declaring(
             move || count.to_string(),
-            LayoutStyle::new().flex_shrink(0.0),
+            LayoutStyle::new().shrink(0.0),
             workbench_muted,
         )?)),
         (false, Some(drifted)) => drawn.push(tag(TagProps::props()

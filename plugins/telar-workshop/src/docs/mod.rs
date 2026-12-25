@@ -100,8 +100,8 @@ fn message(key: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     let centered = Container::new(
         workbench_fill()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         children![message],
     )?
     .role(Role::Status);

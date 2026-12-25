@@ -44,8 +44,8 @@ fn cover(interactions: &Interactions, shown: Shown) -> Result<Box<dyn LayoutItem
         LayoutStyle::new()
             .absolute_fill()
             .flex_column()
-            .align_items(AlignItems::START)
-            .padding_all(WORKBENCH_GRID),
+            .align(AlignItems::START)
+            .pad(WORKBENCH_GRID),
         |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),
         vec![picture, bar(interactions, &shown)?],
     )?
@@ -87,10 +87,10 @@ fn bar(interactions: &Interactions, shown: &Shown) -> Result<Box<dyn LayoutItem>
     )?;
     let bar = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(WORKBENCH_GRID)
-            .padding_horizontal(WORKBENCH_GRID)
-            .padding_vertical(WORKBENCH_GRID / 2.0)
+            .pad_x(WORKBENCH_GRID)
+            .pad_y(WORKBENCH_GRID / 2.0)
             .max_width(SizeDimension::Percent(1.0)),
         |_| workbench_card().with_fill(use_workbench_tokens().panel_background),
         vec![box_item(label), live],
@@ -115,7 +115,7 @@ pub(super) fn thumbnail(
         LayoutStyle::new()
             .width(wide)
             .height(THUMBNAIL_HEIGHT)
-            .flex_shrink(0.0),
+            .shrink(0.0),
         |_| {
             let tokens = use_workbench_tokens();
             workbench_card().with_fill(tokens.canvas_backdrop)

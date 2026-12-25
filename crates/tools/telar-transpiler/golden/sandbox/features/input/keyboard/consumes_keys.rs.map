@@ -51,7 +51,7 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 703..708	1293	`level`
-332..338	2123	`|_| ()`
-369..675	2172	`|key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
-783..790	2734	`outline`
-851..858	3149	`pressed`
+332..338	2099	`|_| ()`
+369..675	2148	`|key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
+783..790	2710	`outline`
+851..858	3114	`pressed`

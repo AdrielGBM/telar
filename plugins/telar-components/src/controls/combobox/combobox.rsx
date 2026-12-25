@@ -468,7 +468,7 @@ let input = Input::declaring(
     Lines::One,
     LayoutStyle::new()
         .height(line_height)
-        .flex_grow(1.0)
+        .grow(1.0)
         .min_width(shared::icon_size(size) * 3.0),
     move |inherited: TextStyle| {
         inherited.with_font_size_in(TextLength::Em(size.text_scale()), telar::Size::ZERO)
@@ -570,8 +570,8 @@ let chips = match several {
     true => {
         let list = telar::ReactiveList::with_style(
             LayoutStyle::row()
-                .flex_wrap()
-                .align_items(AlignItems::CENTER)
+                .wrap()
+                .align(AlignItems::CENTER)
                 .gap(shared::gap_xs(size)),
             move || chosen.get(),
             |(value, _)| value.clone(),
@@ -610,12 +610,12 @@ let frame = telar::Children::one(move || {
     let (chips, input, holder) = control.take().expect("a combobox's frame is built once");
     let typed = telar::Container::new(
         LayoutStyle::row()
-            .flex_wrap()
-            .align_items(AlignItems::CENTER)
+            .wrap()
+            .align(AlignItems::CENTER)
             .gap(shared::gap_md(size))
             .gap_y(shared::gap_xs(size))
-            .padding_vertical((shared::control_height(size) - line_height) / 2.0)
-            .flex_grow(1.0)
+            .pad_y((shared::control_height(size) - line_height) / 2.0)
+            .grow(1.0)
             .min_width(0.0),
         chips.into_iter().chain([box_item(input)]).collect(),
     )?;
@@ -625,13 +625,13 @@ let frame = telar::Children::one(move || {
     }
     let typed = telar::Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(shared::gap_xs(size))
             .min_width(0.0),
         line_and_clear,
     )?;
     let held = box_item(telar::Container::new(
-        LayoutStyle::column().flex_grow(1.0).min_width(0.0),
+        LayoutStyle::column().grow(1.0).min_width(0.0),
         children![typed, holder],
     )?);
     let frame = input_frame(

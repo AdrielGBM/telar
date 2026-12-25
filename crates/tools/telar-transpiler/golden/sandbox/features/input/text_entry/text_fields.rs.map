@@ -44,5 +44,5 @@
 43	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-420..424	2496	`name`
-430..435	2508	`email`
+420..424	2448	`name`
+430..435	2460	`email`

@@ -34,7 +34,7 @@ pub fn sticky_scene(props: StickySceneProps) -> Result<Box<dyn LayoutItem>, Layo
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).sticky().inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?
+                    StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).sticky().inset_top(40.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?
                 };
                 Container::new(LayoutStyle::new().flex_column().height(600.0).width(SizeDimension::Percent(1.0)), children![__sbox_0])?
             };

@@ -149,7 +149,7 @@ impl Host {
                     .flex_row()
                     .width(400.0)
                     .height(400.0)
-                    .padding_all(20.0),
+                    .pad(20.0),
                 vec![Box::new(before), Box::new(drawn_in), Box::new(after)],
             )
             .unwrap();

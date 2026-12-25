@@ -36,7 +36,7 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().on_primary) },
                                     )?
                                 };
-                                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(8.0).sticky().inset_top(0.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::zero()) }, children![__text_0])?
+                                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(8.0).sticky().inset_top(0.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::zero()) }, children![__text_0])?
                             };
                             __slots.push(ChildSlot::stat(box_item(__sbox_0)));
                             let __node_2_build =
@@ -55,7 +55,7 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().ink) },
                                                 )?
                                             };
-                                            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(8.0), move |_| RectStyle::default(), children![__text_1])?
+                                            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(8.0), move |_| RectStyle::default(), children![__text_1])?
                                         };
                                         __slots.push(ChildSlot::stat(box_item(__sbox_1)));
                                     }
@@ -103,7 +103,7 @@ pub fn sticky(props: StickyProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(12.0).padding_vertical(8.0).sticky().inset_bottom(0.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_2])?
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(8.0).sticky().inset_bottom(0.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_2])?
             };
             __slots.push(ChildSlot::stat(box_item(__sbox_2)));
             Container::from_slots(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)), __slots)?

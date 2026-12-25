@@ -189,7 +189,7 @@ impl RowPlaces {
             false => style.height(self.row_height),
             true => style
                 .min_height(self.row_height)
-                .padding_vertical(shared::gap_sm(self.size)),
+                .pad_y(shared::gap_sm(self.size)),
         }
     }
 
@@ -390,8 +390,8 @@ mod empty {
         let frame = {
             let no_rows = no_rows.clone();
             move || match no_rows() {
-                true => LayoutStyle::column().height(kept).flex_shrink(0.0),
-                false => LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+                true => LayoutStyle::column().height(kept).shrink(0.0),
+                false => LayoutStyle::column().grow(1.0).min_height(0.0),
             }
         };
         let rows = Container::new(frame(), vec![scroll])?.styled_by(frame);
@@ -399,14 +399,14 @@ mod empty {
         let (status, message) = hosted(size, move || shown(), empty)?;
         let place = move || match no_rows() {
             true => LayoutStyle::column()
-                .flex_grow(1.0)
-                .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::CENTER),
+                .grow(1.0)
+                .align(AlignItems::CENTER)
+                .justify(JustifyContent::CENTER),
             false => LayoutStyle::column(),
         };
         let place = Container::new(place(), vec![status, message])?.styled_by(place);
         let root = Container::new(
-            LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+            LayoutStyle::column().grow(1.0).min_height(0.0),
             vec![box_item(rows), box_item(place)],
         )?;
         Ok(box_item(root))

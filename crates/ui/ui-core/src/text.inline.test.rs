@@ -26,7 +26,7 @@ fn words(said: &'static str) -> Text {
 /// A button saying `label` that counts its presses in `pressed`.
 fn button(label: &'static str, pressed: Rc<Cell<u32>>) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::row().padding_all(2.0),
+        LayoutStyle::row().pad(2.0),
         |_| RectStyle::default(),
         vec![box_item(words(label))],
     )

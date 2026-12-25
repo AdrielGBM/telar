@@ -122,12 +122,12 @@ fn maxwidth_box_reserves_height_for_wrapped_content() {
                 .width(200.0)
                 .height(100.0)
                 .min_width(200.0)
-                .flex_grow(1.0),
+                .grow(1.0),
         )
         .unwrap();
         items.push(n);
     }
-    let row = new_container(LayoutStyle::new().flex_row().flex_wrap().gap(24.0), &items).unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &items).unwrap();
     let boxed = new_container(
         LayoutStyle::new()
             .flex_column()
@@ -170,16 +170,10 @@ fn wrapped_flex_row_reserves_height_for_all_lines() {
     reset_layout_runtime();
     let mut cards = Vec::new();
     for _ in 0..4 {
-        let (n, _) = new_leaf(
-            LayoutStyle::new()
-                .min_width(260.0)
-                .height(100.0)
-                .flex_grow(1.0),
-        )
-        .unwrap();
+        let (n, _) = new_leaf(LayoutStyle::new().min_width(260.0).height(100.0).grow(1.0)).unwrap();
         cards.push(n);
     }
-    let row = new_container(LayoutStyle::new().flex_row().flex_wrap().gap(24.0), &cards).unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &cards).unwrap();
     let (marker, _) = new_leaf(LayoutStyle::new().height(50.0)).unwrap();
     let col = new_container(LayoutStyle::new().flex_column().gap(20.0), &[row, marker]).unwrap();
     compute_layout(
@@ -211,16 +205,13 @@ fn wrapped_content_sized_cards_reserve_height() {
     for _ in 0..4 {
         let (inner, _) = new_leaf(LayoutStyle::new().height(100.0)).unwrap();
         let card = new_container(
-            LayoutStyle::new()
-                .flex_column()
-                .min_width(260.0)
-                .flex_grow(1.0),
+            LayoutStyle::new().flex_column().min_width(260.0).grow(1.0),
             &[inner],
         )
         .unwrap();
         cards.push(card);
     }
-    let row = new_container(LayoutStyle::new().flex_row().flex_wrap().gap(24.0), &cards).unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &cards).unwrap();
     let (marker, _) = new_leaf(LayoutStyle::new().height(50.0)).unwrap();
     let col = new_container(LayoutStyle::new().flex_column().gap(20.0), &[row, marker]).unwrap();
     compute_layout(
@@ -255,12 +246,12 @@ fn maxwidth_box_stable_across_recompute() {
                 .width(200.0)
                 .height(100.0)
                 .min_width(200.0)
-                .flex_grow(1.0),
+                .grow(1.0),
         )
         .unwrap();
         items.push(n);
     }
-    let row = new_container(LayoutStyle::new().flex_row().flex_wrap().gap(24.0), &items).unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &items).unwrap();
     let boxed = new_container(
         LayoutStyle::new()
             .flex_column()
@@ -305,12 +296,12 @@ fn hidden_maxwidth_box_stays_hidden_after_a_resize() {
                 .width(200.0)
                 .height(100.0)
                 .min_width(200.0)
-                .flex_grow(1.0),
+                .grow(1.0),
         )
         .unwrap();
         items.push(n);
     }
-    let row = new_container(LayoutStyle::new().flex_row().flex_wrap().gap(24.0), &items).unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &items).unwrap();
     let boxed = new_container(
         LayoutStyle::new()
             .flex_column()
@@ -518,7 +509,7 @@ fn centered_capped_column_tracks_width() {
     let outer = new_container(
         LayoutStyle::new()
             .flex_column()
-            .align_items(layout_core::AlignItems::CENTER),
+            .align(layout_core::AlignItems::CENTER),
         &[inner],
     )
     .unwrap();
@@ -720,8 +711,7 @@ fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
     reset_layout_runtime();
     let (sidebar, _) = new_leaf(LayoutStyle::new().width(248.0).height(600.0)).unwrap();
     let (trigger, trigger_sig) = new_leaf(LayoutStyle::new().width(120.0).height(30.0)).unwrap();
-    let content =
-        new_container(LayoutStyle::new().flex_column().flex_grow(1.0), &[trigger]).unwrap();
+    let content = new_container(LayoutStyle::new().flex_column().grow(1.0), &[trigger]).unwrap();
     let root = new_container(LayoutStyle::new().flex_row(), &[sidebar, content]).unwrap();
     compute_layout(
         root,
@@ -935,10 +925,7 @@ fn a_sub_root_under_a_fixed_size_parent_is_laid_out_as_asked() {
     let (leaf, leaf_rect) = new_leaf(LayoutStyle::new().width(40.0).height(10.0)).unwrap();
     let content = new_container(LayoutStyle::new().flex_column(), &[leaf]).unwrap();
     let frame = new_container(
-        LayoutStyle::new()
-            .width(300.0)
-            .height(200.0)
-            .padding_all(10.0),
+        LayoutStyle::new().width(300.0).height(200.0).pad(10.0),
         &[content],
     )
     .unwrap();
@@ -1301,7 +1288,7 @@ fn a_relayout_hook_runs_after_the_roots_are_laid_out_until_its_handle_drops() {
 #[test]
 fn the_box_model_reads_the_active_surfaces_layout() {
     reset_layout_runtime();
-    let (leaf, _) = new_leaf(LayoutStyle::new().padding_all(5.0).gap(2.0)).unwrap();
+    let (leaf, _) = new_leaf(LayoutStyle::new().pad(5.0).gap(2.0)).unwrap();
     compute_layout(
         leaf,
         AvailableSpace::Definite(100.0),
@@ -1323,7 +1310,7 @@ fn a_detached_subtree_outlives_the_parent_it_left_and_can_hang_from_another() {
     let (leaf, _) = new_leaf(LayoutStyle::new().width(10.0).height(10.0)).unwrap();
     let moved = new_container(LayoutStyle::new(), &[leaf]).unwrap();
     let old = new_container(LayoutStyle::new(), &[moved]).unwrap();
-    let new = new_container(LayoutStyle::new().padding_all(5.0), &[]).unwrap();
+    let new = new_container(LayoutStyle::new().pad(5.0), &[]).unwrap();
 
     detach_node(moved);
     assert_eq!(parent(moved), None);

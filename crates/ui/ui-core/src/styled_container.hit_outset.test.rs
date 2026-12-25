@@ -115,14 +115,14 @@ fn split(outset: bool, panes: Pane) -> Split {
     let (start, bar_heard, end) = (Heard::new(), Heard::new(), Heard::new());
     let dragged = Rc::new(RefCell::new(Vec::new()));
     let first = pane(
-        LayoutStyle::new().width(BAR_START).flex_shrink(0.0),
+        LayoutStyle::new().width(BAR_START).shrink(0.0),
         &start,
         panes,
     );
-    let second = pane(LayoutStyle::new().flex_grow(1.0), &end, panes);
+    let second = pane(LayoutStyle::new().grow(1.0), &end, panes);
     let sink = dragged.clone();
     let bar = pane(
-        LayoutStyle::new().width(BAR).flex_shrink(0.0),
+        LayoutStyle::new().width(BAR).shrink(0.0),
         &bar_heard,
         Pane::Pressed,
     )
@@ -233,13 +233,13 @@ fn an_inert_box_gives_its_outset_back() {
     reset_layout_runtime();
     let (bar_heard, end) = (Heard::new(), Heard::new());
     let bar = pane(
-        LayoutStyle::new().width(BAR).flex_shrink(0.0),
+        LayoutStyle::new().width(BAR).shrink(0.0),
         &bar_heard,
         Pane::Pressed,
     )
     .hit_outset(Insets::new(0.0, REACH, 0.0, REACH))
     .inert(|| true);
-    let second = pane(LayoutStyle::new().flex_grow(1.0), &end, Pane::Pressed);
+    let second = pane(LayoutStyle::new().grow(1.0), &end, Pane::Pressed);
     let mut root = Container::new(
         LayoutStyle::new().flex_row().width(300.0).height(100.0),
         vec![box_item(bar), box_item(second)],
@@ -256,7 +256,7 @@ fn a_reader_and_the_input_region_are_told_the_grown_area() {
     reset_layout_runtime();
     focus::clear();
     let bar = StyledContainer::new(
-        LayoutStyle::new().width(BAR).flex_shrink(0.0),
+        LayoutStyle::new().width(BAR).shrink(0.0),
         |_| RectStyle::default(),
         vec![],
     )
@@ -335,7 +335,7 @@ fn presses_either_side_of_a_start_outset(direction: i18n_core::Direction) -> [u3
     let mut root = Container::new(
         LayoutStyle::new()
             .flex_row()
-            .justify_content(layout_core::JustifyContent::CENTER)
+            .justify(layout_core::JustifyContent::CENTER)
             .width(300.0)
             .height(100.0),
         vec![box_item(bar)],

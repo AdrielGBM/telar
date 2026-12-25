@@ -230,7 +230,7 @@ fn a_select_carries_its_chosen_label_as_its_value() {
         )
         .unwrap();
         let control = StyledContainer::new(
-            LayoutStyle::new().padding_all(4.0),
+            LayoutStyle::new().pad(4.0),
             |_r| RectStyle::default(),
             vec![box_item(chosen)],
         )

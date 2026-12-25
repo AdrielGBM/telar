@@ -144,8 +144,8 @@ let card = {
         let body_box = move || {
             LayoutStyle::column()
                 .gap(shared::gap_md(size))
-                .padding_all(tokens.get().pad(size))
-                .flex_shrink(1.0)
+                .pad(tokens.get().pad(size))
+                .shrink(1.0)
                 .min_height(0.0)
         };
         let (named, children, pointer) = (label.clone(), children.clone(), pointer.clone());
@@ -178,7 +178,7 @@ let card = {
                 let paint = paint.clone();
                 let frame = move || {
                     LayoutStyle::column()
-                        .align_items(AlignItems::STRETCH)
+                        .align(AlignItems::STRETCH)
                         .max_width(tokens.get().max_width(size))
                         .bordered()
                 };

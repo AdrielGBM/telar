@@ -165,7 +165,7 @@ fn a_style_class_reads_tokens_too() {
     let out = library("[style]\n@card\n    pad: $theme.spacing\n[view]\nbox @card\n");
     assert!(
         out.rust_code
-            .contains(".padding_all(::telar::use_theme_tokens().spacing())"),
+            .contains(".pad(::telar::use_theme_tokens().spacing())"),
         "{}",
         out.rust_code
     );

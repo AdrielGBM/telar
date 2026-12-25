@@ -729,7 +729,7 @@ fn filled(heard: &[Rc<Heard>; 2], pressed: bool) -> [Children; 2] {
         Children::one(move || {
             let (pressed_pane, wheeled) = (pane.clone(), pane.clone());
             let fill = StyledContainer::new(
-                LayoutStyle::new().flex_grow(1.0),
+                LayoutStyle::new().grow(1.0),
                 |_| RectStyle::default(),
                 vec![],
             )?
@@ -835,7 +835,7 @@ fn buttons() -> [Children; 2] {
     ["Files", "Editor"].map(|name| {
         Children::one(move || {
             let button = StyledContainer::new(
-                LayoutStyle::new().flex_grow(1.0),
+                LayoutStyle::new().grow(1.0),
                 |_| RectStyle::default(),
                 vec![],
             )?

@@ -25,7 +25,7 @@ pub fn fill_and_stroke(props: FillAndStrokeProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().on_primary) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(150.0).height(70.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(150.0).height(70.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,7 +35,7 @@ pub fn fill_and_stroke(props: FillAndStrokeProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [2.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().primary), [2.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_1])?
         };
         let __sbox_2 = {
             let __text_2 = {
@@ -45,9 +45,9 @@ pub fn fill_and_stroke(props: FillAndStrokeProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().ink) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().primary), [2.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_2])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(150.0).height(70.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().primary), [2.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_2])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2])?.declaring(move || Declared::default().with_font_size(13.0).with_text_align(TextAlign::Center))
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap(), children![__sbox_0, __sbox_1, __sbox_2])?.declaring(move || Declared::default().with_font_size(13.0).with_text_align(TextAlign::Center))
     };
     Ok(Box::new(__row_0))
 }

@@ -26,12 +26,12 @@ fn a_border_reserves_only_what_the_padding_does_not_give() {
         "an unpadded box needs the whole cell"
     );
     assert_eq!(
-        border_of(LayoutStyle::new().padding_all(16.0).bordered()),
+        border_of(LayoutStyle::new().pad(16.0).bordered()),
         (0.0, 0.0),
         "a box padded a cell already has room for its frame"
     );
     assert_eq!(
-        border_of(LayoutStyle::new().padding_all(32.0).bordered()),
+        border_of(LayoutStyle::new().pad(32.0).bordered()),
         (0.0, 0.0),
         "and so does a roomier one"
     );
@@ -52,7 +52,7 @@ fn a_unit_grid_reserves_nothing() {
 #[test]
 fn a_surface_fraction_of_padding_counts_once_it_has_resolved() {
     let style = LayoutStyle::new()
-        .padding_all(SizeDimension::SurfaceWidth(0.02))
+        .pad(SizeDimension::SurfaceWidth(0.02))
         .bordered();
     assert_eq!(
         border_on(style.clone(), Size::new(800.0, 400.0)),
@@ -69,10 +69,7 @@ fn a_surface_fraction_of_padding_counts_once_it_has_resolved() {
 /// The logical edges resolve with the direction, so the reservation has to wait for them too — and a builder chain no longer has to put `bordered` last.
 #[test]
 fn logical_padding_counts_whichever_side_it_lands_on() {
-    let style = LayoutStyle::new()
-        .bordered()
-        .padding_start(8.0)
-        .padding_vertical(16.0);
+    let style = LayoutStyle::new().bordered().pad_start(8.0).pad_y(16.0);
     let rtl = style.resolve(Direction::Rtl, Size::ZERO, cell());
     assert_eq!(length_of(rtl.border.right), 0.0);
     assert_eq!(length_of(rtl.border.left), 8.0);

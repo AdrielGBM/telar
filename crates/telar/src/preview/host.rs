@@ -57,18 +57,16 @@ pub fn page(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let filling = LayoutStyle::new()
         .flex_column()
-        .flex_grow(1.0)
+        .grow(1.0)
         .width(SizeDimension::Percent(1.0))
         .height(SizeDimension::Percent(1.0))
         .min_width(0.0)
         .min_height(0.0);
     let style = match layout {
-        Layout::Padded => filling
-            .padding_all(PAGE_PADDING)
-            .align_items(AlignItems::FLEX_START),
+        Layout::Padded => filling.pad(PAGE_PADDING).align(AlignItems::FLEX_START),
         Layout::Centered => filling
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         Layout::Fullscreen => filling,
     };
     let preview = match layout {

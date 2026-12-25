@@ -100,11 +100,7 @@ fn real_feature_cards_do_not_overflow_row() {
         })
         .collect();
     let card_nodes: Vec<_> = cards.iter().map(|c| c.layout_node()).collect();
-    let row = new_container(
-        LayoutStyle::new().flex_row().flex_wrap().gap(24.0),
-        &card_nodes,
-    )
-    .unwrap();
+    let row = new_container(LayoutStyle::new().flex_row().wrap().gap(24.0), &card_nodes).unwrap();
     let (marker, _) = new_leaf(LayoutStyle::new().height(50.0)).unwrap();
     let col = new_container(LayoutStyle::new().flex_column().gap(20.0), &[row, marker]).unwrap();
     compute_layout(

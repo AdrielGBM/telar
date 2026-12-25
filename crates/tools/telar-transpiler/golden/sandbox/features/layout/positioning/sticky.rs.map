@@ -116,5 +116,5 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 221..228	1634	`section`
-374..375	3287	`i`
-389..396	3290	`section`
+374..375	3263	`i`
+389..396	3266	`section`

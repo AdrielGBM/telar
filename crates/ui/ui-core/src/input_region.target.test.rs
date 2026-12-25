@@ -43,10 +43,7 @@ fn counter() -> Rc<Cell<u32>> {
 }
 
 fn sized(width: f32, height: f32) -> LayoutStyle {
-    LayoutStyle::new()
-        .width(width)
-        .height(height)
-        .flex_shrink(0.0)
+    LayoutStyle::new().width(width).height(height).shrink(0.0)
 }
 
 fn button(width: f32, height: f32, presses: &Rc<Cell<u32>>) -> StyledContainer {
@@ -69,8 +66,8 @@ fn row(children: impl FnOnce() -> Vec<Box<dyn LayoutItem>>) -> Container {
     let root = Container::new(
         LayoutStyle::new()
             .flex_row()
-            .align_items(AlignItems::FLEX_START)
-            .padding_top(TOP)
+            .align(AlignItems::FLEX_START)
+            .pad_top(TOP)
             .width(300.0)
             .height(ROW),
         children(),
@@ -198,8 +195,8 @@ fn a_mark_is_pressed_around_itself_inside_the_row_it_is_drawn_in() {
         let pressed_row = StyledContainer::new(
             sized(200.0, 40.0)
                 .flex_row()
-                .align_items(AlignItems::CENTER)
-                .padding_start(20.0),
+                .align(AlignItems::CENTER)
+                .pad_start(20.0),
             |_| RectStyle::default(),
             vec![box_item(button(SMALL, SMALL, &mark_presses))],
         )
@@ -331,8 +328,8 @@ fn a_neighbor_reaching_only_a_corner_of_the_grown_area_leaves_the_control_its_fu
         let below = Container::new(
             LayoutStyle::new()
                 .flex_column()
-                .flex_shrink(0.0)
-                .padding_top(SMALL + 2.0),
+                .shrink(0.0)
+                .pad_top(SMALL + 2.0),
             vec![box_item(button(SMALL, SMALL, &second))],
         )
         .unwrap();
@@ -357,9 +354,9 @@ fn covered(small: &Rc<Cell<u32>>, layered: &Rc<Cell<u32>>, over: f32) -> Contain
         let layer = crate::fixed_layer::FixedLayer::new(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::FLEX_START)
-                .padding_top(TOP)
-                .padding_left(50.0 + SMALL - over),
+                .align(AlignItems::FLEX_START)
+                .pad_top(TOP)
+                .pad_left(50.0 + SMALL - over),
             move || Ok(vec![box_item(button(40.0, 40.0, &layered))]),
         )
         .unwrap();

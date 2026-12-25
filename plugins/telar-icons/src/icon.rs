@@ -88,7 +88,7 @@ pub fn icon(props: IconProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 fn square(side: f32) -> LayoutStyle {
-    LayoutStyle::new().width(side).height(side).flex_shrink(0.0)
+    LayoutStyle::new().width(side).height(side).shrink(0.0)
 }
 
 telar::released_static! {

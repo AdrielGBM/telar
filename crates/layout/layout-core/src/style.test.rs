@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn logical_padding_resolves_to_the_edge_the_direction_starts_from() {
-    let style = LayoutStyle::new().padding_start(8.0).padding_end(2.0);
+    let style = LayoutStyle::new().pad_start(8.0).pad_end(2.0);
     let ltr = style.resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT);
     assert_eq!(ltr.padding.left, LengthPercentage::length(8.0));
     assert_eq!(ltr.padding.right, LengthPercentage::length(2.0));
@@ -13,7 +13,7 @@ fn logical_padding_resolves_to_the_edge_the_direction_starts_from() {
 
 #[test]
 fn a_physical_edge_is_left_alone_by_the_direction() {
-    let style = LayoutStyle::new().padding_left(12.0);
+    let style = LayoutStyle::new().pad_left(12.0);
     for direction in [Direction::Ltr, Direction::Rtl] {
         let resolved = style.resolve(direction, Size::ZERO, LayoutGrid::UNIT);
         assert_eq!(resolved.padding.left, LengthPercentage::length(12.0));
@@ -24,7 +24,7 @@ fn a_physical_edge_is_left_alone_by_the_direction() {
 #[test]
 fn resolving_twice_does_not_accumulate() {
     // The engine re-resolves from the same LayoutStyle on every flip, so resolution must be a pure function of the intent.
-    let style = LayoutStyle::new().padding_start(8.0);
+    let style = LayoutStyle::new().pad_start(8.0);
     let _ = style.resolve(Direction::Rtl, Size::ZERO, LayoutGrid::UNIT);
     let back = style.resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT);
     assert_eq!(back.padding.left, LengthPercentage::length(8.0));
@@ -83,7 +83,7 @@ fn an_axis_lays_children_as_the_row_or_the_column_along_it() {
 /// The point of keeping the style a node was built from: a logical edge resolves against whichever direction is current, from the intent, rather than being un-swapped from a physical edge that no longer says which one it was.
 #[test]
 fn a_logical_edge_resolves_to_the_side_the_direction_chose() {
-    let style = LayoutStyle::new().margin_inline_start(4.0);
+    let style = LayoutStyle::new().margin_start(4.0);
     let ltr = style
         .resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT)
         .margin;
@@ -160,7 +160,7 @@ fn style_max_height_sets_dimension() {
 
 #[test]
 fn style_flex_basis_percent_sets_dimension() {
-    let style = LayoutStyle::new().flex_basis(SizeDimension::Percent(0.5));
+    let style = LayoutStyle::new().basis(SizeDimension::Percent(0.5));
     assert_eq!(style.inner.flex_basis, Dimension::percent(0.5));
 }
 
@@ -178,13 +178,13 @@ fn style_flex_column_sets_direction() {
 
 #[test]
 fn style_align_items_center_sets_field() {
-    let style = LayoutStyle::new().align_items(AlignItems::CENTER);
+    let style = LayoutStyle::new().align(AlignItems::CENTER);
     assert_eq!(style.inner.align_items, taffy::AlignItems::CENTER);
 }
 
 #[test]
 fn style_justify_center_sets_field() {
-    let style = LayoutStyle::new().justify_content(JustifyContent::CENTER);
+    let style = LayoutStyle::new().justify(JustifyContent::CENTER);
     assert_eq!(style.inner.justify_content, taffy::JustifyContent::CENTER);
 }
 
@@ -196,21 +196,21 @@ fn style_default_impl_matches_new() {
 
 #[test]
 fn style_padding_horizontal_sets_left_right() {
-    let style = LayoutStyle::new().padding_horizontal(10.0);
+    let style = LayoutStyle::new().pad_x(10.0);
     assert_eq!(style.inner.padding.left, LengthPercentage::length(10.0));
     assert_eq!(style.inner.padding.right, LengthPercentage::length(10.0));
 }
 
 #[test]
 fn style_padding_vertical_sets_top_bottom() {
-    let style = LayoutStyle::new().padding_vertical(8.0);
+    let style = LayoutStyle::new().pad_y(8.0);
     assert_eq!(style.inner.padding.top, LengthPercentage::length(8.0));
     assert_eq!(style.inner.padding.bottom, LengthPercentage::length(8.0));
 }
 
 #[test]
 fn style_padding_top_sets_field() {
-    let style = LayoutStyle::new().padding_top(4.0);
+    let style = LayoutStyle::new().pad_top(4.0);
     assert_eq!(style.inner.padding.top, LengthPercentage::length(4.0));
 }
 
@@ -224,10 +224,10 @@ fn margin_writes_the_block_pair_directly_and_defers_the_inline_pair() {
     assert_eq!(style.logical.margin_end, Some(SizeDimension::Px(12.0)));
 }
 
-// What `margin_from_left` exists for: an x already in physical viewport coordinates must not mirror.
+// What `margin_left` exists for: an x already in physical viewport coordinates must not mirror.
 #[test]
 fn a_margin_from_the_left_stays_left_under_rtl() {
-    let style = LayoutStyle::new().margin_from_left(20.0);
+    let style = LayoutStyle::new().margin_left(20.0);
     let ltr = style.resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT);
     let rtl = style.resolve(Direction::Rtl, Size::ZERO, LayoutGrid::UNIT);
     assert_eq!(ltr.margin.left, LengthPercentageAuto::length(20.0));

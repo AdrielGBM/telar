@@ -32,7 +32,7 @@ pub fn wrapping(props: WrappingProps) -> Result<Box<dyn LayoutItem>, LayoutError
                     move |__inherited: TextStyle| __inherited.with_text_wrap(TextWrap::NoWrap),
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(8.0).width(270.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().pad(8.0).width(270.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
         };
         let __node_0 = ClippedItem::new(box_item(__sbox_0), Clip::both());
         Container::new(LayoutStyle::new().flex_column().gap(8.0).width(SizeDimension::Percent(1.0)), children![__text_0, __node_0])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().ink) })

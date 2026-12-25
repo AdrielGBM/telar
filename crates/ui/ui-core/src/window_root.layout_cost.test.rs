@@ -87,9 +87,9 @@ fn chip(content: RwSignal<String>) -> Box<dyn LayoutItem> {
         StyledContainer::new(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::CENTER)
-                .padding_horizontal(10.0)
-                .padding_vertical(4.0),
+                .align(AlignItems::CENTER)
+                .pad_x(10.0)
+                .pad_y(4.0),
             |_| RectStyle::filled(Color::rgba(1.0, 1.0, 1.0, 0.1), 8.0),
             vec![label(content, 13.0)],
         )
@@ -98,7 +98,7 @@ fn chip(content: RwSignal<String>) -> Box<dyn LayoutItem> {
 }
 
 fn spacer() -> Box<dyn LayoutItem> {
-    box_item(Container::new(LayoutStyle::new().flex_grow(1.0), vec![]).unwrap())
+    box_item(Container::new(LayoutStyle::new().grow(1.0), vec![]).unwrap())
 }
 
 fn group(chips: Vec<Box<dyn LayoutItem>>) -> Box<dyn LayoutItem> {
@@ -106,7 +106,7 @@ fn group(chips: Vec<Box<dyn LayoutItem>>) -> Box<dyn LayoutItem> {
         Container::new(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::CENTER)
+                .align(AlignItems::CENTER)
                 .gap(6.0),
             chips,
         )
@@ -122,10 +122,10 @@ fn bar(labels: &[RwSignal<String>]) -> Box<dyn LayoutItem> {
         StyledContainer::new(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::CENTER)
+                .align(AlignItems::CENTER)
                 .width(SizeDimension::Percent(1.0))
                 .height(36.0)
-                .padding_horizontal(6.0),
+                .pad_x(6.0),
             |_| RectStyle::filled(Color::rgba(0.1, 0.1, 0.1, 0.9), 0.0),
             vec![
                 group(chips(&labels[..third])),
@@ -143,7 +143,7 @@ fn card(index: usize) -> Box<dyn LayoutItem> {
     let text = |s: String, size| label(signal(s), size);
     box_item(
         StyledContainer::new(
-            LayoutStyle::new().flex_column().padding_all(12.0).gap(6.0),
+            LayoutStyle::new().flex_column().pad(12.0).gap(6.0),
             |_| RectStyle::filled(Color::rgba(0.2, 0.2, 0.2, 0.9), 12.0),
             vec![
                 text(format!("Card {index}"), 15.0),
@@ -159,7 +159,7 @@ fn grid() -> Box<dyn LayoutItem> {
     let cell = |i: usize| {
         box_item(
             StyledContainer::new(
-                LayoutStyle::new().flex_column().padding_all(10.0).gap(4.0),
+                LayoutStyle::new().flex_column().pad(10.0).gap(4.0),
                 |_| RectStyle::filled(Color::rgba(0.2, 0.2, 0.2, 0.9), 10.0),
                 vec![
                     label(signal(format!("Widget {i}")), 12.0),
@@ -173,7 +173,7 @@ fn grid() -> Box<dyn LayoutItem> {
         Container::new(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns((0..3).map(|_| TemplateTrack::fr(1.0)).collect())
+                .col_tracks((0..3).map(|_| TemplateTrack::fr(1.0)).collect())
                 .gap(8.0)
                 .width(420.0),
             (0..9).map(cell).collect(),
@@ -213,9 +213,9 @@ fn layer_scene() -> Scene {
         Container::new(
             LayoutStyle::new()
                 .flex_row()
-                .flex_grow(1.0)
-                .justify_content(layout_core::JustifyContent::SPACE_BETWEEN)
-                .padding_all(12.0),
+                .grow(1.0)
+                .justify(layout_core::JustifyContent::SPACE_BETWEEN)
+                .pad(12.0),
             vec![cards, grid()],
         )
         .unwrap(),

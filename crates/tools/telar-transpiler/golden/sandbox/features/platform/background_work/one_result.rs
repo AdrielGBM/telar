@@ -81,7 +81,7 @@ move || vec![computing.get().is_some()]
             } else {
                 __slots.extend(__node_0_build()?);
             }
-            Container::from_slots(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), __slots)?
+            Container::from_slots(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), __slots)?
         };
         let __row_1 = {
             let __node_2 = button(ButtonProps::props().label("Compute").__forward_on_press(compute).build())?;
@@ -99,7 +99,7 @@ move || vec![computing.get().is_some()]
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(16.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_1])?
+            Container::new(LayoutStyle::new().flex_row().gap(16.0).align(AlignItems::CENTER), children![__sbox_0, __text_1])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(12.0), children![__row_0, __row_1, __row_2])?
     };

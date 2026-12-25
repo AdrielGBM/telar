@@ -29,7 +29,7 @@ pub fn hex_colors(props: HexColorsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         let __sbox_3 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(64.0).height(40.0), move |_| RectStyle::default().with_fill(Color::rgba(26.0 / 255.0, 83.0 / 255.0, 92.0 / 255.0, 128.0 / 255.0)).with_radius(BorderRadius::all(8.0)), children![])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3])?
     };
     Ok(Box::new(__row_0))
 }

@@ -151,7 +151,7 @@ fn canvas() -> Rc<SurfaceCanvas> {
             LayoutStyle::new()
                 .width(SizeDimension::Percent(1.0))
                 .height(SizeDimension::Percent(1.0))
-                .padding_all(10.0),
+                .pad(10.0),
             vec![box_item(unnamed)],
         )?))
     })

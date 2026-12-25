@@ -1,6 +1,6 @@
 //! The box properties whose edges can be named by role rather than by side, resolved against the writing direction of the box being drawn.
 //!
-//! `start`/`end` mean here what `padding_start` means in layout: the edge the text comes from, and the one it runs toward. Layout resolves its own in a pass it already had; paint has no such pass, so the flip happens inside the style closure the renderer re-runs — which is also what makes a live LTR/RTL switch repaint instead of needing the tree rebuilt.
+//! `start`/`end` mean here what `pad_start` means in layout: the edge the text comes from, and the one it runs toward. Layout resolves its own in a pass it already had; paint has no such pass, so the flip happens inside the style closure the renderer re-runs — which is also what makes a live LTR/RTL switch repaint instead of needing the tree rebuilt.
 
 use geometry_core::Insets;
 use renderer_core::BorderRadius;

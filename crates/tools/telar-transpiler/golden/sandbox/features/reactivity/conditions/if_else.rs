@@ -40,7 +40,7 @@ pub fn if_else(props: IfElseProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER).padding_vertical(4.0), children![__sbox_0, __text_0])?
+                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).pad_y(4.0), children![__sbox_0, __text_0])?
                     };
                     __slots.push(ChildSlot::stat(box_item(__row_0)));
                 } else {

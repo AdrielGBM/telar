@@ -1745,7 +1745,7 @@ impl App for BottomBar {
     fn root(&self) -> Box<dyn ui_core::LayoutItem> {
         ui_core::reset_layout_runtime();
         let layer = ui_core::FixedLayer::new(
-            layout_core::LayoutStyle::column().justify_content(layout_core::JustifyContent::END),
+            layout_core::LayoutStyle::column().justify(layout_core::JustifyContent::END),
             || {
                 let bar = ui_core::StyledContainer::new(
                     layout_core::LayoutStyle::new()

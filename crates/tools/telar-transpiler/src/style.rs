@@ -164,23 +164,23 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "min_height" => format!(".min_height({})", format_number(value, theme)?),
         "max_width" => format!(".max_width({})", format_number(value, theme)?),
         "max_height" => format!(".max_height({})", format_number(value, theme)?),
-        "basis" => format!(".flex_basis({})", format_size(value, theme)?),
-        "aspect" => format!(".aspect_ratio({})", format_number(value, theme)?),
+        "basis" => format!(".basis({})", format_size(value, theme)?),
+        "aspect" => format!(".aspect({})", format_number(value, theme)?),
         "wrap" => format!(".{}()", keyword(key, value, registry::WRAP_VALUES)?),
         "contents" => format!(".{}()", keyword(key, value, registry::CONTENTS_VALUES)?),
         "align_self" => format!(".{}()", keyword(key, value, registry::ALIGN_SELF_VALUES)?),
-        "pad" => format!(".padding_all({})", format_number(value, theme)?),
-        "pad_x" => format!(".padding_horizontal({})", format_number(value, theme)?),
-        "pad_y" => format!(".padding_vertical({})", format_number(value, theme)?),
-        "pad_top" => format!(".padding_top({})", format_number(value, theme)?),
-        "pad_bottom" => format!(".padding_bottom({})", format_number(value, theme)?),
-        "margin_top" => format!(".margin_block_start({})", format_number(value, theme)?),
-        "margin_bottom" => format!(".margin_block_end({})", format_number(value, theme)?),
+        "pad" => format!(".pad({})", format_number(value, theme)?),
+        "pad_x" => format!(".pad_x({})", format_number(value, theme)?),
+        "pad_y" => format!(".pad_y({})", format_number(value, theme)?),
+        "pad_top" => format!(".pad_top({})", format_number(value, theme)?),
+        "pad_bottom" => format!(".pad_bottom({})", format_number(value, theme)?),
+        "margin_top" => format!(".margin_top({})", format_number(value, theme)?),
+        "margin_bottom" => format!(".margin_bottom({})", format_number(value, theme)?),
         // Resolved against the writing direction at layout time, so one build serves LTR and RTL.
-        "pad_start" => format!(".padding_start({})", format_number(value, theme)?),
-        "pad_end" => format!(".padding_end({})", format_number(value, theme)?),
-        "margin_start" => format!(".margin_inline_start({})", format_number(value, theme)?),
-        "margin_end" => format!(".margin_inline_end({})", format_number(value, theme)?),
+        "pad_start" => format!(".pad_start({})", format_number(value, theme)?),
+        "pad_end" => format!(".pad_end({})", format_number(value, theme)?),
+        "margin_start" => format!(".margin_start({})", format_number(value, theme)?),
+        "margin_end" => format!(".margin_end({})", format_number(value, theme)?),
         "inset_start" => format!(".inset_start({})", format_number(value, theme)?),
         "inset_end" => format!(".inset_end({})", format_number(value, theme)?),
         "inset_top" => format!(".inset_top({})", format_number(value, theme)?),
@@ -202,20 +202,20 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "gap" => format!(".gap({})", format_number(value, theme)?),
         "gap_x" => format!(".gap_x({})", format_number(value, theme)?),
         "gap_y" => format!(".gap_y({})", format_number(value, theme)?),
-        "grow" => format!(".flex_grow({})", format_number(value, theme)?),
-        "shrink" => format!(".flex_shrink({})", format_number(value, theme)?),
-        "col_span" => format!(".grid_column_span({})", track_count(key, value)?),
-        "row_span" => format!(".grid_row_span({})", track_count(key, value)?),
+        "grow" => format!(".grow({})", format_number(value, theme)?),
+        "shrink" => format!(".shrink({})", format_number(value, theme)?),
+        "col_span" => format!(".col_span({})", track_count(key, value)?),
+        "row_span" => format!(".row_span({})", track_count(key, value)?),
         "cols" => {
             let v = value.trim();
             match (v.parse::<u16>(), parse_grid_template(v)) {
                 (Ok(0), _) => return Err("`cols:0` is a grid with no columns".to_string()),
-                (Ok(count), _) => format!(".display_grid().grid_even_columns({count})"),
+                (Ok(count), _) => format!(".display_grid().cols({count})"),
                 (_, Some(tracks)) => {
-                    format!(".display_grid().grid_template_columns(vec![{tracks}])")
+                    format!(".display_grid().col_tracks(vec![{tracks}])")
                 }
                 _ if let Some(count) = column_count(written, v, theme) => {
-                    format!(".display_grid().grid_even_columns({count})")
+                    format!(".display_grid().cols({count})")
                 }
                 _ => {
                     return Err(format!(
@@ -229,12 +229,12 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
             Spelled::Expression(axis) => format!(".flex_axis({axis})"),
         },
         "align" => match keyword_or_expression(key, written, registry::ALIGN_VALUES, theme)? {
-            Spelled::Keyword(align) => format!(".align_items({align})"),
-            Spelled::Expression(align) => format!(".align_items({align})"),
+            Spelled::Keyword(align) => format!(".align({align})"),
+            Spelled::Expression(align) => format!(".align({align})"),
         },
         "justify" => match keyword_or_expression(key, written, registry::JUSTIFY_VALUES, theme)? {
-            Spelled::Keyword(justify) => format!(".justify_content({justify})"),
-            Spelled::Expression(justify) => format!(".justify_content({justify})"),
+            Spelled::Keyword(justify) => format!(".justify({justify})"),
+            Spelled::Expression(justify) => format!(".justify({justify})"),
         },
         // Visual-only props are applied at node level, not in LayoutStyle.
         _ => return Ok(None),

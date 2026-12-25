@@ -21,7 +21,7 @@ fn button(
 ) -> Box<dyn LayoutItem> {
     box_item(
         StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default(),
             vec![label(text)],
         )
@@ -116,7 +116,7 @@ fn asks_for_a_menu(p: &PreviewContext) -> Built {
     let (asked, pressed) = (p.actions(), p.actions());
     Ok(box_item(
         StyledContainer::new(
-            LayoutStyle::new().padding_all(16.0),
+            LayoutStyle::new().pad(16.0),
             |_| RectStyle::default(),
             vec![button(
                 || String::from("Inside"),
@@ -144,7 +144,7 @@ fn doubled(p: &PreviewContext) -> Built {
     let actions = p.actions();
     Ok(box_item(
         StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default(),
             vec![label(|| String::from("Open"))],
         )
@@ -362,7 +362,7 @@ fn volume(_: &PreviewContext) -> Built {
     .valued(move || crate::NumericValue::new(0.0..=1.0, level.get()).ok())
     .on_press(move |_| level.set(0.75));
     let more = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("More"))],
     )?
@@ -396,7 +396,7 @@ fn a_play_reads_the_value_and_the_expanded_state_a_reader_hears() {
 fn ticked_rows(_: &PreviewContext) -> Built {
     let ticked = signal(Toggled::Mixed);
     let row = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("src"))],
     )?
@@ -405,14 +405,14 @@ fn ticked_rows(_: &PreviewContext) -> Built {
     .checked(move || ticked.get())
     .on_press(move |_| ticked.set(Toggled::On));
     let all = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Select all"))],
     )?
     .stop(Role::CheckBox)
     .toggled(|| false);
     let plain = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("README.md"))],
     )?
@@ -445,7 +445,7 @@ fn a_play_reads_the_check_a_row_carries_beside_its_selection() {
 fn licensed(_: &PreviewContext) -> Built {
     let accepted = signal(false);
     let license = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Accept the license"))],
     )?
@@ -456,7 +456,7 @@ fn licensed(_: &PreviewContext) -> Built {
     .invalid(move || !accepted.get())
     .required(|| true);
     let locked = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Locked"))],
     )?
@@ -488,7 +488,7 @@ fn a_play_reads_what_describes_a_control_and_whether_it_is_invalid_required_or_d
 
 fn grouped(_: &PreviewContext) -> Built {
     let logo = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Logo"))],
     )?
@@ -498,7 +498,7 @@ fn grouped(_: &PreviewContext) -> Built {
         .role(Role::NamedGroup)
         .a11y_label(|| "Export");
     let alone = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Alone"))],
     )?
@@ -646,7 +646,7 @@ fn the_room_outside_a_node_is_the_widest_strip_beside_it() {
 fn hover_reader(_: &PreviewContext) -> Built {
     let over = signal(false);
     let target = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Target"))],
     )?
@@ -733,7 +733,7 @@ fn a_preview_that_declares_no_size_is_mounted_at_the_default() {
 fn link(name: &'static str, destination: crate::Destination) -> Box<dyn LayoutItem> {
     box_item(
         StyledContainer::new(
-            LayoutStyle::new().padding_all(8.0),
+            LayoutStyle::new().pad(8.0),
             |_| RectStyle::default(),
             vec![label(move || name.to_string())],
         )
@@ -962,7 +962,7 @@ fn work_that_keeps_starting_more_fails_the_step_that_finishes_it() {
 
 fn working(_: &PreviewContext) -> Built {
     let busy = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Export"))],
     )?
@@ -984,7 +984,7 @@ fn a_play_reads_a_control_at_work_as_busy() {
 
 fn chosen(_: &PreviewContext) -> Built {
     let chosen = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Brand refresh"))],
     )?
@@ -1006,7 +1006,7 @@ fn a_play_reads_a_button_marked_current() {
 
 fn current_item(_: &PreviewContext) -> Built {
     let item = StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::default(),
         vec![label(|| String::from("Frame 1"))],
     )?
@@ -1028,7 +1028,7 @@ fn stacked(_: &PreviewContext) -> Built {
     let row = move |name: &'static str| -> Built {
         Ok(box_item(
             StyledContainer::new(
-                LayoutStyle::new().padding_all(8.0),
+                LayoutStyle::new().pad(8.0),
                 |_| RectStyle::default(),
                 vec![label(move || String::from(name))],
             )?

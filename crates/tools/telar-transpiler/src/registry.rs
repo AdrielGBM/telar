@@ -746,7 +746,7 @@ pub const PRESENCE_VALUES: &[(&str, &str)] = &[("fade", "::telar::Transition::de
 pub const ABSOLUTE_VALUES: &[(&str, &str)] = &[("", "absolute"), ("fill", "absolute_fill")];
 
 /// `wrap` — a flag, spelled bare or as its own name.
-pub const WRAP_VALUES: &[(&str, &str)] = &[("", "flex_wrap")];
+pub const WRAP_VALUES: &[(&str, &str)] = &[("", "wrap")];
 
 /// `contents` — a flag: the box takes no part in layout.
 pub const CONTENTS_VALUES: &[(&str, &str)] = &[("", "contents")];

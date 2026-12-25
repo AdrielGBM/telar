@@ -205,14 +205,14 @@
 1830..1841	2989	`drawer_open`
 1849..1855	3049	`chosen`
 2063..2069	3823	`chosen`
-2141..2147	5196	`stacks`
-2163..2182	5229	`NavTransition::Fade`
-2190..2211	5267	`PagePolicy::Transient`
-2303..2320	5424	`(section, _route)`
-2329..2336	5661	`section`
-2526..2556	8086	`signal(Some(Section::Shadows))`
-2622..2628	8181	`chosen`
-2660..2690	8672	`signal(Some(Section::Shadows))`
-2755..2761	8767	`chosen`
-2817..2847	9258	`signal(Some(Section::Shadows))`
-2880..2886	9353	`chosen`
+2141..2147	5191	`stacks`
+2163..2182	5224	`NavTransition::Fade`
+2190..2211	5262	`PagePolicy::Transient`
+2303..2320	5419	`(section, _route)`
+2329..2336	5656	`section`
+2526..2556	8039	`signal(Some(Section::Shadows))`
+2622..2628	8134	`chosen`
+2660..2690	8625	`signal(Some(Section::Shadows))`
+2755..2761	8720	`chosen`
+2817..2847	9211	`signal(Some(Section::Shadows))`
+2880..2886	9306	`chosen`

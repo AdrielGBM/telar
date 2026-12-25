@@ -48,14 +48,12 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
     let list = Container::new(LayoutStyle::row(), children.build()?)?;
     let list_rect = layout_signal(list.layout_node()).expect("a tab list is registered");
     let mut held = None;
-    let scroll = LayoutScrollArea::new_with(
-        LayoutStyle::row().flex_shrink(1.0).min_width(0.0),
-        |viewport| {
+    let scroll =
+        LayoutScrollArea::new_with(LayoutStyle::row().shrink(1.0).min_width(0.0), |viewport| {
             held = Some(viewport);
             Ok(box_item(list))
-        },
-    )?
-    .wheel_scrolls_sideways();
+        })?
+        .wheel_scrolls_sideways();
     let scroll = match fade_edges {
         true => scroll.fade_edges(),
         false => scroll,
@@ -72,8 +70,8 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
     let overflows = move || overflows(list_rect.get().width, view.get().width);
     let strip_box = || {
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(1.0)
+            .align(AlignItems::CENTER)
+            .shrink(1.0)
             .min_width(0.0)
     };
     let (back, forward) = (Rc::clone(&walked), walked);
@@ -134,9 +132,9 @@ fn arrow(
     };
     let arrow_box = move || {
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
-            .flex_shrink(0.0)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
+            .shrink(0.0)
             .width(shared::side_around(
                 shared::icon_size(size),
                 shared::icon_pad(size),

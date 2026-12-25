@@ -36,10 +36,7 @@ fn a_column_aligned_to_its_start_starts_at_the_right_under_rtl() {
             let child = sized(engine, 50.0);
             let column = engine
                 .new_container(
-                    LayoutStyle::new()
-                        .flex_column()
-                        .width(WIDTH)
-                        .align_items(align),
+                    LayoutStyle::new().flex_column().width(WIDTH).align(align),
                     &[child],
                 )
                 .unwrap();
@@ -59,7 +56,7 @@ fn a_column_aligned_to_its_end_ends_at_the_left_under_rtl() {
                 LayoutStyle::new()
                     .flex_column()
                     .width(WIDTH)
-                    .align_items(AlignItems::FLEX_END),
+                    .align(AlignItems::FLEX_END),
                 &[child],
             )
             .unwrap();
@@ -85,7 +82,7 @@ fn align_self_start_in_a_column_mirrors_under_rtl() {
                 LayoutStyle::new()
                     .flex_column()
                     .width(WIDTH)
-                    .align_items(AlignItems::CENTER),
+                    .align(AlignItems::CENTER),
                 &[child],
             )
             .unwrap();
@@ -123,8 +120,8 @@ fn a_padded_page_places_its_preview_at_the_inline_start_corner() {
                     .flex_column()
                     .width(WIDTH)
                     .height(200.0)
-                    .padding_all(16.0)
-                    .align_items(AlignItems::FLEX_START),
+                    .pad(16.0)
+                    .align(AlignItems::FLEX_START),
                 &[mount],
             )
             .unwrap();
@@ -159,10 +156,7 @@ fn a_grid_places_its_first_column_at_the_inline_start() {
                 LayoutStyle::new()
                     .display_grid()
                     .width(WIDTH)
-                    .grid_template_columns(vec![
-                        TemplateTrack::px(100.0),
-                        TemplateTrack::px(200.0),
-                    ]),
+                    .col_tracks(vec![TemplateTrack::px(100.0), TemplateTrack::px(200.0)]),
                 &[first, second],
             )
             .unwrap();
@@ -214,7 +208,7 @@ fn a_row_justified_to_its_logical_start_starts_at_the_right_under_rtl() {
                 LayoutStyle::new()
                     .flex_row()
                     .width(WIDTH)
-                    .justify_content(crate::style::JustifyContent::START),
+                    .justify(crate::style::JustifyContent::START),
                 &[child],
             )
             .unwrap();
@@ -233,7 +227,7 @@ fn a_box_placed_from_the_left_stays_there_under_rtl() {
                 LayoutStyle::new()
                     .width(80.0)
                     .height(40.0)
-                    .margin_from_left(40.0),
+                    .margin_left(40.0),
             )
             .unwrap();
         let backdrop = engine
@@ -397,8 +391,8 @@ fn a_boxs_start_padding_sits_on_the_start_of_its_own_direction() {
             LayoutStyle::new()
                 .flex_column()
                 .width(WIDTH)
-                .align_items(AlignItems::START)
-                .padding_start(12.0),
+                .align(AlignItems::START)
+                .pad_start(12.0),
             &[child],
         )
         .unwrap();
@@ -456,7 +450,7 @@ fn a_leading_margin_adds_to_the_margin_the_node_declares_on_that_edge() {
                 LayoutStyle::new()
                     .width(30.0)
                     .height(20.0)
-                    .margin_inline_start(4.0),
+                    .margin_start(4.0),
             )
             .unwrap();
         let row = engine

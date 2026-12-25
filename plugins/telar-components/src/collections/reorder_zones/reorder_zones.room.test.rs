@@ -146,8 +146,7 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
         Axis::Horizontal => LayoutStyle::new().flex_column(),
         Axis::Vertical => LayoutStyle::new().flex_row(),
     };
-    let root =
-        Container::new(stacked.gap(24.0).align_items(AlignItems::START), containers).unwrap();
+    let root = Container::new(stacked.gap(24.0).align(AlignItems::START), containers).unwrap();
     let node = root.layout_node();
     let tree = ComponentList::new(box_item(root));
     lay_out(node, 800.0, 600.0);

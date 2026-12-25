@@ -438,7 +438,7 @@ pub mod markup {
 ///
 /// let shell = LayoutStyle::new()
 ///     .min_height(metrics::control_height(ControlSize::Regular))
-///     .padding_horizontal(metrics::control_pad_x(ControlSize::Regular));
+///     .pad_x(metrics::control_pad_x(ControlSize::Regular));
 /// let paint = |_r| RectStyle::default()
 ///     .with_border(Border::uniform(use_theme_tokens().control_border(), metrics::border_width()))
 ///     .with_radius(BorderRadius::all(metrics::radius_control()));

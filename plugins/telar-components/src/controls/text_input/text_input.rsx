@@ -327,7 +327,7 @@ fn counted(
             ),
         }
     };
-    let text = Text::declaring(shown, LayoutStyle::new().flex_shrink(0.0), move |t| {
+    let text = Text::declaring(shown, LayoutStyle::new().shrink(0.0), move |t| {
         let text = shared::quiet(size, t, shared::CAPTION_RATIO);
         if over() {
             text.with_color(shared::error_ink())

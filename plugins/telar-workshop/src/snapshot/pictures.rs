@@ -229,7 +229,7 @@ fn captioned(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let caption = Text::declaring(
         move || strings::text(key),
-        LayoutStyle::new().flex_shrink(0.0),
+        LayoutStyle::new().shrink(0.0),
         |text| workbench_muted(text.with_font_weight(600)),
     )?;
     let column = Container::new(
@@ -249,8 +249,8 @@ fn no_golden() -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     let centered = StyledContainer::new(
         fill()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),
         children![text],
     )?;
@@ -259,8 +259,8 @@ fn no_golden() -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 fn fill() -> LayoutStyle {
     LayoutStyle::column()
-        .flex_grow(1.0)
-        .flex_basis(0.0)
+        .grow(1.0)
+        .basis(0.0)
         .min_width(0.0)
         .min_height(0.0)
 }

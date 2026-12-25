@@ -38,7 +38,7 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__image_0, __text_0])?
         };
         let __col_1 = {
             let __image_1 = {
@@ -57,7 +57,7 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_1, __text_1])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__image_1, __text_1])?
         };
         let __col_2 = {
             let __image_2 = {
@@ -76,9 +76,9 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__image_2, __text_2])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__image_2, __text_2])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap().align_items(AlignItems::START), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
+        Container::new(LayoutStyle::new().flex_row().gap(20.0).wrap().align(AlignItems::START), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
     };
     Ok(Box::new(__row_0))
 }

@@ -44,7 +44,7 @@ pub fn baked_svg(props: BakedSvgProps) -> Result<Box<dyn LayoutItem>, LayoutErro
             )?
         };
         let __svg_2 = __svg_2.a11y_hidden();
-        Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__svg_0, __svg_1, __svg_2])?
+        Container::new(LayoutStyle::new().flex_row().gap(20.0).align(AlignItems::CENTER), children![__svg_0, __svg_1, __svg_2])?
     };
     Ok(Box::new(__row_0))
 }

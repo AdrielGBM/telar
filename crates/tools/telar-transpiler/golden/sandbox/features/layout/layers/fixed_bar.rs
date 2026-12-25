@@ -40,7 +40,7 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 if shown.get() {
                     let __layer_0 = {
-                        FixedLayer::new(LayoutStyle::new().flex_column().justify_content(JustifyContent::END).align_items(AlignItems::CENTER).padding_all(24.0), || {
+                        FixedLayer::new(LayoutStyle::new().flex_column().justify(JustifyContent::END).align(AlignItems::CENTER).pad(24.0), || {
                             let __row_0 = {
                                 let __text_1 = {
                                     Text::declaring(
@@ -50,7 +50,7 @@ pub fn fixed_bar(props: FixedBarProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                     )?
                                 };
                                 let __node_2 = button(ButtonProps::props().label("Tap").on_press({ let taps = taps.clone(); move |_| taps.update(|n| *n += 1) }).build())?;
-                                StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).padding_horizontal(16.0).padding_vertical(10.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_1, __node_2])?.role(::telar::Role::Section)
+                                StyledContainer::new(LayoutStyle::new().flex_row().gap(12.0).pad_x(16.0).pad_y(10.0).align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_1, __node_2])?.role(::telar::Role::Section)
                             };
                             let __row_0 = __row_0.a11y_label(|| "Fixed bar");
                             Ok(children![__row_0])

@@ -47,5 +47,5 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 388..395	1155	`reading`
-341..366	2093	`|_| calm.set(!calm.get())`
-523..530	2475	`reading`
+341..366	2069	`|_| calm.set(!calm.get())`
+523..530	2451	`reading`

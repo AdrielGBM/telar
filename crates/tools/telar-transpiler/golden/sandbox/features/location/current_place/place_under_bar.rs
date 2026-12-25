@@ -40,7 +40,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                         { let on_intro = on_intro.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::__markup::Handed(if on_intro.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let on_intro = on_intro.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_intro.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.to(move || page_anchor("place-intro")).current({ let on_intro = on_intro.clone(); move || on_intro.get() })
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(10.0).pad_y(4.0), { let on_intro = on_intro.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_intro.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.to(move || page_anchor("place-intro")).current({ let on_intro = on_intro.clone(); move || on_intro.get() })
             };
             let __sbox_1 = {
                 let __text_1 = {
@@ -51,7 +51,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                         { let on_usage = on_usage.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::__markup::Handed(if on_usage.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let on_usage = on_usage.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_usage.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_1])?.to(move || page_anchor("place-usage")).current({ let on_usage = on_usage.clone(); move || on_usage.get() })
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(10.0).pad_y(4.0), { let on_usage = on_usage.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_usage.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_1])?.to(move || page_anchor("place-usage")).current({ let on_usage = on_usage.clone(); move || on_usage.get() })
             };
             let __sbox_2 = {
                 let __text_2 = {
@@ -62,7 +62,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                         { let on_limits = on_limits.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::__markup::Handed(if on_limits.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let on_limits = on_limits.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_limits.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_2])?.to(move || page_anchor("place-limits")).current({ let on_limits = on_limits.clone(); move || on_limits.get() })
+                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(10.0).pad_y(4.0), { let on_limits = on_limits.clone(); let theme = theme.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(6.0)).declaring_if((&::telar::__markup::Handed(if on_limits.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_2])?.to(move || page_anchor("place-limits")).current({ let on_limits = on_limits.clone(); move || on_limits.get() })
             };
             let __text_3 = {
                 Text::declaring(
@@ -72,7 +72,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                 )?
             };
             let __text_3 = __text_3.a11y_hidden();
-            StyledContainer::new(LayoutStyle::new().flex_row().sticky().inset_top(0.0).height(BAR).width(SizeDimension::Percent(1.0)).gap(8.0).padding_horizontal(12.0).align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__sbox_0, __sbox_1, __sbox_2, __text_3])?.role(::telar::Role::Navigation)
+            StyledContainer::new(LayoutStyle::new().flex_row().sticky().inset_top(0.0).height(BAR).width(SizeDimension::Percent(1.0)).gap(8.0).pad_x(12.0).align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__sbox_0, __sbox_1, __sbox_2, __text_3])?.role(::telar::Role::Navigation)
         };
         let __row_0 = __row_0.a11y_label(|| "Places");
         let __col_1 = {
@@ -90,7 +90,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).padding_all(16.0).gap(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__text_4, __text_5])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).pad(16.0).gap(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__text_4, __text_5])?
         };
         let __col_1 = __col_1.page_anchor(|| "place-intro");
         let __col_2 = {
@@ -108,7 +108,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).padding_all(16.0).gap(8.0), children![__text_6, __text_7])?
+            Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).pad(16.0).gap(8.0), children![__text_6, __text_7])?
         };
         let __col_2 = __col_2.page_anchor(|| "place-usage");
         let __col_3 = {
@@ -126,7 +126,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).padding_all(16.0).gap(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__text_8, __text_9])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(420.0).pad(16.0).gap(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__text_8, __text_9])?
         };
         let __col_3 = __col_3.page_anchor(|| "place-limits");
         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)), children![__row_0, __col_1, __col_2, __col_3])?

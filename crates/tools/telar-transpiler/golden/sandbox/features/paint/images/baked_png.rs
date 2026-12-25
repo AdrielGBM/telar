@@ -35,7 +35,7 @@ pub fn baked_png(props: BakedPngProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 move || ObjectFit::Contain,
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::CENTER), children![__image_0, __image_1])?
+        Container::new(LayoutStyle::new().flex_row().gap(20.0).align(AlignItems::CENTER), children![__image_0, __image_1])?
     };
     Ok(Box::new(__row_0))
 }

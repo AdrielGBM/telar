@@ -42,7 +42,7 @@ impl ScrollPage {
     {
         let mut viewport = None;
         let mut scroll_area = LayoutScrollArea::new_with(
-            LayoutStyle::new().flex_grow(1.0).align_self_stretch(),
+            LayoutStyle::new().grow(1.0).align_self_stretch(),
             |handed| {
                 viewport = Some(handed.clone());
                 build(handed)
@@ -86,10 +86,10 @@ impl ScrollPage {
                 .flex_column()
                 .width(SizeDimension::Percent(1.0))
                 .height(SizeDimension::Percent(1.0))
-                .padding_top(insets.top)
-                .padding_bottom(insets.bottom)
-                .padding_left(insets.left)
-                .padding_right(insets.right);
+                .pad_top(insets.top)
+                .pad_bottom(insets.bottom)
+                .pad_left(insets.left)
+                .pad_right(insets.right);
             let _ = crate::context::set_layout_style(root, style);
         });
         self

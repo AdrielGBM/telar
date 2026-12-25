@@ -212,7 +212,7 @@ fn in_a_row(
         let row = telar::Container::new(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(telar::AlignItems::START),
+                .align(telar::AlignItems::START),
             vec![Box::new(control)],
         )
         .expect("the row builds");
@@ -414,7 +414,7 @@ fn mounted(item: Box<dyn LayoutItem>) -> ComponentList {
     let window = telar::Container::new(
         LayoutStyle::new()
             .flex_column()
-            .align_items(telar::AlignItems::START),
+            .align(telar::AlignItems::START),
         vec![item],
     )
     .expect("the window builds");
@@ -1131,8 +1131,8 @@ fn clear_of_the_edge(item: Box<dyn LayoutItem>) -> Box<dyn LayoutItem> {
         telar::Container::new(
             LayoutStyle::new()
                 .flex_column()
-                .align_items(telar::AlignItems::START)
-                .padding_all(telar::MIN_TARGET),
+                .align(telar::AlignItems::START)
+                .pad(telar::MIN_TARGET),
             vec![item],
         )
         .expect("the margin builds"),

@@ -53,7 +53,7 @@ pub fn strikethrough(props: StrikethroughProps) -> Result<Box<dyn LayoutItem>, L
                     { let done = done.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::__markup::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v)) },
                 )?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__node_0, __text_3])?
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__node_0, __text_3])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0), children![__text_0, __text_1, __text_2, __row_0])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(16.0).with_color(theme.get().ink) })
     };

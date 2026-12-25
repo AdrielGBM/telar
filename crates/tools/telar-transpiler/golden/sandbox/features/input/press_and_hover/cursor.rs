@@ -25,7 +25,7 @@ pub fn cursor(props: CursorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.cursor(Cursor::Pointer).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?.cursor(Cursor::Pointer).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,7 +35,7 @@ pub fn cursor(props: CursorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_1])?.cursor(Cursor::Crosshair).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_1])?.cursor(Cursor::Crosshair).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
         };
         let __sbox_2 = {
             let __text_2 = {
@@ -45,7 +45,7 @@ pub fn cursor(props: CursorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_2])?.cursor(Cursor::Grab).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_2])?.cursor(Cursor::Grab).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
         };
         let __sbox_3 = {
             let __text_3 = {
@@ -55,7 +55,7 @@ pub fn cursor(props: CursorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_3])?.cursor(Cursor::ColResize).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_3])?.cursor(Cursor::ColResize).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
         };
         let __sbox_4 = {
             let __text_4 = {
@@ -65,9 +65,9 @@ pub fn cursor(props: CursorProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_4])?.cursor(Cursor::NotAllowed).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_4])?.cursor(Cursor::NotAllowed).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
         };
-        Container::new(LayoutStyle::new().flex_row().gap(10.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
+        Container::new(LayoutStyle::new().flex_row().gap(10.0).wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
     };
     Ok(Box::new(__row_0))
 }

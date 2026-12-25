@@ -54,7 +54,7 @@ fn a_fitted_line_comes_to_its_share_of_the_box_holding_it_and_follows_it() {
     reset_layout_runtime();
     let text = fitted(FontFit::containing(0.6));
     let root = new_container(
-        LayoutStyle::new().flex_column().padding_all(20.0),
+        LayoutStyle::new().flex_column().pad(20.0),
         &[text.layout_node()],
     )
     .unwrap();
@@ -86,7 +86,7 @@ fn a_fitted_line_in_a_row_is_its_share_of_the_row_not_of_itself() {
     reset_layout_runtime();
     let text = fitted(FontFit::containing(0.5));
     let root = new_container(
-        LayoutStyle::new().flex_row().align_items(AlignItems::START),
+        LayoutStyle::new().flex_row().align(AlignItems::START),
         &[text.layout_node()],
     )
     .unwrap();

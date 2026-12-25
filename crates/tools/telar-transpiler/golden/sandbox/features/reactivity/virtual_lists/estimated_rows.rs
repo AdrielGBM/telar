@@ -62,7 +62,7 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).padding_horizontal(12.0).padding_vertical(10.0).gap(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0, __text_1])?
+                    StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).pad_x(12.0).pad_y(10.0).gap(4.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::zero() } }, children![__text_0, __text_1])?
                 };
                 Ok(box_item(__col_0))
             }

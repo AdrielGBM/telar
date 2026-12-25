@@ -244,13 +244,13 @@ fn a_view_box_path_is_fitted_to_the_rect_it_is_laid_out_in() {
 fn a_view_box_path_given_one_side_keeps_its_proportions() {
     let code = view_code("path d:\"M0,0 L20,10\" view_box:\"0 0 20 10\" stroke:#000000 width:40");
     assert!(
-        code.contains(".width(40.0)") && code.contains(".aspect_ratio(2.0)"),
+        code.contains(".width(40.0)") && code.contains(".aspect(2.0)"),
         "{code}"
     );
     let both = view_code(
         "path d:\"M0,0 L20,10\" view_box:\"0 0 20 10\" stroke:#000000 width:40 height:40",
     );
-    assert!(!both.contains("aspect_ratio"), "{both}");
+    assert!(!both.contains(".aspect("), "{both}");
     assert!(!both.contains(".width(20.0)"), "{both}");
 }
 
@@ -284,7 +284,7 @@ fn a_path_sized_by_its_class_keeps_that_size() {
         .unwrap()
         .rust_code;
     assert!(!code.contains(".width(24.0)"), "{code}");
-    assert!(!code.contains("aspect_ratio"), "{code}");
+    assert!(!code.contains(".aspect("), "{code}");
 }
 
 #[test]

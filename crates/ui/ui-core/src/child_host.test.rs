@@ -144,9 +144,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
     let sink = fired.clone();
 
     let mut row = Container::from_slots(
-        LayoutStyle::new()
-            .flex_row()
-            .align_items(AlignItems::CENTER),
+        LayoutStyle::new().flex_row().align(AlignItems::CENTER),
         vec![fragment(
             move || src.get(),
             |id: &i32| *id as u64,
@@ -157,8 +155,8 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
                         .flex_column()
                         .width(24.0)
                         .height(24.0)
-                        .align_items(AlignItems::CENTER)
-                        .justify_content(JustifyContent::CENTER),
+                        .align(AlignItems::CENTER)
+                        .justify(JustifyContent::CENTER),
                     move |_| RectStyle::default(),
                     vec![],
                 )?
@@ -224,16 +222,14 @@ fn stretch_row_of_fragment_chips_fills_the_zone_height() {
     let src = ids;
 
     let row = Container::from_slots(
-        LayoutStyle::new()
-            .flex_row()
-            .align_items(AlignItems::STRETCH),
+        LayoutStyle::new().flex_row().align(AlignItems::STRETCH),
         vec![fragment(
             move || src.get(),
             |id: &i32| *id as u64,
             move |_id| {
                 let sink = sink.clone();
                 let chip = StyledContainer::new(
-                    LayoutStyle::new().flex_column().padding_horizontal(10.0),
+                    LayoutStyle::new().flex_column().pad_x(10.0),
                     move |_| RectStyle::default(),
                     vec![Box::new(Container::new(
                         LayoutStyle::new().width(10.0).height(13.0),
@@ -252,7 +248,7 @@ fn stretch_row_of_fragment_chips_fills_the_zone_height() {
     let root = new_container(
         LayoutStyle::new()
             .flex_row()
-            .align_items(AlignItems::STRETCH)
+            .align(AlignItems::STRETCH)
             .width(200.0)
             .height(34.0),
         &[row.layout_node()],

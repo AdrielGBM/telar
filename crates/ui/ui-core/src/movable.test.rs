@@ -75,16 +75,13 @@ impl Probe {
 
 fn block(width: f32, height: f32) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(
-        LayoutStyle::new()
-            .width(width)
-            .height(height)
-            .flex_shrink(0.0),
+        LayoutStyle::new().width(width).height(height).shrink(0.0),
         vec![],
     )?))
 }
 
 fn fill() -> LayoutStyle {
-    LayoutStyle::new().flex_column().flex_grow(1.0)
+    LayoutStyle::new().flex_column().grow(1.0)
 }
 
 /// The subtree beside a sidebar when `wide`, and under a header otherwise: two arrangements rebuilt around it, as a window crossing a breakpoint rebuilds them.
@@ -97,11 +94,11 @@ fn arranged(movable: &Movable, wide: RwSignal<bool>) -> ReactiveList {
         move |wide| {
             let (style, items) = match wide {
                 true => (
-                    LayoutStyle::new().flex_row().flex_grow(1.0),
+                    LayoutStyle::new().flex_row().grow(1.0),
                     vec![block(SIDEBAR, 10.0)?, box_item(movable.outlet(fill())?)],
                 ),
                 false => (
-                    LayoutStyle::new().flex_column().flex_grow(1.0),
+                    LayoutStyle::new().flex_column().grow(1.0),
                     vec![block(10.0, HEADER)?, box_item(movable.outlet(fill())?)],
                 ),
             };

@@ -81,4 +81,4 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 227..231	1068	`logo`
-373..380	1915	`blurred`
+373..380	1909	`blurred`

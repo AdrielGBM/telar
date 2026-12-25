@@ -95,7 +95,7 @@ pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         inherited.with_color(use_theme_tokens().on_primary())
     })?;
     let container = StyledContainer::new(
-        LayoutStyle::row().padding_horizontal(use_theme_tokens().spacing()),
+        LayoutStyle::row().pad_x(use_theme_tokens().spacing()),
         move |rect| {
             let base = RectStyle::default()
                 .with_fill(use_theme_tokens().primary())
@@ -211,7 +211,7 @@ The layout tags of a `[view]` build widgets a Rust component builds the same way
 
 `LayoutStyle::column()` and `LayoutStyle::row()` are the styles those tags start from, and their attributes are the
 builder calls chained after it. Start from them rather than `LayoutStyle::new()`, which is a block box that ignores
-`gap`, `align_items` and `justify_content`.
+`gap`, `align` and `justify`.
 
 A box that only lays out is a `Container`, which takes `role`, `a11y_label`, `styled_by`, `on_press` and
 `input_transparent` (the pointer passes through it to what is beneath, its children still draw) like the painted one

@@ -14,7 +14,7 @@ fn scroll_in(
     engine.set_scroll_content(host, content).unwrap();
     let root = engine
         .new_container(
-            LayoutStyle::new().flex_row().align_items(AlignItems::START),
+            LayoutStyle::new().flex_row().align(AlignItems::START),
             &[host],
         )
         .unwrap();
@@ -55,11 +55,7 @@ fn a_scroll_containers_max_size_clamps_what_its_content_asks_for() {
 #[test]
 fn a_walk_stops_at_scroll_content_and_hands_it_back_to_walk_from_the_origin() {
     let mut engine = LayoutEngine::new();
-    let (root, host, content) = scroll_in(
-        &mut engine,
-        LayoutStyle::new().padding_all(10.0),
-        (240.0, 90.0),
-    );
+    let (root, host, content) = scroll_in(&mut engine, LayoutStyle::new().pad(10.0), (240.0, 90.0));
     let mut met = Vec::new();
     let view = engine.root_rect(root).unwrap();
     let walked = engine
@@ -117,7 +113,7 @@ fn a_document_is_told_the_scroll_container_is_a_block_whatever_it_was_declared()
     let mut engine = LayoutEngine::new();
     let content = engine.new_leaf(LayoutStyle::new()).unwrap();
     let host = engine
-        .new_leaf(LayoutStyle::new().flex_row().flex_grow(1.0))
+        .new_leaf(LayoutStyle::new().flex_row().grow(1.0))
         .unwrap();
     engine.set_scroll_content(host, content).unwrap();
     let css =
@@ -173,7 +169,7 @@ fn scroll_in_bounded_flex(row: bool, host_style: LayoutStyle) -> geometry_core::
 fn a_scroll_host_shrinks_below_its_content_as_a_column_item_without_a_zero_minimum() {
     let rect = scroll_in_bounded_flex(false, LayoutStyle::new());
     assert_eq!(rect.height, 100.0);
-    let grown = scroll_in_bounded_flex(false, LayoutStyle::new().flex_grow(1.0));
+    let grown = scroll_in_bounded_flex(false, LayoutStyle::new().grow(1.0));
     assert_eq!(grown.height, 100.0);
 }
 
@@ -181,7 +177,7 @@ fn a_scroll_host_shrinks_below_its_content_as_a_column_item_without_a_zero_minim
 fn a_scroll_host_shrinks_below_its_content_as_a_row_item_without_a_zero_minimum() {
     let rect = scroll_in_bounded_flex(true, LayoutStyle::new());
     assert_eq!(rect.width, 200.0);
-    let grown = scroll_in_bounded_flex(true, LayoutStyle::new().flex_grow(1.0));
+    let grown = scroll_in_bounded_flex(true, LayoutStyle::new().grow(1.0));
     assert_eq!(grown.width, 200.0);
 }
 
@@ -191,12 +187,7 @@ fn scroll_over_wide_row(
 ) -> (geometry_core::Rect, geometry_core::Rect) {
     let mut engine = LayoutEngine::new();
     let wide = engine
-        .new_leaf(
-            LayoutStyle::new()
-                .width(3000.0)
-                .height(20.0)
-                .flex_shrink(0.0),
-        )
+        .new_leaf(LayoutStyle::new().width(3000.0).height(20.0).shrink(0.0))
         .unwrap();
     let row = engine.new_container(row_style, &[wide]).unwrap();
     let host = engine.new_leaf(host_style).unwrap();
@@ -271,20 +262,12 @@ fn scroll_over_row_in(direction: Direction, row_padding: f32) -> (LayoutEngine, 
     let items: Vec<NodeId> = (0..3)
         .map(|_| {
             engine
-                .new_leaf(
-                    LayoutStyle::new()
-                        .width(400.0)
-                        .height(20.0)
-                        .flex_shrink(0.0),
-                )
+                .new_leaf(LayoutStyle::new().width(400.0).height(20.0).shrink(0.0))
                 .unwrap()
         })
         .collect();
     let row = engine
-        .new_container(
-            LayoutStyle::new().flex_row().padding_all(row_padding),
-            &items,
-        )
+        .new_container(LayoutStyle::new().flex_row().pad(row_padding), &items)
         .unwrap();
     let host = engine.new_leaf(LayoutStyle::new()).unwrap();
     engine.set_scroll_content(host, row).unwrap();

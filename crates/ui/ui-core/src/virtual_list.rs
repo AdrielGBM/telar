@@ -1070,7 +1070,7 @@ fn group_box<Item: RowItem>(
 
 /// A column that keeps its height and lays its rows one under the next.
 fn stacked() -> LayoutStyle {
-    LayoutStyle::column().flex_shrink(0.0)
+    LayoutStyle::column().shrink(0.0)
 }
 
 /// Keeps `origin` at where the list `node` starts in the scroll's content: a list drawn below a heading or anything else in the same scroll finds the rows on screen from its own top, not from the content's.
@@ -1164,7 +1164,7 @@ fn hash_key<Key: Hash>(key: &Key) -> u64 {
 
 fn spacer(height: f32) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(StyledContainer::new(
-        LayoutStyle::new().height(height).flex_shrink(0.0),
+        LayoutStyle::new().height(height).shrink(0.0),
         |_: Rect| RectStyle::default(),
         Vec::new(),
     )?))

@@ -43,7 +43,7 @@ fn table(engine: &mut LayoutEngine) -> (NodeId, [NodeId; 2], [[NodeId; 3]; 2]) {
         .new_container(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::repeat(3, TemplateTrack::auto())])
+                .col_tracks(vec![TemplateTrack::repeat(3, TemplateTrack::auto())])
                 .gap(10.0),
             &rows,
         )

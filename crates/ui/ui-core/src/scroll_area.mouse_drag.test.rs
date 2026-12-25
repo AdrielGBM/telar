@@ -24,7 +24,7 @@ const AT: (f64, f64) = (150.0, 20.0);
 fn item(pressed: &Rc<Cell<u32>>, dragged: Option<&Rc<Cell<u32>>>) -> Box<dyn LayoutItem> {
     let pressed = Rc::clone(pressed);
     let item = StyledContainer::new(
-        LayoutStyle::new().width(ITEM).height(40.0).flex_shrink(0.0),
+        LayoutStyle::new().width(ITEM).height(40.0).shrink(0.0),
         |_r| RectStyle::default(),
         vec![],
     )

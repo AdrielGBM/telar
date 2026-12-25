@@ -170,9 +170,9 @@ fn centered(items: Vec<Box<dyn LayoutItem>>) -> Box<dyn LayoutItem> {
         Container::new(
             LayoutStyle::row()
                 .gap(16.0)
-                .flex_grow(1.0)
-                .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::CENTER),
+                .grow(1.0)
+                .align(AlignItems::CENTER)
+                .justify(JustifyContent::CENTER),
             items,
         )
         .expect("the window's content builds"),

@@ -33,7 +33,7 @@ pub fn surface_units(props: SurfaceUnitsProps) -> Result<Box<dyn LayoutItem>, La
             let __sbox_4 = {
                 StyledContainer::new(LayoutStyle::new().flex_column().height(30.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().warning).with_radius(BorderRadius::all(6.0)) }, children![])?
             };
-            Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::length(SizeDimension::SurfaceWidth(0.15)), TemplateTrack::fr(1.0)]).gap(10.0), children![__sbox_3, __sbox_4])?
+            Container::new(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::length(SizeDimension::SurfaceWidth(0.15)), TemplateTrack::fr(1.0)]).gap(10.0), children![__sbox_3, __sbox_4])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2, __node_0])?
     };

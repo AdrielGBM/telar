@@ -21,7 +21,7 @@ pub fn name_from_state(props: NameFromStateProps) -> Result<Box<dyn LayoutItem>,
     let __row_0 = {
         let __sbox_0 = {
             let __node_0 = icon(IconProps::props().name(("lucide:smile", crate::__rsx_assets::ASSET_4AF7F703.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_all(12.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__node_0])?.on_press({ let mood = mood.clone(); move |_| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() }) })
+            StyledContainer::new(LayoutStyle::new().flex_column().pad(12.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__node_0])?.on_press({ let mood = mood.clone(); move |_| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() }) })
         };
         let __sbox_0 = __sbox_0.a11y_label({ let mood = mood.clone(); move || ::std::string::ToString::to_string(&(format!("Mood: {}", mood.get()))) });
         let __text_0 = {
@@ -31,7 +31,7 @@ pub fn name_from_state(props: NameFromStateProps) -> Result<Box<dyn LayoutItem>,
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
             )?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_0])?
+        Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__sbox_0, __text_0])?
     };
     Ok(Box::new(__row_0))
 }

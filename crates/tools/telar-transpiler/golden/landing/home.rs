@@ -40,7 +40,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(20.0).with_color(theme.get().dark) },
                         )?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__node_0, __text_0])?
+                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__node_0, __text_0])?
                 };
                 let __row_2 = {
                     let __text_1 = {
@@ -65,11 +65,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         )?
                     };
                     let __node_1 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
-                    Container::new(LayoutStyle::new().flex_row().gap(24.0).align_items(AlignItems::CENTER).flex_wrap(), children![__text_1, __text_2, __text_3, __node_1])?
+                    Container::new(LayoutStyle::new().flex_row().gap(24.0).align(AlignItems::CENTER).wrap(), children![__text_1, __text_2, __text_3, __node_1])?
                 };
-                Container::new(LayoutStyle::new().flex_row().flex_row().width(SizeDimension::Percent(1.0)).max_width(1120.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::SPACE_BETWEEN).flex_wrap().gap(12.0), children![__row_1, __row_2])?
+                Container::new(LayoutStyle::new().flex_row().flex_row().width(SizeDimension::Percent(1.0)).max_width(1120.0).align(AlignItems::CENTER).justify(JustifyContent::SPACE_BETWEEN).wrap().gap(12.0), children![__row_1, __row_2])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__row_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(14.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__row_0])?
         };
         let __sbox_1 = {
             let __col_1 = {
@@ -92,7 +92,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let __row_4 = {
                             let __node_2 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
                             let __node_3 = button(ButtonProps::props().label("Read the docs").variant(::telar::__markup::kw::outline).__forward_tone(PRIMARY).build())?;
-                            Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap(), children![__node_2, __node_3])?
+                            Container::new(LayoutStyle::new().flex_row().gap(12.0).wrap(), children![__node_2, __node_3])?
                         };
                         let __text_6 = {
                             Text::declaring(
@@ -101,7 +101,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().accent) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(320.0).gap(20.0), children![__text_4, __text_5, __row_4, __text_6])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(320.0).gap(20.0), children![__text_4, __text_5, __row_4, __text_6])?
                     };
                     let __col_3 = {
                         let __image_0 = {
@@ -113,13 +113,13 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(320.0), children![__image_0])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(320.0), children![__image_0])?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(48.0).flex_wrap().align_items(AlignItems::CENTER), children![__col_2, __col_3])?
+                    Container::new(LayoutStyle::new().flex_row().gap(48.0).wrap().align(AlignItems::CENTER), children![__col_2, __col_3])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(40.0), children![__row_3])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_1])?
         };
         let __sbox_2 = {
             let __col_4 = {
@@ -146,7 +146,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(170.0).padding_all(24.0).gap(6.0).flex_column().align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_8, __text_9])?
+                        StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).min_width(170.0).pad(24.0).gap(6.0).flex_column().align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_8, __text_9])?
                     };
                     let __sbox_4 = {
                         let __text_10 = {
@@ -163,7 +163,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(170.0).padding_all(24.0).gap(6.0).flex_column().align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_10, __text_11])?
+                        StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).min_width(170.0).pad(24.0).gap(6.0).flex_column().align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_10, __text_11])?
                     };
                     let __sbox_5 = {
                         let __text_12 = {
@@ -180,7 +180,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(170.0).padding_all(24.0).gap(6.0).flex_column().align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_12, __text_13])?
+                        StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).min_width(170.0).pad(24.0).gap(6.0).flex_column().align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_12, __text_13])?
                     };
                     let __sbox_6 = {
                         let __text_14 = {
@@ -197,13 +197,13 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(170.0).padding_all(24.0).gap(6.0).flex_column().align_items(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_14, __text_15])?
+                        StyledContainer::new(LayoutStyle::new().flex_column().grow(1.0).min_width(170.0).pad(24.0).gap(6.0).flex_column().align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) } }, children![__text_14, __text_15])?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap(), children![__sbox_3, __sbox_4, __sbox_5, __sbox_6])?
+                    Container::new(LayoutStyle::new().flex_row().gap(20.0).wrap(), children![__sbox_3, __sbox_4, __sbox_5, __sbox_6])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(24.0), children![__text_7, __row_5])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__col_4])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__col_4])?
         };
         let __sbox_7 = {
             let __col_5 = {
@@ -273,11 +273,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         feature_card(FeatureCardProps::props().title("Cross-platform").body("One codebase targets desktop and Android with native event loops.").icon(__recipe_icon).build())?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(24.0).flex_wrap(), children![__node_4, __node_6, __node_8, __node_10])?
+                    Container::new(LayoutStyle::new().flex_row().gap(24.0).wrap(), children![__node_4, __node_6, __node_8, __node_10])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(28.0), children![__col_6, __row_6])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_5])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_5])?
         };
         let __sbox_8 = {
             let __col_7 = {
@@ -316,7 +316,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_1, __text_20])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(280.0).gap(8.0), children![__image_1, __text_20])?
                     };
                     let __col_10 = {
                         let __image_2 = {
@@ -335,7 +335,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_2, __text_21])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(280.0).gap(8.0), children![__image_2, __text_21])?
                     };
                     let __col_11 = {
                         let __image_3 = {
@@ -354,13 +354,13 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(280.0).gap(8.0), children![__image_3, __text_22])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(280.0).gap(8.0), children![__image_3, __text_22])?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap(), children![__col_9, __col_10, __col_11])?
+                    Container::new(LayoutStyle::new().flex_row().gap(20.0).wrap(), children![__col_9, __col_10, __col_11])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(28.0), children![__col_8, __row_7])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__col_7])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__col_7])?
         };
         let __sbox_9 = {
             let __col_12 = {
@@ -375,7 +375,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 move || ObjectFit::Contain,
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(300.0), children![__image_4])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(300.0), children![__image_4])?
                     };
                     let __col_14 = {
                         let __text_23 = {
@@ -401,15 +401,15 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(PRIMARY),
                                 )?
                             };
-                            Container::new(LayoutStyle::new().flex_row().gap(6.0).align_items(AlignItems::CENTER), children![__node_12, __text_25])?
+                            Container::new(LayoutStyle::new().flex_row().gap(6.0).align(AlignItems::CENTER), children![__node_12, __text_25])?
                         };
-                        Container::new(LayoutStyle::new().flex_column().flex_grow(1.0).min_width(300.0).gap(14.0), children![__text_23, __text_24, __row_9])?
+                        Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(300.0).gap(14.0), children![__text_23, __text_24, __row_9])?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(48.0).flex_wrap().align_items(AlignItems::CENTER), children![__col_13, __col_14])?
+                    Container::new(LayoutStyle::new().flex_row().gap(48.0).wrap().align(AlignItems::CENTER), children![__col_13, __col_14])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(40.0), children![__row_8])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_12])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::zero()) }, children![__col_12])?
         };
         let __sbox_10 = {
             let __col_15 = {
@@ -436,11 +436,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                         )?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER).flex_wrap(), children![__node_13, __text_28])?
+                    Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER).wrap(), children![__node_13, __text_28])?
                 };
-                Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).align_items(AlignItems::CENTER).gap(16.0), children![__text_26, __text_27, __row_10])?
+                Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).align(AlignItems::CENTER).gap(16.0), children![__text_26, __text_27, __row_10])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(64.0), move |_| RectStyle::default().with_fill(PRIMARY), children![__col_15])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(64.0), move |_| RectStyle::default().with_fill(PRIMARY), children![__col_15])?
         };
         let __sbox_11 = {
             let __row_11 = {
@@ -454,7 +454,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().on_primary) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__node_14, __text_29])?
+                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__node_14, __text_29])?
                     };
                     let __text_30 = {
                         Text::declaring(
@@ -463,7 +463,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().on_dark) },
                         )?
                     };
-                    Container::new(LayoutStyle::new().flex_column().gap(8.0).flex_grow(1.0).min_width(200.0), children![__row_12, __text_30])?
+                    Container::new(LayoutStyle::new().flex_column().gap(8.0).grow(1.0).min_width(200.0), children![__row_12, __text_30])?
                 };
                 let __col_17 = {
                     let __text_31 = {
@@ -513,9 +513,9 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     };
                     Container::new(LayoutStyle::new().flex_column().gap(6.0).min_width(140.0), children![__text_34, __text_35, __text_36])?
                 };
-                Container::new(LayoutStyle::new().flex_row().flex_row().width(SizeDimension::Percent(1.0)).max_width(1120.0).justify_content(JustifyContent::SPACE_BETWEEN).gap(32.0), children![__col_16, __col_17, __col_18])?
+                Container::new(LayoutStyle::new().flex_row().flex_row().width(SizeDimension::Percent(1.0)).max_width(1120.0).justify(JustifyContent::SPACE_BETWEEN).gap(32.0), children![__col_16, __col_17, __col_18])?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align_items(AlignItems::CENTER).padding_horizontal(24.0).padding_vertical(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().dark).with_radius(BorderRadius::zero()) }, children![__row_11])?
+            StyledContainer::new(LayoutStyle::new().flex_column().flex_column().align(AlignItems::CENTER).pad_x(24.0).pad_y(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().dark).with_radius(BorderRadius::zero()) }, children![__row_11])?
         };
         Container::new(LayoutStyle::new().flex_column().flex_column(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_7, __sbox_8, __sbox_9, __sbox_10, __sbox_11])?
     };

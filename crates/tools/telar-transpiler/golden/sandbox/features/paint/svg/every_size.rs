@@ -60,7 +60,7 @@ pub fn every_size(props: EverySizeProps) -> Result<Box<dyn LayoutItem>, LayoutEr
             )?
         };
         let __svg_3 = __svg_3.a11y_label(|| "A star");
-        Container::new(LayoutStyle::new().flex_row().gap(20.0).align_items(AlignItems::END), children![__svg_0, __svg_1, __svg_2, __svg_3])?
+        Container::new(LayoutStyle::new().flex_row().gap(20.0).align(AlignItems::END), children![__svg_0, __svg_1, __svg_2, __svg_3])?
     };
     Ok(Box::new(__row_0))
 }

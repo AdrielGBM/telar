@@ -313,7 +313,7 @@ fn even(length: f32) -> f32 {
 /// The square a mark stands in, an icon of the size it is drawn at, as an icon set's square holds its drawing with air round it: words stand as far from a chevron as from an icon, and a theme that maps a mark to an icon moves nothing.
 fn mark_box(icon: f32) -> LayoutStyle {
     let side = even(icon);
-    LayoutStyle::new().width(side).height(side).flex_shrink(0.0)
+    LayoutStyle::new().width(side).height(side).shrink(0.0)
 }
 
 /// How large a mark's strokes are drawn.
@@ -802,7 +802,7 @@ pub(crate) fn filling_mark(
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let drawn = MarkLeaf {
-        leaf: LayoutLeaf::register(LayoutStyle::new().flex_shrink(0.0))?,
+        leaf: LayoutLeaf::register(LayoutStyle::new().shrink(0.0))?,
         strokes: Strokes::Filling,
         shape: Box::new(shape),
         ink: Box::new(ink),

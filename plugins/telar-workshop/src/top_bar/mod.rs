@@ -64,10 +64,10 @@ pub(crate) fn top_bar(
     let centered = centering(start.layout_node(), end.layout_node(), laid_out);
     let bar = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
+            .align(AlignItems::CENTER)
+            .shrink(0.0)
             .height(HEIGHT)
-            .padding_horizontal(WORKBENCH_GRID)
+            .pad_x(WORKBENCH_GRID)
             .gap(GAP),
         |_| RectStyle::default(),
         vec![
@@ -111,11 +111,11 @@ fn side(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let style = move || {
         let side = LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(justify);
+            .align(AlignItems::CENTER)
+            .justify(justify);
         match centered.get() {
-            true => side.flex_grow(1.0).flex_shrink(1.0).flex_basis(0.0),
-            false => side.flex_shrink(0.0),
+            true => side.grow(1.0).shrink(1.0).basis(0.0),
+            false => side.shrink(0.0),
         }
     };
     let side = Container::new(style(), vec![group])?.styled_by(style);
@@ -125,17 +125,15 @@ fn side(
 /// The controls of one end, as wide as they are whatever share of the bar the end has.
 fn group() -> LayoutStyle {
     LayoutStyle::row()
-        .align_items(AlignItems::CENTER)
-        .flex_shrink(0.0)
+        .align(AlignItems::CENTER)
+        .shrink(0.0)
         .gap(GAP)
 }
 
 /// A control of the bar, which keeps every stroke started on it rather than letting it move the window.
 fn held(control: Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let held = StyledContainer::new(
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0),
+        LayoutStyle::row().align(AlignItems::CENTER).shrink(0.0),
         |_| RectStyle::default(),
         vec![control],
     )?
@@ -180,15 +178,15 @@ fn start(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
 fn preview_label() -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = Text::declaring(
         || strings::text(PREVIEW),
-        LayoutStyle::new().flex_shrink(0.0),
+        LayoutStyle::new().shrink(0.0),
         |text| text.with_font_weight(600).with_text_wrap(TextWrap::NoWrap),
     )?;
     let boxed = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
+            .align(AlignItems::CENTER)
+            .shrink(0.0)
             .height(control_height(ControlSize::Regular))
-            .padding_horizontal(control_pad_x(ControlSize::Regular)),
+            .pad_x(control_pad_x(ControlSize::Regular)),
         children![label],
     )?;
     Ok(box_item(boxed))
@@ -218,13 +216,13 @@ fn middle(
     let project = Rc::clone(project);
     let style = move || {
         let middle = LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
-            .flex_shrink(1.0)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
+            .shrink(1.0)
             .min_width(0.0);
         match centered.get() {
             true => middle,
-            false => middle.flex_grow(1.0).flex_basis(0.0),
+            false => middle.grow(1.0).basis(0.0),
         }
     };
     let middle = ReactiveList::with_style(

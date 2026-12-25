@@ -86,4 +86,4 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 99..104	1055	`shown`
 155..159	1291	`taps`
-516..544	2897	`|_| taps.update(|n| *n += 1)`
+516..544	2875	`|_| taps.update(|n| *n += 1)`

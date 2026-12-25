@@ -20,7 +20,7 @@ pub fn offset(props: OffsetProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_1 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(170.0).height(80.0), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: None, shadow: Some(Shadow::new(8.0, 8.0, 4.0, theme.get().warning)), radius: BorderRadius::all(10.0) } }, children![])?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(12.0), move |_| RectStyle::default(), children![__sbox_1])?
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(12.0), move |_| RectStyle::default(), children![__sbox_1])?
     };
     Ok(Box::new(__sbox_0))
 }

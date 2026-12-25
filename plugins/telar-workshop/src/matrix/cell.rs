@@ -206,7 +206,7 @@ pub(super) fn cell(
     )?;
     let slot = Container::new(
         LayoutStyle::column()
-            .flex_shrink(0.0)
+            .shrink(0.0)
             .width(CELL_WIDTH)
             .height(viewport.height * scale),
         children![deferred],
@@ -219,10 +219,10 @@ pub(super) fn cell(
     });
     let card = StyledContainer::new(
         LayoutStyle::column()
-            .flex_shrink(0.0)
+            .shrink(0.0)
             .width(CELL_OUTER_WIDTH)
             .gap(WORKBENCH_GRID / 2.0)
-            .padding_all(PAD),
+            .pad(PAD),
         move |_| {
             let tokens = use_workbench_tokens();
             let border = match focused.get() {
@@ -257,7 +257,7 @@ pub(super) fn cell(
             .children(rows)
             .build(),
     )?;
-    let column = Container::new(LayoutStyle::column().flex_shrink(0.0), vec![menu])?;
+    let column = Container::new(LayoutStyle::column().shrink(0.0), vec![menu])?;
     Ok(box_item(column))
 }
 
@@ -288,9 +288,9 @@ fn focus_toggle(
     )?;
     let toggle = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .min_height(WORKBENCH_GRID * 3.0)
-            .padding_horizontal(WORKBENCH_GRID / 2.0),
+            .pad_x(WORKBENCH_GRID / 2.0),
         |_| RectStyle::default().with_radius(BorderRadius::all(WORKBENCH_RADIUS)),
         children![text],
     )?
@@ -303,7 +303,7 @@ fn focus_toggle(
 
 fn badges(statuses: Memo<Vec<Status>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let row = ReactiveList::with_style(
-        LayoutStyle::row().flex_wrap().gap(WORKBENCH_GRID / 2.0),
+        LayoutStyle::row().wrap().gap(WORKBENCH_GRID / 2.0),
         move || statuses.get(),
         |status: &Status| format!("{status:?}"),
         |status| {
@@ -414,7 +414,7 @@ fn mounted(
         held.replace(Some(play));
     });
     on_cleanup(move || drop(keeper.take()));
-    let frame = SurfaceFrame::sized(Rc::clone(&canvas), LayoutStyle::new().flex_shrink(0.0))?;
+    let frame = SurfaceFrame::sized(Rc::clone(&canvas), LayoutStyle::new().shrink(0.0))?;
     follow_while_focused(state, focused, canvas);
     let inspection = state.inspection();
     let marks = ReactiveList::with_style(

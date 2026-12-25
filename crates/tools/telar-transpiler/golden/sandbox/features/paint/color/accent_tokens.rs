@@ -28,7 +28,7 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_0, __text_0])?
         };
         let __col_1 = {
             let __sbox_1 = {
@@ -41,7 +41,7 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_1])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_1, __text_1])?
         };
         let __col_2 = {
             let __sbox_2 = {
@@ -54,7 +54,7 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_2, __text_2])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_2, __text_2])?
         };
         let __col_3 = {
             let __sbox_3 = {
@@ -67,7 +67,7 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_3, __text_3])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_3, __text_3])?
         };
         let __col_4 = {
             let __sbox_4 = {
@@ -80,7 +80,7 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_4, __text_4])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_4, __text_4])?
         };
         let __col_5 = {
             let __sbox_5 = {
@@ -93,9 +93,9 @@ pub fn accent_tokens(props: AccentTokensProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_5, __text_5])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_5, __text_5])?
         };
-        Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(120.0), TemplateTrack::fr(1.0)))]).gap(12.0).width(SizeDimension::Percent(1.0)), children![__col_0, __col_1, __col_2, __col_3, __col_4, __col_5])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+        Container::new(LayoutStyle::new().display_grid().col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(TemplateTrack::px(120.0), TemplateTrack::fr(1.0)))]).gap(12.0).width(SizeDimension::Percent(1.0)), children![__col_0, __col_1, __col_2, __col_3, __col_4, __col_5])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
     };
     Ok(Box::new(__node_0))
 }

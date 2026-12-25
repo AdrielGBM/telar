@@ -175,11 +175,11 @@ impl TemplateTrack {
         }
     }
 
-    /// For `grid_auto_rows`/`grid_auto_columns`, which — like CSS's `grid-auto-rows`/`grid-auto-columns` — size one implicit track at a time and have no `repeat()` form.
+    /// For `auto_rows`/`auto_cols`, which — like CSS's `grid-auto-rows`/`grid-auto-columns` — size one implicit track at a time and have no `repeat()` form.
     pub(crate) fn assert_single(&self) {
         if matches!(self.0, Track::Repeat(..)) {
             panic!(
-                "grid_auto_rows/grid_auto_columns take single tracks; repeat() has no meaning as an auto track"
+                "auto_rows/auto_cols take single tracks; repeat() has no meaning as an auto track"
             )
         }
     }

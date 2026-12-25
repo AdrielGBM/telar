@@ -27,7 +27,7 @@ pub fn declarative_paths_preview_0(__preview: &::telar::preview::PreviewContext)
             Path::declaring(LayoutStyle::new().width(48.0).height(48.0).bordered(), move |__rect: Rect, __text_style: &TextStyle| { let __text = Reactive::Const(BoxText::drawn_in(__text_style)); (std::sync::Arc::new(__path_data.fitted(Rect::new(0.0, 0.0, 24.0, 24.0), __rect)), PathStyle { fill: None, stroke: Some(Stroke::new(__text.get().ink, 2.0).with_cap(LineCap::Round)), shadow: None, fill_rule: FillRule::Winding }) })?
         };
         let __path_1 = __path_1.a11y_hidden();
-        Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__path_0, __path_1])?.declaring(move || Declared::default().with_color(Color::rgba(255.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0)))
+        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__path_0, __path_1])?.declaring(move || Declared::default().with_color(Color::rgba(255.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0)))
     };
     Ok(Box::new(__row_0))
 }

@@ -83,7 +83,7 @@ fn a_content_size_is_the_content_s_size_to_a_browser_too() {
     let out = css(LayoutStyle::new()
         .width(SizeDimension::Content)
         .height(SizeDimension::Content)
-        .flex_basis(SizeDimension::Content));
+        .basis(SizeDimension::Content));
     assert!(out.contains("width:max-content;"), "got {out}");
     assert!(out.contains("height:max-content;"), "got {out}");
     assert!(out.contains("flex-basis:max-content;"), "got {out}");
@@ -91,34 +91,32 @@ fn a_content_size_is_the_content_s_size_to_a_browser_too() {
 
 #[test]
 fn equal_edges_collapse_to_one_value() {
-    let out = css(LayoutStyle::new().padding_all(24.0));
+    let out = css(LayoutStyle::new().pad(24.0));
     assert!(out.contains("padding:24px;"), "got {out}");
 }
 
 #[test]
 fn a_vertical_and_horizontal_pair_collapses_to_two() {
-    let out = css(LayoutStyle::new()
-        .padding_vertical(8.0)
-        .padding_horizontal(16.0));
+    let out = css(LayoutStyle::new().pad_y(8.0).pad_x(16.0));
     assert!(out.contains("padding:8px 16px;"), "got {out}");
 }
 
 #[test]
 fn four_different_edges_stay_four() {
     let out = css(LayoutStyle::new()
-        .padding_top(1.0)
-        .padding_right(2.0)
-        .padding_bottom(3.0)
-        .padding_left(4.0));
+        .pad_top(1.0)
+        .pad_right(2.0)
+        .pad_bottom(3.0)
+        .pad_left(4.0));
     assert!(out.contains("padding:1px 2px 3px 4px;"), "got {out}");
 }
 
 #[test]
 fn zero_padding_is_left_unsaid() {
     assert!(
-        !css(LayoutStyle::new().padding_all(0.0)).contains("padding"),
+        !css(LayoutStyle::new().pad(0.0)).contains("padding"),
         "a zero padding is the default, so it needs no declaration: {}",
-        css(LayoutStyle::new().padding_all(0.0))
+        css(LayoutStyle::new().pad(0.0))
     );
 }
 
@@ -131,9 +129,9 @@ fn a_gap_is_row_then_column() {
 #[test]
 fn a_shrink_that_is_not_the_default_is_stated() {
     assert!(
-        css(LayoutStyle::new().flex_shrink(0.0)).contains("flex-shrink:0;"),
+        css(LayoutStyle::new().shrink(0.0)).contains("flex-shrink:0;"),
         "{}",
-        css(LayoutStyle::new().flex_shrink(0.0))
+        css(LayoutStyle::new().shrink(0.0))
     );
     assert!(
         !css(LayoutStyle::new()).contains("flex-shrink"),
@@ -145,19 +143,16 @@ fn a_shrink_that_is_not_the_default_is_stated() {
 #[test]
 fn a_grown_item_says_so() {
     assert!(
-        css(LayoutStyle::new().flex_grow(1.0)).contains("flex-grow:1;"),
+        css(LayoutStyle::new().grow(1.0)).contains("flex-grow:1;"),
         "{}",
-        css(LayoutStyle::new().flex_grow(1.0))
+        css(LayoutStyle::new().grow(1.0))
     );
 }
 
 #[test]
 fn a_hidden_box_says_nothing_else() {
     assert_eq!(
-        css(LayoutStyle::new()
-            .flex_row()
-            .padding_all(8.0)
-            .display_none()),
+        css(LayoutStyle::new().flex_row().pad(8.0).display_none()),
         "display:none;"
     );
 }
@@ -186,8 +181,8 @@ fn a_pinned_side_leaves_out_its_insets_and_margins() {
         .inset_bottom(SizeDimension::Percent(0.1))
         .inset_start(SizeDimension::Px(30.0))
         .inset_end(SizeDimension::Px(40.0))
-        .margin_inline_start(SizeDimension::Px(5.0))
-        .margin_block_end(SizeDimension::Px(6.0)));
+        .margin_start(SizeDimension::Px(5.0))
+        .margin_bottom(SizeDimension::Px(6.0)));
     assert!(
         out.contains("width:calc(100% - 30px - 40px - 5px);"),
         "got {out}"
@@ -219,7 +214,7 @@ fn a_size_the_style_gives_wins_over_its_insets() {
 /// Taffy fills the width from the insets and lets a ratio answer for the height before reading the height's own insets.
 #[test]
 fn a_ratio_answers_for_the_height_of_a_pinned_box() {
-    let out = css(LayoutStyle::new().absolute_fill().aspect_ratio(2.0));
+    let out = css(LayoutStyle::new().absolute_fill().aspect(2.0));
     assert!(out.contains("width:100%;"), "got {out}");
     assert!(!out.contains("height:"), "got {out}");
 }
@@ -229,7 +224,7 @@ fn a_ratio_answers_for_the_height_of_a_pinned_box() {
 fn a_percentage_margin_on_the_block_axis_is_left_to_the_browser() {
     let out = css(LayoutStyle::new()
         .absolute_fill()
-        .margin_block_start(SizeDimension::Percent(0.05)));
+        .margin_top(SizeDimension::Percent(0.05)));
     assert!(out.contains("width:100%;"), "got {out}");
     assert!(!out.contains("height:"), "got {out}");
 }
@@ -256,8 +251,8 @@ fn an_unpinned_absolute_box_leaves_its_edges_alone() {
 fn alignment_keeps_its_css_spelling() {
     let out = css(LayoutStyle::new()
         .flex_row()
-        .align_items(AlignItems::CENTER)
-        .justify_content(JustifyContent::SPACE_BETWEEN));
+        .align(AlignItems::CENTER)
+        .justify(JustifyContent::SPACE_BETWEEN));
     assert!(out.contains("align-items:center;"), "got {out}");
     assert!(out.contains("justify-content:space-between;"), "got {out}");
 }
@@ -265,16 +260,16 @@ fn alignment_keeps_its_css_spelling() {
 #[test]
 fn an_aspect_ratio_needs_no_unit() {
     assert!(
-        css(LayoutStyle::new().aspect_ratio(1.5)).contains("aspect-ratio:1.5;"),
+        css(LayoutStyle::new().aspect(1.5)).contains("aspect-ratio:1.5;"),
         "{}",
-        css(LayoutStyle::new().aspect_ratio(1.5))
+        css(LayoutStyle::new().aspect(1.5))
     );
 }
 
 /// A logical edge has to land on the physical one the direction chose, and land on the *same* one Taffy resolved it to — the whole point of going through `resolve` rather than reading the logical fields.
 #[test]
 fn a_logical_edge_follows_the_direction() {
-    let style = LayoutStyle::new().padding_start(SizeDimension::Px(20.0));
+    let style = LayoutStyle::new().pad_start(SizeDimension::Px(20.0));
     assert!(
         style
             .to_css(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT)

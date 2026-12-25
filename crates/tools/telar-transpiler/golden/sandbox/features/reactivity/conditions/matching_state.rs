@@ -44,7 +44,7 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                                 )?
                             };
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
+                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__sbox_0)));
                     }
@@ -57,7 +57,7 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                                 )?
                             };
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
+                            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(44.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().success).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
                         };
                         __slots.push(ChildSlot::stat(box_item(__sbox_1)));
                     }

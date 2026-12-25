@@ -76,7 +76,7 @@ pub fn frosted_panel(props: FrostedPanelProps) -> Result<Box<dyn LayoutItem>, La
                 )?
             };
             let __transition_0 = motion::Animated::new(blur(), motion::tween(std::time::Duration::from_millis(250), motion::Easing::EaseOut));
-            StyledContainer::new(LayoutStyle::new().flex_column().absolute().inset_top(30.0).inset_start(40.0).width(220.0).height(100.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(255.0 / 255.0, 255.0 / 255.0, 255.0 / 255.0, 89.0 / 255.0)).with_radius(BorderRadius::all(14.0)), children![__text_0])?.backdrop_blur(move || { __transition_0.retarget(blur()); __transition_0.get() }).on_press(move |_| frosted.set(!frosted.get())).cursor(Cursor::Pointer).stop(::telar::Role::Button)
+            StyledContainer::new(LayoutStyle::new().flex_column().absolute().inset_top(30.0).inset_start(40.0).width(220.0).height(100.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(255.0 / 255.0, 255.0 / 255.0, 255.0 / 255.0, 89.0 / 255.0)).with_radius(BorderRadius::all(14.0)), children![__text_0])?.backdrop_blur(move || { __transition_0.retarget(blur()); __transition_0.get() }).on_press(move |_| frosted.set(!frosted.get())).cursor(Cursor::Pointer).stop(::telar::Role::Button)
         };
         let __sbox_6 = __sbox_6.a11y_label(|| "Toggle the blur");
         StyledContainer::new(LayoutStyle::new().flex_column().height(160.0).width(SizeDimension::Percent(1.0)), move |_| RectStyle::default(), children![__row_0, __sbox_6])?

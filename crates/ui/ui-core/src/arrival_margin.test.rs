@@ -114,7 +114,7 @@ fn page_under_bars() -> Built {
     let mut page = ScrollPage::new_with(move |_| {
         let top = block(48.0);
         let bar = top.layout_node();
-        let gap = Canvas::new(LayoutStyle::new().width(0.0).flex_grow(1.0), |_| {
+        let gap = Canvas::new(LayoutStyle::new().width(0.0).grow(1.0), |_| {
             RenderNode::Empty
         })?;
         let layer = FixedLayer::new(LayoutStyle::new().flex_column(), || {

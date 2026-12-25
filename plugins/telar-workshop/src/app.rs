@@ -122,7 +122,7 @@ fn workshop(
 fn canvas_alone(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let pane = StyledContainer::new(
         LayoutStyle::column()
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_width(0.0)
             .min_height(0.0),
         |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),

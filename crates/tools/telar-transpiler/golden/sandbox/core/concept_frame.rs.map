@@ -116,19 +116,19 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 696..703	1885	`example`
-711..715	2925	`long`
-1037..1042	3471	`ghost`
-1048..1051	3506	`ink`
-1057..1062	3539	`small`
-740..754	3989	`concept.source`
-766..783	4026	`CodeLanguage::Rsx`
-792..804	4101	`concept.file`
-813..825	4173	`concept.file`
-1134..1148	4908	`concept.source`
-1160..1177	4945	`CodeLanguage::Rsx`
-1186..1198	5020	`concept.file`
-1207..1219	5092	`concept.file`
-528..541	5402	`concept.title`
-557..574	5443	`HeadingLevel::Two`
-588..601	5524	`concept.about`
-1452..1501	6085	`&crate::features::layout::pages::FLEX.concepts[0]`
+711..715	2917	`long`
+1037..1042	3463	`ghost`
+1048..1051	3498	`ink`
+1057..1062	3531	`small`
+740..754	3981	`concept.source`
+766..783	4018	`CodeLanguage::Rsx`
+792..804	4093	`concept.file`
+813..825	4165	`concept.file`
+1134..1148	4900	`concept.source`
+1160..1177	4937	`CodeLanguage::Rsx`
+1186..1198	5012	`concept.file`
+1207..1219	5084	`concept.file`
+528..541	5394	`concept.title`
+557..574	5435	`HeadingLevel::Two`
+588..601	5516	`concept.about`
+1452..1501	6077	`&crate::features::layout::pages::FLEX.concepts[0]`

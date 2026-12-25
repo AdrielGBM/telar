@@ -451,7 +451,7 @@ fn a_squeezed_row_never_narrows_a_label_below_its_longest_word() {
         .iter()
         .map(|text| {
             new_container(
-                LayoutStyle::new().flex_row().padding_horizontal(24.0),
+                LayoutStyle::new().flex_row().pad_x(24.0),
                 &[text.layout_node()],
             )
             .unwrap()
@@ -512,7 +512,7 @@ fn beside_a_plain_text(
             .flex_row()
             .width(400.0)
             .height(40.0)
-            .align_items(layout_core::AlignItems::START),
+            .align(layout_core::AlignItems::START),
         &[plain.layout_node(), followed.layout_node()],
     )
     .unwrap();
@@ -882,7 +882,7 @@ fn clipped_lowercase_text_is_centered_in_a_control_by_its_cap_band() {
             let row = new_container(
                 LayoutStyle::new()
                     .flex_row()
-                    .align_items(layout_core::AlignItems::CENTER)
+                    .align(layout_core::AlignItems::CENTER)
                     .height(CONTROL),
                 &[clipped.layout_node()],
             )

@@ -296,8 +296,8 @@ fn hint_and_first_item(orientation: Axis, direction: Direction) -> (Rect, Rect) 
                 .flex_row()
                 .width(400.0)
                 .height(400.0)
-                .padding_horizontal(150.0)
-                .padding_vertical(150.0),
+                .pad_x(150.0)
+                .pad_y(150.0),
             vec![bar],
         )
         .unwrap();

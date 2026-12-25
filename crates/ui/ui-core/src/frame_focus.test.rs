@@ -65,10 +65,7 @@ fn drawn_box() -> (Container, NodeId) {
     let inner = Container::new(LayoutStyle::new().width(100.0).height(40.0), vec![]).unwrap();
     let node = inner.layout_node();
     let outer = Container::new(
-        LayoutStyle::new()
-            .width(400.0)
-            .height(400.0)
-            .padding_all(20.0),
+        LayoutStyle::new().width(400.0).height(400.0).pad(20.0),
         vec![Box::new(inner)],
     )
     .unwrap();

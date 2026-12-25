@@ -83,7 +83,7 @@ fn header(
         |text| text.with_font_weight(600).with_text_wrap(TextWrap::NoWrap),
     )?;
     let title = Container::new(
-        LayoutStyle::new().flex_grow(1.0).min_width(0.0),
+        LayoutStyle::new().grow(1.0).min_width(0.0),
         children![ClippedItem::new(box_item(title), Clip::both())],
     )?;
     let mut items = children![title];
@@ -91,10 +91,10 @@ fn header(
     items.push(more_button(MATRIX_AXES_MENU, axis_rows(state, entry))?);
     let header = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
+            .align(AlignItems::CENTER)
+            .shrink(0.0)
             .height(HEADER_HEIGHT)
-            .padding_horizontal(WORKBENCH_GRID * 1.5)
+            .pad_x(WORKBENCH_GRID * 1.5)
             .gap(WORKBENCH_GRID),
         |_| {
             let tokens = telar_devtools::use_workbench_tokens();
@@ -411,9 +411,9 @@ fn planned_cells(
     }
     let column = Container::new(
         LayoutStyle::column()
-            .align_items(AlignItems::FLEX_START)
+            .align(AlignItems::FLEX_START)
             .gap(GAP)
-            .padding_all(GAP),
+            .pad(GAP),
         items,
     )?;
     let scroll = LayoutScrollArea::new(workbench_fill(), box_item(column))?
@@ -487,9 +487,7 @@ fn table(
 
 fn line(items: Vec<Box<dyn LayoutItem>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let line = Container::new(
-        LayoutStyle::row()
-            .align_items(AlignItems::FLEX_START)
-            .gap(GAP),
+        LayoutStyle::row().align(AlignItems::FLEX_START).gap(GAP),
         items,
     )?;
     Ok(box_item(line))
@@ -506,9 +504,9 @@ fn heading(text: Option<String>, width: f32) -> Result<Box<dyn LayoutItem>, Layo
     }
     let heading = Container::new(
         LayoutStyle::column()
-            .flex_shrink(0.0)
+            .shrink(0.0)
             .width(width)
-            .padding_horizontal(WORKBENCH_GRID),
+            .pad_x(WORKBENCH_GRID),
         items,
     )?;
     Ok(box_item(heading))
@@ -530,8 +528,8 @@ fn notice(problem: Problem) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     let centered = Container::new(
         workbench_fill()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         vec![state],
     )?;
     Ok(box_item(centered))

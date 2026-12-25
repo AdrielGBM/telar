@@ -61,7 +61,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
                 };
                 Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__sbox_1, __sbox_2])?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(12.0).align_items(AlignItems::CENTER), children![__sbox_0, __col_1])?.role(::telar::Role::Status)
+            Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__sbox_0, __col_1])?.role(::telar::Role::Status)
         };
         let __row_0 = __row_0.a11y_label({ let said = said.clone(); move || ::std::string::ToString::to_string(&(said.get())) });
         let __text_2 = {

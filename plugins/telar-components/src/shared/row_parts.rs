@@ -32,9 +32,9 @@ pub(crate) fn row_leading(props: RowLeadingProps) -> Result<Box<dyn LayoutItem>,
         LayoutStyle::row()
             .min_width(shared::icon_size(size))
             .shown(kept.get())
-            .flex_shrink(0.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
+            .shrink(0.0)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
     };
     let column = Container::new(column(), children.build()?)?.styled_by(column);
     Ok(box_item(column))
@@ -56,7 +56,7 @@ pub(crate) fn row_detail(props: RowDetailProps) -> Result<Box<dyn LayoutItem>, L
     let RowDetailProps { text, size } = props;
     let detail = Text::declaring(
         move || text.get(),
-        LayoutStyle::new().flex_shrink(0.0),
+        LayoutStyle::new().shrink(0.0),
         move |t| shared::quiet(size, t, shared::CAPTION_RATIO).with_text_wrap(TextWrap::NoWrap),
     )?;
     Ok(box_item(detail))

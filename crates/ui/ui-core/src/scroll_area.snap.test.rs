@@ -22,10 +22,7 @@ const ITEM: f32 = 120.0;
 fn item(width: f32) -> Box<dyn LayoutItem> {
     box_item(
         Container::new(
-            LayoutStyle::new()
-                .width(width)
-                .height(40.0)
-                .flex_shrink(0.0),
+            LayoutStyle::new().width(width).height(40.0).shrink(0.0),
             vec![],
         )
         .unwrap(),
@@ -569,9 +566,7 @@ fn down_a_column_the_paging_keys_home_and_end_land_on_points() {
     fresh();
     let rows: Vec<Box<dyn LayoutItem>> = (0..10)
         .map(|_| {
-            box_item(
-                Container::new(LayoutStyle::new().height(70.0).flex_shrink(0.0), vec![]).unwrap(),
-            )
+            box_item(Container::new(LayoutStyle::new().height(70.0).shrink(0.0), vec![]).unwrap())
         })
         .collect();
     let nodes: Vec<NodeId> = rows.iter().map(|row| row.layout_node()).collect();
@@ -656,7 +651,7 @@ fn an_item_with_no_length_is_no_place_to_rest_and_a_point_asked_for_waits_for_th
     for item in &items {
         layout_reactive::set_layout_style(
             *item,
-            LayoutStyle::new().width(ITEM).height(40.0).flex_shrink(0.0),
+            LayoutStyle::new().width(ITEM).height(40.0).shrink(0.0),
         )
         .unwrap();
     }

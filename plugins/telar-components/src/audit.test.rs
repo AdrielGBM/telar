@@ -70,7 +70,7 @@ fn link<D: telar::IntoDestination + 'static>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = words(content)?;
     let link = StyledContainer::new(
-        LayoutStyle::new().padding_horizontal(4.0),
+        LayoutStyle::new().pad_x(4.0),
         |_| RectStyle::default(),
         vec![box_item(label)],
     )?
@@ -86,7 +86,7 @@ fn stateful_control(
     on: bool,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let control = StyledContainer::new(
-        LayoutStyle::new().flex_row().padding_all(4.0),
+        LayoutStyle::new().flex_row().pad(4.0),
         |_| RectStyle::default(),
         vec![box_item(words(glyph)?)],
     )?
@@ -213,7 +213,7 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     controls.extend([tools()?, split()?, resizable_box()?]);
     controls.extend(overlays()?);
     let column = Container::new(
-        LayoutStyle::new().flex_column().gap(12.0).padding_all(16.0),
+        LayoutStyle::new().flex_column().gap(12.0).pad(16.0),
         controls,
     )?;
     Ok(box_item(column))

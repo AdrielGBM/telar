@@ -494,7 +494,7 @@ fn framing(framed: u8, log: &FrameLog) -> Option<Rc<TabFrame<u8>>> {
     Some(Rc::new(move |&tab: &u8, pages: telar::Children| {
         if tab != framed {
             return Ok(telar::box_item(telar::Container::new(
-                LayoutStyle::new().flex_column().flex_grow(1.0),
+                LayoutStyle::new().flex_column().grow(1.0),
                 pages.build()?,
             )?));
         }
@@ -504,7 +504,7 @@ fn framing(framed: u8, log: &FrameLog) -> Option<Rc<TabFrame<u8>>> {
         let mut items: Vec<Box<dyn LayoutItem>> = vec![telar::box_item(panel)];
         items.extend(pages.build()?);
         Ok(telar::box_item(telar::Container::new(
-            LayoutStyle::new().flex_row().flex_grow(1.0),
+            LayoutStyle::new().flex_row().grow(1.0),
             items,
         )?))
     }))

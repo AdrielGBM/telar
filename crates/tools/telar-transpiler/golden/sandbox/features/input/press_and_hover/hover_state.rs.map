@@ -34,4 +34,4 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 156..164	1019	`hovering`
-101..120	1525	`|h| hovering.set(h)`
+101..120	1517	`|h| hovering.set(h)`

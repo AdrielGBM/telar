@@ -359,7 +359,7 @@ fn named_button(name: &'static str, on_press: impl Fn() + 'static) -> StyledCont
         || TextStyle::new(12.0, Color::BLACK),
     )
     .unwrap();
-    boxed(LayoutStyle::new().padding_all(4.0), vec![Box::new(words)])
+    boxed(LayoutStyle::new().pad(4.0), vec![Box::new(words)])
         .stop(focus::Role::Button)
         .on_press(move |_| on_press())
 }

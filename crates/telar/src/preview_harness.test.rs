@@ -113,7 +113,7 @@ fn badge(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         || TextStyle::new(14.0, Color::WHITE),
     )?;
     Ok(box_item(StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::filled(Color::from_rgb_u8(0x22, 0x55, 0xaa), 4.0),
         vec![box_item(label)],
     )?))
@@ -126,7 +126,7 @@ fn faint(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
         || TextStyle::new(14.0, Color::from_rgb_u8(0xee, 0xee, 0xee)),
     )?;
     Ok(box_item(StyledContainer::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         |_| RectStyle::filled(Color::WHITE, 0.0),
         vec![box_item(label)],
     )?))

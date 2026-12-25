@@ -439,10 +439,7 @@ fn wide_row() -> Container {
         LayoutStyle::new().flex_row(),
         vec![box_item(
             Container::new(
-                LayoutStyle::new()
-                    .width(1000.0)
-                    .height(40.0)
-                    .flex_shrink(0.0),
+                LayoutStyle::new().width(1000.0).height(40.0).shrink(0.0),
                 vec![],
             )
             .unwrap(),

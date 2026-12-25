@@ -741,10 +741,7 @@ fn mount_virtual(
         LayoutScrollArea::new_with(LayoutStyle::new().width(ITEM).height(VIEW), |viewport| {
             handed = Some(viewport.clone());
             let block = StyledContainer::new(
-                LayoutStyle::new()
-                    .width(ITEM)
-                    .height(ABOVE)
-                    .flex_shrink(0.0),
+                LayoutStyle::new().width(ITEM).height(ABOVE).shrink(0.0),
                 |_| RectStyle::default(),
                 vec![],
             )?;

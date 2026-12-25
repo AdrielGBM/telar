@@ -105,13 +105,13 @@ fn framed(
     )?;
     let box_style = move || {
         let edge = edge(device.get());
-        let style = LayoutStyle::column().padding_all(edge);
+        let style = LayoutStyle::column().pad(edge);
         match viewport.get() {
             Some(size) => style
                 .width(size.width * scale.get() + 2.0 * edge)
                 .height(size.height * scale.get() + 2.0 * edge)
-                .flex_shrink(0.0),
-            None => style.flex_grow(1.0).min_width(0.0).min_height(0.0),
+                .shrink(0.0),
+            None => style.grow(1.0).min_width(0.0).min_height(0.0),
         }
     };
     let viewport_box = StyledContainer::new(
@@ -149,9 +149,9 @@ fn framed(
         ],
     )?;
     let column_style = move || match viewport.get() {
-        Some(_) => LayoutStyle::row().flex_shrink(0.0),
+        Some(_) => LayoutStyle::row().shrink(0.0),
         None => LayoutStyle::row()
-            .flex_grow(1.0)
+            .grow(1.0)
             .min_width(0.0)
             .min_height(0.0)
             .width(SizeDimension::Percent(1.0)),
@@ -163,9 +163,9 @@ fn framed(
     .styled_by(column_style);
     let stage = Container::new(
         growing()
-            .padding_all(STAGE_MARGIN)
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER),
+            .pad(STAGE_MARGIN)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER),
         children![column],
     )?;
     let stage_rect = layout_signal(stage.layout_node()).expect("the stage is registered");
@@ -236,7 +236,7 @@ fn surface_frame(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let style = growing().width(SizeDimension::Percent(1.0));
     let frame = if fixed {
-        SurfaceFrame::sized(canvas, LayoutStyle::new().flex_shrink(0.0))?
+        SurfaceFrame::sized(canvas, LayoutStyle::new().shrink(0.0))?
     } else {
         SurfaceFrame::filling(canvas, style)?
     };
@@ -290,7 +290,7 @@ impl SizeLabel {
         )?;
         let settings = state.canvas_settings();
         let label = StyledContainer::new(
-            LayoutStyle::row().padding_horizontal(WORKBENCH_GRID / 2.0),
+            LayoutStyle::row().pad_x(WORKBENCH_GRID / 2.0),
             |_| RectStyle::default(),
             children![text],
         )?
@@ -426,7 +426,7 @@ fn row(
 
 fn growing() -> LayoutStyle {
     LayoutStyle::column()
-        .flex_grow(1.0)
+        .grow(1.0)
         .min_width(0.0)
         .min_height(0.0)
 }

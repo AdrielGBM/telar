@@ -34,7 +34,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
 fn framed(children: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let content = children.build()?;
     Ok(box_item(Container::new(
-        LayoutStyle::new().padding_all(12.0),
+        LayoutStyle::new().pad(12.0),
         content,
     )?))
 }

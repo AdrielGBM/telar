@@ -52,7 +52,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_row().height(32.0).align_items(AlignItems::CENTER).padding_horizontal(12.0), children![__text_0])?
+                        Container::new(LayoutStyle::new().flex_row().height(32.0).align(AlignItems::CENTER).pad_x(12.0), children![__text_0])?
                     };
                     Ok(box_item(__row_0))
                 }

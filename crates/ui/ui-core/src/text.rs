@@ -556,7 +556,7 @@ impl Text {
     }
 }
 
-/// The layout a text's node takes for `style`: stretched across its parent's cross axis unless the text says where it stands, since a measured leaf left to the parent's `align_items` collapses to nothing across.
+/// The layout a text's node takes for `style`: stretched across its parent's cross axis unless the text says where it stands, since a measured leaf left to the parent's `align` collapses to nothing across.
 fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
     style.align_self_stretch_unless_set()
 }

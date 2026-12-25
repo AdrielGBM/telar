@@ -81,10 +81,10 @@ fn mount() {
     let trigger = StyledContainer::new(
         LayoutStyle::new()
             .flex_row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
             .height(TRIGGER)
-            .padding_horizontal(12.0),
+            .pad_x(12.0),
         |_| RectStyle::filled(Color::from_rgb_u8(220, 220, 230), 6.0),
         vec![box_item(label)],
     )
@@ -93,9 +93,9 @@ fn mount() {
     let bar = Container::new(
         LayoutStyle::new()
             .flex_row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .gap(8.0)
-            .padding_horizontal(12.0)
+            .pad_x(12.0)
             .height(BAR),
         vec![
             box_item(ClippedItem::new(box_item(title), Clip::x())),
@@ -141,9 +141,7 @@ fn mount() {
     .expect("the form row builds");
 
     let page = Container::new(
-        LayoutStyle::new()
-            .flex_column()
-            .align_items(AlignItems::START),
+        LayoutStyle::new().flex_column().align(AlignItems::START),
         vec![
             box_item(bar),
             box_item(row),

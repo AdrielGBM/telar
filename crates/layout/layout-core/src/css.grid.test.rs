@@ -12,7 +12,7 @@ fn css(style: LayoutStyle) -> String {
 fn a_grid_says_its_columns() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_template_columns(vec![TemplateTrack::fr(1.0), TemplateTrack::px(200.0)]));
+        .col_tracks(vec![TemplateTrack::fr(1.0), TemplateTrack::px(200.0)]));
     assert!(out.contains("display:grid;"), "got {out}");
     assert!(
         out.contains("grid-template-columns:1fr 200px;"),
@@ -24,7 +24,7 @@ fn a_grid_says_its_columns() {
 fn a_grid_says_its_rows() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_template_rows(vec![TemplateTrack::px(80.0), TemplateTrack::px(120.0)]));
+        .row_tracks(vec![TemplateTrack::px(80.0), TemplateTrack::px(120.0)]));
     assert!(out.contains("grid-template-rows:80px 120px;"), "got {out}");
 }
 
@@ -32,8 +32,8 @@ fn a_grid_says_its_rows() {
 fn a_grid_says_its_implicit_track_sizes() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_auto_rows(vec![TemplateTrack::px(90.0)])
-        .grid_auto_columns(vec![TemplateTrack::fr(1.0)]));
+        .auto_rows(vec![TemplateTrack::px(90.0)])
+        .auto_cols(vec![TemplateTrack::fr(1.0)]));
     assert!(out.contains("grid-auto-rows:90px;"), "got {out}");
     assert!(out.contains("grid-auto-columns:1fr;"), "got {out}");
 }
@@ -43,7 +43,7 @@ fn a_grid_says_its_implicit_track_sizes() {
 fn an_auto_fitting_repeat_keeps_its_keyword() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(
+        .col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(
             TemplateTrack::px(150.0),
             TemplateTrack::fr(1.0),
         ))]));
@@ -57,7 +57,7 @@ fn an_auto_fitting_repeat_keeps_its_keyword() {
 fn a_filling_repeat_says_auto_fill() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_template_columns(vec![TemplateTrack::fill(TemplateTrack::px(100.0))]));
+        .col_tracks(vec![TemplateTrack::fill(TemplateTrack::px(100.0))]));
     assert!(
         out.contains("grid-template-columns:repeat(auto-fill,100px);"),
         "got {out}"
@@ -68,7 +68,7 @@ fn a_filling_repeat_says_auto_fill() {
 fn a_counted_repeat_says_the_count() {
     let out = css(LayoutStyle::new()
         .display_grid()
-        .grid_template_columns(vec![TemplateTrack::repeat(3, TemplateTrack::fr(1.0))]));
+        .col_tracks(vec![TemplateTrack::repeat(3, TemplateTrack::fr(1.0))]));
     assert!(
         out.contains("grid-template-columns:repeat(3,1fr);"),
         "got {out}"
@@ -78,20 +78,20 @@ fn a_counted_repeat_says_the_count() {
 #[test]
 fn a_span_is_stated_and_a_single_track_is_not() {
     assert!(
-        css(LayoutStyle::new().grid_column_span(2)).contains("grid-column:span 2;"),
+        css(LayoutStyle::new().col_span(2)).contains("grid-column:span 2;"),
         "{}",
-        css(LayoutStyle::new().grid_column_span(2))
+        css(LayoutStyle::new().col_span(2))
     );
     assert!(
-        !css(LayoutStyle::new().grid_column_span(1)).contains("grid-column"),
+        !css(LayoutStyle::new().col_span(1)).contains("grid-column"),
         "a single-track span is the default, so it needs no declaration: {}",
-        css(LayoutStyle::new().grid_column_span(1))
+        css(LayoutStyle::new().col_span(1))
     );
 }
 
 #[test]
 fn an_explicit_placement_says_its_line_and_span() {
-    let out = css(LayoutStyle::new().grid_column(2, 1).grid_row(3, 2));
+    let out = css(LayoutStyle::new().col_at(2, 1).row_at(3, 2));
     assert!(out.contains("grid-column:2 / span 1;"), "got {out}");
     assert!(out.contains("grid-row:3 / span 2;"), "got {out}");
 }
@@ -99,7 +99,7 @@ fn an_explicit_placement_says_its_line_and_span() {
 /// A negative line counts from the end of the explicit grid, as CSS defines, so the dump must keep the sign rather than treat it as a track count.
 #[test]
 fn an_explicit_placement_keeps_a_negative_line() {
-    let out = css(LayoutStyle::new().grid_column(-1, 1));
+    let out = css(LayoutStyle::new().col_at(-1, 1));
     assert!(out.contains("grid-column:-1 / span 1;"), "got {out}");
 }
 
@@ -108,7 +108,7 @@ fn an_explicit_placement_keeps_a_negative_line() {
 fn a_flex_box_does_not_describe_tracks() {
     let out = css(LayoutStyle::new()
         .flex_row()
-        .grid_template_columns(vec![TemplateTrack::fr(1.0)]));
+        .col_tracks(vec![TemplateTrack::fr(1.0)]));
     assert!(!out.contains("grid-template-columns"), "got {out}");
 }
 
@@ -122,7 +122,7 @@ fn a_grid_says_how_its_items_sit_across_their_cells() {
 
 #[test]
 fn even_columns_say_equal_shares() {
-    let out = css(LayoutStyle::new().display_grid().grid_even_columns(7));
+    let out = css(LayoutStyle::new().display_grid().cols(7));
     assert!(
         out.contains("grid-template-columns:repeat(7,1fr);"),
         "got {out}"

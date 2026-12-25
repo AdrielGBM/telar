@@ -9,7 +9,7 @@
 //! - `radius-factor`: `radius() * 3.0`, `radius_md() * 2.0`. A primitive scaled by a factor of the component's own is a role nobody named; read the role.
 //! - `color-literal`: `Color::rgb(…)`, `Color::rgba(…)`, `Color::from_hex(…)` and the other constructors, written with numbers or a string. Read a theme color (`inverse_surface`, `overlay`, `thumb`, …). A constructor fed values the code worked out — a color-model conversion, a hex the user typed — draws no color of its own, and is not one.
 //! - `fixed-paint`: `with_fill(Color::WHITE)`, `Border::uniform(Color::BLACK, …)`: a named constant painted as a surface or a frame. `Color::TRANSPARENT` is no paint, and is allowed.
-//! - `spacing-literal`: `padding_*(10.0)`, `gap(8.0)`, `margin_*(4.0)`. Use `gap_*`, `control_pad_x`, `panel_pad`, `spacing`.
+//! - `spacing-literal`: `pad(10.0)`, `gap(8.0)`, `margin_*(4.0)`. Use `gap_*`, `control_pad_x`, `panel_pad`, `spacing`.
 //! - `size-literal`: `width(180.0)`, `height(32.0)`, `min_*`/`max_*` the same. Use `control_height`, `row_height`, `icon_size`, or a token.
 //! - `border-literal`: `Border::uniform(c, 1.5)`, `Border::per_side(c, 0.0, 0.0, 1.0, 0.0)`. Use `border_width`, `border_width_strong`, `focus_ring`.
 //! - `weight-literal`: `with_font_weight(600)`. Use `strong_weight`.
@@ -19,26 +19,24 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-const PADDING: &[&str] = &[
-    "padding_all",
-    "padding_horizontal",
-    "padding_vertical",
-    "padding_top",
-    "padding_bottom",
-    "padding_left",
-    "padding_right",
-    "padding_start",
-    "padding_end",
-    "margin_all",
-    "margin_horizontal",
-    "margin_vertical",
+const SPACING: &[&str] = &[
+    "pad",
+    "pad_x",
+    "pad_y",
+    "pad_top",
+    "pad_bottom",
+    "pad_left",
+    "pad_right",
+    "pad_start",
+    "pad_end",
     "margin_top",
     "margin_bottom",
     "margin_left",
-    "margin_right",
+    "margin_start",
+    "margin_end",
     "gap",
-    "row_gap",
-    "column_gap",
+    "gap_x",
+    "gap_y",
 ];
 
 const SIZES: &[&str] = &[
@@ -245,7 +243,7 @@ fn count(text: &str) -> BTreeMap<&'static str, usize> {
             }
         }
     }
-    for method in PADDING {
+    for method in SPACING {
         for open in calls(text, method) {
             if arguments(text, open).iter().any(|a| nonzero_literal(a)) {
                 add("spacing-literal");
@@ -304,7 +302,7 @@ fn the_scan_sees_each_kind_and_skips_comments_and_zero() {
         let g = rect.with_fill(Color::WHITE);
         let h = rect.with_fill(Color::TRANSPARENT);
         let i = Border::uniform(shared::accent(), 2.0);
-        let j = LayoutStyle::new().padding_horizontal(10.0).gap(0.0).height(32.0);
+        let j = LayoutStyle::new().pad_x(10.0).gap(0.0).height(32.0);
         let k = text.with_font_weight(600);
         let l = "gap(8.0)";
         let m = '"';

@@ -39,7 +39,7 @@ pub fn full_color(props: FullColorProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__svg_0, __text_0])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__svg_0, __text_0])?
         };
         let __col_1 = {
             let __svg_1 = {
@@ -69,11 +69,11 @@ pub fn full_color(props: FullColorProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_row().gap(4.0).align_items(AlignItems::CENTER), children![__text_1, __node_0, __text_2])?
+                Container::new(LayoutStyle::new().flex_row().gap(4.0).align(AlignItems::CENTER), children![__text_1, __node_0, __text_2])?
             };
-            Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__svg_1, __row_1])?
+            Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__svg_1, __row_1])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(24.0).align_items(AlignItems::CENTER), children![__col_0, __col_1])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
+        Container::new(LayoutStyle::new().flex_row().gap(24.0).align(AlignItems::CENTER), children![__col_0, __col_1])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
     };
     Ok(Box::new(__row_0))
 }

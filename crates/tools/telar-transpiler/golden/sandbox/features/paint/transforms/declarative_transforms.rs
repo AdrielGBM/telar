@@ -32,7 +32,7 @@ pub fn declarative_transforms(props: DeclarativeTransformsProps) -> Result<Box<d
         let __sbox_4 = {
             StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().ink).with_radius(BorderRadius::all(8.0)) }, children![])?.transform(move |__r: Rect| box_transform(__r, (-12) as f32, (1) as f32, (1) as f32, (0) as f32, (-8) as f32))
         };
-        Container::new(LayoutStyle::new().flex_row().gap(24.0).justify_content(JustifyContent::CENTER).padding_vertical(16.0).flex_wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
+        Container::new(LayoutStyle::new().flex_row().gap(24.0).justify(JustifyContent::CENTER).pad_y(16.0).wrap(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?
     };
     Ok(Box::new(__row_0))
 }

@@ -25,7 +25,7 @@ pub fn corner_radius(props: CornerRadiusProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(0.0)) }, children![__text_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(0.0)) }, children![__text_0])?
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,7 +35,7 @@ pub fn corner_radius(props: CornerRadiusProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(8.0)) }, children![__text_1])?
         };
         let __sbox_2 = {
             let __text_2 = {
@@ -45,7 +45,7 @@ pub fn corner_radius(props: CornerRadiusProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(20.0)) }, children![__text_2])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(110.0).height(64.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(20.0)) }, children![__text_2])?
         };
         let __sbox_3 = {
             let __text_3 = {
@@ -55,9 +55,9 @@ pub fn corner_radius(props: CornerRadiusProps) -> Result<Box<dyn LayoutItem>, La
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).width(130.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(40.0)) }, children![__text_3])?
+            StyledContainer::new(LayoutStyle::new().flex_column().align(AlignItems::CENTER).justify(JustifyContent::CENTER).width(130.0).height(56.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(40.0)) }, children![__text_3])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap().align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary).with_text_align(TextAlign::Center) })
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap().align(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary).with_text_align(TextAlign::Center) })
     };
     Ok(Box::new(__row_0))
 }

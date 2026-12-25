@@ -347,7 +347,7 @@ fn padding_stays_inside_the_box_it_was_asked_for() {
         "a padded row of fixed boxes",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_row().padding_all(24.0).gap(12.0),
+            LayoutStyle::new().flex_row().pad(24.0).gap(12.0),
             vec![sized(120.0, 80.0), sized(200.0, 80.0), sized(60.0, 80.0)],
         ),
     );
@@ -361,14 +361,9 @@ fn growth_splits_the_leftover_space() {
         surface(
             LayoutStyle::new().flex_row().gap(16.0),
             vec![
-                a_box(LayoutStyle::new().flex_grow(1.0).height(40.0)),
-                a_box(LayoutStyle::new().flex_grow(2.0).height(40.0)),
-                a_box(
-                    LayoutStyle::new()
-                        .width(100.0)
-                        .flex_shrink(0.0)
-                        .height(40.0),
-                ),
+                a_box(LayoutStyle::new().grow(1.0).height(40.0)),
+                a_box(LayoutStyle::new().grow(2.0).height(40.0)),
+                a_box(LayoutStyle::new().width(100.0).shrink(0.0).height(40.0)),
             ],
         ),
     );
@@ -394,9 +389,9 @@ fn alignment_puts_a_short_box_where_it_says() {
         surface(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::SPACE_BETWEEN)
-                .padding_all(16.0),
+                .align(AlignItems::CENTER)
+                .justify(JustifyContent::SPACE_BETWEEN)
+                .pad(16.0),
             vec![sized(80.0, 40.0), sized(80.0, 120.0), sized(80.0, 200.0)],
         ),
     );
@@ -410,9 +405,9 @@ fn a_grid_places_every_track() {
         surface(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::repeat(3, TemplateTrack::fr(1.0))])
+                .col_tracks(vec![TemplateTrack::repeat(3, TemplateTrack::fr(1.0))])
                 .gap(10.0)
-                .padding_all(12.0),
+                .pad(12.0),
             (0..6)
                 .map(|_| a_box(LayoutStyle::new().height(70.0)))
                 .collect(),
@@ -429,7 +424,7 @@ fn an_auto_fitting_grid_agrees_on_how_many_fitted() {
         surface(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::fit(TemplateTrack::minmax(
+                .col_tracks(vec![TemplateTrack::fit(TemplateTrack::minmax(
                     TemplateTrack::px(150.0),
                     TemplateTrack::fr(1.0),
                 ))])
@@ -449,10 +444,10 @@ fn a_spanning_cell_covers_the_tracks_it_claims() {
         surface(
             LayoutStyle::new()
                 .display_grid()
-                .grid_template_columns(vec![TemplateTrack::repeat(4, TemplateTrack::fr(1.0))])
+                .col_tracks(vec![TemplateTrack::repeat(4, TemplateTrack::fr(1.0))])
                 .gap(8.0),
             vec![
-                a_box(LayoutStyle::new().height(50.0).grid_column_span(2)),
+                a_box(LayoutStyle::new().height(50.0).col_span(2)),
                 a_box(LayoutStyle::new().height(50.0)),
                 a_box(LayoutStyle::new().height(50.0)),
             ],
@@ -467,7 +462,7 @@ fn an_absolute_child_stays_inside_the_box_that_holds_it() {
         "an overlay pinned to its parent",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_column().padding_all(30.0),
+            LayoutStyle::new().flex_column().pad(30.0),
             vec![holding(
                 LayoutStyle::new().width(400.0).height(200.0),
                 vec![
@@ -494,9 +489,9 @@ fn a_grid_track_sized_by_the_surface_is_the_same_width_in_both() {
         surface(
             LayoutStyle::new()
                 .display_grid()
-                .padding_all(20.0)
+                .pad(20.0)
                 .gap(10.0)
-                .grid_template_columns(vec![
+                .col_tracks(vec![
                     TemplateTrack::length(SizeDimension::SurfaceWidth(0.2)),
                     TemplateTrack::fr(1.0),
                     TemplateTrack::minmax(
@@ -522,13 +517,13 @@ fn surface_fractions_resolve_against_the_surface_in_both() {
         surface(
             LayoutStyle::new()
                 .flex_column()
-                .padding_all(SizeDimension::SurfaceMin(0.05))
+                .pad(SizeDimension::SurfaceMin(0.05))
                 .gap(SizeDimension::SurfaceHeight(0.02)),
             vec![
                 holding(
                     LayoutStyle::new()
                         .flex_row()
-                        .padding_start(SizeDimension::SurfaceWidth(0.02))
+                        .pad_start(SizeDimension::SurfaceWidth(0.02))
                         .height(SizeDimension::SurfaceHeight(0.2)),
                     vec![sized(40.0, 20.0)],
                 ),
@@ -548,12 +543,12 @@ fn percentages_resolve_against_the_same_parent() {
         "percentage sizes",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_column().padding_all(40.0),
+            LayoutStyle::new().flex_column().pad(40.0),
             vec![holding(
                 LayoutStyle::new()
                     .width(SizeDimension::Percent(0.5))
                     .height(SizeDimension::Percent(0.25))
-                    .padding_all(24.0),
+                    .pad(24.0),
                 vec![a_box(
                     LayoutStyle::new()
                         .width(SizeDimension::Percent(1.0))
@@ -576,12 +571,12 @@ fn percentage_padding_puts_the_content_where_it_reserved_room_for_it() {
         "percentage padding",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_column().padding_all(40.0),
+            LayoutStyle::new().flex_column().pad(40.0),
             vec![holding(
                 LayoutStyle::new()
                     .width(SizeDimension::Percent(0.5))
                     .height(SizeDimension::Percent(0.25))
-                    .padding_all(SizeDimension::Percent(0.1)),
+                    .pad(SizeDimension::Percent(0.1)),
                 vec![a_box(
                     LayoutStyle::new()
                         .width(SizeDimension::Percent(1.0))
@@ -600,19 +595,9 @@ fn bounds_hold_a_grown_box_back() {
         surface(
             LayoutStyle::new().flex_row().gap(10.0),
             vec![
-                a_box(
-                    LayoutStyle::new()
-                        .flex_grow(1.0)
-                        .max_width(150.0)
-                        .height(40.0),
-                ),
-                a_box(
-                    LayoutStyle::new()
-                        .flex_grow(1.0)
-                        .min_width(400.0)
-                        .height(40.0),
-                ),
-                a_box(LayoutStyle::new().flex_grow(1.0).height(40.0)),
+                a_box(LayoutStyle::new().grow(1.0).max_width(150.0).height(40.0)),
+                a_box(LayoutStyle::new().grow(1.0).min_width(400.0).height(40.0)),
+                a_box(LayoutStyle::new().grow(1.0).height(40.0)),
             ],
         ),
     );
@@ -624,7 +609,7 @@ fn a_wrapped_row_breaks_on_the_same_box() {
         "a wrapping row",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_row().flex_wrap().gap(24.0),
+            LayoutStyle::new().flex_row().wrap().gap(24.0),
             (0..9)
                 .map(|_| a_box(LayoutStyle::new().width(180.0).height(60.0)))
                 .collect(),
@@ -640,8 +625,8 @@ fn an_aspect_ratio_gives_the_same_second_side() {
         surface(
             LayoutStyle::new().flex_row().gap(12.0),
             vec![
-                a_box(LayoutStyle::new().width(240.0).aspect_ratio(16.0 / 9.0)),
-                a_box(LayoutStyle::new().height(120.0).aspect_ratio(1.0)),
+                a_box(LayoutStyle::new().width(240.0).aspect(16.0 / 9.0)),
+                a_box(LayoutStyle::new().height(120.0).aspect(1.0)),
             ],
         ),
     );
@@ -655,12 +640,9 @@ fn a_drawing_pinned_by_its_insets_covers_what_they_pin_it_to() {
             &format!("drawings pinned to their parent ({direction:?})"),
             direction,
             surface(
-                LayoutStyle::new().flex_column().padding_all(30.0),
+                LayoutStyle::new().flex_column().pad(30.0),
                 vec![holding(
-                    LayoutStyle::new()
-                        .width(640.0)
-                        .height(480.0)
-                        .padding_all(10.0),
+                    LayoutStyle::new().width(640.0).height(480.0).pad(10.0),
                     vec![
                         drawing(LayoutStyle::new().absolute_fill()),
                         drawing(
@@ -670,11 +652,11 @@ fn a_drawing_pinned_by_its_insets_covers_what_they_pin_it_to() {
                                 .inset_bottom(24.0)
                                 .inset_start(SizeDimension::Px(40.0))
                                 .inset_end(SizeDimension::Px(16.0))
-                                .margin_inline_start(SizeDimension::Px(8.0))
-                                .margin_block_end(SizeDimension::Px(4.0)),
+                                .margin_start(SizeDimension::Px(8.0))
+                                .margin_bottom(SizeDimension::Px(4.0)),
                         ),
                         drawing(LayoutStyle::new().absolute_fill().width(200.0)),
-                        drawing(LayoutStyle::new().absolute_fill().aspect_ratio(4.0)),
+                        drawing(LayoutStyle::new().absolute_fill().aspect(4.0)),
                     ],
                 )],
             ),
@@ -692,8 +674,8 @@ fn an_rtl_row_starts_at_the_right_in_both() {
             LayoutStyle::new()
                 .flex_row()
                 .gap(12.0)
-                .padding_start(SizeDimension::Px(48.0))
-                .padding_end(SizeDimension::Px(8.0)),
+                .pad_start(SizeDimension::Px(48.0))
+                .pad_end(SizeDimension::Px(8.0)),
             vec![sized(100.0, 40.0), sized(140.0, 40.0), sized(60.0, 40.0)],
         ),
     );
@@ -702,16 +684,16 @@ fn an_rtl_row_starts_at_the_right_in_both() {
 /// Nothing here is exotic; what is being asked is whether four levels of padding, gap and growth accumulate the same way twice. A per-level error of one pixel is invisible at the top and obvious at the bottom.
 #[wasm_bindgen_test]
 fn a_deep_tree_does_not_drift() {
-    let leaf = || a_box(LayoutStyle::new().flex_grow(1.0).height(30.0));
+    let leaf = || a_box(LayoutStyle::new().grow(1.0).height(30.0));
     let inner = || {
         holding(
-            LayoutStyle::new().flex_row().gap(6.0).padding_all(6.0),
+            LayoutStyle::new().flex_row().gap(6.0).pad(6.0),
             vec![leaf(), leaf(), leaf()],
         )
     };
     let middle = || {
         holding(
-            LayoutStyle::new().flex_column().gap(10.0).padding_all(14.0),
+            LayoutStyle::new().flex_column().gap(10.0).pad(14.0),
             vec![inner(), inner()],
         )
     };
@@ -719,7 +701,7 @@ fn a_deep_tree_does_not_drift() {
         "four levels deep",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_column().gap(18.0).padding_all(22.0),
+            LayoutStyle::new().flex_column().gap(18.0).pad(22.0),
             vec![middle(), middle(), middle()],
         ),
     );
@@ -732,9 +714,9 @@ fn a_reused_element_stays_where_it_was_put() {
         "three renders of one frame",
         Direction::Ltr,
         surface(
-            LayoutStyle::new().flex_row().gap(12.0).padding_all(20.0),
+            LayoutStyle::new().flex_row().gap(12.0).pad(20.0),
             vec![
-                a_box(LayoutStyle::new().flex_grow(1.0).height(80.0)),
+                a_box(LayoutStyle::new().grow(1.0).height(80.0)),
                 holding(
                     LayoutStyle::new().flex_column().gap(8.0).width(220.0),
                     vec![sized(180.0, 40.0), sized(180.0, 40.0)],
@@ -893,11 +875,11 @@ fn sectioned(bar: LayoutStyle, before: f32) -> Spec {
                 LayoutStyle::new()
                     .flex_column()
                     .height(600.0)
-                    .padding_top(20.0)
-                    .padding_bottom(10.0),
+                    .pad_top(20.0)
+                    .pad_bottom(10.0),
                 vec![
                     sized(VIEWPORT.0, before),
-                    holding(bar.height(40.0).padding_all(6.0), vec![sized(60.0, 20.0)]),
+                    holding(bar.height(40.0).pad(6.0), vec![sized(60.0, 20.0)]),
                     sized(VIEWPORT.0, 60.0),
                 ],
             ),
@@ -981,9 +963,7 @@ fn a_display_line_takes_the_same_box_in_both_at_every_size() {
             &format!("a {size}px display line"),
             Direction::Ltr,
             surface(
-                LayoutStyle::new()
-                    .flex_column()
-                    .align_items(AlignItems::START),
+                LayoutStyle::new().flex_column().align(AlignItems::START),
                 vec![text_leaf("ADRIEL", display(size, 0.85, -0.04))],
             ),
         );
@@ -996,9 +976,7 @@ fn a_line_box_shorter_than_its_glyphs_stacks_by_the_line_box() {
         "two display lines under a tight line box",
         Direction::Ltr,
         surface(
-            LayoutStyle::new()
-                .flex_column()
-                .align_items(AlignItems::START),
+            LayoutStyle::new().flex_column().align(AlignItems::START),
             vec![
                 text_leaf("ADRIEL", display(160.0, 0.8, -0.02)),
                 text_leaf("BARRIENTOS", display(96.0, 0.9, 0.0)),
@@ -1016,7 +994,7 @@ fn tracking_opened_wide_moves_what_follows_by_the_same_amount() {
         surface(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::START)
+                .align(AlignItems::START)
                 .gap(12.0),
             vec![
                 text_leaf("A", display(200.0, 1.0, 0.2)),
@@ -1045,8 +1023,8 @@ fn a_fitted_display_line_takes_its_share_in_both() {
             surface(
                 LayoutStyle::new()
                     .flex_column()
-                    .align_items(AlignItems::START)
-                    .padding_all(padding),
+                    .align(AlignItems::START)
+                    .pad(padding),
                 vec![fitted, sized(200.0, 20.0)],
             ),
         );
@@ -1079,8 +1057,8 @@ fn a_fitted_cased_line_takes_its_share_in_both() {
         surface(
             LayoutStyle::new()
                 .flex_column()
-                .align_items(AlignItems::START)
-                .padding_all(40.0),
+                .align(AlignItems::START)
+                .pad(40.0),
             vec![fitted, sized(200.0, 20.0)],
         ),
     );
@@ -1109,9 +1087,7 @@ fn a_fitted_line_held_by_a_height_stacks_the_same_in_both() {
         "a fitted line held down by a height",
         Direction::Ltr,
         surface(
-            LayoutStyle::new()
-                .flex_column()
-                .align_items(AlignItems::START),
+            LayoutStyle::new().flex_column().align(AlignItems::START),
             vec![fitted, sized(200.0, 20.0)],
         ),
     );
@@ -1133,9 +1109,7 @@ fn a_size_between_whole_pixels_measures_between_them() {
             &format!("a {size}px display line"),
             Direction::Ltr,
             surface(
-                LayoutStyle::new()
-                    .flex_column()
-                    .align_items(AlignItems::START),
+                LayoutStyle::new().flex_column().align(AlignItems::START),
                 vec![
                     text_leaf("BARRIENTOS", display(size, 0.84, -0.02)),
                     sized(200.0, 20.0),
@@ -1159,7 +1133,7 @@ fn a_cased_label_takes_the_room_of_the_string_it_shows() {
         surface(
             LayoutStyle::new()
                 .flex_row()
-                .align_items(AlignItems::START)
+                .align(AlignItems::START)
                 .gap(10.0),
             vec![
                 text_leaf("work straße", cased(renderer_core::TextCase::Upper)),
@@ -1177,9 +1151,7 @@ fn an_uppercase_paragraph_wraps_where_the_browser_wraps_it() {
         "an uppercase paragraph in a narrow column",
         Direction::Ltr,
         surface(
-            LayoutStyle::new()
-                .flex_column()
-                .align_items(AlignItems::START),
+            LayoutStyle::new().flex_column().align(AlignItems::START),
             vec![
                 holding(
                     LayoutStyle::new().width(160.0).flex_column(),

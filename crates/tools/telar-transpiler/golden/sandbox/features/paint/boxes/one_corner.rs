@@ -25,7 +25,7 @@ pub fn one_corner(props: OneCornerProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius { top_left: 16.0, top_right: 16.0, bottom_right: 0.0, bottom_left: 0.0 }) }, children![__text_0])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius { top_left: 16.0, top_right: 16.0, bottom_right: 0.0, bottom_left: 0.0 }) }, children![__text_0])?
         };
         let __sbox_1 = {
             let __text_1 = {
@@ -35,7 +35,7 @@ pub fn one_corner(props: OneCornerProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius { top_left: 16.0, top_right: 16.0, bottom_right: 0.0, bottom_left: 0.0 }) }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius { top_left: 16.0, top_right: 16.0, bottom_right: 0.0, bottom_left: 0.0 }) }, children![__text_1])?
         };
         let __sbox_2 = {
             let __text_2 = {
@@ -45,9 +45,9 @@ pub fn one_corner(props: OneCornerProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(::telar::__markup::logical_border_radius(0.0, 0.0, 0.0, 0.0, Some(20.0), None)) }, children![__text_2])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(::telar::__markup::logical_border_radius(0.0, 0.0, 0.0, 0.0, Some(20.0), None)) }, children![__text_2])?
         };
-        Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap().align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary).with_text_align(TextAlign::Center) })
+        Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap().align(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary).with_text_align(TextAlign::Center) })
     };
     Ok(Box::new(__row_0))
 }

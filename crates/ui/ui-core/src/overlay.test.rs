@@ -575,7 +575,7 @@ fn a_modal_open_from_the_start_covers_the_window_above_the_tree() {
     )
     .unwrap();
     let page = Container::new(
-        LayoutStyle::new().flex_column().flex_grow(1.0),
+        LayoutStyle::new().flex_column().grow(1.0),
         vec![
             Box::new(swatch(Color::WHITE, LayoutStyle::new().height(40.0))),
             Box::new(declared_in),
@@ -1120,8 +1120,8 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
             let inside_id = inside.focus_id();
             let overlay = Overlay::dismissable(
                 LayoutStyle::column()
-                    .align_items(layout_core::AlignItems::CENTER)
-                    .justify_content(layout_core::JustifyContent::CENTER),
+                    .align(layout_core::AlignItems::CENTER)
+                    .justify(layout_core::JustifyContent::CENTER),
                 move || counted.set(counted.get() + 1),
                 Modality::Modal,
                 press_away,
@@ -1129,7 +1129,7 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
             )
             .unwrap();
             let page = Container::new(
-                LayoutStyle::new().flex_column().flex_grow(1.0),
+                LayoutStyle::new().flex_column().grow(1.0),
                 vec![Box::new(overlay)],
             )
             .unwrap();
@@ -1181,7 +1181,7 @@ fn a_click_through_layer_drawn_over_a_page_control_does_not_lend_it_its_words() 
     reset_layout_runtime();
     focus::clear();
     let search = StyledContainer::new(
-        LayoutStyle::new().width(300.0).padding_all(5.0),
+        LayoutStyle::new().width(300.0).pad(5.0),
         |_| RectStyle::default(),
         vec![box_item(words("Search"))],
     )

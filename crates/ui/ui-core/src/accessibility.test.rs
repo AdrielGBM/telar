@@ -724,7 +724,7 @@ fn a_control_inside_a_scrolled_area_is_named_where_it_is_drawn() {
     .unwrap();
     let header = Container::new(LayoutStyle::new().height(50.0), vec![]).unwrap();
     let root = Container::new(
-        LayoutStyle::new().flex_column().padding_left(20.0),
+        LayoutStyle::new().flex_column().pad_left(20.0),
         vec![box_item(header), box_item(scroll)],
     )
     .unwrap();
@@ -761,7 +761,7 @@ fn drawing(caption: &'static str) -> StyledContainer {
     )
     .unwrap();
     StyledContainer::new(
-        LayoutStyle::new().padding_all(5.0),
+        LayoutStyle::new().pad(5.0),
         |_r| RectStyle::default(),
         vec![box_item(words)],
     )
@@ -2801,7 +2801,7 @@ fn an_operated_structure_is_not_named_by_what_it_shows() {
 
 fn drawn_checkbox(caption: &'static str) -> StyledContainer {
     StyledContainer::new(
-        LayoutStyle::new().padding_all(5.0),
+        LayoutStyle::new().pad(5.0),
         |_r| RectStyle::default(),
         vec![box_item(words(caption))],
     )
@@ -2986,8 +2986,8 @@ fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {
     let centered = || {
         LayoutStyle::new()
             .flex_column()
-            .align_items(layout_core::AlignItems::CENTER)
-            .justify_content(layout_core::JustifyContent::CENTER)
+            .align(layout_core::AlignItems::CENTER)
+            .justify(layout_core::JustifyContent::CENTER)
     };
     let layer = Overlay::new(centered(), || Ok(vec![box_item(dialog)]))
         .unwrap()

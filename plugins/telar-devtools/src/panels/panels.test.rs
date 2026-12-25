@@ -271,7 +271,7 @@ fn the_summary_wraps_in_its_pane_and_the_pane_closes_cleanly_once_the_audit_is_i
                         }))
                         .second(telar::Children::one(|| {
                             Ok(box_item(telar::Container::new(
-                                telar::LayoutStyle::new().flex_grow(1.0),
+                                telar::LayoutStyle::new().grow(1.0),
                                 Vec::new(),
                             )?))
                         }))

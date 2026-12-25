@@ -27,7 +27,7 @@ pub fn drag_button(props: DragButtonProps) -> Result<Box<dyn LayoutItem>, Layout
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().height(72.0).width(SizeDimension::Percent(1.0)).padding_all(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.on_drag({ let at = at.clone(); move |x, _y| at.set(x) }).cursor(Cursor::Grab).drag_button(PointerButton::Secondary).drag_button(PointerButton::Auxiliary)
+            StyledContainer::new(LayoutStyle::new().flex_column().height(72.0).width(SizeDimension::Percent(1.0)).pad(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.on_drag({ let at = at.clone(); move |x, _y| at.set(x) }).cursor(Cursor::Grab).drag_button(PointerButton::Secondary).drag_button(PointerButton::Auxiliary)
         };
         let __text_1 = {
             Text::declaring(

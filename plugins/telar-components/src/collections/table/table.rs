@@ -210,7 +210,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
             .collect::<Vec<_>>()
     };
     let table = ReactiveList::with_style(
-        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+        LayoutStyle::column().grow(1.0).min_height(0.0),
         move || vec![shape()],
         |shape: &Vec<ColumnShape>| shape.clone(),
         move |_| built(&setup, untrack(listed), listed),
@@ -242,7 +242,7 @@ fn built<K: RowKey>(
     let wraps = columns.iter().any(|column| column.wrap);
 
     let mut made: Option<Rc<Table<K>>> = None;
-    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
+    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().grow(1.0), |viewport| {
         let places = RowPlaces::new(viewport, size, row_height, wraps).under_header(row_height);
         let grid = setup.grid.as_ref().map(|walked| {
             CollectionState::new(
@@ -549,15 +549,15 @@ fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutSt
     let pad = TableTokens::current().pad_x(table.size());
     let rule_off = ResizableTokens::current().thickness() / 2.0;
     let style = LayoutStyle::row()
-        .align_items(AlignItems::CENTER)
-        .justify_content(match table.columns[index].align {
+        .align(AlignItems::CENTER)
+        .justify(match table.columns[index].align {
             Align::Start => JustifyContent::START,
             Align::Center => JustifyContent::CENTER,
             Align::End => JustifyContent::END,
         })
         .min_width(0.0)
-        .padding_start(pad - if index > 0 { rule_off } else { 0.0 })
-        .padding_end(
+        .pad_start(pad - if index > 0 { rule_off } else { 0.0 })
+        .pad_end(
             pad + if index + 1 < table.width() {
                 rule_off
             } else {
@@ -569,11 +569,11 @@ fn cell_box<K: RowKey>(table: &Table<K>, index: usize, header: bool) -> LayoutSt
         false => table.places.sized(style),
     };
     match table.width_of(index) {
-        ColumnWidth::Fixed(width) => style.width(width).flex_shrink(0.0),
+        ColumnWidth::Fixed(width) => style.width(width).shrink(0.0),
         ColumnWidth::Flex(share) => style
-            .flex_grow(share)
-            .flex_shrink(1.0)
-            .flex_basis(0.0)
+            .grow(share)
+            .shrink(1.0)
+            .basis(0.0)
             .min_width(table.columns[index].min_width),
     }
 }
@@ -584,7 +584,7 @@ fn column_rule(size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let rule = StyledContainer::new(
         LayoutStyle::new()
             .width(ResizableTokens::current().rule_width())
-            .flex_grow(1.0),
+            .grow(1.0),
         |_r| {
             RectStyle::default()
                 .with_fill(ResizableTokens::current().rule())
@@ -594,7 +594,7 @@ fn column_rule(size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?;
     let strip = Container::new(
         LayoutStyle::column()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .width(thickness),
         vec![box_item(rule)],
     )?;
@@ -621,11 +621,11 @@ fn column_edge(
 /// A row's box, the header's included: `height` tall, or for `None` as tall as its tallest cell with every cell stretched to it. Its cells stop short of the lane the scroll area draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
 fn line_box(height: Option<f32>) -> LayoutStyle {
     let style = LayoutStyle::row()
-        .flex_shrink(0.0)
-        .padding_right(ScrollbarStyle::default().width);
+        .shrink(0.0)
+        .pad_right(ScrollbarStyle::default().width);
     match height {
-        Some(height) => style.align_items(AlignItems::CENTER).height(height),
-        None => style.align_items(AlignItems::STRETCH),
+        Some(height) => style.align(AlignItems::CENTER).height(height),
+        None => style.align(AlignItems::STRETCH),
     }
 }
 
@@ -636,7 +636,7 @@ fn cell_text(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let text = Text::declaring(
         text,
-        LayoutStyle::new().flex_shrink(1.0).min_width(0.0),
+        LayoutStyle::new().shrink(1.0).min_width(0.0),
         move |t| style(t).with_text_wrap(TextWrap::NoWrap),
     )?;
     Ok(box_item(ClippedItem::new(box_item(text), Clip::both())))
@@ -655,10 +655,7 @@ fn wrapped_text(
     };
     let text = Text::declaring(
         move || text.clone(),
-        LayoutStyle::new()
-            .flex_grow(1.0)
-            .flex_shrink(1.0)
-            .min_width(0.0),
+        LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
         move |t| {
             shared::control_text(size, t, 1.0)
                 .with_text_wrap(TextWrap::Wrap)
@@ -732,8 +729,8 @@ fn header_content<K: RowKey>(
                 })?;
                 let spaced = Container::new(
                     LayoutStyle::row()
-                        .align_items(AlignItems::CENTER)
-                        .padding_start(shared::gap_sm(size)),
+                        .align(AlignItems::CENTER)
+                        .pad_start(shared::gap_sm(size)),
                     vec![mark],
                 )?;
                 Ok(box_item(spaced))
@@ -808,9 +805,9 @@ fn sort_button<K: RowKey>(
     };
     let button = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align(AlignItems::CENTER)
             .min_width(0.0)
-            .flex_shrink(1.0),
+            .shrink(1.0),
         paint(false),
         content,
     )?

@@ -410,7 +410,7 @@ impl Grid {
         let items: Vec<StyledContainer> = (0..6).map(|at| Self::item(&group, chosen, at)).collect();
         let ids = items.iter().filter_map(StyledContainer::focus_id).collect();
         let grid = Container::new(
-            LayoutStyle::row().flex_wrap().width(120.0),
+            LayoutStyle::row().wrap().width(120.0),
             items.into_iter().map(box_item).collect(),
         )
         .unwrap();

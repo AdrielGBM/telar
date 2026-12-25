@@ -174,9 +174,9 @@ let shown_text = Text::declaring(
 let shown_text = ClippedItem::new(box_item(shown_text), Clip::x());
 let trigger_box = move || {
     LayoutStyle::row()
-        .align_items(AlignItems::CENTER)
+        .align(AlignItems::CENTER)
         .min_height(shared::control_height(size))
-        .flex_grow(1.0)
+        .grow(1.0)
         .min_width(0.0)
 };
 
@@ -238,7 +238,7 @@ let caption_mark = member.caption_mark();
 let frame = telar::Children::one(move || {
     let (trigger, holder) = control.take().expect("a select's frame is built once");
     let held = box_item(telar::Container::new(
-        LayoutStyle::column().flex_grow(1.0).min_width(0.0),
+        LayoutStyle::column().grow(1.0).min_width(0.0),
         children![trigger, holder],
     )?);
     let frame = input_frame(

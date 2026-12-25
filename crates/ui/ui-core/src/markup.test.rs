@@ -495,7 +495,7 @@ fn placing(
 
 /// Sizing or growing a region among the items a component places would say nothing, as it takes no part in layout: the build fails naming the region, and only whether it is shown is taken.
 fn assert_placing_refused_naming(described: Children, name: &str) {
-    let refused = placing(&described, |style| style.flex_grow(1.0))
+    let refused = placing(&described, |style| style.grow(1.0))
         .expect_err("a placement the region would ignore is refused");
     assert!(
         refused.to_string().contains(name),
@@ -554,5 +554,5 @@ fn placing_a_reading_match_among_the_items_a_component_places_is_refused_naming_
 fn placing_what_a_branch_reading_nothing_builds_is_taken() {
     reset();
     let described: Children = markup(|sink| MarkupFlow::branch(sink, || true, square));
-    placing(&described, |style| style.flex_grow(1.0)).expect("a box laid out takes a placement");
+    placing(&described, |style| style.grow(1.0)).expect("a box laid out takes a placement");
 }

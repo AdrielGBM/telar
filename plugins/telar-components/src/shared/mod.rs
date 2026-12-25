@@ -638,9 +638,9 @@ fn centered(content: telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError
 
     let place = Container::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
-            .flex_shrink(0.0),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
+            .shrink(0.0),
         content.build()?,
     )?
     .a11y_hidden();
@@ -675,11 +675,11 @@ fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, L
     let framed = move || {
         let side = size.side();
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
             .width(side)
             .height(side)
-            .flex_shrink(0.0)
+            .shrink(0.0)
     };
     let frame = Container::new(framed(), children![glyph])?;
     telar::style_follows(frame.layout_node(), framed);
@@ -758,7 +758,7 @@ pub(crate) fn shown_while(
     build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let list = telar::ReactiveList::with_style(
-        style.flex_shrink(0.0),
+        style.shrink(0.0),
         move || if show() { vec![()] } else { Vec::new() },
         |()| (),
         move |()| build(),

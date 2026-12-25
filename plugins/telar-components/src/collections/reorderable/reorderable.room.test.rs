@@ -78,9 +78,7 @@ fn letters_in(
         };
         let held = Container::new(held, vec![widget]).unwrap().dir(direction);
         let root = Container::new(
-            LayoutStyle::new()
-                .flex_column()
-                .align_items(AlignItems::START),
+            LayoutStyle::new().flex_column().align(AlignItems::START),
             vec![box_item(held)],
         )
         .unwrap();

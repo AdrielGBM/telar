@@ -26,7 +26,7 @@ pub fn active_style(props: ActiveStyleProps) -> Result<Box<dyn LayoutItem>, Layo
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.active_style({ let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().primary)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }).on_press({ let presses = presses.clone(); move |_| presses.update(|__v| *__v += 1) }).cursor(Cursor::Pointer)
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, children![__text_0])?.active_style({ let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().primary)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }).on_press({ let presses = presses.clone(); move |_| presses.update(|__v| *__v += 1) }).cursor(Cursor::Pointer)
     };
     Ok(Box::new(__sbox_0))
 }

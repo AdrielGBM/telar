@@ -376,7 +376,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         };
         let style = LayoutStyle::new().flex_axis(axis).gap(gap);
         let style = match wrap_items {
-            true => style.flex_wrap(),
+            true => style.wrap(),
             false => style,
         };
         let list = ReactiveList::with_style(style, source, |laid: &Laid<K>| laid.clone(), build)?;
@@ -569,9 +569,9 @@ fn hashes<K: RowKey>(items: &Reactive<Vec<K>>) -> Rc<dyn Fn() -> Vec<u64>> {
 fn item_box(size: ControlSize) -> LayoutStyle {
     let tokens = ListTokens::current();
     LayoutStyle::row()
-        .align_items(AlignItems::CENTER)
+        .align(AlignItems::CENTER)
         .min_height(tokens.row_height(size))
-        .padding_horizontal(tokens.pad_x(size))
+        .pad_x(tokens.pad_x(size))
 }
 
 /// The place of the item at `index` among `count`.

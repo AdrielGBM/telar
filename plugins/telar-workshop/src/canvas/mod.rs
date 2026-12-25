@@ -145,7 +145,7 @@ fn header(
         |text| text.with_font_weight(600).with_text_wrap(TextWrap::NoWrap),
     )?;
     let title = Container::new(
-        LayoutStyle::new().flex_grow(1.0).min_width(0.0),
+        LayoutStyle::new().grow(1.0).min_width(0.0),
         children![ClippedItem::new(box_item(title), Clip::both())],
     )?
     .role(Role::Status)
@@ -163,9 +163,7 @@ fn header(
     });
     let state = state.clone();
     let controls = ReactiveList::with_style(
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0),
+        LayoutStyle::row().align(AlignItems::CENTER).shrink(0.0),
         move || vec![folded.get()],
         |folded: &bool| *folded,
         move |folded| match folded {
@@ -175,10 +173,10 @@ fn header(
     )?;
     let header = StyledContainer::new(
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .flex_shrink(0.0)
+            .align(AlignItems::CENTER)
+            .shrink(0.0)
             .height(HEADER_HEIGHT)
-            .padding_horizontal(HEADER_PAD)
+            .pad_x(HEADER_PAD)
             .gap(WORKBENCH_GRID),
         |_| {
             let tokens = use_workbench_tokens();
@@ -227,8 +225,8 @@ fn folded_up(
 
 fn tools_row() -> LayoutStyle {
     LayoutStyle::row()
-        .align_items(AlignItems::CENTER)
-        .flex_shrink(0.0)
+        .align(AlignItems::CENTER)
+        .shrink(0.0)
         .gap(WORKBENCH_GRID)
 }
 
@@ -282,7 +280,7 @@ fn acting_on(
             .build(),
     )?;
     telar::place_item(menu.layout_node(), |style| {
-        style.flex_grow(1.0).min_width(0.0).min_height(0.0)
+        style.grow(1.0).min_width(0.0).min_height(0.0)
     })?;
     Ok(box_item(Container::new(fill(), vec![menu])?))
 }

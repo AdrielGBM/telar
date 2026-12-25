@@ -249,7 +249,7 @@ fn stand_in(
         let alt = Rc::clone(alt);
         let words = Text::declaring(
             move || alt(),
-            LayoutStyle::new().min_width(0.0).flex_shrink(1.0),
+            LayoutStyle::new().min_width(0.0).shrink(1.0),
             |inherited| {
                 let size = inherited.font_size * CAPTION_RATIO;
                 let caption = inherited.with_font_size(size);
@@ -266,9 +266,9 @@ fn stand_in(
     let stand_in = StyledContainer::new(
         filling()
             .flex_row()
-            .align_items(AlignItems::CENTER)
-            .justify_content(JustifyContent::CENTER)
-            .padding_horizontal(use_theme_tokens().spacing_sm()),
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
+            .pad_x(use_theme_tokens().spacing_sm()),
         move |_| {
             RectStyle::default()
                 .with_fill(use_theme_tokens().surface_alt())

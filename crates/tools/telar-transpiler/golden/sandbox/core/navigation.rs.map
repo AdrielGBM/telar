@@ -161,6 +161,6 @@
 982..1016	4762	`Reactive::of(move || area.title())`
 856..868	5617	`props.chosen`
 875..895	5654	`t!("shell.contents")`
-547..567	6205	`t!("shell.contents")`
-1475..1507	6702	`signal(Some(Section::Gradients))`
-1576..1582	6809	`chosen`
+547..567	6192	`t!("shell.contents")`
+1475..1507	6689	`signal(Some(Section::Gradients))`
+1576..1582	6796	`chosen`

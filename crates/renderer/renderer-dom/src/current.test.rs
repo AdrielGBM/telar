@@ -105,7 +105,7 @@ fn mount() {
             .gap(8.0)
             .width(SizeDimension::Percent(1.0))
             .height(BAR_HEIGHT)
-            .padding_all(8.0),
+            .pad(8.0),
         |_| filled(200),
         links
             .into_iter()

@@ -26,7 +26,7 @@ pub fn hover_state(props: HoverStateProps) -> Result<Box<dyn LayoutItem>, Layout
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(16.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?.on_hover({ let hovering = hovering.clone(); move |h| hovering.set(h) })
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(16.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__text_0])?.on_hover({ let hovering = hovering.clone(); move |h| hovering.set(h) })
     };
     Ok(Box::new(__sbox_0))
 }

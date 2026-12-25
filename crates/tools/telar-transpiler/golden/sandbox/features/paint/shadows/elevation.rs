@@ -29,7 +29,7 @@ pub fn elevation(props: ElevationProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(8.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_0])?
+                Container::new(LayoutStyle::new().flex_column().gap(8.0).align(AlignItems::CENTER), children![__sbox_1, __text_0])?
             };
             let __col_1 = {
                 let __sbox_2 = {
@@ -42,7 +42,7 @@ pub fn elevation(props: ElevationProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(8.0).align_items(AlignItems::CENTER), children![__sbox_2, __text_1])?
+                Container::new(LayoutStyle::new().flex_column().gap(8.0).align(AlignItems::CENTER), children![__sbox_2, __text_1])?
             };
             let __col_2 = {
                 let __sbox_3 = {
@@ -55,11 +55,11 @@ pub fn elevation(props: ElevationProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(8.0).align_items(AlignItems::CENTER), children![__sbox_3, __text_2])?
+                Container::new(LayoutStyle::new().flex_column().gap(8.0).align(AlignItems::CENTER), children![__sbox_3, __text_2])?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(20.0).flex_wrap().align_items(AlignItems::CENTER), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
+            Container::new(LayoutStyle::new().flex_row().gap(20.0).wrap().align(AlignItems::CENTER), children![__col_0, __col_1, __col_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().muted) })
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(12.0)) }, children![__row_0])?
+        StyledContainer::new(LayoutStyle::new().flex_column().pad(24.0).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(12.0)) }, children![__row_0])?
     };
     Ok(Box::new(__sbox_0))
 }

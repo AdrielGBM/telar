@@ -33,7 +33,7 @@ fn a_size_key_takes_the_content_s_own_size() {
     for (key, expected) in [
         ("width", ".width(SizeDimension::Content)"),
         ("height", ".height(SizeDimension::Content)"),
-        ("basis", ".flex_basis(SizeDimension::Content)"),
+        ("basis", ".basis(SizeDimension::Content)"),
     ] {
         assert_eq!(
             call(key, "content").as_deref(),
@@ -46,10 +46,10 @@ fn a_size_key_takes_the_content_s_own_size() {
 #[test]
 fn block_edge_props_map_to_their_builder_calls() {
     for (key, expected) in [
-        ("pad_top", ".padding_top(12.0)"),
-        ("pad_bottom", ".padding_bottom(12.0)"),
-        ("margin_top", ".margin_block_start(12.0)"),
-        ("margin_bottom", ".margin_block_end(12.0)"),
+        ("pad_top", ".pad_top(12.0)"),
+        ("pad_bottom", ".pad_bottom(12.0)"),
+        ("margin_top", ".margin_top(12.0)"),
+        ("margin_bottom", ".margin_bottom(12.0)"),
     ] {
         assert_eq!(call(key, "12").as_deref(), Some(expected), "{key}");
     }
@@ -70,9 +70,9 @@ fn a_padding_naming_fewer_edges_is_applied_after_one_naming_more() {
 #[test]
 fn logical_edge_props_map_to_their_builder_calls() {
     for (key, expected) in [
-        ("pad_start", ".padding_start(12.0)"),
-        ("pad_end", ".padding_end(12.0)"),
-        ("margin_start", ".margin_inline_start(12.0)"),
+        ("pad_start", ".pad_start(12.0)"),
+        ("pad_end", ".pad_end(12.0)"),
+        ("margin_start", ".margin_start(12.0)"),
         ("inset_end", ".inset_end(12.0)"),
     ] {
         assert_eq!(call(key, "12").as_deref(), Some(expected), "{key}");
@@ -92,10 +92,10 @@ fn direction_row_reverse_is_the_physical_one() {
 #[test]
 fn a_theme_read_resolves_in_any_numeric_prop() {
     for (key, expected) in [
-        ("pad", ".padding_all(theme.get().gutter)"),
+        ("pad", ".pad(theme.get().gutter)"),
         ("gap", ".gap(theme.get().gutter)"),
         ("width", ".width(theme.get().gutter)"),
-        ("margin_start", ".margin_inline_start(theme.get().gutter)"),
+        ("margin_start", ".margin_start(theme.get().gutter)"),
     ] {
         assert_eq!(
             call(key, "$theme.gutter").as_deref(),
@@ -111,7 +111,7 @@ fn a_bare_ident_is_the_name_the_author_wrote() {
     assert_eq!(
         call("pad", "card_gap").as_deref(),
         Some(
-            ".declaring_if((&::telar::__markup::Handed(card_gap)).declared(), |__s, __v| __s.padding_all(__v))"
+            ".declaring_if((&::telar::__markup::Handed(card_gap)).declared(), |__s, __v| __s.pad(__v))"
         )
     );
 }
@@ -129,7 +129,7 @@ fn radius_is_ignored() {
 
 #[test]
 fn aspect_maps_to_aspect_ratio() {
-    assert_eq!(call("aspect", "1").as_deref(), Some(".aspect_ratio(1.0)"));
+    assert_eq!(call("aspect", "1").as_deref(), Some(".aspect(1.0)"));
 }
 
 /// A key has one name, and the one it once had is refused wherever it is written, naming the one to write instead of the generic unknown key.
@@ -246,7 +246,7 @@ fn a_grid_track_takes_a_fraction_of_the_surface_like_any_length() {
     assert_eq!(
         call("cols", "25sw 1fr").as_deref(),
         Some(
-            ".display_grid().grid_template_columns(vec![TemplateTrack::length(SizeDimension::SurfaceWidth(0.25)), TemplateTrack::fr(1.0)])"
+            ".display_grid().col_tracks(vec![TemplateTrack::length(SizeDimension::SurfaceWidth(0.25)), TemplateTrack::fr(1.0)])"
         )
     );
     assert!(
@@ -296,7 +296,7 @@ fn an_unknown_keyword_names_the_set_it_is_not_in() {
 /// A flag key still takes its bare form, and still rejects a spelled-out value it does not have.
 #[test]
 fn a_flag_key_keeps_its_bare_form() {
-    assert_eq!(call("wrap", "").as_deref(), Some(".flex_wrap()"));
+    assert_eq!(call("wrap", "").as_deref(), Some(".wrap()"));
     assert_eq!(call("absolute", "").as_deref(), Some(".absolute()"));
     assert_eq!(
         call("absolute", "fill").as_deref(),
@@ -398,7 +398,7 @@ fn a_length_in_the_box_s_text_reads_its_text_lengths() {
     );
     assert_eq!(
         call("pad_x", "(scale)em").as_deref(),
-        Some(".padding_horizontal((scale) * __text.get().em)")
+        Some(".pad_x((scale) * __text.get().em)")
     );
     assert_eq!(
         call("min_width", "(1lh + pad * 2.0)").as_deref(),
@@ -434,7 +434,7 @@ fn errors_of(classes: &[StyleClass]) -> String {
 fn a_count_of_columns_is_a_grid_of_even_columns() {
     assert_eq!(
         call("cols", "7").as_deref(),
-        Some(".display_grid().grid_even_columns(7)")
+        Some(".display_grid().cols(7)")
     );
 }
 
@@ -447,7 +447,7 @@ fn contents_is_a_flag() {
 fn a_count_of_columns_worked_out_in_rust_is_a_grid_of_even_columns() {
     assert_eq!(
         call("cols", "(columns)").as_deref(),
-        Some(".display_grid().grid_even_columns(columns)")
+        Some(".display_grid().cols(columns)")
     );
     for (value, count) in [
         ("$columns", "columns.get()"),
@@ -460,7 +460,7 @@ fn a_count_of_columns_worked_out_in_rust_is_a_grid_of_even_columns() {
     ] {
         assert_eq!(
             call("cols", value),
-            Some(format!(".display_grid().grid_even_columns({count})")),
+            Some(format!(".display_grid().cols({count})")),
             "cols:{value}"
         );
     }

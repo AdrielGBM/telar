@@ -19,10 +19,7 @@ const ITEM: f32 = 100.0;
 fn item(height: f32) -> Box<dyn LayoutItem> {
     box_item(
         Container::new(
-            LayoutStyle::new()
-                .width(ITEM)
-                .height(height)
-                .flex_shrink(0.0),
+            LayoutStyle::new().width(ITEM).height(height).shrink(0.0),
             vec![],
         )
         .unwrap(),
@@ -326,10 +323,7 @@ fn right_to_left_an_item_brought_into_view_and_the_way_back_to_the_start() {
 fn right_to_left_an_item_arrived_at_shows_from_its_start() {
     read_right_to_left();
     let wide = Container::new(
-        LayoutStyle::new()
-            .width(500.0)
-            .height(40.0)
-            .flex_shrink(0.0),
+        LayoutStyle::new().width(500.0).height(40.0).shrink(0.0),
         vec![],
     )
     .unwrap();

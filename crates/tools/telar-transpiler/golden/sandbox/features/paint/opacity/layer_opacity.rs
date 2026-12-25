@@ -29,7 +29,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_0, __text_0])?
+                Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_0, __text_0])?
             };
             let __col_2 = {
                 let __sbox_1 = {
@@ -42,7 +42,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_1, __text_1])?
+                Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_1, __text_1])?
             };
             let __col_3 = {
                 let __sbox_2 = {
@@ -55,7 +55,7 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_2, __text_2])?
+                Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_2, __text_2])?
             };
             let __col_4 = {
                 let __sbox_3 = {
@@ -68,16 +68,16 @@ pub fn layer_opacity(props: LayerOpacityProps) -> Result<Box<dyn LayoutItem>, La
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                Container::new(LayoutStyle::new().flex_column().gap(6.0).align_items(AlignItems::CENTER), children![__sbox_3, __text_3])?
+                Container::new(LayoutStyle::new().flex_column().gap(6.0).align(AlignItems::CENTER), children![__sbox_3, __text_3])?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap(), children![__col_1, __col_2, __col_3, __col_4])?
+            Container::new(LayoutStyle::new().flex_row().gap(14.0).wrap(), children![__col_1, __col_2, __col_3, __col_4])?
         };
         let __col_5 = {
             let __sbox_4 = {
                 let __sbox_5 = {
                     StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![])?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).padding_all(12.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(12.0) } }, children![__sbox_5])?.opacity(|| 0.75)
+                StyledContainer::new(LayoutStyle::new().flex_column().height(80.0).pad(12.0), { let theme = theme.clone(); move |r| RectStyle { fill: Some(Paint::Gradient(Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]))), border: None, shadow: None, radius: BorderRadius::all(12.0) } }, children![__sbox_5])?.opacity(|| 0.75)
             };
             let __text_4 = {
                 Text::declaring(

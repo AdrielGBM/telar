@@ -600,7 +600,7 @@ fn backdrop(
 
 /// The overlay's own layout style as its sheet lays out by it: stretched over the surface the overlay fills, however much it holds.
 fn sheet_style(style: LayoutStyle) -> LayoutStyle {
-    style.flex_grow(1.0).min_width(0.0).min_height(0.0)
+    style.grow(1.0).min_width(0.0).min_height(0.0)
 }
 
 /// A top layer: its content is laid out out-of-flow, filling the surface, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).

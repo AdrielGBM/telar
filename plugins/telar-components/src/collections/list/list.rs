@@ -213,7 +213,7 @@ pub(crate) fn heading(
         move |t| shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap),
     )?;
     let heading_box =
-        move || lined_up(size, lead(), LayoutStyle::row()).padding_vertical(shared::gap_xs(size));
+        move || lined_up(size, lead(), LayoutStyle::row()).pad_y(shared::gap_xs(size));
     Ok(Container::new(heading_box(), vec![box_item(text)])?.styled_by(heading_box))
 }
 
@@ -225,9 +225,9 @@ pub(crate) fn lead_of(size: ControlSize, columns: usize) -> f32 {
 /// `row` padded at the sides as a row of `size` is, its start `lead` px further in, so what it holds lines up with the rows' labels.
 fn lined_up(size: ControlSize, lead: f32, row: LayoutStyle) -> LayoutStyle {
     let pad = ListTokens::current().pad_x(size);
-    row.align_items(AlignItems::CENTER)
-        .padding_start(pad + lead)
-        .padding_end(pad)
+    row.align(AlignItems::CENTER)
+        .pad_start(pad + lead)
+        .pad_end(pad)
 }
 
 /// What a list searched by typing says among its rows, as a row of its own, while more of them are on their way: `label`, quiet, after what `marker` builds, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.

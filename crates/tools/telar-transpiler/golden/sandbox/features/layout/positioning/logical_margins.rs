@@ -21,10 +21,10 @@ pub fn logical_margins(props: LogicalMarginsProps) -> Result<Box<dyn LayoutItem>
             StyledContainer::new(LayoutStyle::new().flex_column().height(22.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         let __sbox_1 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().height(22.0).margin_inline_start(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
+            StyledContainer::new(LayoutStyle::new().flex_column().height(22.0).margin_start(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         let __sbox_2 = {
-            StyledContainer::new(LayoutStyle::new().flex_column().height(22.0).margin_inline_end(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
+            StyledContainer::new(LayoutStyle::new().flex_column().height(22.0).margin_end(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2])?
     };

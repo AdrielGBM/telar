@@ -43,7 +43,7 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
                 let __col_0 = {
                     let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                     __children.extend(example.build()?);
-                    StyledContainer::new(LayoutStyle::new().flex_column().padding_all(20.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().background)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, __children)?
+                    StyledContainer::new(LayoutStyle::new().flex_column().pad(20.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().background)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, __children)?
                 };
                 ::telar::__markup::MarkupNode::node(__m, __col_0);
                 ::telar::__markup::MarkupFlow::branch(

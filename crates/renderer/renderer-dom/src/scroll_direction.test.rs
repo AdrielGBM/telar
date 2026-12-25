@@ -69,7 +69,7 @@ impl Page {
                 let fill = Color::from_rgb_u8(40 * at, 90, 200);
                 box_item(
                     StyledContainer::new(
-                        LayoutStyle::new().width(ITEM).height(40.0).flex_shrink(0.0),
+                        LayoutStyle::new().width(ITEM).height(40.0).shrink(0.0),
                         move |_| RectStyle::filled(fill, 0.0),
                         vec![],
                     )

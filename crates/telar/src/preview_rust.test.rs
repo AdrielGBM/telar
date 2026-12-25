@@ -208,7 +208,7 @@ struct Frame(&'static str);
 fn framed(children: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let items = children.build_with(Frame("framed"))?;
     Ok(box_item(Container::new(
-        LayoutStyle::new().padding_all(8.0),
+        LayoutStyle::new().pad(8.0),
         items,
     )?))
 }
