@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::{Handler, effect, untrack};
+use telar::{CloseRequest, Handler, RwSignal, effect, untrack};
 
 /// What an overlay tells its caller of each time it is open: `on_open` as an opening builds what it shows, and `on_close` once that opening ends, however it ends, so the two always come in pairs.
 #[derive(Clone)]
@@ -37,6 +37,27 @@ impl Openings {
             }
         });
         openings
+    }
+
+    /// What a person's way of closing the overlay runs: `on_closing` hears of it first and may [hold](CloseRequest::hold) it open, and otherwise `open` is written false and the opening [ends](Self::end). Nothing once the overlay is closed, and never run by a close whoever holds `open` writes.
+    pub(crate) fn closer(
+        &self,
+        open: RwSignal<bool>,
+        on_closing: Option<Handler<fn(CloseRequest)>>,
+    ) -> Handler<fn(CloseRequest)> {
+        let openings = self.clone();
+        Handler::from(move |request: CloseRequest| {
+            if !open.peek() {
+                return;
+            }
+            if let Some(on_closing) = &on_closing {
+                untrack(|| on_closing.run(request.clone()));
+            }
+            if !request.is_held() {
+                open.set(false);
+                openings.end();
+            }
+        })
     }
 
     /// Reads whether the overlay is open and [begins](Self::begin) the opening as it reads true: the condition an overlay builds what it shows under, so `on_open` runs before that is built.

@@ -148,8 +148,9 @@ pub use context::{
 pub use conventions::{set_surface_conventions, surface_conventions};
 pub use cursor::requested_cursor;
 pub use dismiss::{
-    DismissRegistration, confirm_top, dismiss_top, dismiss_with_transaction,
-    dismiss_with_transaction_within, peek_dismiss_depth, use_dismiss_depth,
+    CloseCause, CloseRequest, DismissRegistration, confirm_top, dismiss_top,
+    dismiss_with_transaction, dismiss_with_transaction_within, peek_dismiss_depth,
+    use_dismiss_depth,
 };
 pub use disposal::OwnedBuild;
 pub use drag::{DragAxis, DragStart, drag_start, drag_travel};
@@ -302,7 +303,9 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
     }
     // A focused editor gets first refusal on Escape and hands the keyboard to the dialog around it, so a second press closes the dialog: dismissing first would make Escape unable to leave a field without tearing down its form. No other control keeps Escape, so one holding focus — a slider just dragged — does not stand between it and the dialog. Enter goes past focus only where the focused control has no use for it: a button, a field or a spin button acts on it itself.
     let decided = match key {
-        Some(NamedKey::Escape) => !focus::text_entry_focused() && dismiss::dismiss_top(),
+        Some(NamedKey::Escape) => {
+            !focus::text_entry_focused() && dismiss::dismiss_top(CloseCause::Escape)
+        }
         Some(NamedKey::Enter) => {
             !focus::focused_keeps(platform_core::ConsumedKeys::ENTER) && dismiss::confirm_top()
         }

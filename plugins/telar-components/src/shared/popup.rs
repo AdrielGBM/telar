@@ -6,9 +6,10 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchored, ConsumedKeys, Container, ControlSize, Handler, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, PressAway,
-    Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
+    AlignItems, Anchored, CloseRequest, ConsumedKeys, Container, ControlSize, Handler,
+    JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId,
+    Paint, PressAway, Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item,
+    children, effect,
     focus::{FocusId, Role},
     layout_signal, memo, signal,
 };
@@ -286,7 +287,7 @@ pub(crate) fn popup(
             };
             let sheet = Sheet {
                 size,
-                dismiss,
+                dismiss: Handler::from(move |_: CloseRequest| dismiss.run()),
                 press_away: PressAway::Dismisses,
                 scrim: Scrim::OnSheet,
                 on_arrived: None,

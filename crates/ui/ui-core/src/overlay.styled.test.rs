@@ -23,12 +23,20 @@ fn overlay(
     match kind {
         Kind::Modal => Overlay::new(style, content),
         Kind::ClickThrough => Overlay::click_through(style, content),
-        Kind::DismissableModal => {
-            Overlay::dismissable(style, || {}, Modality::Modal, PressAway::Dismisses, content)
-        }
-        Kind::DismissableModeless => {
-            Overlay::dismissable(style, || {}, Modality::Modeless, PressAway::Holds, content)
-        }
+        Kind::DismissableModal => Overlay::dismissable(
+            style,
+            |_: crate::CloseRequest| {},
+            Modality::Modal,
+            PressAway::Dismisses,
+            content,
+        ),
+        Kind::DismissableModeless => Overlay::dismissable(
+            style,
+            |_: crate::CloseRequest| {},
+            Modality::Modeless,
+            PressAway::Holds,
+            content,
+        ),
     }
     .expect("the overlay builds")
 }

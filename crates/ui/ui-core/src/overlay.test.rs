@@ -891,7 +891,7 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
     .on_focus(|_| {});
     let overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        move || counted.set(counted.get() + 1),
+        move |_: crate::CloseRequest| counted.set(counted.get() + 1),
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(inside)]),
@@ -902,7 +902,7 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
     let taken = focus::current().expect("the overlay took the keyboard");
     assert_ne!(taken, behind, "onto the stop inside it");
     assert!(!focus::is_focus_visible(taken), "as a press left it");
-    crate::dismiss_top();
+    crate::dismiss_top(crate::CloseCause::Escape);
     assert_eq!(asked.get(), 1, "Escape asks it to close");
 
     drop(overlay);
@@ -942,7 +942,7 @@ fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {
     .autofocus_fallback();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(close), Box::new(body)]),
@@ -994,7 +994,7 @@ fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothi
     let dialog_id = dialog.focus_id();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
@@ -1034,7 +1034,7 @@ fn a_marked_start_wins_over_a_box_that_takes_focus() {
     let dialog = dialog_around(vec![Box::new(plain_stop()), Box::new(body)]);
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
@@ -1058,7 +1058,7 @@ fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
     let dialog_id = dialog.focus_id();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
@@ -1085,7 +1085,7 @@ fn a_dismissable_overlay_up_before_any_key_shows_no_ring() {
     .on_focus(|_| {});
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(inside)]),
@@ -1121,7 +1121,7 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
                 LayoutStyle::column()
                     .align(layout_core::AlignItems::CENTER)
                     .justify(layout_core::JustifyContent::CENTER),
-                move || counted.set(counted.get() + 1),
+                move |_: crate::CloseRequest| counted.set(counted.get() + 1),
                 Modality::Modal,
                 press_away,
                 || Ok(vec![Box::new(inside)]),
@@ -1152,7 +1152,7 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
             assert_eq!(focus::current(), inside_id, "the keyboard stays inside");
         }
 
-        crate::dismiss_top();
+        crate::dismiss_top(crate::CloseCause::Escape);
         assert_eq!(
             asked.get(),
             closed_by_the_press + 1,

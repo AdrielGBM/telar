@@ -7,8 +7,8 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use telar::{
-    Align, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
-    focus, on_cleanup, use_theme_tokens,
+    Align, Anchored, Axis, CloseRequest, Color, ControlSize, DismissRegistration, KeySequence,
+    NodeId, Side, focus, on_cleanup, use_theme_tokens,
 };
 
 /// Leading for a bubble's lines, which wrap at its maximum width: at the default the lines of a long hint sit almost on top of each other.
@@ -212,9 +212,10 @@ effect({
     let dismissal = dismissal.clone();
     move || match (showing.get(), trigger.peek()) {
         (true, Some(node)) => {
-            dismissal.set(Some(DismissRegistration::hint_within(node, move || {
-                dismissed.set(true)
-            })));
+            dismissal.set(Some(DismissRegistration::hint_within(
+                node,
+                move |_: CloseRequest| dismissed.set(true),
+            )));
         }
         _ => {
             if dismissal.take().is_some() {

@@ -8,12 +8,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    Accessible, Align, AlignItems, Anchored, Binding, Border, Children, Color, ConsumedKeys,
-    Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint, Press, Props,
-    Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle,
-    Side, StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface,
-    box_item, effect,
+    Accessible, Align, AlignItems, Anchored, Binding, Border, Children, CloseRequest, Color,
+    ConsumedKeys, Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key,
+    KeySequence, LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint,
+    Press, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport,
+    ShapeStyle, Side, StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList,
+    amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
     layout_signal, memo, on_cleanup, owner_in_force, signal, untrack, with_owner,
 };
@@ -1229,7 +1229,7 @@ impl<K: RowKey> Menu<K> {
             held.truncate(depth);
             while held.len() < depth {
                 let menu = menu.clone();
-                held.push(DismissRegistration::new(move || {
+                held.push(DismissRegistration::new(move |_: CloseRequest| {
                     menu.state.close_branch();
                 }));
             }

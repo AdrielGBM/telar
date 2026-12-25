@@ -888,7 +888,7 @@ fn a_dialog_in_a_modeless_layer_is_not_modal_and_leaves_the_page_reachable() {
         .a11y_label(|| "Filters");
         let layer = Overlay::dismissable(
             layout_core::LayoutStyle::new(),
-            || {},
+            |_: ui_core::CloseRequest| {},
             Modality::Modeless,
             PressAway::Holds,
             || Ok(vec![box_item(panel)]),

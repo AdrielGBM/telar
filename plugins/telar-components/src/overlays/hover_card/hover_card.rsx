@@ -7,8 +7,8 @@ use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use telar::{
-    Align, AlignItems, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
-    OverlayOpen, PressAway, Rect, Role, Side, focus,
+    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Movable,
+    NodeId, OverlayOpen, PressAway, Rect, Role, Side, focus,
 };
 
 /// How many ems wide a card may get before what it holds wraps, when its tokens say nothing: as wide as a short profile or the preview of a page reads at a glance.
@@ -121,7 +121,7 @@ effect(move || {
         panel.set(None);
     }
 });
-let dismiss = Handler::from(move || {
+let dismiss = Handler::from(move |_: CloseRequest| {
     dismissed.set(true);
     if held.peek() {
         held.set(false);

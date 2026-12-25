@@ -1,0 +1,167 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 352,284 96x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,364,284
+                    text 0,8 72x16.8 "Edit profile" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 800x600 fill=#00000080
+    end
+    element group
+      element group
+        element group
+          element group
+            rect 232,213 336x174 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+            element group
+              element dialog
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,248,229
+                            text 0,4 109.48x25.2 "Edit profile" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          element group
+                            element button
+                              element drawing
+                                matrix 1,0,0,1,528,237
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element scrollarea
+                  clip 248,273 304x54
+                    matrix 1,0,0,1,248,273
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,0,0
+                                text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,22 304x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                            element group
+                              element textbox
+                                matrix 1,0,0,1,12,22
+                                  clip 0,0 280x32
+                                    text 0,8 280x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 496,339 56x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,508,339
+                        text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 800x600 fill=#00000080
+    end
+    element group
+      element group
+        element group
+          element group
+            rect 231,239 338x122 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+            element group
+              element alertdialog
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,247,255
+                            text 0,0 181.47x25.2 "Discard changes?" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,247,284
+                          text 0,0 306.78x16.8 "What you changed in your profile is not saved." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 364,313 107x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                    element group
+                      matrix 1,0,0,1,376,313
+                        text 0,8 83x16.8 "Keep editing" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element button
+                    rect 479,313 74x32 fill=#cc3342ff border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,491,313
+                        text 0,8 50.5x16.8 "Discard" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

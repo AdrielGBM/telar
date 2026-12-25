@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use telar::focus::{self, FocusId, Role};
 use telar::{
-    Binding, Children, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal,
-    use_membership,
+    Binding, Children, CloseCause, CloseRequest, ConsumedKeys, Handler, HasPopup, Key, Membership,
+    Reactive, RwSignal, effect, signal, use_membership,
 };
 
 /// The membership a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`command_menu`](crate::command_menu), a [`collapsible`](crate::collapsible) or a [`navigation_menu_item`](crate::navigation_menu_item) builds its `trigger` slot with, which a control there joins through [`TriggerMember`] alone.
@@ -63,14 +63,20 @@ impl Opener {
 }
 
 impl TriggerContext {
-    /// The membership for a dialog that shows while `open` holds: a press opens and shuts it, and the keys are what the control keeps.
-    pub(crate) fn dialog(open: impl Into<Binding<bool>>) -> Self {
-        Self(Rc::new(Opener::plain(
-            open.into(),
-            Some(HasPopup::Dialog),
-            Reactive::default(),
-            Marked::Nothing,
-        )))
+    /// The membership for a dialog that shows while `open` holds: a press opens it, or asks `close` to shut it, and the keys are what the control keeps.
+    pub(crate) fn dialog(open: RwSignal<bool>, close: Handler<fn(CloseRequest)>) -> Self {
+        Self(Rc::new(Opener {
+            toggle: Rc::new(move || match open.peek() {
+                true => close.run(CloseRequest::new(CloseCause::Trigger)),
+                false => open.set(true),
+            }),
+            ..Opener::plain(
+                open.into(),
+                Some(HasPopup::Dialog),
+                Reactive::default(),
+                Marked::Nothing,
+            )
+        }))
     }
 
     /// The membership for a menu that shows while `open` holds, dropped under the control, which draws the mark that says so: it answers `keys` through the control while the control holds focus, and the control keeps what `consumes` reads, which `keys` is offered.

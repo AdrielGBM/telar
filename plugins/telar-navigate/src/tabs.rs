@@ -294,11 +294,11 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         self.navigator().push(route);
     }
 
-    /// One "back" as the user means it: closes the frontmost dialog if one is open, else pops the active tab's stack, else — only with [`with_tab_history`](Self::with_tab_history) — returns to the previous tab. Reports whether anything happened, so a hardware back gesture can fall through to the OS when it did not.
+    /// One "back" as the user means it: asks the frontmost dialog to close if one is open, else pops the active tab's stack, else — only with [`with_tab_history`](Self::with_tab_history) — returns to the previous tab. Reports whether anything happened, so a hardware back gesture can fall through to the OS when it did not.
     ///
     /// Without tab history, Back stays strictly *within* a tab, which is the difference between a tab bar and browser history.
     pub fn back(&self) -> bool {
-        if telar::dismiss_top() {
+        if telar::dismiss_top(telar::CloseCause::Back) {
             return true;
         }
         if self.navigator().pop() {

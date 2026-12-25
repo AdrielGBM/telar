@@ -699,7 +699,9 @@ that traps, rather than a page a reader can wander through and nothing else can.
 
 A dialog that asks for an answer before work goes on is an `alertdialog`, as the catalog's `dialog` of kind
 `DialogKind::Alert` is: it is a dialog in every other way, and a press outside it does not put it away
-(`PressAway::Holds`), while Escape and Back still do.
+(`PressAway::Holds`), while Escape and Back still do. Whoever opened a dialog may hold it open as any of these asks it to close (see
+[navigation.md](navigation.md#asking-before-an-overlay-closes)): a reader is told of the question asked over it, and
+is back on the control it left once that is answered.
 
 The control a layer was opened from stays (`Overlay::owned_by`): a menu button keeps saying its menu is expanded,
 and a select's combobox keeps the keyboard and points at the option its cursor is on. A tooltip, a toast and a

@@ -77,7 +77,7 @@ impl Page {
                         LayoutStyle::new()
                             .flex_row()
                             .justify(layout_core::JustifyContent::END),
-                        move || open.set(false),
+                        move |_: crate::CloseRequest| open.set(false),
                         PressAway::Dismisses,
                         move || {
                             let link = button("Canvas", 100.0, || {});

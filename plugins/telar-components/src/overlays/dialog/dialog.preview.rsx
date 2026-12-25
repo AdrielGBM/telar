@@ -182,6 +182,56 @@ canvas.expect_action("on_close", 1)?;
 canvas.click(by_role(Role::Button).named("Edit description…"))?;
 canvas.expect(dialog)?;
 
+[preview "Asks before it discards changes" signals(editing:false, asking:false, name:String::from("Ada")) tags:[stateful] matrix:themes]
+col
+    dialog title:"Edit profile" open:editing on_closing:(|request| if name.peek() != "Ada" { request.hold(); asking.set(true) }) on_close:(|| {})
+        button slot:"trigger" label:"Edit profile"
+        text_input label:"Name" value:name width:100%
+        button slot:"footer" label:"Save" on_press:(|_| editing.set(false))
+    dialog kind:DialogKind::Alert title:"Discard changes?" description:"What you changed in your profile is not saved." open:asking
+        button slot:"footer" label:"Keep editing" variant:outline on_press:(|_| asking.set(false))
+        button slot:"footer" label:"Discard" tone:danger on_press:(|_| { asking.set(false); name.set(String::from("Ada")); editing.set(false) })
+
+[play]
+let opener = by_role(Role::Button).named("Edit profile");
+let dialog = by_role(Role::Dialog).named("Edit profile");
+let question = by_role(Role::AlertDialog).named("Discard changes?");
+let name = by_role(Role::TextInput).named("Name");
+canvas.click(opener.clone())?;
+canvas.type_text(name.clone(), " Lovelace")?;
+canvas.click_outside(dialog.clone())?;
+canvas.expect(question.clone())?;
+canvas.expect_focused(by_role(Role::Button).named("Keep editing"))?;
+canvas.expect_accessible()?;
+canvas.click(by_role(Role::Button).named("Keep editing"))?;
+canvas.expect_absent(question.clone())?;
+canvas.expect_value(name.clone(), "Ada Lovelace")?;
+canvas.expect_focused(name.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_focused(dialog.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(question.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(question.clone())?;
+canvas.expect_focused(dialog.clone())?;
+canvas.expect_action("on_close", 0)?;
+canvas.click(by_role(Role::Button).named("Close"))?;
+canvas.click(by_role(Role::Button).named("Discard"))?;
+canvas.expect_absent(question.clone())?;
+canvas.expect_absent(dialog.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.expect_focused(opener.clone())?;
+canvas.click(opener.clone())?;
+canvas.expect_value(name.clone(), "Ada")?;
+canvas.click_outside(dialog.clone())?;
+canvas.expect_absent(question.clone())?;
+canvas.expect_absent(dialog.clone())?;
+canvas.expect_action("on_close", 2)?;
+canvas.click(opener)?;
+canvas.type_text(name, " Lovelace")?;
+canvas.click_outside(dialog)?;
+canvas.expect(question)?;
+
 [preview "Opens on itself" args(open:signal(true)) tags:[stateful] matrix:themes]
 dialog open:open title:"What's new" initial_focus:InitialFocus::Panel
     button slot:"trigger" label:"What's new"

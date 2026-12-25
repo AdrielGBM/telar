@@ -39,7 +39,7 @@ fn an_open_popover_is_what_escape_closes() {
     open.set(true);
     relayout_if_dirty();
     assert_eq!(telar::peek_dismiss_depth(), before + 1);
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     relayout_if_dirty();
     assert!(!open.get());
 }

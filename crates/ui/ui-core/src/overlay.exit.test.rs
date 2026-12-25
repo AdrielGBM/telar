@@ -73,7 +73,7 @@ impl Page {
                     let inside = Rc::clone(&inside);
                     let overlay = Overlay::dismissable(
                         LayoutStyle::new(),
-                        move || open.set(false),
+                        move |_: crate::CloseRequest| open.set(false),
                         Modality::Modal,
                         PressAway::Dismisses,
                         move || {

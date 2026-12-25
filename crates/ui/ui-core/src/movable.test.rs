@@ -863,8 +863,9 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
     lay_out(node);
     let closed = Rc::new(Cell::new(0));
     let counting = Rc::clone(&closed);
-    let _registration =
-        DismissRegistration::within(dialog, move || counting.set(counting.get() + 1));
+    let _registration = DismissRegistration::within(dialog, move |_: crate::CloseRequest| {
+        counting.set(counting.get() + 1)
+    });
     let depth = Rc::new(Cell::new(usize::MAX));
     let reading = Rc::clone(&depth);
     effect(move || reading.set(crate::dismiss::use_dismiss_depth()));
@@ -879,12 +880,15 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
         "parked, it is not on the stack that counts"
     );
     assert_eq!(depth.get(), 0, "and a reader of the depth hears it go");
-    assert!(!dismiss_top(), "Escape finds nothing to close");
+    assert!(
+        !dismiss_top(crate::CloseCause::Escape),
+        "Escape finds nothing to close"
+    );
     assert_eq!(closed.get(), 0);
 
     place.set(Place::Visible);
     lay_out(node);
     assert_eq!(depth.get(), 1, "shown again, it counts again");
-    assert!(dismiss_top());
+    assert!(dismiss_top(crate::CloseCause::Escape));
     assert_eq!(closed.get(), 1);
 }

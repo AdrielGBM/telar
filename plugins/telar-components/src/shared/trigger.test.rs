@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::{Children, Container, LayoutStyle, box_item};
+use telar::{Children, CloseRequest, Container, Handler, LayoutStyle, box_item};
 
 use super::*;
 
@@ -42,7 +42,10 @@ fn a_control_standing_alone_opens_nothing_and_is_disabled_only_by_itself() {
 fn a_press_opens_and_shuts_what_the_trigger_shows() {
     crate::test_support::fresh_layout_runtime();
     let open = signal(false);
-    let member = found_within(Some(TriggerContext::dialog(open)));
+    let member = found_within(Some(TriggerContext::dialog(
+        open,
+        Handler::from(move |_: CloseRequest| open.set(false)),
+    )));
     assert!(member.opens());
     member.press();
     assert!(open.get());
@@ -93,7 +96,8 @@ fn a_member_of_a_disabled_disclosure_is_disabled_while_it_is() {
 fn a_claimed_control_is_heard_expanded_while_open_and_pointing_at_what_opens() {
     crate::test_support::fresh_layout_runtime();
     let open = signal(false);
-    let trigger = TriggerContext::dialog(open);
+    let trigger =
+        TriggerContext::dialog(open, Handler::from(move |_: CloseRequest| open.set(false)));
     let shown = trigger.controls();
     let member = found_within(Some(trigger));
     let (id, panel) = (focus::next_id(), focus::next_id());

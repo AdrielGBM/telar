@@ -57,11 +57,11 @@ impl<R: Clone + 'static> Navigator<R> {
         true
     }
 
-    /// One "back" as the user means it: closes the frontmost open dialog or drawer if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open.
+    /// One "back" as the user means it: asks the frontmost open dialog or drawer to close if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open.
     ///
     /// Prefer this over [`pop`](Self::pop) for any general back affordance: popping directly would tear the page out from under an open dialog instead of closing the dialog the user is looking at.
     pub fn back(&self) -> bool {
-        telar::dismiss_top() || self.pop()
+        telar::dismiss_top(telar::CloseCause::Back) || self.pop()
     }
 
     /// Pops every page above the root in one step.

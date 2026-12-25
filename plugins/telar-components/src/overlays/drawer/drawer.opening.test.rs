@@ -59,7 +59,10 @@ fn a_drawer_without_its_close_still_closes_from_escape_and_the_scrim() {
         Rc::clone(&closed),
     );
     assert!(!has_close(&tree), "no Close is drawn");
-    assert!(telar::dismiss_top(), "Escape reaches it");
+    assert!(
+        telar::dismiss_top(telar::CloseCause::Escape),
+        "Escape reaches it"
+    );
     relayout_if_dirty();
     assert!(!open.get());
 
@@ -87,7 +90,7 @@ fn a_drawer_whose_scrim_holds_stays_open_when_the_scrim_is_pressed() {
     assert!(has_close(&tree), "its Close is still drawn");
     press_scrim(&mut tree);
     assert!(open.get(), "the press left it open");
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     relayout_if_dirty();
     assert!(!open.get(), "Escape closes it");
 }

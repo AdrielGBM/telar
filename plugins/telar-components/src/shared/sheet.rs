@@ -3,10 +3,10 @@
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-    Movable, NodeId, PointerButton, PressAway, Rect, RectStyle, Region, RwSignal, ShapeStyle, Side,
-    StyledContainer, Transition, box_item, box_transform, effect, layout_signal, memo, signal,
-    untrack, use_context, use_surface_width, use_theme_tokens,
+    AlignItems, CloseCause, CloseRequest, ControlSize, Handler, JustifyContent, LayoutError,
+    LayoutItem, LayoutStyle, Movable, NodeId, PressAway, Rect, RectStyle, Region, RwSignal,
+    ShapeStyle, Side, StyledContainer, Transition, box_item, box_transform, effect, layout_signal,
+    memo, signal, untrack, use_context, use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
@@ -47,8 +47,8 @@ pub(crate) fn filling() -> impl Fn() -> bool + Clone + 'static {
 pub(crate) struct Sheet {
     /// How large its handle and the lane the handle stands in are drawn.
     pub size: ControlSize,
-    /// Puts the sheet away: a swipe that throws it down, or a press on its scrim that [dismisses](PressAway::Dismisses).
-    pub dismiss: Handler,
+    /// Puts the sheet away, or holds it where it stood: a swipe that throws it down, or a press on its scrim that [dismisses](PressAway::Dismisses).
+    pub dismiss: Handler<fn(CloseRequest)>,
     /// What a press on the scrim does: puts the panel away, or [holds](PressAway::Holds) against it, for a dialog a stray press must not throw away.
     pub press_away: PressAway,
     /// Where the scrim dims the page.
@@ -119,10 +119,7 @@ pub(crate) fn standing(
     let scrim = match sheet.press_away {
         PressAway::Dismisses => {
             let dismiss = sheet.dismiss;
-            // Put away as the button goes down, as a press away from a panel beside its control is: a hand that presses and moves on never lets go over the scrim.
-            scrim
-                .on_drag(move |_x, _y| dismiss.run())
-                .drag_button(PointerButton::Secondary)
+            scrim.on_press_start(move || dismiss.run(CloseRequest::new(CloseCause::PressAway)))
         }
         PressAway::Holds => scrim,
     };

@@ -1616,7 +1616,12 @@ impl StyledContainer {
             let (escape, leave) = (Rc::clone(&escape), leave.clone());
             move || {
                 let inside = focus::use_holds_within(node);
-                escape.set(inside.then(|| crate::DismissRegistration::within(node, leave.clone())));
+                let leave = leave.clone();
+                escape.set(inside.then(|| {
+                    crate::DismissRegistration::within(node, move |_: crate::CloseRequest| {
+                        leave.run()
+                    })
+                }));
             }
         });
         reactive_core::on_cleanup(move || drop(escape.take()));
@@ -1848,6 +1853,20 @@ impl StyledContainer {
         self.drag.set(f);
         self.mark_interactive(Answering::Operated);
         self
+    }
+
+    /// Runs `f` as a stroke of the primary button or the secondary one begins on this box, once, as the button goes down: what a press away from an overlay asks it to close with, since a hand that presses away and moves on never lets go over it.
+    pub fn on_press_start(self, f: impl Into<Handler>) -> Self {
+        let f = f.into();
+        let begun = Rc::new(Cell::new(false));
+        let over = Rc::clone(&begun);
+        self.on_drag(move |_x, _y| {
+            if !begun.replace(true) {
+                f.run();
+            }
+        })
+        .on_drag_end(move |_x, _y| over.set(false))
+        .drag_button(platform_core::PointerButton::Secondary)
     }
 
     /// Let `button` start the drag too, on top of the primary one that always does.

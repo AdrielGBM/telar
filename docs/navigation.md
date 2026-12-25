@@ -62,3 +62,33 @@ tab_host stacks:stacks policy:PagePolicy::Transient
   standing rather than building them again: the page on top, its scroll and its fields stay as they were.
 - **Every target.** The frame is ordinary UI in the tab's place, so it lays out, draws, takes events and is read
   by a reader the same way on every target.
+
+## Asking before an overlay closes
+
+A `dialog`, a `drawer` or a `popover` closes as the person asks it to. One that holds something closing would throw
+away takes `on_closing`, which hears of it first and keeps the overlay open with `request.hold()`:
+
+```rsx
+dialog title:"Edit profile" open:editing on_closing:(|request| if changed() { request.hold(); asking.set(true) })
+    button slot:"trigger" label:"Edit profile"
+    text_input label:"Name" value:name
+dialog kind:DialogKind::Alert title:"Discard changes?" open:asking
+    button slot:"footer" label:"Keep editing" variant:outline on_press:(|_| asking.set(false))
+    button slot:"footer" label:"Discard" tone:danger on_press:(|_| { asking.set(false); editing.set(false) })
+```
+
+- **What asks.** Whatever a person does to close it, which `request.cause()` names: `CloseCause::Escape`, `Back` (the
+  platform's button or gesture, `navigate_back()` and a navigator's `back`), `PressAway`, `CloseButton`, `Swipe` and
+  `Trigger`. It is asked once each time, and a press or a gesture that was held still counts as answered, so Back
+  neither turns the page behind the dialog nor leaves the app.
+- **What does not.** Writing its `open`, `close_overlay` for one opened by its name, and the page it stands on going
+  away. So `Discard` above closes the dialog without being asked again, and so does a "Save" of its own.
+- **Held.** The overlay stays as it was: what was typed in it, the keyboard inside it, and a panel a swipe had moved
+  settles back where it rested. The answer is taken as the handler returns; one that needs time, or a question, holds
+  the overlay and writes its `open` once it knows.
+- **One over another.** Only the overlay on top is asked. The alert above is closed first, by its own answer or by
+  Escape, which leaves the dialog under it open with the keyboard back where it was.
+- **In a browser**, the browser's own Back moves through the page's history rather than asking what is open over it.
+
+An `overlay` of your own asks through `on_dismiss:`, whose closure takes the same `CloseRequest` and closes what it shows
+or holds it.

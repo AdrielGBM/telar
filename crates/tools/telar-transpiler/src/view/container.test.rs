@@ -1363,10 +1363,13 @@ fn an_anchored_box_is_set_by_what_it_reads_as_it_changes() {
 
 #[test]
 fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
-    let code = transpiled(
-        "overlay on_dismiss:(move || open.set(false)) owned_by:anchor\n    text \"x\"\n",
-    );
+    let code =
+        transpiled("overlay on_dismiss:(|_| open.set(false)) owned_by:anchor\n    text \"x\"\n");
     assert!(code.contains("Overlay::dismissable("), "{code}");
+    assert!(
+        code.contains("::telar::__markup::on_dismiss(move"),
+        "a closure reads what it is handed from the overlay: {code}"
+    );
     assert!(
         code.contains("::telar::Modality::Modal, ::telar::Modality::Modal.press_away(), ||"),
         "modal, and a press away does what it does to a modal overlay: {code}"

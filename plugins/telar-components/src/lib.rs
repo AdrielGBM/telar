@@ -178,6 +178,9 @@ mod notice_test;
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
 #[cfg(test)]
+#[path = "shared/openings.closing.test.rs"]
+mod openings_closing_test;
+#[cfg(test)]
 #[path = "overlays/overlays.direction.test.rs"]
 mod overlays_direction_test;
 #[cfg(test)]

@@ -18,8 +18,8 @@ use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
-    Align, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, OverlayOpen,
-    Side, effect, focus, layout_signal, memo, untrack, use_membership,
+    Align, Anchored, CloseRequest, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
+    OverlayOpen, Side, effect, focus, layout_signal, memo, untrack, use_membership,
 };
 
 /// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
@@ -222,6 +222,10 @@ let close = {
         openings.end();
     })
 };
+let on_dismiss = {
+    let close = close.clone();
+    Handler::from(move |_: CloseRequest| close.run())
+};
 // A bar's menu leaves Tab free to walk out of it, so it shuts as the keyboard leaves it for anywhere but the bar; focus resting nowhere, as it does for a moment while a submenu shuts, is not leaving.
 if let Some((bar, _, _)) = &in_bar {
     let (bar, close) = (bar.clone(), close.clone());
@@ -320,8 +324,8 @@ col
         children trigger member_of:opener
     if $open
         if in_bar.is_some()
-            overlay disclosed on_dismiss:(close.clone()) owned_by:anchor
+            overlay disclosed on_dismiss:(on_dismiss.clone()) owned_by:anchor
                 children panel
         else
-            overlay on_dismiss:(close.clone()) owned_by:anchor
+            overlay on_dismiss:(on_dismiss.clone()) owned_by:anchor
                 children panel

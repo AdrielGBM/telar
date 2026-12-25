@@ -76,7 +76,10 @@ fn a_dialog_without_its_close_still_closes_from_escape_and_the_scrim() {
         open,
     );
     assert!(!has_close(&tree), "no Close is drawn");
-    assert!(telar::dismiss_top(), "Escape reaches it");
+    assert!(
+        telar::dismiss_top(telar::CloseCause::Escape),
+        "Escape reaches it"
+    );
     relayout_if_dirty();
     assert!(!open.get());
 
@@ -106,7 +109,7 @@ fn a_dialog_whose_scrim_holds_stays_up_when_the_scrim_is_pressed() {
         );
         press_scrim(&mut tree);
         assert!(open.get(), "{kind:?}: the press left it up");
-        assert!(telar::dismiss_top());
+        assert!(telar::dismiss_top(telar::CloseCause::Escape));
         relayout_if_dirty();
         assert!(!open.get(), "{kind:?}: Escape closes it");
     }
@@ -219,7 +222,7 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
                     counted.set(counted.get() + 1);
                     let panel = telar::Overlay::dismissable(
                         LayoutStyle::new().flex_column(),
-                        || {},
+                        |_: telar::CloseRequest| {},
                         telar::Modality::Modal,
                         PressAway::Holds,
                         || {

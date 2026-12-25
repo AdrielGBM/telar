@@ -9,8 +9,8 @@ use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, IconContent};
 use telar::{
-    AlignItems, Border, BorderRadius, ControlSize, JustifyContent, Movable, NodeId,
-    OverlayOpen, PressAway, Rect, Role, Tone,
+    AlignItems, Border, BorderRadius, CloseCause, CloseRequest, ControlSize, JustifyContent,
+    Movable, NodeId, OverlayOpen, PressAway, Rect, Role, Tone,
 };
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -129,6 +129,9 @@ pub struct Props {
     /// Run each time the dialog has finished opening: once it has grown and faded in, or crossed in as a drawer, or as it is built where motion plays instantly; once an opening, however often it moves between the two. A dialog closed before it got there has not opened.
     #[props(some, default)]
     pub on_opened: Option<Handler>,
+    /// Run as a person asks it to close, before it does, with what they did ([`CloseCause`](telar::CloseCause)): it closes once this returns unless this [holds](telar::CloseRequest::hold) it, for what closing would throw away. Held, it stays as it was, the keyboard inside it and a panel a swipe had moved back where it rested, and whoever holds its `open` closes it by writing it false, which is not asked about.
+    #[props(some, default)]
+    pub on_closing: Option<Handler<fn(CloseRequest)>>,
     /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe down its drawer, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
@@ -169,7 +172,6 @@ pub struct Props {
 }
 
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
-let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let kind = props.kind;
@@ -181,13 +183,8 @@ let openings = Openings::new(
     props.on_open.clone(),
     props.on_close.clone(),
 );
-let dismiss = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        open.set(false);
-        openings.end();
-    })
-};
+let dismiss = openings.closer(open, props.on_closing.clone());
+let opener = TriggerContext::dialog(open, dismiss.clone());
 let stands = move || match narrow {
     true => Presentation::now(),
     false => Presentation::Floating,
@@ -204,7 +201,7 @@ let card = DialogCardProps::props()
     .corners(BorderRadius::default())
     .on_close({
         let dismiss = dismiss.clone();
-        move || dismiss.run()
+        move || dismiss.run(CloseRequest::new(CloseCause::CloseButton))
     })
     .maybe_close_label(props.close_label.clone())
     .maybe_icon(props.icon.clone())

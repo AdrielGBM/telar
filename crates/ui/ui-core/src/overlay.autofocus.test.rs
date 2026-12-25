@@ -36,7 +36,7 @@ fn field() -> Input {
 fn opened(children: Vec<Box<dyn LayoutItem>>) -> Overlay {
     Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modal,
         PressAway::Dismisses,
         || Ok(children),

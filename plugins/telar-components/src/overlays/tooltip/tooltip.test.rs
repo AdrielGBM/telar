@@ -349,7 +349,10 @@ fn enter_confirms_the_dialog_under_a_hint_the_keyboard_raised() {
     let confirmed = std::rc::Rc::new(std::cell::Cell::new(false));
     let _dialog = {
         let confirmed = confirmed.clone();
-        telar::DismissRegistration::confirmable(|| {}, move || confirmed.set(true))
+        telar::DismissRegistration::confirmable(
+            |_: telar::CloseRequest| {},
+            move || confirmed.set(true),
+        )
     };
     telar::focus::request(the_save_button().id);
     assert!(shows(&tree, "Writes the file"), "focus raised the hint");

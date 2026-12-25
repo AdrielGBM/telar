@@ -5,8 +5,8 @@ use crate::shared::openings::Openings;
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
-    Align, AlignItems, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
-    OverlayOpen, PressAway, Role, Side,
+    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Movable,
+    NodeId, OverlayOpen, PressAway, Role, Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -45,6 +45,9 @@ pub struct Props {
     /// Run as the panel opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
+    /// Run as a person asks it to close, before it does, with what they did ([`CloseCause`](telar::CloseCause)): it closes once this returns unless this [holds](telar::CloseRequest::hold) it, for what closing would throw away. Held, it stays as it was, the keyboard inside it and a panel a swipe had moved back where it rested, and whoever holds its `open` closes it by writing it false, which is not asked about.
+    #[props(some, default)]
+    pub on_closing: Option<Handler<fn(CloseRequest)>>,
     /// Run when the panel closes, however it closes: Escape, a press away or on its trigger, a swipe down its sheet, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
@@ -73,7 +76,6 @@ pub struct Props {
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let opener = TriggerContext::dialog(open);
 let opened_from: RwSignal<Option<NodeId>> = signal(None);
 let anchor = match props.anchor.clone() {
     Some(anchor) => memo(move || anchor.get()),
@@ -89,13 +91,8 @@ let openings = Openings::new(
     props.on_open.clone(),
     props.on_close.clone(),
 );
-let dismiss = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        open.set(false);
-        openings.end();
-    })
-};
+let dismiss = openings.closer(open, props.on_closing.clone());
+let opener = TriggerContext::dialog(open, dismiss.clone());
 let panel = {
     let (label, description, children, style, dismiss) = (
         props.label.clone(),

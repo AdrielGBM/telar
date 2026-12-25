@@ -11,10 +11,11 @@ use crate::shared::scrim::{Clear, Room};
 use crate::shared::trigger::TriggerContext;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, GestureVelocity, JustifyContent, Key, Landing,
-    Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point, PressAway, ScaffoldPlace,
-    Side, Size, batch, drag_start, focus::Step, peek_direction, pointer_position,
-    scroll_takes_stroke, snap_landing, untrack, use_direction_at, use_theme_tokens,
+    Axis, BorderRadius, CloseCause, CloseRequest, Color, ControlSize, GestureVelocity,
+    JustifyContent, Key, Landing, Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point,
+    PressAway, ScaffoldPlace, Side, Size, batch, drag_start, focus::Step, peek_direction,
+    pointer_position, scroll_takes_stroke, snap_landing, untrack, use_direction_at,
+    use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -159,7 +160,7 @@ pub(crate) struct Swipe {
     under: Rc<dyn Fn() -> f32>,
     /// How large the panel is laid out at a place, along the way it moves, what it reaches under its edge's inset included: `None` until that is known.
     fit: Rc<dyn Fn(DrawerSnap) -> Option<f32>>,
-    dismiss: Handler,
+    dismiss: Handler<fn(CloseRequest)>,
     grip: RefCell<Grip>,
 }
 
@@ -342,7 +343,7 @@ impl Swipe {
         });
     }
 
-    /// Settles the panel where letting go of the stroke that held it lands it, or puts the drawer away.
+    /// Settles the panel where letting go of the stroke that held it lands it, or puts the drawer away, back where it rested when it is held open.
     pub(crate) fn let_go(&self) {
         let Grip::Held(mut stroke) = self.grip.replace(Grip::Idle) else {
             return;
@@ -354,7 +355,13 @@ impl Swipe {
             let pulls: Vec<f32> = rests.iter().map(|rest| rest.1).collect();
             match landing(&pulls, pull, speed, self.extent()) {
                 Some(at) => self.settle(rests[at].0, pull, true),
-                None => self.dismiss.run(),
+                None => {
+                    let request = CloseRequest::new(CloseCause::Swipe);
+                    self.dismiss.run(request.clone());
+                    if request.is_held() {
+                        self.settle(self.rest.peek(), pull, false);
+                    }
+                }
             }
         });
     }
@@ -524,7 +531,7 @@ impl Pinned {
         size: ControlSize,
         extent: Option<f32>,
         snaps: Vec<DrawerSnap>,
-        dismiss: Handler,
+        dismiss: Handler<fn(CloseRequest)>,
     ) -> Rc<Self> {
         let tokens = memo(DrawerTokens::current);
         let room = Room::new();
@@ -750,6 +757,9 @@ pub struct Props {
     /// Run as the drawer opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
+    /// Run as a person asks it to close, before it does, with what they did ([`CloseCause`](telar::CloseCause)): it closes once this returns unless this [holds](telar::CloseRequest::hold) it, for what closing would throw away. Held, it stays as it was, the keyboard inside it and a panel a swipe had moved back where it rested, and whoever holds its `open` closes it by writing it false, which is not asked about.
+    #[props(some, default)]
+    pub on_closing: Option<Handler<fn(CloseRequest)>>,
     /// Run when the drawer closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe that puts it away, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
@@ -781,7 +791,6 @@ pub struct Props {
 }
 
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
-let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let heading_level = props.heading_level;
@@ -793,12 +802,11 @@ let openings = Openings::new(
     props.on_open.clone(),
     props.on_close.clone(),
 );
-let dismiss = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        open.set(false);
-        openings.end();
-    })
+let dismiss = openings.closer(open, props.on_closing.clone());
+let opener = TriggerContext::dialog(open, dismiss.clone());
+let close = {
+    let dismiss = dismiss.clone();
+    Handler::from(move || dismiss.run(CloseRequest::new(CloseCause::CloseButton)))
 };
 let modality = props.modality;
 let press_away = match modality {
@@ -856,7 +864,7 @@ col
                 dialog_card title:props.title heading_level:heading_level description:props.description size:size
                         close_button:props.close_button initial_focus:props.initial_focus on_arrived:props.on_opened
                         pad:($tokens.pad(size)) clear:(held.clear()) corners:(held.corners())
-                        on_close:dismiss close_label:props.close_label style:props.style
+                        on_close:close close_label:props.close_label style:props.style
                         children:props.children footer:props.footer
                         handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())

@@ -544,7 +544,7 @@ fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
     open.set(true);
     relayout_if_dirty();
     let _ = tree.commands();
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     relayout_if_dirty();
     assert!(!open.peek(), "the person closed it");
     assert_eq!(

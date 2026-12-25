@@ -315,7 +315,7 @@ fn each_opening_of_a_command_menu_is_told_once_whoever_opens_and_closes_it() {
 
     open.set(true);
     settle();
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     settle();
     assert!(!open.peek(), "the person closed it");
     assert_eq!(told.so_far(), ["open", "close", "open", "close"]);

@@ -279,7 +279,7 @@ fn a_layer_or_an_overlay_whose_layout_reads_state_follows_it() {
         ("overlay", "Overlay::new("),
         ("overlay click_through", "Overlay::click_through("),
         (
-            "overlay on_dismiss:(move || open.set(false))",
+            "overlay on_dismiss:(|_| open.set(false))",
             "Overlay::dismissable(",
         ),
     ] {

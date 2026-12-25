@@ -9,8 +9,8 @@ use crate::shared::openings::Openings;
 use crate::shared::popup;
 use crate::shared::rows::RowKey;
 use telar::{
-    Align, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
-    NamedKey, NodeId, Rect, Side, focus, layout_signal, memo, untrack,
+    Align, Anchored, ChordModifiers, CloseRequest, ConsumedKeys, ControlSize, Handler, Key,
+    Membership, NamedKey, NodeId, Rect, Side, focus, layout_signal, memo, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -131,6 +131,10 @@ let close = {
         openings.end();
     })
 };
+let on_dismiss = {
+    let close = close.clone();
+    Handler::from(move |_: CloseRequest| close.run())
+};
 let context = ContextMenuContext {
     asked,
     keyboard: Rc::default(),
@@ -219,5 +223,5 @@ col
     col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
     if $asked.is_some()
-        overlay on_dismiss:close owned_by:area
+        overlay on_dismiss:on_dismiss owned_by:area
             children panel

@@ -45,7 +45,7 @@ fn a_named_dialog_opens_from_anywhere_even_before_it_is_built() {
     );
 
     assert!(
-        telar::dismiss_top(),
+        telar::dismiss_top(telar::CloseCause::Escape),
         "the named dialog is on the dismiss stack"
     );
     relayout_if_dirty();
@@ -58,7 +58,7 @@ fn a_named_dialog_opens_from_anywhere_even_before_it_is_built() {
         "it fades out rather than vanishing"
     );
     assert!(
-        !telar::dismiss_top(),
+        !telar::dismiss_top(telar::CloseCause::Escape),
         "and is off the dismiss stack while it does"
     );
     telar::testing::settle_motion();
@@ -146,7 +146,7 @@ fn a_dialog_with_nothing_to_start_on_holds_the_keyboard_itself_and_one_escape_cl
         "no hint of the Close is shown"
     );
 
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     relayout_if_dirty();
     assert!(!open.peek(), "one Escape closes it");
     assert_eq!(telar::focus::current(), Some(opener));
@@ -756,7 +756,7 @@ fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
     open.set(true);
     relayout_if_dirty();
     let _ = tree.commands();
-    assert!(telar::dismiss_top());
+    assert!(telar::dismiss_top(telar::CloseCause::Escape));
     relayout_if_dirty();
     assert!(!open.peek(), "the person closed it");
     assert_eq!(

@@ -97,7 +97,7 @@ impl Page {
                     let inside = Rc::clone(&inside);
                     let overlay = Overlay::dismissable(
                         LayoutStyle::new().flex_row().justify(JustifyContent::END),
-                        move || open.set(false),
+                        move |_: crate::CloseRequest| open.set(false),
                         Modality::Modeless,
                         press_away,
                         move || {
@@ -342,7 +342,7 @@ impl Form {
             let dialog_id = dialog.focus_id().expect("a box that takes focus has an id");
             let layer = Overlay::dismissable(
                 LayoutStyle::new().flex_row().justify(JustifyContent::END),
-                move || open.set(false),
+                move |_: crate::CloseRequest| open.set(false),
                 modality,
                 modality.press_away(),
                 move || Ok(vec![box_item(dialog)]),
@@ -506,7 +506,7 @@ fn a_modeless_dialog_drawn_over_a_page_control_does_not_lend_it_its_name() {
     focus::clear();
     let layer = Overlay::dismissable(
         LayoutStyle::new(),
-        || {},
+        |_: crate::CloseRequest| {},
         Modality::Modeless,
         PressAway::Holds,
         || {

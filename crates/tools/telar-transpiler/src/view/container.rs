@@ -906,7 +906,10 @@ impl ViewGen<'_> {
             .iter()
             .find(|a| a.key == "on_dismiss")
             .map(|attr| match attr.value.is_closure() {
-                true => self.emit_closure_value(attr),
+                true => format!(
+                    "::telar::__markup::on_dismiss({})",
+                    self.emit_closure_value(attr)
+                ),
                 false => self.forwarded_handler(attr),
             });
         let owned_by = el

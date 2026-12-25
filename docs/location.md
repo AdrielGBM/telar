@@ -76,7 +76,7 @@ owner it was made under.
 | `push_location`, `replace_location`, `history_back`, `location_history` | App-side entry points that go through the following navigator, or move the history directly when none follows it. |
 | `push_page_anchor`, `pages_of` | Add an entry naming an anchor on the current page and reveal it; the pages a history shows. |
 | `set_page_anchor_revealer` | What reveals an anchor the history arrives at; installed by the tree's anchor registry, which is handed the one the app opened at once it exists. |
-| `navigate_back()` | Back as the user means it: close the top dialog or drawer, otherwise step the history back. |
+| `navigate_back()` | Back as the user means it: ask the top dialog or drawer to close, otherwise step the history back. |
 | `follow_location_locale(available, base)` | Opts the app into carrying its locale in its address; see below. |
 | `location_locale`, `location_locales` | The locale the address is written in, and the ones it can carry. |
 | `bind_location_locale`, `LocaleFollower`, `set_location_locale` | The `platform-core` side of that binding, which `follow_location_locale` installs. |

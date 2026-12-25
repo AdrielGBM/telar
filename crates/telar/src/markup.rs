@@ -21,3 +21,11 @@ pub use ui_core::{
     branches, lease_branch, lease_places, lease_rows, logical_border_radius, logical_border_widths,
     logical_insets, markup, virtual_loop, virtual_loop_positional,
 };
+
+/// The closure an overlay's `on_dismiss:` is written as, held as its handler: what tells the closure the type it is handed.
+#[cfg(feature = "runtime")]
+pub fn on_dismiss(
+    dismiss: impl Fn(ui_core::CloseRequest) + 'static,
+) -> ui_core::Handler<fn(ui_core::CloseRequest)> {
+    dismiss.into()
+}

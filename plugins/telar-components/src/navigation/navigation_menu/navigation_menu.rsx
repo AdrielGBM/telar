@@ -13,7 +13,8 @@ use crate::shared;
 use crate::shared::hover::HoverGroup;
 use telar::motion::Animated;
 use telar::{
-    Align, Axis, ControlSize, MemberId, NodeId, Rect, RovingAxis, RovingGroup, Side, focus,
+    Align, Axis, CloseRequest, ControlSize, MemberId, NodeId, Rect, RovingAxis, RovingGroup,
+    Side, focus,
 };
 
 /// A navigation menu's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -225,7 +226,7 @@ let frame_hovered = {
 };
 let dismiss = {
     let menu = menu.clone();
-    move || {
+    move |_: CloseRequest| {
         let Some((_, panel)) = untrack(|| menu.open()) else {
             return;
         };

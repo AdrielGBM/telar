@@ -15,17 +15,23 @@ fn dismisses_the_most_recently_opened_first() {
         .into_iter()
         .map(|name| {
             let log = log.clone();
-            DismissRegistration::new(move || log.borrow_mut().push(name))
+            DismissRegistration::new(move |_: CloseRequest| log.borrow_mut().push(name))
         })
         .collect();
     assert_eq!(peek_dismiss_depth(), 2);
 
-    assert!(dismiss_top(), "the newest entry is the one that goes first");
+    assert!(
+        dismiss_top(CloseCause::Escape),
+        "the newest entry is the one that goes first"
+    );
     assert_eq!(*log.borrow(), vec!["drawer"], "the last opened goes first");
-    assert!(dismiss_top(), "and then the one under it");
+    assert!(dismiss_top(CloseCause::Escape), "and then the one under it");
     assert_eq!(*log.borrow(), vec!["drawer", "dialog"]);
 
-    assert!(!dismiss_top(), "an empty stack reports nothing dismissed");
+    assert!(
+        !dismiss_top(CloseCause::Escape),
+        "an empty stack reports nothing dismissed"
+    );
     assert_eq!(peek_dismiss_depth(), 0);
 }
 
@@ -35,21 +41,24 @@ fn dropping_a_registration_below_the_top_withdraws_only_it() {
     let hit = Rc::new(Cell::new(0));
     let first = {
         let hit = hit.clone();
-        DismissRegistration::new(move || hit.set(hit.get() + 1))
+        DismissRegistration::new(move |_: CloseRequest| hit.set(hit.get() + 1))
     };
     let log = Rc::new(RefCell::new(Vec::new()));
     let _top = {
         let log = log.clone();
-        DismissRegistration::new(move || log.borrow_mut().push("top"))
+        DismissRegistration::new(move |_: CloseRequest| log.borrow_mut().push("top"))
     };
     drop(first);
     assert_eq!(peek_dismiss_depth(), 1);
 
-    assert!(dismiss_top(), "the top entry still dismisses normally");
+    assert!(
+        dismiss_top(CloseCause::Escape),
+        "the top entry still dismisses normally"
+    );
     assert_eq!(*log.borrow(), vec!["top"]);
     assert_eq!(hit.get(), 0, "the withdrawn entry is never invoked");
     assert!(
-        !dismiss_top(),
+        !dismiss_top(CloseCause::Escape),
         "the withdrawn entry is gone, so there is nothing left to dismiss"
     );
 }
@@ -63,7 +72,7 @@ fn escape_dismisses_only_past_a_focused_field() {
     let closed = Rc::new(Cell::new(false));
     let _dialog = {
         let closed = closed.clone();
-        DismissRegistration::new(move || closed.set(true))
+        DismissRegistration::new(move |_: CloseRequest| closed.set(true))
     };
     let esc = Event::KeyPressed {
         key: Key::Named(NamedKey::Escape),
@@ -92,10 +101,11 @@ fn a_handler_that_drops_its_own_registration_is_safe() {
     reset();
     let held = Rc::new(RefCell::new(None::<DismissRegistration>));
     let inner = held.clone();
-    let registration = DismissRegistration::new(move || drop(inner.borrow_mut().take()));
+    let registration =
+        DismissRegistration::new(move |_: CloseRequest| drop(inner.borrow_mut().take()));
     *held.borrow_mut() = Some(registration);
     assert!(
-        dismiss_top(),
+        dismiss_top(CloseCause::Escape),
         "a handler that withdraws its own entry while it runs must not corrupt the stack"
     );
     assert_eq!(peek_dismiss_depth(), 0);
@@ -269,7 +279,7 @@ mod transactions {
         crate::focus::clear();
         crate::focus::unregister(id);
 
-        let dialog = DismissRegistration::new(|| {});
+        let dialog = DismissRegistration::new(|_: CloseRequest| {});
         assert_eq!(
             crate::dispatch_overlays(&key(NamedKey::Enter)),
             EventResult::Ignored,
@@ -384,7 +394,10 @@ fn escape_and_enter_go_past_a_focused_control_that_does_not_keep_them() {
     let (closed, confirmed) = (Rc::new(Cell::new(false)), Rc::new(Cell::new(false)));
     let _registration = {
         let (closed, confirmed) = (closed.clone(), confirmed.clone());
-        DismissRegistration::confirmable(move || closed.set(true), move || confirmed.set(true))
+        DismissRegistration::confirmable(
+            move |_: CloseRequest| closed.set(true),
+            move || confirmed.set(true),
+        )
     };
     let button = crate::focus::next_id();
     crate::focus::register_with_role(button, crate::focus::FocusKind::Widget, node, Role::Button);
@@ -407,7 +420,7 @@ fn escape_and_enter_go_past_a_focused_control_that_does_not_keep_them() {
 
     let _again = {
         let closed = closed.clone();
-        DismissRegistration::new(move || closed.set(true))
+        DismissRegistration::new(move |_: CloseRequest| closed.set(true))
     };
     assert_eq!(
         crate::dispatch_overlays(&pressed(NamedKey::Escape)),
@@ -431,13 +444,13 @@ fn an_entry_inside_a_hidden_box_is_skipped_by_dismissal_and_confirmation() {
     let log = Rc::new(RefCell::new(Vec::new()));
     let _below = {
         let log = log.clone();
-        DismissRegistration::within(shown, move || log.borrow_mut().push("below"))
+        DismissRegistration::within(shown, move |_: CloseRequest| log.borrow_mut().push("below"))
     };
     let above = {
         let (dismissed, confirmed) = (log.clone(), log.clone());
         DismissRegistration::confirmable_within(
             hidden,
-            move || dismissed.borrow_mut().push("above"),
+            move |_: CloseRequest| dismissed.borrow_mut().push("above"),
             move || confirmed.borrow_mut().push("confirm"),
         )
     };
@@ -448,10 +461,10 @@ fn an_entry_inside_a_hidden_box_is_skipped_by_dismissal_and_confirmation() {
         !confirm_top(),
         "the shown entry takes no confirmation, and the hidden one is not asked"
     );
-    assert!(dismiss_top());
+    assert!(dismiss_top(CloseCause::Escape));
     assert_eq!(*log.borrow(), vec!["below"]);
     assert!(
-        !dismiss_top(),
+        !dismiss_top(CloseCause::Escape),
         "only the hidden entry is left, and it stays"
     );
     drop(above);
@@ -471,21 +484,26 @@ fn enter_looks_past_a_hint_to_the_overlay_under_it() {
     let _dialog = {
         let (dismissed, confirmed) = (log.clone(), log.clone());
         DismissRegistration::confirmable(
-            move || dismissed.borrow_mut().push("dialog closed"),
+            move |_: CloseRequest| dismissed.borrow_mut().push("dialog closed"),
             move || confirmed.borrow_mut().push("dialog confirmed"),
         )
     };
     let _hint = {
         let log = log.clone();
-        DismissRegistration::hint_within(trigger, move || log.borrow_mut().push("hint hidden"))
+        DismissRegistration::hint_within(trigger, move |_: CloseRequest| {
+            log.borrow_mut().push("hint hidden")
+        })
     };
 
     assert!(confirm_top(), "Enter reaches the dialog under the hint");
     assert_eq!(*log.borrow(), vec!["dialog confirmed"]);
-    assert!(dismiss_top(), "Escape still puts the hint away");
+    assert!(
+        dismiss_top(CloseCause::Escape),
+        "Escape still puts the hint away"
+    );
     assert_eq!(*log.borrow(), vec!["dialog confirmed", "hint hidden"]);
 
-    let _alone = DismissRegistration::hint_within(trigger, || {});
+    let _alone = DismissRegistration::hint_within(trigger, |_: CloseRequest| {});
     assert!(!confirm_top(), "a hint alone takes no confirmation");
 }
 
@@ -510,13 +528,15 @@ fn an_entry_heard_from_inside_is_passed_over_while_the_keyboard_is_elsewhere() {
     let log = Rc::new(RefCell::new(Vec::new()));
     let _dialog = {
         let log = log.clone();
-        DismissRegistration::new(move || log.borrow_mut().push("dialog"))
+        DismissRegistration::new(move |_: CloseRequest| log.borrow_mut().push("dialog"))
     };
     let _layer = {
         let log = log.clone();
-        DismissRegistration::heard_within(layer, Heard::FromInside(layer), move || {
-            log.borrow_mut().push("layer")
-        })
+        DismissRegistration::heard_within(
+            layer,
+            Heard::FromInside(layer),
+            move |_: CloseRequest| log.borrow_mut().push("layer"),
+        )
     };
 
     crate::focus::request(on_layer);
@@ -528,12 +548,60 @@ fn an_entry_heard_from_inside_is_passed_over_while_the_keyboard_is_elsewhere() {
         "the layer does not hear the dialog's keyboard"
     );
 
-    assert!(dismiss_top());
+    assert!(dismiss_top(CloseCause::Escape));
     assert_eq!(*log.borrow(), vec!["dialog"]);
     assert!(
-        !dismiss_top(),
+        !dismiss_top(CloseCause::Escape),
         "the layer is still left to the keyboard inside it"
     );
     crate::focus::unregister(on_dialog);
     crate::focus::unregister(on_layer);
+}
+
+/// A dialog that asks "Discard changes?" stays under the question: each Escape after is the question's until it is answered.
+#[test]
+fn an_overlay_held_open_keeps_its_place_under_what_its_handler_opened() {
+    reset();
+    let question: Rc<RefCell<Option<DismissRegistration>>> = Rc::default();
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let _dialog = DismissRegistration::new({
+        let (question, asked) = (question.clone(), asked.clone());
+        move |request: CloseRequest| {
+            asked.borrow_mut().push(request.cause());
+            request.hold();
+            let answer = DismissRegistration::new({
+                let question = question.clone();
+                move |_: CloseRequest| drop(question.borrow_mut().take())
+            });
+            question.borrow_mut().replace(answer);
+        }
+    });
+
+    assert!(dismiss_top(CloseCause::Back), "a held press was answered");
+    assert_eq!(peek_dismiss_depth(), 2, "the question over the dialog");
+    assert!(dismiss_top(CloseCause::Escape));
+    assert!(question.borrow().is_none(), "the question goes first");
+    assert_eq!(peek_dismiss_depth(), 1, "and leaves the dialog open");
+    assert!(dismiss_top(CloseCause::Escape));
+    assert_eq!(*asked.borrow(), [CloseCause::Back, CloseCause::Escape]);
+}
+
+#[test]
+fn a_handler_that_goes_back_itself_reaches_what_is_under_it() {
+    reset();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let _under = DismissRegistration::new({
+        let log = log.clone();
+        move |_: CloseRequest| log.borrow_mut().push("under")
+    });
+    let _top = DismissRegistration::new({
+        let log = log.clone();
+        move |_: CloseRequest| {
+            log.borrow_mut().push("top");
+            dismiss_top(CloseCause::Back);
+        }
+    });
+
+    assert!(dismiss_top(CloseCause::Escape));
+    assert_eq!(*log.borrow(), ["top", "under"]);
 }
