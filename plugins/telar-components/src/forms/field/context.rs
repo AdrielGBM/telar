@@ -2,7 +2,7 @@
 
 use telar::{Children, Membership, NodeId, Reactive, RwSignal, on_cleanup, signal, use_membership};
 
-use crate::forms::form::context::{ErrorsShown, FormContext};
+use crate::forms::form::context::{ErrorsShown, FormContext, HeldValues};
 use crate::strings;
 
 /// The membership a [`field`](crate::field) gives the control it wraps: what describes the control, whether it is invalid or required, and how the line under it is laid out.
@@ -11,7 +11,7 @@ use crate::strings;
 ///
 /// - **Described.** [`description`](crate::FieldMember::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
 /// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](crate::FieldMember::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), when it holds something unfinished with [`unfinished_when`](crate::FieldMember::unfinished_when), wrong in a form too, and what else its own limits refuse with [`rejects`](crate::FieldMember::rejects), as a text input past its `max_length` does.
-/// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong.
+/// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong, but for an error that arrives after the form was submitted while the control still [`holds`](crate::FieldMember::holds) what was sent.
 /// - **Invalid.** While the field shows any error, the control is [`invalid`](crate::FieldMember::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
 /// - **Required.** While the field is [`required`](crate::FieldMember::required), the control is announced required.
 /// - **Aligned.** A control whose label sits beside it on one line, as a checkbox's does, says where those words begin with [`label_starts_at`](crate::FieldMember::label_starts_at), so the texts under it line up with the label rather than with the box. A control that says nothing has them under its own start edge.
@@ -27,6 +27,7 @@ pub struct FieldContext {
     missing: RwSignal<Option<(MissingValue, Reactive<bool>)>>,
     rejected: RwSignal<Option<Reactive<Option<String>>>>,
     unfinished: RwSignal<Option<Reactive<Option<String>>>>,
+    held: HeldValues,
     in_form: bool,
     shown: Option<ErrorsShown>,
     label_start: RwSignal<Option<Reactive<f32>>>,
@@ -50,6 +51,7 @@ impl FieldContext {
             missing: signal(None),
             rejected: signal(None),
             unfinished: signal(None),
+            held: HeldValues::new(),
             in_form: use_membership::<FormContext>().is_some(),
             shown: None,
             label_start: signal(None),
@@ -58,7 +60,7 @@ impl FieldContext {
             line_end: signal(None),
         };
         let wrong = field.clone();
-        field.shown = Some(ErrorsShown::follow(node, move || {
+        field.shown = Some(ErrorsShown::follow(node, field.held.clone(), move || {
             !wrong.errors().is_empty()
         }));
         field
@@ -85,6 +87,11 @@ impl FieldContext {
         on_cleanup(move || held.set(None));
     }
 
+    /// What the control holds, told by the control as it is built.
+    pub(crate) fn held(&self) -> &HeldValues {
+        &self.held
+    }
+
     /// Everything wrong with what the control holds now, shown or not: inside a form, that it holds nothing while required or holds something unfinished; anywhere, what its own limits refuse; then the field's `error`.
     pub fn errors(&self) -> Vec<String> {
         let missing = self.missing.get().and_then(|(kind, empty)| {
@@ -105,7 +112,7 @@ impl FieldContext {
             .collect()
     }
 
-    /// What is wrong with what the control holds that shows now: every error, unless the field stands in a form the person has not tried to submit yet and they have not left the field, which shows none.
+    /// What is wrong with what the control holds that shows now: every error, unless the field stands in a form the person has not tried to submit yet and they have not left the field, which shows none until what they sent is refused.
     pub fn shown_errors(&self) -> Vec<String> {
         match self.shown.as_ref().is_some_and(ErrorsShown::get) {
             true => self.errors(),

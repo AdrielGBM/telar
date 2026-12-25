@@ -67,6 +67,14 @@ impl<K: Clone + 'static> Selection<K> {
         signal(None).into()
     }
 
+    /// The rows chosen, in the order chosen, one at most in a [`Selection::One`], read as they change.
+    pub(crate) fn chosen(&self) -> Vec<K> {
+        match self {
+            Self::One(one) => one.get().into_iter().collect(),
+            Self::Many { rows, .. } => rows.get(),
+        }
+    }
+
     /// `bound`, or [`own`](Self::own) where the caller bound none, running `on_change`, where there is one, with the rows chosen after each change written through it, in the order chosen and one at most in a [`Selection::One`]: the person's changes, since the application writes to what it bound and never through this.
     pub(crate) fn heard(bound: Option<Self>, on_change: Option<Handler<fn(Vec<K>)>>) -> Self {
         let bound = bound.unwrap_or_else(Self::own);

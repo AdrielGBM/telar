@@ -74,7 +74,7 @@ if let Some((steps, id)) = steps.as_ref().zip(id) {
 }
 let shown_errors = {
     let error = props.error.clone();
-    let shown = ErrorsShown::follow_in(form.clone(), node, {
+    let shown = ErrorsShown::follow_in(form.clone(), node, form.held().clone(), {
         let error = error.clone();
         move || !error.get().is_empty()
     });

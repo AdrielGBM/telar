@@ -12,7 +12,7 @@ use telar::{Axis, ControlSize, HeadingLevel, NodeId, use_membership};
 ///
 /// The legend of a group inside no other is a title over what it holds: the outline's third step (`1.25` of the text), in the theme's strong weight, as a `heading` of that level is drawn. A group inside another group's members draws its legend at the size of its members' labels, in the same strong weight, so a nested group reads as a part of the one around it rather than a title of its own; it knows it is nested from the [`FieldGroupContext`] around it, with no prop to say so.
 ///
-/// Inside a [`form`](crate::form), its errors show once the person has left the group or tried to submit the form, so a group nobody has reached yet is not drawn wrong; outside one, they show at once.
+/// Inside a [`form`](crate::form), its errors show once the person has left the group or tried to submit the form, so a group nobody has reached yet is not drawn wrong, and as they arrive once what its members hold was sent; outside one, they show at once.
 ///
 /// Its members find it through a [`FieldMember`](crate::FieldMember) as they build, and are disabled while it is, in addition to while they are themselves. A member inside a [`field`](crate::field) of its own is described by that field, and the group by its own description and errors.
 pub struct Props {
@@ -61,7 +61,7 @@ let group = FieldGroupContext::new(
 let node: RwSignal<Option<NodeId>> = signal(None);
 let shown_errors = {
     let error = props.error.clone();
-    let shown = ErrorsShown::follow(node, {
+    let shown = ErrorsShown::follow(node, group.held().clone(), {
         let error = error.clone();
         move || !error.get().is_empty()
     });

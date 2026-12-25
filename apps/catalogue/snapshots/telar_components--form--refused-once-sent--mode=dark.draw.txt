@@ -1,0 +1,59 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element form
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,240,243
+                    text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,275,243
+                    text 0,1 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                  end
+                end
+              end
+              element group
+                rect 240,265 320x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                rect 242,267 316x28 border=1 border-color=#1c1f29ff radius=8
+                element group
+                  element textbox
+                    matrix 1,0,0,1,252,265
+                      clip 0,0 296x32
+                        text 0,8 296x16.8 "Atlas" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                        rect 32.61,8 1.5x16.8 fill=#ebedf5ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,240,299
+                    text 0,0 320x14.28 "A project with this name already exists." size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 240,325 320x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,378,325
+                text 0,8 44.03x16.8 "Create" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

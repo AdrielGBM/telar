@@ -598,6 +598,7 @@ let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
 member.missing_when(MissingValue::Check, move || !selected.get());
+member.holds(move || selected.get());
 member.label_starts_at(move || box_side(size) + gap(size));
 
 [view]
@@ -615,7 +616,9 @@ takes an `invalid` of its own; `required()` is announced the same way, and `capt
 `captioned` as its `required`, the mark after the caption inside a field and no room for one outside it. What is wrong
 with what the control holds starts with what it finds itself: `missing_when` says when it holds nothing, which a
 required field in a `form` reports, `unfinished_when` when it holds something begun and not finished, and `rejects`
-what else its own limits refuse. A control whose label sits beside it on one
+what else its own limits refuse. `holds` says what it holds, what is typed and not finished included, which a `form`
+keeps as it is submitted: an error its `on_submit` hands back to a field, at once or once a service answers, shows
+while the control still holds what was sent, and otherwise waits as any error of the field does. A control whose label sits beside it on one
 line says where the label's words begin with `label_starts_at`, read as it changes and withdrawn when the control is
 cleaned up, so the field's description and error line up with those words rather than with the box; a control that
 says nothing has them under its start edge. A control that takes a width of its own where what holds it leaves the

@@ -138,6 +138,9 @@ mod file_input_test;
 #[path = "focus_ring.test.rs"]
 mod focus_ring_test;
 #[cfg(test)]
+#[path = "forms/form/form.test.rs"]
+mod form_test;
+#[cfg(test)]
 #[path = "layout/heading/heading.test.rs"]
 mod heading_test;
 #[cfg(test)]

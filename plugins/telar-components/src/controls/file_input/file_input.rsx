@@ -68,7 +68,8 @@ let invalid = member.invalid();
 let described = member.group_description();
 member.prefers_width(move || TextInputTokens::current().width(size));
 {
-    let empty = value.clone();
+    let (held, empty) = (value.clone(), value.clone());
+    member.holds(move || held.get());
     member.missing_when(MissingValue::File, move || empty.with(Vec::is_empty));
 }
 let changed = {

@@ -109,7 +109,8 @@ let placement = props.label_placement.unwrap_or_default();
 let label_follows = !props.label_hidden && !has_caption;
 let caption_mark = member.caption_mark();
 {
-    let selected = selected.clone();
+    let (held, selected) = (selected.clone(), selected.clone());
+    member.holds(move || held.get());
     member.missing_when(MissingValue::Check, move || !selected.get());
 }
 let disabled = member.disabled(props.disabled.clone());

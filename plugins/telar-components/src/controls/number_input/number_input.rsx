@@ -273,6 +273,10 @@ let kind = match (min < 0.0, min.fract() == 0.0 && step.fract() == 0.0) {
     (false, false) => TextKind::Decimal,
 };
 let member = FieldMember::find();
+{
+    let value = transaction.target().clone();
+    member.holds(move || value.get());
+}
 let disabled = member.disabled(props.disabled.clone());
 let invalid = member.invalid();
 let described = member.description();

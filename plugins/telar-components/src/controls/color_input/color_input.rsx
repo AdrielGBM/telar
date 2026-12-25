@@ -67,6 +67,10 @@ let value = props
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
+{
+    let value = value.clone();
+    member.holds(move || value.get());
+}
 let unavailable = member.disabled(props.disabled.clone());
 let invalid = member.invalid();
 let described = member.description();

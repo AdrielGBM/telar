@@ -89,6 +89,8 @@ let described = member.group_description();
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let range = props.range;
 {
+    let (held_range, held) = (range.clone(), value.clone());
+    member.holds(move || (held_range.as_ref().map(Binding::get), held.get()));
     let (range, value) = (range.clone(), value.clone());
     member.missing_when(MissingValue::Date, move || match &range {
         Some(range) => range.with(Option::is_none),

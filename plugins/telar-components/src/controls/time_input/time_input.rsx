@@ -84,6 +84,10 @@ let parts = TimeParts::new(seconds);
         let parts = parts.clone();
         move || parts.typed(&clock()).unfinished()
     };
+    {
+        let (value, parts) = (value.clone(), parts.clone());
+        member.holds(move || (value.get(), parts.typed(&clock())));
+    }
     let (empty, unfinished) = (value.clone(), begun.clone());
     member.missing_when(MissingValue::Text, move || {
         empty.with(Option::is_none) && !unfinished()

@@ -244,6 +244,10 @@ let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let member = FieldMember::find();
+{
+    let selection = selection.clone();
+    member.holds(move || selection.chosen());
+}
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {

@@ -423,6 +423,10 @@ let step = step
     .transpose()?;
 
 let member = FieldMember::find();
+{
+    let value = value.clone();
+    member.holds(move || value.get());
+}
 let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
 let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
 let shown_tone = {

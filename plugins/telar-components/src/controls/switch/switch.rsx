@@ -224,6 +224,10 @@ let selected: Binding<bool> = props
     .clone()
     .unwrap_or_else(|| signal(false).into());
 let member = FieldMember::find();
+{
+    let selected = selected.clone();
+    member.holds(move || selected.get());
+}
 let has_caption = !props.label_hidden && props.label_placement.is_some();
 let placement = props.label_placement.unwrap_or_default();
 let label_follows = !props.label_hidden && !has_caption;

@@ -265,6 +265,10 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let member = FieldMember::find();
     let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
     let value = value.unwrap_or_else(|| signal(shared::accent()).into());
+    {
+        let value = value.clone();
+        member.holds(move || value.get());
+    }
     let start = value.peek();
     let picker = Picker {
         size,

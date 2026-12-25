@@ -109,7 +109,8 @@ let context = ToggleGroupContext(Rc::new(Group {
     on_toggle: props.on_toggle.clone(),
 }));
 {
-    let pressed = context.0.pressed.clone();
+    let (held, pressed) = (context.0.pressed.clone(), context.0.pressed.clone());
+    member.holds(move || held.chosen());
     member.missing_when(MissingValue::Choice, move || match &pressed {
         Selection::One(one) => one.with(Option::is_none),
         Selection::Many { rows, .. } => rows.with(Vec::is_empty),

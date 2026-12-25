@@ -135,7 +135,8 @@ let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
 });
 let member = FieldMember::find();
 {
-    let chosen = value.clone();
+    let (held, chosen) = (value.clone(), value.clone());
+    member.holds(move || held.get());
     member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
 

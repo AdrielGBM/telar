@@ -7,6 +7,12 @@ const FILL_IN: &str = "Fill in this field.";
 const CHOOSE: &str = "Choose an option.";
 const NOT_AN_EMAIL: &str = "Enter an email address, as name@example.com";
 
+const TAKEN: &str = "A project with this name already exists.";
+
+fn taken(name: &str, refused: &str) -> Option<String> {
+    (!name.is_empty() && name == refused).then(|| String::from(TAKEN))
+}
+
 fn not_an_email(email: &str) -> Option<String> {
     (!email.is_empty() && !email.contains('@')).then(|| String::from(NOT_AN_EMAIL))
 }
@@ -80,3 +86,30 @@ canvas.press(Key::Named(NamedKey::Backspace))?;
 canvas.expect_no_text("Use at most 80 characters.")?;
 canvas.click(by_role(Role::Button).named("Share"))?;
 canvas.expect_action("on_submit", 1)?;
+
+[preview "Refused once sent" signals(name:String::from("Atlas"), refused:String::new()) tags:[stateful] matrix:themes]
+form label:"New project" on_submit:(|| if name.peek() == "Atlas" { refused.set(name.peek()) })
+    field required error:(taken(&name.get(), &refused.get())) width:320
+        text_input label:"Name" value:name
+    button label:"Create" submit
+
+[play]
+let name = by_role(Role::TextInput).named("Name");
+canvas.expect_no_text(TAKEN)?;
+canvas.click(by_role(Role::Button).named("Create"))?;
+canvas.expect_action("on_submit", 1)?;
+canvas.expect_invalid(name.clone(), true)?;
+canvas.expect_described(name.clone(), TAKEN)?;
+canvas.type_text(name.clone(), " 2")?;
+canvas.expect_invalid(name.clone(), false)?;
+canvas.click(by_role(Role::Button).named("Create"))?;
+canvas.expect_action("on_submit", 2)?;
+canvas.expect_no_text(TAKEN)?;
+canvas.type_text(name.clone(), "")?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.expect_value(name.clone(), "Atlas")?;
+canvas.click(by_role(Role::Button).named("Create"))?;
+canvas.expect_action("on_submit", 2)?;
+canvas.expect_invalid(name, true)?;
+canvas.expect_accessible()?;

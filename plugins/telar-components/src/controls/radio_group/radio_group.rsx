@@ -130,7 +130,8 @@ let described = member.group_description();
 let wrong = Rc::clone(&invalid);
 let value = props.value.unwrap_or_else(|| signal(None).into());
 {
-    let chosen = value.clone();
+    let (held, chosen) = (value.clone(), value.clone());
+    member.holds(move || held.get());
     member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
 let on_change = props.on_change.clone();

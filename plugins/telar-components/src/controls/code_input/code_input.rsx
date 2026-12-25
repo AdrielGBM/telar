@@ -102,7 +102,8 @@ let filled = {
     move || value.with(|code| code.chars().count())
 };
 {
-    let empty = filled.clone();
+    let (value, empty) = (value.clone(), filled.clone());
+    member.holds(move || value.get());
     member.missing_when(MissingValue::Text, move || empty() == 0);
     let characters = props.characters;
     let filled = filled.clone();

@@ -455,7 +455,8 @@ let count = {
     Children::one(move || counted(size, value.clone(), props.max_length))
 };
 {
-    let empty = value.clone();
+    let (held, empty) = (value.clone(), value.clone());
+    member.holds(move || held.get());
     member.missing_when(MissingValue::Text, move || empty.with(String::is_empty));
     if let Some(max) = props.max_length {
         let value = value.clone();

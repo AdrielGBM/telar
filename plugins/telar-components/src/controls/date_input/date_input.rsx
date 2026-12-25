@@ -115,6 +115,10 @@ let typed = {
     }
 };
 {
+    {
+        let (held, typed) = (held.clone(), typed.clone());
+        member.holds(move || (held.dates(), typed(&calendar())));
+    }
     let unfinished = {
         let typed = typed.clone();
         move || Held::unfinished(&typed(&calendar()))
