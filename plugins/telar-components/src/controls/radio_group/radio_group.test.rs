@@ -258,7 +258,7 @@ fn a_group_in_a_field_is_described_invalid_required_and_ringed_in_danger() {
         .description("Pick the size to print")
         .required(true)
         .build();
-    props.error = Reactive::Const(vec![String::from("Choose a size")]);
+    props.error = Reactive::constant(vec![String::from("Choose a size")]);
     let tree = in_field(props, signal(None));
     let nodes = read(&tree);
     let heard = the_group(&nodes);

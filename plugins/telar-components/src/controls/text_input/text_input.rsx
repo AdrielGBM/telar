@@ -157,11 +157,11 @@ pub struct Props {
     #[props(some, default)]
     pub on_paste: Option<Handler<fn(PasteRequest) -> PasteAnswer>>,
     /// The suggestion a field like that has its cursor on, so a reader announces it while the keyboard stays in the field. `None` (the default) points at nothing.
-    #[props(some, default)]
-    pub active_descendant: Option<Rc<dyn Fn() -> Option<FocusId>>>,
+    #[props(into, default)]
+    pub active_descendant: Reactive<Option<FocusId>>,
     /// The list of suggestions such an input opens, so a reader is told where they are and the row [`active_descendant`](Self::active_descendant) names is looked for in it. `None` (the default) names none.
-    #[props(some, default)]
-    pub controls: Option<Rc<dyn Fn() -> Option<FocusId>>>,
+    #[props(into, default)]
+    pub controls: Reactive<Option<FocusId>>,
     /// Amends the paint of the framed box — the input's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -531,8 +531,8 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                     consumes_keys:(props.consumes_keys)
                     on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
-                    active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
-                    controls:(props.controls.as_ref().and_then(|read| read()))
+                    active_descendant:(props.active_descendant.get())
+                    controls:(props.controls.get())
     else if props.secret
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                 font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
@@ -542,8 +542,8 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
-                active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
-                controls:(props.controls.as_ref().and_then(|read| read()))
+                active_descendant:(props.active_descendant.get())
+                controls:(props.controls.get())
     else
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                 font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
@@ -554,5 +554,5 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
-                active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
-                controls:(props.controls.as_ref().and_then(|read| read()))
+                active_descendant:(props.active_descendant.get())
+                controls:(props.controls.get())

@@ -32,7 +32,7 @@ pub struct Props {
     pub optional: Reactive<bool>,
     /// Whether the step is asked, given the answers before it: while it reads false it is left out of the order, the count and the checks.
     #[props(into)]
-    pub applies: Reactive<bool> = Reactive::Const(true),
+    pub applies: Reactive<bool> = Reactive::default_to(|| true),
     /// The fields, groups and controls the step is answered with, which are checked when the person presses Next on it.
     #[props(default)]
     pub children: Children,

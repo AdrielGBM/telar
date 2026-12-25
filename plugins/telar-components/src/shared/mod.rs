@@ -85,7 +85,7 @@ pub(crate) fn heard<T: Clone + 'static>(
 
 /// Whether `text` can ever hold something to say: anything but a constant `None`, so a part drawn only for it is built while a reading of it may say something later.
 pub(crate) fn may_say(text: &Reactive<Option<String>>) -> bool {
-    !matches!(text, Reactive::Const(None))
+    !matches!(text.constant_value(), Some(None))
 }
 
 /// What a reader hears a link named: its `label`, followed by a note that it leaves the application when `leaves`.
@@ -736,11 +736,8 @@ pub(crate) fn toggle_state(
     selected: &Option<Binding<bool>>,
     on_toggle: &Option<Handler<fn(bool)>>,
 ) -> Option<Binding<bool>> {
-    (selected.is_some() || on_toggle.is_some()).then(|| {
-        selected
-            .clone()
-            .unwrap_or_else(|| telar::signal(false).into())
-    })
+    (selected.is_some() || on_toggle.is_some())
+        .then(|| (*selected).unwrap_or_else(|| telar::signal(false).into()))
 }
 
 /// What a press on a toggle does: flips `selected` and hands the new state to `on_toggle`.

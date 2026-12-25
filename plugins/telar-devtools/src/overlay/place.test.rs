@@ -384,7 +384,7 @@ fn sheet(open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     drawer(
         DrawerProps::props()
             .open(open)
-            .title(Reactive::Const("Order".to_string()))
+            .title(Reactive::constant("Order".to_string()))
             .side(Side::Below)
             .children(Children::one(|| {
                 Ok(box_item(Container::new(

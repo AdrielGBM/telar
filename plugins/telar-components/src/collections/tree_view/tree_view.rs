@@ -387,15 +387,12 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         )),
     };
     let nodes = memo(move || Nodes(Rc::new(items.get())));
-    let shown = memo({
-        let expanded = expanded.clone();
-        move || {
-            let nodes = nodes.get();
-            expanded.with(|open| shown_rows(&nodes.0, open))
-        }
+    let shown = memo(move || {
+        let nodes = nodes.get();
+        expanded.with(|open| shown_rows(&nodes.0, open))
     });
     let checks = checked.map(|checked| {
-        let read = checked.clone();
+        let read = checked;
         let states = memo(move || {
             let nodes = nodes.get();
             read.with(|set| CheckStates::of(&nodes.0, set))
@@ -414,7 +411,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let drag = drag.map(|drag| {
             drag.bind(TreeRows {
                 shown,
-                expanded: expanded.clone(),
+                expanded,
                 places: places.clone(),
             })
         });
@@ -856,8 +853,8 @@ impl<K: RowKey> Tree<K> {
                 loading.insert(node.id.clone());
             });
             let view = owner_in_force();
-            let (loading, expanded) = (self.loading, self.expanded.clone());
-            let checked = self.checks.as_ref().map(|checks| checks.set.clone());
+            let (loading, expanded) = (self.loading, self.expanded);
+            let checked = self.checks.as_ref().map(|checks| checks.set);
             let id = node.id.clone();
             (load.0)(
                 &node,
@@ -1742,7 +1739,7 @@ fn row_paint<K: RowKey>(tree: &Tree<K>, id: &K, hovered: bool) -> RectStyle {
     }
     row_wash(
         radius,
-        &Reactive::Const(Tone::Ink),
+        &Reactive::default_to(|| Tone::Ink),
         RowState {
             selected: tree.state.selection().is_selected(id),
             hovered,

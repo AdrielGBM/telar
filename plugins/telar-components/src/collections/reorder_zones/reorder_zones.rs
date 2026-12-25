@@ -339,8 +339,6 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         let build = {
             let group = Rc::clone(&self.0);
             let boxes = Rc::clone(&boxes);
-            let items = items.clone();
-            let count = count.clone();
             move |laid: ReadSignal<Laid<K>>| {
                 let Laid::Item(key) = laid.peek() else {
                     return group.room_box(None);
@@ -351,7 +349,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                     ItemLayout {
                         axis,
                         wrap: wrap_items,
-                        count: count.clone(),
+                        count,
                         counted: false,
                         height: None,
                     },
@@ -374,7 +372,6 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         };
         let source = {
             let group = Rc::clone(&self.0);
-            let items = items.clone();
             move || group.laid_out(index, items.get())
         };
         let style = LayoutStyle::new().flex_axis(axis).gap(gap);
@@ -413,8 +410,6 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         let height = rows.row_height();
         let build = {
             let group = Rc::clone(&self.0);
-            let count = count.clone();
-            let items = items.clone();
             move |_, laid: ReadSignal<Laid<K>>| {
                 let Laid::Item(key) = laid.peek() else {
                     return group.room_box(height);
@@ -425,7 +420,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                     ItemLayout {
                         axis: Axis::Vertical,
                         wrap: false,
-                        count: count.clone(),
+                        count,
                         counted: true,
                         height,
                     },
@@ -435,7 +430,6 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         };
         let source = {
             let group = Rc::clone(&self.0);
-            let items = items.clone();
             move || group.laid_out(index, items.get())
         };
         let list = VirtualList::new(
@@ -555,7 +549,7 @@ type Place = Rc<dyn Fn() -> ZonePlace>;
 
 /// The place of the item named `key` in container `zone`, whose items are `items`.
 fn placed<K: RowKey>(zone: usize, items: &Reactive<Vec<K>>, key: K) -> Place {
-    let items = items.clone();
+    let items = *items;
     Rc::new(move || {
         let at = items.get().iter().position(|item| *item == key);
         ZonePlace::new(zone, at.unwrap_or_default())
@@ -563,12 +557,12 @@ fn placed<K: RowKey>(zone: usize, items: &Reactive<Vec<K>>, key: K) -> Place {
 }
 
 fn counted<K: RowKey>(items: &Reactive<Vec<K>>) -> Reactive<usize> {
-    let items = items.clone();
+    let items = *items;
     Reactive::of(move || items.get().len())
 }
 
 fn hashes<K: RowKey>(items: &Reactive<Vec<K>>) -> Rc<dyn Fn() -> Vec<u64>> {
-    let items = items.clone();
+    let items = *items;
     Rc::new(move || untrack(|| items.get()).iter().map(hashed).collect())
 }
 
@@ -736,7 +730,6 @@ impl<P: Clone + 'static> Group<P> {
         });
         if counted && let Some(id) = wrapper.focus_id() {
             let place = Rc::clone(&place);
-            let count = count.clone();
             effect(move || focus::set_position(id, position_in(place().index, count.get())));
         }
         let node = wrapper.layout_node();
@@ -1342,7 +1335,7 @@ impl<K: RowKey> Markup for ReorderItems<K> {
 }
 
 /// A container's items as its loops read them: their keys, followed reactively, what builds the item of a key, and how a `virtual` loop windows them.
-struct Listed<K> {
+struct Listed<K: 'static> {
     items: Reactive<Vec<K>>,
     item: ItemBuilder<K>,
     window: Option<RowWindow<K>>,

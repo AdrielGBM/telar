@@ -142,10 +142,7 @@ fn acting(name: &'static str, run: impl Into<telar::Handler>) -> telar::Children
             vec![],
         )?
         .stop(Role::Button)
-        .on_press({
-            let run = run;
-            move |_| run.run()
-        })
+        .on_press(move |_| run.run())
         .a11y_label(move || name);
         Ok(telar::box_item(button))
     })

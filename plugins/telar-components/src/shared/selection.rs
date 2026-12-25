@@ -25,10 +25,10 @@ pub enum Selection<K: 'static> {
 impl<K: 'static> Clone for Selection<K> {
     fn clone(&self) -> Self {
         match self {
-            Self::One(one) => Self::One(one.clone()),
+            Self::One(one) => Self::One(*one),
             Self::Many { rows, active } => Self::Many {
-                rows: rows.clone(),
-                active: active.clone(),
+                rows: *rows,
+                active: *active,
             },
         }
     }
@@ -164,7 +164,7 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
             Selection::Many {
                 active: Some(active),
                 ..
-            } => active.clone(),
+            } => *active,
             Selection::One(_) | Selection::Many { active: None, .. } => signal(None).into(),
         };
         let index = match bound.clone() {

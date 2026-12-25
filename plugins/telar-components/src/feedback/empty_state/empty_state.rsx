@@ -46,7 +46,7 @@ pub struct Props {
     pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the text around it on a wash of that ink; a named tone or a color of the caller's marks what the place is about.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// What pictures the place above the title, for anything an `icon` is not: an [`avatar`](crate::avatar), an [`avatar_group`](crate::avatar_group), an `image`. Read where it stands, before the title. Nothing by default.
     #[props(default)]
     pub media: Children,

@@ -68,7 +68,7 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
     /// A transaction over `target` with nothing open yet. Disposing the owner active here reverts any gesture still open.
     pub fn new(target: impl Into<Binding<T>>) -> Self {
         let target = target.into();
-        let source = target.source;
+        let source = target.source();
         let state = runtime::create_signal_storage(State::<T> {
             target,
             open: None,
@@ -249,7 +249,7 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
     }
 
     fn bound(&self) -> Result<Binding<T>, TransactionError> {
-        self.with_state(|s| s.target.clone())
+        self.with_state(|s| s.target)
             .ok_or(TransactionError::Disposed)
     }
 

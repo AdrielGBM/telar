@@ -132,7 +132,7 @@ fn a_label_reads_at_rest_under_the_pointer_and_pressed_wherever_one_ink_can() {
                 ] {
                     let look = ToneLook {
                         interactive: true,
-                        ..ToneLook::shown(Reactive::Const(tone), variant)
+                        ..ToneLook::shown(Reactive::constant(tone), variant)
                     };
                     let pages = pages(&look, palette.ink);
                     let possible = [Color::BLACK, Color::WHITE]
@@ -175,7 +175,7 @@ fn a_soft_or_outline_label_reads_in_every_state_of_a_theme_with_solid_washes() {
         for variant in [Variant::Soft, Variant::Outline] {
             let look = ToneLook {
                 interactive: true,
-                ..ToneLook::shown(Reactive::Const(tone), variant)
+                ..ToneLook::shown(Reactive::constant(tone), variant)
             };
             let pages = pages(&look, palette.ink);
             let read = worst(look.ink(palette.ink), &pages);
@@ -192,7 +192,7 @@ fn a_label_reads_at_rest_where_no_ink_reads_under_the_pointer_too() {
     set_theme(palette);
     let look = ToneLook {
         interactive: true,
-        ..ToneLook::shown(Reactive::Const(Tone::Neutral), Variant::Ghost)
+        ..ToneLook::shown(Reactive::constant(Tone::Neutral), Variant::Ghost)
     };
     let pages = pages(&look, palette.ink);
     assert!(

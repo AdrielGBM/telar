@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
-    Align, Children, IntoReactive, LayoutError, Memo, Props, Reactive, ReadSignal, RowItem, memo,
-    untrack,
+    Align, Children, IntoReactive, LayoutError, Memo, Props, Reactive, ReactiveSource, ReadSignal,
+    RowItem, memo, untrack,
 };
 
 use crate::shared::collection::{Collection, Entry};
@@ -72,8 +72,8 @@ macro_rules! sorted_as_numbers {
         }
 
         impl IntoReactive<SortKey> for $number {
-            fn into_reactive(self) -> Reactive<SortKey> {
-                Reactive::Const(self.into())
+            fn into_source(self) -> ReactiveSource<SortKey> {
+                ReactiveSource::Constant(self.into())
             }
         }
     )*};
@@ -94,14 +94,14 @@ impl From<&str> for SortKey {
 }
 
 impl IntoReactive<SortKey> for String {
-    fn into_reactive(self) -> Reactive<SortKey> {
-        Reactive::Const(self.into())
+    fn into_source(self) -> ReactiveSource<SortKey> {
+        ReactiveSource::Constant(self.into())
     }
 }
 
 impl IntoReactive<SortKey> for &'static str {
-    fn into_reactive(self) -> Reactive<SortKey> {
-        Reactive::Const(self.into())
+    fn into_source(self) -> ReactiveSource<SortKey> {
+        ReactiveSource::Constant(self.into())
     }
 }
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use geometry_core::{ObjectFit, Rect};
 use layout_core::{AlignItems, JustifyContent, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::Event;
-use reactive_core::{IntoReactive, Reactive};
+use reactive_core::{IntoReactive, ReactiveSource};
 use renderer_core::{
     BorderRadius, DrawCommand, ImageData, ImageFill, ImageSlice, Picture, PictureFit, Raster,
     RectStyle, ShapeStyle, TextWrap,
@@ -69,23 +69,23 @@ impl From<crate::AssetState<Arc<ImageData>>> for ImageSource {
 
 /// A decoded picture handed to a prop that follows where a picture stands is that picture, ready.
 impl IntoReactive<ImageSource> for Arc<ImageData> {
-    fn into_reactive(self) -> Reactive<ImageSource> {
-        Reactive::Const(ImageSource::Ready(self))
+    fn into_source(self) -> ReactiveSource<ImageSource> {
+        ReactiveSource::Constant(ImageSource::Ready(self))
     }
 }
 
 /// A decoded picture handed to a prop that follows where a picture stands is that picture, ready.
 impl IntoReactive<ImageSource> for ImageData {
-    fn into_reactive(self) -> Reactive<ImageSource> {
-        Reactive::Const(ImageSource::from(self))
+    fn into_source(self) -> ReactiveSource<ImageSource> {
+        ReactiveSource::Constant(ImageSource::from(self))
     }
 }
 
 /// An asset loader's state handed to a prop that follows where a picture stands is where its load stands.
 #[cfg(feature = "async-assets")]
 impl IntoReactive<ImageSource> for crate::AssetState<Arc<ImageData>> {
-    fn into_reactive(self) -> Reactive<ImageSource> {
-        Reactive::Const(ImageSource::from(self))
+    fn into_source(self) -> ReactiveSource<ImageSource> {
+        ReactiveSource::Constant(ImageSource::from(self))
     }
 }
 
@@ -118,7 +118,7 @@ impl ImageSource {
 /// How the picture is drawn, which the builder methods set after [`Image::new`] built what it shows, so each leaf reads it as it draws.
 #[derive(Default)]
 struct Look {
-    radius: Reactive<BorderRadius>,
+    radius: Option<Rc<dyn Fn() -> BorderRadius>>,
     priority: bool,
     slice: Option<Rc<dyn Fn() -> ImageSlice>>,
 }
@@ -126,7 +126,10 @@ struct Look {
 impl Look {
     /// The radius of each corner, none under zero: a negative corner is no shape the clip can answer.
     fn rounded(&self) -> BorderRadius {
-        let radius = self.radius.get();
+        let Some(radius) = &self.radius else {
+            return BorderRadius::default();
+        };
+        let radius = radius();
         BorderRadius {
             top_left: radius.top_left.max(0.0),
             top_right: radius.top_right.max(0.0),
@@ -214,7 +217,7 @@ impl Image {
 
     /// Rounds the picture's own corners, and its stand-in's, each by its own radius, re-read as it changes.
     pub fn radius(self, radius: impl IntoReactive<BorderRadius>) -> Self {
-        self.look.borrow_mut().radius = radius.into_reactive();
+        self.look.borrow_mut().radius = Some(radius.into_source().keep());
         self
     }
 }

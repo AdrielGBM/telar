@@ -34,7 +34,7 @@ pub struct Props {
     pub caps: KbdCaps,
     /// What the caps' color says. `ink`, the default, is the ink of the place the shortcut sits in, so a cap reads in a menu row, on the page and in a dark tooltip alike; a named tone or a color of the caller's marks a shortcut as more than a hint.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// How the caps carry their color.
     pub variant: Variant = Variant::Soft,
     /// Amends the paint of every cap — the shortcut's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`KbdTokens`] is the right instrument instead.

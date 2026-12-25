@@ -63,7 +63,7 @@ fn open_drawer_in(
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
             open: Some(signal(true).into()),
-            title: Reactive::Const("Filters".to_string()),
+            title: Reactive::constant("Filters".to_string()),
             children: body,
             ..props
         })

@@ -2098,7 +2098,7 @@ impl LayoutScrollArea {
     pub fn following(self, following: impl Into<reactive_core::Binding<bool>>) -> Self {
         let following = following.into();
         let held = self.viewport.place().following();
-        let asked = following.clone();
+        let asked = following;
         let viewport = self.viewport.clone();
         effect(move || {
             let wanted = asked.get();
@@ -2180,7 +2180,7 @@ impl LayoutScrollArea {
     pub fn snapped(self, at: impl Into<reactive_core::Binding<usize>>) -> Self {
         let at = at.into();
         let state = Rc::clone(&self.core.snap);
-        let asked = at.clone();
+        let asked = at;
         let followed = Rc::clone(&state);
         effect(move || {
             let index = asked.get();

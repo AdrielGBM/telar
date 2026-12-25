@@ -2,111 +2,159 @@
 
 use std::rc::Rc;
 
-use crate::RwSignal;
-use crate::runtime::SignalId;
-
-type Lend<T> = Rc<dyn Fn(&mut dyn FnMut(&T))>;
-type Change<T> = Rc<dyn Fn(&mut dyn FnMut(&mut T))>;
+use crate::runtime::{self, SignalId};
+use crate::{Kept, RwSignal};
 
 /// A value a control reads and writes without owning it: a signal, or a part of a value a signal holds ([`RwSignal::bind`]), so a toggle flips one field of a settings struct as it would a signal of its own.
 ///
 /// Reads are tracked as the source's are, and a write goes through the source, so everything reading the source, or another binding of it, runs again. It holds no value of its own, so there is nothing to keep in step.
-pub struct Binding<T: 'static> {
-    read: Lend<T>,
-    peek: Lend<T>,
-    change: Change<T>,
-    /// The signal every read and write goes through, which a [`Transaction`](crate::Transaction) on the binding claims and watches.
-    pub(crate) source: SignalId,
+///
+/// A `Copy` handle: one bound straight to a signal lives as long as the signal, and one bound to a part of it goes with the owner it was made under, after which reading or writing it panics.
+pub struct Binding<T: 'static>(Over<T>);
+
+enum Over<T: 'static> {
+    Signal(RwSignal<T>),
+    Place {
+        place: Kept<dyn Place<T>>,
+        source: SignalId,
+    },
 }
 
+/// What a binding reads and writes, other than the whole of a signal. Each lends its value exactly once.
+trait Place<T> {
+    fn read(&self, lend: &mut dyn FnMut(&T));
+    fn peek(&self, lend: &mut dyn FnMut(&T));
+    fn change(&self, change: &mut dyn FnMut(&mut T));
+}
+
+// Hand-written, because `#[derive]` would bound these on `T`, which names what is bound and never what the handle stores.
 impl<T: 'static> Clone for Binding<T> {
     fn clone(&self) -> Self {
-        Self {
-            read: Rc::clone(&self.read),
-            peek: Rc::clone(&self.peek),
-            change: Rc::clone(&self.change),
-            source: self.source,
-        }
+        *self
     }
 }
 
-fn lent<T, R>(lend: &Lend<T>, f: impl FnOnce(&T) -> R) -> R {
+impl<T: 'static> Copy for Binding<T> {}
+
+impl<T: 'static> Clone for Over<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: 'static> Copy for Over<T> {}
+
+fn lent<T, R>(lend: impl FnOnce(&mut dyn FnMut(&T)), f: impl FnOnce(&T) -> R) -> R {
     let mut f = Some(f);
     let mut answer = None;
     lend(&mut |value| answer = f.take().map(|f| f(value)));
     answer.expect("a binding lends its value exactly once")
 }
 
+#[track_caller]
+fn open<T>(place: Kept<dyn Place<T>>, used: &str) -> Rc<dyn Place<T>> {
+    place.open(
+        format_args!("binding of type {}", std::any::type_name::<T>()),
+        used,
+    )
+}
+
 impl<T: 'static> Binding<T> {
-    /// A binding that works its value out whole on each read and hands a changed one to `write`, for a value that is not a place in its source.
-    fn worked_out(
-        source: SignalId,
-        read: impl Fn() -> T + 'static,
-        peek: impl Fn() -> T + 'static,
-        write: impl Fn(T) + 'static,
-    ) -> Self {
-        let peek = Rc::new(peek);
-        let peeked = Rc::clone(&peek);
-        Self {
-            read: Rc::new(move |lend| lend(&read())),
-            peek: Rc::new(move |lend| lend(&peeked())),
-            change: Rc::new(move |change| {
-                let mut value = peek();
-                change(&mut value);
-                write(value);
+    #[cfg_attr(debug_assertions, track_caller)]
+    fn at<P: Place<T> + 'static>(source: SignalId, place: P) -> Self {
+        Self(Over::Place {
+            place: Kept::new(place, |held| {
+                held.downcast::<P>().expect("binding type mismatch")
             }),
             source,
+        })
+    }
+
+    /// The signal every read and write goes through, which a [`Transaction`](crate::Transaction) on the binding claims and watches.
+    pub(crate) fn source(&self) -> SignalId {
+        match self.0 {
+            Over::Signal(signal) => signal.id,
+            Over::Place { source, .. } => source,
         }
     }
 
     /// Lends the value to `f`, subscribing the caller to the source, without copying it out.
+    #[track_caller]
     pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        lent(&self.read, f)
+        match self.0 {
+            Over::Signal(signal) => signal.with(f),
+            Over::Place { place, .. } => {
+                let place = open(place, "read");
+                lent(|lend| place.read(lend), f)
+            }
+        }
     }
 
     /// [`with`](Self::with) without subscribing the caller.
+    #[track_caller]
     pub fn peek_with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        lent(&self.peek, f)
+        match self.0 {
+            Over::Signal(signal) => signal.peek_with(f),
+            Over::Place { place, .. } => {
+                let place = open(place, "read");
+                lent(|lend| place.peek(lend), f)
+            }
+        }
     }
 
-    /// Changes the value in place and writes it through to the source once.
+    /// Changes the value in place and writes it through to the source once. Does nothing for a binding a teardown in progress has already freed, as writing a signal does.
+    #[track_caller]
     pub fn update(&self, f: impl FnOnce(&mut T)) {
-        let mut f = Some(f);
-        (self.change)(&mut |value| {
-            if let Some(f) = f.take() {
-                f(value);
+        match self.0 {
+            Over::Signal(signal) => signal.update(f),
+            Over::Place { place, .. } => {
+                if place.get().is_none() && runtime::is_tearing_down() {
+                    return;
+                }
+                let place = open(place, "written");
+                let mut f = Some(f);
+                place.change(&mut |value| {
+                    if let Some(f) = f.take() {
+                        f(value);
+                    }
+                });
             }
-        });
+        }
     }
 
     /// Writes `value` through to the source.
+    #[track_caller]
     pub fn set(&self, value: T) {
         self.update(move |slot| *slot = value);
     }
-}
 
-impl<T: 'static> Binding<T> {
     /// This binding, running `heard` with the value after each write made through it: what a control writes when the person changes its value, and not what anything else writes to the source.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn on_set(self, heard: impl Fn(&T) + 'static) -> Self {
-        let target = self.clone();
-        let change = Rc::clone(&self.change);
-        Self {
-            change: Rc::new(move |edit| {
-                change(edit);
-                target.peek_with(&heard);
-            }),
-            ..self
-        }
+        Self::at(self.source(), Heard { of: self, heard })
+    }
+
+    /// A part of the bound value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it. Reading it reads this binding, and writing it updates this binding in place.
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn bind<U: 'static>(
+        self,
+        read: impl Fn(&T) -> U + 'static,
+        write: impl Fn(&mut T, U) + 'static,
+    ) -> Binding<U> {
+        let of = self;
+        Binding::at(self.source(), Part { of, read, write })
     }
 }
 
 impl<T: Clone + 'static> Binding<T> {
     /// The value now, subscribing the caller to the source.
+    #[track_caller]
     pub fn get(&self) -> T {
         self.with(T::clone)
     }
 
     /// The value now, without subscribing the caller.
+    #[track_caller]
     pub fn peek(&self) -> T {
         self.peek_with(T::clone)
     }
@@ -114,6 +162,7 @@ impl<T: Clone + 'static> Binding<T> {
 
 impl<T: PartialEq + 'static> Binding<T> {
     /// Writes `value` only when it differs from the value now, returning whether it wrote; the comparison does not subscribe the caller.
+    #[track_caller]
     pub fn set_if_changed(&self, value: T) -> bool {
         let changed = self.peek_with(|now| *now != value);
         if changed {
@@ -125,43 +174,83 @@ impl<T: PartialEq + 'static> Binding<T> {
 
 impl<T: 'static> From<RwSignal<T>> for Binding<T> {
     fn from(signal: RwSignal<T>) -> Self {
-        Self {
-            read: Rc::new(move |lend| signal.with(|value| lend(value))),
-            peek: Rc::new(move |lend| signal.peek_with(|value| lend(value))),
-            change: Rc::new(move |change| signal.update(|value| change(value))),
-            source: signal.id,
-        }
+        Self(Over::Signal(signal))
     }
 }
 
-impl<T: 'static> Binding<T> {
-    /// A part of the bound value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it. Reading it reads this binding, and writing it updates this binding in place.
-    pub fn bind<U: 'static>(
-        self,
-        read: impl Fn(&T) -> U + 'static,
-        write: impl Fn(&mut T, U) + 'static,
-    ) -> Binding<U> {
-        let source = self.source;
-        let read = Rc::new(read);
-        let (peeked, changed) = (Rc::clone(&read), Rc::clone(&read));
-        let (tracked, untracked, target) = (self.clone(), self.clone(), self);
-        Binding {
-            read: Rc::new(move |lend| tracked.with(|value| lend(&read(value)))),
-            peek: Rc::new(move |lend| untracked.peek_with(|value| lend(&peeked(value)))),
-            change: Rc::new(move |change| {
-                target.update(|value| {
-                    let mut part = changed(value);
-                    change(&mut part);
-                    write(value, part);
-                })
-            }),
-            source,
+/// A part of a bound value, or a value worked out of it.
+struct Part<T: 'static, R, W> {
+    of: Binding<T>,
+    read: R,
+    write: W,
+}
+
+impl<T, U, R: Fn(&T) -> U, W: Fn(&mut T, U)> Place<U> for Part<T, R, W> {
+    fn read(&self, lend: &mut dyn FnMut(&U)) {
+        self.of.with(|value| lend(&(self.read)(value)));
+    }
+
+    fn peek(&self, lend: &mut dyn FnMut(&U)) {
+        self.of.peek_with(|value| lend(&(self.read)(value)));
+    }
+
+    fn change(&self, change: &mut dyn FnMut(&mut U)) {
+        self.of.update(|value| {
+            let mut part = (self.read)(value);
+            change(&mut part);
+            (self.write)(value, part);
+        });
+    }
+}
+
+/// The whole of a bound value, with what hears each write made through it.
+struct Heard<T: 'static, H> {
+    of: Binding<T>,
+    heard: H,
+}
+
+impl<T, H: Fn(&T)> Place<T> for Heard<T, H> {
+    fn read(&self, lend: &mut dyn FnMut(&T)) {
+        self.of.with(lend);
+    }
+
+    fn peek(&self, lend: &mut dyn FnMut(&T)) {
+        self.of.peek_with(lend);
+    }
+
+    fn change(&self, change: &mut dyn FnMut(&mut T)) {
+        self.of.update(change);
+        self.of.peek_with(&self.heard);
+    }
+}
+
+/// Whether a value is the one bound.
+struct Is<T: 'static> {
+    of: Binding<T>,
+    value: T,
+}
+
+impl<T: PartialEq + Clone> Place<bool> for Is<T> {
+    fn read(&self, lend: &mut dyn FnMut(&bool)) {
+        lend(&self.of.with(|held| *held == self.value));
+    }
+
+    fn peek(&self, lend: &mut dyn FnMut(&bool)) {
+        lend(&self.of.peek_with(|held| *held == self.value));
+    }
+
+    fn change(&self, change: &mut dyn FnMut(&mut bool)) {
+        let mut on = self.of.peek_with(|held| *held == self.value);
+        change(&mut on);
+        if on {
+            self.of.set_if_changed(self.value.clone());
         }
     }
 }
 
 impl<T: 'static> RwSignal<T> {
     /// A part of the value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it, as `settings.bind(|s| s.grid, |s, on| s.grid = on)` binds one field. Reading it reads this signal, and writing it updates this signal in place.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn bind<U: 'static>(
         self,
         read: impl Fn(&T) -> U + 'static,
@@ -173,25 +262,15 @@ impl<T: 'static> RwSignal<T> {
 
 impl<T: PartialEq + Clone + 'static> Binding<T> {
     /// Whether `value` is the value bound, as a state that can be written: reading it says whether it is, writing `true` makes it the value bound, and writing `false` leaves the value as it is, since one of a set of choices is turned off only by another being chosen. One per value binds a set of single-choice rows or toggles to one value, `settings.bind(…).is(Zoom::Fit)`.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn is(self, value: T) -> Binding<bool> {
-        let source = self.source;
-        let (read, peek, write) = (self.clone(), self.clone(), self);
-        let (read_as, peek_as) = (value.clone(), value.clone());
-        Binding::worked_out(
-            source,
-            move || read.with(|held| *held == read_as),
-            move || peek.peek_with(|held| *held == peek_as),
-            move |on| {
-                if on {
-                    write.set_if_changed(value.clone());
-                }
-            },
-        )
+        Binding::at(self.source(), Is { of: self, value })
     }
 }
 
 impl<T: PartialEq + Clone + 'static> RwSignal<T> {
     /// Whether `value` is the value held, as [`Binding::is`] says of a binding: one per value binds a set of single-choice rows or toggles to one signal, `theme.is(Theme::Dark)`.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn is(self, value: T) -> Binding<bool> {
         Binding::from(self).is(value)
     }
@@ -199,6 +278,7 @@ impl<T: PartialEq + Clone + 'static> RwSignal<T> {
 
 impl<T: PartialEq + Clone + 'static> Binding<Vec<T>> {
     /// Whether `value` is among the values bound, as a state that can be written: reading it says whether it is, writing `true` adds it at the end while it is not, and writing `false` takes it out, so each value is held once. One per value binds a set of checkboxes, switches or toggles to one list.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn holds(self, value: T) -> Binding<bool> {
         let held = value.clone();
         self.bind(
@@ -214,6 +294,7 @@ impl<T: PartialEq + Clone + 'static> Binding<Vec<T>> {
 
 impl<T: PartialEq + Clone + 'static> RwSignal<Vec<T>> {
     /// Whether `value` is among the values held, as [`Binding::holds`] says of a binding: one per value binds a set of checkboxes or switches to one list, `layers.holds("logo")`.
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn holds(self, value: T) -> Binding<bool> {
         Binding::from(self).holds(value)
     }

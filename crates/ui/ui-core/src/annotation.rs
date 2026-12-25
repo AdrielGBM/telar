@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
-use reactive_core::{IntoReactive, Reactive, RwSignal, signal};
+use reactive_core::{IntoReactive, Reactive, ReactiveSource, RwSignal, signal};
 use renderer_core::{Annotation, Modal, Role, Utterance};
 use rustc_hash::FxHashMap;
 
@@ -120,24 +120,24 @@ pub(crate) fn modal_opened_from(node: NodeId, owner: Option<NodeId>) {
 /// What [`Accessible::dir`] takes: a direction, an `Option` of one, whose `None` says none of its own, or a [`Reactive`] of that.
 pub trait IntoDirection {
     /// The direction, held as it is or read as it changes.
-    fn into_direction(self) -> Reactive<Option<Direction>>;
+    fn into_direction(self) -> ReactiveSource<Option<Direction>>;
 }
 
 impl IntoDirection for Direction {
-    fn into_direction(self) -> Reactive<Option<Direction>> {
-        Reactive::Const(Some(self))
+    fn into_direction(self) -> ReactiveSource<Option<Direction>> {
+        ReactiveSource::Constant(Some(self))
     }
 }
 
 impl IntoDirection for Option<Direction> {
-    fn into_direction(self) -> Reactive<Option<Direction>> {
-        Reactive::Const(self)
+    fn into_direction(self) -> ReactiveSource<Option<Direction>> {
+        ReactiveSource::Constant(self)
     }
 }
 
 impl IntoDirection for Reactive<Option<Direction>> {
-    fn into_direction(self) -> Reactive<Option<Direction>> {
-        self
+    fn into_direction(self) -> ReactiveSource<Option<Direction>> {
+        ReactiveSource::Reading(self)
     }
 }
 
@@ -246,9 +246,9 @@ pub trait Accessible: LayoutItem + Sized {
     ///
     /// Taken only by a box that is no more than a group or a region and that the keyboard does not reach ([`Role::annotated`]): a control, a list or anything else the widget made it keeps that role on every target, since what a box is decides how it is reached and what pressing it does.
     fn a11y_role(self, role: impl IntoReactive<Role>) -> Self {
-        let role = role.into_reactive();
+        let role = role.into_source().keep();
         follow(self.layout_node(), move |annotation| {
-            let role = role.get();
+            let role = role();
             debug_assert!(
                 role.is_annotatable(),
                 "`{}` is not a role that can be said from outside a widget",
@@ -272,8 +272,8 @@ pub trait Accessible: LayoutItem + Sized {
     /// `None` says none of its own, so a widget that reads in a direction only for some of what it is handed, a field of an address among fields of words, passes its own along. A reading of either is followed as it changes.
     fn dir(self, direction: impl IntoDirection) -> Self {
         let node = self.layout_node();
-        let direction = direction.into_direction();
-        if matches!(direction, Reactive::Const(None)) {
+        let direction = direction.into_direction().settled();
+        if matches!(direction, ReactiveSource::Constant(None)) {
             return self;
         }
         let annotation = slot(node);
@@ -285,8 +285,10 @@ pub trait Accessible: LayoutItem + Sized {
             layout_reactive::set_own_direction(node, direction);
         };
         match direction {
-            Reactive::Const(direction) => turn(direction),
-            Reactive::Read(read) => reactive_core::effect(move || turn(read())),
+            ReactiveSource::Constant(direction) => turn(direction),
+            ReactiveSource::Reading(direction) => {
+                reactive_core::effect(move || turn(direction.get()))
+            }
         }
         reactive_core::on_cleanup(move || layout_reactive::set_own_direction(node, None));
         self

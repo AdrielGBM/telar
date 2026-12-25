@@ -83,7 +83,7 @@ pub struct Props<K: RowKey = NoKey> {
     pub size: ControlSize,
     /// A color the washes of its rows and the characters a search matched are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves the theme's washes and draws the matches in the theme's accent.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// Amends the paint of the card — its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,

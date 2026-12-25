@@ -558,14 +558,14 @@ impl<K: RowKey> Menu<K> {
     /// The state the row `id` flips: what its `selected` binds, else, for a row that tells `on_toggle` or a switch, one it keeps while the menu is open, starting off.
     fn toggle_of(&self, id: &RowId<K>, item: &ItemProps) -> Option<Binding<bool>> {
         if let Some(selected) = &item.selected {
-            return Some(selected.clone());
+            return Some(*selected);
         }
         is_toggle(item).then(|| {
-            self.kept
+            *self
+                .kept
                 .borrow_mut()
                 .entry(id.clone())
                 .or_insert_with(|| with_owner(self.owner, || signal(false).into()))
-                .clone()
         })
     }
 
@@ -610,7 +610,7 @@ impl<K: RowKey> Menu<K> {
             pointed: self.pointed(root),
             lead,
             row_height: MenuTokens::current().row_height(root.size),
-            loading: Reactive::Const(false),
+            loading: Reactive::default_to(|| false),
         }
     }
 
@@ -734,7 +734,7 @@ impl<K: RowKey> Menu<K> {
         };
 
         let mut content = vec![
-            self.tick_column(panel, size, toggle.clone().filter(|_| !switch))?,
+            self.tick_column(panel, size, toggle.filter(|_| !switch))?,
             leading_column(panel, size, &leading)?,
         ];
         if panel.level == 0 && row.parent.is_some() {
@@ -753,7 +753,7 @@ impl<K: RowKey> Menu<K> {
             content.push(box_item(Self::quiet_text(size, shown)?));
         }
         content.extend(trailing.build()?);
-        if let Some(on) = toggle.clone().filter(|_| switch) {
+        if let Some(on) = toggle.filter(|_| switch) {
             let track = switch_track(
                 move || on.get(),
                 TrackInk::plain(),
@@ -782,7 +782,7 @@ impl<K: RowKey> Menu<K> {
             }
         };
         let rest = {
-            let (menu, id, tone) = (self.clone(), id.clone(), tone.clone());
+            let (menu, id, tone) = (self.clone(), id.clone(), tone);
             move |_r| {
                 let lit =
                     menu.state.is_cursor(&id) || (branch && menu.state.open_path().contains(&id));
@@ -790,7 +790,7 @@ impl<K: RowKey> Menu<K> {
             }
         };
         let hover = {
-            let (menu, tone) = (self.clone(), tone.clone());
+            let (menu, tone) = (self.clone(), tone);
             move |_r| row_paint(Some(menu.highlight(&tone)))
         };
         let ring = {
@@ -810,10 +810,7 @@ impl<K: RowKey> Menu<K> {
                 move || menu.submenu_of(level, &id),
             )
         };
-        let rested = pointer.shown_when({
-            let disabled = disabled.clone();
-            move |rested| rested && !disabled.get()
-        });
+        let rested = pointer.shown_when(move |rested| rested && !disabled.get());
         effect({
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
             move || {
@@ -857,7 +854,7 @@ impl<K: RowKey> Menu<K> {
             move || menu.state.put_cursor(&id)
         };
         let ink = {
-            let (menu, disabled, tone) = (self.clone(), disabled.clone(), tone.clone());
+            let (menu, disabled, tone) = (self.clone(), disabled, tone);
             move || match menu.ink(&disabled, &tone) {
                 Some(color) => Declared::default().with_color(color),
                 None => Declared::default(),
@@ -967,7 +964,7 @@ impl<K: RowKey> Menu<K> {
     ) -> Result<Text, LayoutError> {
         let layout = LayoutStyle::new().grow(1.0).min_width(0.0);
         let style = {
-            let (menu, disabled, tone) = (self.clone(), disabled.clone(), tone.clone());
+            let (menu, disabled, tone) = (self.clone(), *disabled, *tone);
             move |t| {
                 let text = shared::control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap);
                 match menu.ink(&disabled, &tone) {

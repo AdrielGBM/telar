@@ -1,5 +1,6 @@
 use super::*;
-use crate::{memo, reset_runtime, signal};
+use crate::{dispose_owner, live_cell_count, memo, on_cleanup, owner_scope, reset_runtime, signal};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[derive(Clone, Default, PartialEq)]
 struct Settings {
@@ -26,10 +27,7 @@ fn what_reads_a_binding_runs_again_when_its_source_moves() {
     reset_runtime();
     let settings = signal(Settings::default());
     let grid = settings.bind(|s| s.grid, |s, on| s.grid = on);
-    let seen = memo({
-        let grid = grid.clone();
-        move || grid.get()
-    });
+    let seen = memo(move || grid.get());
     assert!(!seen.get());
     grid.set(true);
     assert!(seen.get(), "a write through the binding");
@@ -107,10 +105,7 @@ fn a_binding_lends_its_value_and_changes_it_in_place() {
     reset_runtime();
     let layers = signal(vec!["frame"]);
     let bound = Binding::from(layers);
-    let count = memo({
-        let bound = bound.clone();
-        move || bound.with(Vec::len)
-    });
+    let count = memo(move || bound.with(Vec::len));
     assert!(bound.with(|layers| layers.contains(&"frame")));
     bound.update(|layers| layers.push("logo"));
     assert_eq!(layers.get(), vec!["frame", "logo"]);
@@ -137,10 +132,7 @@ fn a_binding_writes_only_a_value_that_differs() {
     reset_runtime();
     let width = signal(10);
     let bound = Binding::from(width);
-    let writes = memo({
-        let bound = bound.clone();
-        move || bound.get()
-    });
+    let writes = memo(move || bound.get());
     assert!(!bound.set_if_changed(10));
     assert!(bound.set_if_changed(12));
     assert_eq!(writes.get(), 12);
@@ -160,4 +152,72 @@ fn a_binding_hears_only_what_is_written_through_it() {
     width.set(14);
     bound.update(|width| *width += 1);
     assert_eq!(*heard.borrow(), vec![12, 15]);
+}
+
+fn panic_message<R>(f: impl FnOnce() -> R) -> String {
+    let Err(payload) = catch_unwind(AssertUnwindSafe(f)) else {
+        panic!("expected a panic");
+    };
+    payload
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The part goes with the scope that bound it, and a signal bound whole with the signal: the binding of it keeps nothing.
+#[test]
+fn a_part_goes_with_the_owner_it_was_bound_under_and_a_whole_signal_does_not() {
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let before = live_cell_count();
+    let scope = owner_scope();
+    let whole = Binding::from(settings);
+    assert_eq!(live_cell_count(), before);
+    let line = line!() + 1;
+    let grid = settings.bind(|s| s.grid, |s, on| s.grid = on);
+    assert_eq!(live_cell_count(), before + 1);
+    let owner = scope.id();
+    drop(scope);
+    dispose_owner(owner);
+
+    assert!(!whole.get().grid);
+    let read = panic_message(|| grid.get());
+    assert!(
+        read.contains("binding of type bool read after its owner was disposed"),
+        "{read}"
+    );
+    let written = panic_message(|| grid.set(true));
+    assert!(
+        written.contains("binding of type bool written after its owner was disposed"),
+        "{written}"
+    );
+    if cfg!(debug_assertions) {
+        let made_at = format!("made at: {}:{line}", file!());
+        assert!(read.contains(&made_at), "{read}");
+    }
+}
+
+#[test]
+fn writing_a_part_the_teardown_in_progress_has_freed_does_nothing() {
+    struct Closes(Binding<bool>, crate::OwnerCell<u32>);
+    impl Drop for Closes {
+        fn drop(&mut self) {
+            self.0.set(true);
+            self.1.update(|_| panic!("it is gone"));
+        }
+    }
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let page = owner_scope();
+    let row = owner_scope();
+    let grid = settings.bind(|s| s.grid, |s, on| s.grid = on);
+    let beside = crate::OwnerCell::new(0);
+    drop(row);
+    let closes = Closes(grid, beside);
+    crate::OwnerCell::new(closes);
+    on_cleanup(|| ());
+    let owner = page.id();
+    drop(page);
+    dispose_owner(owner);
+    assert!(!settings.get().grid);
 }

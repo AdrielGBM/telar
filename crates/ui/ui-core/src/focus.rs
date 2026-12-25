@@ -12,7 +12,7 @@ use platform_core::{
     ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyboardConvention,
     ModifiersState, NamedKey, TabLeaves, Toggled, Value, keyboard_convention,
 };
-use reactive_core::{IntoReactive, Reactive, RwSignal, effect, memo, signal};
+use reactive_core::{IntoReactive, RwSignal, effect, memo, signal};
 use renderer_core::Focusable;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{Cell, RefCell};
@@ -124,7 +124,7 @@ struct Entry {
     toggled: Option<Rc<dyn Fn() -> Toggled>>,
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: Help,
-    orientation: Option<Reactive<Axis>>,
+    orientation: Option<Rc<dyn Fn() -> Axis>>,
     outline: Outline,
     active_descendant: Option<Rc<dyn Fn() -> Option<FocusId>>>,
     controls: Option<Rc<dyn Fn() -> Option<FocusId>>>,
@@ -2096,7 +2096,7 @@ pub fn set_line_starts(id: FocusId, read: impl Fn() -> Vec<usize> + 'static) {
 
 /// Declares the axis `id` runs along, re-read as it changes: the bar of a splitter, the track of a slider.
 pub fn set_orientation(id: FocusId, orientation: impl IntoReactive<Axis>) {
-    let orientation = orientation.into_reactive();
+    let orientation = orientation.into_source().keep();
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.orientation = Some(orientation);
@@ -2291,7 +2291,7 @@ pub fn exposed() -> Vec<Exposed> {
             Option<Rc<dyn Fn() -> Toggled>>,
             Option<Rc<dyn Fn() -> Option<Value>>>,
             Help,
-            Option<Reactive<Axis>>,
+            Option<Rc<dyn Fn() -> Axis>>,
             Outline,
             ActionSupport,
         );
@@ -2339,7 +2339,7 @@ pub fn exposed() -> Vec<Exposed> {
                     required: help.required,
                     readonly: help.readonly,
                     busy: help.busy,
-                    orientation: orientation.map(|axis| axis.get()),
+                    orientation: orientation.map(|axis| axis()),
                     expanded: outline.expanded.as_ref().map(|read| read()),
                     checked: outline.checked.as_ref().map(|read| read()),
                     has_popup: outline.has_popup,
@@ -3070,7 +3070,7 @@ pub fn line_starts_state(id: FocusId) -> Vec<usize> {
 /// The axis `id` declared, if any.
 pub fn orientation_state(id: FocusId) -> Option<Axis> {
     let orientation = with_focus(|s| s.entry(id).and_then(|e| e.orientation.clone()))?;
-    Some(orientation.get())
+    Some(orientation())
 }
 
 /// Whether `id` shows the rows under it, read now; `None` for a leaf and for anything that does not expand. Read inside `view()` for the same reason as [`toggled_state`].

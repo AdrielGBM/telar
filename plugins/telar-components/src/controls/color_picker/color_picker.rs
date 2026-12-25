@@ -265,13 +265,12 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
     let value = value.unwrap_or_else(|| signal(shared::accent()).into());
     {
-        let value = value.clone();
         member.holds(move || value.get());
     }
     let start = value.peek();
     let picker = Picker {
         size,
-        value: value.clone(),
+        value,
         hsv: signal(Picker::hsv_keeping(
             start,
             Hsv {
@@ -308,7 +307,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             rows.push(box_item(Container::new(
                 LayoutStyle::row().align(AlignItems::CENTER).gap(gap(size)),
                 vec![
-                    chip(size, picker.value.clone(), chip_size(size, channels))?,
+                    chip(size, picker.value, chip_size(size, channels))?,
                     box_item(slider_column),
                 ],
             )?));
@@ -331,7 +330,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             false => shared::preferred_width(column, width()),
         }
     };
-    let named = label.clone();
+    let named = label;
     let faded = Rc::clone(&unavailable);
     let note = signal(None::<telar::NodeId>);
     let picker_box = StyledContainer::new(column(), |_| RectStyle::default(), rows)?
@@ -652,7 +651,7 @@ fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
     channel(
         picker,
         Channel {
-            value: picker.value.clone().bind(
+            value: picker.value.bind(
                 |color| color.a * 100.0,
                 |color, a| *color = color.with_alpha(a / 100.0),
             ),
@@ -826,15 +825,12 @@ pub(crate) fn chip(
 /// The color as hex: rewritten whenever the color moves, and applied on Enter or Tab when it parses. Escape, or text that does not parse, puts back the color's own.
 fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
-    let value = picker.value.clone();
+    let value = picker.value;
     let disabled = Rc::clone(&picker.disabled);
     let text = signal(hex_of(value.peek(), alpha));
-    effect({
-        let value = value.clone();
-        move || {
-            let shown = hex_of(value.get(), alpha);
-            text.set_if_changed(shown);
-        }
+    effect(move || {
+        let shown = hex_of(value.get(), alpha);
+        text.set_if_changed(shown);
     });
     let apply = {
         let picker = picker.clone();
@@ -928,7 +924,7 @@ fn channel_field(
         write,
     } = channel;
     let size = picker.size;
-    let (value, hsv) = (picker.value.clone(), picker.hsv);
+    let (value, hsv) = (picker.value, picker.hsv);
     let shown = signal(read(value.peek(), hsv.peek()).round());
     {
         let read = read.clone();
@@ -1110,7 +1106,7 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
 fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
     // A color stays chosen while the picker holds it, so pressing its swatch again, which releases it, keeps it pressed.
-    let held = picker.value.clone().bind(
+    let held = picker.value.bind(
         |color| Some(*color),
         |color, picked| {
             if let Some(picked) = picked {

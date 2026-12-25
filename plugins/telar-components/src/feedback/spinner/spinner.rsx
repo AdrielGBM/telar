@@ -22,7 +22,7 @@ pub struct Props {
     pub label_hidden: bool,
     /// What the spinner's color says. `ink`, the default, is the ink of the text around it, as an icon's is; a named tone or a color of the caller's marks the work it stands for. The label keeps the ink of the text around it.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// How large the spinner is drawn: the theme's icon size, and its label at the text of a control this size, as [`ControlSize`] scales them.
     #[props(default)]
     pub size: ControlSize,

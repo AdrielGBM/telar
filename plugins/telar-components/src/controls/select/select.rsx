@@ -72,7 +72,7 @@ pub struct Props<T: RowKey> {
     pub size: ControlSize,
     /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes, as every list and menu draws them.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// What sits in the frame before the choice held, in the frame's ink: a mark, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
     #[props(default)]
     pub leading: telar::Children,

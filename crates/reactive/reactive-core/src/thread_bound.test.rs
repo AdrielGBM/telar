@@ -4,7 +4,7 @@
 ///
 /// ```
 /// use telar_reactive_core::{
-///     Kept, Memo, OwnerCell, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Task,
+///     Binding, Kept, Memo, OwnerCell, OwnerId, Reactive, ReadSignal, RwSignal, SurfaceHandle, Task,
 /// };
 /// fn assert_copy<T: Copy>() {}
 /// assert_copy::<ReadSignal<String>>();
@@ -12,6 +12,8 @@
 /// assert_copy::<Memo<String>>();
 /// assert_copy::<OwnerCell<String>>();
 /// assert_copy::<Kept<dyn Fn(String)>>();
+/// assert_copy::<Reactive<String>>();
+/// assert_copy::<Binding<String>>();
 /// assert_copy::<OwnerId>();
 /// assert_copy::<SurfaceHandle>();
 /// assert_copy::<Task>();
@@ -77,7 +79,17 @@ pub struct OwnerCellIsThreadBound;
 /// fn assert_send<T: Send>() {}
 /// assert_send::<telar_reactive_core::Kept<i32>>();
 /// ```
-pub struct KeptIsThreadBound;
+///
+/// ```compile_fail,E0277
+/// fn assert_send<T: Send>() {}
+/// assert_send::<telar_reactive_core::Reactive<i32>>();
+/// ```
+///
+/// ```compile_fail,E0277
+/// fn assert_send<T: Send>() {}
+/// assert_send::<telar_reactive_core::Binding<i32>>();
+/// ```
+pub struct WhatIsKeptIsThreadBound;
 
 /// ```compile_fail,E0277
 /// fn assert_send<T: Send>() {}

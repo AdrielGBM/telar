@@ -64,7 +64,7 @@ card_press focus:focus hovered:hovered disabled:(control.disabled()) style:(prop
     card size:size style:(frame.clone())
         row gap:(shared::gap_md(size)) align:start color:(if control.disabled() { shared::muted() } else { $text.ink })
             if let Some(icon) = props.icon.clone()
-                icon_tile icon:icon tone:(Reactive::Const(Tone::Ink)) size:size
+                icon_tile icon:icon tone:(Reactive::default_to(|| Tone::Ink)) size:size
             col grow:1 min_width:0
                 children props.children member_of:control
                 if let Some(description) = $props.description

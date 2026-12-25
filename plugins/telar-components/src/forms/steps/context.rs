@@ -114,17 +114,14 @@ impl Steps {
     pub(crate) fn new(current: Binding<usize>, size: ControlSize, handlers: Handlers) -> Rc<Self> {
         let joined: RwSignal<Vec<Joined>> = signal(Vec::new());
         let start = current.peek();
-        let in_view = memo({
-            let current = current.clone();
-            move || {
-                let at = current.get();
-                joined.with(|joined| {
-                    let applies = |index: &usize| joined[*index].applies.get();
-                    (at..joined.len())
-                        .find(applies)
-                        .or_else(|| (0..at.min(joined.len())).rev().find(applies))
-                })
-            }
+        let in_view = memo(move || {
+            let at = current.get();
+            joined.with(|joined| {
+                let applies = |index: &usize| joined[*index].applies.get();
+                (at..joined.len())
+                    .find(applies)
+                    .or_else(|| (0..at.min(joined.len())).rev().find(applies))
+            })
         });
         let steps = Rc::new(Self {
             joined,

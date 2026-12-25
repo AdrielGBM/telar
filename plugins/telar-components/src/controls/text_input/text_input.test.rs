@@ -250,7 +250,7 @@ fn a_field_points_a_reader_at_the_suggestion_its_cursor_is_on() {
         TextInputProps::props()
             .label("Name")
             .label_hidden(true)
-            .active_descendant(Rc::new(move || Some(suggestion)))
+            .active_descendant(Some(suggestion))
             .build(),
     );
     let input = telar::focus::exposed()

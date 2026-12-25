@@ -179,7 +179,7 @@ fn danger_frames_and_days(error: bool) -> (Vec<telar::Rect>, Vec<telar::Rect>) {
         });
         let mut props = crate::FieldProps::props().build();
         if error {
-            props.error = telar::Reactive::Const(vec![String::from("Pick a weekday")]);
+            props.error = telar::Reactive::constant(vec![String::from("Pick a weekday")]);
         }
         let item = crate::field(crate::FieldProps {
             children: control,

@@ -111,7 +111,7 @@ pub struct Props {
     pub restyle_token: Option<Handler<fn(TokenKind) -> Declared>>,
     /// What the block as a whole says: `neutral`, the default, in the theme's quiet surface; `danger` for a failed command's output, its frame and its ground in that tone.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Neutral),
     /// Amends the paint of the block's frame, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`CodeViewTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,

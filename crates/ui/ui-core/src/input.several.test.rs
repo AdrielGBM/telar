@@ -449,7 +449,7 @@ impl Wrapping {
 
     fn with(area: Result<Input, LayoutError>, width: f32) -> Self {
         let area = area.unwrap();
-        let value = area.editor.value.clone();
+        let value = area.editor.value;
         let root = new_container(column(width), &[area.layout_node()]).unwrap();
         let wrapping = Self { area, value, root };
         wrapping.lay_out(width);

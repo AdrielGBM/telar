@@ -350,13 +350,8 @@ pub(crate) fn drop_list<T: RowKey>(
     let (query, beside, opened) = (Rc::new(query), Rc::new(beside), Rc::new(opened));
     let holder = while_open(open, move || {
         let (frame, frame_rect) = anchor.get();
-        let (rows, tone, picked, create, selection) = (
-            Rc::clone(&rows),
-            tone.clone(),
-            picked,
-            create,
-            selection.clone(),
-        );
+        let (rows, tone, picked, create, selection) =
+            (Rc::clone(&rows), tone, picked, create, selection.clone());
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
         let content = move || {
             let row_height = ListTokens::current().row_height(size);
@@ -398,7 +393,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             gesture,
                             create,
                         }),
-                        tone.clone(),
+                        tone,
                         Shape::Options,
                     );
                     let rows = options.rows()?;
@@ -628,7 +623,7 @@ pub(crate) fn list_box<T: RowKey>(
                         },
                         lead,
                         row_height,
-                        loading: loading.clone(),
+                        loading,
                     },
                     searching,
                     size,
@@ -636,7 +631,7 @@ pub(crate) fn list_box<T: RowKey>(
                     list,
                     field,
                 )?,
-                _ => search::loading(loading.clone(), matches, lead, row_height, size)?,
+                _ => search::loading(loading, matches, lead, row_height, size)?,
             };
             Ok(Beside {
                 search: Some(status),

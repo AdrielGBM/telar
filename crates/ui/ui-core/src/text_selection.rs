@@ -11,7 +11,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
 use platform_core::{Key, ModifiersState, NamedKey, TextWay, keyboard_convention};
-use reactive_core::{Reactive, ReadSignal, RwSignal, signal};
+use reactive_core::{ReadSignal, RwSignal, reads_state, signal};
 use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
@@ -44,7 +44,7 @@ enum TablePart {
 #[derive(Default)]
 struct Selections {
     /// What each box marked [`selectable`](Selectable::selectable) says of the text in it.
-    marks: Marks<Reactive<bool>>,
+    marks: Marks<Rc<dyn Fn() -> bool>>,
     holders: Marks<()>,
     paragraphs: Marks<Rc<Paragraph>>,
     /// The boxes that [copy](Selectable::copies) words of their own, each as a paragraph of one character that stands for all it holds.
@@ -93,9 +93,9 @@ pub trait Selectable: LayoutItem + Sized {
     ///
     /// While `selects` reads false, the text is left out of the block around: passed over by a selection that runs across it, in no copy, with no text cursor over it, as the numbers beside the lines of code are. The nearest box that says either wins.
     fn selectable(self, selects: impl Fn() -> bool + 'static) -> Self {
-        let selects = Reactive::follow(selects);
-        mark(self.layout_node(), selects.clone(), |s| &mut s.marks);
-        if let Reactive::Read(selects) = selects {
+        let selects: Rc<dyn Fn() -> bool> = Rc::new(selects);
+        mark(self.layout_node(), Rc::clone(&selects), |s| &mut s.marks);
+        if reads_state(|| selects()).1 {
             let is_first = std::cell::Cell::new(true);
             reactive_core::effect(move || {
                 selects();
@@ -125,26 +125,26 @@ pub(crate) fn selecting_of(node: NodeId) -> Selecting {
     if stand_in(node).is_some() && is_selected_at(node) {
         return Selecting::Whole;
     }
-    match mark_of(node).map(|selects| selects.get()) {
+    match mark_of(node).map(|selects| selects()) {
         Some(true) => Selecting::Text,
         Some(false) => Selecting::Nothing,
         None => Selecting::Inherited,
     }
 }
 
-fn mark_of(node: NodeId) -> Option<Reactive<bool>> {
-    with_selections_ref(|s| s.marks.get(&node).map(|(_, selects)| selects.clone()))
+fn mark_of(node: NodeId) -> Option<Rc<dyn Fn() -> bool>> {
+    with_selections_ref(|s| s.marks.get(&node).map(|(_, selects)| Rc::clone(selects)))
 }
 
 fn starts_block(node: NodeId) -> bool {
-    mark_of(node).is_some_and(|selects| selects.get())
+    mark_of(node).is_some_and(|selects| selects())
 }
 
 /// Whether the text of `node` is text a block selects, as the nearest box at or above it that says so says.
 fn is_selected_at(node: NodeId) -> bool {
     crate::input_region::lineage(node)
         .find_map(mark_of)
-        .is_some_and(|selects| selects.get())
+        .is_some_and(|selects| selects())
 }
 
 /// Notes what `node`, given `role`, is of a table: the cells of a row are copied on one line, a tab between them.

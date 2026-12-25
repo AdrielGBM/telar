@@ -258,9 +258,9 @@ fn built<K: RowKey>(
             rows: ordered,
             places,
             grid,
-            sort: setup.sort.clone(),
+            sort: setup.sort,
             on_sort_change: setup.on_sort_change,
-            widths: setup.widths.clone(),
+            widths: setup.widths,
             row_height,
         });
         made = Some(table.clone());
@@ -273,7 +273,7 @@ fn built<K: RowKey>(
         match &table.grid {
             Some(_) => Ok(box_item(content)),
             None => {
-                let label = setup.label.clone();
+                let label = setup.label;
                 Ok(box_item(
                     content.role(Role::Table).a11y_label(move || label.get()),
                 ))
@@ -308,7 +308,7 @@ fn built<K: RowKey>(
         }
         None => scroll.reserve_bar(),
     };
-    let label = setup.label.clone();
+    let label = setup.label;
     let scroll = match table.grid.is_some() {
         true => box_item(scroll.a11y_label(move || label.get())),
         false => box_item(scroll.stop_label(move || label.get())),
@@ -722,7 +722,7 @@ fn header_content<K: RowKey>(
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let column = &table.columns[index];
     let size = table.size();
-    let label = column.label.clone();
+    let label = column.label;
     let label = cell_text(
         move || label.get(),
         move |t| shared::control_text(size, t, 1.0).with_font_weight(shared::strong_weight()),
@@ -787,7 +787,7 @@ fn header_cell<K: RowKey>(
         None => read_cell(table, index, true, Role::ColumnHeader, content)?,
     };
     laid.set(layout_signal(cell.layout_node()));
-    let name = column.label.clone();
+    let name = column.label;
     let cell = cell.a11y_label(move || name.get());
     let cell = match column.sortable {
         true => {
@@ -805,7 +805,7 @@ fn sort_button<K: RowKey>(
     index: usize,
     content: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let name = table.columns[index].label.clone();
+    let name = table.columns[index].label;
     let press = {
         let table = table.clone();
         move || table.sort_by(index)
@@ -814,7 +814,7 @@ fn sort_button<K: RowKey>(
         move |_r| {
             row_wash(
                 TableTokens::current().radius(),
-                &Reactive::Const(Tone::Ink),
+                &Reactive::default_to(|| Tone::Ink),
                 RowState {
                     selected: false,
                     hovered,
@@ -845,13 +845,10 @@ fn column_resizer<K: RowKey>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
     let id = column.id.clone();
-    let edits = SizeEdit::new(
-        table.widths.clone(),
-        move |widths: &mut ColumnWidths, size| {
-            widths.insert(id.clone(), size.width);
-        },
-    );
-    let name = column.label.clone();
+    let edits = SizeEdit::new(table.widths, move |widths: &mut ColumnWidths, size| {
+        widths.insert(id.clone(), size.width);
+    });
+    let name = column.label;
     let handle = resize_handle(
         ResizeHandleProps::props()
             .edge(ResizeEdge::End)
@@ -902,7 +899,7 @@ fn presented_cell<K: RowKey>(
     let paint = move |_r| {
         row_wash(
             TableTokens::current().radius(),
-            &Reactive::Const(Tone::Ink),
+            &Reactive::default_to(|| Tone::Ink),
             RowState::default(),
         )
     };
@@ -1033,7 +1030,7 @@ fn grid_row<K: RowKey>(
         move |_r| {
             row_wash(
                 TableTokens::current().radius(),
-                &Reactive::Const(Tone::Ink),
+                &Reactive::default_to(|| Tone::Ink),
                 RowState {
                     selected: table.grid().selection().is_selected(&id),
                     hovered,

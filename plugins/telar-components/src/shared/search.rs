@@ -106,18 +106,18 @@ pub(crate) fn head(
     } = searched;
     let pointing = {
         let matches = Rc::clone(&matches);
-        Rc::new(move || matches().then(|| pointed()).flatten())
+        Reactive::of(move || matches().then(|| pointed()).flatten())
     };
     let controls = {
         let matches = Rc::clone(&matches);
-        Rc::new(move || matches().then(|| controlled.get()).flatten())
+        Reactive::of(move || matches().then(|| controlled.get()).flatten())
     };
     let input = text_input(
         TextInputProps::props()
             .value(query)
-            .label(searching.placeholder.clone())
+            .label(searching.placeholder)
             .label_hidden(true)
-            .placeholder(searching.placeholder.clone())
+            .placeholder(searching.placeholder)
             .size(size)
             .on_key(move |key, _| keys(&key))
             .consumes_keys(ConsumedKeys::TAB)
@@ -130,7 +130,7 @@ pub(crate) fn head(
         style.width(SizeDimension::Percent(1.0))
     })?;
     let says = {
-        let (matches, loading) = (Rc::clone(&matches), loading.clone());
+        let (matches, loading) = (Rc::clone(&matches), loading);
         Rc::new(move || loading.get() || !matches())
     };
     let status = status(
@@ -187,7 +187,7 @@ fn beside_rows(
     row_height: f32,
 ) -> Result<popup::Search, LayoutError> {
     let says = {
-        let (matches, loading, empty) = (Rc::clone(&matches), loading.clone(), empty.is_some());
+        let (matches, loading, empty) = (Rc::clone(&matches), loading, empty.is_some());
         Rc::new(move || loading.get() || (empty && !matches()))
     };
     let status = status(size, empty, loading, Rc::clone(&matches), lead, row_height)?;

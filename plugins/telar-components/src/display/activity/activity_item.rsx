@@ -91,10 +91,10 @@ let running = {
 };
 let ran = signal(untrack(&running));
 // A control is never rebuilt, which would take the keyboard from it, so the region round it stands from the start wherever the status can ever read running.
-let may_run = match &props.status {
-    Reactive::Const(status) => status.is_running(),
-    Reactive::Read(_) => true,
-};
+let may_run = props
+    .status
+    .constant_value()
+    .is_none_or(|status| status.is_running());
 let around_control = (pressable && may_run).then_some(Role::Status);
 {
     let running = running.clone();

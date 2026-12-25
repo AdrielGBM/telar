@@ -365,7 +365,6 @@ let go_to: Handler<fn(f32)> = {
     });
 }
 {
-    let commit_draft = commit_draft;
     let had = Cell::new(false);
     effect(move || {
         let has = line.get().is_some_and(telar::focus::is_focused);
@@ -406,12 +405,9 @@ let reading = {
             })
     }
 };
-let stepped = {
-    let step_by = step_by;
-    move |direction: Step| match direction {
-        Step::Increment => step_by.run(1.0),
-        Step::Decrement => step_by.run(-1.0),
-    }
+let stepped = move |direction: Step| match direction {
+    Step::Increment => step_by.run(1.0),
+    Step::Decrement => step_by.run(-1.0),
 };
 let assigned = {
     let (set, show) = (set, show.clone());

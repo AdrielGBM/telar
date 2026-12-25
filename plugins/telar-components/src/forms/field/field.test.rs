@@ -58,7 +58,7 @@ fn an_error_frames_an_unchecked_box_in_the_danger_tone() {
         crate::test_support::fresh_layout_runtime();
         let mut props = FieldProps::props().build();
         if error {
-            props.error = telar::Reactive::Const(vec![String::from("Accept the license")]);
+            props.error = telar::Reactive::constant(vec![String::from("Accept the license")]);
         }
         let tree = around_checkbox(
             props,

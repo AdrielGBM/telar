@@ -17,7 +17,8 @@ pub(crate) struct Props {
     /// The calendar the date is counted in, `None` for the locale's.
     pub algorithm: Option<CalendarAlgorithm>,
     /// The day an empty part steps from.
-    pub around: Rc<dyn Fn() -> Date<Iso>>,
+    #[props(into)]
+    pub around: Reactive<Date<Iso>>,
     /// Hands the keyboard to the part `by` places on from a part of this date, across every date the field holds.
     #[props(some, default)]
     pub walk: Option<Handler<fn(Parts, DateField, isize) -> bool>>,
@@ -55,7 +56,7 @@ let walk: Handler<fn(DateField, isize) -> bool> = {
     let (walk, parts) = (props.walk, parts.clone());
     Handler::from(move |field, by| walk.is_some_and(|walk| walk.run(parts.clone(), field, by)))
 };
-let around = Rc::clone(&props.around);
+let around = props.around;
 let (invalid, described) = (props.invalid.clone(), props.described.clone());
 let (described_by, required, tone) = (
     props.described_by.clone(),
@@ -71,7 +72,7 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                 for piece in pieces.clone()
                     match piece
                         DatePiece::Field(part)
-                            date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:(Rc::clone(&around))
+                            date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:around
                                     reads:reads walk:(walk) invalid:(invalid.get()) described:(described.get()) size:size
                                     described_by:(described_by.get()) required:(required.get()) tone:(tone.clone())
                         DatePiece::Between(between)

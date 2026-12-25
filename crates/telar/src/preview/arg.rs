@@ -241,7 +241,7 @@ impl<T: PreviewArg + Clone> PreviewArg for Reactive<T> {
     }
 
     fn from_arg_value(value: &ArgValue) -> Option<Self> {
-        T::from_arg_value(value).map(Reactive::Const)
+        T::from_arg_value(value).map(Reactive::constant)
     }
 
     fn accepts(value: &ArgValue) -> bool {

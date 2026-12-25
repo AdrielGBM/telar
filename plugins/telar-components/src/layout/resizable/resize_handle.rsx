@@ -352,7 +352,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(default)]
     pub growth: ResizeGrowth,
     /// Pointer px per unit of size: content drawn zoomed passes its zoom, so the edge dragged stays under the pointer. Default 1.
-    #[props(into, default = Reactive::Const(1.0_f32))]
+    #[props(into, default = Reactive::default_to(|| 1.0_f32))]
     pub scale: Reactive<f32>,
     /// One unscaled arrow-key step, in units of size, 16 by default; Shift makes it larger. A step that is not above zero is an error when the handle is built.
     #[props(default = DEFAULT_STEP)]

@@ -1181,7 +1181,7 @@ impl<K: RowKey> RowDecl<K> for GroupProps<K> {
     }
 
     fn item(&self) -> Option<ItemProps> {
-        let label = self.label.clone().unwrap_or_default();
+        let label = self.label.unwrap_or_default();
         Some(ItemProps::props().label(label).size(self.size).build())
     }
 }

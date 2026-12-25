@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use reactive_core::{Reactive, signal};
+use reactive_core::signal;
 use renderer_assets::SvgData;
 
 use super::IconName;
@@ -26,7 +26,7 @@ fn the_baked_triple_becomes_a_baked_icon_that_keeps_its_id() {
 #[test]
 fn a_string_or_a_signal_is_a_named_icon_whose_id_follows_its_value() {
     assert!(
-        matches!(IconName::from("lucide:x"), IconName::Named(Reactive::Const(id)) if id == "lucide:x")
+        matches!(IconName::from("lucide:x"), IconName::Named(id) if id.constant_value().as_deref() == Some("lucide:x"))
     );
 
     let which = signal("lucide:x".to_string());

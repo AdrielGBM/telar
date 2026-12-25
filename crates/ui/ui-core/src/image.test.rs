@@ -92,7 +92,7 @@ fn a_radius_clips_the_picture_whatever_the_fit() {
         data,
         ObjectFit::Contain,
         Look {
-            radius: Reactive::Const(BorderRadius::all(6.0)),
+            radius: Some(Rc::new(|| BorderRadius::all(6.0))),
             ..Look::default()
         },
     );

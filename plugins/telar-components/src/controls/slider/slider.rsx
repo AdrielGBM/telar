@@ -580,36 +580,30 @@ for index in 0..T::THUMBS {
                 Step::Decrement => shift(-stride),
             }
         })
-        .on_assign({
-            let commit = commit;
-            move |assigned| {
-                assigned
-                    .reading()
-                    .is_some_and(|reading| commit.run(index, snap(reading.now() as f32)))
-            }
+        .on_assign(move |assigned| {
+            assigned
+                .reading()
+                .is_some_and(|reading| commit.run(index, snap(reading.now() as f32)))
         })
-        .on_key({
-            let commit = commit;
-            move |key: &telar::Key| {
-                use telar::NamedKey::*;
-                let rising = match (orientation, use_direction_at(thumb_node)) {
-                    (Axis::Horizontal, Direction::Rtl) => -1.0,
-                    _ => 1.0,
-                };
-                let factor = telar::step_factor(telar::modifiers());
-                match key {
-                    telar::Key::Named(ArrowUp) => shift(stride * factor),
-                    telar::Key::Named(ArrowDown) => shift(-stride * factor),
-                    telar::Key::Named(ArrowRight) => shift(rising * stride * factor),
-                    telar::Key::Named(ArrowLeft) => shift(-rising * stride * factor),
-                    telar::Key::Named(PageUp) => shift(page),
-                    telar::Key::Named(PageDown) => shift(-page),
-                    telar::Key::Named(Home) => commit.run(index, min),
-                    telar::Key::Named(End) => commit.run(index, max),
-                    _ => return false,
-                };
-                true
-            }
+        .on_key(move |key: &telar::Key| {
+            use telar::NamedKey::*;
+            let rising = match (orientation, use_direction_at(thumb_node)) {
+                (Axis::Horizontal, Direction::Rtl) => -1.0,
+                _ => 1.0,
+            };
+            let factor = telar::step_factor(telar::modifiers());
+            match key {
+                telar::Key::Named(ArrowUp) => shift(stride * factor),
+                telar::Key::Named(ArrowDown) => shift(-stride * factor),
+                telar::Key::Named(ArrowRight) => shift(rising * stride * factor),
+                telar::Key::Named(ArrowLeft) => shift(-rising * stride * factor),
+                telar::Key::Named(PageUp) => shift(page),
+                telar::Key::Named(PageDown) => shift(-page),
+                telar::Key::Named(Home) => commit.run(index, min),
+                telar::Key::Named(End) => commit.run(index, max),
+                _ => return false,
+            };
+            true
         })
         .disabled({
             let unavailable = Rc::clone(&unavailable);

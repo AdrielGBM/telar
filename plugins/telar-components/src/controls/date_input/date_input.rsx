@@ -200,9 +200,9 @@ let invalid = {
 };
 let described = member.description();
 let required = member.required();
-let around: Rc<dyn Fn() -> Date<Iso>> = {
+let around = {
     let held = held.clone();
-    Rc::new(move || {
+    Reactive::of(move || {
         held.peek()
             .and_then(|dates| dates.first().copied())
             .or_else(today)
@@ -232,21 +232,15 @@ let caption = match props.label_hidden {
     false => props.label.clone(),
 };
 let one_date = matches!(held, Held::Date(_));
-let picked_day = {
-    let changed = changed;
-    move |_: Date<Iso>| {
-        changed.run();
-        if one_date {
-            open.set(false);
-        }
-    }
-};
-let picked_range = {
-    let changed = changed;
-    move |_: DateRange| {
-        changed.run();
+let picked_day = move |_: Date<Iso>| {
+    changed.run();
+    if one_date {
         open.set(false);
     }
+};
+let picked_range = move |_: DateRange| {
+    changed.run();
+    open.set(false);
 };
 let date_label = {
     let label = props.label.clone();
@@ -278,13 +272,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                     for (at, date) in typed_dates.clone()
                         if at > 0
                             text "–" color:(shared::muted()) a11y:hidden
-                        date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
+                        date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
                                 walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
-                        date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
+                        date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
                                 walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             children trailing slot:"trailing"

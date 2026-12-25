@@ -32,7 +32,7 @@ pub use kept::Kept;
 pub use leased::{Leased, WeakLeased};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;
-pub use reactive::{IntoReactive, Reactive};
+pub use reactive::{IntoReactive, Reactive, ReactiveSource};
 pub use reactive_local::{
     SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
 };

@@ -99,7 +99,7 @@ fn a_static_str_override_leaks_each_text_once() {
 #[test]
 fn a_reactive_override_is_held_as_a_constant() {
     let value = Reactive::<String>::from_arg_value(&ArgValue::Text("Hi".into())).unwrap();
-    assert!(matches!(value, Reactive::Const(ref text) if text == "Hi"));
+    assert_eq!(value.constant_value().as_deref(), Some("Hi"));
     assert_eq!(
         Reactive::of(|| String::from("Read")).to_arg_value(),
         ArgValue::Text("Read".into())

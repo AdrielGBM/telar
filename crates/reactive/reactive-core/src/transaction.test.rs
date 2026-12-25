@@ -214,7 +214,7 @@ fn a_revert_is_heard_with_the_snapshot_however_it_was_asked_for() {
 fn a_transaction_on_a_bound_part_reverts_that_part_and_claims_its_signal() {
     let pane = signal((240.0f32, false));
     let size = pane.bind(|pane| pane.0, |pane, size| pane.0 = size);
-    let tx = Transaction::new(size.clone());
+    let tx = Transaction::new(size);
 
     tx.begin().unwrap();
     tx.preview(|size| *size = 300.0).unwrap();

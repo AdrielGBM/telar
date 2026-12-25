@@ -107,13 +107,10 @@ let take: Handler<fn(String) -> bool> = {
         true
     })
 };
-effect({
-    let take = take;
-    move || {
-        let typed = draft.get();
-        if typed.len() == 6 || (alpha && typed.len() == 8) {
-            untrack(|| take.run(typed));
-        }
+effect(move || {
+    let typed = draft.get();
+    if typed.len() == 6 || (alpha && typed.len() == 8) {
+        untrack(|| take.run(typed));
     }
 });
 let settle: Handler = {
@@ -124,13 +121,10 @@ let settle: Handler = {
     })
 };
 let left = Cell::new(false);
-effect({
-    let settle = settle;
-    move || {
-        let typing = held.get().is_some_and(focus::is_focused);
-        if left.replace(typing) && !typing {
-            untrack(|| settle.run());
-        }
+effect(move || {
+    let typing = held.get().is_some_and(focus::is_focused);
+    if left.replace(typing) && !typing {
+        untrack(|| settle.run());
     }
 });
 let submit = settle;

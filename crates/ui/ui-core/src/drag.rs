@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use platform_core::{Event, ModifiersState, PointerButton};
-use reactive_core::{Reactive, SurfaceHandle, Transaction};
+use reactive_core::{SurfaceHandle, Transaction};
 use ui_tree::EventResult;
 
 use crate::KeptHandler;
@@ -257,7 +257,7 @@ pub(crate) struct DragGesture {
     /// How far the pointer must travel before this counts as a drag at all.
     ///
     /// `0.0` (the default) reports from the press, which is what a slider wants: pressing the track *is* setting the value, and waiting for movement would make the first click do nothing. A viewport wants the other reading, where a press that never traveled was a click on whatever sits under it. Both are legitimate, so it is the caller's to say — and the widget that says nothing keeps what it always had.
-    threshold: Reactive<f32>,
+    threshold: Option<Rc<dyn Fn() -> f32>>,
     /// The furthest the pointer has been from the press.
     travel: f32,
     /// Whether the threshold has been cleared, so the callbacks are running.
@@ -265,7 +265,7 @@ pub(crate) struct DragGesture {
     /// The last position the drag reported, so an end with no event of its own still knows where it got to.
     last: (f32, f32),
     /// Which way it may travel. The other coordinate is reported as it was at the press, so a widget on a line stays on it.
-    axis: Reactive<DragAxis>,
+    axis: Option<Rc<dyn Fn() -> DragAxis>>,
     /// The box the reported point is kept inside, **in the widget's own coordinates**, or `None` for a drag that may be reported anywhere the pointer goes.
     ///
     /// A drag keeps receiving moves after the pointer leaves the widget — that is what makes a slider still track when the hand overshoots — and the same broadcast is what lets a pointer that left the window report a position no layout could ever produce. Bounding it is the caller saying where the answer is allowed to be, once, instead of clamping it at every use.
@@ -287,11 +287,11 @@ impl Default for DragGesture {
                 ..PointerButtons::default()
             },
             origin: None,
-            threshold: Reactive::Const(0.0),
+            threshold: None,
             travel: 0.0,
             started: false,
             last: (0.0, 0.0),
-            axis: Reactive::Const(DragAxis::Free),
+            axis: None,
             within: None,
             transaction: None,
             on_cancel: None,
@@ -333,8 +333,8 @@ impl DragGesture {
         self.on_drag.is_some() || self.on_drag_end.is_some()
     }
 
-    pub(crate) fn lock_to(&mut self, axis: Reactive<DragAxis>) {
-        self.axis = axis;
+    pub(crate) fn lock_to(&mut self, axis: Rc<dyn Fn() -> DragAxis>) {
+        self.axis = Some(axis);
     }
 
     pub(crate) fn keep_within(&mut self, within: impl Fn() -> Rect + 'static) {
@@ -417,7 +417,7 @@ impl DragGesture {
     /// The point as the callbacks are told it: on the axis it is allowed to travel, and inside the box it is allowed to be. Applied once, here, so every reader of `on_drag`, `on_drag_end` and the travel measured against the threshold sees the same answer.
     fn held(&self, local: (f32, f32)) -> (f32, f32) {
         let start = self.origin.map(|(at, _)| at).unwrap_or(local);
-        let (x, y) = match self.axis.get() {
+        let (x, y) = match self.axis.as_ref().map_or(DragAxis::Free, |axis| axis()) {
             DragAxis::Free => local,
             DragAxis::Horizontal => (local.0, start.1),
             DragAxis::Vertical => (start.0, local.1),
@@ -434,8 +434,12 @@ impl DragGesture {
         }
     }
 
-    pub(crate) fn set_threshold(&mut self, px: Reactive<f32>) {
-        self.threshold = px;
+    pub(crate) fn set_threshold(&mut self, px: Rc<dyn Fn() -> f32>) {
+        self.threshold = Some(px);
+    }
+
+    fn threshold(&self) -> f32 {
+        self.threshold.as_ref().map_or(0.0, |px| px())
     }
 
     /// Whether the gesture has cleared its threshold and is reporting. A widget with both a tap and a thresholded drag uses this to drop the tap once the stroke has committed to being a drag.
@@ -444,7 +448,7 @@ impl DragGesture {
     }
 
     pub(crate) fn has_threshold(&self) -> bool {
-        self.threshold.get() > 0.0
+        self.threshold() > 0.0
     }
 
     /// A press inside `hit` with a button this gesture arms starts the drag and reports the press point, local to `rect`. Returns `Handled` when it starts, so the press is consumed (as with a tap). `hit` is `rect` unless the box grew its hit area past its laid-out one, so a press in that outset reports a point outside the box.
@@ -488,7 +492,7 @@ impl DragGesture {
         let local = (*x as f32 - rect.x, *y as f32 - rect.y);
         let (dx, dy) = (local.0 - press.0, local.1 - press.1);
         self.travel = self.travel.max(dx.hypot(dy));
-        if !self.started && self.travel > self.threshold.get() {
+        if !self.started && self.travel > self.threshold() {
             // The drag begins here, not back at the press: reporting the press point retroactively would jump the dragged thing by the slop distance the moment it started moving.
             self.started = true;
             self.open(start.button);

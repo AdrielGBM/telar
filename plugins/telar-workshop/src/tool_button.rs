@@ -7,7 +7,7 @@ use telar_components::{ButtonProps, button};
 pub(crate) fn tool_button(props: ButtonProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     button(ButtonProps {
         variant: Variant::Ghost,
-        tone: Reactive::Const(Tone::Ink),
+        tone: Reactive::default_to(|| Tone::Ink),
         ..props
     })
 }

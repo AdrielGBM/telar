@@ -83,7 +83,7 @@ impl ViewGen<'_> {
             true => (
                 "declaring",
                 format!(
-                    "move |{rect}: Rect, __text_style: &TextStyle| {{ let {} = Reactive::Const(BoxText::drawn_in(__text_style)); ({data}, {path_style}) }}",
+                    "move |{rect}: Rect, __text_style: &TextStyle| {{ let {} = ::std::cell::Cell::new(BoxText::drawn_in(__text_style)); ({data}, {path_style}) }}",
                     crate::style::BOX_TEXT_BINDING
                 ),
             ),

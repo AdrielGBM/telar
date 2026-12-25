@@ -84,7 +84,7 @@ pub struct Props<T: RowKey> {
     pub size: ControlSize,
     /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// What sits in the frame before the tags and the text, in the frame's ink: a mark, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
     #[props(default)]
     pub leading: telar::Children,
@@ -350,12 +350,8 @@ let after_pick: Handler = {
         }
     })
 };
-let picked = {
-    let after_pick = after_pick;
-    Handler::from(move |_: T| after_pick.run())
-};
+let picked = Handler::from(move |_: T| after_pick.run());
 let create = props.on_create.map(|on_create| {
-    let after_pick = after_pick;
     Handler::from(move |typed: String| {
         on_create.run(typed);
         after_pick.run();
@@ -580,7 +576,6 @@ let chips = match several {
             move || chosen.get(),
             |(value, _)| value.clone(),
             move |chosen| {
-                let remove = remove;
                 chip(
                     size,
                     Reactive::of(move || chosen.get().1),

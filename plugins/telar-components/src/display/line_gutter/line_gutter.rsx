@@ -11,7 +11,7 @@ pub struct Props {
     pub line_count: Reactive<u32>,
     /// The number of the first line, for an excerpt numbered as its file is.
     #[props(into)]
-    pub first_line: Reactive<u32> = Reactive::Const(1),
+    pub first_line: Reactive<u32> = Reactive::default_to(|| 1),
     /// How large the numbers are drawn, as text of the same size is.
     #[props(default)]
     pub size: ControlSize,

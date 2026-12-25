@@ -60,9 +60,9 @@ pub(crate) fn tinted(tone: &Reactive<Tone>, wash: Wash) -> Color {
 
 /// The tone a row is drawn in: its `own`, or the tone of the `host` it stands in where its own is [`Tone::Ink`], the ink of the place it sits in.
 pub(crate) fn row_tone(own: Reactive<Tone>, host: Reactive<Tone>) -> Reactive<Tone> {
-    match (&own, &host) {
-        (Reactive::Const(Tone::Ink), _) => host,
-        (_, Reactive::Const(Tone::Ink)) => own,
+    match (own.constant_value(), host.constant_value()) {
+        (Some(Tone::Ink), _) => host,
+        (_, Some(Tone::Ink)) => own,
         _ => Reactive::of(move || match own.get() {
             Tone::Ink => host.get(),
             tone => tone,
@@ -89,7 +89,7 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// What the row's color says: [`Tone::Danger`](telar::Tone::Danger) for what cannot be undone, or another tone, its label, its icons and the wash under the cursor drawn in it. `ink` (the default) is the ink and the washes of the list, the select or the menu it stands in.
-    #[props(into, default = Reactive::Const(Tone::Ink))]
+    #[props(into, default = Reactive::default_to(|| Tone::Ink))]
     pub tone: Reactive<Tone>,
     /// What sits before the label, in its ink: an `icon`. Every row of the list keeps the column it stands in once one row has something there, so the labels line up.
     #[props(default)]

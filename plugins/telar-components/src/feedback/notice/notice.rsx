@@ -44,7 +44,7 @@ pub struct Props {
     pub icon: Option<IconContent>,
     /// What the notice is about, drawn and heard as the notice says: a status tone, [`Tone::Neutral`] (the default), the accent or a color of the caller's.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Neutral),
     /// Whether the notice is heard as it appears and each time what it says changes, for one shown in answer to something the person did. Off (the default), it is a note read in its place.
     #[props(default)]
     pub announced: bool,

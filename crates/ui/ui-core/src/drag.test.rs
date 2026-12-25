@@ -37,7 +37,7 @@ type Log = Rc<RefCell<Vec<((f32, f32), Option<DragStart>)>>>;
 fn logging(threshold: impl IntoReactive<f32>) -> (DragGesture, Log) {
     let log: Log = Rc::new(RefCell::new(Vec::new()));
     let mut drag = DragGesture::default();
-    drag.set_threshold(threshold.into_reactive());
+    drag.set_threshold(threshold.into_source().keep());
     let sink = log.clone();
     drag.set(KeptHandler::from(move |x, y| {
         sink.borrow_mut().push(((x, y), drag_start()))
@@ -232,7 +232,7 @@ fn an_axis_and_a_threshold_that_read_state_are_those_of_the_stroke_as_it_goes() 
     let threshold = reactive_core::signal(4.0f32);
     let axis = reactive_core::signal(DragAxis::Horizontal);
     let (mut drag, log) = logging(threshold);
-    drag.lock_to(axis.into_reactive());
+    drag.lock_to(Rc::new(move || axis.get()));
 
     drag.press(&press_at(30.0, 40.0), RECT, RECT);
     drag.moved(&move_to(40.0, 50.0), RECT);

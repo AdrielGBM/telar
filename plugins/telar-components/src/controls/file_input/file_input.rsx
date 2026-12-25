@@ -43,7 +43,7 @@ pub struct Props {
     pub trailing: Children,
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the soft button that opens the picker is drawn in. `ink` (the default) draws it in the ink of the place, as the frame's other buttons are.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// How large the field is drawn: the frame's height, padding and text, its buttons, the caption and the list, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,

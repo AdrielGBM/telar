@@ -28,7 +28,7 @@ pub(super) fn opened(
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
             open: Some(open.into()),
-            title: telar::Reactive::Const("Filters".to_string()),
+            title: telar::Reactive::constant("Filters".to_string()),
             children: body,
             on_close: Some(telar::Handler::from(move || closed.set(closed.get() + 1))),
             ..props

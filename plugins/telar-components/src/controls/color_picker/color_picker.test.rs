@@ -562,7 +562,7 @@ fn in_a_field_the_picker_is_described_and_invalid_and_its_parts_are_not() {
     let mut props = crate::FieldProps::props()
         .description("Behind the bars")
         .build();
-    props.error = telar::Reactive::Const(vec![String::from("Too light")]);
+    props.error = telar::Reactive::constant(vec![String::from("Too light")]);
     let item = crate::field(crate::FieldProps {
         children: telar::Children::one(|| {
             color_picker(ColorPickerProps::props().label("Fill").build())
@@ -667,7 +667,7 @@ fn an_invalid_picker_frames_its_swatches_not_pressed_in_the_danger_tone() {
             )
         });
         let mut props = crate::FieldProps::props().build();
-        props.error = telar::Reactive::Const(vec![String::from("Pick a darker fill")]);
+        props.error = telar::Reactive::constant(vec![String::from("Pick a darker fill")]);
         let item = crate::field(crate::FieldProps {
             children: control,
             ..props

@@ -583,7 +583,7 @@ fn its_words_follow_the_locale_and_the_caller() {
                 .children(places(3))
                 .dots(true)
                 .previous_label("Back")
-                .next_label(Reactive::Const(String::from("On")))
+                .next_label(Reactive::constant(String::from("On")))
                 .dot_label(|number| format!("Place {number}"))
                 .build(),
         )

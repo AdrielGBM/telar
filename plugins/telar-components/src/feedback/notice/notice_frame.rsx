@@ -38,7 +38,7 @@ pub(crate) struct Props {
     pub close_label: Reactive<String>,
     /// Whether the Close is drawn; one not drawn keeps its room, and a reader and Tab still reach it.
     #[props(into)]
-    pub close_shown: Reactive<bool> = Reactive::Const(true),
+    pub close_shown: Reactive<bool> = Reactive::default_to(|| true),
     /// Amends the paint of the card.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,

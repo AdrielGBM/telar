@@ -47,13 +47,13 @@ impl From<(&'static str, Arc<SvgData>, bool)> for IconName {
 
 impl From<&'static str> for IconName {
     fn from(id: &'static str) -> Self {
-        Self::Named(Reactive::Const(id.to_string()))
+        Self::Named(id.into_reactive())
     }
 }
 
 impl From<String> for IconName {
     fn from(id: String) -> Self {
-        Self::Named(Reactive::Const(id))
+        Self::Named(id.into_reactive())
     }
 }
 

@@ -227,12 +227,9 @@ let chosen_by = {
         }
     }
 };
-let within_reach = {
-    let out_of_reach = out_of_reach;
-    move |picks: Picks| {
-        let picked = picks.as_range();
-        !out_of_reach.run(picked.start()) && !out_of_reach.run(picked.end())
-    }
+let within_reach = move |picks: Picks| {
+    let picked = picks.as_range();
+    !out_of_reach.run(picked.start()) && !out_of_reach.run(picked.end())
 };
 let apply: Handler<fn(Picks)> = {
     let (within_reach, disabled, on_change, on_range_change, range, value) = (

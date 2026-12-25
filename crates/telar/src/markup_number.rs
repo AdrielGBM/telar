@@ -1,7 +1,7 @@
 //! The numbers a `.rsx` call writes on a component's props, before the prop says which type it wants. Markup writes `level:3` and `width:300` alike, and the transpiler cannot see the props type of a component in another file or crate. So a literal is handed over as an [`Int`] or a [`Float`], and a numeric prop's setter takes its own type or either of these through [`PropNumber`]: the prop decides, the way a Rust literal's type is decided by where it is used.
 
 #[cfg(feature = "runtime")]
-use crate::{IntoReactive, Reactive};
+use crate::{IntoReactive, ReactiveSource};
 
 /// A whole number as markup wrote it: `3`, `-2`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,8 +45,8 @@ macro_rules! integer_props {
 
         #[cfg(feature = "runtime")]
         impl IntoReactive<$ty> for Int {
-            fn into_reactive(self) -> Reactive<$ty> {
-                Reactive::Const(<$ty>::from(self))
+            fn into_source(self) -> ReactiveSource<$ty> {
+                ReactiveSource::Constant(<$ty>::from(self))
             }
         }
     )*};
@@ -86,15 +86,15 @@ macro_rules! float_props {
 
         #[cfg(feature = "runtime")]
         impl IntoReactive<$ty> for Int {
-            fn into_reactive(self) -> Reactive<$ty> {
-                Reactive::Const(<$ty>::from(self))
+            fn into_source(self) -> ReactiveSource<$ty> {
+                ReactiveSource::Constant(<$ty>::from(self))
             }
         }
 
         #[cfg(feature = "runtime")]
         impl IntoReactive<$ty> for Float {
-            fn into_reactive(self) -> Reactive<$ty> {
-                Reactive::Const(<$ty>::from(self))
+            fn into_source(self) -> ReactiveSource<$ty> {
+                ReactiveSource::Constant(<$ty>::from(self))
             }
         }
     )*};

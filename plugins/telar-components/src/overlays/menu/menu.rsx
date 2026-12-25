@@ -90,7 +90,7 @@ pub struct Props<K: RowKey = NoKey> {
     pub size: ControlSize,
     /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// Amends the paint of every panel, its submenus' included — this component's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,

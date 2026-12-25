@@ -45,9 +45,9 @@ fn outside_a_form_holding_nothing_is_no_error_and_the_control_s_limits_come_firs
     crate::test_support::fresh_layout_runtime();
     let (long, error) = (signal(false), signal(Vec::<String>::new()));
     let field = FieldContext::new(
-        Reactive::Const(None),
+        Reactive::constant(None),
         Reactive::of(move || error.get()),
-        Reactive::Const(true),
+        Reactive::constant(true),
         signal(None),
     );
     field.missing_when(MissingValue::Text, || true);
@@ -72,9 +72,9 @@ fn outside_a_form_errors_make_the_control_invalid_at_once_and_are_said_after_the
     crate::test_support::fresh_layout_runtime();
     let error = signal(Vec::<String>::new());
     let field = FieldContext::new(
-        Reactive::Const(Some(String::from("Exports every layer."))),
+        Reactive::constant(Some(String::from("Exports every layer."))),
         Reactive::of(move || error.get()),
-        Reactive::Const(true),
+        Reactive::constant(true),
         signal(None),
     );
     assert!(!field.invalid());

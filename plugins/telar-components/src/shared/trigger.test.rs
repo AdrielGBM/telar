@@ -30,8 +30,8 @@ fn a_control_standing_alone_opens_nothing_and_is_disabled_only_by_itself() {
     assert!(!member.opens());
     member.press();
     assert!(!member.is_open());
-    assert!(!member.disabled(Reactive::Const(false))());
-    assert!(member.disabled(Reactive::Const(true))());
+    assert!(!member.disabled(Reactive::constant(false))());
+    assert!(member.disabled(Reactive::constant(true))());
     assert!(member.on_key().is_none());
     assert_eq!(member.consumes()(), None);
     assert!(!member.caret());
@@ -86,7 +86,7 @@ fn a_member_of_a_disabled_disclosure_is_disabled_while_it_is() {
         signal(false).into(),
         Reactive::of(move || off.get()),
     )));
-    let disabled = member.disabled(Reactive::Const(false));
+    let disabled = member.disabled(Reactive::constant(false));
     assert!(!disabled());
     off.set(true);
     assert!(disabled());

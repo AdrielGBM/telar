@@ -349,7 +349,7 @@ impl Setting for Switch {
             ButtonProps::props()
                 .icon(self.icon.clone())
                 .label(self.label())
-                .selected(self.state.clone())
+                .selected(self.state)
                 .disabled(self.is_disabled())
                 .build(),
         )
@@ -358,7 +358,7 @@ impl Setting for Switch {
     fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
         let row = ItemProps::props()
             .label(self.label())
-            .selected(self.state.clone())
+            .selected(self.state)
             .toggle(ItemToggle::Switch)
             .disabled(self.is_disabled())
             .build();
@@ -439,7 +439,7 @@ impl<T: RowKey> Choice<T> {
 
     /// What the setting holds now, in the words of its row: the detail its submenu's row shows.
     fn shown(&self) -> Reactive<String> {
-        let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
+        let (rows, value) = (Rc::clone(&self.rows), self.value);
         Reactive::of(move || {
             let current = value.get();
             rows()
@@ -454,7 +454,7 @@ impl<T: RowKey> Choice<T> {
 
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
     fn choices(&self) -> Rows<NoKey> {
-        let value = self.value.clone();
+        let value = self.value;
         self.grouped(
             move |rows, of, label, detail| choice_row(rows, of, label, detail, &value),
             |rows, label, act| {
@@ -556,7 +556,7 @@ fn choice_row<T: RowKey>(
 ) -> Result<(), LayoutError> {
     let props = ItemProps::props()
         .label(label.reactive())
-        .selected(bound.clone().is(value.clone()))
+        .selected((*bound).is(value.clone()))
         .toggle(ItemToggle::Radio);
     let props = match detail.clone() {
         Some(detail) => props.detail(Reactive::of(move || detail.clone())),
@@ -567,12 +567,12 @@ fn choice_row<T: RowKey>(
 
 impl<T: RowKey> Setting for Choice<T> {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let bound = self.value.clone();
+        let bound = self.value;
         let value = signal(Some(bound.peek()));
         effect(move || {
             value.set_if_changed(Some(bound.get()));
         });
-        let (bound, name) = (self.value.clone(), self.name);
+        let (bound, name) = (self.value, self.name);
         let field = select(
             SelectProps::props()
                 .value(value)

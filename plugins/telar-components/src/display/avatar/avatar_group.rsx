@@ -60,7 +60,7 @@ let counted = {
     let more = more.clone();
     move || strings::text_with(strings::MORE, &[("count", &more.get().to_string())])
 };
-let wash = ToneLook::shown(Reactive::Const(Tone::Neutral), Variant::Soft);
+let wash = ToneLook::shown(Reactive::default_to(|| Tone::Neutral), Variant::Soft);
 
 [view]
 row role:group a11y_label:$props.label align:center pad_start:(overlap())

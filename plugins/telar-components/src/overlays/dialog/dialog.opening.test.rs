@@ -20,7 +20,7 @@ fn mounted(props: DialogProps, open: RwSignal<bool>) -> telar::testing::Scoped<C
         move || {
             let dialog = dialog(DialogProps {
                 open: Some(open.into()),
-                title: telar::Reactive::Const("Export".to_string()),
+                title: telar::Reactive::constant("Export".to_string()),
                 ..props
             })
             .expect("the dialog builds");

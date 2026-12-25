@@ -305,7 +305,7 @@ fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
                 .unwrap();
                 ComponentList::new(box_item(place))
             });
-            let look = ToneLook::shown(Reactive::Const(tone), variant);
+            let look = ToneLook::shown(Reactive::constant(tone), variant);
             let cap = caps(&tree)
                 .first()
                 .map(|cap| (cap.fill, cap.border.map(|border| border.paint)));

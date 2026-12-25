@@ -19,12 +19,12 @@ pub fn declarative_paths_preview_0(__preview: &::telar::preview::PreviewContext)
     let __row_0 = {
         let __path_0 = {
             let __path_data = std::sync::Arc::new(PathData::new().move_to(Point::new(4.0, 12.0)).cubic_to(Point::new(4.0, 7.581722), Point::new(7.581722, 4.0), Point::new(12.0, 4.0)).cubic_to(Point::new(16.418278, 4.0), Point::new(20.0, 7.581722), Point::new(20.0, 12.0)).line_to(Point::new(20.0, 20.0)));
-            Path::declaring(LayoutStyle::new().width(24.0).height(24.0).bordered(), move |__rect: Rect, __text_style: &TextStyle| { let __text = Reactive::Const(BoxText::drawn_in(__text_style)); (std::sync::Arc::new(__path_data.fitted(Rect::new(0.0, 0.0, 24.0, 24.0), __rect)), PathStyle { fill: None, stroke: Some(Stroke::new(__text.get().ink, 2.0).with_cap(LineCap::Round)), shadow: None, fill_rule: FillRule::Winding }) })?
+            Path::declaring(LayoutStyle::new().width(24.0).height(24.0).bordered(), move |__rect: Rect, __text_style: &TextStyle| { let __text = ::std::cell::Cell::new(BoxText::drawn_in(__text_style)); (std::sync::Arc::new(__path_data.fitted(Rect::new(0.0, 0.0, 24.0, 24.0), __rect)), PathStyle { fill: None, stroke: Some(Stroke::new(__text.get().ink, 2.0).with_cap(LineCap::Round)), shadow: None, fill_rule: FillRule::Winding }) })?
         };
         let __path_0 = __path_0.a11y_hidden();
         let __path_1 = {
             let __path_data = std::sync::Arc::new(PathData::new().move_to(Point::new(4.0, 12.0)).cubic_to(Point::new(4.0, 7.581722), Point::new(7.581722, 4.0), Point::new(12.0, 4.0)).cubic_to(Point::new(16.418278, 4.0), Point::new(20.0, 7.581722), Point::new(20.0, 12.0)).line_to(Point::new(20.0, 20.0)));
-            Path::declaring(LayoutStyle::new().width(48.0).height(48.0).bordered(), move |__rect: Rect, __text_style: &TextStyle| { let __text = Reactive::Const(BoxText::drawn_in(__text_style)); (std::sync::Arc::new(__path_data.fitted(Rect::new(0.0, 0.0, 24.0, 24.0), __rect)), PathStyle { fill: None, stroke: Some(Stroke::new(__text.get().ink, 2.0).with_cap(LineCap::Round)), shadow: None, fill_rule: FillRule::Winding }) })?
+            Path::declaring(LayoutStyle::new().width(48.0).height(48.0).bordered(), move |__rect: Rect, __text_style: &TextStyle| { let __text = ::std::cell::Cell::new(BoxText::drawn_in(__text_style)); (std::sync::Arc::new(__path_data.fitted(Rect::new(0.0, 0.0, 24.0, 24.0), __rect)), PathStyle { fill: None, stroke: Some(Stroke::new(__text.get().ink, 2.0).with_cap(LineCap::Round)), shadow: None, fill_rule: FillRule::Winding }) })?
         };
         let __path_1 = __path_1.a11y_hidden();
         Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__path_0, __path_1])?.declaring(move || Declared::default().with_color(Color::rgba(255.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0)))

@@ -37,7 +37,7 @@ pub(crate) struct Props {
     pub pad: Reactive<f32>,
     /// Space kept between the card's edges and what it holds on top of `pad`, for a card that reaches under the bars the system keeps on the edges of the window. None by default.
     #[props(into)]
-    pub clear: Reactive<Clear> = Reactive::Const(Clear::default()),
+    pub clear: Reactive<Clear> = Reactive::default_to(|| Clear::default()),
     /// The radius of each of the card's corners.
     #[props(into)]
     pub corners: Reactive<BorderRadius>,
@@ -55,7 +55,7 @@ pub(crate) struct Props {
     pub icon: Option<IconContent>,
     /// What the icon's color says.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// The body, under the title.
     #[props(default)]
     pub children: Children,
@@ -70,7 +70,7 @@ pub(crate) struct Props {
     pub handle_last: bool,
     /// How far the card is drawn from where it is laid out, across and down, as a drag on it moves it. Nowhere by default.
     #[props(into)]
-    pub shift: Reactive<Point> = Reactive::Const(Point::new(0.0, 0.0)),
+    pub shift: Reactive<Point> = Reactive::default_to(|| Point::new(0.0, 0.0)),
     /// Follows a stroke that travels past a tap on the card and on anything it holds that takes no drag of its own, in the card's coordinates as it stood at the press. Nothing by default.
     #[props(some, default)]
     pub on_drag: Option<Handler<fn(f32, f32)>>,

@@ -189,7 +189,7 @@ fn built<K: RowKey>(
         let options = Options::new(
             state,
             Host::List(setup.opener.clone()),
-            Reactive::Const(Tone::Ink),
+            Reactive::default_to(|| Tone::Ink),
             shape,
         );
         made = Some(options.clone());
@@ -228,7 +228,7 @@ fn built<K: RowKey>(
     };
     list.state
         .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
-    let label = setup.label.clone();
+    let label = setup.label;
     let scroll = box_item(scroll.a11y_label(move || label.get()));
     with_empty_state(
         size,
@@ -616,7 +616,7 @@ impl<K: RowKey> Options<K> {
             ))
         })?;
         Ok(ItemProps {
-            disabled: self.disabled(item.disabled.clone()),
+            disabled: self.disabled(item.disabled),
             ..item
         })
     }
@@ -630,8 +630,7 @@ impl<K: RowKey> Options<K> {
         hovered: bool,
     ) -> impl Fn(Rect) -> RectStyle + 'static {
         let washed = matches!(self.host, Host::Dropped(_));
-        let (options, id, tint, disabled) =
-            (self.clone(), id.clone(), tint.clone(), disabled.clone());
+        let (options, id, tint, disabled) = (self.clone(), id.clone(), *tint, *disabled);
         move |_| {
             let cursor = washed && options.state.is_cursor(&RowCell::content(id.clone()));
             row_wash(
@@ -706,13 +705,9 @@ impl<K: RowKey> Options<K> {
         let item = self.item_of(row)?;
         let id = row.id.clone();
         let stop = RowCell::content(id.clone());
-        let tint = row_tone(item.tone.clone(), self.tone.clone());
-        let (label, detail, disabled, to) = (
-            item.label.clone(),
-            item.detail.clone(),
-            item.disabled.clone(),
-            item.to.clone(),
-        );
+        let tint = row_tone(item.tone, self.tone);
+        let (label, detail, disabled, to) =
+            (item.label, item.detail, item.disabled, item.to.clone());
         let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
         let drawn = vec![self.content(&id, item, leaves)?];
         let places = self.state.places().clone();
@@ -769,21 +764,21 @@ impl<K: RowKey> Options<K> {
         let id = row.id.clone();
         let stop = RowCell::content(id.clone());
         let size = self.state.places().size();
-        let tint = row_tone(item.tone.clone(), self.tone.clone());
+        let tint = row_tone(item.tone, self.tone);
         let (label, detail, disabled, to, action) = (
-            item.label.clone(),
-            item.detail.clone(),
-            item.disabled.clone(),
+            item.label,
+            item.detail,
+            item.disabled,
             item.to.clone(),
             item.action.clone(),
         );
         let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
         let acted = action.is_handed();
         let drawn = self.content(&id, item, leaves)?;
-        let named = label.clone();
+        let named = label;
         let (drawn, press): (_, Handler<fn(Press)>) = match to {
             Some(to) => {
-                let link = self.link(&id, to, leaves, label.clone(), drawn)?;
+                let link = self.link(&id, to, leaves, label, drawn)?;
                 let followed = link.focus_id();
                 let follow = move |_: Press| {
                     if let Some(link) = followed {
@@ -804,7 +799,7 @@ impl<K: RowKey> Options<K> {
                 .pad_start(pad)
                 .pad_end(if acted { 0.0 } else { pad })
         };
-        let unavailable = disabled.clone();
+        let unavailable = disabled;
         let content = StyledContainer::new(content_box(), |_| RectStyle::default(), vec![drawn])?
             .styled_by(content_box)
             .keyboard_cursor(self.ring(&stop))
@@ -911,7 +906,7 @@ impl<K: RowKey> Options<K> {
         let text = match self.state.query() {
             Some(_) => {
                 let (options, id) = (self.clone(), id.clone());
-                let tone = self.tone.clone();
+                let tone = self.tone;
                 Text::spanned_declaring(
                     move || label.get(),
                     move || {

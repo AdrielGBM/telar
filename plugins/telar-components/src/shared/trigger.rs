@@ -46,7 +46,7 @@ impl Opener {
         disabled: Reactive<bool>,
         mark: Marked,
     ) -> Self {
-        let shown = open.clone();
+        let shown = open;
         Self {
             open: Reactive::of(move || shown.get()),
             toggle: Rc::new(move || open.update(|open| *open = !*open)),
@@ -189,12 +189,8 @@ impl TriggerMember {
         let Some(TriggerContext(opener)) = &self.0 else {
             return;
         };
-        let (popup, open, controls, claimed) = (
-            opener.popup,
-            opener.open.clone(),
-            opener.controls,
-            opener.claimed,
-        );
+        let (popup, open, controls, claimed) =
+            (opener.popup, opener.open, opener.controls, opener.claimed);
         effect(move || {
             let Some(id) = held.get() else {
                 return;
@@ -205,9 +201,9 @@ impl TriggerMember {
             if let Some(popup) = popup {
                 focus::set_has_popup(id, popup);
             }
-            let expanded = open.clone();
+            let expanded = open;
             focus::set_expanded(id, move || expanded.get());
-            let shown = open.clone();
+            let shown = open;
             focus::set_controls(id, move || shown.get().then(|| controls.get()).flatten());
         });
     }

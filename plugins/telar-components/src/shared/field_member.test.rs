@@ -30,9 +30,9 @@ fn found_within(field: Option<FieldContext>, group: Option<FieldGroupContext>) -
 fn field_saying(description: &str, error: &str, required: bool) -> FieldContext {
     let (description, error) = (description.to_owned(), error.to_owned());
     FieldContext::new(
-        Reactive::Const(Some(description)),
-        Reactive::Const(vec![error]),
-        Reactive::Const(required),
+        Reactive::constant(Some(description)),
+        Reactive::constant(vec![error]),
+        Reactive::constant(required),
         signal(None),
     )
 }
@@ -42,8 +42,8 @@ fn a_control_standing_alone_is_disabled_only_by_itself_and_never_invalid_or_requ
     crate::test_support::fresh_layout_runtime();
     let member = found_within(None, None);
     assert!(!member.in_field());
-    assert!(!member.disabled(Reactive::Const(false))());
-    assert!(member.disabled(Reactive::Const(true))());
+    assert!(!member.disabled(Reactive::constant(false))());
+    assert!(member.disabled(Reactive::constant(true))());
     assert!(!member.invalid()());
     assert!(!member.required()());
     assert_eq!(member.description()(), None);
@@ -57,7 +57,7 @@ fn a_member_of_a_group_is_disabled_while_the_group_is() {
     let off = signal(false);
     let group = FieldGroupContext::new(Reactive::of(move || off.get()), None);
     let member = found_within(None, Some(group));
-    let disabled = member.disabled(Reactive::Const(false));
+    let disabled = member.disabled(Reactive::constant(false));
     assert!(!disabled());
     off.set(true);
     assert!(disabled());
@@ -126,7 +126,7 @@ fn what_a_control_holds_in_its_slots_takes_nothing_from_the_field_around_it() {
         Children::new(move || control.build_with_membership(field.clone()))
     };
     in_field
-        .build_with_membership(FieldGroupContext::new(Reactive::Const(true), None))
+        .build_with_membership(FieldGroupContext::new(Reactive::constant(true), None))
         .unwrap();
     let part = found.take().expect("the part is built");
     assert!(!part.in_field());
@@ -134,7 +134,7 @@ fn what_a_control_holds_in_its_slots_takes_nothing_from_the_field_around_it() {
     assert!(!part.required()());
     assert_eq!(part.description()(), None);
     assert!(
-        part.disabled(Reactive::Const(false))(),
+        part.disabled(Reactive::constant(false))(),
         "the group still disables it"
     );
     assert_eq!(

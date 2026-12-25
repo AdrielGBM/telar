@@ -72,7 +72,7 @@ pub struct Props {
     pub thumbnail: Option<Reactive<ImageSource>>,
     /// What the icon's color says while the attachment has not failed: `ink`, the default, or a named tone or a color of the caller's.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// Where the attachment stands: idle (the default), uploading, processing, failed, or done.
     #[props(into, default)]
     pub status: Reactive<AttachmentStatus>,
@@ -116,7 +116,7 @@ pub struct Props {
 let file = props.file.clone();
 let name: Reactive<String> = match (props.label.clone(), &file) {
     (Some(label), _) => label,
-    (None, Some(file)) => Reactive::Const(file.name().to_string()),
+    (None, Some(file)) => Reactive::constant(file.name().to_string()),
     (None, None) => {
         return Err(LayoutError::Engine(
             "attachment: an attachment is heard by its name, so it needs a `file` or a `label`"
@@ -130,14 +130,11 @@ let kind_from = match &file {
 };
 let size = props.size;
 let status = props.status.clone();
-let worked: Reactive<WorkStatus> = match &status {
-    Reactive::Const(status) => Reactive::Const(status.work()),
-    Reactive::Read(_) => {
-        let status = status.clone();
-        Reactive::of(move || status.get().work())
-    }
+let worked: Reactive<WorkStatus> = match status.constant_value() {
+    Some(status) => Reactive::constant(status.work()),
+    None => Reactive::of(move || status.get().work()),
 };
-let bound = matches!(status, Reactive::Read(_));
+let bound = status.constant_value().is_none();
 let failed: Reactive<bool> = {
     let status = status.clone();
     Reactive::of(move || status.get() == AttachmentStatus::Failed)
@@ -183,9 +180,9 @@ let (thumbnail, read_from): (Reactive<Option<ImageSource>>, Option<PickedFile>) 
     match (props.thumbnail.clone(), &file) {
         (Some(given), _) => (Reactive::of(move || Some(given.get())), None),
         (None, Some(file)) if props.icon.is_none() && holds_picture(file.name()) => {
-            (Reactive::Const(None), Some(file.clone()))
+            (Reactive::default_to(|| None), Some(file.clone()))
         }
-        _ => (Reactive::Const(None), None),
+        _ => (Reactive::default_to(|| None), None),
     };
 let across = props.orientation == Axis::Vertical;
 let listed = use_membership::<AttachmentListContext>();

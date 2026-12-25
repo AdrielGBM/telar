@@ -365,7 +365,7 @@ fn a_switch_in_a_field_is_described_invalid_required_and_framed_in_danger() {
         .description("Sends a digest every morning")
         .required(true)
         .build();
-    props.error = telar::Reactive::Const(vec![String::from("Accept the terms first")]);
+    props.error = telar::Reactive::constant(vec![String::from("Accept the terms first")]);
     let tree = in_field(props, SwitchProps::props().label("Daily digest").build());
     let heard = heard(&tree);
     assert!(heard.invalid);

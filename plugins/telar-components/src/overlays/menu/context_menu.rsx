@@ -179,7 +179,7 @@ let panel = {
             width,
             within: within.clone(),
             style: style.clone(),
-            tone: Reactive::Const(Tone::Ink),
+            tone: Reactive::default_to(|| Tone::Ink),
             close: close.clone(),
             across: None,
         });

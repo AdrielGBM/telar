@@ -346,7 +346,7 @@ fn a_path_paints_in_the_ink_of_the_text_it_is_drawn_in() {
         "reading its text draws the path where the inherited text style is handed over:\n{code}"
     );
     assert!(
-        code.contains("let __text = Reactive::Const(BoxText::drawn_in(__text_style));"),
+        code.contains("let __text = ::std::cell::Cell::new(BoxText::drawn_in(__text_style));"),
         "{code}"
     );
     assert!(

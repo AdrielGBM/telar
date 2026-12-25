@@ -2107,7 +2107,7 @@ fn an_edit_in_another_column_sorts_nothing_again() {
             let cells: Cells = markup(move |cells| {
                 let named = match key {
                     "a" => Reactive::of(move || name.get()),
-                    _ => Reactive::Const(String::from("Two")),
+                    _ => Reactive::constant(String::from("Two")),
                 };
                 MarkupCall::call(cells, CellProps::props().text(named).build(), cell)?;
                 let asked = asked.clone();

@@ -159,7 +159,7 @@ pub struct Props {
     pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the dialog's text on a wash of that ink; a named tone or a color of the caller's marks what the dialog is about, as `danger` does a deletion.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// What opens the dialog: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the dialog makes the control that opens it. Nothing by default, for a dialog its `open` opens.
     #[props(default)]
     pub trigger: Children,

@@ -13,7 +13,7 @@ use platform_core::{
     ModifiersState, NamedKey, PointerButton, PointerSource, PressCount, TextDeletion,
     TextSelection, TextWay, Value, keyboard_convention,
 };
-use reactive_core::{Binding, Reactive, ReadSignal, RwSignal, effect, signal, untrack};
+use reactive_core::{Binding, ReadSignal, RwSignal, effect, signal, untrack};
 use renderer_core::{
     Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
     TextKind, TextStyle, TextWrap,
@@ -190,18 +190,38 @@ impl Lines {
     }
 }
 
+/// What an editor is told of its text, read as it changes, and the default of its type until it is told.
+struct Told<T>(RefCell<Option<Rc<dyn Fn() -> T>>>);
+
+impl<T> Default for Told<T> {
+    fn default() -> Self {
+        Self(RefCell::new(None))
+    }
+}
+
+impl<T: Default> Told<T> {
+    fn get(&self) -> T {
+        let read = self.0.borrow().clone();
+        read.map_or_else(T::default, |read| read())
+    }
+
+    fn set(&self, read: Rc<dyn Fn() -> T>) {
+        self.0.replace(Some(read));
+    }
+}
+
 /// What the measure, the effects and the view share about how the text is drawn.
 pub(crate) struct Shape {
     lines: Lines,
     wrap: TextWrap,
-    placeholder: RefCell<Reactive<String>>,
+    placeholder: Told<String>,
     mask: Cell<Option<char>>,
     revealed: RefCell<Option<Rc<dyn Fn() -> bool>>>,
-    kind: RefCell<Reactive<TextKind>>,
-    characters: RefCell<Reactive<Characters>>,
-    max_chars: RefCell<Option<Reactive<usize>>>,
-    autofill: RefCell<Reactive<Autofill>>,
-    letter_case: RefCell<Reactive<LetterCase>>,
+    kind: Told<TextKind>,
+    characters: Told<Characters>,
+    max_chars: Told<Option<usize>>,
+    autofill: Told<Autofill>,
+    letter_case: Told<LetterCase>,
     undrawn: Cell<bool>,
     overwrites_when_full: Cell<bool>,
     select_on_press: Cell<bool>,
@@ -218,7 +238,7 @@ pub(crate) struct Shape {
 impl Shape {
     /// The most characters the text may hold now, `None` where nothing caps it.
     fn most_chars(&self) -> Option<usize> {
-        self.max_chars.borrow().as_ref().map(Reactive::get)
+        self.max_chars.get()
     }
 
     /// What of `inserted` the editor keeps where `kept` characters of its text stay around it: what a field of its lines keeps, of the characters it takes, in the case it keeps letters in, and no more than its cap leaves room for.
@@ -226,8 +246,8 @@ impl Shape {
         let room = self
             .most_chars()
             .map_or(usize::MAX, |max| max.saturating_sub(kept));
-        let characters = self.characters.borrow().get();
-        let letter_case = self.letter_case.borrow().get();
+        let characters = self.characters.get();
+        let letter_case = self.letter_case.get();
         admitted(self.lines, inserted)
             .chars()
             .flat_map(|c| letter_case.of(c))
@@ -275,7 +295,7 @@ impl Shape {
     /// How many rows tall what is drawn is: the text, or the placeholder standing in for it.
     fn shown_rows(&self, text: &str, style: &TextStyle, width: Option<f32>) -> usize {
         if text.is_empty() {
-            VisualLines::of(&self.placeholder.borrow().get(), style, width).len()
+            VisualLines::of(&self.placeholder.get(), style, width).len()
         } else {
             self.rows.lines(text, style, width).len()
         }
@@ -360,14 +380,14 @@ impl Editor {
                 Lines::One => TextWrap::NoWrap,
                 Lines::Several { wrap, .. } => wrap,
             },
-            placeholder: RefCell::default(),
+            placeholder: Told::default(),
             mask: Cell::new(None),
             revealed: RefCell::new(None),
-            kind: RefCell::new(Reactive::Const(TextKind::Text)),
-            characters: RefCell::new(Reactive::Const(Characters::Any)),
-            max_chars: RefCell::new(None),
-            autofill: RefCell::new(Reactive::Const(Autofill::Off)),
-            letter_case: RefCell::new(Reactive::Const(LetterCase::AsTyped)),
+            kind: Told::default(),
+            characters: Told::default(),
+            max_chars: Told::default(),
+            autofill: Told::default(),
+            letter_case: Told::default(),
             undrawn: Cell::new(false),
             overwrites_when_full: Cell::new(false),
             select_on_press: Cell::new(false),
@@ -402,7 +422,6 @@ impl Editor {
             // Width is left to the parent: a line that does not wrap scrolls under the box rather than widening the layout, and one that wraps does so at whatever width the parent gives.
             Lines::Several { .. } => {
                 let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
-                let value = value.clone();
                 LayoutLeaf::measured(
                     layout_style.align_self_stretch_unless_set(),
                     move |input: layout_core::MeasureInput| {
@@ -427,30 +446,15 @@ impl Editor {
         // As the kind that takes keys as text, so an app-level shortcut table stands aside while the caret is here.
         focus::register_with_role(id, focus::FocusKind::TextEntry, node, role.clone());
         let anchor = signal(None);
-        answer_readers(
-            id,
-            &shape,
-            value.clone(),
-            Caret { at: caret, anchor },
-            affinity,
-        );
-        answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value.clone());
-        caret_ends_what_is_set(&shape, value.clone(), Caret { at: caret, anchor });
+        answer_readers(id, &shape, value, Caret { at: caret, anchor }, affinity);
+        answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
+        caret_ends_what_is_set(&shape, value, Caret { at: caret, anchor });
         match lines.several() {
-            true => remeasure(
-                &shape,
-                &style,
-                node,
-                rect,
-                value.clone(),
-                caret,
-                composition,
-            ),
+            true => remeasure(&shape, &style, node, rect, value, caret, composition),
             false => remeasure_line(&style, node),
         }
         {
             let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
-            let value = value.clone();
             effect(move || {
                 follow(
                     &shape,
@@ -476,7 +480,7 @@ impl Editor {
         });
         let mut input = InputHandle::new();
         input.answer(node, rect, Answering::Operated);
-        let settled = value.clone();
+        let settled = value;
         effect(move || {
             let focused = focus::is_focused(id);
             watching.follow(focused);
@@ -523,21 +527,16 @@ impl Editor {
     }
 
     /// The muted hint shown while the value is empty, wrapped as the text would be, measured again as it changes where the box is as tall as its rows.
-    pub(crate) fn set_placeholder(&self, placeholder: Reactive<String>) {
-        *self.shape.placeholder.borrow_mut() = placeholder.clone();
+    pub(crate) fn set_placeholder(&self, placeholder: Rc<dyn Fn() -> String>) {
+        self.shape.placeholder.set(Rc::clone(&placeholder));
         if !self.shape.lines.several() {
             return;
         }
-        match placeholder {
-            Reactive::Const(_) => self.shape.changed(self.leaf.node),
-            Reactive::Read(read) => {
-                let (shape, node) = (Rc::clone(&self.shape), self.leaf.node);
-                effect(move || {
-                    read();
-                    shape.changed(node);
-                });
-            }
-        }
+        let (shape, node) = (Rc::clone(&self.shape), self.leaf.node);
+        effect(move || {
+            placeholder();
+            shape.changed(node);
+        });
     }
 
     /// Draws `bullet` in place of every character. Rendering only: the value, the caret and every edit still work on the real text.
@@ -556,8 +555,8 @@ impl Editor {
         });
     }
 
-    pub(crate) fn set_kind(&self, kind: Reactive<TextKind>) {
-        *self.shape.kind.borrow_mut() = kind;
+    pub(crate) fn set_kind(&self, kind: Rc<dyn Fn() -> TextKind>) {
+        self.shape.kind.set(kind);
     }
 
     pub(crate) fn mask(&self) -> Option<char> {
@@ -597,10 +596,10 @@ impl Editor {
             None => renderer_core::Editing::new(text, anchor, caret, caret_rect, false),
         };
         shown
-            .taking(self.shape.characters.borrow().get())
-            .offering(self.shape.autofill.borrow().get())
-            .casing(self.shape.letter_case.borrow().get())
-            .holding(self.shape.kind.borrow().get())
+            .taking(self.shape.characters.get())
+            .offering(self.shape.autofill.get())
+            .casing(self.shape.letter_case.get())
+            .holding(self.shape.kind.get())
     }
 
     /// `text` in the rows the editor draws it in, at the width and scroll it was last laid out at.
@@ -671,12 +670,12 @@ impl Editor {
         Some(from + fitted.len())
     }
 
-    pub(crate) fn set_characters(&self, characters: Reactive<Characters>) {
-        *self.shape.characters.borrow_mut() = characters;
+    pub(crate) fn set_characters(&self, characters: Rc<dyn Fn() -> Characters>) {
+        self.shape.characters.set(characters);
     }
 
-    pub(crate) fn set_max_chars(&self, max: Reactive<usize>) {
-        *self.shape.max_chars.borrow_mut() = Some(max);
+    pub(crate) fn set_max_chars(&self, max: Rc<dyn Fn() -> usize>) {
+        self.shape.max_chars.set(Rc::new(move || Some(max())));
     }
 
     pub(crate) fn set_overwrites_when_full(&self) {
@@ -691,12 +690,12 @@ impl Editor {
         self.shape.undrawn.set(true);
     }
 
-    pub(crate) fn set_letter_case(&self, letter_case: Reactive<LetterCase>) {
-        *self.shape.letter_case.borrow_mut() = letter_case;
+    pub(crate) fn set_letter_case(&self, letter_case: Rc<dyn Fn() -> LetterCase>) {
+        self.shape.letter_case.set(letter_case);
     }
 
-    pub(crate) fn set_autofill(&self, autofill: Reactive<Autofill>) {
-        *self.shape.autofill.borrow_mut() = autofill;
+    pub(crate) fn set_autofill(&self, autofill: Rc<dyn Fn() -> Autofill>) {
+        self.shape.autofill.set(autofill);
     }
 
     /// Whether Enter pressed with `mods` in a field of several lines runs `on_submit` rather than breaking the line.
@@ -1323,12 +1322,12 @@ impl Editor {
             Lines::One => line_h,
             Lines::Several { .. } => area.height.max(line_h),
         };
-        let placeholder = self.shape.placeholder.borrow().get();
+        let placeholder = self.shape.placeholder.get();
         // The editor itself stays live: the caret and hit-test still work, so it is typable from empty.
         let text_node = if drawn.is_empty() && !placeholder.is_empty() {
             let faded = pinned.clone().with_color(paint.faded(PLACEHOLDER_OPACITY));
             // A field of a kind written left to right whatever the language keeps its value at its left, while its hint is words, which read where their own language puts them, as a document's `dir="auto"` field shows its placeholder.
-            let faded = match self.shape.kind.borrow().get().direction() {
+            let faded = match self.shape.kind.get().direction() {
                 Some(_) => faded.with_direction_of(&placeholder),
                 None => faded,
             };
@@ -1403,7 +1402,7 @@ impl Editor {
             field: AccessId::own(self.id),
             caret: caret_rect,
             secret: self.mask().is_some(),
-            kind: self.shape.kind.borrow().get(),
+            kind: self.shape.kind.get(),
             multiline: self.shape.lines.several(),
         }));
         // Read here and nowhere else, so the caret is the only thing on the surface redrawing on the blink's account. An input method that asked for no caret, or is converting a part, gets none.
@@ -1506,7 +1505,6 @@ fn answer_readers(
     };
     focus::set_value(id, {
         let mask = mask.clone();
-        let value = value.clone();
         move || {
             Some(Value::Text(
                 value.with(|text| shown_text(text, mask())).into(),
@@ -1515,7 +1513,6 @@ fn answer_readers(
     });
     focus::set_text_selection(id, {
         let mask = mask.clone();
-        let value = value.clone();
         move || {
             value.with(|text| {
                 let at = floor_boundary(text, caret.at.get());
@@ -1532,7 +1529,7 @@ fn answer_readers(
         }
     });
     let wrote = Rc::clone(shape);
-    let assigned_to = value.clone();
+    let assigned_to = value;
     focus::set_assignment(id, move |assigned| {
         let Value::Text(text) = assigned else {
             return false;

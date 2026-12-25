@@ -4,8 +4,6 @@
 
 telar::rsx_modules!();
 
-use std::rc::Rc;
-
 use telar::{
     AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NodeId,
     Reactive, ReactiveList, Rect, RectStyle, Region, Role, RwSignal, StyledContainer, Text,
@@ -52,14 +50,14 @@ pub(crate) fn top_bar(
     project_name: Option<String>,
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let project: Rc<dyn Fn() -> String> = Rc::new(move || {
+    let project = Reactive::of(move || {
         project_name
             .clone()
             .unwrap_or_else(|| strings::text(WORKSHOP))
     });
     let placement = FindPlacement::follow();
     let start = start(state)?;
-    let end = end(state, keymap, &project, placement, frame)?;
+    let end = end(state, keymap, project, placement, frame)?;
     let laid_out = signal(None::<ReadSignal<Rect>>);
     let centered = centering(start.layout_node(), end.layout_node(), laid_out);
     let bar = StyledContainer::new(
@@ -72,7 +70,7 @@ pub(crate) fn top_bar(
         |_| RectStyle::default(),
         vec![
             side(start, JustifyContent::START, centered)?,
-            middle(keymap, &project, placement, centered)?,
+            middle(keymap, project, placement, centered)?,
             side(end, JustifyContent::END, centered)?,
         ],
     )?
@@ -208,12 +206,11 @@ fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutEr
 /// The command menu's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centered, and the whole room between the groups, the field in the middle of it, while it is not.
 fn middle(
     keymap: &Keymap,
-    project: &Rc<dyn Fn() -> String>,
+    project: Reactive<String>,
     placement: Memo<FindPlacement>,
     centered: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = keymap.clone();
-    let project = Rc::clone(project);
     let style = move || {
         let middle = LayoutStyle::row()
             .align(AlignItems::CENTER)
@@ -232,7 +229,7 @@ fn middle(
             find_field(
                 FindFieldProps::props()
                     .keymap(keymap.clone())
-                    .project(Rc::clone(&project))
+                    .project(project)
                     .build(),
             )
         },
@@ -252,13 +249,12 @@ enum End {
 fn end(
     state: &WorkshopState,
     keymap: &Keymap,
-    project: &Rc<dyn Fn() -> String>,
+    project: Reactive<String>,
     placement: Memo<FindPlacement>,
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let state = state.clone();
     let keymap = keymap.clone();
-    let project = Rc::clone(project);
     let end = ReactiveList::new(
         group(),
         move || {
@@ -272,7 +268,7 @@ fn end(
         |part: &End| *part,
         move |part| {
             held(match part.peek() {
-                End::Find => find_button(&keymap, Rc::clone(&project))?,
+                End::Find => find_button(&keymap, project)?,
                 End::Views => view_switch::view_switch(&state)?,
                 End::Controls => window_controls(WindowControlsProps::props().build())?,
             })
@@ -284,14 +280,14 @@ fn end(
 /// The command menu's trigger as an icon button, with the name and the shortcut of the field it stands in for.
 fn find_button(
     keymap: &Keymap,
-    project: Rc<dyn Fn() -> String>,
+    project: Reactive<String>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = keymap.clone();
     tool_button(
         ButtonProps::props()
             .icon(telar_icons::icon!("lucide:search"))
             .label(Reactive::of(move || {
-                strings::text_with(FIND_IN, &project())
+                strings::text_with(FIND_IN, &project.get())
             }))
             .shortcut(Action::Find.chords()[0])
             .on_press(move |_| keymap.run(Action::Find))

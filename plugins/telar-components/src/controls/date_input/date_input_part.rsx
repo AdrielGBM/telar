@@ -19,7 +19,8 @@ pub(crate) struct Props {
     /// The calendar the date is counted in, `None` for the locale's.
     pub algorithm: Option<CalendarAlgorithm>,
     /// The day an empty part steps from.
-    pub around: Rc<dyn Fn() -> Date<Iso>>,
+    #[props(into)]
+    pub around: Reactive<Date<Iso>>,
     /// Which way the parts run, which the left and right arrows walk.
     pub reads: Direction,
     /// Hands the keyboard to the part `by` places on from `field`, answering whether there was one: the next or the one before, across every part the field holds.
@@ -82,8 +83,8 @@ effect({
     }
 });
 let step = {
-    let (parts, around) = (parts.clone(), Rc::clone(&props.around));
-    move |by: i32| parts.step(&calendar(), field, by, around())
+    let (parts, around) = (parts.clone(), props.around);
+    move |by: i32| parts.step(&calendar(), field, by, around.get())
 };
 let (back, on) = match props.reads {
     Direction::Ltr => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
@@ -105,7 +106,7 @@ let keys = {
     }
 };
 let reading = {
-    let (parts, around) = (parts.clone(), Rc::clone(&props.around));
+    let (parts, around) = (parts.clone(), props.around);
     move || {
         let calendar = calendar();
         let now = parts.number(field)?;
@@ -119,7 +120,7 @@ let reading = {
             .zip(Some(
                 parts
                     .number(DateField::Year)
-                    .unwrap_or_else(|| calendar.year(around())),
+                    .unwrap_or_else(|| calendar.year(around.get())),
             ))
             .and_then(|(month, year)| calendar.date(year, month, 1))
             .map(|month| calendar.month_name(month).into());

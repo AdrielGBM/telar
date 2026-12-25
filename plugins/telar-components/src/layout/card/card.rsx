@@ -68,7 +68,7 @@ pub struct Props {
     pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the card's text on a wash of that ink; a named tone or a color of the caller's marks what the card is about.
     #[props(into)]
-    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
     /// What pictures the card at its start, beside its title and description, for anything an `icon` is not: an [`avatar`](crate::avatar), a thumbnail. Read where it stands, before the title. Nothing by default.
     #[props(default)]
     pub media: Children,
