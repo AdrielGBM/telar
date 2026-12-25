@@ -1,8 +1,8 @@
 //! [`TextShaper`]: the per-thread shaper, its caches, and the atlas every renderer on the thread shares.
 
 use cosmic_text::{
-    Align, Attrs, Buffer, CacheKey, CacheKeyFlags, Color as CosmicColor, Family, FontSystem,
-    LayoutGlyph, Metrics, PhysicalGlyph, Shaping, Style, SwashCache, Weight, Wrap, fontdb,
+    Align, Attrs, Buffer, CacheKey, CacheKeyFlags, Color as CosmicColor, FontSystem, LayoutGlyph,
+    Metrics, PhysicalGlyph, Shaping, Style, SwashCache, Wrap, fontdb,
 };
 use geometry_core::{Color, Rect};
 use renderer_cache::{Cache, CacheStat, Policy, limits};
@@ -19,6 +19,7 @@ mod baseline;
 mod cache;
 mod colr;
 mod decoration;
+mod faces;
 mod inline;
 mod layout;
 #[cfg(test)]
@@ -38,6 +39,7 @@ pub use colr::ColrGlyph;
 pub use decoration::DecorationStroke;
 
 use crate::fonts::{self, Fonts};
+use faces::{FaceMatcher, Wanted, cosmic_family};
 use ruby::Laid;
 
 use cache::{GlyphPositions, ShapingCacheKey};
@@ -93,8 +95,7 @@ pub struct TextShaper {
     blank_glyphs: FxHashSet<CacheKey>,
     // Computed lazily on first request and reused across frames.
     font_metrics_cache: Option<renderer_core::FontMetrics>,
-    // Whether a `Named` family in a `Stack` has an installed face — a `fontdb::Database::query` per distinct name rather than per shape call. Unbounded like `blank_glyphs`, for the same reason: the set is bounded by the family names an application actually names, not by how often it shapes.
-    family_availability: rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: FaceMatcher,
     line_metrics: rustc_hash::FxHashMap<fontdb::ID, decoration::LineMetrics>,
     /// The [`fonts::faces_generation`] this shaper's database was cloned at.
     faces: u64,
@@ -165,29 +166,16 @@ fn cosmic_align(align: TextAlign) -> Option<Align> {
     }
 }
 
-/// The weight a face is shaped and drawn at. A `wght` setting wins over `font_weight`, as it does in a document; cosmic-text instances a variable face on `wght` alone, so this is the one axis the shaper can place anywhere along its range.
-pub(crate) fn drawn_weight(style: &TextStyle) -> u16 {
-    style
-        .font_variations
-        .get("wght")
-        .map_or(style.font_weight, |wght| {
-            wght.round().clamp(1.0, 1000.0) as u16
-        })
-}
-
 /// The cosmic-text attributes one resolved style asks for.
 fn text_attrs<'a>(
     style: &'a TextStyle,
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
 ) -> Attrs<'a> {
+    let family = matcher.resolve(&style.font_family, font_system.db());
     let mut attrs = Attrs::new()
-        .family(resolve_cosmic_family(
-            &style.font_family,
-            font_system,
-            family_availability,
-        ))
-        .weight(Weight(drawn_weight(style)))
+        .family(cosmic_family(family))
+        .weight(matcher.weight(family, Wanted::of(style), font_system))
         .style(cosmic_style(style.font_style));
     if !style.font_features.is_empty() {
         let mut features = cosmic_text::FontFeatures::new();
@@ -274,7 +262,7 @@ const RIGHT_TO_LEFT_MARK: char = '\u{200F}';
 /// Shapes `text` into `rect`, fitting each reading its spans carry to its base first, so a base its reading widens is laid out that wide.
 fn shape_buffer(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     spans: Option<&[Span]>,
     rect: Rect,
@@ -289,7 +277,7 @@ fn shape_buffer(
                     styled.reading.map(|reading| {
                         ruby::fit_reading(
                             font_system,
-                            family_availability,
+                            matcher,
                             run + 1,
                             styled.text,
                             &styled.style,
@@ -310,7 +298,7 @@ fn shape_buffer(
                     let held = styled.inline?;
                     Some(inline::fit_placeholder(
                         font_system,
-                        family_availability,
+                        matcher,
                         run + 1,
                         styled.text,
                         &styled.style,
@@ -323,7 +311,7 @@ fn shape_buffer(
     };
     let buffer = build_buffer(
         font_system,
-        family_availability,
+        matcher,
         text,
         spans,
         rect,
@@ -343,7 +331,7 @@ fn shape_buffer(
 #[allow(clippy::too_many_arguments)]
 fn build_buffer(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     spans: Option<&[Span]>,
     rect: Rect,
@@ -367,18 +355,20 @@ fn build_buffer(
         Some(rect.width).filter(|width| width.is_finite()),
         Some(rect.height),
     );
-    let attrs = text_attrs(style, font_system, family_availability);
+    let attrs = text_attrs(style, font_system, matcher);
+    let runs = match spans.filter(|s| !s.is_empty()) {
+        None => Vec::new(),
+        Some(spans) => styled_runs(text, spans, style),
+    };
     // `set_text` rather than a one-span `set_rich_text`: the same call underneath, but this is the one the byte-exact software golden was recorded against.
-    match spans.filter(|s| !s.is_empty()) {
-        None => buffer.set_text(text, &attrs, Shaping::Advanced, None),
-        Some(spans) => {
-            let runs = styled_runs(text, spans, style);
+    match runs.is_empty() {
+        true => buffer.set_text(text, &attrs, Shaping::Advanced, None),
+        false => {
             // A loop rather than `.iter().map(...).collect()`: each run resolves its family against the font database through the same `&mut` cache, which a closure re-invoked per item cannot reborrow as readily as a plain loop body can.
             let mut resolved: Vec<(&str, Attrs<'_>)> = Vec::with_capacity(runs.len());
             for (run, styled) in runs.iter().enumerate() {
                 let run_style = &styled.style;
-                let mut run_attrs =
-                    text_attrs(run_style, font_system, family_availability).metadata(run + 1);
+                let mut run_attrs = text_attrs(run_style, font_system, matcher).metadata(run + 1);
                 if run_style.font_size != style.font_size
                     && run_style.font_size > 0.0
                     && effective_line_height(run_style) > 0.0
@@ -423,6 +413,10 @@ fn build_buffer(
         }
     }
     buffer.shape_until_scroll(font_system, false);
+    matcher.settle_fallbacks(&mut buffer, font_system, |metadata| match metadata {
+        0 => style,
+        run => &runs[run - 1].style,
+    });
     buffer
 }
 
@@ -504,7 +498,7 @@ fn visual_line_starts(buffer: &Buffer) -> Vec<usize> {
 /// Shapes `text` into `rect` as it is shown (see [`shown`]), clamped as [`make_cased_buffer`] clamps it.
 fn make_buffer(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     spans: Option<&[Span]>,
     rect: Rect,
@@ -513,7 +507,7 @@ fn make_buffer(
     let cased = shown(text, spans, style);
     make_cased_buffer(
         font_system,
-        family_availability,
+        matcher,
         &cased.text,
         cased.spans.as_deref(),
         rect,
@@ -524,27 +518,18 @@ fn make_buffer(
 /// Shapes `text` into `rect`, then applies `max_lines`/`ellipsis` clamping: cosmic-text has no public ellipsis, so a clamped overflow is truncated at the start of the first dropped visual line, and (with ellipsis) `…` is appended and characters are dropped until it fits. Text that never breaks is clamped by [`unbroken::clamp`], which also cuts each line too long for `rect`.
 fn make_cased_buffer(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     spans: Option<&[Span]>,
     rect: Rect,
     style: &TextStyle,
 ) -> Laid {
-    let laid = shape_buffer(font_system, family_availability, text, spans, rect, style);
+    let laid = shape_buffer(font_system, matcher, text, spans, rect, style);
     let Some(clamp) = style.clamp else {
         return laid;
     };
     if style.text_wrap == TextWrap::NoWrap {
-        return unbroken::clamp(
-            font_system,
-            family_availability,
-            text,
-            spans,
-            rect,
-            style,
-            clamp,
-            laid,
-        );
+        return unbroken::clamp(font_system, matcher, text, spans, rect, style, clamp, laid);
     }
     let line_starts = visual_line_starts(&laid.buffer);
     let max = clamp.max_lines();
@@ -555,14 +540,7 @@ fn make_cased_buffer(
     let head = text[..cut].trim_end();
     if !clamp.ellipsis {
         let clipped = clip_spans(spans, head.len());
-        return shape_buffer(
-            font_system,
-            family_availability,
-            head,
-            clipped.as_deref(),
-            rect,
-            style,
-        );
+        return shape_buffer(font_system, matcher, head, clipped.as_deref(), rect, style);
     }
     // Appends `…`, dropping trailing chars until the result fits. The `…` takes the paragraph's own style, as CSS gives it the block's, and the spans are cut to what survives.
     let mut end = head.len();
@@ -571,7 +549,7 @@ fn make_cased_buffer(
         let clipped = clip_spans(spans, end);
         let b = shape_buffer(
             font_system,
-            family_availability,
+            matcher,
             &candidate,
             clipped.as_deref(),
             rect,
@@ -599,68 +577,6 @@ fn cosmic_style(font_style: FontStyle) -> Style {
         FontStyle::Normal => Style::Normal,
         FontStyle::Italic => Style::Italic,
         FontStyle::Oblique => Style::Oblique,
-    }
-}
-
-/// The cosmic-text family a style asks for, walking a [`FontFamily::Stack`] to the first member the font database actually has a face for — matching what the browser does with a CSS `font-family` list, rather than shaping every fallback chain in its first preference regardless of whether that face exists.
-///
-/// `SansSerif` is the database's own routed default, which [`Fonts::font_system`] has already pointed at the configured family — so a style naming nothing shapes exactly as it did before there was an axis to name, and a style naming a face reaches it without displacing anyone else's. `SystemUi` has no face of its own in fontdb's world (there is no platform UI catalog to query, only a font database), so it resolves the same way: deterministic, if not distinct.
-fn resolve_cosmic_family<'a>(
-    family: &'a FontFamily,
-    font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
-) -> Family<'a> {
-    match family {
-        FontFamily::Stack(members) => members
-            .iter()
-            .find(|member| family_exists(member, font_system, family_availability))
-            // Every member missing is a database with no fallback face at all — the same wall a single `Named` with no face has always hit, so it shapes in whatever `SansSerif` routes to rather than a face nobody has.
-            .map_or(Family::SansSerif, |member| {
-                resolve_cosmic_family(member, font_system, family_availability)
-            }),
-        other => bare_cosmic_family(other),
-    }
-}
-
-/// One member of a fallback list, or the sole family when there is no list at all — never itself a `Stack`, since [`resolve_cosmic_family`] only ever calls this on a leaf.
-fn bare_cosmic_family(family: &FontFamily) -> Family<'_> {
-    match family {
-        FontFamily::SansSerif | FontFamily::SystemUi => Family::SansSerif,
-        FontFamily::Serif => Family::Serif,
-        FontFamily::Monospace => Family::Monospace,
-        FontFamily::Cursive => Family::Cursive,
-        FontFamily::Fantasy => Family::Fantasy,
-        FontFamily::Named(name) => Family::Name(name),
-        // Unreachable through `resolve_cosmic_family`, which only ever hands this a leaf — kept as the total match's safety net rather than an `unreachable!()`, so a future caller that skips the stack walk still gets a deterministic answer instead of a panic.
-        FontFamily::Stack(_) => Family::SansSerif,
-    }
-}
-
-/// Whether `family` names a face the font database this shaper loaded actually has — a generic always does (it is the query's own vocabulary, not a name that can miss), a `Named` is asked of `fontdb` and the answer cached by name so a fallback chain shaped a thousand times queries the database once per distinct name in it, and a nested `Stack` exists if any of its own members do.
-fn family_exists(
-    family: &FontFamily,
-    font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
-) -> bool {
-    match family {
-        FontFamily::Named(name) => {
-            if let Some(&known) = family_availability.get(name) {
-                return known;
-            }
-            let found = font_system
-                .db_mut()
-                .query(&fontdb::Query {
-                    families: &[fontdb::Family::Name(name)],
-                    ..fontdb::Query::default()
-                })
-                .is_some();
-            family_availability.insert(name.clone(), found);
-            found
-        }
-        FontFamily::Stack(members) => members
-            .iter()
-            .any(|member| family_exists(member, font_system, family_availability)),
-        _ => true,
     }
 }
 
@@ -720,7 +636,7 @@ impl TextShaper {
             colr_font_cache: Cache::new(limits::FONT_FILE, |font| font.0.len()),
             blank_glyphs: FxHashSet::default(),
             font_metrics_cache: None,
-            family_availability: rustc_hash::FxHashMap::default(),
+            matcher: FaceMatcher::default(),
             line_metrics: rustc_hash::FxHashMap::default(),
         }
     }
@@ -819,7 +735,7 @@ impl TextShaper {
         self.has_colr_cache.clear();
         self.blank_glyphs.clear();
         self.font_metrics_cache = None;
-        self.family_availability.clear();
+        self.matcher.clear();
         self.line_metrics.clear();
     }
 }
@@ -830,12 +746,7 @@ impl TextShaper {
     /// The same query the sans-serif routing above makes. Exposed because the alternative an application reaches for is a second `fontdb::Database::load_system_fonts()`, which is a full font scan to answer a question this one can answer for free — and a second database that can disagree with the one the text is actually shaped in.
     pub fn family_available(&mut self, family: &str) -> bool {
         self.sync_fonts();
-        self.font_system
-            .db_mut()
-            .query(&fontdb::Query {
-                families: &[fontdb::Family::Name(family)],
-                ..fontdb::Query::default()
-            })
-            .is_some()
+        let family = FontFamily::Named(family.into());
+        self.matcher.exists(&family, self.font_system.db())
     }
 }

@@ -236,7 +236,7 @@ pub struct TextStyle {
     pub text_shadow: TextShadow,
     /// The face to shape in. See [`FontFamily`].
     pub font_family: FontFamily,
-    /// OpenType weight axis: 400 is normal, 700 is bold. Selects the matching font face.
+    /// OpenType weight axis: 400 is normal, 700 is bold. Draws the nearest weight the family has, without making up one it lacks.
     pub font_weight: u16,
     /// The slant of the face. See [`FontStyle`].
     pub font_style: FontStyle,

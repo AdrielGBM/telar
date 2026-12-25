@@ -1,14 +1,13 @@
 //! The clamp of text that never breaks: its lines are the ones its author wrote, so a line too long for its box is cut short where the box ends rather than at a break.
 
 use std::ops::Range;
-use std::sync::Arc;
 
 use cosmic_text::FontSystem;
 use geometry_core::Rect;
 use renderer_core::{Clamp, Span, TextStyle};
 
 use super::ruby::Laid;
-use super::{clip_spans, line_offsets, shape_buffer};
+use super::{FaceMatcher, clip_spans, line_offsets, shape_buffer};
 
 const ELLIPSIS: char = '\u{2026}';
 
@@ -41,7 +40,7 @@ impl Kept {
 #[allow(clippy::too_many_arguments)]
 pub(super) fn clamp(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     spans: Option<&[Span]>,
     rect: Rect,
@@ -58,14 +57,7 @@ pub(super) fn clamp(
         }
         let head = text[..lines[max].start].trim_end();
         let clipped = clip_spans(spans, head.len());
-        return shape_buffer(
-            font_system,
-            family_availability,
-            head,
-            clipped.as_deref(),
-            rect,
-            style,
-        );
+        return shape_buffer(font_system, matcher, head, clipped.as_deref(), rect, style);
     }
     let widths = line_widths(&laid, lines.len());
     let kept = lines.len().min(max);
@@ -79,7 +71,7 @@ pub(super) fn clamp(
         let (shown, shown_spans, _) = assemble(text, spans, &[(piece.clone(), true)]);
         let laid = shape_buffer(
             font_system,
-            family_availability,
+            matcher,
             &shown,
             shown_spans.as_deref(),
             Rect::new(0.0, 0.0, f32::INFINITY, rect.height),
@@ -98,7 +90,7 @@ pub(super) fn clamp(
     let (shown, shown_spans, held) = assemble(text, spans, &pieces);
     let mut clamped = shape_buffer(
         font_system,
-        family_availability,
+        matcher,
         &shown,
         shown_spans.as_deref(),
         rect,

@@ -79,6 +79,10 @@ name = "font_variation"
 path = "src/font_variation.test.rs"
 
 [[test]]
+name = "font_synthesis"
+path = "src/font_synthesis.test.rs"
+
+[[test]]
 name = "links"
 path = "src/links.test.rs"
 

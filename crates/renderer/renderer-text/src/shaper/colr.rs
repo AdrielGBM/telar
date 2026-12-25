@@ -56,7 +56,7 @@ impl TextShaper {
         };
         let buffer = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             None,
             shaped_rect,

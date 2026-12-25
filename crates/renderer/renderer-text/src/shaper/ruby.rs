@@ -3,11 +3,10 @@
 use cosmic_text::{Buffer, FontSystem, LayoutGlyph, LayoutRun};
 use geometry_core::Rect;
 use renderer_core::{TextAlign, TextCase, TextDecoration, TextStyle, TextWrap, WORD_JOINER};
-use std::sync::Arc;
 
 use super::inline::{self, Placeholder};
 use super::unbroken::Kept;
-use super::{build_buffer, to_cosmic_color};
+use super::{FaceMatcher, build_buffer, to_cosmic_color};
 
 /// How far above its baseline a face's ideographic em box reaches, as a fraction of its size: what a reading sits on, so it sits as close over a kanji as the kanji's own box allows.
 const EM_ASCENT: f32 = 0.88;
@@ -196,22 +195,13 @@ fn reading_style(run_style: &TextStyle, size: f32) -> TextStyle {
 /// `text` shaped on one line in `style`: its glyphs, and how far it advances.
 pub(super) fn one_line(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     text: &str,
     style: &TextStyle,
 ) -> (Vec<LayoutGlyph>, f32) {
     let style = style.clone().with_text_wrap(TextWrap::NoWrap);
     let rect = Rect::new(0.0, 0.0, f32::INFINITY, 100_000.0);
-    let buffer = build_buffer(
-        font_system,
-        family_availability,
-        text,
-        None,
-        rect,
-        &style,
-        &[],
-        &[],
-    );
+    let buffer = build_buffer(font_system, matcher, text, None, rect, &style, &[], &[]);
     let mut glyphs = Vec::new();
     let mut width: f32 = 0.0;
     for run in buffer.layout_runs() {
@@ -224,13 +214,13 @@ pub(super) fn one_line(
 /// Fits `reading` over `base`, a run of the paragraph in `run_style` whose glyphs carry `run` as their metadata (see [`renderer_core::RubyStyle::fit`]).
 pub(super) fn fit_reading(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     run: usize,
     base: &str,
     run_style: &TextStyle,
     reading: &str,
 ) -> Reading {
-    let (base_glyphs, base_width) = one_line(font_system, family_availability, base, run_style);
+    let (base_glyphs, base_width) = one_line(font_system, matcher, base, run_style);
     let spread = base_glyphs
         .iter()
         .filter(|glyph| !base[glyph.start..glyph.end].starts_with(WORD_JOINER))
@@ -239,7 +229,7 @@ pub(super) fn fit_reading(
     let nominal = run_style.ruby.nominal(run_style.font_size);
     let (mut glyphs, width) = one_line(
         font_system,
-        family_availability,
+        matcher,
         reading,
         &reading_style(run_style, nominal),
     );
@@ -249,7 +239,7 @@ pub(super) fn fit_reading(
     if fit.size != nominal {
         glyphs = one_line(
             font_system,
-            family_availability,
+            matcher,
             reading,
             &reading_style(run_style, fit.size),
         )

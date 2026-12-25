@@ -74,6 +74,8 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 ///
 /// `color-scheme` is what dresses everything the browser draws itself and Telar cannot reach — the selection band, an autofill panel, the overlay scrollbar a nested document keeps. Declared here it follows the system, which is what an app that named no background of its own is doing too; one that named a color overrides it from that color (see [`Frame::background`]). `color` goes with it because the rule below makes every box inherit one: without it a box that draws no text of its own would inherit the page's black, under a dark theme as much as a light one.
 ///
+/// `font-synthesis` keeps the browser from thickening a face whose family has no bolder one, which no other target does; the slant it makes up for a family without an italic stays, as every target makes it up.
+///
 /// The scrollbars go too, and not for looks: a native one takes width out of the box it is in, which layout never reserved, so the box would be narrower than every rect hit-testing reads, with a horizontal scrollbar underneath for what no longer fits. The scrolling stays the browser's; only the bar is Telar's, as it is on every other target.
 ///
 /// The browser's scroll anchoring goes from every box: Telar keeps the place a scroll's reader is at as the content changes, from its own layout, on every target, and a browser picking an anchor of its own would move the view a second time for the same change.
@@ -89,7 +91,7 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 /// Text is selected only inside a block marked selectable ([`SELECT_ATTRIBUTE`]), as on every other target: the host keeps the document's selection off everything else, and the block lets it back in for all it holds but its controls and the boxes that say they are left out.
 ///
 /// A box that answers a long press itself ([`MENU_ATTRIBUTE`]) shows no callout of the browser's under a finger held on it, which would cover the app's menu; the menu and the selection a long press would bring up instead are kept off it by the host's listeners.
-pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText;\
+pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;font-synthesis:style;color-scheme:light dark;color:CanvasText;\
 -webkit-user-select:none;user-select:none}\
 [data-telar] [data-telar-select]{-webkit-user-select:text;user-select:text}\
 [data-telar] [data-telar-select=none]{-webkit-user-select:none;user-select:none}\

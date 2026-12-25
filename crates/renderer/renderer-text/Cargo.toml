@@ -36,7 +36,16 @@ write-fonts = { version = "0.56.0", features = ["read"] }
 name = "colr_text"
 harness = false
 
+[[bench]]
+name = "measure_text"
+harness = false
+
 # A process of its own: deferring to a host is a property of the whole copy of the crate, which would reach every other test's fonts.
 [[test]]
 name = "font_host"
 path = "src/font_host.test.rs"
+
+# A process of its own: its faces are the only ones it loads.
+[[test]]
+name = "font_weight"
+path = "src/font_weight.test.rs"

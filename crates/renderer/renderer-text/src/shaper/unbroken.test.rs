@@ -22,7 +22,7 @@ fn drawn(text: &str, width: f32, style: &TextStyle) -> Vec<(String, f32)> {
     let mut shaper = TextShaper::new();
     let laid = make_buffer(
         &mut shaper.font_system,
-        &mut shaper.family_availability,
+        &mut shaper.matcher,
         text,
         None,
         boxed(width),

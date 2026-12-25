@@ -67,7 +67,7 @@ impl TextShaper {
         let shift = self.baseline_shift(style) as f32;
         let laid = make_cased_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             &cased.text,
             cased.spans.as_deref(),
             rect,

@@ -43,7 +43,7 @@ impl TextShaper {
         };
         let buffer = build_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             REACH,
             None,
             rect,

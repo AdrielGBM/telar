@@ -294,7 +294,7 @@ fn only_a_selectable_block_lets_the_documents_selection_in() {
     let plain = Described::default().attributes(BoxKey::from(5));
     assert!(plain.contains(&(SELECT_ATTRIBUTE, None)));
     assert!(RESET.contains(
-        "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText;\
+        "[data-telar]{font:400 16px sans-serif;font-synthesis:style;color-scheme:light dark;color:CanvasText;\
 -webkit-user-select:none;user-select:none}"
     ));
     assert!(

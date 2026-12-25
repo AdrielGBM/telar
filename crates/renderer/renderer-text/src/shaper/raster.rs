@@ -90,7 +90,7 @@ impl TextShaper {
 
         let laid = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             spans,
             rect,
@@ -152,7 +152,7 @@ impl TextShaper {
 
         let laid = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             None,
             rect,

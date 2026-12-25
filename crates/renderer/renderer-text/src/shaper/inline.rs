@@ -2,8 +2,8 @@
 
 use cosmic_text::{FontSystem, LayoutRun};
 use renderer_core::{InlineBox, TextStyle};
-use std::sync::Arc;
 
+use super::FaceMatcher;
 use super::ruby::one_line;
 
 /// The stand-in of one box set among a paragraph's words.
@@ -23,13 +23,13 @@ pub(super) fn placeholder_of(boxes: &[Placeholder], metadata: usize) -> Option<&
 /// The stand-in for `held`, a box whose run of the paragraph, `text`, is shaped in `style` and carries `run` as its metadata: tracked so its one glyph advances by the box's width.
 pub(super) fn fit_placeholder(
     font_system: &mut FontSystem,
-    family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
+    matcher: &mut FaceMatcher,
     run: usize,
     text: &str,
     style: &TextStyle,
     held: InlineBox,
 ) -> Placeholder {
-    let (_, advance) = one_line(font_system, family_availability, text, style);
+    let (_, advance) = one_line(font_system, matcher, text, style);
     let spacing = match style.font_size > 0.0 {
         true => (held.width - advance) / style.font_size,
         false => 0.0,

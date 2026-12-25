@@ -70,7 +70,8 @@ col font_features:(tnum, liga 0)          // inherited by every text below
 `font_variation:` places the face on its variation axes, each a four-letter tag and a value that may read
 state; `font_features:` turns OpenType features on or off, a tag named alone meaning on. Both are text
 properties that flow down the tree like `font_weight`, and like CSS a node that names either replaces what it
-inherited. `wght` wins over `font_weight`. In Rust they are `FontVariations` and `FontFeatures` on
+inherited. `font_weight` chooses the face, and `wght` then places it on its axis in place of `font_weight` if it
+is a variable one. In Rust they are `FontVariations` and `FontFeatures` on
 `TextStyle` and `Declared` (`FontVariations::new().with("wght", 650.0)`).
 
 An axis value animates: `transition(font_variation 400ms)` tweens axis by axis, and a `Timeline<FontVariations>`
@@ -91,6 +92,26 @@ The case a text is shown in and the line under it are text properties too: see
 [Text case and underline](text-case-and-underline.md).
 A reading set above a run, furigana, is a property of the run: see [Ruby](ruby.md).
 
+## A weight or a slant the family lacks
+
+Text stays in its family whatever the weight asked for: the first family of the list that has a face is the
+one drawn, at the nearest weight it has, by the rules of CSS Fonts:
+
+- asked for 400 to 500, the next heavier up to 500, then the nearest lighter, then heavier than 500;
+- asked for less than 400, the nearest lighter, then heavier; for more than 500, the nearest heavier, then
+  lighter;
+- a variable face takes the weight asked for, clamped to the range of its `wght` axis.
+
+The slant is matched before the weight: in a family with an upright bold and a regular italic, a bold italic
+is the regular italic.
+
+No bolder drawing is made up for a family without one, on any target: `font_weight:bold` over a face of one
+weight draws that face as it is, and a document says `font-synthesis: style`. A slant is made up: an italic
+over a family without one leans its upright face.
+
+A glyph the family lacks comes from the family the platform falls back to for it, at the nearest that family
+has to the weight asked for, not to the one the text's own family ended up with.
+
 ## Faces that arrive later
 
 The font database only grows. Whenever faces are added to it — a declared face fetched by a canvas page, a
@@ -98,7 +119,8 @@ face decoded by `telar_dynamic::FontDecoder`, `renderer_text::fonts::add_faces` 
 next frame:
 
 - every shaper, including a renderer's that was built before, takes the new faces and drops what it cached
-  without them, so a `FontFamily::Stack` whose first member just arrived resolves to it;
+  without them, so a `FontFamily::Stack` whose first member just arrived resolves to it, and a bold that just
+  arrived is drawn where its family had only a regular;
 - the generation of every surface measuring in those faces (`peek_text_metrics_generation()`) moves, and
   `ui_core`'s `relayout_if_dirty`/`compute_layout` mark every measured leaf dirty, so each text is measured
   again once per generation;

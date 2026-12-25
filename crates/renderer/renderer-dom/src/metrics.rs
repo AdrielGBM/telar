@@ -25,14 +25,20 @@ fn with_context<R>(f: impl FnOnce(&web_sys::CanvasRenderingContext2d) -> R) -> O
     })
 }
 
+/// What the page's own reset says of the fonts it draws, for text measured outside it: a bold the browser makes up is wider than the face it thickens.
+const NO_MADE_UP_BOLD: &str = "font-synthesis:style";
+
 fn make_context() -> Option<web_sys::CanvasRenderingContext2d> {
-    // Never added to the document: a canvas measures text just as well detached, and one on the page would be a stray element in every app that uses this backend.
     let document = web_sys::window()?.document()?;
-    document
+    let canvas = document
         .create_element("canvas")
         .ok()?
         .dyn_into::<web_sys::HtmlCanvasElement>()
-        .ok()?
+        .ok()?;
+    canvas.set_attribute("style", NO_MADE_UP_BOLD).ok()?;
+    // In the head, where nothing is drawn or read out: a canvas outside the document takes no style of its own, so Firefox measured the bold it would have made up.
+    document.head()?.append_child(canvas.as_ref()).ok()?;
+    canvas
         .get_context("2d")
         .ok()??
         .dyn_into::<web_sys::CanvasRenderingContext2d>()
@@ -63,7 +69,7 @@ fn canvas_font(style: &TextStyle) -> (String, f32) {
     (font_at(style, whole), style.font_size / whole)
 }
 
-/// Whether measuring `style` needs a laid-out element rather than a canvas: a canvas `font` carries family, size, weight and slant, and nothing sets the axes or the OpenType features on it. Not even `wght`: standing it in for the weight would have the browser embolden a face whose `@font-face` names one weight, which the page, setting the axis, never does.
+/// Whether measuring `style` needs a laid-out element rather than a canvas: a canvas `font` carries family, size, weight and slant, and nothing sets the axes or the OpenType features on it. Not even `wght`: standing it in for the weight would choose another face of the family, or move no axis at all in one whose `@font-face` names one weight.
 fn needs_probe(style: &TextStyle) -> bool {
     !style.font_features.is_empty() || !style.font_variations.is_empty()
 }
@@ -413,7 +419,7 @@ fn laid_out(font: &str, settings: &str, text: &str) -> Option<(f32, f32)> {
         .set_attribute(
             "style",
             &format!(
-                "position:absolute;top:-9999px;left:-9999px;visibility:hidden;white-space:pre;font:{font};{settings}"
+                "position:absolute;top:-9999px;left:-9999px;visibility:hidden;white-space:pre;font:{font};{NO_MADE_UP_BOLD};{settings}"
             ),
         )
         .ok()?;

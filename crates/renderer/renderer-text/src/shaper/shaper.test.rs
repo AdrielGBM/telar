@@ -2,116 +2,63 @@
 
 use super::cache::{hash_text, text_style_bits};
 use super::*;
-use cosmic_text::Family;
 use geometry_core::Rect;
 use renderer_core::FontFamily;
 use renderer_core::TextWrap;
 use renderer_core::{Color, Declared, Span, TextStyle};
 use std::num::NonZeroU16;
 
-// Every generic resolves to the cosmic-text family fontdb actually indexes it under, deterministically — `SystemUi` has no such face and so takes the same route `SansSerif` always has. A bare generic never queries the database at all: `family_exists` treats every generic as always resolvable.
+fn resolved(sh: &mut TextShaper, family: &FontFamily) -> FontFamily {
+    sh.matcher.resolve(family, sh.font_system.db()).clone()
+}
+
+// `SystemUi` has no face of its own in a font database, so it takes the route `SansSerif` always has.
 #[test]
-fn every_generic_resolves_to_a_concrete_cosmic_family() {
+fn every_generic_resolves_to_itself_but_the_platform_ui_one() {
     let mut sh = TextShaper::new();
-    let mut cache = rustc_hash::FxHashMap::default();
+    for generic in [
+        FontFamily::SansSerif,
+        FontFamily::Serif,
+        FontFamily::Monospace,
+        FontFamily::Cursive,
+        FontFamily::Fantasy,
+    ] {
+        assert_eq!(resolved(&mut sh, &generic), generic);
+    }
     assert_eq!(
-        resolve_cosmic_family(&FontFamily::SansSerif, &mut sh.font_system, &mut cache),
-        Family::SansSerif
-    );
-    assert_eq!(
-        resolve_cosmic_family(&FontFamily::Serif, &mut sh.font_system, &mut cache),
-        Family::Serif
-    );
-    assert_eq!(
-        resolve_cosmic_family(&FontFamily::Monospace, &mut sh.font_system, &mut cache),
-        Family::Monospace
-    );
-    assert_eq!(
-        resolve_cosmic_family(&FontFamily::SystemUi, &mut sh.font_system, &mut cache),
-        Family::SansSerif
-    );
-    assert_eq!(
-        resolve_cosmic_family(&FontFamily::Cursive, &mut sh.font_system, &mut cache),
-        Family::Cursive
-    );
-    assert_eq!(
-        resolve_cosmic_family(&FontFamily::Fantasy, &mut sh.font_system, &mut cache),
-        Family::Fantasy
+        resolved(&mut sh, &FontFamily::SystemUi),
+        FontFamily::SansSerif
     );
 }
 
-// `Attrs` still takes one family, but which one is now walked against the font database the shaper already holds — a `Named` with no installed face is skipped exactly as the browser skips a missing face in a CSS `font-family` list, rather than being shaped in regardless.
 #[test]
 fn a_stack_falls_to_the_next_member_whose_face_is_missing() {
     let mut sh = TextShaper::new();
-    let mut cache = rustc_hash::FxHashMap::default();
     let missing = FontFamily::named("Definitely Not An Installed Face 9182");
     let stack = FontFamily::stack([missing, FontFamily::Monospace]);
-    assert_eq!(
-        resolve_cosmic_family(&stack, &mut sh.font_system, &mut cache),
-        Family::Monospace,
-        "the missing first preference must be skipped, not shaped in anyway"
-    );
+    assert_eq!(resolved(&mut sh, &stack), FontFamily::Monospace);
 }
 
-// The common case: nothing is missing, so the chain never looks past its own first preference.
 #[test]
 fn a_stack_uses_its_first_member_when_every_member_exists() {
     let mut sh = TextShaper::new();
-    let mut cache = rustc_hash::FxHashMap::default();
-    let installed = installed_family_name(&mut sh);
-    let Some(installed) = installed else {
+    let Some(installed) = installed_family_name(&mut sh) else {
         return;
     };
-    let stack = FontFamily::stack([FontFamily::named(installed.as_str()), FontFamily::Monospace]);
-    assert_eq!(
-        resolve_cosmic_family(&stack, &mut sh.font_system, &mut cache),
-        Family::Name(installed.as_str())
-    );
+    let installed = FontFamily::named(installed.as_str());
+    let stack = FontFamily::stack([installed.clone(), FontFamily::Monospace]);
+    assert_eq!(resolved(&mut sh, &stack), installed);
 }
 
-// A generic is always resolvable, so it wins wherever it sits in the chain — including last, after every named preference ahead of it turned out missing.
 #[test]
 fn a_generic_at_the_end_always_wins() {
     let mut sh = TextShaper::new();
-    let mut cache = rustc_hash::FxHashMap::default();
     let stack = FontFamily::stack([
         FontFamily::named("Also Not Installed Anywhere 4471"),
         FontFamily::named("Nor This One Either 5582"),
         FontFamily::Serif,
     ]);
-    assert_eq!(
-        resolve_cosmic_family(&stack, &mut sh.font_system, &mut cache),
-        Family::Serif
-    );
-}
-
-// The whole point of caching by name: a chain shaped many times over must query the database once per distinct name in it, not once per shape.
-#[test]
-fn a_missing_names_availability_is_cached_after_the_first_query() {
-    let mut sh = TextShaper::new();
-    let mut cache = rustc_hash::FxHashMap::default();
-    let missing: std::sync::Arc<str> = "Still Not Installed Anywhere 6693".into();
-    assert!(!family_exists(
-        &FontFamily::Named(missing.clone()),
-        &mut sh.font_system,
-        &mut cache
-    ));
-    assert_eq!(
-        cache.len(),
-        1,
-        "the query must be recorded under the name it asked about"
-    );
-    assert!(!family_exists(
-        &FontFamily::Named(missing),
-        &mut sh.font_system,
-        &mut cache
-    ));
-    assert_eq!(
-        cache.len(),
-        1,
-        "a second lookup of the same name must be answered from the cache, not a second query"
-    );
+    assert_eq!(resolved(&mut sh, &stack), FontFamily::Serif);
 }
 
 /// The first family name the loaded font database actually indexes a face under, or `None` on a host with nothing installed — the same escape hatch `a_named_family_shapes_in_that_face` uses below, for a test that needs a real, existing face rather than two of them.
@@ -179,7 +126,7 @@ fn max_lines_cuts_the_shaped_lines_and_ellipsis_marks_the_cut() {
     let shaped = |sh: &mut TextShaper, style: &TextStyle| {
         make_buffer(
             &mut sh.font_system,
-            &mut sh.family_availability,
+            &mut sh.matcher,
             text,
             None,
             rect,
@@ -235,7 +182,7 @@ fn a_clamp_that_cuts_a_later_paragraph_keeps_every_earlier_paragraph_whole() {
 
     let unclamped = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         &text,
         None,
         rect,
@@ -257,7 +204,7 @@ fn a_clamp_that_cuts_a_later_paragraph_keeps_every_earlier_paragraph_whole() {
     for ellipsis in [false, true] {
         let clamped = make_buffer(
             &mut sh.font_system,
-            &mut sh.family_availability,
+            &mut sh.matcher,
             &text,
             None,
             rect,
@@ -405,7 +352,7 @@ fn pixel_raster_collapses_the_subpixel_bins_smooth_keeps() {
     let style = TextStyle::new(16.0, Color::WHITE);
     let buffer = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         "Hi",
         None,
         rect,
@@ -446,7 +393,7 @@ fn pixel_raster_shapes_under_its_own_cache_key() {
     let flags = |style: &TextStyle, sh: &mut TextShaper| {
         make_buffer(
             &mut sh.font_system,
-            &mut sh.family_availability,
+            &mut sh.matcher,
             "Hi",
             None,
             rect,
@@ -709,7 +656,7 @@ fn a_named_family_shapes_in_that_face() {
         let style = TextStyle::new(16.0, Color::BLACK).with_font_family(FontFamily::named(family));
         let buffer = make_buffer(
             &mut sh.font_system,
-            &mut sh.family_availability,
+            &mut sh.matcher,
             "Ag",
             None,
             rect,
@@ -744,7 +691,7 @@ fn a_clamped_paragraph_is_elided_whether_or_not_it_has_spans() {
 
     let plain = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         text,
         None,
         rect,
@@ -761,7 +708,7 @@ fn a_clamped_paragraph_is_elided_whether_or_not_it_has_spans() {
 
     let spanned = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         text,
         Some(&spans),
         rect,
@@ -792,26 +739,26 @@ fn a_span_restyles_only_its_own_range() {
     };
     let style = TextStyle::new(16.0, Color::BLACK);
     let text = "aaa bbb";
-    let spans = [Span::new(4..7, Declared::default().with_font_weight(900))];
+    let spans = [Span::new(4..7, Declared::default().with_font_size(32.0))];
     let buffer = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         text,
         Some(&spans),
         rect,
         &style,
     )
     .buffer;
-    let weights: Vec<(usize, u16)> = buffer
+    let sizes: Vec<(usize, f32)> = buffer
         .layout_runs()
-        .flat_map(|run| run.glyphs.iter().map(|g| (g.start, g.font_weight.0)))
+        .flat_map(|run| run.glyphs.iter().map(|g| (g.start, g.font_size)))
         .collect();
-    if weights.is_empty() {
+    if sizes.is_empty() {
         return;
     }
-    for (start, weight) in weights {
-        let expected = if start >= 4 { 900 } else { 400 };
-        assert_eq!(weight, expected, "byte {start} took the wrong weight");
+    for (start, size) in sizes {
+        let expected = if start >= 4 { 32.0 } else { 16.0 };
+        assert_eq!(size, expected, "byte {start} took the wrong size");
     }
 }
 
@@ -833,7 +780,7 @@ fn a_span_can_change_the_size_mid_paragraph() {
     );
 }
 
-// A variable face placed along `wght` shapes at that weight, and every other axis or feature keys its own cache entry even where the shaper cannot apply it.
+// Every axis or feature keys its own cache entry even where the shaper cannot apply it, and so does the weight beside a `wght`, which chooses the face.
 #[test]
 fn text_style_bits_follow_axes_and_features() {
     use renderer_core::{FontFeatures, FontVariations};
@@ -841,18 +788,14 @@ fn text_style_bits_follow_axes_and_features() {
     let heavier = base
         .clone()
         .with_font_variations(FontVariations::new().with("wght", 650.0));
-    assert_eq!(
-        super::drawn_weight(&heavier),
-        650,
-        "wght wins over font_weight"
-    );
     let wider = base
         .clone()
         .with_font_variations(FontVariations::new().with("wdth", 110.0));
     let tabular = base
         .clone()
         .with_font_features(FontFeatures::new().with("tnum", 1));
-    let bits = [&base, &heavier, &wider, &tabular].map(text_style_bits);
+    let bolder = heavier.clone().with_font_weight(700);
+    let bits = [&base, &heavier, &bolder, &wider, &tabular].map(text_style_bits);
     for (i, a) in bits.iter().enumerate() {
         for b in &bits[i + 1..] {
             assert_ne!(a, b, "each setting keys its own shaping");
@@ -958,7 +901,7 @@ fn an_underline_sits_its_offset_below_the_baseline_across_the_glyphs() {
     assert_eq!(stroke.rect.height, 2.0);
     let buffer = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         "underlined",
         None,
         rect,
@@ -983,7 +926,7 @@ fn an_underline_from_the_font_is_at_least_a_device_pixel_and_below_the_baseline(
     assert!(strokes[0].rect.height >= 0.5);
     let buffer = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         "auto",
         None,
         rect,
@@ -1088,7 +1031,7 @@ fn a_strike_through_crosses_the_letters_along_the_glyphs_an_underline_spans() {
     );
     let buffer = make_buffer(
         &mut sh.font_system,
-        &mut sh.family_availability,
+        &mut sh.matcher,
         "struck",
         None,
         rect,
@@ -1169,7 +1112,7 @@ fn a_measured_line_is_as_wide_as_the_run_drawn_from_it() {
         let unbounded = Rect::new(0.0, 0.0, 1000.0, 1000.0);
         let buffer = make_buffer(
             &mut shaper.font_system,
-            &mut shaper.family_availability,
+            &mut shaper.matcher,
             text,
             None,
             unbounded,

@@ -56,7 +56,7 @@ impl TextShaper {
         if let Some(spans) = spans.filter(|s| !s.is_empty()) {
             let laid = make_buffer(
                 &mut self.font_system,
-                &mut self.family_availability,
+                &mut self.matcher,
                 text,
                 Some(spans),
                 rect,
@@ -114,7 +114,7 @@ impl TextShaper {
             } else {
                 let buffer = make_buffer(
                     &mut self.font_system,
-                    &mut self.family_availability,
+                    &mut self.matcher,
                     text,
                     None,
                     shaped_rect,
@@ -350,7 +350,7 @@ impl TextShaper {
         // `make_buffer` already applies the clamp, so the measured extent reflects it.
         let laid = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             spans,
             rect,
@@ -402,7 +402,7 @@ impl TextShaper {
         let cased = shown(text, spans, style);
         let laid = make_cased_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             &cased.text,
             cased.spans.as_deref(),
             rect,
@@ -452,7 +452,7 @@ impl TextShaper {
         };
         let laid = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             spans,
             rect,
@@ -487,7 +487,7 @@ impl TextShaper {
         let cased = shown(text, spans, style);
         let buffer = shape_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             &cased.text,
             cased.spans.as_deref(),
             rect,
@@ -556,7 +556,7 @@ impl TextShaper {
         let cased = shown(text, spans, style);
         let mut buffer = shape_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             &cased.text,
             cased.spans.as_deref(),
             rect,
@@ -591,7 +591,7 @@ impl TextShaper {
         };
         let buffer = make_buffer(
             &mut self.font_system,
-            &mut self.family_availability,
+            &mut self.matcher,
             text,
             None,
             rect,
