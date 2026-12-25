@@ -190,12 +190,7 @@ impl Image {
         self
     }
 
-    /// Rounds the picture's own corners, and its stand-in's.
-    pub fn with_radius(self, radius: f32) -> Self {
-        self.radius(BorderRadius::all(radius))
-    }
-
-    /// Rounds each corner separately, for a picture that meets an edge on one side only.
+    /// Rounds the picture's own corners, and its stand-in's, each by its own radius.
     pub fn radius(self, radius: BorderRadius) -> Self {
         // A negative corner is not a shape the clip can answer, and it reaches here from a `radius:` the author typed.
         self.look.borrow_mut().radius = BorderRadius {

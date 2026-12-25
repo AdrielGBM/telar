@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use crate::testing::{install_test_face, lay_out, lay_out_row, texts};
 use crate::{
-    AccessNode, ComponentList, DrawCommand, Image, ImageData, ImageSource, LayoutItem, LayoutStyle,
-    ObjectFit, Raster, Role, relayout_if_dirty, reset_layout_runtime, signal,
+    AccessNode, BorderRadius, ComponentList, DrawCommand, Image, ImageData, ImageSource,
+    LayoutItem, LayoutStyle, ObjectFit, Raster, Role, relayout_if_dirty, reset_layout_runtime,
+    signal,
 };
 
 fn pixels(width: u32, height: u32) -> Arc<ImageData> {
@@ -270,7 +271,7 @@ fn the_stand_in_takes_the_picture_s_corner() {
             || "Cover".into(),
             ObjectFit::Contain,
         )
-        .with_radius(6.0),
+        .radius(BorderRadius::all(6.0)),
     );
     let radius = tree.commands().iter().find_map(|command| match command {
         DrawCommand::Rect { style, .. } => Some(style.radius),
