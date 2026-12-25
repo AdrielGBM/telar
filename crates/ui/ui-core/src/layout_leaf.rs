@@ -118,12 +118,14 @@ impl LayoutLeaf {
     }
 }
 
-/// Resolves the `auto` sides of a media leaf (img/svg) against an intrinsic size: both auto → the intrinsic size; one auto with the other a px length → derive the auto side from the intrinsic aspect ratio; a percent side is left untouched. `intrinsic` is only evaluated when needed.
+/// Resolves the `auto` sides of a media leaf (img/svg) against an intrinsic size: both auto → the intrinsic size; one auto with the other a px length → derive the auto side from the intrinsic aspect ratio; a percent side is left untouched. A style that declares an `aspect` of its own keeps it over the picture's: only the width of a box with both sides auto is the intrinsic one. `intrinsic` is only evaluated when needed.
 fn resolve_intrinsic_size(
     style: LayoutStyle,
     intrinsic: impl FnOnce() -> (f32, f32),
 ) -> LayoutStyle {
     match (style.is_width_auto(), style.is_height_auto()) {
+        (true, true) if style.has_aspect() => style.width(intrinsic().0),
+        _ if style.has_aspect() => style,
         (true, true) => {
             let (iw, ih) = intrinsic();
             style.width(iw).height(ih)

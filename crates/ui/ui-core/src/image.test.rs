@@ -39,6 +39,47 @@ fn image_without_size_uses_intrinsic_size() {
     assert_eq!(rect.height, 20.0);
 }
 
+#[test]
+fn an_image_that_declares_an_aspect_keeps_it_over_its_picture_s() {
+    reset_layout_runtime();
+    let sized = |style: LayoutStyle| {
+        let data = Arc::new(
+            ImageData::new(vec![0u8; 40 * 20 * 4], 40, 20).expect("the pixels fill the image"),
+        );
+        Image::new(
+            style.shrink(0.0),
+            move || ImageSource::Ready(Arc::clone(&data)),
+            String::new,
+            || Raster::Smooth,
+            || ObjectFit::Contain,
+        )
+        .unwrap()
+    };
+    let images = [
+        sized(LayoutStyle::new().aspect(1.0)),
+        sized(LayoutStyle::new().aspect(1.0).width(100.0)),
+        sized(LayoutStyle::new().aspect(4.0).height(10.0)),
+    ];
+    let root = new_container(
+        LayoutStyle::new().flex_row().align(AlignItems::START),
+        &images.each_ref().map(LayoutItem::layout_node),
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let sizes = images.each_ref().map(|image| {
+        let rect = crate::context::layout_signal(image.layout_node())
+            .expect("the image is laid out")
+            .get();
+        (rect.width, rect.height)
+    });
+    assert_eq!(sizes, [(40.0, 40.0), (100.0, 100.0), (40.0, 10.0)]);
+}
+
 /// A radius has to reach the render tree even on a fit that overflows nothing, since `Contain` takes the early return that skips the clip entirely.
 #[test]
 fn a_radius_clips_the_picture_whatever_the_fit() {

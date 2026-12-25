@@ -509,6 +509,11 @@ impl LayoutStyle {
         !self.logical.hidden
     }
 
+    /// Whether the style works one side of the box out from the other with [`aspect`](Self::aspect).
+    pub fn has_aspect(&self) -> bool {
+        self.inner.aspect_ratio.is_some()
+    }
+
     /// Declares the node out of layout flow (no space, not laid out) as part of its own style — e.g. a tab panel that should start inactive, as opposed to the out-of-band `LayoutEngine::set_display`.
     pub fn display_none(self) -> Self {
         self.shown(false)
