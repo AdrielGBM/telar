@@ -5,7 +5,7 @@ use std::rc::Rc;
 use geometry_core::{Insets, Point, Rect, Transform};
 use layout_core::NodeId;
 use platform_core::Event;
-use reactive_core::{OwnerId, ReadSignal, RwSignal, signal};
+use reactive_core::{OwnerGuard, OwnerId, ReadSignal, RwSignal, owner_scope, signal};
 use ui_tree::EventResult;
 
 use crate::surface_context::HomeSurface;
@@ -348,17 +348,21 @@ const LINK_READS_SWEEP_FLOOR: usize = 64;
 
 /// The generation [`use_link_of`] follows for `node`, made the first time a climb tracks the box and kept until the box is freed.
 fn link_read(node: NodeId) -> RwSignal<u64> {
-    if let Some((_, read)) = with_input_ref(|r| r.link_reads.get(&node).copied()) {
+    if let Some((_, read)) = with_input_ref(|r| r.link_reads.get(&node).copied())
+        && read.is_alive()
+    {
         return read;
     }
     sweep_link_reads();
-    // Owned apart from whoever asks first, which may be a view re-run and disposed long before the box is freed.
-    let scope = reactive_core::root_scope();
-    let read = signal(0u64);
-    let owner = scope.id();
-    drop(scope);
-    with_input(|r| r.link_reads.insert(node, (owner, read)));
-    read
+    let made_in = |scope: OwnerGuard| (scope.id(), signal(0u64));
+    // Under what built the box, or apart from everything: whoever asks first may be a view re-run and disposed long before the box is freed.
+    let builder = layout_reactive::node_builder(node);
+    let made = match builder.filter(|&builder| reactive_core::owner_is_alive(builder)) {
+        Some(builder) => reactive_core::with_owner(Some(builder), || made_in(owner_scope())),
+        None => made_in(reactive_core::root_scope()),
+    };
+    with_input(|r| r.link_reads.insert(node, made));
+    made.1
 }
 
 /// Drops the generations of freed boxes once there are twice as many as the last sweep left, so tracking a box costs the same however many have come and gone.

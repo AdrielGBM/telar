@@ -1671,6 +1671,34 @@ fn an_unrounded_size_is_published_in_the_same_batch_as_the_rect() {
     assert_eq!(*both.borrow(), [(50.0, Some(50.0)), (80.0, Some(80.25))]);
 }
 
+/// Follows a box and one inside it for as long as they stand in `root`, and says how many signals are left once they are gone.
+fn left_by_a_box_followed_while_it_stood_in(root: NodeId) -> usize {
+    let scope = reactive_core::owner_scope();
+    let owner = scope.id();
+    let (leaf, _) = new_leaf(LayoutStyle::new().width(10.0).height(10.0)).unwrap();
+    let held = new_container(LayoutStyle::new(), &[leaf]).unwrap();
+    drop(scope);
+    set_children(root, &[held]).unwrap();
+    let room = AvailableSpace::Definite(100.0);
+    compute_layout(root, room, room).unwrap();
+    heard(move || use_parent(leaf));
+    heard(move || use_children(held));
+    heard(move || use_absolute_rect(held));
+    heard(move || declared_css(held));
+    set_children(root, &[]).unwrap();
+    remove_node(held);
+    reactive_core::dispose_owner(owner);
+    reactive_core::live_signal_count()
+}
+
+#[test]
+fn following_where_a_node_stands_leaves_nothing_behind_once_the_node_is_gone() {
+    reset_layout_runtime();
+    let root = new_container(LayoutStyle::new(), &[]).unwrap();
+    let after_one = left_by_a_box_followed_while_it_stood_in(root);
+    assert_eq!(left_by_a_box_followed_while_it_stood_in(root), after_one);
+}
+
 #[test]
 fn reading_an_unrounded_size_leaves_nothing_behind_once_the_node_is_gone() {
     reset_layout_runtime();

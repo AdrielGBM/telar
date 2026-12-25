@@ -522,10 +522,8 @@ pub fn use_absolute_rect(node: NodeId) -> Option<Rect> {
     // Both halves subscribe, which is what makes an anchored overlay follow its trigger on its own.
     let (position, size) = with_runtime(|rt| {
         let position = *rt.abs_pos.get(&node)?;
-        let signal = *rt
-            .abs_pos_signals
-            .entry(node)
-            .or_insert_with(|| reactive_core::in_surface_world(|| reactive_core::signal(position)));
+        let builder = rt.builder_of(node);
+        let signal = followed(&mut rt.abs_pos_signals, node, builder, position);
         Some((signal, rt.registry.get(&node).copied()))
     })?;
     let (x, y) = position.get();
@@ -554,19 +552,29 @@ pub fn use_unrounded_height(node: NodeId) -> Option<f32> {
 
 fn unrounded_size(node: NodeId) -> Option<Size> {
     let read = with_runtime(|rt| {
-        if let Some(&read) = rt.unrounded_sizes.get(&node) {
-            return Some(read);
-        }
         let size = rt.engine.unrounded_size(node).ok()?;
-        let builder = rt.builders.get(&node).copied().flatten();
-        let read = match builder.filter(|&builder| reactive_core::owner_is_alive(builder)) {
-            Some(builder) => reactive_core::with_owner(Some(builder), || signal(size)),
-            None => reactive_core::in_surface_world(|| signal(size)),
-        };
-        rt.unrounded_sizes.insert(node, read);
-        Some(read)
+        let builder = rt.builder_of(node);
+        Some(followed(&mut rt.unrounded_sizes, node, builder, size))
     })?;
     Some(read.get())
+}
+
+/// The signal `reads` holds for `node`, made holding `now` the first time it is asked for, under what built the node so it goes with it, or in the surface's own world where nothing did.
+fn followed<T: Clone + 'static>(
+    reads: &mut FxHashMap<NodeId, RwSignal<T>>,
+    node: NodeId,
+    builder: Option<OwnerId>,
+    now: T,
+) -> RwSignal<T> {
+    if let Some(read) = reads.get(&node).filter(|read| read.is_alive()) {
+        return *read;
+    }
+    let read = match builder.filter(|&builder| reactive_core::owner_is_alive(builder)) {
+        Some(builder) => reactive_core::with_owner(Some(builder), || signal(now)),
+        None => reactive_core::in_surface_world(|| signal(now)),
+    };
+    reads.insert(node, read);
+    read
 }
 
 /// The node `node` hangs from, or `None` at a root.
@@ -581,10 +589,12 @@ pub fn parent(node: NodeId) -> Option<NodeId> {
 /// What a reader of a node's ancestry follows, since a moved subtree changes what is above it without any node in it changing.
 pub fn use_parent(node: NodeId) -> Option<NodeId> {
     let read = with_runtime(|rt| {
-        *rt.parent_reads
-            .entry(node)
-            .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)))
-    });
+        let builder = rt.builder_of(node);
+        // A freed node hangs from nothing ever again, and nothing would let go of a signal made for it.
+        rt.engine
+            .is_alive(node)
+            .then(|| followed(&mut rt.parent_reads, node, builder, 0))
+    })?;
     let _ = read.get();
     parent(node)
 }
@@ -612,7 +622,7 @@ fn announce_relinks() {
         );
         moved
     });
-    for read in moved {
+    for read in moved.into_iter().filter(|read| read.is_alive()) {
         read.update(|generation| *generation = generation.wrapping_add(1));
     }
 }
@@ -627,10 +637,14 @@ pub fn children(node: NodeId) -> Vec<NodeId> {
 /// What a reader of document order follows, since moving a sibling changes where a node falls without its rect or its parent changing.
 pub fn use_children(node: NodeId) -> Vec<NodeId> {
     let read = with_runtime(|rt| {
-        *rt.children_reads
-            .entry(node)
-            .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)))
+        let builder = rt.builder_of(node);
+        rt.engine
+            .is_alive(node)
+            .then(|| followed(&mut rt.children_reads, node, builder, 0))
     });
+    let Some(read) = read else {
+        return Vec::new();
+    };
     let _ = read.get();
     children(node)
 }
@@ -827,7 +841,7 @@ fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
             .map(|(read, _)| read);
         (result, [css, display])
     });
-    for read in moved.into_iter().flatten() {
+    for read in moved.into_iter().flatten().filter(|read| read.is_alive()) {
         read.update(|generation| *generation = generation.wrapping_add(1));
     }
     result
@@ -940,7 +954,7 @@ pub fn live_node_builders() -> Vec<Option<OwnerId>> {
 
 /// The owner `node` was created under, or `None` for one created under no owner or not held by this runtime: what something made for the node, rather than by it, is made under so that it goes when the node's build does.
 pub fn node_builder(node: NodeId) -> Option<OwnerId> {
-    with_runtime_ref(|rt| rt.builders.get(&node).copied().flatten())
+    with_runtime_ref(|rt| rt.builder_of(node))
 }
 
 /// Names what `node`, a box with `contents`, stands for, `"a loop"`, in the error [`place_layout`] refuses a placement of it with.
@@ -1229,6 +1243,7 @@ impl LayoutRuntime {
         } = placed;
         for node in sized {
             if let Some(sig) = self.unrounded_sizes.get(&node)
+                && sig.is_alive()
                 && let Ok(size) = self.engine.unrounded_size(node)
                 && sig.peek() != size
             {
@@ -1239,6 +1254,7 @@ impl LayoutRuntime {
             self.abs_pos.insert(node, (x, y));
             // Only where somebody asked: a node nobody anchors to has no signal and never gets one.
             if let Some(sig) = self.abs_pos_signals.get(&node)
+                && sig.is_alive()
                 && sig.peek() != (x, y)
             {
                 updates.push(Update::Position(*sig, (x, y)));
@@ -1286,6 +1302,10 @@ impl LayoutRuntime {
         self.reordered.insert(parent);
         self.engine.mark_dirty(parent).ok();
         Ok(())
+    }
+
+    fn builder_of(&self, node: NodeId) -> Option<OwnerId> {
+        self.builders.get(&node).copied().flatten()
     }
 
     fn note_relinked(&mut self, node: NodeId) {
@@ -1415,10 +1435,8 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
         };
         let cut = rt.engine.height_share(node).is_some();
         let css = rt.height_share_css(node, css);
-        let read = *rt
-            .css_reads
-            .entry(node)
-            .or_insert_with(|| reactive_core::in_surface_world(|| signal(0u64)));
+        let builder = rt.builder_of(node);
+        let read = followed(&mut rt.css_reads, node, builder, 0);
         Some((css, follows_surface, content.is_some() || cut, read))
     })?;
     let _ = read.get();
