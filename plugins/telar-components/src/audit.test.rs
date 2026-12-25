@@ -1344,6 +1344,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             || (0..40).collect::<Vec<usize>>(),
             |i| format!("c{i}"),
             |rows, i| {
+                let i = i.peek();
                 let row = ItemProps::props()
                     .label(format!("Contact {i}"))
                     .disabled(i == 3)
@@ -1385,6 +1386,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             || (0..40).collect::<Vec<usize>>(),
             |i| format!("f{i}"),
             |rows, i| {
+                let i = i.peek();
                 let cells = markup(move |cells| {
                     let name = CellProps::props().text(format!("file_{i}.rs")).build();
                     MarkupCall::call(cells, name, cell)?;
