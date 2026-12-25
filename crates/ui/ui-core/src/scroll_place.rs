@@ -50,11 +50,26 @@ pub(crate) fn at_end(down: Travel, y: f32) -> bool {
     down.along(y) >= down.length() - AT_END_SLACK
 }
 
-/// The box whose top edge the view keeps where it is, and where that edge stood in the content.
+/// A box, and where its top edge stood in the content.
 #[derive(Clone, Copy)]
-struct Anchor {
+struct Standing {
     node: NodeId,
     top: f32,
+}
+
+impl Standing {
+    fn of(node: NodeId) -> Option<Self> {
+        let rect = layout_signal(node)?.peek();
+        Some(Self { node, top: rect.y })
+    }
+}
+
+/// The box whose top edge the view keeps where it is, and those it is inside, innermost first: a list takes down a row that something above it pushed out of the view, before the view follows it, and the list is what tells how far.
+#[derive(Clone)]
+struct Anchor {
+    boxes: Vec<Standing>,
+    /// Whether a list chose it, for the row its reader is on: it stays while the view shows it, though another box comes to start in the view after it.
+    by_list: bool,
 }
 
 /// The layout and the offset the anchor was chosen against: while both stand, nothing moved the content or the view since.
@@ -63,6 +78,16 @@ struct Seen {
     generation: u64,
     passes: u64,
     offset_y: f32,
+}
+
+impl Seen {
+    fn now(offset_y: f32) -> Self {
+        Self {
+            generation: layout_reactive::layout_generation(),
+            passes: layout_reactive::layout_passes(),
+            offset_y,
+        }
+    }
 }
 
 /// What one scroll keeps about where its view stays.
@@ -75,8 +100,10 @@ pub(crate) struct ScrollPlace {
     follows: Cell<bool>,
     following: RwSignal<bool>,
     held: Cell<bool>,
-    anchor: Cell<Option<Anchor>>,
+    anchor: RefCell<Option<Anchor>>,
     seen: Cell<Option<Seen>>,
+    /// Where a list put the view ahead of the layout its change of items brings, until that layout: whether it is at the end is not known before.
+    ahead: Cell<Option<f32>>,
 }
 
 impl ScrollPlace {
@@ -89,8 +116,9 @@ impl ScrollPlace {
             follows: Cell::new(false),
             following: signal(false),
             held: Cell::new(false),
-            anchor: Cell::new(None),
+            anchor: RefCell::new(None),
             seen: Cell::new(None),
+            ahead: Cell::new(None),
         }
     }
 
@@ -127,9 +155,19 @@ impl ScrollPlace {
         self.following
     }
 
+    /// Whether the view is at the end it follows, read without subscribing.
+    pub(crate) fn is_following(&self) -> bool {
+        self.follows.get() && self.following.peek()
+    }
+
+    /// Where a list put the view, from its change of items until the layout that brings: past the end of the content as it is still laid out, perhaps.
+    pub(crate) fn ahead(&self) -> Option<f32> {
+        self.ahead.get()
+    }
+
     /// Follows the end again from where the view is now, or lets it go.
     pub(crate) fn settle_following(&self, down: Travel, y: f32) {
-        if self.follows.get() {
+        if self.follows.get() && self.ahead.get() != Some(y) {
             self.following.set_if_changed(at_end(down, y));
         }
     }
@@ -139,6 +177,62 @@ impl ScrollPlace {
         self.held.set(held);
     }
 
+    /// Notes that `list` moved the view from `from` to `to` as its rows moved, which was no scroll of the reader's: an anchor inside it moved with them.
+    pub(crate) fn carried(&self, list: NodeId, from: f32, to: f32) {
+        let Some(seen) = self.seen.get().filter(|seen| seen.offset_y == from) else {
+            return;
+        };
+        self.seen.set(Some(Seen {
+            offset_y: to,
+            ..seen
+        }));
+        if let Some(anchor) = self.anchor.borrow_mut().as_mut()
+            && let Some(rows) = anchor.boxes.iter().position(|at| at.node == list)
+        {
+            for inside in &mut anchor.boxes[..rows] {
+                inside.top += to - from;
+            }
+        }
+    }
+
+    /// Takes for the anchor the row `list` keeps the view at `y` on, its box and where the layout to come starts it, or the list itself when that row is not built or the list leaves the view as it is.
+    pub(crate) fn keep(&self, list: NodeId, row: Option<(NodeId, f32)>, y: f32) {
+        let row = row.map(|(node, top)| Standing { node, top });
+        *self.anchor.borrow_mut() = Some(Anchor {
+            by_list: row.is_some(),
+            boxes: row.into_iter().chain(self.boxes_from(list)).collect(),
+        });
+        self.seen.set(Some(Seen::now(y)));
+        self.ahead.set(Some(y));
+    }
+
+    /// `node` and every box it is inside, innermost first out to the content, as they stand.
+    fn boxes_from(&self, node: NodeId) -> impl Iterator<Item = Standing> {
+        let content = self.content.get();
+        std::iter::successors(Some(node), move |&at| match Some(at) == content {
+            true => None,
+            false => layout_reactive::parent(at),
+        })
+        .filter_map(Standing::of)
+    }
+
+    /// Keeps the row a list chose for the anchor, from where it stands now, while the view still shows it, or picks another box.
+    fn stay_or_choose(&self, viewport: &ScrollViewport, view: Rect) {
+        let chosen = self.anchor.borrow().as_ref().and_then(|anchor| {
+            let row = anchor.boxes.first().filter(|_| anchor.by_list)?.node;
+            let rect = layout_signal(row)?.peek();
+            (!layout_reactive::peek_hidden(row) && shows(view, rect)).then_some(row)
+        });
+        let Some(row) = chosen else {
+            return self.choose_anchor(viewport, view);
+        };
+        *self.anchor.borrow_mut() = Some(Anchor {
+            boxes: self.boxes_from(row).collect(),
+            by_list: true,
+        });
+        self.seen.set(Some(Seen::now(view.y)));
+    }
+
     /// Picks the box whose top the view keeps where it is: the first one, in the order the content holds them, whose top edge is in the view, looking inside a box that runs across the top edge before going on past it; failing that, the outermost box across the top edge. Hidden, sticky and empty boxes are passed over. Against the offset as it is now, and the layout as it was last published.
     fn choose_anchor(&self, viewport: &ScrollViewport, view: Rect) {
         let Some(content) = self.content.get() else {
@@ -146,27 +240,34 @@ impl ScrollPlace {
         };
         let mut across = None;
         let found = first_starting_in(content, view, &mut across).or(across);
-        let anchor = found.and_then(|node| {
-            let rect = layout_signal(node)?.peek();
-            Some(Anchor { node, top: rect.y })
+        *self.anchor.borrow_mut() = found.map(|node| Anchor {
+            boxes: self.boxes_from(node).collect(),
+            by_list: false,
         });
-        self.anchor.set(anchor);
-        self.seen.set(Some(Seen {
-            generation: layout_reactive::layout_generation(),
-            passes: layout_reactive::layout_passes(),
-            offset_y: viewport.peek_offset().1,
-        }));
+        self.seen.set(Some(Seen::now(viewport.peek_offset().1)));
     }
 
-    /// Where the view goes to keep its anchor where it was, once the content moved under it and nothing moved the view: `None` while the anchor stands still, is gone or hidden, or the view is at the start, where a page is read from the top whatever arrives above.
+    /// Where the view goes to keep its anchor where it was, once the content moved under it and nothing moved the view: an anchor taken down is followed by the innermost box around it still there. `None` while it stands still or is hidden, or the view is at the start, where a page is read from the top whatever arrives above, unless it is read from the end it follows.
     fn kept_offset(&self, down: Travel, y: f32) -> Option<f32> {
-        let anchor = self.anchor.get()?;
-        if layout_reactive::peek_hidden(anchor.node) || down.along(y) <= 0.0 {
+        let anchor = self.anchor.borrow();
+        let (was, now) =
+            (anchor.as_ref()?.boxes.iter()).find_map(|was| Some((was, Standing::of(was.node)?)))?;
+        let at_start = down.along(y) <= 0.0 && !self.follows.get();
+        if layout_reactive::peek_hidden(now.node) || at_start {
             return None;
         }
-        let moved = layout_signal(anchor.node)?.peek().y - anchor.top;
+        let moved = now.top - was.top;
         (moved.abs() > f32::EPSILON).then(|| down.clamp(y + moved))
     }
+}
+
+fn shows(view: Rect, rect: Rect) -> bool {
+    rect.width > 0.0
+        && rect.height > 0.0
+        && rect.x < view.x + view.width
+        && rect.x + rect.width > view.x
+        && rect.y < view.y + view.height
+        && rect.y + rect.height > view.y
 }
 
 /// The first box under `node` whose top edge `view` shows, in the order the content holds them, looking inside each one that runs across the view's top edge; the outermost of those is left in `across`.
@@ -178,13 +279,7 @@ fn first_starting_in(node: NodeId, view: Rect, across: &mut Option<NodeId>) -> O
         let Some(rect) = layout_signal(child).map(|rect| rect.peek()) else {
             continue;
         };
-        let shows = rect.width > 0.0
-            && rect.height > 0.0
-            && rect.x < view.x + view.width
-            && rect.x + rect.width > view.x
-            && rect.y < view.y + view.height
-            && rect.y + rect.height > view.y;
-        if !shows {
+        if !shows(view, rect) {
             continue;
         }
         if rect.y >= view.y {
@@ -220,19 +315,18 @@ pub(crate) fn after_layout(viewport: &ScrollViewport) {
         open(viewport, asked);
     }
     let (x, y) = viewport.peek_offset();
-    if place.follows.get() && place.following.peek() {
+    if place.ahead.take().is_some() {
+        place.settle_following(down, y);
+    }
+    if place.is_following() {
         if !place.held.get() && !at_end(down, y) {
             viewport.command(x, down.end());
         }
-        place.anchor.set(None);
+        *place.anchor.borrow_mut() = None;
         place.seen.set(None);
         return;
     }
-    let now = Seen {
-        generation: layout_reactive::layout_generation(),
-        passes: layout_reactive::layout_passes(),
-        offset_y: y,
-    };
+    let now = Seen::now(y);
     match place.seen.get() {
         Some(seen) if seen == now => return,
         Some(seen)
@@ -245,6 +339,9 @@ pub(crate) fn after_layout(viewport: &ScrollViewport) {
             if let Some(to) = place.kept_offset(down, y) {
                 viewport.command(x, to);
             }
+            let y = viewport.peek_offset().1;
+            place.stay_or_choose(viewport, Rect::new(x, y, rect.width, rect.height));
+            return;
         }
         _ => {}
     }

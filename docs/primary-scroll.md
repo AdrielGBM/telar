@@ -237,13 +237,25 @@ history loaded above, an image taking its size, a block growing or folding. Once
 published, the box at the top of the view stays where it was on screen, and the offset moves by however far
 the content moved under it. That box is the first one, in the order the content holds them, whose top edge
 is in the view, looked for inside a box that runs across the top edge before going on past it; hidden,
-sticky and empty boxes are passed over. Nothing is kept while:
+sticky and empty boxes are passed over. While nothing moves the view, it stays the box kept, until it leaves the
+view. Nothing is kept while:
 
 - **The view is at the start.** A page read from the top shows its new top, so a notice that arrives above
-  is seen.
+  is seen. A scroll that follows its end is read from the end, so its start is no exception: a conversation
+  that loads its history at the top stays where it was.
 - **The view moved.** A scroll the reader or the app made in the same frame is where the view was meant to
   go, and the box at the top is chosen again from there.
 - **The view follows its end** (below), or **comes to rest at snap points**, which keep their own item.
+
+A list that builds only the rows on screen keeps its place itself while the top edge of the view is on its
+rows, before it works out which rows to build, so rows arriving above build none of what they push past the view.
+It stays on the row that runs across the top edge, so what opens under that row is seen, or else on the
+first one starting in the view:
+
+- **A row taken out** from the top of the view leaves its place to the next that stayed, or to the end of the one
+  before when none did.
+- **A row put somewhere else** among the others does not take the view with it: the next one on screen is kept, and
+  after a sort, which moves them all, the view stays where it is.
 
 ## Following the end
 

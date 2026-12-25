@@ -308,6 +308,28 @@ fn the_scroll_holds_while_a_run_opens_and_shuts() {
     }
 }
 
+/// A run opening under a row the top edge of the view cuts pushes the rows after it down, that row staying where it is.
+#[test]
+fn a_run_opening_under_the_row_across_the_top_edge_is_seen() {
+    for measured in [false, true] {
+        let list = Mounted::sixty(measured);
+        list.viewport.scroll_to(0.0, 10.5 * ROW);
+        list.settle();
+        let (cut, after) = (list.top(10), list.top(11));
+
+        list.open_after(10);
+        list.play(PLAY_MS + 50);
+        assert!(close(list.top(10), cut));
+        assert!(close(list.top(100), after), "the run is on screen");
+        assert!(close(list.top(11), after + 3.0 * ROW));
+
+        list.shut();
+        list.play(PLAY_MS + 50);
+        assert!(close(list.top(10), cut));
+        assert!(close(list.top(11), after));
+    }
+}
+
 /// A run opening near the bottom of the view opens as far as the bottom edge over the whole motion, the rest of it coming at once below the view.
 #[test]
 fn a_run_running_past_the_view_plays_only_as_far_as_its_bottom_edge() {

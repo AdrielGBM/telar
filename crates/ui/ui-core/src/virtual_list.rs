@@ -34,6 +34,9 @@ use crate::row_keys::{Occurrences, hash_key};
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
 
+/// How far the view may stand above the list and still be read as at its top: what a document rounding its offset leaves.
+const TOP_EDGE_SLACK: f32 = 1.0;
+
 /// How far, as a fraction of the current estimate, the mean of the measured rows has to move before the unbuilt rows are re-estimated.
 const ESTIMATE_TOLERANCE: f32 = 0.01;
 
@@ -127,6 +130,28 @@ impl Keys {
     fn holds(&self, key: u64) -> bool {
         self.places.contains_key(&key)
     }
+
+    /// Where each row that is in both these keys and `new`, at the same rank among the rows that are, stood and stands: every one of them unless rows were put in another order.
+    fn in_rank<'a>(&'a self, new: &'a Keys) -> impl Iterator<Item = (usize, usize)> + 'a {
+        let (old_end, new_end) = (self.order.len(), new.order.len());
+        let (before, after) = unchanged_ends(&self.order, &new.order);
+        let left = (before..old_end - after).filter(|&at| new.holds(self.order[at]));
+        let right = (before..new_end - after).filter(|&at| self.holds(new.order[at]));
+        let between = left.zip(right);
+        let between = between.filter(|&(was, now)| self.order[was] == new.order[now]);
+        (0..before).map(|at| (at, at)).chain(between).chain(
+            (0..after)
+                .rev()
+                .map(move |from| (old_end - 1 - from, new_end - 1 - from)),
+        )
+    }
+}
+
+/// How many keys `old` and `new` start with alike, and how many more they end with alike.
+fn unchanged_ends(old: &[u64], new: &[u64]) -> (usize, usize) {
+    let before = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+    let rest = old[before..].iter().rev().zip(new[before..].iter().rev());
+    (before, rest.take_while(|(a, b)| a == b).count())
 }
 
 /// The keys of the rows a list holds and of the runs of its groups, which a row built or no longer built is looked up in to tell whether its item came into the list or was taken out, or the window only moved.
@@ -367,7 +392,7 @@ impl VirtualList {
         let folds = motion.folds();
         let items = adopted_items(&rows, source, group, key, folds.clone());
         let slots = window_slots(&rows, overscan, kept, items, folds.clone());
-        let origin = rows.origin;
+        let handle = Rc::clone(&rows);
         let builder = SlotBuilder {
             rows,
             folds,
@@ -376,7 +401,8 @@ impl VirtualList {
             latest: RefCell::default(),
             build: Box::new(build),
         };
-        let list = reconciled(container_style, slots, origin, builder)?;
+        let list = reconciled(container_style, slots, builder)?;
+        handle.stand_in(list.layout_node());
         Ok(Self { list, kept })
     }
 
@@ -515,7 +541,11 @@ fn adopted_items<Item: 'static>(
                 heights.height(at)
             })
         });
+        let shown = old.and_then(|_| rows.shown());
         rows.adopt(Rc::clone(&new.present.rows));
+        if let (Some(old), Some(shown)) = (old, shown) {
+            rows.stay_on(&shown, &old.present.rows);
+        }
         if let (Some(folds), Some(change)) = (&folds, change) {
             let band = rows.band();
             folds.apply(
@@ -730,7 +760,6 @@ enum Built {
 fn reconciled<Item: RowItem>(
     container_style: LayoutStyle,
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
-    origin: RwSignal<f32>,
     builder: SlotBuilder<Item>,
 ) -> Result<ReactiveList, LayoutError> {
     let builder = Rc::new(builder);
@@ -769,7 +798,6 @@ fn reconciled<Item: RowItem>(
             removed: move |k| held.removed(k),
         },
     )?;
-    follow_origin(origin, list.layout_node());
     Ok(list)
 }
 
@@ -811,19 +839,6 @@ fn group_box<Item: RowItem>(
 /// A column that keeps its height and lays its rows one under the next.
 fn stacked() -> LayoutStyle {
     LayoutStyle::column().shrink(0.0)
-}
-
-/// Keeps `origin` at where the list `node` starts in the scroll's content: a list drawn below a heading or anything else in the same scroll finds the rows on screen from its own top, not from the content's.
-fn follow_origin(origin: RwSignal<f32>, node: NodeId) {
-    let Some(rect) = layout_signal(node) else {
-        return;
-    };
-    effect(move || {
-        let top = rect.get().y;
-        if origin.peek() != top {
-            origin.set(top);
-        }
-    });
 }
 
 /// What a row or a spacer is reconciled under: a row under its key, wherever it stands, and a spacer under nothing of its own, so the spacers of one box are told apart by their order and each keeps its box while its height follows the scroll.
@@ -921,11 +936,15 @@ impl<K> Clone for VirtualRows<K> {
 
 struct Rows {
     viewport: ScrollViewport,
+    /// The box of the list, once built.
+    list: Cell<Option<NodeId>>,
     /// Where the list starts in the scroll's content, once laid out: everything a row is placed at is counted from it.
     origin: RwSignal<f32>,
     header: Cell<f32>,
     heights: RefCell<RowHeights>,
     keys: RefCell<Rc<Keys>>,
+    /// The box of each row built, by its key.
+    built: RefCell<HashMap<u64, NodeId>>,
     /// What has been measured of the rows, in a list whose rows differ.
     measured: Option<Measured>,
     /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
@@ -933,6 +952,16 @@ struct Rows {
     /// A row asked to be brought into view before it had been measured, and the margin it asked for.
     pending: Cell<Option<(usize, f32)>>,
     settling: Cell<bool>,
+}
+
+/// The rows on screen before a change of the items, which the view stays on.
+struct Shown {
+    /// Where among the rows the view starts showing them.
+    top: f32,
+    /// The index of the first of them.
+    first: usize,
+    /// Where each of them starts.
+    tops: Vec<f32>,
 }
 
 /// The heights a measured list has seen, and what it guesses from them for the rows it has not built.
@@ -1131,10 +1160,12 @@ impl Rows {
     fn new(viewport: ScrollViewport, heights: RowHeights, measured: Option<Measured>) -> Rc<Self> {
         Rc::new(Self {
             viewport,
+            list: Cell::new(None),
             origin: signal(0.0),
             header: Cell::new(0.0),
             heights: RefCell::new(heights),
             keys: RefCell::default(),
+            built: RefCell::default(),
             measured,
             revision: signal(0),
             pending: Cell::new(None),
@@ -1192,8 +1223,107 @@ impl Rows {
         self.moved();
     }
 
-    /// Measures the row built for `key` whenever layout places it, in a list whose rows differ.
+    /// The rows on screen, where the list is what the view's top edge shows and the view is the list's to keep: not at the start of the scroll, which is read from its top whatever arrives there, unless it is a scroll that follows its end; nor while it follows it, or rests at snap points.
+    fn shown(&self) -> Option<Shown> {
+        let viewport = &self.viewport;
+        let place = viewport.place();
+        let (_, down) = viewport.placed_travels()?;
+        let (_, y) = viewport.peek_offset();
+        let at_start = down.along(y) <= 0.0 && !place.follows();
+        if !place.opened() || place.is_following() || viewport.snaps() || at_start {
+            return None;
+        }
+        let heights = self.heights.borrow();
+        let top = self.uncovered(y);
+        if top <= -TOP_EDGE_SLACK || top >= heights.offset_of(heights.len()) {
+            return None;
+        }
+        let first = heights.row_at(top);
+        let last = heights.row_at(top + viewport.rect().peek().height - self.header.get());
+        Some(Shown {
+            top,
+            first,
+            tops: (first..=last).map(|at| heights.offset_of(at)).collect(),
+        })
+    }
+
+    /// Takes `list` for the box the rows stand in, and follows where it starts in the scroll's content: a list drawn below a heading or anything else in the same scroll finds the rows on screen from its own top, not from the content's.
+    fn stand_in(&self, list: NodeId) {
+        self.list.set(Some(list));
+        let origin = self.origin;
+        let Some(rect) = layout_signal(list) else {
+            return;
+        };
+        effect(move || {
+            let top = rect.get().y;
+            if origin.peek() != top {
+                origin.set(top);
+            }
+        });
+    }
+
+    /// Moves the view by `by`, along with the rows on screen.
+    fn carry(&self, by: f32) {
+        if let Some(list) = self.list.get() {
+            self.viewport.carry(list, by);
+        }
+    }
+
+    /// Moves the view by however far the row it is on moved as the items changed from the rows `old` names to those there are now, `shown` being what it showed: the row across its top edge, else the first one starting in it. One taken out leaves its place to the next row that stayed, else to the bottom of the one before; one put somewhere else among the others is passed over for the next on screen, and the view is left alone where all of them were, as by a sort.
+    fn stay_on(&self, shown: &Shown, old: &Keys) {
+        let new = Rc::clone(&self.keys.borrow());
+        let on_screen = shown.first..shown.first + shown.tops.len();
+        let next = old.in_rank(&new).find(|(was, _)| *was >= on_screen.start);
+        let across = shown.tops[0] < shown.top;
+        let anchor = match next {
+            Some((was, _)) if was == on_screen.start => was,
+            _ => on_screen.start + usize::from(across),
+        };
+        let top_of = |at: usize| shown.tops.get(at - on_screen.start).copied();
+        let freed = top_of(anchor).unwrap_or(shown.top).max(shown.top);
+        let taken_out = old.order.get(anchor).is_none_or(|key| !new.holds(*key));
+        let heights = self.heights.borrow();
+        let kept = match next {
+            Some((was, now)) if on_screen.contains(&was) => {
+                let stood = match taken_out {
+                    true => freed,
+                    false => shown.tops[was - on_screen.start],
+                };
+                Some((now, heights.offset_of(now) - stood))
+            }
+            _ if on_screen.clone().any(|at| new.holds(old.order[at])) => None,
+            Some((_, now)) => Some((now, heights.offset_of(now) - freed)),
+            None => {
+                let before = old
+                    .in_rank(&new)
+                    .take_while(|(was, _)| *was < on_screen.start);
+                let last = before.last().map(|(_, now)| now);
+                last.map(|now| (now, heights.offset_of(now) + heights.height(now) - freed))
+            }
+        };
+        let node = kept.and_then(|(now, by)| {
+            if by != 0.0 {
+                self.carry(by);
+            }
+            let built = self.built.borrow().get(&new.order[now]).copied();
+            built.map(|node| (node, self.top() + heights.offset_of(now)))
+        });
+        if let Some(list) = self.list.get() {
+            self.viewport.keep(list, node);
+        }
+    }
+
+    /// Notes `node`, the row built for `key`, until it is disposed, and in a list whose rows differ measures it whenever layout places it.
     fn watch(self: &Rc<Self>, key: u64, node: NodeId) {
+        self.built.borrow_mut().insert(key, node);
+        let rows = Rc::downgrade(self);
+        on_cleanup(move || {
+            if let Some(rows) = rows.upgrade()
+                && rows.built.borrow().get(&key) == Some(&node)
+            {
+                rows.built.borrow_mut().remove(&key);
+            }
+        });
         let (Some(rect), Some(_)) = (layout_signal(node), &self.measured) else {
             return;
         };
@@ -1215,7 +1345,7 @@ impl Rows {
             return;
         };
         measured.record(key, height);
-        let (x, y) = self.viewport.peek_offset();
+        let (_, y) = self.viewport.peek_offset();
         let (delta, anchor) = {
             let mut heights = self.heights.borrow_mut();
             let anchor = heights.row_at(self.uncovered(y));
@@ -1224,7 +1354,7 @@ impl Rows {
         if delta != 0.0 {
             batch(|| {
                 if at < anchor {
-                    self.viewport.scroll_to(x, y + delta);
+                    self.carry(delta);
                 }
                 self.moved();
             });
@@ -1257,7 +1387,7 @@ impl Rows {
             return;
         }
         measured.estimate.set(mean.round());
-        let (x, y) = self.viewport.peek_offset();
+        let (_, y) = self.viewport.peek_offset();
         let (before, after) = {
             let mut heights = self.heights.borrow_mut();
             let anchor = heights.row_at(self.uncovered(y));
@@ -1267,7 +1397,7 @@ impl Rows {
         };
         batch(|| {
             if after != before {
-                self.viewport.scroll_to(x, y + after - before);
+                self.carry(after - before);
             }
             self.moved();
         });
@@ -1348,15 +1478,7 @@ impl Rows {
 impl Measured {
     /// Takes the rows that changed between the keys `old` and `new` out of `heights` and puts those now there in their place, forgetting what was measured of the rows gone; `false`, with nothing done, where most rows changed.
     fn splice_changes(&self, heights: &mut HeightIndex, old: &[u64], new: &[u64]) -> bool {
-        let shared = old.len().min(new.len());
-        let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-        let suffix = old[prefix..]
-            .iter()
-            .rev()
-            .zip(new[prefix..].iter().rev())
-            .take(shared - prefix)
-            .take_while(|(a, b)| a == b)
-            .count();
+        let (prefix, suffix) = unchanged_ends(old, new);
         let removed = &old[prefix..old.len() - suffix];
         let added = &new[prefix..new.len() - suffix];
         if removed.len().max(added.len()) * 2 > old.len().max(new.len()) {
@@ -1415,6 +1537,10 @@ impl Measured {
 #[cfg(test)]
 #[path = "virtual_list.kept.test.rs"]
 mod kept_tests;
+
+#[cfg(test)]
+#[path = "virtual_list.place.test.rs"]
+mod place_tests;
 
 #[cfg(test)]
 #[path = "virtual_list.test.rs"]

@@ -76,22 +76,23 @@ impl GestureVelocity {
 /// One scroll offset carrying on under its own momentum.
 pub(crate) struct Fling {
     offset: RwSignal<f32>,
-    /// Where it may travel between, read once when the fling starts: the content does not resize under a gesture nobody is making.
-    bounds: (f32, f32),
+    /// Where it may travel between, read at each step: rows arriving above the view move both the offset and how far it may go.
+    room: Box<dyn Fn() -> (f32, f32)>,
     velocity: Cell<f32>,
     last: Cell<Instant>,
     stopped: Cell<bool>,
 }
 
 impl Fling {
-    /// Starts `offset` moving at `velocity` logical pixels a second, within `bounds`.
+    /// Starts `offset` moving at `velocity` logical pixels a second, within what `room` says.
     ///
     /// `None` where there is nothing to carry: too slow to mean anything, or already against the edge it is heading for.
     pub(crate) fn start(
         offset: RwSignal<f32>,
         velocity: f32,
-        bounds: (f32, f32),
+        room: impl Fn() -> (f32, f32) + 'static,
     ) -> Option<Rc<Self>> {
+        let bounds = room();
         if velocity.abs() < MIN_VELOCITY || bounds.1 <= bounds.0 {
             return None;
         }
@@ -101,7 +102,7 @@ impl Fling {
         }
         let fling = Rc::new(Self {
             offset,
-            bounds,
+            room: Box::new(room),
             velocity: Cell::new(velocity),
             last: Cell::new(reactive_core::thread_clock_now()),
             stopped: Cell::new(false),
@@ -136,7 +137,7 @@ impl motion_core::Tickable for Fling {
         }
         let velocity = self.velocity.get();
         let moved = self.offset.peek() + velocity * seconds;
-        let clamped = moved.clamp(self.bounds.0, self.bounds.1);
+        let clamped = self.within_room(moved);
         self.offset.set(clamped);
         // Meeting the end stops it, rather than pressing on against a bound it cannot pass.
         if clamped != moved {
@@ -160,10 +161,14 @@ impl motion_core::Tickable for Fling {
 }
 
 impl Fling {
+    fn within_room(&self, to: f32) -> f32 {
+        let (lowest, highest) = (self.room)();
+        to.clamp(lowest, highest.max(lowest))
+    }
+
     /// Lands where the decay would have stopped it, for a zero time scale.
     fn finish(&self) {
-        let rest = (self.offset.peek() + decay_travel(self.velocity.get()))
-            .clamp(self.bounds.0, self.bounds.1);
+        let rest = self.within_room(self.offset.peek() + decay_travel(self.velocity.get()));
         self.offset.set(rest);
         self.stopped.set(true);
     }

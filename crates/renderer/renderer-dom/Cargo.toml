@@ -183,5 +183,9 @@ name = "drag_scroll"
 path = "src/drag_scroll.test.rs"
 
 [[test]]
+name = "list_place"
+path = "src/list_place.test.rs"
+
+[[test]]
 name = "sideways_wheel"
 path = "src/sideways_wheel.test.rs"

@@ -942,27 +942,37 @@ impl ScrollCore {
         let glides = ui_tree::element_capture();
         let snap = &self.snap;
         let mut landed = [false, false];
-        let mut fling =
-            |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32, travel: Travel| {
-                if snapping == Some(axis) && snap.rest_after(velocity) {
-                    landed[match axis {
-                        crate::Axis::Horizontal => 0,
-                        crate::Axis::Vertical => 1,
-                    }] = true;
-                    return None;
+        let (content, direction) = (self.content_rect_signal, Rc::clone(&self.direction));
+        let place = Rc::clone(&self.place);
+        let mut fling = |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32| {
+            if snapping == Some(axis) && snap.rest_after(velocity) {
+                landed[match axis {
+                    crate::Axis::Horizontal => 0,
+                    crate::Axis::Vertical => 1,
+                }] = true;
+                return None;
+            }
+            match glides {
+                true => None,
+                false => {
+                    let (direction, place) = (Rc::clone(&direction), Rc::clone(&place));
+                    let room = move || {
+                        let (across, down) = travels(viewport, content.peek(), direction());
+                        match axis {
+                            crate::Axis::Horizontal => (across.lowest(), across.highest()),
+                            crate::Axis::Vertical => {
+                                let ahead = place.ahead().unwrap_or(down.lowest());
+                                (down.lowest(), down.highest().max(ahead))
+                            }
+                        }
+                    };
+                    crate::fling::Fling::start(offset, velocity, room)
                 }
-                match glides {
-                    true => None,
-                    false => crate::fling::Fling::start(
-                        offset,
-                        velocity,
-                        (travel.lowest(), travel.highest()),
-                    ),
-                }
-            };
+            }
+        };
         self.flings = [
-            fling(crate::Axis::Horizontal, self.scroll_x, velocity.0, across),
-            fling(crate::Axis::Vertical, self.scroll_y, velocity.1, down),
+            fling(crate::Axis::Horizontal, self.scroll_x, velocity.0),
+            fling(crate::Axis::Vertical, self.scroll_y, velocity.1),
         ];
         if glides && moved {
             let coasted =
@@ -1307,6 +1317,19 @@ impl ScrollViewport {
     /// Asks for the offset `(x, y)` as it stands, already within the content.
     pub(crate) fn command(&self, x: f32, y: f32) {
         command_offset(self.set_x, self.set_y, &self.commanded, ScrollTo::at(x, y));
+    }
+
+    /// Moves the view by `by` along with the rows `list` moves under it, so what it shows stays where it is: how far down it may go is left to the layout, which may still be to come.
+    pub(crate) fn carry(&self, list: NodeId, by: f32) {
+        let (x, y) = self.peek_offset();
+        let to = self.bounds().1.not_before_start(y + by);
+        self.place.carried(list, y, to);
+        self.command(x, to);
+    }
+
+    /// Leaves the view on `row`, a box of `list`, whose items changed, and where the layout to come starts it, wherever else what is around it moves it.
+    pub(crate) fn keep(&self, list: NodeId, row: Option<(NodeId, f32)>) {
+        self.place.keep(list, row, self.set_y.peek());
     }
 
     /// Whether the view comes to rest at snap points, which keep the item it rests at in view by themselves.
