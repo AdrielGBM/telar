@@ -819,7 +819,7 @@ pub fn set_own_direction(node: NodeId, direction: Option<Direction>) {
     });
 }
 
-/// Applies `change` to `node`'s style, then tells whoever read its [`declared_css`] if that CSS is no longer what they read.
+/// Applies `change` to `node`'s style, then tells whoever read its [`declared_css`], or that of a box it holds, if that CSS is no longer what they read.
 ///
 /// A box's rect is not enough to follow: a sticky box switched off where it was not displaced keeps its rect, and the document would go on sticking it.
 fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
@@ -844,6 +844,7 @@ fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
     for read in moved.into_iter().flatten().filter(|read| read.is_alive()) {
         read.update(|generation| *generation = generation.wrapping_add(1));
     }
+    announce_relinks();
     result
 }
 
@@ -1447,6 +1448,10 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
 #[cfg(test)]
 #[path = "context.sticky.test.rs"]
 mod sticky_tests;
+
+#[cfg(test)]
+#[path = "context.centering.test.rs"]
+mod centering_tests;
 
 #[cfg(test)]
 #[path = "context.direction.test.rs"]

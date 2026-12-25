@@ -443,8 +443,8 @@ element group
                                               rect 97,285 150x76 fill=#ffffffff radius=10 shadow=0,2,6,0,#0000002e
                                             end
                                             element group
-                                              matrix 1,0,0,1,97,369
-                                                text 0,0 150x14.4 "low" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              matrix 1,0,0,1,162,369
+                                                text 0,0 20x14.4 "low" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                               end
                                             end
                                           end
@@ -453,8 +453,8 @@ element group
                                               rect 267,285 150x76 fill=#ffffffff radius=10 shadow=0,6,16,0,#00000033
                                             end
                                             element group
-                                              matrix 1,0,0,1,267,369
-                                                text 0,0 150x14.4 "medium" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              matrix 1,0,0,1,319,369
+                                                text 0,0 46x14.4 "medium" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                               end
                                             end
                                           end
@@ -463,8 +463,8 @@ element group
                                               rect 437,285 150x76 fill=#ffffffff radius=10 shadow=0,12,28,0,#0000003d
                                             end
                                             element group
-                                              matrix 1,0,0,1,437,369
-                                                text 0,0 150x14.4 "high" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              matrix 1,0,0,1,500,369
+                                                text 0,0 24.47x14.4 "high" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                               end
                                             end
                                           end
@@ -601,7 +601,7 @@ element group
                                                     end
                                                     element group
                                                       matrix 1,0,0,1,48,107
-                                                        text 0,8 752x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                                        text 0,0 752x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
                                                       end
                                                     end
                                                   end
@@ -774,8 +774,8 @@ element group
                                             rect 85,923 150x72 fill=#3b5bdbff radius=12 shadow=0,8,22,0,#3b5bdbff
                                           end
                                           element group
-                                            matrix 1,0,0,1,85,1005
-                                              text 0,0 150x14.4 "primary" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            matrix 1,0,0,1,138,1005
+                                              text 0,0 44x14.4 "primary" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                             end
                                           end
                                         end
@@ -784,8 +784,8 @@ element group
                                             rect 255,923 150x72 fill=#e0484aff radius=12 shadow=0,8,22,0,#e0484aff
                                           end
                                           element group
-                                            matrix 1,0,0,1,255,1005
-                                              text 0,0 150x14.4 "danger" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            matrix 1,0,0,1,310,1005
+                                              text 0,0 40.06x14.4 "danger" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                             end
                                           end
                                         end
@@ -794,8 +794,8 @@ element group
                                             rect 425,923 150x72 fill=#7a45f0ff radius=12 shadow=0,8,22,0,#7a45f0ff
                                           end
                                           element group
-                                            matrix 1,0,0,1,425,1005
-                                              text 0,0 150x14.4 "purple" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            matrix 1,0,0,1,482,1005
+                                              text 0,0 36.41x14.4 "purple" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                             end
                                           end
                                         end

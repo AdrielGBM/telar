@@ -76,8 +76,8 @@ element group
               end
             end
             element group
-              matrix 1,0,0,1,230,347
-                text 0,0 340x16.8 "Conversation compacted" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=en
+              matrix 1,0,0,1,317,347
+                text 0,0 166x16.8 "Conversation compacted" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=en
               end
             end
           end

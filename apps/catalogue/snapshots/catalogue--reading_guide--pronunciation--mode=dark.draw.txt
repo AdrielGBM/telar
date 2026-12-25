@@ -8,7 +8,7 @@ element group
           rect 16,16 649x187 fill=#1c1f29ff
           element group
             matrix 1,0,0,1,40,40
-              text 0,0 601.34x45.6 "The colonel led the choir home." size=28 family=sans-serif weight=400 color=#ebedf5ff lang=en span=4..11[] span=20..25[]
+              text 0,0 418x45.6 "The colonel led the choir home." size=28 family=sans-serif weight=400 color=#ebedf5ff lang=en span=4..11[] span=20..25[]
             end
           end
           element group

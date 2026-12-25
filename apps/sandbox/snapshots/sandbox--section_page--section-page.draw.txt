@@ -53,8 +53,8 @@ element group
                                   rect 73,243 243x72 fill=linear(73,279>316,279;#e0484aff@0;#3b5bdbff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,73,321
-                                    text 0,0 243.33x14.4 "horizontal" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,167,321
+                                    text 0,0 56.2x14.4 "horizontal" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end
@@ -63,8 +63,8 @@ element group
                                   rect 328,243 244x72 fill=linear(450,243>450,315;#7a45f0ff@0;#2f9e6fff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,328,321
-                                    text 0,0 244x14.4 "vertical (the default)" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,393,321
+                                    text 0,0 114.63x14.4 "vertical (the default)" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end
@@ -73,8 +73,8 @@ element group
                                   rect 584,243 243x72 fill=linear(584,243>827,315;#f2a624ff@0;#e0484aff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,584,321
-                                    text 0,0 243.33x14.4 "diagonal" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,681,321
+                                    text 0,0 48.28x14.4 "diagonal" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end
@@ -182,7 +182,7 @@ element group
                                           end
                                           element group
                                             matrix 1,0,0,1,48,76
-                                              text 0,8 732x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                              text 0,0 732x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
                                             end
                                           end
                                         end
@@ -252,7 +252,7 @@ element group
                                           end
                                           element group
                                             matrix 1,0,0,1,48,153
-                                              text 0,8 732x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                              text 0,0 732x0 "" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
                                             end
                                           end
                                         end
@@ -487,8 +487,8 @@ element group
                                   rect 73,1238 243x80 fill=radial(70,0,0,70,194.5,1278;#22aecbff@0;#3b5bdbff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,73,1324
-                                    text 0,0 243.33x14.4 "radius 70" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,168,1324
+                                    text 0,0 53x14.4 "radius 70" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end
@@ -497,8 +497,8 @@ element group
                                   rect 328,1238 244x80 fill=radial(40,0,0,40,450,1278;#f2a624ff@0;#e0484aff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,328,1324
-                                    text 0,0 244x14.4 "default radius" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,411,1324
+                                    text 0,0 78x14.4 "default radius" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end
@@ -507,8 +507,8 @@ element group
                                   rect 584,1238 243x80 fill=radial(80,0,0,80,705.5,1278;#2f9e6fff@0;#22aecbff@0.45;#7a45f0ff@1) radius=10
                                 end
                                 element group
-                                  matrix 1,0,0,1,584,1324
-                                    text 0,0 243.33x14.4 "3 stops, the middle at 0.45" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                  matrix 1,0,0,1,630,1324
+                                    text 0,0 151.06x14.4 "3 stops, the middle at 0.45" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
                                   end
                                 end
                               end

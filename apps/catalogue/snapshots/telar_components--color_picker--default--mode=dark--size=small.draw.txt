@@ -307,8 +307,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,342,405
-                        text 0,0 45.62x12.5 "R" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                      matrix 1,0,0,1,361,405
+                        text 0,0 7x12.5 "R" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
@@ -326,8 +326,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,389,405
-                        text 0,0 45.62x12.5 "G" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                      matrix 1,0,0,1,408,405
+                        text 0,0 7.78x12.5 "G" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
@@ -345,8 +345,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,436,405
-                        text 0,0 45.62x12.5 "B" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                      matrix 1,0,0,1,455,405
+                        text 0,0 7x12.5 "B" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end
@@ -364,8 +364,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,483,405
-                        text 0,0 46x12.5 "A" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                      matrix 1,0,0,1,502,405
+                        text 0,0 7.19x12.5 "A" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                       end
                     end
                   end

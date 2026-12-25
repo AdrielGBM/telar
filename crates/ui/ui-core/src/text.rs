@@ -556,9 +556,9 @@ impl Text {
     }
 }
 
-/// The layout a text's node takes for `style`: stretched across its parent's cross axis unless the text says where it stands, since a measured leaf left to the parent's `align` collapses to nothing across.
+/// The layout a text's node takes for `style`: where the box around it aligns what it holds, its lines centered by their capitals wherever it is given more height than they take.
 fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
-    style.align_self_stretch_unless_set()
+    style.centers_in_its_height()
 }
 
 /// What a text does toward the selection of the block it is in: the run of presses on it, the drag a press started, the finger held on it, and the text cursor the mouse shows over it.

@@ -8,8 +8,8 @@ element group
           element group
             rect 16,16 150x44 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=8
             element group
-              matrix 1,0,0,1,16,31
-                text 0,0 150x14.4 "empty" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+              matrix 1,0,0,1,73,31
+                text 0,0 36x14.4 "empty" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
               end
             end
           end

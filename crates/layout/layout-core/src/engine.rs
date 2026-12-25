@@ -91,7 +91,7 @@ pub struct LayoutEngine {
     live: FxHashSet<NodeId>,
     /// The nodes that say a direction of their own, read on every climb [`use_direction_at`](Self::use_direction_at) makes, which is how a tree with none skips the climb.
     directed: FxHashMap<NodeId, Direction>,
-    /// The nodes whose CSS a change of the direction above them, or of their own, or of the engine's, rewrote since [`take_redirected`](Self::take_redirected) last emptied it.
+    /// The nodes whose CSS was rewritten by a change of the direction above them, of their own or of the engine's, or of how the box around them aligns what it holds, since [`take_redirected`](Self::take_redirected) last emptied it.
     redirected: FxHashSet<NodeId>,
     /// The insets of every sticky node as last resolved, which taffy never sees.
     sticky: FxHashMap<NodeId, StickyInsets>,
@@ -187,7 +187,7 @@ impl LayoutEngine {
         self.redirect_children(node);
     }
 
-    /// Takes the nodes whose CSS a change of direction rewrote since the last take: a node moved under a box with a direction of its own or out from under one, one beneath a box whose own direction changed, or that box itself; and a node hung from a measured node, which holds it inline among what it measures.
+    /// Takes the nodes whose CSS something other than their own style rewrote since the last take: a node moved under a box with a direction of its own or out from under one, one beneath a box whose own direction changed, or that box itself; a leaf that [centers what it draws](LayoutStyle::centers_in_its_height) in a box that began or ceased to center it; and a node hung from a measured node, which holds it inline among what it measures.
     pub fn take_redirected(&mut self) -> FxHashSet<NodeId> {
         std::mem::take(&mut self.redirected)
     }
@@ -208,6 +208,7 @@ impl LayoutEngine {
         let direction = self.direction_at(node);
         let mut resolved = style.resolve(direction, surface, grid);
         self.place_leading_margin(node, style, &mut resolved);
+        resolved.align_self = self.alignment_in_place(node, style);
         let held = self
             .tree
             .parent(node)
@@ -367,7 +368,7 @@ impl LayoutEngine {
         self.refit_children(node);
     }
 
-    /// Resolves `style` and pushes it to taffy, placing what `resolve` cannot because it depends on the parent: the leading margin, whose physical edge follows the parent's axis, and the alignment of an item sized by its content.
+    /// Resolves `style` and pushes it to taffy, placing what `resolve` cannot because it depends on the parent: the leading margin, whose physical edge follows the parent's axis, and the alignment of an item sized by its content or centering what it draws.
     fn push_resolved(&mut self, node: NodeId, style: &LayoutStyle) {
         let direction = style
             .logical
@@ -377,6 +378,7 @@ impl LayoutEngine {
         self.note_sticky(node, style, direction);
         self.place_leading_margin(node, style, &mut resolved);
         self.tree.set_height_share(node, style.logical.height_share);
+        resolved.align_self = self.alignment_in_place(node, style);
         self.fall_back_from_stretch(node, &mut resolved);
         self.tree.set_style(node, resolved, style.arrangement());
     }
@@ -397,19 +399,46 @@ impl LayoutEngine {
         }
     }
 
-    /// Re-resolves the boxes `parent` lays out that are sized by their content, whose alignment depends on `parent`'s style.
+    /// How `node`, built from `style`, stands across the box laying it out: as `style` says, or stretched where that box would center up and down a leaf that [centers what it draws](LayoutStyle::centers_in_its_height) itself.
+    fn alignment_in_place(&self, node: NodeId, style: &LayoutStyle) -> Option<taffy::AlignSelf> {
+        let written = style.inner.align_self;
+        if written.is_some() || !style.logical.centers_in_its_height {
+            return written;
+        }
+        let parent = self
+            .tree
+            .layout_parent(node)
+            .and_then(|parent| self.style_of(parent))?;
+        let up_and_down = match parent.display {
+            taffy::Display::Flex => matches!(
+                parent.flex_direction,
+                taffy::FlexDirection::Row | taffy::FlexDirection::RowReverse
+            ),
+            taffy::Display::Grid => true,
+            _ => false,
+        };
+        (up_and_down && parent.align_items.keyword == taffy::AlignItemsKeyword::Center)
+            .then_some(taffy::AlignSelf::STRETCH)
+    }
+
+    /// Re-resolves the boxes `parent` lays out whose alignment depends on `parent`'s style: those sized by their content, and those centering what they draw where that changed.
     fn refit_children(&mut self, parent: NodeId) {
-        let content_sized: Vec<(NodeId, LayoutStyle)> = self
+        let dependent: Vec<(NodeId, LayoutStyle)> = self
             .tree
             .flow_children(parent)
             .into_iter()
             .filter_map(|child| {
                 let style = self.styles.get(&child)?;
-                style.is_content_sized().then(|| (child, style.clone()))
+                let realigned = style.logical.centers_in_its_height
+                    && self.alignment_in_place(child, style) != self.tree.style(child).align_self;
+                (style.is_content_sized() || realigned).then(|| (child, style.clone()))
             })
             .collect();
-        for (child, style) in content_sized {
+        for (child, style) in dependent {
             self.push_resolved(child, &style);
+            if style.logical.centers_in_its_height {
+                self.redirected.insert(child);
+            }
         }
     }
 
@@ -1381,6 +1410,10 @@ mod grid_tests;
 #[cfg(test)]
 #[path = "engine.content.test.rs"]
 mod content_tests;
+
+#[cfg(test)]
+#[path = "engine.centering.test.rs"]
+mod centering_tests;
 
 #[cfg(test)]
 #[path = "engine.contents.test.rs"]

@@ -105,80 +105,29 @@ element group
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,384,234
-                            text 0,0 32x16.8 "۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,396,234
+                            text 0,0 8.44x16.8 "۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,418,234
-                            text 0,0 32x16.8 "۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,430,234
+                            text 0,0 8.44x16.8 "۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,452,234
-                            text 0,0 32x16.8 "۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,464,234
+                            text 0,0 8.44x16.8 "۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,486,234
-                            text 0,0 32x16.8 "۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                    end
-                    element row
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,282,268
-                            text 0,0 32x16.8 "۵" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,316,268
-                            text 0,0 32x16.8 "۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,350,268
-                            text 0,0 32x16.8 "۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,384,268
-                            text 0,0 32x16.8 "۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,418,268
-                            text 0,0 32x16.8 "۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,452,268
-                            text 0,0 32x16.8 "۱۰" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
-                          end
-                        end
-                      end
-                      element gridcell
-                        element group
-                          matrix 1,0,0,1,486,268
-                            text 0,0 32x16.8 "۱۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,498,234
+                            text 0,0 8.44x16.8 "۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
@@ -186,50 +135,50 @@ element group
                     element row
                       element gridcell
                         element group
-                          matrix 1,0,0,1,282,302
-                            text 0,0 32x16.8 "۱۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,294,268
+                            text 0,0 8.44x16.8 "۵" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,316,302
-                            text 0,0 32x16.8 "۱۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,328,268
+                            text 0,0 8.44x16.8 "۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,350,302
-                            text 0,0 32x16.8 "۱۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,362,268
+                            text 0,0 8.44x16.8 "۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,384,302
-                            text 0,0 32x16.8 "۱۵" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,396,268
+                            text 0,0 8.44x16.8 "۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,418,302
-                            text 0,0 32x16.8 "۱۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,430,268
+                            text 0,0 8.44x16.8 "۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,452,302
-                            text 0,0 32x16.8 "۱۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,460,268
+                            text 0,0 16.86x16.8 "۱۰" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,486,302
-                            text 0,0 32x16.8 "۱۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,494,268
+                            text 0,0 16.86x16.8 "۱۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
@@ -237,51 +186,102 @@ element group
                     element row
                       element gridcell
                         element group
-                          matrix 1,0,0,1,282,336
-                            text 0,0 32x16.8 "۱۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,290,302
+                            text 0,0 16.86x16.8 "۱۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,316,336
-                            text 0,0 32x16.8 "۲۰" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,324,302
+                            text 0,0 16.86x16.8 "۱۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,350,336
-                            text 0,0 32x16.8 "۲۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,358,302
+                            text 0,0 16.86x16.8 "۱۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,384,336
-                            text 0,0 32x16.8 "۲۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,392,302
+                            text 0,0 16.86x16.8 "۱۵" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,418,336
-                            text 0,0 32x16.8 "۲۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,426,302
+                            text 0,0 16.86x16.8 "۱۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,452,336
-                            text 0,0 32x16.8 "۲۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,460,302
+                            text 0,0 16.86x16.8 "۱۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,494,302
+                            text 0,0 16.86x16.8 "۱۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                    end
+                    element row
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,290,336
+                            text 0,0 16.86x16.8 "۱۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,324,336
+                            text 0,0 16.86x16.8 "۲۰" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,358,336
+                            text 0,0 16.86x16.8 "۲۱" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,392,336
+                            text 0,0 16.86x16.8 "۲۲" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,426,336
+                            text 0,0 16.86x16.8 "۲۳" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          end
+                        end
+                      end
+                      element gridcell
+                        element group
+                          matrix 1,0,0,1,460,336
+                            text 0,0 16.86x16.8 "۲۴" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         rect 486,328 32x32 fill=#4261edff border=1 border-color=#4261edff radius=10
                         element group
-                          matrix 1,0,0,1,486,336
-                            text 0,0 32x16.8 "۲۵" size=14 family=sans-serif weight=600 color=#ffffffff align=center lang=fa
+                          matrix 1,0,0,1,494,336
+                            text 0,0 16.86x16.8 "۲۵" size=14 family=sans-serif weight=600 color=#ffffffff align=center lang=fa
                           end
                         end
                       end
@@ -289,29 +289,29 @@ element group
                     element row
                       element gridcell
                         element group
-                          matrix 1,0,0,1,282,370
-                            text 0,0 32x16.8 "۲۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,290,370
+                            text 0,0 16.86x16.8 "۲۶" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,316,370
-                            text 0,0 32x16.8 "۲۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,324,370
+                            text 0,0 16.86x16.8 "۲۷" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,350,370
-                            text 0,0 32x16.8 "۲۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,358,370
+                            text 0,0 16.86x16.8 "۲۸" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end
                       element gridcell
                         element group
-                          matrix 1,0,0,1,384,370
-                            text 0,0 32x16.8 "۲۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
+                          matrix 1,0,0,1,392,370
+                            text 0,0 16.86x16.8 "۲۹" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=fa
                           end
                         end
                       end

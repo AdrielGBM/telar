@@ -25,8 +25,8 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,183,301
-                  text 0,0 434x37.8 "Designs you create, and files your team shares with you, are kept here." size=15.75 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                matrix 1,0,0,1,190,301
+                  text 0,0 420.3x37.8 "Designs you create, and files your team shares with you, are kept here." size=15.75 family=sans-serif weight=400 color=#616680ff align=center lang=en
                 end
               end
             end

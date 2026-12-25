@@ -70,7 +70,7 @@ canvas.expect_focused(logo)?;
 col pad:16
     col track_node_id:pane width:320 height:200 fill:$theme.surface_alt radius:8
         context_menu within:pane grow:1
-            col slot:"target" grow:1 pad:16 align:end
+            col slot:"target" grow:1 pad:16
                 text "Context menu"
             item label:"Cut" shortcut:"Mod+X"
             item label:"Copy" shortcut:"Mod+C"

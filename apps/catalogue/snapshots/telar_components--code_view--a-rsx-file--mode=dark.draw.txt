@@ -120,7 +120,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,36,85
-                            text 0,8 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
+                            text 0,0 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
                           end
                         end
                       end
@@ -148,7 +148,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,36,116
-                            text 0,8 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
+                            text 0,0 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
                           end
                         end
                       end
@@ -190,7 +190,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,36,163
-                            text 0,8 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
+                            text 0,0 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
                           end
                         end
                       end
@@ -288,7 +288,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,36,271
-                            text 0,8 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
+                            text 0,0 589.34x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en
                           end
                         end
                       end

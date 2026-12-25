@@ -1086,6 +1086,70 @@ fn a_text_keeps_the_alignment_written_on_it() {
     assert_eq!((stretched.y, stretched.height), (0.0, 100.0));
 }
 
+/// Where a text stands along the axis a box 400 by 100 aligns what it holds on, as `(start, extent)`.
+fn aligned(text: &'static str, align: layout_core::AlignItems, column: bool) -> (f32, f32) {
+    reset_layout_runtime();
+    let (rect, _built) = OwnedBuild::run(|| {
+        let text = Text::new(
+            move || text.to_string(),
+            LayoutStyle::new(),
+            || TextStyle::new(13.0, Color::BLACK),
+        )
+        .unwrap();
+        let node = text.layout_node();
+        let style = LayoutStyle::new().width(400.0).height(100.0).align(align);
+        let style = match column {
+            true => style.flex_column(),
+            false => style.flex_row(),
+        };
+        let around = new_container(style, &[node]).unwrap();
+        compute_layout(
+            around,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        layout_signal(node).unwrap().get()
+    });
+    match column {
+        true => (rect.x, rect.width),
+        false => (rect.y, rect.height),
+    }
+}
+
+#[test]
+fn a_text_stands_across_a_column_where_the_column_aligns_what_it_holds() {
+    let (start, width) = aligned("Centered", layout_core::AlignItems::CENTER, true);
+    assert!(width > 0.0 && width < 200.0, "{width}");
+    assert!((start - (400.0 - width) / 2.0).abs() <= 1.0, "{start}");
+    let (start, width) = aligned("At the end", layout_core::AlignItems::END, true);
+    assert!((start + width - 400.0).abs() <= 1.0, "{start} {width}");
+    assert_eq!(
+        aligned("Stretched", layout_core::AlignItems::STRETCH, true),
+        (0.0, 400.0)
+    );
+}
+
+/// The whole height of a row that centers it is the text's, which centers its lines there by their capitals.
+#[test]
+fn a_text_stands_up_and_down_a_row_where_the_row_aligns_what_it_holds() {
+    let (start, height) = aligned("At the top", layout_core::AlignItems::START, false);
+    assert!(start == 0.0 && height < 50.0, "{start} {height}");
+    let (start, height) = aligned("At the bottom", layout_core::AlignItems::END, false);
+    assert!((start + height - 100.0).abs() <= 1.0, "{start} {height}");
+    assert_eq!(
+        aligned("Centered", layout_core::AlignItems::CENTER, false),
+        (0.0, 100.0)
+    );
+}
+
+#[test]
+fn a_text_too_long_for_the_box_centering_it_wraps_inside_it() {
+    const LONG: &str = "A sentence with more words in it than there is room for on a single line of the box that centers it, so it goes on below.";
+    let (start, width) = aligned(LONG, layout_core::AlignItems::CENTER, true);
+    assert!(start >= 0.0 && start + width <= 400.5, "{start} {width}");
+}
+
 /// The paint a text leaf draws its words in.
 fn drawn_ink(node: &RenderNode) -> Option<Paint> {
     match node {

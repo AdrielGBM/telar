@@ -6,8 +6,8 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,319,270
-              text 0,0 162.11x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
+            matrix 1,0,0,1,350,270
+              text 0,0 100.14x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
             end
           end
           element navigation

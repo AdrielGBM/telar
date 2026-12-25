@@ -270,8 +270,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,414,420
-                        text 0,0 52x14.28 "R" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
+                      matrix 1,0,0,1,436,420
+                        text 0,0 8x14.28 "R" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
                       end
                     end
                   end
@@ -289,8 +289,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,360,420
-                        text 0,0 52x14.28 "G" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
+                      matrix 1,0,0,1,382,420
+                        text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
                       end
                     end
                   end
@@ -308,8 +308,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,307,420
-                        text 0,0 51.75x14.28 "B" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
+                      matrix 1,0,0,1,329,420
+                        text 0,0 8x14.28 "B" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
                       end
                     end
                   end
@@ -327,8 +327,8 @@ element group
                       end
                     end
                     element group
-                      matrix 1,0,0,1,253,420
-                        text 0,0 52x14.28 "A" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
+                      matrix 1,0,0,1,275,420
+                        text 0,0 8.22x14.28 "A" size=11.9 family=sans-serif weight=400 color=#171a2eb3 align=center dir=rtl lang=ar
                       end
                     end
                   end

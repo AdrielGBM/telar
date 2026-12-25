@@ -111,52 +111,52 @@ element group
               element group
                 rect 24,1035 342x105 fill=#ffffffff border=1 border-color=#dbdeedff radius=14
                 element group
-                  matrix 1,0,0,1,48,1059
-                    text 0,0 294x36 "60 fps" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
+                  matrix 1,0,0,1,149,1059
+                    text 0,0 92x36 "60 fps" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,48,1101
-                    text 0,0 294x15.6 "software + wgpu" size=13 family=sans-serif weight=400 color=#545973ff lang=en
+                  matrix 1,0,0,1,143,1101
+                    text 0,0 104x15.6 "software + wgpu" size=13 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
               element group
                 rect 24,1160 342x106 fill=#ffffffff border=1 border-color=#dbdeedff radius=14
                 element group
-                  matrix 1,0,0,1,48,1184
-                    text 0,0 294x36 "25" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
+                  matrix 1,0,0,1,177,1184
+                    text 0,0 36.09x36 "25" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,48,1226
-                    text 0,0 294x15.6 "modular crates" size=13 family=sans-serif weight=400 color=#545973ff lang=en
+                  matrix 1,0,0,1,149,1226
+                    text 0,0 92.02x15.6 "modular crates" size=13 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
               element group
                 rect 24,1286 342x106 fill=#ffffffff border=1 border-color=#dbdeedff radius=14
                 element group
-                  matrix 1,0,0,1,48,1310
-                    text 0,0 294x36 "2" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
+                  matrix 1,0,0,1,186,1310
+                    text 0,0 18.3x36 "2" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,48,1352
-                    text 0,0 294x15.6 "render backends" size=13 family=sans-serif weight=400 color=#545973ff lang=en
+                  matrix 1,0,0,1,143,1352
+                    text 0,0 104x15.6 "render backends" size=13 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
               element group
                 rect 24,1412 342x105 fill=#ffffffff border=1 border-color=#dbdeedff radius=14
                 element group
-                  matrix 1,0,0,1,48,1436
-                    text 0,0 294x36 "0" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
+                  matrix 1,0,0,1,186,1436
+                    text 0,0 18.94x36 "0" size=30 family=sans-serif weight=400 color=#4361eeff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,48,1478
-                    text 0,0 294x15.6 "runtime GC pauses" size=13 family=sans-serif weight=400 color=#545973ff lang=en
+                  matrix 1,0,0,1,136,1478
+                    text 0,0 118x15.6 "runtime GC pauses" size=13 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
               end
@@ -374,13 +374,13 @@ element group
           rect 0,4094 390x248 fill=#4361eeff
           element group
             element group
-              matrix 1,0,0,1,24,4158
-                text 0,0 342x36 "Join the private beta" size=30 family=sans-serif weight=400 color=#ffffffff lang=en
+              matrix 1,0,0,1,50,4158
+                text 0,0 290.92x36 "Join the private beta" size=30 family=sans-serif weight=400 color=#ffffffff lang=en
               end
             end
             element group
-              matrix 1,0,0,1,24,4210
-                text 0,0 342x19.2 "200 of 200 seats remaining" size=16 family=sans-serif weight=400 color=#ffffffff lang=en
+              matrix 1,0,0,1,91,4210
+                text 0,0 208.41x19.2 "200 of 200 seats remaining" size=16 family=sans-serif weight=400 color=#ffffffff lang=en
               end
             end
             element group

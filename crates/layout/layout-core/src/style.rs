@@ -287,6 +287,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) bordered: bool,
     /// Set by [`LayoutStyle::sticky`] and [`LayoutStyle::sticky_when`]. Taffy has no sticky position and would read the insets as a relative offset, so they are taken out of what it is handed whether the node sticks right now or not.
     pub(crate) sticky: Sticky,
+    /// Set by [`LayoutStyle::centers_in_its_height`].
+    pub(crate) centers_in_its_height: bool,
     /// Set by [`LayoutStyle::contents`].
     pub(crate) contents: bool,
     /// Set by [`LayoutStyle::cols`], and cleared by [`LayoutStyle::col_tracks`].
@@ -834,6 +836,12 @@ impl LayoutStyle {
         self.inner
             .align_self
             .get_or_insert(taffy::AlignSelf::STRETCH);
+        self
+    }
+
+    /// Says that this leaf centers what it draws in the height it is given, as a text centers its lines by their capitals rather than by their line box. A box that would center it up and down gives it its whole height instead, unless an `align_self` is written on it; anywhere else it stands where the box's `align` places it.
+    pub fn centers_in_its_height(mut self) -> Self {
+        self.logical.centers_in_its_height = true;
         self
     }
 
