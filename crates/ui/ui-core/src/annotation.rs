@@ -234,6 +234,14 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
+    /// Keeps what changes inside this box from being announced while `silences` reads true, though it is in a live region ([`Role::live`]): an answer still being written in a log, which a reader would otherwise hear piece by piece. What it holds is still read where it stands. It only silences: a box that announces is one whose role does, and one inside this box still speaks.
+    fn silent(self, silences: impl Fn() -> bool + 'static) -> Self {
+        follow(self.layout_node(), move |annotation| {
+            annotation.silent = silences();
+        });
+        self
+    }
+
     /// What this box is, said from outside the widget that made it: a region, an article, a heading, a live region, an item of the list around it, or a plain group ([`Role::is_annotatable`]).
     ///
     /// Taken only by a box that is no more than a group or a region and that the keyboard does not reach ([`Role::annotated`]): a control, a list or anything else the widget made it keeps that role on every target, since what a box is decides how it is reached and what pressing it does.

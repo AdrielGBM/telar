@@ -123,6 +123,9 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
+/// `silent:` — keeps what changes inside a box from being announced.
+pub const SILENT_ATTR: &str = "silent";
+
 /// What any built-in tag may say about itself: to assistive technology (see [`A11Y_VALUES`]), and as a place on the page a link reaches.
 const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free(A11Y_LABEL_ATTR).doc(
@@ -133,6 +136,9 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     ),
     AttrSpec::keywords("a11y", A11Y_VALUES).doc(
         "`a11y:hidden` takes the box and everything under it out of what assistive technology is told; it is still drawn and still answers the pointer.",
+    ),
+    AttrSpec::boolean(SILENT_ATTR).doc(
+        "While it reads true, changes inside the box are not announced, though it is in a `log` or another live region: `silent:$writing` on an answer still being written, which a reader would otherwise hear piece by piece. What it holds is still read where it stands, and a live region inside it still speaks. `aria-live=\"off\"` in a document.",
     ),
     AttrSpec::free("role_description").doc(
         "What a reader calls the kind of box it is, in place of the word its role carries, for a box whose role says too little of it: `role:section role_description:\"carousel\"`, a region heard as a carousel, or a group heard as one of its slides. A quoted string, `t!(…)`, or an expression reading `$state`, so the word follows the locale; it names no box, which its `a11y_label:` still does. `aria-roledescription` in a document.",

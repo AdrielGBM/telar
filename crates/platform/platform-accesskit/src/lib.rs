@@ -7,6 +7,8 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod quiet;
+
 use std::num::NonZeroU32;
 
 /// The AccessKit the tree is built from, so a platform adapter names the very version this crate publishes to.
@@ -24,6 +26,8 @@ use platform_core::{
     Live, LocaleTag, NumericValue, Positioning, Role, SortDirection, TextSelection, ToggleKind,
     Toggled, Utterance, Value, Window,
 };
+
+use crate::quiet::Quiet;
 
 /// The window itself, which every other node hangs from. A fixed id because there is exactly one and the platform needs to name it before any of its children exist.
 const ROOT: NodeId = NodeId(OWN);
@@ -216,11 +220,11 @@ pub fn tree_update(
         if let Some(target) = node.controls.and_then(control_named) {
             ak.set_controls(vec![target]);
         }
-        if let Some(live) = node.role.live() {
-            ak.set_live(match live {
-                Live::Polite => AkLive::Polite,
-                Live::Assertive => AkLive::Assertive,
-            });
+        match node.role.live() {
+            _ if node.silent => ak.set_live(AkLive::Off),
+            Some(Live::Polite) => ak.set_live(AkLive::Polite),
+            Some(Live::Assertive) => ak.set_live(AkLive::Assertive),
+            None => {}
         }
         if let Role::Heading(level) = &node.role {
             ak.set_level(usize::from(level.get() - 1));
@@ -618,10 +622,11 @@ fn character_at(runs: &[TextRun], position: TextPosition) -> Option<(usize, usiz
     Some((run.field, run.start + position.character_index))
 }
 
-/// The nodes last handed to a reader, kept so a request naming one can be mapped back to the control it means.
+/// The nodes last handed to a reader, kept so a request naming one can be mapped back to the control it means and so words written in silence stay unannounced once it ends.
 #[derive(Debug, Default)]
 pub struct PublishedTree {
     nodes: Vec<AccessNode>,
+    quiet: Quiet,
 }
 
 impl PublishedTree {
@@ -632,18 +637,23 @@ impl PublishedTree {
         window: WindowFrame<'a>,
         deliver: impl FnOnce(Box<dyn FnOnce() -> TreeUpdate + 'a>),
     ) {
-        let published = &mut self.nodes;
+        let Self {
+            nodes: published,
+            quiet,
+        } = self;
         deliver(Box::new(move || {
             let (nodes, lang) = snapshot();
-            let update = tree_update(&nodes, window, lang.as_ref());
+            let mut update = tree_update(&nodes, window, lang.as_ref());
+            quiet.outlast(&mut update);
             *published = nodes;
             update
         }));
     }
 
-    /// Forgets the nodes, once no reader is attached to name them.
+    /// Forgets what it published, once no reader is attached to name them.
     pub fn clear(&mut self) {
         self.nodes.clear();
+        self.quiet.clear();
     }
 
     /// What a reader's request means, against the nodes it was last shown.

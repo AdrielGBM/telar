@@ -15,6 +15,8 @@ pub const NAMES: Page = Page {
             "a11y_label takes an expression reading state, and a reader hears the new name as soon as the state changes.";
         accessibility/names/component_role(ComponentRoleProps) "What a component's item is" =>
             "role at a component's call says what the item it returns is, where the component left it a plain box or a region: an article, a landmark, a heading. A role a person operates stays the component's own, so role:button on a card is a build error.";
+        accessibility/names/reply_being_written(ReplyBeingWrittenProps) "A reply being written" =>
+            "silent keeps what changes inside a box from being announced while it reads true, though the box sits in a log: a reader hears that a reply is being written and that it is ready, not each word as it lands, and reads the words where they stand.";
     ],
 };
 

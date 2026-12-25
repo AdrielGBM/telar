@@ -127,6 +127,7 @@ fn button(id: AccessId, name: &str) -> AccessNode {
         line_starts: Vec::new(),
         supports: Default::default(),
         utterance: None,
+        silent: false,
     }
 }
 

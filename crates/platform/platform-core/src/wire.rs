@@ -500,6 +500,7 @@ wire_struct!(AccessNode {
     line_starts,
     supports,
     utterance,
+    silent,
 });
 wire_struct!(TextSelection { anchor, focus });
 wire_struct!(ActionSupport {

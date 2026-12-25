@@ -86,6 +86,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         line_starts: Vec::new(),
         supports: Default::default(),
         utterance: None,
+        silent: false,
     }
 }
 
@@ -1996,13 +1997,19 @@ fn a_window_a_reader_is_attached_to_publishes_after_each_frame() {
     );
 }
 
-/// What every AccessKit adapter announces as `updates` are applied one after another: the name of each live node added with one, and of each live node whose name changed.
+/// What the AccessKit adapters announce as `updates` are applied one after another: the words of each live node added with some, and of each live node whose words changed or whose region starts to announce, which all of them but one take for a change.
 fn announced(updates: Vec<TreeUpdate>) -> Vec<String> {
+    fn words(node: &accesskit_consumer::NodeRef) -> Option<String> {
+        match node.label_comes_from_value() {
+            true => node.value(),
+            false => node.label(),
+        }
+    }
     struct Heard(Vec<String>);
     impl accesskit_consumer::TreeChangeHandler for Heard {
         fn node_added(&mut self, node: &accesskit_consumer::NodeRef) {
             if node.live() != AkLive::Off
-                && let Some(name) = node.label()
+                && let Some(name) = words(node)
             {
                 self.0.push(name);
             }
@@ -2013,8 +2020,8 @@ fn announced(updates: Vec<TreeUpdate>) -> Vec<String> {
             new: &accesskit_consumer::NodeRef,
         ) {
             if new.live() != AkLive::Off
-                && new.label() != old.label()
-                && let Some(name) = new.label()
+                && (words(new) != words(old) || new.live() != old.live())
+                && let Some(name) = words(new)
             {
                 self.0.push(name);
             }
@@ -2080,4 +2087,72 @@ fn a_live_region_counting_no_sayings_is_announced_as_its_words_change() {
     ]);
 
     assert_eq!(heard, ["Saved"]);
+}
+
+/// What is announced as a window shows each of `frames` in turn.
+fn announced_showing(frames: Vec<Vec<AccessNode>>) -> Vec<String> {
+    let mut tree = PublishedTree::default();
+    let mut updates = Vec::new();
+    for nodes in frames {
+        tree.publish(
+            || (nodes, None),
+            window("Conversation"),
+            |build| updates.push(build()),
+        );
+    }
+    announced(updates)
+}
+
+/// A log holding a reply of `paragraphs`, silent or not.
+fn reply(paragraphs: &[&str], silent: bool) -> Vec<AccessNode> {
+    let within = |parent, silent, node| AccessNode {
+        parent: Some(parent),
+        silent,
+        ..node
+    };
+    let mut nodes = vec![
+        node(None, Role::Log, "Conversation"),
+        within(0, silent, node(None, Role::Article, "Reply")),
+    ];
+    nodes.extend(
+        paragraphs
+            .iter()
+            .map(|words| within(1, silent, node(None, Role::Label, words))),
+    );
+    nodes
+}
+
+/// An answer that arrives in a log is read again with each word it gains, unless the reply says it is still being written.
+#[test]
+fn text_growing_in_a_log_is_announced_unless_it_is_silent() {
+    let grows = |silent| {
+        announced_showing(vec![
+            reply(&["The"], silent),
+            reply(&["The answer"], silent),
+            reply(&["The answer", "And why"], silent),
+        ])
+    };
+    assert_eq!(grows(false), ["The answer", "And why"]);
+    assert!(grows(true).is_empty());
+}
+
+/// The end of the silence says nothing of what was written in it, on any platform; what changes or arrives from then on is announced.
+#[test]
+fn what_was_written_in_silence_is_not_announced_as_the_silence_ends() {
+    let written = ["The answer", "And why"];
+    let ended = vec![
+        reply(&["The"], true),
+        reply(&written, true),
+        reply(&written, false),
+        reply(&written, false),
+    ];
+    assert!(announced_showing(ended.clone()).is_empty());
+
+    let mut amended = ended;
+    amended.push(reply(&["The answer", "And why, in short"], false));
+    amended.push(reply(
+        &["The answer", "And why, in short", "Sources"],
+        false,
+    ));
+    assert_eq!(announced_showing(amended), ["And why, in short", "Sources"]);
 }

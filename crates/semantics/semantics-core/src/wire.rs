@@ -476,6 +476,7 @@ wire_struct!(Semantics {
     current,
     modal,
     utterance,
+    silent,
 });
 
 #[cfg(test)]

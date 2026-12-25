@@ -129,6 +129,8 @@ pub struct AccessNode {
     pub supports: ActionSupport,
     /// Which saying of its [`name`](Self::name) a live region is at, where it counts its sayings: a platform announces the region again when this moves on, even with the name unchanged. `None` on a region announced only as its name changes, and on every other node.
     pub utterance: Option<Utterance>,
+    /// Whether changes in the node are kept from being announced, though it sits in a live region: text still being written in a log. It is still read where it stands.
+    pub silent: bool,
 }
 
 impl AccessNode {

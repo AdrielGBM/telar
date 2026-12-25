@@ -1221,6 +1221,7 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         line_starts: Vec::new(),
         supports: Default::default(),
         utterance: None,
+        silent: false,
     };
     let nested = |surface| NestedSurface {
         surface,
@@ -3199,4 +3200,60 @@ fn an_inert_box_is_heard_only_once_it_is_not() {
     away.set(false);
     assert_eq!(heard(), "Export, button\nDuplicate, button\nLogo");
     focus::clear();
+}
+
+/// A part of a log that is still being written is read where it stands and marked as one whose changes are not announced, for as long as it says so; a status inside it still speaks.
+#[test]
+fn a_silent_part_of_a_log_is_read_but_not_announced_while_it_says_so() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let writing = reactive_core::signal(true);
+    let part = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            box_item(words("The answer")),
+            box_item(
+                Container::new(
+                    LayoutStyle::new().flex_column(),
+                    vec![box_item(words("Half done"))],
+                )
+                .unwrap()
+                .role(Role::Status),
+            ),
+        ],
+    )
+    .unwrap()
+    .silent(move || writing.get());
+    let log = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(words("The question")), box_item(part)],
+    )
+    .unwrap()
+    .role(Role::Log);
+    compute_layout(
+        log.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let tree = ui_tree::ComponentList::new(log);
+    let silent = || -> Vec<(String, bool)> {
+        snapshot(&tree.commands())
+            .into_iter()
+            .filter(|node| node.role == Role::Label)
+            .map(|node| (node.name, node.silent))
+            .collect()
+    };
+    let read = |answer: bool| {
+        vec![
+            ("The question".to_string(), false),
+            ("The answer".to_string(), answer),
+            ("Half done".to_string(), false),
+        ]
+    };
+    assert_eq!(silent(), read(true));
+
+    writing.set(false);
+    assert_eq!(silent(), read(false));
 }

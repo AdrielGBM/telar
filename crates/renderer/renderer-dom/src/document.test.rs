@@ -3023,3 +3023,17 @@ fn a_box_among_a_paragraphs_words_stands_between_them_in_its_element() {
         .collect();
     assert_eq!(order, ["Press ", "box 2", " now"]);
 }
+
+/// A box that keeps its changes from being announced says so over the live region around it, and over the role it has.
+#[test]
+fn a_silent_box_turns_its_announcements_off() {
+    let live = |role: Role| {
+        let silent = Semantics {
+            silent: true,
+            ..Semantics::of(role)
+        };
+        attribute(&described_alone(silent), "aria-live")
+    };
+    assert_eq!(live(Role::Group).as_deref(), Some("off"));
+    assert_eq!(live(Role::Log).as_deref(), Some("off"));
+}

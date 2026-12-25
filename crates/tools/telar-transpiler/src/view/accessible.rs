@@ -1,4 +1,4 @@
-//! `a11y_label:`, `lang:`, `selectable:`, `copies:`, `a11y:`, `role_description:`, `page_anchor:` and `track_view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, what kind of box a reader calls it, the name a link reaches it by, how far it has scrolled through the view, which direction it is laid out and read in, and what a person copies of it.
+//! `a11y_label:`, `lang:`, `selectable:`, `copies:`, `a11y:`, `silent:`, `role_description:`, `page_anchor:` and `track_view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, whether what changes in it is announced, what kind of box a reader calls it, the name a link reaches it by, how far it has scrolled through the view, which direction it is laid out and read in, and what a person copies of it.
 
 use telar_parser::{Attr, Element, Value};
 
@@ -35,6 +35,7 @@ impl ViewGen<'_> {
             return self.chain_calls(emit, &calls);
         }
         calls.push_str(&self.a11y_keyword_call(find("a11y")));
+        calls.push_str(&self.predicate_call(el, crate::registry::SILENT_ATTR));
         if let Some(described) = find("role_description") {
             calls.push_str(&format!(
                 ".role_description({})",

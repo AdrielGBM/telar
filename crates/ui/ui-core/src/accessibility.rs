@@ -173,6 +173,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .flatten(),
                 line_starts: focus::line_starts_state(e.id),
                 utterance: None,
+                silent: false,
             };
             Found::holding(node, e.node, &reading)
         })
@@ -405,6 +406,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     );
 
     for f in &mut found {
+        f.node.silent = f
+            .holds
+            .or(f.within)
+            .is_some_and(|node| reading.scope(node).silent);
         if let Some(described) = f
             .holds
             .and_then(|node| reading.role_descriptions.get(&node))
@@ -473,6 +478,7 @@ fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
         line_starts: Vec::new(),
         supports: ActionSupport::default(),
         utterance: None,
+        silent: false,
     }
 }
 
@@ -1111,6 +1117,8 @@ impl Piece {
 #[derive(Clone, Default)]
 struct Scope {
     hidden: bool,
+    /// Whether the nearest box around that says anything of announcing its changes says they are not.
+    silent: bool,
     lang: Option<LocaleTag>,
     direction: Option<Direction>,
 }
@@ -1125,6 +1133,7 @@ impl Scope {
         };
         Self {
             hidden: false,
+            silent: false,
             lang: around().find_map(|annotation| annotation.lang),
             direction: around().find_map(|annotation| annotation.direction),
         }
@@ -1525,6 +1534,7 @@ impl Reading {
                             || layout_reactive::peek_display_none(node),
                         lang: annotation.lang.or(scope.lang),
                         direction: annotation.direction.or(scope.direction),
+                        silent: annotation.silent || (scope.silent && role.live().is_none()),
                     };
                     let inner_replaced = !controls.contains(&node)
                         && (replaced
@@ -1663,7 +1673,8 @@ impl Reading {
                     };
                     let is_stop = element.semantics.role.is_control()
                         || element.semantics.focusable.is_some();
-                    let announced = !is_stop && (announced || role.live().is_some());
+                    let announced =
+                        !is_stop && (announced || (role.live().is_some() && !inner.silent));
                     if announced {
                         reading.announced.insert(node);
                     }

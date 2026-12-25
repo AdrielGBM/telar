@@ -38,6 +38,7 @@ fn field_node(focused: bool) -> AccessNode {
         line_starts: Vec::new(),
         supports: Default::default(),
         utterance: None,
+        silent: false,
     }
 }
 

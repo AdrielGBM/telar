@@ -588,6 +588,14 @@ impl Live {
     }
 }
 
+/// The value ARIA's `aria-live` takes for a box of `role`, `off` where it is `silent`, and `None` where it says neither.
+pub fn aria_live(role: &Role, silent: bool) -> Option<&'static str> {
+    match silent {
+        true => Some("off"),
+        false => role.live().map(Live::as_str),
+    }
+}
+
 /// Which saying of its words a live region is at, counted by the region: every target announces a region whose saying moves on, even when the words are the ones it said last, as a list says "Position 4 of 4" again when a step past its end is refused.
 ///
 /// The words alone cannot say it: a reader is told of a change, and the same words said twice are no change.
@@ -709,6 +717,8 @@ pub struct Semantics {
     pub modal: Option<Modal>,
     /// Which saying of its name a live region is at, where the region [counts its sayings](Annotation::utterance): a new one is announced even when the name is the same. `None` on a region announced only as its words change, and on every other box.
     pub utterance: Option<Utterance>,
+    /// Whether changes inside the box are kept from being announced, whatever live region it is in: what it holds is still read where it stands. The nearest box saying either way decides, so a live region inside it still speaks.
+    pub silent: bool,
 }
 
 /// What an application said about a box, laid over what the widget derived.
@@ -740,6 +750,8 @@ pub struct Annotation {
     pub forced_colors: ForcedColors,
     /// Which saying of its [`label`](Self::label) a live region is at, as [`Semantics::utterance`] says it. `None` leaves the region announced only as its words change.
     pub utterance: Option<Utterance>,
+    /// Whether changes inside the box are kept from being announced, as [`Semantics::silent`] says it.
+    pub silent: bool,
 }
 
 impl Annotation {
@@ -757,6 +769,7 @@ impl Annotation {
             && self.modal.is_none()
             && self.forced_colors == ForcedColors::Adjust
             && self.utterance.is_none()
+            && !self.silent
     }
 
     /// Whether a reader skips the box and everything under it: hidden outright, or decorative and named by nothing.
@@ -840,7 +853,7 @@ impl Semantics {
         self
     }
 
-    /// What the widget derived, with what the application said on top: its label, role description, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
+    /// What the widget derived, with what the application said on top: its label, role description, language and direction win, hiding and silence can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
     pub fn annotated(mut self, annotation: &Annotation) -> Self {
         if let Some(label) = &annotation.label {
             self.label = Some(label.clone());
@@ -867,7 +880,13 @@ impl Semantics {
         if let Some(utterance) = annotation.utterance_of(&self.role) {
             self.utterance = Some(utterance);
         }
+        self.silent |= annotation.silent;
         self
+    }
+
+    /// The value ARIA's `aria-live` takes for the box: how urgently its role [announces](Role::live) what changes in it, `off` where it is [silent](Self::silent), and `None` where it says neither.
+    pub fn aria_live(&self) -> Option<&'static str> {
+        aria_live(&self.role, self.silent)
     }
 
     /// Sets how the keyboard reaches the box.

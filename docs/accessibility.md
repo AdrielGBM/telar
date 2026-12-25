@@ -830,6 +830,31 @@ file, "Remove sales.pdf" and "Retry sales.pdf", the retry button there only whil
 `attachment_group` is a list named by its label; where nothing in it takes the keyboard and it runs past its end, its row is a Tab
 stop named by the same label, which the arrow keys scroll.
 
+## A part of a live region kept quiet
+
+What changes in a `log` is announced, which suits a message that arrives whole. An answer still being written would
+be read piece by piece, each word it gains said over the last. `silent:` on a box keeps what changes inside it from
+being announced for as long as it reads true, though the box sits in a live region:
+
+```rsx
+col role:log
+    for reply in $replies key reply.id
+        col silent:(reply.get().writing)
+            text "{$reply.text}"
+```
+
+What the box holds is still read where it stands, by whoever goes to it. When `silent:` reads false what was written
+meanwhile is not said, and what changes from then on is announced as before; to have an answer read once it is whole,
+say it through a `status`. It only silences: a box that announces is one whose role does, and a live region inside a
+silent box, a `status` saying the answer is done, still speaks, since the nearest setting decides. From Rust it is
+`Accessible::silent(|| …)`.
+
+| Target | A silent box |
+| --- | --- |
+| Browser, document (`web-dom`) and canvas (`web`) | `aria-live="off"` on its element, which wins over the region around it. |
+| Desktop, Android | AccessKit's `Live::Off` on its node, or on the nodes of the text in it when it has none of its own. |
+| Terminal | Nothing to keep quiet: the plain-text reading announces nothing. |
+
 ## Where an item sits
 
 A list or a tree that builds only the rows on screen leaves a reader counting a screenful, so each row it builds

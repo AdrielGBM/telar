@@ -79,6 +79,7 @@ fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
         line_starts: Vec::new(),
         supports: ActionSupport::default(),
         utterance: None,
+        silent: false,
     }
 }
 

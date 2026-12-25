@@ -495,6 +495,7 @@ fn node() -> AccessNode {
             set_selection: true,
         },
         utterance: Some(crate::Utterance::from_count(7)),
+        silent: true,
     }
 }
 
@@ -535,6 +536,7 @@ fn audit() -> AccessAudit {
                 line_starts: Vec::new(),
                 supports: Default::default(),
                 utterance: None,
+                silent: false,
             },
             node(),
             AccessNode {

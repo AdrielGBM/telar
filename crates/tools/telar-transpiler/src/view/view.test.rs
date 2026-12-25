@@ -3664,3 +3664,15 @@ fn a_let_or_a_comment_beside_a_rows_only_widget_leaves_the_row_that_widget() {
     let cells = |code: &str| code.matches("Container::new(").count();
     assert_eq!(cells(&row_of(beside)), cells(&row_of(alone)));
 }
+
+#[test]
+fn a_box_says_while_what_changes_in_it_is_not_announced() {
+    let src = "[logic]\nlet writing = signal(true);\n[view]\ncol role:log\n    col silent:$writing\n        text \"The answer\"\n    text \"Kept quiet\" silent\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains(".silent("), "{code}");
+    assert!(code.contains("move || writing.get()"), "{code}");
+    assert!(code.contains(".silent(|| true)"), "{code}");
+}

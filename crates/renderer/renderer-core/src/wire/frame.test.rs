@@ -168,6 +168,7 @@ fn semantics() -> Semantics {
             opened_from: Some(ElementId(8)),
         }),
         utterance: Some(semantics_core::Utterance::from_count(2)),
+        silent: true,
     }
 }
 

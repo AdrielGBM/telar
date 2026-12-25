@@ -992,7 +992,7 @@ fn shut_out(
 
 /// Whether a reader is told of changes inside the box unasked, which a modal layer does not stop: a notice arriving while a dialog is up is still heard.
 fn announces(node: &BoxNode) -> bool {
-    node.described.live.is_some()
+    node.described.live.is_some_and(|live| live != "off")
 }
 
 /// Makes inert the controls inside a live region a modal layer shuts out, and nothing else of it: what it says is still announced, and what it offers is out of reach with the rest of the page.
@@ -2085,7 +2085,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         decoration,
         inert: false,
         modal: false,
-        live: semantics.role.live().map(|live| live.as_str()),
+        live: semantics.aria_live(),
         toggled: semantics
             .toggled
             .and_then(|state| Some((semantics.role.toggle_kind()?, state))),
@@ -2164,7 +2164,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         decoration,
         inert: false,
         modal: node.modal,
-        live: node.role.live().map(|live| live.as_str()),
+        live: renderer_core::aria_live(&node.role, node.silent),
         toggled: node
             .toggled
             .and_then(|state| Some((node.role.toggle_kind()?, state))),

@@ -93,6 +93,7 @@ fn access_node(name: &str, role: Role, rect: Rect) -> AccessNode {
         line_starts: Vec::new(),
         supports: Default::default(),
         utterance: None,
+        silent: false,
     }
 }
 

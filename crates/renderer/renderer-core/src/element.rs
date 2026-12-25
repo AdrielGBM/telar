@@ -12,7 +12,7 @@ use crate::UnpaintedFrame;
 pub use semantics_core::{
     Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, ElementId, Focusable,
     ForcedColors, HeadingLevel, LetterCase, Link, Modal, Role, Semantics, SurfaceKey, TextKind,
-    ToggleKind, Toggled, Utterance, Value, decimal_digit,
+    ToggleKind, Toggled, Utterance, Value, aria_live, decimal_digit,
 };
 
 /// One box in a frame: what it is, what it was asked for, and what to call it.
