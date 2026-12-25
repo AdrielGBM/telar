@@ -48,6 +48,6 @@ pub const VIRTUAL_LISTS: Page = Page {
         reactivity/virtual_lists/revealing_rows(RevealingRowsProps) "Bringing a row into view" =>
             "rows:rows hands the loop's VirtualRows to a signal, whose reveal(index, margin) scrolls any row into view, built or not; overscan builds that much past each edge.";
         reactivity/virtual_lists/fixed_rows(FixedRowsProps) "Rows of one height" =>
-            "row_height says every row is the same height, so the rows on screen are found by division. Without a key each row follows the note now at its index.";
+            "row_height says every row is the same height, so the rows on screen are found by division. Without a key each row follows the note now at its index. copies says what each row copies, so a selection runs on through the rows scrolled away.";
     ],
 };

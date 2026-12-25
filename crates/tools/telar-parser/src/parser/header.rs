@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use crate::literal::literal_end;
 
+/// A header line cut at its spaces, those inside a literal or a bracket left in the token they are in.
 pub(super) struct Tokens<'a> {
     source: &'a str,
     spans: Vec<Range<usize>>,
@@ -12,16 +13,26 @@ impl<'a> Tokens<'a> {
         let bytes = source.as_bytes();
         let mut spans = Vec::new();
         let mut start = None;
+        let mut depth = 0u32;
         let mut at = 0;
         while at < bytes.len() {
-            if bytes[at].is_ascii_whitespace() {
+            if depth == 0 && bytes[at].is_ascii_whitespace() {
                 if let Some(start) = start.take() {
                     spans.push(start..at);
                 }
                 at += 1;
             } else {
                 start.get_or_insert(at);
-                at = literal_end(source, at, bytes.len()).unwrap_or(at + 1);
+                if let Some(end) = literal_end(source, at, bytes.len()) {
+                    at = end;
+                    continue;
+                }
+                match bytes[at] {
+                    b'(' | b'[' | b'{' => depth += 1,
+                    b')' | b']' | b'}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                at += 1;
             }
         }
         if let Some(start) = start {

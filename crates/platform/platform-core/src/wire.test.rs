@@ -9,13 +9,13 @@ use wire_core::{Wire, WireError, decode, encode};
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination,
-    DragActions, DragData, DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId,
-    Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime,
-    ImeTarget, Key, KeyboardConvention, Link, LinkOpening, LocalDate, Location, MimeType,
-    ModifiersState, NamedKey, NumericValue, OutgoingDrag, PointerButton, PointerHover,
+    DocumentSelection, DragActions, DragData, DragIcon, DragOutcome, DropAction, DropAnswer,
+    DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep,
+    HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link, LinkOpening, LocalDate, Location,
+    MimeType, ModifiersState, NamedKey, NumericValue, OutgoingDrag, PointerButton, PointerHover,
     PointerSource, PressCount, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey,
-    SystemPreferences, TextDeletion, TextKind, TextScale, TextSelection, TextWay, Toggled, Value,
-    WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    SystemPreferences, TextDeletion, TextKind, TextPlace, TextScale, TextSelection, TextWay,
+    Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -226,6 +226,20 @@ fn every_event() -> Vec<Event> {
         Event::Delete {
             deletion: TextDeletion::Selection,
         },
+        Event::DocumentSelected { selection: None },
+        Event::DocumentSelected {
+            selection: Some(DocumentSelection {
+                start: TextPlace {
+                    box_id: ElementId(5),
+                    byte: Some(3),
+                },
+                end: TextPlace {
+                    box_id: ElementId(6),
+                    byte: None,
+                },
+            }),
+        },
+        Event::Copy,
         Event::SafeAreaChanged {
             insets: Insets::new(44.0, 0.0, 34.0, 0.0),
         },
@@ -292,12 +306,12 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 33);
+    assert_eq!(tags.len(), 35);
     assert_eq!(
-        decode::<Event>(&[33]),
+        decode::<Event>(&[35]),
         Err(WireError::Tag {
             of: "Event",
-            tag: 33
+            tag: 35
         })
     );
 }

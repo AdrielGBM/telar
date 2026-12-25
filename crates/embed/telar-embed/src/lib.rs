@@ -183,7 +183,7 @@ impl EmbedInstance {
 
     /// Dispatch an event to the content (already in local coordinates). Self-batches in the guest's runtime.
     ///
-    /// A box event or a screen reader's action the host's window reported for one of this guest's boxes arrives as the event itself, and one for a surface nested in the guest inside [`Event::InSurface`] under that surface's handle here, as [`ForeignBoundary::foreign_event`](ui_core::ForeignBoundary::foreign_event) names it. A press that lands on nothing focusable clears focus inside, as a window's does.
+    /// A box event, a selection the document made or a screen reader's action the host's window reported for one of this guest's boxes arrives as the event itself, and one for a surface nested in the guest inside [`Event::InSurface`] under that surface's handle here, as [`ForeignBoundary::foreign_event`](ui_core::ForeignBoundary::foreign_event) names it. A press that lands on nothing focusable clears focus inside, as a window's does.
     pub fn on_event(&mut self, event: &Event) -> bool {
         self.observe(event);
         let result = match event {
@@ -192,6 +192,8 @@ impl EmbedInstance {
             | Event::BoxActivated { .. }
             | Event::RunActivated { .. }
             | Event::FocusLeftBoxes
+            | Event::DocumentSelected { .. }
+            | Event::Copy
             | Event::AccessAction { .. } => self.canvas.dispatch_box_event(event),
             _ => self.canvas.dispatch_tree(event),
         };

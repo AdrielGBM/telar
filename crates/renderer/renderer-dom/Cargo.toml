@@ -27,7 +27,7 @@ services-core = { workspace = true }
 
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent", "ScrollBehavior", "ScrollToOptions", "WheelEvent", "CharacterData"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent", "ScrollBehavior", "ScrollToOptions", "WheelEvent", "CharacterData", "DomRectList", "HtmlBodyElement", "Range", "Selection"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 
@@ -197,6 +197,10 @@ path = "src/list_place.test.rs"
 [[test]]
 name = "sideways_wheel"
 path = "src/sideways_wheel.test.rs"
+
+[[test]]
+name = "copy"
+path = "src/copy.test.rs"
 
 [[test]]
 name = "selection"

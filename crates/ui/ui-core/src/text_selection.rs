@@ -2,27 +2,34 @@
 //!
 //! A surface holds one selection, as a document does: a new one anywhere replaces it, and a primary press anywhere but on the text of a block lets it go. The band behind what is selected is the theme's [`selection`](theme_core::ThemeTokens::selection). The text of a control inside a block is the control's and takes no part, nor does a field's, which selects its own.
 //!
-//! A document selects and copies its text itself: there a block's element is only marked ([`renderer_core::Element::selectable`]) and the document's own selection does the rest, so nothing here ever holds one.
+//! The rows of a windowed list are part of the block whether they are built or not, once the list says what each copies ([`VirtualRows::copies`](crate::VirtualRows::copies)): the row an end of the selection is in stays built, and a row between the two gives its words without being built.
+//!
+//! A document selects its text itself: there a block's element is only marked ([`renderer_core::Element::selectable`]), and what the person selected is reported and held here ([`follow_document`]) with no band drawn for it, so the rows it ends in stay built and a copy takes the words it takes everywhere else.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::rc::Rc;
 
 use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
-use platform_core::{Key, ModifiersState, NamedKey, TextWay, keyboard_convention};
-use reactive_core::{ReadSignal, RwSignal, reads_state, signal};
+use platform_core::{
+    DocumentSelection, Key, ModifiersState, NamedKey, TextPlace, TextWay, keyboard_convention,
+};
+use reactive_core::{ReadSignal, RwSignal, memo, reads_state, signal};
 use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
 
 use crate::cap_band::CapBandCache;
 use crate::caret_keys::{CaretKey, Reach};
+use crate::input_region::document_position;
 use crate::layout_item::LayoutItem;
 use crate::text_edit::{
     Granularity, floor_boundary, line_at, next_boundary, next_word_end, prev_boundary,
     prev_word_start, word_at,
 };
+use crate::virtual_list::{Keys, Rows};
 
 reactive_core::surface_local! {
     /// Per surface: node ids are minted per surface, and each surface holds a selection of its own.
@@ -50,6 +57,8 @@ struct Selections {
     /// The boxes that [copy](Selectable::copies) words of their own, each as a paragraph of one character that stands for all it holds.
     stand_ins: Marks<Rc<Paragraph>>,
     table_parts: Marks<TablePart>,
+    /// The windowed lists there are, by the box of each.
+    lists: Marks<Rc<RowList>>,
     selected: Option<Selected>,
     banded: Vec<Rc<Paragraph>>,
     /// Keeps the bands on the paragraphs the selection covers as layout moves, brings and takes them, while one is held.
@@ -239,7 +248,7 @@ impl Paragraph {
     }
 
     fn whole(&self) -> (Spot, Spot) {
-        (Spot::start_of(self.node), Spot::end_of(self))
+        (Spot::start_of(self), Spot::end_of(self))
     }
 
     pub(crate) fn text(&self) -> String {
@@ -476,23 +485,496 @@ impl Laid {
     }
 }
 
-/// A place in a block's text: a paragraph, and a byte of it.
+/// Something of a block that a selection starts, ends or goes on at: a paragraph, or a row of a windowed list that is not built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Spot {
-    paragraph: NodeId,
-    at: usize,
+enum Stop {
+    Paragraph(NodeId),
+    Row { list: NodeId, key: u64 },
+}
+
+/// One end of a paragraph, of a row or of a whole block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Edge {
+    Start,
+    End,
+}
+
+/// A place in a block's text: a paragraph and a byte of it, or an edge of a row that is not built, whose paragraphs nothing knows yet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Spot {
+    In { paragraph: NodeId, at: usize },
+    Row { list: NodeId, key: u64, edge: Edge },
 }
 
 impl Spot {
-    fn start_of(paragraph: NodeId) -> Self {
-        Self { paragraph, at: 0 }
+    fn at(edge: Edge, stop: Stop) -> Self {
+        match (stop, edge) {
+            (Stop::Row { list, key }, edge) => Self::Row { list, key, edge },
+            (Stop::Paragraph(paragraph), Edge::Start) => Self::In { paragraph, at: 0 },
+            (Stop::Paragraph(node), Edge::End) => Self::In {
+                paragraph: node,
+                at: paragraph(node).map_or(0, |paragraph| paragraph.text().len()),
+            },
+        }
+    }
+
+    fn start_of(paragraph: &Paragraph) -> Self {
+        Self::at(Edge::Start, Stop::Paragraph(paragraph.node))
     }
 
     fn end_of(paragraph: &Paragraph) -> Self {
+        Self::at(Edge::End, Stop::Paragraph(paragraph.node))
+    }
+}
+
+/// Where a [`Spot`] falls among all a block holds: the part of it, the row of that part, and the place in the row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Place {
+    part: usize,
+    row: usize,
+    within: Within,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Within {
+    Start,
+    /// A byte of one of the row's paragraphs, by the paragraph's place among them.
+    Text {
+        paragraph: usize,
+        at: usize,
+    },
+    End,
+}
+
+/// A windowed list among the text of a block, with what a copy takes of its rows and which of them hold an end of the selection.
+struct RowList {
+    rows: Rc<Rows>,
+    ends: RwSignal<Vec<u64>>,
+}
+
+/// Makes the rows of the list on `node` part of the block it is in whether they are built or not, and keeps built those a selection ends in.
+pub(crate) fn register_rows(node: NodeId, rows: &Rc<Rows>) {
+    let ends = signal(Vec::new());
+    rows.keep(memo(move || ends.get()));
+    let list = Rc::new(RowList {
+        rows: Rc::clone(rows),
+        ends,
+    });
+    mark(node, list, |s| &mut s.lists);
+}
+
+fn list_at(node: NodeId) -> Option<Rc<RowList>> {
+    with_selections_ref(|s| Some(Rc::clone(&s.lists.get(&node)?.1)))
+}
+
+/// A built row of a windowed list, and the paragraphs in it a block selects.
+struct BuiltRow {
+    at: usize,
+    node: NodeId,
+    paragraphs: Vec<NodeId>,
+}
+
+/// The rows of a windowed list as a block holds them.
+struct Listed {
+    list: NodeId,
+    keys: Rc<Keys>,
+    built: Vec<BuiltRow>,
+    /// Whether the list says what its rows copy, so one that is not built is still part of the block.
+    copies: bool,
+}
+
+impl Listed {
+    /// Where `row`, a row of part `part`, starts and ends: at its first word and past its last where it is built.
+    fn reach_of(&self, part: usize, row: usize) -> (Place, Place) {
+        let at = |within| Place { part, row, within };
+        let paragraphs = self.paragraphs_of(row);
+        let Some(last) = paragraphs.last().and_then(|&node| paragraph(node)) else {
+            return (at(Within::Start), at(Within::End));
+        };
+        let last = Within::Text {
+            paragraph: paragraphs.len() - 1,
+            at: last.text().len(),
+        };
+        let first = Within::Text {
+            paragraph: 0,
+            at: 0,
+        };
+        (at(first), at(last))
+    }
+
+    fn read(node: NodeId, list: &RowList, controls: &FxHashSet<NodeId>) -> Self {
+        let built = list.rows.built_in_order();
         Self {
-            paragraph: paragraph.node,
-            at: paragraph.text().len(),
+            list: node,
+            keys: list.rows.keys(),
+            built: built
+                .into_iter()
+                .map(|(at, node)| BuiltRow {
+                    at,
+                    node,
+                    paragraphs: paragraphs_in(node, controls),
+                })
+                .collect(),
+            copies: list.rows.says_copies() && is_selected_at(node),
         }
+    }
+
+    fn paragraphs_of(&self, row: usize) -> &[NodeId] {
+        let built = self.built.iter().find(|built| built.at == row);
+        built.map_or(&[], |built| &built.paragraphs)
+    }
+
+    /// What `row` offers a selection to stop at: its paragraphs, or itself where it has none built.
+    fn stops_of(&self, row: usize) -> Vec<Stop> {
+        let paragraphs = self.paragraphs_of(row);
+        match paragraphs.is_empty() && self.copies {
+            true => vec![self.stop_at(row)],
+            false => paragraphs.iter().copied().map(Stop::Paragraph).collect(),
+        }
+    }
+
+    fn stop_at(&self, row: usize) -> Stop {
+        Stop::Row {
+            list: self.list,
+            key: self.keys.order()[row],
+        }
+    }
+
+    /// The nearest stop from `row` on toward the block's `edge` that is not the way it was come from: the first at or after it for a start, the last at or before it for an end.
+    fn nearest(&self, row: usize, edge: Edge) -> Option<Stop> {
+        let count = self.keys.order().len();
+        match edge {
+            Edge::Start => (row..count).find_map(|at| self.stops_of(at).first().copied()),
+            Edge::End => (0..count.min(row + 1))
+                .rev()
+                .find_map(|at| self.stops_of(at).last().copied()),
+        }
+    }
+
+    /// The nearest stop to `node`, a box inside the list, on the side of it a selection with its `edge` there covers. `covers` says whether a box is on that side.
+    fn nearest_to(
+        &self,
+        node: NodeId,
+        edge: Edge,
+        covers: impl Fn(NodeId) -> bool,
+    ) -> Option<Stop> {
+        let within = |row: &&BuiltRow| crate::input_region::is_inside(node, row.node);
+        if let Some(row) = self.built.iter().find(within) {
+            let mut inside = row.paragraphs.iter().copied().filter(|&at| covers(at));
+            let nearest = match edge {
+                Edge::Start => inside.next(),
+                Edge::End => inside.next_back(),
+            };
+            return match (nearest, edge) {
+                (Some(paragraph), _) => Some(Stop::Paragraph(paragraph)),
+                (None, Edge::Start) => self.nearest(row.at + 1, edge),
+                (None, Edge::End) => self.nearest(row.at.checked_sub(1)?, edge),
+            };
+        }
+        let mut passed = self.built.iter().filter(|row| !covers(row.node));
+        match edge {
+            Edge::Start => self.nearest(passed.next_back().map_or(0, |row| row.at + 1), edge),
+            Edge::End => {
+                let past = passed.next().map_or(self.keys.order().len(), |row| row.at);
+                self.nearest(past.checked_sub(1)?, edge)
+            }
+        }
+    }
+}
+
+enum Part {
+    Paragraph(NodeId),
+    Rows(Listed),
+}
+
+/// What a block selects, in the order a reader meets it, read when something is decided by it and kept only to place what left among what is still there.
+struct Order(Vec<Part>);
+
+impl Order {
+    /// What `block` holds now that is shown, is not left out of it and is inside no control.
+    fn of(block: NodeId) -> Self {
+        let mut parts = Vec::new();
+        if crate::input_region::peek_hidden(block) {
+            return Self(parts);
+        }
+        let controls = controls();
+        crate::input_region::visit_inside(block, |node| match met_at(node, &controls) {
+            Met::PassedOver => false,
+            Met::Paragraph => {
+                parts.push(Part::Paragraph(node));
+                false
+            }
+            Met::Box => match list_at(node) {
+                Some(list) => {
+                    parts.push(Part::Rows(Listed::read(node, &list, &controls)));
+                    false
+                }
+                None => true,
+            },
+        });
+        Self(parts)
+    }
+
+    /// Each paragraph there is, with the place its text starts at.
+    fn paragraphs(&self) -> impl Iterator<Item = (Place, NodeId)> {
+        self.0.iter().enumerate().flat_map(|(part, held)| {
+            let rows: Vec<(usize, &[NodeId])> = match held {
+                Part::Paragraph(node) => vec![(0, std::slice::from_ref(node))],
+                Part::Rows(listed) => listed
+                    .built
+                    .iter()
+                    .map(|row| (row.at, &*row.paragraphs))
+                    .collect(),
+            };
+            rows.into_iter().flat_map(move |(row, nodes)| {
+                nodes.iter().enumerate().map(move |(paragraph, &node)| {
+                    let within = Within::Text { paragraph, at: 0 };
+                    (Place { part, row, within }, node)
+                })
+            })
+        })
+    }
+
+    fn place_of(&self, spot: Spot) -> Option<Place> {
+        match spot {
+            Spot::In {
+                paragraph: node,
+                at,
+            } => {
+                let (place, _) = self.paragraphs().find(|&(_, held)| held == node)?;
+                let Within::Text { paragraph, .. } = place.within else {
+                    return None;
+                };
+                Some(Place {
+                    within: Within::Text { paragraph, at },
+                    ..place
+                })
+            }
+            Spot::Row { list, key, edge } => {
+                let (part, listed) = self.lists().find(|(_, listed)| listed.list == list)?;
+                let within = match edge {
+                    Edge::Start => Within::Start,
+                    Edge::End => Within::End,
+                };
+                let row = listed.keys.place(key).filter(|_| listed.copies)?;
+                Some(Place { part, row, within })
+            }
+        }
+    }
+
+    fn lists(&self) -> impl Iterator<Item = (usize, &Listed)> {
+        let parts = self.0.iter().enumerate();
+        parts.filter_map(|(at, part)| match part {
+            Part::Paragraph(_) => None,
+            Part::Rows(listed) => Some((at, listed)),
+        })
+    }
+
+    fn holds(&self, paragraph: NodeId) -> bool {
+        self.paragraphs().any(|(_, node)| node == paragraph)
+    }
+
+    /// `a` and `b`, the one read first first.
+    fn ordered(&self, a: Spot, b: Spot) -> (Spot, Spot) {
+        match self.place_of(a) <= self.place_of(b) {
+            true => (a, b),
+            false => (b, a),
+        }
+    }
+
+    /// The first thing the block selects for a start, the last for an end.
+    fn outermost(&self, edge: Edge) -> Option<Spot> {
+        let of = |part: &Part| match part {
+            Part::Paragraph(node) => Some(Stop::Paragraph(*node)),
+            Part::Rows(listed) => {
+                let row = match edge {
+                    Edge::Start => 0,
+                    Edge::End => listed.keys.order().len().checked_sub(1)?,
+                };
+                listed.nearest(row, edge)
+            }
+        };
+        let stop = match edge {
+            Edge::Start => self.0.iter().find_map(of),
+            Edge::End => self.0.iter().rev().find_map(of),
+        };
+        Some(Spot::at(edge, stop?))
+    }
+
+    /// Every stop there is, where it starts.
+    fn stops(&self) -> Vec<(Place, Stop)> {
+        let mut stops = Vec::new();
+        for (part, held) in self.0.iter().enumerate() {
+            match held {
+                Part::Paragraph(node) => {
+                    let within = Within::Text {
+                        paragraph: 0,
+                        at: 0,
+                    };
+                    let place = Place {
+                        part,
+                        row: 0,
+                        within,
+                    };
+                    stops.push((place, Stop::Paragraph(*node)));
+                }
+                Part::Rows(listed) => {
+                    let mut built = listed.built.iter().peekable();
+                    for row in 0..listed.keys.order().len() {
+                        let paragraphs = built
+                            .next_if(|built| built.at == row)
+                            .map_or(&[][..], |built| &built.paragraphs);
+                        if paragraphs.is_empty() && listed.copies {
+                            let within = Within::Start;
+                            stops.push((Place { part, row, within }, listed.stop_at(row)));
+                        }
+                        stops.extend(paragraphs.iter().enumerate().map(|(paragraph, &node)| {
+                            let within = Within::Text { paragraph, at: 0 };
+                            (Place { part, row, within }, Stop::Paragraph(node))
+                        }));
+                    }
+                }
+            }
+        }
+        stops
+    }
+
+    /// What stands in `now` of `stop`, one of this order starting at `place`: itself, or the row it was in where nothing else of that row is left built.
+    fn left_of(&self, place: Place, stop: Stop, now: &Order) -> Option<Stop> {
+        let row = match stop {
+            Stop::Paragraph(node) if now.holds(node) => return Some(stop),
+            Stop::Paragraph(_) => {
+                let Part::Rows(listed) = &self.0[place.part] else {
+                    return None;
+                };
+                let mut beside = listed.paragraphs_of(place.row).iter();
+                if beside.any(|&node| now.holds(node)) {
+                    return None;
+                }
+                listed.stop_at(place.row)
+            }
+            Stop::Row { .. } => stop,
+        };
+        now.place_of(Spot::at(Edge::Start, row)).map(|_| row)
+    }
+
+    /// The stop beside the one `spot` is in.
+    fn beside(&self, spot: Spot, way: TextWay) -> Option<Stop> {
+        let stops = self.stops();
+        let at = stops.iter().position(|(_, stop)| match (stop, spot) {
+            (Stop::Paragraph(node), Spot::In { paragraph, .. }) => *node == paragraph,
+            (
+                Stop::Row { key, list },
+                Spot::Row {
+                    key: k, list: l, ..
+                },
+            ) => *key == k && *list == l,
+            _ => false,
+        })?;
+        let beside = match way {
+            TextWay::On => at + 1,
+            TextWay::Back => at.checked_sub(1)?,
+        };
+        stops.get(beside).map(|(_, stop)| *stop)
+    }
+
+    /// `spot` in the paragraphs of its row, where it is an edge of a row that is built by now.
+    fn built(&self, spot: Spot) -> Spot {
+        let Spot::Row { list, key, edge } = spot else {
+            return spot;
+        };
+        let listed = self.lists().find(|(_, listed)| listed.list == list);
+        let row = listed.and_then(|(_, listed)| Some((listed, listed.keys.place(key)?)));
+        let paragraphs = row.map_or(&[][..], |(listed, row)| listed.paragraphs_of(row));
+        let nearest = match edge {
+            Edge::Start => paragraphs.first(),
+            Edge::End => paragraphs.last(),
+        };
+        nearest.map_or(spot, |&node| Spot::at(edge, Stop::Paragraph(node)))
+    }
+
+    /// The keys of the rows of `list` that have to stay built while `selected` is held: those an end of it is in, and the ones beside its focus, which a caret key moves into.
+    fn rows_held(&self, selected: &Selected, list: NodeId) -> Vec<u64> {
+        let Some((part, listed)) = self.lists().find(|(_, listed)| listed.list == list) else {
+            return Vec::new();
+        };
+        let row_of = |spot: Spot| {
+            let place = self.place_of(spot).filter(|place| place.part == part)?;
+            Some(place.row)
+        };
+        let built = |spot: &Spot| matches!(spot, Spot::In { .. });
+        let (start, end) = selected.origin;
+        let ends = [selected.anchor, start, end];
+        let focus = match selected.awaiting {
+            Some(_) => row_of(selected.focus),
+            None => Some(selected.focus).filter(built).and_then(row_of),
+        };
+        let beside = focus.into_iter().flat_map(crate::virtual_list::beside);
+        let rows: BTreeSet<usize> = ends
+            .into_iter()
+            .filter(|spot| built(spot))
+            .filter_map(row_of)
+            .chain(beside)
+            .collect();
+        let keys = rows
+            .into_iter()
+            .filter_map(|row| listed.keys.order().get(row));
+        keys.copied().collect()
+    }
+
+    /// Where an end of a selection a document holds is in the block: at `place`, or at the nearest thing the block selects on the side the selection covers.
+    fn spot_at(&self, place: TextPlace, edge: Edge) -> Option<Spot> {
+        let node = NodeId::from(place.box_id.0);
+        let lineage: Vec<NodeId> = crate::input_region::lineage(node).collect();
+        if let Some(at) = lineage.iter().position(|&at| self.holds(at)) {
+            let inside = at.checked_sub(1).map(|inside| lineage[inside]);
+            return Some(spot_in(&*paragraph(lineage[at])?, inside, place.byte, edge));
+        }
+        let position = document_position(node);
+        let covers = |at: NodeId| {
+            let other = document_position(at);
+            match edge {
+                Edge::Start => other >= position,
+                Edge::End => other < position || other.path.starts_with(&position.path),
+            }
+        };
+        let of = |part: &Part| match part {
+            Part::Paragraph(node) => covers(*node).then_some(Stop::Paragraph(*node)),
+            Part::Rows(listed) if lineage.contains(&listed.list) => {
+                listed.nearest_to(node, edge, covers)
+            }
+            Part::Rows(listed) if covers(listed.list) => {
+                let last = listed.keys.order().len().checked_sub(1)?;
+                listed.nearest(if edge == Edge::Start { 0 } else { last }, edge)
+            }
+            Part::Rows(_) => None,
+        };
+        let stop = match edge {
+            Edge::Start => self.0.iter().find_map(of),
+            Edge::End => self.0.iter().rev().find_map(of),
+        };
+        Some(Spot::at(edge, stop?))
+    }
+}
+
+/// The place in `paragraph` of an end of a selection a document holds: at `byte` of it, or on the side of `inside`, a box set among its words, that the selection covers. All of a paragraph that stands for a box taken whole is covered.
+fn spot_in(paragraph: &Paragraph, inside: Option<NodeId>, byte: Option<usize>, edge: Edge) -> Spot {
+    let held = inside.and_then(|inside| {
+        let boxes = layout_reactive::children(paragraph.node);
+        let nth = boxes.iter().position(|&at| at == inside)?;
+        let spans = paragraph.spans()?;
+        let span = spans.iter().filter(|span| span.inline.is_some()).nth(nth)?;
+        Some(match edge {
+            Edge::Start => span.range.start as usize,
+            Edge::End => span.range.end as usize,
+        })
+    });
+    match held.or(byte.filter(|_| inside.is_none())) {
+        Some(at) if !paragraph.is_whole() => Spot::In {
+            paragraph: paragraph.node,
+            at,
+        },
+        _ => Spot::at(edge, Stop::Paragraph(paragraph.node)),
     }
 }
 
@@ -500,14 +982,24 @@ impl Spot {
 #[derive(Clone)]
 struct Selected {
     block: NodeId,
-    /// The block's paragraphs as they were last read, which places one that left among those still there. Read again by [`standing`] before anything is decided by it.
-    order: Rc<[NodeId]>,
+    /// What the block held as it was last read, which places what left among what is still there. Read again by [`standing`] before anything is decided by it.
+    order: Rc<Order>,
     anchor: Spot,
     focus: Spot,
     /// The run the press that made it took, which a drag from there never gives up.
     origin: (Spot, Spot),
     /// The x a run of vertical moves keeps to.
     goal_x: Option<f32>,
+    /// A move of the focus out of a row that is not built, made once it is.
+    awaiting: Option<Move>,
+}
+
+/// A move a caret key makes: `key` reaching `reach` to the side `way`.
+#[derive(Clone)]
+struct Move {
+    key: Key,
+    reach: Reach,
+    way: TextWay,
 }
 
 fn paragraph(node: NodeId) -> Option<Rc<Paragraph>> {
@@ -554,87 +1046,85 @@ fn controls() -> FxHashSet<NodeId> {
     crate::focus::control_nodes().into_iter().collect()
 }
 
-/// The paragraphs `block` selects, in the order a reader meets them: every registered one it holds that is shown and inside no control.
-fn order_of(block: NodeId) -> Rc<[NodeId]> {
-    if crate::input_region::peek_hidden(block) {
-        return Rc::from([]);
+/// What a walk of a block meets at a box.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Met {
+    /// A control, a box that is not shown, or a paragraph left out of the block, passed over with all it holds.
+    PassedOver,
+    /// A paragraph the block selects, or a box that copies words of its own.
+    Paragraph,
+    Box,
+}
+
+fn met_at(node: NodeId, controls: &FxHashSet<NodeId>) -> Met {
+    let is_whole = stand_in(node).is_some();
+    if (controls.contains(&node) && !is_whole) || layout_reactive::peek_display_none(node) {
+        return Met::PassedOver;
     }
-    paragraphs_in(block, &controls()).into()
+    match is_whole || paragraph(node).is_some() {
+        true if is_selected_at(node) => Met::Paragraph,
+        true => Met::PassedOver,
+        false => Met::Box,
+    }
 }
 
 /// The outermost paragraphs `root` is or holds that are shown, are not left out of the block around and are inside no control, in the order a reader meets them, a box that copies words of its own among them. `controls` is every control on the surface.
 fn paragraphs_in(root: NodeId, controls: &FxHashSet<NodeId>) -> Vec<NodeId> {
     let mut found = Vec::new();
     crate::input_region::visit_inside(root, |node| {
-        let is_whole = stand_in(node).is_some();
-        if (controls.contains(&node) && !is_whole) || layout_reactive::peek_display_none(node) {
-            return false;
-        }
-        let is_paragraph = is_whole || paragraph(node).is_some();
-        if is_paragraph && is_selected_at(node) {
+        let met = met_at(node, controls);
+        if met == Met::Paragraph {
             found.push(node);
         }
-        !is_paragraph
+        met == Met::Box
     });
     found
 }
 
-fn index_of(order: &[NodeId], spot: Spot) -> usize {
-    order
-        .iter()
-        .position(|&node| node == spot.paragraph)
-        .unwrap_or(0)
-}
-
-/// `a` and `b`, the one read first first.
-fn ordered(order: &[NodeId], a: Spot, b: Spot) -> (Spot, Spot) {
-    match (index_of(order, a), a.at) <= (index_of(order, b), b.at) {
-        true => (a, b),
-        false => (b, a),
-    }
-}
-
-/// The surface's selection over its block's paragraphs as they stand now, or `None` with none held or none of what it reached left. An end in a paragraph that left stands at the nearest edge of the one beside it, toward the other end.
+/// The surface's selection over its block as that stands now, or `None` with none held or none of what it reached left. An end in something that left stands at the nearest edge of what is beside it, toward the other end.
 fn standing() -> Option<Selected> {
     let held = with_selections_ref(|s| s.selected.clone())?;
-    let now = order_of(held.block);
+    let now = Order::of(held.block);
     let (anchor, focus) = resettled(&held.order, &now, (held.anchor, held.focus))?;
-    let origin = resettled(&held.order, &now, held.origin)?;
+    let (start, end) = resettled(&held.order, &now, held.origin)?;
     Some(Selected {
-        order: now,
-        anchor,
-        focus,
-        origin,
+        anchor: now.built(anchor),
+        focus: now.built(focus),
+        origin: (now.built(start), now.built(end)),
+        order: Rc::new(now),
         ..held
     })
 }
 
-/// The two ends of a stretch of the paragraphs `was` lists, where they stand among those `now` does: one whose paragraph is gone moves inward, to the edge of the nearest that is still there, and both to one place where nothing between them is.
-fn resettled(was: &[NodeId], now: &[NodeId], (a, b): (Spot, Spot)) -> Option<(Spot, Spot)> {
-    let stands = |spot: Spot| now.contains(&spot.paragraph);
+/// The two ends of a stretch of what `was` lists, where they stand in what `now` does: one in something that is gone moves inward, to the edge of the nearest that is still there, and both to one place where nothing between them is.
+fn resettled(was: &Order, now: &Order, (a, b): (Spot, Spot)) -> Option<(Spot, Spot)> {
+    let stands = |spot: Spot| now.place_of(spot).is_some();
     if stands(a) && stands(b) {
         return Some((a, b));
     }
-    let (start, end) = ordered(was, a, b);
-    let left = |node: &&NodeId| now.contains(node);
+    let (start, end) = was.ordered(a, b);
+    let stops = was.stops();
+    let left = |&(place, stop): &(Place, Stop)| was.left_of(place, stop, now);
     let low = match stands(start) {
         true => Some(start),
-        false => was[index_of(was, start)..]
-            .iter()
-            .find(left)
-            .map(|&node| Spot::start_of(node)),
+        false => {
+            let from = was.place_of(start)?;
+            let after = stops.iter().filter(|(place, _)| *place >= from);
+            after.filter_map(left).next()
+        }
+        .map(|stop| Spot::at(Edge::Start, stop)),
     };
     let high = match stands(end) {
         true => Some(end),
-        false => was[..index_of(was, end)]
-            .iter()
-            .rev()
-            .find(left)
-            .and_then(|&node| paragraph(node))
-            .map(|paragraph| Spot::end_of(&paragraph)),
+        false => {
+            let from = was.place_of(end)?;
+            let before = stops.iter().rev().filter(|(place, _)| *place <= from);
+            before.filter_map(left).next()
+        }
+        .map(|stop| Spot::at(Edge::End, stop)),
     };
     let (low, high) = match (low, high) {
-        (Some(low), Some(high)) if ordered(now, low, high).0 == low => (low, high),
+        (Some(low), Some(high)) if now.place_of(low) <= now.place_of(high) => (low, high),
         (_, Some(only)) | (Some(only), None) => (only, only),
         (None, None) => return None,
     };
@@ -644,22 +1134,72 @@ fn resettled(was: &[NodeId], now: &[NodeId], (a, b): (Spot, Spot)) -> Option<(Sp
     })
 }
 
+/// What of a block's text a selection takes: a stretch of a paragraph, or a row of a windowed list whole.
+enum Taken {
+    Stretch(Rc<Paragraph>, Band),
+    Row { list: NodeId, key: u64 },
+}
+
 /// What of each paragraph `selected` takes, from its start to its end in reading order.
 fn bands_of(selected: &Selected) -> Vec<(Rc<Paragraph>, Band)> {
-    let (start, end) = ordered(&selected.order, selected.anchor, selected.focus);
-    let (first, last) = (
-        index_of(&selected.order, start),
-        index_of(&selected.order, end),
-    );
-    (first..=last)
-        .filter_map(|index| {
-            let band = Band {
-                from: if index == first { start.at } else { 0 },
-                to: (index == last).then_some(end.at),
-            };
-            Some((paragraph(*selected.order.get(index)?)?, band))
-        })
+    selected
+        .order
+        .paragraphs()
+        .filter_map(|(place, node)| Some((paragraph(node)?, selected.band_of(place, node)?)))
         .collect()
+}
+
+impl Selected {
+    fn ends(&self) -> (Spot, Spot) {
+        self.order.ordered(self.anchor, self.focus)
+    }
+
+    /// What it takes of the paragraph on `node`, whose text starts at `place`, or `None` for one outside it.
+    fn band_of(&self, place: Place, node: NodeId) -> Option<Band> {
+        let (start, end) = self.ends();
+        let (from, to) = (self.order.place_of(start)?, self.order.place_of(end)?);
+        let at_in = |spot: Spot| match spot {
+            Spot::In { paragraph, at } if paragraph == node => Some(at),
+            _ => None,
+        };
+        let is_inside = (at_in(start).is_some() || place > from) && place <= to;
+        is_inside.then(|| Band {
+            from: at_in(start).unwrap_or(0),
+            to: at_in(end),
+        })
+    }
+
+    /// Everything it takes, in reading order: of a list that says what its rows copy, each row it covers from its first word to its last as that row, built or not.
+    fn taken(&self) -> Vec<Taken> {
+        let bands = self.order.paragraphs().filter_map(|(place, node)| {
+            Some((place, paragraph(node)?, self.band_of(place, node)?))
+        });
+        let mut bands: Vec<(Place, Rc<Paragraph>, Band)> = bands.collect();
+        let (start, end) = self.ends();
+        let (Some(start), Some(end)) = (self.order.place_of(start), self.order.place_of(end))
+        else {
+            return Vec::new();
+        };
+        if start == end {
+            return Vec::new();
+        }
+        let mut taken: Vec<(Place, Taken)> = Vec::new();
+        for (part, listed) in self.order.lists().filter(|(_, listed)| listed.copies) {
+            for (row, &key) in listed.keys.order().iter().enumerate() {
+                let (first, last) = listed.reach_of(part, row);
+                if first < start || last > end {
+                    continue;
+                }
+                bands.retain(|(place, ..)| (place.part, place.row) != (part, row));
+                let list = listed.list;
+                taken.push((first, Taken::Row { list, key }));
+            }
+        }
+        let stretches = bands.into_iter();
+        taken.extend(stretches.map(|(place, node, band)| (place, Taken::Stretch(node, band))));
+        taken.sort_by_key(|(place, _)| *place);
+        taken.into_iter().map(|(_, taken)| taken).collect()
+    }
 }
 
 /// The paragraphs drawn in the box `node`, itself included.
@@ -674,9 +1214,26 @@ fn drawn_in(node: NodeId) -> Vec<Rc<Paragraph>> {
     drawn
 }
 
-/// Holds `selected` as the surface's selection, giving each paragraph its band.
+/// Holds `selected` as the surface's selection, giving each paragraph its band, unless a document draws it, and keeping the rows it ends in built.
 fn hold(selected: Option<Selected>) {
-    let mut bands = selected.as_ref().map(bands_of).unwrap_or_default();
+    let lists: Vec<_> = with_selections_ref(|s| {
+        let lists = s.lists.iter();
+        lists
+            .map(|(node, (_, list))| (*node, Rc::clone(list)))
+            .collect()
+    });
+    let kept: Vec<_> = lists
+        .into_iter()
+        .map(|(node, list)| {
+            let held = selected.as_ref();
+            let rows = held.map(|held| held.order.rows_held(held, node));
+            (list, rows.unwrap_or_default())
+        })
+        .collect();
+    let mut bands = match ui_tree::element_capture() {
+        true => Vec::new(),
+        false => selected.as_ref().map(bands_of).unwrap_or_default(),
+    };
     bands.retain(|(_, band)| band.to != Some(band.from));
     let shown_whole: Vec<_> = bands
         .iter()
@@ -709,6 +1266,11 @@ fn hold(selected: Option<Selected>) {
         for (paragraph, band) in bands {
             paragraph.band.set_if_changed(Some(band));
         }
+        for (list, rows) in kept {
+            if list.ends.is_alive() {
+                list.ends.set_if_changed(rows);
+            }
+        }
     });
 }
 
@@ -719,6 +1281,9 @@ fn follow_layout() -> RelayoutHook {
         let passes = layout_reactive::layout_passes();
         if seen.replace(passes) != passes {
             hold(standing());
+            if let Some(awaiting) = with_selections(|s| s.selected.as_mut()?.awaiting.take()) {
+                stretch(awaiting);
+            }
         }
     })
 }
@@ -730,25 +1295,26 @@ pub(crate) fn clear() {
     }
 }
 
-/// Runs `dispatch` over a primary press and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own.
+/// Runs `dispatch` over a primary press and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own, or a document holds it and says itself when it goes.
 pub(crate) fn pressing<R>(dispatch: impl FnOnce() -> R) -> R {
     with_selections(|s| s.pressed = false);
     let answer = dispatch();
-    if !with_selections(|s| std::mem::take(&mut s.pressed)) {
+    let landed = with_selections(|s| std::mem::take(&mut s.pressed));
+    if !landed && !ui_tree::element_capture() {
         clear();
     }
     answer
 }
 
-/// What a press on `paragraph` lands on, the block that is selected in and the block's paragraphs in reading order, or `None` where it is in none or is inside a control of one.
-fn block_holding(paragraph: &Paragraph) -> Option<(Rc<Paragraph>, NodeId, Rc<[NodeId]>)> {
+/// What a press on `paragraph` lands on, the block that is selected in and what the block holds, or `None` where it is in none or is inside a control of one.
+fn block_holding(paragraph: &Paragraph) -> Option<(Rc<Paragraph>, NodeId, Rc<Order>)> {
     let controls = controls();
     let landed = landed_on(paragraph, &controls)?;
     let block = block_of(landed.node, &controls)?;
-    let order = order_of(block);
+    let order = Order::of(block);
     order
-        .contains(&landed.node)
-        .then_some((landed, block, order))
+        .holds(landed.node)
+        .then(|| (landed, block, Rc::new(order)))
 }
 
 /// Whether `paragraph` is text a block selects, which the pointer shows the text cursor over.
@@ -770,7 +1336,7 @@ pub(crate) fn takes_long_press(paragraph: &Paragraph) -> bool {
 fn run_on(paragraph: &Paragraph, (x, y): (f32, f32), granularity: Granularity) -> (Spot, Spot) {
     let laid = paragraph.laid();
     let run = run_at(&laid.text, laid.hit(x, y), granularity);
-    let spot = |at| Spot {
+    let spot = |at| Spot::In {
         paragraph: paragraph.node,
         at,
     };
@@ -807,7 +1373,7 @@ pub(crate) fn press(
     let held = standing().filter(|held| extending && held.block == block);
     let (anchor, focus, origin) = match held {
         Some(held) => {
-            let focus = match ordered(&order, low, held.anchor).0 == low {
+            let focus = match order.ordered(low, held.anchor).0 == low {
                 true => low,
                 false => high,
             };
@@ -822,6 +1388,7 @@ pub(crate) fn press(
         focus,
         origin,
         goal_x: None,
+        awaiting: None,
     }));
     with_selections(|s| s.pressed = true);
     true
@@ -839,21 +1406,22 @@ pub(crate) fn drag_to(granularity: Granularity) {
         return;
     };
     let (start, end) = held.origin;
-    let (anchor, focus) = match ordered(&held.order, low, start) {
+    let (anchor, focus) = match held.order.ordered(low, start) {
         (first, _) if first == low && low != start => (end, low),
-        _ => (start, ordered(&held.order, high, end).1),
+        _ => (start, held.order.ordered(high, end).1),
     };
     held.anchor = anchor;
     held.focus = focus;
     held.goal_x = None;
+    held.awaiting = None;
     hold(Some(held));
 }
 
-/// The paragraph of `order` nearest the surface point `(sx, sy)`, with the edges of the run `granularity` takes there: the start of a paragraph the point is above, the end of the last one past them all.
-fn run_under(order: &[NodeId], sx: f32, sy: f32, granularity: Granularity) -> Option<(Spot, Spot)> {
+/// The paragraph `order` holds nearest the surface point `(sx, sy)`, with the edges of the run `granularity` takes there: the start of a paragraph the point is above, the end of the last one past them all.
+fn run_under(order: &Order, sx: f32, sy: f32, granularity: Granularity) -> Option<(Spot, Spot)> {
     let placed: Vec<(Rc<Paragraph>, Rect)> = order
-        .iter()
-        .filter_map(|&node| {
+        .paragraphs()
+        .filter_map(|(_, node)| {
             let paragraph = paragraph(node)?;
             let on_surface = on_surface(&paragraph)?;
             Some((paragraph, on_surface))
@@ -868,9 +1436,8 @@ fn run_under(order: &[NodeId], sx: f32, sy: f32, granularity: Granularity) -> Op
         let end = Spot::end_of(last);
         return Some((end, end));
     };
-    let node = paragraph.node;
     if sy < rect.y {
-        let start = Spot::start_of(node);
+        let start = Spot::start_of(paragraph);
         return Some((start, start));
     }
     if paragraph.is_whole() {
@@ -887,19 +1454,34 @@ fn on_surface(paragraph: &Paragraph) -> Option<Rect> {
     crate::input_region::surface_rect(paragraph.node, Rect::new(0.0, 0.0, r.width, r.height))
 }
 
-/// What is selected on the surface, each paragraph as it was written and a box that copies words of its own as those: what a copy takes. Cells side by side in a row are joined by a tab, the paragraphs of one cell by a space and all others by a line break, so a table pastes into a sheet. `None` with nothing selected.
-pub(crate) fn selected_text() -> Option<String> {
+/// What is selected on the surface, each paragraph as it was written and a box or a row that copies words of its own as those: what a copy takes. Cells side by side in a row are joined by a tab, the paragraphs of one cell by a space and all others by a line break, so a table pastes into a sheet. `None` with nothing selected.
+fn selected_text() -> Option<String> {
     let held = standing()?;
     let controls = controls();
+    let mut said: FxHashMap<NodeId, FxHashMap<u64, String>> = FxHashMap::default();
     let mut out = String::new();
     let mut last: Option<Option<InRow>> = None;
-    for (paragraph, band) in bands_of(&held) {
-        let words = match &paragraph.copies {
-            Some(_) if band.over(WHOLE).is_empty() => String::new(),
-            Some(words) => words(),
-            None => copied(&paragraph, band.over(&paragraph.text()), &controls),
+    for taken in held.taken() {
+        let (words, here) = match taken {
+            Taken::Stretch(paragraph, band) => {
+                let words = match &paragraph.copies {
+                    Some(_) if band.over(WHOLE).is_empty() => String::new(),
+                    Some(words) => words(),
+                    None => copied(&paragraph, band.over(&paragraph.text()), &controls),
+                };
+                let beside = last.as_ref().and_then(Option::as_ref);
+                (words, InRow::of(paragraph.node, beside))
+            }
+            Taken::Row { list, key } => {
+                let rows = said.entry(list).or_insert_with(|| {
+                    list_at(list).map_or_else(FxHashMap::default, |list| list.rows.copied())
+                });
+                match rows.remove(&key) {
+                    Some(words) => (words, None),
+                    None => continue,
+                }
+            }
         };
-        let here = InRow::of(paragraph.node, last.as_ref().and_then(Option::as_ref));
         if let Some(last) = &last {
             out.push_str(&joint(last.as_ref(), here.as_ref()));
         }
@@ -907,6 +1489,40 @@ pub(crate) fn selected_text() -> Option<String> {
         last = Some(here);
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// Puts what is selected on the clipboard, answering whether anything is.
+pub(crate) fn copy() -> bool {
+    let selected = selected_text();
+    if let Some(text) = &selected {
+        services_core::set_clipboard_text(text);
+    }
+    selected.is_some()
+}
+
+/// Holds what a document selected by itself, or lets the selection go with none, answering whether anything changed hands. A document selects across every block on the surface, so all of them are taken as one.
+pub(crate) fn follow_document(selection: Option<DocumentSelection>) -> bool {
+    let selected = selection.and_then(|DocumentSelection { start, end }| {
+        let block = document_position(NodeId::from(start.box_id.0)).root;
+        let order = Order::of(block);
+        let start = order.spot_at(start, Edge::Start)?;
+        let end = order.spot_at(end, Edge::End)?;
+        (order.place_of(start) <= order.place_of(end)).then(|| Selected {
+            block,
+            order: Rc::new(order),
+            anchor: start,
+            focus: end,
+            origin: (start, end),
+            goal_x: None,
+            awaiting: None,
+        })
+    });
+    let held = with_selections_ref(|s| s.selected.is_some());
+    let changes = held || selected.is_some();
+    if changes {
+        hold(selected);
+    }
+    changes
 }
 
 /// Where a paragraph stands in a table: its row, the cells of the row a copy takes, and which of them it is in.
@@ -1011,16 +1627,17 @@ pub(crate) fn key(key: &Key, mods: &ModifiersState) -> EventResult {
         _ => None,
     };
     match letter.map(|c| c.to_ascii_lowercase()) {
-        Some('c') => match selected_text() {
-            Some(text) => {
-                services_core::set_clipboard_text(&text);
-                EventResult::Handled
-            }
-            None => EventResult::Ignored,
+        Some('c') => match copy() {
+            true => EventResult::Handled,
+            false => EventResult::Ignored,
         },
         Some('a') => select_all(),
         _ if mods.is_shift => match CaretKey::of(key, mods, convention) {
-            Some(CaretKey::Move(reach, way)) => stretch(key, reach, way),
+            Some(CaretKey::Move(reach, way)) => stretch(Move {
+                key: key.clone(),
+                reach,
+                way,
+            }),
             _ => EventResult::Ignored,
         },
         _ => EventResult::Ignored,
@@ -1036,55 +1653,60 @@ fn select_all() -> EventResult {
     let Some(block) = block else {
         return EventResult::Ignored;
     };
-    let order = order_of(block);
-    let (Some(&first), Some(last)) = (order.first(), order.last().copied().and_then(paragraph))
+    let order = Order::of(block);
+    let (Some(anchor), Some(focus)) = (order.outermost(Edge::Start), order.outermost(Edge::End))
     else {
         return EventResult::Ignored;
     };
-    let (anchor, focus) = (Spot::start_of(first), Spot::end_of(&last));
     hold(Some(Selected {
         block,
-        order,
+        order: Rc::new(order),
         anchor,
         focus,
         origin: (anchor, focus),
         goal_x: None,
+        awaiting: None,
     }));
     EventResult::Handled
 }
 
-/// Moves the selection's focus as a caret key pressed with Shift moves a field's caret, from one paragraph into the next at their ends.
-fn stretch(key: &Key, reach: Reach, way: TextWay) -> EventResult {
+/// Moves the selection's focus as a caret key pressed with Shift moves a field's caret, from one paragraph into the next at their ends. A focus in a row that is not built has the row built first, and moves once it is.
+fn stretch(by: Move) -> EventResult {
     let Some(mut held) = standing() else {
         return EventResult::Ignored;
     };
-    let Some(here) = paragraph(held.focus.paragraph) else {
+    let Spot::In {
+        paragraph: node,
+        at,
+    } = held.focus
+    else {
+        held.awaiting = Some(by);
+        hold(Some(held));
+        return EventResult::Handled;
+    };
+    let Some(here) = paragraph(node) else {
         return EventResult::Ignored;
     };
+    let Move { key, reach, way } = by;
     let laid = here.laid();
-    let at = floor_boundary(&laid.text, held.focus.at);
+    let at = floor_boundary(&laid.text, at);
     let sideways = matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight));
     let way = match (sideways && laid.rtl_at(at), way) {
         (true, TextWay::Back) => TextWay::On,
         (true, TextWay::On) => TextWay::Back,
         (false, way) => way,
     };
-    let index = index_of(&held.order, held.focus);
-    let neighbor = |way: TextWay| {
-        match way {
-            TextWay::On => index.checked_add(1),
-            TextWay::Back => index.checked_sub(1),
-        }
-        .and_then(|at| held.order.get(at).copied())
-        .and_then(paragraph)
-    };
     let into_neighbor = |way: TextWay, step: fn(&str) -> usize| {
-        neighbor(way).map(|next| Spot {
-            paragraph: next.node,
-            at: step(&next.text()),
+        let stop = held.order.beside(held.focus, way)?;
+        Some(match stop {
+            Stop::Paragraph(node) => Spot::In {
+                paragraph: node,
+                at: step(&paragraph(node)?.text()),
+            },
+            Stop::Row { .. } => Spot::at(entered_by(way), stop),
         })
     };
-    let here_at = |at: usize| Spot {
+    let here_at = |at: usize| Spot::In {
         paragraph: here.node,
         at,
     };
@@ -1105,17 +1727,12 @@ fn stretch(key: &Key, reach: Reach, way: TextWay) -> EventResult {
             TextWay::Back => here_at(line.range.start),
             TextWay::On => here_at(line.range.end),
         }),
-        (Reach::TextEdge, TextWay::Back) => held.order.first().copied().map(Spot::start_of),
-        (Reach::TextEdge, TextWay::On) => held
-            .order
-            .last()
-            .copied()
-            .and_then(paragraph)
-            .map(|last| Spot::end_of(&last)),
+        (Reach::TextEdge, TextWay::Back) => held.order.outermost(Edge::Start),
+        (Reach::TextEdge, TextWay::On) => held.order.outermost(Edge::End),
         (Reach::Row, way) => {
             let x = goal_x.unwrap_or_else(|| surface_x(&here, laid.x_of(at)));
             held.goal_x = Some(x);
-            row_step(&here, &laid, at, way, x, neighbor(way))
+            row_step(&here, &laid, at, way, x, held.order.beside(held.focus, way))
         }
     };
     if let Some(focus) = moved {
@@ -1125,25 +1742,33 @@ fn stretch(key: &Key, reach: Reach, way: TextWay) -> EventResult {
     EventResult::Handled
 }
 
+/// The edge a selection stretched `way` reaches first of what it goes into.
+fn entered_by(way: TextWay) -> Edge {
+    match way {
+        TextWay::On => Edge::Start,
+        TextWay::Back => Edge::End,
+    }
+}
+
 /// The surface x of `x`, in the space `paragraph`'s leaf is laid out in.
 fn surface_x(paragraph: &Paragraph, x: f32) -> f32 {
     let r = paragraph.set_in();
     on_surface(paragraph).map_or(x, |drawn| drawn.x + (x - r.x))
 }
 
-/// The spot one row `way` from `at` in `here`, nearest the surface x `x`: on the next row of the paragraph, or past its last row on the nearest row of `beyond`, the paragraph beside it.
+/// The spot one row `way` from `at` in `here`, nearest the surface x `x`: on the next row of the paragraph, or past its last row on the nearest row of `beyond`, what is beside it.
 fn row_step(
     here: &Paragraph,
     laid: &Laid,
     at: usize,
     way: TextWay,
     x: f32,
-    beyond: Option<Rc<Paragraph>>,
+    beyond: Option<Stop>,
 ) -> Option<Spot> {
     let land = |paragraph: &Paragraph, laid: &Laid, row: usize| {
         let r = paragraph.set_in();
         let local_x = on_surface(paragraph).map_or(x, |drawn| r.x + (x - drawn.x));
-        Spot {
+        Spot::In {
             paragraph: paragraph.node,
             at: laid.hit(local_x, laid.row_middle(row)).at,
         }
@@ -1156,7 +1781,11 @@ fn row_step(
     if let Some(row) = within {
         return Some(land(here, laid, row));
     }
-    let next = beyond?;
+    let beyond = beyond?;
+    let Stop::Paragraph(next) = beyond else {
+        return Some(Spot::at(entered_by(way), beyond));
+    };
+    let next = paragraph(next)?;
     let next_laid = next.laid();
     let row = match way {
         TextWay::On => 0,
@@ -1168,3 +1797,7 @@ fn row_step(
 #[cfg(test)]
 #[path = "text_selection.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "text_selection.rows.test.rs"]
+mod rows_tests;

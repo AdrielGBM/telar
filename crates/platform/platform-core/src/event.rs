@@ -204,6 +204,24 @@ pub enum Delivery {
     Direct,
 }
 
+/// Text a surface selected by itself, from its first place to its last in reading order, whichever of the two the person started from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DocumentSelection {
+    /// Where the selected text starts.
+    pub start: TextPlace,
+    /// Where it ends.
+    pub end: TextPlace,
+}
+
+/// One end of a [`DocumentSelection`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextPlace {
+    /// The box whose text the end is in, or the first or the last of those selected.
+    pub box_id: ElementId,
+    /// How many bytes into the text of the box the end is, as the app wrote it, or `None` where the selection takes all of the box and ends beside it.
+    pub byte: Option<usize>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 /// Everything a backend reports: input, window lifecycle, and the ambient changes an app reacts to.
 pub enum Event {
@@ -260,6 +278,15 @@ pub enum Event {
         /// The pasted text.
         text: String,
     },
+    /// The surface selected text by itself, as a document does under the pointer and from its own menu, and this is what it holds now, or nothing.
+    ///
+    /// A fact, like [`BoxScrolled`](Self::BoxScrolled): the surface draws the selection and moves it, and the app keeps what it ends in and knows what a copy of it takes.
+    DocumentSelected {
+        /// What is selected, or `None` once nothing is.
+        selection: Option<DocumentSelection>,
+    },
+    /// The surface was asked to copy, from whichever gesture asked for it: the shortcut or a menu of a document. What is selected goes on the clipboard, as it does for the shortcut where the app reads the keys itself.
+    Copy,
     /// A deletion in the field that holds the keyboard that the platform reports as the edit rather than as the keys that asked for it: a word deleted from a soft keyboard, a row deleted from a menu, a cut. The field deletes exactly as much as it would for the keys that ask for the same.
     Delete {
         /// How much the deletion takes.

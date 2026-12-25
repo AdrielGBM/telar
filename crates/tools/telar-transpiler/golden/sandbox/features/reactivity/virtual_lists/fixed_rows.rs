@@ -36,6 +36,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
             let mut __slots: Vec<ChildSlot> = Vec::new();
             let __node_2 = VirtualRows::fixed(__viewport.clone(), (32) as f32);
+            __node_2.copies({ let notes = notes.clone(); move || (notes.get()).iter().enumerate().map(|(__at, note)| (__at, ::std::string::ToString::to_string(&(format!("{}", note.title))))).collect::<::std::vec::Vec<_>>() });
             let __node_3 = {
                 let theme = theme.clone();
                 VirtualList::positional(
@@ -63,7 +64,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
             })?
         };
-        let __node_1 = __node_1.stop_label(|| "Notes by place");
+        let __node_1 = __node_1.stop_label(|| "Notes by place").selectable(|| true);
         Container::new(LayoutStyle::new().flex_column().gap(10.0).width(SizeDimension::Percent(1.0)), children![__node_0, __node_1])?
     };
     Ok(Box::new(__col_0))

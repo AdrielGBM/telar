@@ -486,6 +486,12 @@ fn install_listeners(
     }
 
     let viewport: web_sys::EventTarget = dom::window().into();
+    // On the window, so it is heard once whatever draws the app has said the copy is the app's.
+    listeners.push(listen(&viewport, "copy", false, |event| {
+        if asks_to_copy() {
+            crate::clipboard::copying(&event, turn);
+        }
+    }));
     listeners.push(listen(&viewport, "resize", true, move |_| {
         // The turn re-measures and synthesizes the events; this only has to wake it.
         request_frame();
@@ -745,6 +751,18 @@ fn cancel_pending_timeout() {
     if let Some(handle) = FRAME.with(|frame| frame.borrow_mut().timeout.take()) {
         dom::window().clear_timeout_with_handle(handle);
     }
+}
+
+/// Whether what is queued asks the app to copy.
+fn asks_to_copy() -> bool {
+    fn is_copy(event: &Event) -> bool {
+        match event {
+            Event::Copy => true,
+            Event::InSurface { event, .. } => is_copy(event),
+            _ => false,
+        }
+    }
+    QUEUE.with(|queue| queue.borrow().iter().any(|(event, _)| is_copy(event)))
 }
 
 /// One pass of the loop: drain what arrived, draw, and decide whether another is due.

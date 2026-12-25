@@ -547,7 +547,7 @@ impl ViewGen<'_> {
 
     /// A quoted prop, read as text: a string literal while it has no `{…}` hole, and otherwise the closure formatting it, which the prop follows or takes once as its type says.
     fn quoted_prop(&self, text: &str, start: usize) -> PropValue {
-        match self.interpolation(text, start, false) {
+        match self.interpolation(text, Some(start), false) {
             super::interp::Interpolated::Literal(text) => PropValue::Given(format!("{text:?}")),
             super::interp::Interpolated::Formatted { .. } => {
                 PropValue::Followed(self.text_closure(text, start))

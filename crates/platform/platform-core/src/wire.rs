@@ -267,7 +267,12 @@ wire_enum!(Event {
     Paste { text } = 30,
     Delete { deletion } = 31,
     PointerHoverChanged { hover } = 32,
+    DocumentSelected { selection } = 33,
+    Copy = 34,
 });
+
+wire_struct!(crate::DocumentSelection { start, end });
+wire_struct!(crate::TextPlace { box_id, byte });
 
 impl Shaped for MimeType {
     const SHAPE: u64 = fold_shape(shape_named("MimeType"), String::SHAPE);

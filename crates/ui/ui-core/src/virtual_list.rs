@@ -106,7 +106,7 @@ type GroupSlots<Item> = Vec<(u64, Vec<Slot<Item>>)>;
 
 /// The keys of a list's rows, hashed: in order, and where each one stands, worked out the first time it is asked.
 #[derive(Default)]
-struct Keys {
+pub(crate) struct Keys {
     order: Vec<u64>,
     places: OnceCell<FxHashMap<u64, usize>>,
 }
@@ -119,6 +119,11 @@ impl Keys {
             order: keys.map(|key| occurrences.identify(key)).collect(),
             places: OnceCell::new(),
         }
+    }
+
+    /// The key of each row, in order.
+    pub(crate) fn order(&self) -> &[u64] {
+        &self.order
     }
 
     /// `old` itself while `keys` are its own, as after an edit that leaves every row where it was, or else new ones.
@@ -137,7 +142,7 @@ impl Keys {
     }
 
     /// Where the row `key` names stands, while the list has it.
-    fn place(&self, key: u64) -> Option<usize> {
+    pub(crate) fn place(&self, key: u64) -> Option<usize> {
         self.places().get(&key).copied()
     }
 
@@ -414,6 +419,7 @@ impl VirtualList {
         };
         let list = reconciled(container_style, slots, builder)?;
         handle.stand_in(list.layout_node());
+        crate::text_selection::register_rows(list.layout_node(), &handle);
         Ok(Self { list })
     }
 }
@@ -549,7 +555,7 @@ fn adopted_items<Item: 'static>(
 }
 
 /// The row at `at` and the one on each side of it, those past either end left to be passed over.
-fn beside(at: usize) -> impl Iterator<Item = usize> {
+pub(crate) fn beside(at: usize) -> impl Iterator<Item = usize> {
     at.saturating_sub(1)..=at + 1
 }
 
@@ -945,7 +951,8 @@ impl<K> Clone for VirtualRows<K> {
     }
 }
 
-struct Rows {
+/// Where the rows of a list stand, whichever of them are built, and what is said of them by key.
+pub(crate) struct Rows {
     viewport: ScrollViewport,
     /// The box of the list, once built.
     list: Cell<Option<NodeId>>,
@@ -958,6 +965,8 @@ struct Rows {
     built: RefCell<HashMap<u64, NodeId>>,
     /// The keys of the rows kept built, by whoever keeps them, each under a number of its own.
     holders: RwSignal<Vec<(u64, Memo<Vec<u64>>)>>,
+    /// What each row copies, by its key, one that repeats once for each row it names.
+    copies: RefCell<Option<Rc<dyn Fn() -> Vec<(u64, String)>>>>,
     /// What has been measured of the rows, in a list whose rows differ.
     measured: Option<Measured>,
     /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
@@ -1114,15 +1123,24 @@ impl<K> VirtualRows<K> {
     where
         K: Hash,
     {
-        let holders = self.rows.holders;
-        let held = memo(move || keys().iter().map(hash_key).collect::<Vec<u64>>());
-        let holder = holders.peek_with(|all| all.last().map_or(0, |(last, _)| last + 1));
-        holders.update(|all| all.push((holder, held)));
-        on_cleanup(move || {
-            if holders.is_alive() {
-                holders.update(|all| all.retain(|(at, _)| *at != holder));
-            }
-        });
+        self.rows
+            .keep(memo(move || keys().iter().map(hash_key).collect()));
+    }
+
+    /// Says what the rows copy when a selection takes them whole, built or not: `words` gives the key of each row and its words, one row's cells with a tab between them, and is asked as a copy is made. With it every row is part of the [selectable](crate::Selectable::selectable) block the list is in, so a selection runs on through the rows scrolled away and all of the block is taken without building it; without it only the rows built are. A row the selection covers from its first word to its last copies these words, one it starts or ends inside copies what it shows from there, and one `words` says nothing of copies nothing.
+    ///
+    /// The row an end of the selection is in stays built until the selection goes, as if [kept](Self::keep_built).
+    pub fn copies<Words>(&self, words: impl Fn() -> Vec<(K, Words)> + 'static)
+    where
+        K: Hash,
+        Words: Into<String>,
+    {
+        let words = move || {
+            let said = words().into_iter();
+            said.map(|(key, words)| (hash_key(&key), words.into()))
+                .collect()
+        };
+        *self.rows.copies.borrow_mut() = Some(Rc::new(words));
     }
 
     /// Makes rows of the list anchors a link can reach whether they are built or not, as [`PageAnchor::page_anchor`](crate::PageAnchor::page_anchor) makes a box one: `anchors` names each anchor and the key of the row it stands for, the key the list was given for that row (its index, in a list keyed by place), and is read again whenever what it reads changes.
@@ -1201,6 +1219,7 @@ impl Rows {
             keys: RefCell::default(),
             built: RefCell::default(),
             holders: signal(Vec::new()),
+            copies: RefCell::default(),
             measured,
             revision: signal(0),
             pending: Cell::new(None),
@@ -1273,6 +1292,49 @@ impl Rows {
         *self.keys.borrow_mut() = keys;
         self.pending.set(None);
         self.moved();
+    }
+
+    /// Keeps the rows `held` names built until the owner this runs under is disposed.
+    pub(crate) fn keep(&self, held: Memo<Vec<u64>>) {
+        let holders = self.holders;
+        let holder = holders.peek_with(|all| all.last().map_or(0, |(last, _)| last + 1));
+        holders.update(|all| all.push((holder, held)));
+        on_cleanup(move || {
+            if holders.is_alive() {
+                holders.update(|all| all.retain(|(at, _)| *at != holder));
+            }
+        });
+    }
+
+    pub(crate) fn keys(&self) -> Rc<Keys> {
+        Rc::clone(&self.keys.borrow())
+    }
+
+    /// The box of each row built and the place it stands at, in order, those whose item is gone from the list left out.
+    pub(crate) fn built_in_order(&self) -> Vec<(usize, NodeId)> {
+        let keys = self.keys.borrow();
+        let built = self.built.borrow();
+        let placed = built
+            .iter()
+            .filter_map(|(key, &node)| Some((keys.place(*key)?, node)));
+        let mut placed: Vec<(usize, NodeId)> = placed.collect();
+        placed.sort_unstable_by_key(|(at, _)| *at);
+        placed
+    }
+
+    pub(crate) fn says_copies(&self) -> bool {
+        self.copies.borrow().is_some()
+    }
+
+    /// What each row copies now, by its key.
+    pub(crate) fn copied(&self) -> FxHashMap<u64, String> {
+        let copies = self.copies.borrow().clone();
+        let words = copies.map(|copies| copies()).unwrap_or_default();
+        let mut occurrences = Occurrences::new();
+        let named = words.into_iter();
+        named
+            .map(|(key, words)| (occurrences.identify(key), words))
+            .collect()
     }
 
     /// The keys of every row kept built, read now.

@@ -9,7 +9,7 @@ fn make_gen<'a>() -> ViewGen<'a> {
 fn literal_content() {
     let g = make_gen();
     assert!(matches!(
-        g.interpolation("hello {{x}}", 0, true),
+        g.interpolation("hello {{x}}", Some(0), true),
         super::interp::Interpolated::Literal(text) if text == "hello {x}"
     ));
 }
@@ -18,7 +18,7 @@ fn literal_content() {
 fn signal_interpolation() {
     let g = make_gen();
     let super::interp::Interpolated::Formatted { format, .. } =
-        g.interpolation("Count: {$count}", 0, false)
+        g.interpolation("Count: {$count}", Some(0), false)
     else {
         panic!("a hole formats");
     };

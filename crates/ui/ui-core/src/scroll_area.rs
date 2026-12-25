@@ -2236,11 +2236,14 @@ impl LayoutScrollArea {
         }
     }
 
-    /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, scrolls an axis the content fits along, or is held with Ctrl, Alt or Meta, which leave it to the host and the app's shortcuts as the area leaves it to them on every target.
+    /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, scrolls an axis the content fits along, or is held with Ctrl, Alt or Meta, which leave it to the host and the app's shortcuts as the area leaves it to them on every target, or with Shift, which stretches a selection but where it turns Space back.
     fn keyed_offset(&self, key: &Key, modifiers: ModifiersState) -> Option<(f32, f32)> {
+        let stretches_a_selection = modifiers.is_shift && *key != Key::Named(NamedKey::Space);
         let viewport = self.leaf.rect.peek();
         let content = self.core.extent.peek();
-        if !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers) {
+        if stretches_a_selection
+            || !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers)
+        {
             return None;
         }
         let (x, y) = (self.core.scroll_x.peek(), self.core.scroll_y.peek());

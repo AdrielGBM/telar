@@ -197,6 +197,7 @@ pub struct Reconciler {
     _follows_links: Option<crate::links::LinkFollower>,
     _keeps_menus: Option<crate::menus::MenuKeeper>,
     _keeps_drags: Option<crate::drags::DragKeeper>,
+    _follows_selection: Option<crate::selected::SelectionFollower>,
     /// The document's own scroll, while a box that is the surface's primary scroll holds it.
     document_scroll: Option<crate::document_scroll::DocumentScroll>,
     /// What the page was served with inside the host before the app ran, until the first frame has taken it over.
@@ -313,6 +314,7 @@ impl Reconciler {
             _follows_links: crate::links::follow_links(&host),
             _keeps_menus: crate::menus::keep_menus(&host),
             _keeps_drags: crate::drags::keep_drags(&host),
+            _follows_selection: crate::selected::follow_selection(&host),
             document_scroll: None,
             served,
             audit: audit_requested(&host),

@@ -4,16 +4,19 @@ use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use services_core::Clipboard;
+use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 
 // A thread-local rather than a field, so the clipboard is a unit struct and satisfies the `Send + Sync` the service is declared with — which on a single-threaded target means nothing, but has to be true for the type to be installed at all.
 reactive_local::dropless_thread_local! {
     static CACHED: ManuallyDrop<RefCell<Option<String>>> = const { ManuallyDrop::new(RefCell::new(None)) };
+    // What the copy the browser is making carries, until the app writes to it.
+    static COPYING: ManuallyDrop<RefCell<Option<web_sys::DataTransfer>>> = const { ManuallyDrop::new(RefCell::new(None)) };
 }
 
 /// Reads and writes the clipboard through `navigator.clipboard`.
 ///
-/// That API is asynchronous and Telar's is not, which is a real gap rather than a detail to paper over: a read is started when it is asked for and its answer is available to the *next* read. In practice the widget that pastes has already been handed what the browser gave the page — a paste gesture delivers its text through the event, not through a poll — and this covers the rest: what the app itself copied reads back immediately, and a foreign copy arrives one gesture late rather than never.
+/// That API is asynchronous and Telar's is not, which is a real gap rather than a detail to paper over: a read is started when it is asked for and its answer is available to the *next* read. In practice the widget that pastes has already been handed what the browser gave the page — a paste gesture delivers its text through the event, not through a poll — and this covers the rest: what the app itself copied reads back immediately, and a foreign copy arrives one gesture late rather than never. A copy the browser itself makes is answered before it is over ([`copying`]).
 #[derive(Clone, Copy, Default, Debug)]
 pub struct WebClipboard;
 
@@ -26,6 +29,21 @@ impl WebClipboard {
 
 fn clipboard() -> web_sys::Clipboard {
     crate::dom::window().navigator().clipboard()
+}
+
+/// Runs `answer` while the browser makes the copy `event` tells of, whose place what the app puts on the clipboard meanwhile takes. A copy is only the page's to fill while its event lasts, on a page the browser does not trust with the clipboard as on any other.
+pub(crate) fn copying(event: &web_sys::Event, answer: impl FnOnce()) {
+    let carries = event
+        .dyn_ref::<web_sys::ClipboardEvent>()
+        .and_then(web_sys::ClipboardEvent::clipboard_data);
+    let Some(carries) = carries else {
+        return;
+    };
+    COPYING.with(|copying| *copying.borrow_mut() = Some(carries));
+    answer();
+    if COPYING.with(|copying| copying.take()).is_none() {
+        event.prevent_default();
+    }
 }
 
 fn start_read() {
@@ -48,6 +66,10 @@ impl Clipboard for WebClipboard {
 
     fn set_text(&self, text: &str) {
         CACHED.with(|cached| *cached.borrow_mut() = Some(text.to_string()));
+        if let Some(carries) = COPYING.with(|copying| copying.take()) {
+            let _ = carries.set_data("text/plain", text);
+            return;
+        }
         let promise = clipboard().write_text(text);
         wasm_bindgen_futures::spawn_local(async move {
             let _ = JsFuture::from(promise).await;

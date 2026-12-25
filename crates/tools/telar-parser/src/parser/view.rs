@@ -546,7 +546,7 @@ fn join_header(lines: &[Line]) -> String {
     content
 }
 
-const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr>) [overscan:<px>] [rows:<handle>]]`";
+const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr>) [overscan:<px>] [rows:<handle>] [copies:<words>]]`";
 
 /// Splits what follows `for` on a header line into a [`ForHeader`]: on the first ` in ` keyword, then an optional trailing `virtual …` clause, then an optional trailing ` gap:<expr>` clause (item spacing, reactive-list only), then an optional ` key <expr>` clause (identity for reconciliation; without it a reactive list keys each row on its index). `gap` is the last token once `virtual` is gone, so it's peeled off before the `key` search.
 pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
@@ -608,13 +608,22 @@ pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
     })
 }
 
-/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`; either may say an `overscan:` in px and the `rows:` signal its handle is stored in.
+/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`; either may say an `overscan:` in px, the `rows:` signal its handle is stored in and what a row `copies:`.
 fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
     let mut clause = VirtualClause::default();
     for token in tokens {
         let (name, value) = split_once_colon(token)
             .filter(|(_, value)| !value.is_empty())
             .ok_or_else(|| format!("`{token}` is not a `name:value` option"))?;
+        if name == "copies" {
+            let chars: Vec<char> = value.chars().collect();
+            let (words, ..) =
+                read_colon_value(&chars, name, 0, 0).map_err(|error| error.message)?;
+            if clause.copies.replace(words).is_some() {
+                return Err("`copies:` is given twice".into());
+            }
+            continue;
+        }
         let slot = match name {
             "row_height" => &mut clause.row_height,
             "estimated_height" => &mut clause.estimated_height,

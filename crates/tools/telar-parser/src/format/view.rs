@@ -129,6 +129,9 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
                         out.push_str(&format!(" {name}:{value}"));
                     }
                 }
+                if let Some(copies) = &clause.copies {
+                    out.push_str(&format!(" {}", format_key_value("copies", copies)));
+                }
             }
             out.push('\n');
             for child in &block.body {

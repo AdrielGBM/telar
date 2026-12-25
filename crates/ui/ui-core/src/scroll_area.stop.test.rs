@@ -244,6 +244,11 @@ fn keys_scroll_a_focused_area_as_they_scroll_a_page() {
         "a chord is a shortcut's, not the scroll's"
     );
     assert_eq!(
+        tree.on_event(&key(NamedKey::ArrowDown, shift)),
+        EventResult::Ignored,
+        "Shift with an arrow stretches a selection"
+    );
+    assert_eq!(
         tree.on_event(&press(NamedKey::ArrowRight)),
         EventResult::Ignored,
         "nothing to scroll across"

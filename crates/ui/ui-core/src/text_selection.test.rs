@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use geometry_core::Rect;
-use layout_core::{LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Cursor, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
 };
@@ -32,14 +32,22 @@ fn paragraph(content: &'static str) -> (Box<dyn LayoutItem>, NodeId) {
     (box_item(text), node)
 }
 
+/// A paragraph that says `content` as it reads now, laid out in `style`.
+pub(super) fn paragraph_saying(
+    content: impl Fn() -> String + 'static,
+    layout: LayoutStyle,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    Ok(box_item(Text::new(content, layout, style)?))
+}
+
 const FINGER: PointerSource = PointerSource::Touch { id: 1 };
 
-struct Page {
+pub(super) struct Page {
     tree: ComponentList,
 }
 
 impl Page {
-    fn new(root: impl LayoutItem + 'static) -> Self {
+    pub(super) fn new(root: impl LayoutItem + 'static) -> Self {
         crate::test_support::install_thread_clipboard();
         let mut page = Self {
             tree: ComponentList::new(WindowRoot::new(box_item(root))),
@@ -61,7 +69,7 @@ impl Page {
     }
 
     /// Lays out what changed since the last frame, as the runner does before it draws.
-    fn settle(&mut self) {
+    pub(super) fn settle(&mut self) {
         crate::relayout_if_dirty();
     }
 
@@ -93,7 +101,7 @@ impl Page {
         });
     }
 
-    fn click(&mut self, at: (f32, f32)) {
+    pub(super) fn click(&mut self, at: (f32, f32)) {
         self.press(at, PointerSource::Mouse);
         self.release(at, PointerSource::Mouse);
     }
@@ -105,13 +113,17 @@ impl Page {
         }
     }
 
-    fn drag(&mut self, from: (f32, f32), to: (f32, f32)) {
+    pub(super) fn drag(&mut self, from: (f32, f32), to: (f32, f32)) {
         self.press(from, PointerSource::Mouse);
         self.move_to(to);
         self.release(to, PointerSource::Mouse);
     }
 
-    fn holding<R>(&mut self, modifiers: ModifiersState, act: impl FnOnce(&mut Self) -> R) -> R {
+    pub(super) fn holding<R>(
+        &mut self,
+        modifiers: ModifiersState,
+        act: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         self.send(Event::ModifiersChanged { modifiers });
         let answer = act(self);
         self.send(Event::ModifiersChanged {
@@ -120,7 +132,7 @@ impl Page {
         answer
     }
 
-    fn key(&mut self, key: Key, modifiers: ModifiersState) -> EventResult {
+    pub(super) fn key(&mut self, key: Key, modifiers: ModifiersState) -> EventResult {
         self.holding(modifiers, |page| {
             page.send(Event::KeyPressed {
                 key,
@@ -131,23 +143,23 @@ impl Page {
         })
     }
 
-    fn chord(&mut self, letter: char) -> EventResult {
+    pub(super) fn chord(&mut self, letter: char) -> EventResult {
         self.key(
             Key::Char(letter),
             platform_core::keyboard_convention().primary(),
         )
     }
 
-    fn shifted(&mut self, key: NamedKey) -> EventResult {
+    pub(super) fn shifted(&mut self, key: NamedKey) -> EventResult {
         self.key(Key::Named(key), SHIFT)
     }
 
-    fn shift_click(&mut self, at: (f32, f32)) {
+    pub(super) fn shift_click(&mut self, at: (f32, f32)) {
         self.holding(SHIFT, |page| page.click(at));
     }
 
     /// What the primary modifier and C put on the clipboard.
-    fn copied(&mut self) -> Option<String> {
+    pub(super) fn copied(&mut self) -> Option<String> {
         crate::test_support::take_copied();
         self.chord('c');
         crate::test_support::take_copied()
@@ -161,7 +173,7 @@ impl Page {
     }
 }
 
-const SHIFT: ModifiersState = ModifiersState {
+pub(super) const SHIFT: ModifiersState = ModifiersState {
     is_shift: true,
     is_ctrl: false,
     is_alt: false,
@@ -190,7 +202,7 @@ fn first_word_of(node: NodeId) -> (f32, f32) {
     (r.x + 6.0, r.y + r.height / 2.0)
 }
 
-fn fresh() {
+pub(super) fn fresh() {
     reset_layout_runtime();
     crate::pointer::reset_pointer();
     crate::focus::clear();

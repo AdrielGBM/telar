@@ -1258,6 +1258,38 @@ fn a_virtual_loop_of_either_kind_builds_over_a_rows_handle() {
 }
 
 #[test]
+fn a_virtual_loop_hands_its_rows_the_words_each_copies() {
+    let of = |clause: &str| {
+        let src = format!(
+            "[logic]\nlet rows = signal(Vec::<Row>::new());\nlet unit = signal(String::new());\n[view]\nscroll height:400\n    for row in $rows {clause}\n        text \"{{$row.name}}\"\n"
+        );
+        let code = transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{code}");
+        code
+    };
+
+    let keyed = of("key row.id virtual row_height:32 copies:\"{row.id}\\t{row.name} {$unit}\"");
+    assert!(
+        keyed.contains(
+            ".map(|row| (row.id, ::std::string::ToString::to_string(&(format!(\"{}\\t{} {}\", row.id, row.name, unit.get())))))"
+        ),
+        "each row's words go with its key:\n{keyed}"
+    );
+    assert!(
+        keyed.contains("let unit = unit.clone();") || keyed.contains("*/unit = unit.clone();"),
+        "what the words read beside the item is kept for the others that read it:\n{keyed}"
+    );
+
+    let keyless = of("virtual row_height:32 copies:(row.name.clone())");
+    assert!(
+        keyless.contains(".enumerate().map(|(__at, row)| (__at, "),
+        "a row with no key goes by its place:\n{keyless}"
+    );
+}
+
+#[test]
 fn a_virtual_loop_of_either_kind_builds_two_rows_past_each_edge_by_default() {
     for (height, _) in HEIGHTS {
         let src = format!(

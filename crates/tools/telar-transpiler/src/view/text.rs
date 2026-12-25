@@ -26,7 +26,7 @@ impl ViewGen<'_> {
         let (content_fn, content_clones) = if el.content_i18n {
             (format!("move || {}", self.i18n_lookup(content)), Vec::new())
         } else {
-            match self.interpolation(content, el.content_start, true) {
+            match self.interpolation(content, Some(el.content_start), true) {
                 super::interp::Interpolated::Formatted { format, clones, .. } => {
                     (format!("move || {format}"), clones)
                 }
@@ -243,7 +243,7 @@ impl ViewGen<'_> {
         match i18n {
             true => format!("move || {}", self.i18n_lookup(content)),
             false => self
-                .interpolation(content, start, true)
+                .interpolation(content, Some(start), true)
                 .closure(|text| format!("{text:?}.to_string()")),
         }
     }

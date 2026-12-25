@@ -80,6 +80,17 @@ fn a_for_header_still_splits_on_its_own_keywords() {
 }
 
 #[test]
+fn a_value_in_brackets_keeps_its_spaces_and_hides_the_keywords_in_it() {
+    let header =
+        for_header("x in (a in b) key (x.a, x.b) gap:(small + 2) virtual row_height:tall(2, 3)");
+    assert_eq!(header.iterable, "(a in b)");
+    assert_eq!(header.key_expr.as_deref(), Some("(x.a, x.b)"));
+    assert_eq!(header.gap_expr.as_deref(), Some("(small + 2)"));
+    let height = header.virtual_clause.and_then(|clause| clause.row_height);
+    assert_eq!(height.as_deref(), Some("tall(2, 3)"));
+}
+
+#[test]
 fn a_for_header_without_an_iterable_is_refused() {
     assert!(parse_for_header(r#"x in"#).is_err());
     assert!(parse_for_header(r#""in" x"#).is_err());

@@ -420,6 +420,8 @@ pub struct VirtualClause {
     pub overscan: Option<String>,
     /// The `$signal` of `Option<VirtualRows>` the loop stores its row handle in.
     pub rows: Option<String>,
+    /// What a row copies when a selection takes it whole, built or not, read over the loop's item as its key is.
+    pub copies: Option<Value>,
 }
 
 /// `expr` with one wrapping paren pair removed, or unchanged when the pair is not a wrapper.

@@ -566,6 +566,8 @@ pub fn follow_box_event(event: &Event, dispatch: impl FnOnce(&Event)) -> Option<
             crate::focus::clear();
             held
         }
+        Event::DocumentSelected { selection } => crate::text_selection::follow_document(*selection),
+        Event::Copy => crate::text_selection::copy(),
         Event::AccessAction { id, action } => {
             crate::accessibility::perform_action(*id, action.clone(), dispatch);
             true

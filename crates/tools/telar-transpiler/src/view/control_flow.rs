@@ -2,10 +2,12 @@
 
 use std::fmt::Write;
 
-use telar_parser::{ForBlock, IfBlock, MatchBlock, StyleClass, ViewNode, VirtualClause};
+use telar_parser::{ForBlock, IfBlock, MatchBlock, StyleClass, Value, ViewNode, VirtualClause};
 
+use super::interp::Interpolated;
 use super::signals::{
-    Hoisted, RECLONE, ScopedSnippet, pattern_idents, scoped_snippets, substitute_reads,
+    Hoisted, RECLONE, ScopedSnippet, pattern_idents, read_as_text, scoped_snippets,
+    substitute_reads,
 };
 use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
@@ -645,7 +647,7 @@ impl ViewGen<'_> {
             ),
         );
         let key_expr = row_key(block);
-        let window = self.virtual_window(clause, &pad);
+        let window = self.virtual_window(block, clause, reading, &pad);
         if self.in_markup() {
             return self.emit_markup_virtual(block, &source, key_expr, window, &pad);
         }
@@ -685,8 +687,14 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// How a `virtual` loop's `clause` windows it in the enclosing scroll, with the code that has to run first, or why it cannot be windowed.
-    fn virtual_window(&mut self, clause: &VirtualClause, pad: &str) -> Result<Window, Unwindowed> {
+    /// How `block`, a `virtual` loop, is windowed in the enclosing scroll by its `clause`, with the code that has to run first, or why it cannot be windowed.
+    fn virtual_window(
+        &mut self,
+        block: &ForBlock,
+        clause: &VirtualClause,
+        reading: bool,
+        pad: &str,
+    ) -> Result<Window, Unwindowed> {
         let Some(viewport) = self.scroll_viewport.clone() else {
             return Err(Unwindowed::NoScroll);
         };
@@ -704,6 +712,10 @@ impl ViewGen<'_> {
         if let Some(handle) = &clause.rows {
             let _ = writeln!(code, "{pad}{handle}.set(Some({rows}.clone()));");
         }
+        if let Some(words) = &clause.copies {
+            let copied = self.copied_rows(block, words, reading);
+            let _ = writeln!(code, "{pad}{rows}.copies({copied});");
+        }
         let overscan = clause.overscan.as_ref().map_or_else(
             || format!("({height}) as f32 * 2.0"),
             |px| format!("({px}) as f32"),
@@ -713,6 +725,32 @@ impl ViewGen<'_> {
             rows,
             overscan,
         })
+    }
+
+    /// The closure pairing the key of each row of `block`, or its place without a `key`, with `words`, what the row copies, read over the item as the `key` is.
+    fn copied_rows(&self, block: &ForBlock, words: &Value, reading: bool) -> String {
+        let iterable = block.iterable.trim();
+        let pattern = block.pattern.trim();
+        let items = loop_items(iterable, reading, self.theme_access);
+        let read = match words {
+            Value::Quoted(text) => match self.interpolation(text, None, false) {
+                Interpolated::Literal(text) => format!("{text:?}"),
+                Interpolated::Formatted { format, .. } => format,
+            },
+            words => substitute_reads(words.text(), self.theme_access),
+        };
+        let (numbered, bound, key) = match row_key(block) {
+            Some(key) => ("", pattern.to_string(), key),
+            None => (".enumerate()", format!("(__at, {pattern})"), "__at"),
+        };
+        let closure = format!(
+            "move || ({items}).iter(){numbered}.map(|{bound}| ({key}, ::std::string::ToString::to_string(&({read})))).collect::<::std::vec::Vec<_>>()"
+        );
+        let shadowed = pattern_idents(pattern);
+        let held = read_as_text(words);
+        let held = held.iter().map(|read| (read.as_str(), &*shadowed));
+        let read: Vec<(&str, &[String])> = [(iterable, &[][..])].into_iter().chain(held).collect();
+        self.owning_scoped(&read, &closure)
     }
 
     /// A `virtual` loop inside a prop's content written as markup, handed to the sink through `virtual_loop` with its window, where it stands, and the row its body describes. A loop outside any `scroll` is handed `Unscrolled` in its window's place and one beside anything else `LoopBeside`, both asked of the row type the sink writes rows into, so a sink that takes no `virtual` loop at all gives its own refusal alone, the one its author needs there. A loop with no height is still handed to the sink, with the refusal where the window would be.

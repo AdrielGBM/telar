@@ -48,6 +48,8 @@ mod reconcile;
 #[cfg(target_arch = "wasm32")]
 mod renderer;
 #[cfg(target_arch = "wasm32")]
+mod selected;
+#[cfg(target_arch = "wasm32")]
 mod sideways_wheel;
 
 pub use document::ID_ATTRIBUTE;

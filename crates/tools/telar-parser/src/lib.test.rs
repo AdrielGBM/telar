@@ -418,6 +418,21 @@ fn parses_a_measured_virtual_clause_with_its_options() {
 }
 
 #[test]
+fn a_virtual_clause_says_what_a_row_copies_as_an_attribute_does() {
+    let quoted =
+        virtual_clause("virtual row_height:32 copies:\"{row.id}\\t{row.name}\" overscan:9");
+    let quoted = quoted.unwrap();
+    let words = Value::Quoted("{row.id}\t{row.name}".into());
+    assert_eq!(quoted.copies, Some(words));
+    assert_eq!(quoted.overscan.as_deref(), Some("9"));
+    let expression = virtual_clause("virtual row_height:32 copies:words_of(row, 2)").unwrap();
+    assert_eq!(
+        expression.copies,
+        Some(Value::Expr("words_of(row, 2)".into()))
+    );
+}
+
+#[test]
 fn a_virtual_clause_must_pick_one_height() {
     let both = virtual_clause("virtual row_height:32 estimated_height:48").unwrap_err();
     assert!(both.contains("alternatives"), "{both}");

@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, StyleClass, ViewNode};
+use telar_parser::{Attr, StyleClass, Value, ViewNode};
 
 use crate::lexer::contains_ident;
 use crate::theme_access::{ThemeAccess, TokensRead};
@@ -514,8 +514,12 @@ fn hoisted_clones(idents: &[String], copies: Vec<String>, pad: &str) -> String {
 impl ViewGen<'_> {
     /// The one capture rule for a `move` closure the view emits, built from the source `raw_values`: every `$signal` and loop variable they name is cloned in, and every `[logic]` binding and `props` place the closure reads is copied in where [`Self::must_copy_capture`] says moving it would take it from another reader, and moved where nothing else needs it.
     pub(super) fn owning(&self, raw_values: &[&str], closure: &str) -> String {
-        let snippets = unscoped(raw_values);
-        let (idents, copies, closure) = self.captures(&snippets, closure);
+        self.owning_scoped(&unscoped(raw_values), closure)
+    }
+
+    /// [`Self::owning`] for values each read under names of its own, which are not the view's to clone.
+    pub(super) fn owning_scoped(&self, snippets: &[(&str, &[String])], closure: &str) -> String {
+        let (idents, copies, closure) = self.captures(snippets, closure);
         capture_block(&idents, &copies, closure)
     }
 
@@ -674,6 +678,20 @@ impl ScopedSnippet {
     }
 }
 
+/// What `value`, read as text, reads: the holes of a string, or the whole of an expression.
+pub(super) fn read_as_text(value: &Value) -> Vec<String> {
+    match value {
+        Value::Quoted(text) => parse_interpolation(text)
+            .into_iter()
+            .filter_map(|segment| match segment {
+                Segment::Expr { text, .. } => Some(text),
+                Segment::Literal(_) => None,
+            })
+            .collect(),
+        value => vec![value.text().to_string()],
+    }
+}
+
 /// Every raw source snippet a subtree contains, still carrying its `$` sigils — attribute values, text content, control-flow conditions and verbatim `let`s.
 ///
 /// Collected so a `move` closure wrapping that subtree ([`ViewGen::owning_subtree`]) takes what it reads without moving it out of the surrounding view, and so [`ViewReads`](super::ViewReads) can count who reads what. Every emitter that puts view markup inside a `move` closure needs this: a reactive `if`/`for` branch, a `lazy` block and a component's `Children` recipe alike.
@@ -780,6 +798,17 @@ fn collect_snippets(
                 // The gap is emitted as an argument to the list constructor, outside the item closure the pattern belongs to.
                 if let Some(gap) = &block.gap_expr {
                     out.push(ScopedSnippet::new(gap.clone(), scope));
+                }
+                // A closure of its own reads the items again, to say what each copies.
+                let copies = block
+                    .virtual_clause
+                    .as_ref()
+                    .and_then(|clause| clause.copies.as_ref());
+                if let Some(copies) = copies {
+                    out.push(ScopedSnippet::new(block.iterable.clone(), scope));
+                    let held: Vec<String> = scope.iter().chain(&pattern).cloned().collect();
+                    let read = read_as_text(copies).into_iter();
+                    out.extend(read.map(|read| ScopedSnippet::new(read, &held)));
                 }
                 scope.extend(pattern);
                 collect_snippets(&block.body, scope, out, classes);

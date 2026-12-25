@@ -33,11 +33,11 @@ impl Interpolated {
 }
 
 impl ViewGen<'_> {
-    /// `content` read as text, starting at source byte `content_start`. A `capturing` caller puts the `format!` inside a `move` closure, so each `[logic]` binding and `props` place a hole reads is copied in wherever consuming it would leave another reader without it; a caller formatting once, in place, borrows and copies nothing.
+    /// `content` read as text, starting at source byte `content_start`, or anywhere for `None`. A `capturing` caller puts the `format!` inside a `move` closure, so each `[logic]` binding and `props` place a hole reads is copied in wherever consuming it would leave another reader without it; a caller formatting once, in place, borrows and copies nothing.
     pub(super) fn interpolation(
         &self,
         content: &str,
-        content_start: usize,
+        content_start: Option<usize>,
         capturing: bool,
     ) -> Interpolated {
         let segments = parse_interpolation(content);
@@ -58,8 +58,9 @@ impl ViewGen<'_> {
                 Segment::Expr { text, byte_offset } => {
                     fmt.push_str("{}");
                     // The parser hands the string back unescaped, so past the first escape every offset is out by the bytes it dropped.
-                    let start = (escaped_at >= byte_offset + text.len())
-                        .then_some(content_start + byte_offset);
+                    let start = content_start
+                        .filter(|_| escaped_at >= byte_offset + text.len())
+                        .map(|start| start + byte_offset);
                     args.push(match capturing {
                         true => self.render_captured_expr(text, start, &mut clones),
                         false => self.render_interp_expr(text, start),
@@ -200,7 +201,7 @@ impl ViewGen<'_> {
 
 impl ViewGen<'_> {
     pub(super) fn text_closure(&self, text: &str, start: usize) -> String {
-        self.interpolation(text, start, true)
+        self.interpolation(text, Some(start), true)
             .closure(|text| format!("{text:?}"))
     }
 }

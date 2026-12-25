@@ -31,9 +31,9 @@ column still go back and forward in the browser's history.
 
 A control answers a chord only where it keeps it, on every target alike, so what a document hands back to
 the browser reaches the app's shortcuts everywhere else. The walking keys of a list, a tree, a table, a menu, a
-toolbar, a group that is one Tab stop and a scroll area move it only pressed alone or with Shift: Alt+← on a
-focused tab bar is the browser's back, and on the desktop an app's shortcut, not a step to the previous tab.
-A text field keeps the chords of its caret keys and Backspace it answers under the keyboard convention in
+toolbar and a group that is one Tab stop move it only pressed alone or with Shift, and a scroll area only alone,
+or with Shift for Space: Alt+← on a focused tab bar is the browser's back, and on the desktop an app's
+shortcut, not a step to the previous tab. A text field keeps the chords of its caret keys and Backspace it answers under the keyboard convention in
 force (see [Moving and deleting by word](#moving-and-deleting-by-word)) and leaves every other: on a PC, Alt
 with an arrow is still the browser's back and forward. The chords a role keeps
 are the ones its controls answer on purpose: Alt with the arrows of a slider or a splitter, which steps it a
@@ -225,7 +225,7 @@ Home and End on the first and the last.
 
 It keeps only the keys for the axes its content overflows, so a block that only scrolls sideways leaves Up,
 Down, the paging keys and Space to the page around it, and a key held with Ctrl, Alt or Command is left to the
-app's shortcuts. A press inside it focuses it as a tap does, without a ring, which is also what a browser does
+app's shortcuts, as one held with Shift, but for Space, is to the text selected in it. A press inside it focuses it as a tap does, without a ring, which is also what a browser does
 with the element, and Tab or the app focusing it shows the ring. A control scroll area (a tree, a list box)
 keeps its role's keys and the ones it declares with `consumes_keys` (a list box adds the paging keys and the
 characters it finds a row by), answers them with `on_key` first, and scrolls with the keys it leaves.
@@ -427,6 +427,13 @@ selection takes the box whole or not at all, and a control that says it is copie
 copied with a tab between them, those with no words of their own included, and the paragraphs of one cell with
 a space, so a table pastes into a sheet.
 
+The rows of a `virtual` loop are part of the block while they are built. Say what each copies, `copies:"…"` on the
+loop (`VirtualRows::copies` in Rust), and all of them are, built or not: a selection dragged from a row and
+stretched with Shift to one a thousand below takes every row between, and `Mod+A` all there are, without building
+any. A row taken from its first word to its last copies what the loop says of it, and one a selection starts or ends
+inside copies what it shows from there. The rows a selection starts and ends in stay built while it lasts, however
+far they are scrolled away.
+
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
 value) is the control's and takes no part.
@@ -436,13 +443,15 @@ arriving between the two ends is selected with the rest, and one arriving past t
 already begun, by Shift and by `Mod+A`. A paragraph that leaves with an end in it hands that end to the
 nearest edge of the one beside it, toward the other end, so what stays selected was selected before; the
 selection goes once none of the paragraphs it knew is left. In a document the browser holds the selection,
-and the text under it is changed in place, so it does the same.
+and the text under it is changed in place, so it does the same. The browser says what it selected as the selection
+moves, which is what keeps the rows it ends in.
 
 The band behind what is selected is the theme's `selection`. A document selects with its own selection
 instead, in the browser's colors: the host keeps the document's selection off everything but a block, and a
 block lets it in for all it holds but its controls and the boxes left out of it, so a page selects exactly what
-every other target does. What a copy says there is the browser's own, which knows neither `copies:` nor the
-tabs of a table made of plain boxes.
+every other target does. A copy there, from the keyboard or the browser's own menu, takes the words it takes on
+every other target, as plain text. A selection that also takes text of the page around the app, or that runs from
+one surface of it into another, is the browser's to copy, which knows only what the document holds.
 
 ### Moving and deleting by word
 
