@@ -311,11 +311,11 @@ fn hint_and_first_item(orientation: Axis, direction: Direction) -> (Rect, Rect) 
         let _ = tree.commands();
     }
     let mut hint = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command
             && text.as_ref() == "Item 0"
         {
-            hint.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+            hint.get_or_insert(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     let item = crate::test_support::drawn(Role::Button)[0];
@@ -445,7 +445,7 @@ fn bar_with_a_link() -> Bar {
         ])
     });
     let bar = bar(pressed, children);
-    telar::receive_location_history(vec![telar::Location::root()]);
+    telar::backend::receive_location_history(vec![telar::Location::root()]);
     focus::focus_next();
     bar
 }

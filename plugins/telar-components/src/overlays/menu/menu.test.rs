@@ -1,9 +1,10 @@
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, MarkupFlow, markup};
+use telar::backend::dispatch_overlays;
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Delivery, Event, LayoutStyle, MarkupCall, MarkupFlow,
-    compute_layout, dispatch_overlays, markup, relayout_if_dirty,
+    AvailableSpace, ComponentList, Delivery, Event, LayoutStyle, compute_layout, relayout_if_dirty,
 };
 
 use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, layout_signal, signal};
@@ -77,7 +78,7 @@ fn reporting(
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -114,7 +115,7 @@ fn a_narrow_filled_trigger_still_opens_a_readable_panel() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -170,7 +171,7 @@ fn a_width_the_call_places_is_the_triggers_and_the_panel_opens_as_wide() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -219,7 +220,7 @@ fn builds_and_lays_out() {
     .unwrap();
     let root_node = item.layout_node();
     let root_rect = layout_signal(root_node).unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         root_node,
         AvailableSpace::Definite(400.0),
@@ -389,7 +390,7 @@ fn work_a_row_starts_arrives_though_the_menu_closed_as_the_row_was_pressed() {
             "the result never arrived"
         );
         std::thread::sleep(std::time::Duration::from_millis(1));
-        telar::drain_tasks();
+        telar::backend::drain_tasks();
     }
     assert_eq!(opened.get(), Some("poster.svg"));
 }
@@ -588,7 +589,7 @@ fn lay_out_in_window(menu: telar::NodeId) {
         &[menu],
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -980,7 +981,7 @@ fn opened_under(top: f32, size: ControlSize) -> (telar::Rect, telar::Rect, f32, 
             vec![telar::box_item(item)],
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(800.0, 300.0));
+        telar::backend::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -1022,7 +1023,7 @@ fn the_panel_keeps_the_popup_offset_from_its_trigger_on_either_side() {
 fn opened_with_bars(top: f32, side: telar::Side, kept: telar::Insets) -> Rect {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    telar::set_safe_area_insets(kept);
+    telar::backend::set_safe_area_insets(kept);
     let mut tree = telar::testing::mount(
         move || {
             let item = menu(
@@ -1179,7 +1180,7 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
                     .build(),
             )
             .unwrap();
-            telar::set_surface_size(telar::Size::new(800.0, 400.0));
+            telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
             compute_layout(
                 item.layout_node(),
                 AvailableSpace::Definite(400.0),
@@ -1287,11 +1288,11 @@ fn a_row_comes_and_goes_with_what_it_acts_on_while_the_menu_is_open() {
     settle(&tree);
     let delete_top = |tree: &ComponentList| {
         let mut top = None;
-        telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
             if let telar::DrawCommand::Text { text, rect, .. } = command
                 && text.as_ref() == "Delete"
             {
-                top = Some(telar::transform_clip_rect(matrix, *rect).y);
+                top = Some(telar::backend::transform_clip_rect(matrix, *rect).y);
             }
         });
         top.expect("the last row is drawn")
@@ -1985,7 +1986,7 @@ fn committed_after_removing(down: usize, remove: &'static str) -> Option<&'stati
     let labels = signal(vec!["Rename", "Duplicate", "Delete"]);
     let seen = signal(None::<&'static str>);
     let structured = markup(move |rows| {
-        telar::MarkupEach::each(
+        telar::__markup::MarkupEach::each(
             rows,
             move || labels.get(),
             |label| *label,

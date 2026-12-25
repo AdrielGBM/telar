@@ -47,7 +47,7 @@ fn document() -> web_sys::Document {
 /// A row of six items [`ITEM`] wide in a view [`VIEW`] wide, that snaps at their starts and is dragged by a mouse, holding items that drag themselves while `own_drags`.
 fn row(own_drags: bool) -> Row {
     ui_core::reset_layout_runtime();
-    ui_core::open_surface_text_metrics(Arc::new(CanvasTextMetrics));
+    ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
     platform_core::set_event_sink(Arc::new(|event| {
         POSTED
             .lock()

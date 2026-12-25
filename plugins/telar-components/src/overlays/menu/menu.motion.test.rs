@@ -1,8 +1,8 @@
+use telar::__markup::{MarkupCall, markup};
 use telar::LayoutItem;
 use telar::testing::{drawn_text, named, play_motion, route, settle_motion};
 use telar::{
-    AvailableSpace, ComponentList, LayoutStyle, MarkupCall, compute_layout, markup,
-    relayout_if_dirty, use_theme_tokens,
+    AvailableSpace, ComponentList, LayoutStyle, compute_layout, relayout_if_dirty, use_theme_tokens,
 };
 
 use crate::collections::list::list::{ItemProps, item};
@@ -31,7 +31,7 @@ fn opened() -> telar::testing::Scoped<ComponentList> {
             vec![telar::box_item(item)],
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(800.0, 300.0));
+        telar::backend::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),

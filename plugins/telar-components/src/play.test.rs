@@ -9,7 +9,7 @@ fn failures(
     check: impl Fn(&mut Play) -> Vec<String>,
 ) -> Vec<String> {
     telar::testing::install_test_face();
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });

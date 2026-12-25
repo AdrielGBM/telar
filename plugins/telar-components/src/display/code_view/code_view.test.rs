@@ -242,7 +242,7 @@ impl Mounted {
     /// Placed with no height of its own in a page 400 px tall that scrolls, on a surface the page fills, with the page's scroll.
     fn in_page(props: CodeViewProps) -> (Self, telar::ScrollViewport) {
         crate::test_support::fresh_layout_runtime();
-        telar::set_surface_size(telar::Size::new(600.0, 400.0));
+        telar::backend::set_surface_size(telar::Size::new(600.0, 400.0));
         telar::set_locale(telar::locale_tag!("en"));
         focus::clear();
         let mut made = None;
@@ -614,7 +614,7 @@ fn no_copy_button_when_it_is_not_wanted() {
 
 /// A block with no header, its copy button in its corner, on a surface whose pointer can hover or not.
 fn floating_on(hover: PointerHover) -> Mounted {
-    telar::set_pointer_hover(hover);
+    telar::backend::set_pointer_hover(hover);
     Mounted::new(source_props().build())
 }
 
@@ -854,11 +854,11 @@ fn the_copy_button_stands_beside_the_code_rather_than_over_it() {
     );
     let copy = mounted.button("Copy").expect("a copy button").rect;
     let mut code = None;
-    telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command
             && text.as_ref() == "let x = 1;"
         {
-            code = Some(telar::transform_clip_rect(matrix, *rect));
+            code = Some(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     let code = code.expect("the code is drawn");
@@ -890,7 +890,7 @@ fn the_block_is_padded_and_its_copy_button_sized_at_the_block_s_size() {
         let mounted = Mounted::new(source_props().line_numbers(false).size(size).build());
         let frame = layout_signal(mounted.node).unwrap().get();
         let mut line = None;
-        telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
+        telar::backend::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
             if let DrawCommand::Text { rect, .. } = command
                 && line.is_none()
             {
@@ -1056,11 +1056,11 @@ fn the_sideways_scroll_reaches_the_end_of_a_line_not_yet_built() {
         .expect("the code scrolls")
         .rect;
     let mut end = None;
-    telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command
             && text.as_ref() == wide
         {
-            let drawn = telar::transform_clip_rect(matrix, *rect);
+            let drawn = telar::backend::transform_clip_rect(matrix, *rect);
             end = Some(drawn.x + drawn.width);
         }
     });

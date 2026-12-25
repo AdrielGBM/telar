@@ -1,13 +1,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::focus::FocusId;
 use telar::testing::{
     Scoped, finger_tap, key_with, named, play_motion, press, route, secondary_click, settle_motion,
 };
 use telar::{
-    AccessId, AccessNode, Children, ComponentList, DrawCommand, Event, Key, LayoutItem, MarkupCall,
-    ModifiersState, NamedKey, Rect, Role, RwSignal, Value, markup, relayout_if_dirty, signal,
+    AccessId, AccessNode, Children, ComponentList, DrawCommand, Event, Key, LayoutItem,
+    ModifiersState, NamedKey, Rect, Role, RwSignal, Value, relayout_if_dirty, signal,
     use_theme_tokens,
 };
 
@@ -400,7 +401,7 @@ impl Mounted {
 
     fn resize(&mut self, size: (u32, u32)) {
         self.size = size;
-        telar::set_surface_size(telar::Size::new(size.0 as f32, size.1 as f32));
+        telar::backend::set_surface_size(telar::Size::new(size.0 as f32, size.1 as f32));
         telar::batch(|| {
             self.tree.on_event(&Event::WindowResized {
                 width: size.0,
@@ -988,7 +989,7 @@ fn the_handle_of_a_sheet_is_neither_heard_nor_a_tab_stop() {
 #[test]
 fn a_sheet_reaches_under_the_bottom_bar_and_keeps_its_handle_and_rows_clear_of_the_bars() {
     let mut mounted = Mounted::new(Opener::Menu, NARROW);
-    telar::set_safe_area_insets(KEPT);
+    telar::backend::set_safe_area_insets(KEPT);
     mounted.open();
     settle_motion();
     mounted.settle();

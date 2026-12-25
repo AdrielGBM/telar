@@ -3,13 +3,13 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use telar::ShapeStyle;
+use telar::backend::{drain_tasks, set_surface_size};
 use telar::focus::Role;
 use telar::testing::{advance_time, center, finger_tap, live_node_count, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, Handler, LayoutError,
     LayoutItem, LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Template, Text, Tone,
-    box_item, children, dispose_owner, drain_tasks, owner_scope, relayout_if_dirty,
-    set_surface_size, signal,
+    box_item, children, dispose_owner, owner_scope, relayout_if_dirty, signal,
 };
 use web_time::Instant;
 
@@ -286,7 +286,7 @@ fn a_stack_stands_inside_what_the_bars_leave_of_the_surface() {
         ToastPlacement::BottomEnd,
     ] {
         let mut mounted = Mounted::new(placement, 3);
-        telar::set_safe_area_insets(KEPT);
+        telar::backend::set_safe_area_insets(KEPT);
         mounted.queue.push(Toast::new("Saved").until_dismissed());
         mounted.settle();
         let stack = mounted
@@ -318,7 +318,7 @@ fn on_a_window_narrower_than_a_notice_the_notices_narrow_to_fit() {
     );
     let mut mounted = Mounted::new(ToastPlacement::BottomCenter, 3);
     set_surface_size(narrow);
-    telar::set_safe_area_insets(KEPT);
+    telar::backend::set_safe_area_insets(KEPT);
     mounted
         .queue
         .push(Toast::new("Every change to “Poster” is in the cloud.").until_dismissed());
@@ -830,7 +830,7 @@ fn a_toaster_that_goes_takes_along_the_work_of_the_actions_it_showed() {
 
 /// A toaster on a surface whose pointer can hover or not, showing one notice that waits to be dismissed.
 fn one_notice_on(hover: PointerHover) -> Mounted {
-    telar::set_pointer_hover(hover);
+    telar::backend::set_pointer_hover(hover);
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
     mounted.queue.push(Toast::new("Saved").until_dismissed());
     mounted.settle();

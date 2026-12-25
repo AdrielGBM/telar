@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -16,7 +17,7 @@ pub fn component_role(props: ComponentRoleProps) -> Result<Box<dyn LayoutItem>, 
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __node_0 = {
-        let __recipe_children = markup(
+        let __recipe_children = ::telar::__markup::markup(
             move |__m| {
                 let __text_0 = {
                     Text::declaring(
@@ -25,7 +26,7 @@ pub fn component_role(props: ComponentRoleProps) -> Result<Box<dyn LayoutItem>, 
                         move |__inherited: TextStyle| __inherited.with_font_size(13.0),
                     )?
                 };
-                MarkupNode::node(__m, __text_0);
+                ::telar::__markup::MarkupNode::node(__m, __text_0);
                 Ok(())
             }
         );

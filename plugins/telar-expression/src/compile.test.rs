@@ -15,7 +15,7 @@ fn environment(reference: &Reference) -> Result<Type, HostError> {
     }
 }
 
-fn errors(source: &str) -> Vec<(Span, ErrorCode)> {
+fn errors(source: &str) -> Vec<(SourceRange, ErrorCode)> {
     match compile(source, &environment, &Registry::standard()) {
         Ok(compiled) => panic!("{source:?} compiled to {compiled:?}"),
         Err(errors) => errors
@@ -65,7 +65,7 @@ fn each_mistake_is_reported_once_and_in_order() {
 fn an_undeclared_reference_carries_the_hosts_message() {
     let found = errors("$volume + 1");
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].0, Span::new(0, 7));
+    assert_eq!(found[0].0, SourceRange::new(0, 7));
     assert_eq!(
         found[0].1,
         ErrorCode::Host(
@@ -98,7 +98,7 @@ fn an_argument_of_the_wrong_type_is_blamed_alone() {
 #[test]
 fn a_wrong_count_or_an_unmatched_overload_blames_the_call() {
     let found = errors("sqrt(1, 2)");
-    assert_eq!(found[0].0, Span::new(0, 10));
+    assert_eq!(found[0].0, SourceRange::new(0, 10));
     assert_eq!(
         found[0].1,
         ErrorCode::ArgumentCount {
@@ -113,7 +113,7 @@ fn a_wrong_count_or_an_unmatched_overload_blames_the_call() {
         "`sqrt` takes 1 argument, but 2 were given"
     );
     let found = errors("len(1)");
-    assert_eq!(found[0].0, Span::new(0, 6));
+    assert_eq!(found[0].0, SourceRange::new(0, 6));
     assert_eq!(found[0].1.key(), "no_matching_form");
     assert!(
         found[0]
@@ -170,7 +170,7 @@ fn require_checks_the_result_against_what_the_property_takes() {
     assert!(number.clone().require(&Type::Number).is_ok());
     let error = number.require(&Type::Color).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Type);
-    assert_eq!(error.span, Span::new(0, 5));
+    assert_eq!(error.span, SourceRange::new(0, 5));
     assert!(
         compile("{}", &Closed, &registry)
             .unwrap()
@@ -188,13 +188,18 @@ fn a_host_family_adds_functions_and_can_replace_a_form() {
                 "double",
                 Signature::new([Pattern::Exact(Type::Number)], Type::Number),
                 "Twice the number",
-                |a| Ok(Value::Number(a.number(0)? * 2.0)),
+                |a| Ok(ExpressionValue::Number(a.number(0)? * 2.0)),
             )
             .function(
                 "upper",
                 Signature::new([Pattern::Exact(Type::Text)], Type::Text),
                 "Shouts",
-                |a| Ok(Value::text(format!("{}!", a.text(0)?.to_uppercase()))),
+                |a| {
+                    Ok(ExpressionValue::text(format!(
+                        "{}!",
+                        a.text(0)?.to_uppercase()
+                    )))
+                },
             )
             .function(
                 "refuse",
@@ -207,19 +212,22 @@ fn a_host_family_adds_functions_and_can_replace_a_form() {
                     ))
                 },
             )
-            .constant("answer", Value::Number(42.0), "The answer");
+            .constant("answer", ExpressionValue::Number(42.0), "The answer");
     });
     let evaluate = |source: &str| {
         compile(source, &Closed, &registry)
             .unwrap()
             .evaluate(&Closed)
     };
-    assert_eq!(evaluate("double(answer)"), Ok(Value::Number(84.0)));
-    assert_eq!(evaluate("upper(\"hi\")"), Ok(Value::text("HI!")));
+    assert_eq!(
+        evaluate("double(answer)"),
+        Ok(ExpressionValue::Number(84.0))
+    );
+    assert_eq!(evaluate("upper(\"hi\")"), Ok(ExpressionValue::text("HI!")));
     let error = evaluate("refuse(1 + 1)").unwrap_err();
     assert_eq!(
         error.span,
-        Span::new(7, 12),
+        SourceRange::new(7, 12),
         "the argument at fault, not the call"
     );
     assert!(
@@ -233,7 +241,7 @@ fn a_host_family_adds_functions_and_can_replace_a_form() {
 #[should_panic(expected = "cannot be named")]
 fn a_reserved_word_cannot_be_registered() {
     Registry::new().function("if", Signature::new([], Type::Number), "", |_| {
-        Ok(Value::Number(0.0))
+        Ok(ExpressionValue::Number(0.0))
     });
 }
 

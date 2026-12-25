@@ -38,7 +38,7 @@ struct Form {
 
 impl EmbeddedApp for Form {
     fn build(&mut self) {
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+        ui_core::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
         let value = signal(String::from("ab"));
         let presses = signal(0);
         let field = Input::new(

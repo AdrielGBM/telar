@@ -100,10 +100,10 @@ fn a_span_on_the_sink_a_call_is_handed_to_is_that_call_in_its_holder() {
         &[],
     );
     let lines: Vec<(usize, &str)> = code
-        .match_indices("MarkupCall::call(__m, ButonProps")
+        .match_indices("::telar::__markup::MarkupCall::call(__m, ButonProps")
         .collect();
     assert_eq!(lines.len(), 2, "{code}");
-    let sink = "MarkupCall::call(".len();
+    let sink = "::telar::__markup::MarkupCall::call(".len();
     for ((at, _), holder) in lines.into_iter().zip(["group", "menu"]) {
         assert_eq!(
             generated_site(&code, at + sink, at + sink + SINK.len()),
@@ -121,7 +121,10 @@ fn a_span_on_the_sink_a_call_is_handed_to_is_that_call_in_its_holder() {
 #[test]
 fn a_call_its_holder_refuses_is_said_of_both_tags() {
     let code = generated("column\n    list\n        button label:\"Go\"", &[]);
-    let at = code.find("MarkupCall::call(__m, ButtonProps").unwrap() + "MarkupCall::call(".len();
+    let at = code
+        .find("::telar::__markup::MarkupCall::call(__m, ButtonProps")
+        .unwrap()
+        + "::telar::__markup::MarkupCall::call(".len();
     let site = generated_site(&code, at, at + SINK.len()).unwrap();
     let rewrite = |message: &str| tag_error_message("E0277", &site, message, &[], &[]);
     assert_eq!(

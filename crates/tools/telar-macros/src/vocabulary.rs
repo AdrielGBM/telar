@@ -1,4 +1,4 @@
-//! `telar::kw`, expanded from the one list of the shared vocabulary in `telar-project`: each word a name for its value, and each axis's type told its words.
+//! `telar::__markup::kw`, expanded from the one list of the shared vocabulary in `telar-project`: each word a name for its value, and each axis's type told its words.
 
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::quote;
@@ -76,7 +76,7 @@ fn axis_items(axis: &Axis, words: &[&str]) -> TokenStream2 {
     quote! {
         #(pub use #ty::#variants as #markers;)*
 
-        impl crate::kw::Word for #ty {
+        impl crate::__markup::kw::Word for #ty {
             const AXIS: &'static str = #name;
             const WORDS: &'static [&'static str] = &[#(#words),*];
 

@@ -19,7 +19,7 @@ fn mounted(
     open: RwSignal<bool>,
 ) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_safe_area_insets(kept);
+    telar::backend::set_safe_area_insets(kept);
     let tree = telar::testing::mount(
         move || {
             let drawer = drawer(
@@ -139,7 +139,7 @@ fn changing_the_bars_moves_an_open_drawer_s_content() {
     let before = close(&tree);
 
     let turned = Insets::new(0.0, 0.0, 20.0, 48.0);
-    telar::set_safe_area_insets(turned);
+    telar::backend::set_safe_area_insets(turned);
     settled();
     let after = close(&tree);
     let panel = node(&tree, Role::Dialog).rect;

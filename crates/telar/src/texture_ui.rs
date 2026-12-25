@@ -106,8 +106,8 @@ impl TextureUi {
 
         let pixel_ratio = pixel_ratio.max(f32::MIN_POSITIVE);
         let canvas = SurfaceCanvas::new(logical_size(width, height, pixel_ratio), || {
-            ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
-            ui_core::open_surface_font_family(family);
+            ui_core::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+            ui_core::init_surface_font_family(family);
             ui_core::set_surface_scale_factor(pixel_ratio);
             build()
         })?;
@@ -193,7 +193,7 @@ impl TextureUi {
     ///
     /// Blends, rather than replaces: whatever the application drew there survives wherever the UI did not paint. Call it after the application has filled the texture for this frame, and again whenever it refills it — Telar draws when asked and never on its own.
     ///
-    /// Animations, timers and background work are not advanced here. The motion engine and the timer and task registries are per-thread, and a windowed application's runner already drives them for every tree on that thread; a windowless one drives them itself, moving the clock with [`advance_clock`](crate::advance_clock) and then calling [`motion::tick`](crate::motion), [`fire_timers`](crate::fire_timers) and [`drain_tasks`](crate::drain_tasks), exactly as it drives this.
+    /// Animations, timers and background work are not advanced here. The motion engine and the timer and task registries are per-thread, and a windowed application's runner already drives them for every tree on that thread; a windowless one drives them itself, moving the clock with [`advance_clock`](crate::testing::advance_clock) and then calling [`motion::tick`](crate::motion), [`fire_timers`](crate::backend::fire_timers) and [`drain_tasks`](crate::backend::drain_tasks), exactly as it drives this.
     pub fn render(&mut self) -> Result<(), RendererError> {
         self.canvas.with_entered(|| {
             // A reactive change (a list gaining an item, a panel opening) mutates the layout tree without recomputing it; the runner does the same before composing a window frame.

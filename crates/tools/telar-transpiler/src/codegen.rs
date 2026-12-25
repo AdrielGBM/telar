@@ -9,7 +9,7 @@ use crate::signal_scan::{scan_locals, scan_signals};
 use crate::source_map::{ExprSpan, ShadowBinding};
 use crate::style::{class_errors, component_scope};
 use crate::style_import::ResolvedImports;
-use crate::tag_errors::glob_import;
+use crate::tag_errors::{MARKUP_TRAITS, glob_import};
 use crate::theme_access::ThemeAccess;
 use crate::view::ViewGen;
 use telar_parser::StyleClass;
@@ -471,6 +471,7 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     // The clone emitter cannot tell `&[T]` from an owned value, and cloning a reference is a no-op rustc warns about.
     code.push("#![allow(noop_method_call)]\n", None);
     code.push(&format!("{}\n", glob_import("telar")), None);
+    code.push(&format!("{MARKUP_TRAITS}\n"), None);
     for entry in input.prelude {
         code.push(&format!("{}\n", glob_import(entry.path())), None);
     }
@@ -1025,6 +1026,7 @@ pub(crate) fn preview_file(input: TranspileInput<'_>) -> Result<TranspiledSource
         code.push("#![allow(clippy::all)]\n", None);
         code.push("#![allow(noop_method_call)]\n", None);
         code.push(&format!("{}\n", glob_import("telar")), None);
+        code.push(&format!("{MARKUP_TRAITS}\n"), None);
         for entry in input.prelude {
             code.push(&format!("{}\n", glob_import(entry.path())), None);
         }

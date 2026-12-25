@@ -20,7 +20,8 @@ use platform_headless::HeadlessWindow;
 #[path = "nav.test.rs"]
 mod nav;
 
-use telar::{AppPathsProvider, AppRuntime, NoPaths, build_surface_handler};
+use telar::backend::{AppRuntime, build_surface_handler};
+use telar::{AppPathsProvider, NoPaths};
 
 /// The time a frame lets pass, the 60fps budget the handler paces frames by.
 const FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);

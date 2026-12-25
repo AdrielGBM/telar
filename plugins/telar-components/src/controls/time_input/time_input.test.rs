@@ -27,7 +27,7 @@ impl Mounted {
     fn build(locale: &str, time: Option<Time>, options: Options) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
-        telar::set_system_preferences(telar::SystemPreferences::headless());
+        telar::backend::set_system_preferences(telar::SystemPreferences::headless());
         telar::set_locale(locale.parse().unwrap());
         let value = signal(time);
         let tree = scoped(|| {

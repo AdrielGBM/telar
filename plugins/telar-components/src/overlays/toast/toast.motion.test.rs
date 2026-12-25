@@ -1,5 +1,6 @@
+use telar::backend::set_surface_size;
 use telar::testing::{Drawn, Scoped, drawn_text, play_motion, settle_motion};
-use telar::{ComponentList, Size, relayout_if_dirty, set_surface_size, use_theme_tokens};
+use telar::{ComponentList, Size, relayout_if_dirty, use_theme_tokens};
 
 use crate::{Toast, ToastPlacement, ToasterProps, Toasts, toaster};
 

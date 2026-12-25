@@ -6,11 +6,11 @@ mod common;
 use std::sync::{Arc, Mutex};
 
 use platform_headless::{HeadlessPlatform, HeadlessSeat, PointerStep};
+use telar::backend::{SurfaceId, run_multi_with_platform, run_with_platform};
 use telar::{
     App, AppConfig, AppPathsProvider, DragActions, DragData, DragOutcome, DropAction, DropTarget,
     LayoutItem, LayoutStyle, MimeType, NoPaths, OutgoingDrag, RectStyle, SizeDimension,
-    StyledContainer, SurfaceId, WindowConfig, reset_layout_runtime, run_multi_with_platform,
-    run_with_platform,
+    StyledContainer, WindowConfig, reset_layout_runtime,
 };
 
 const SOURCE: SurfaceId = SurfaceId(1);

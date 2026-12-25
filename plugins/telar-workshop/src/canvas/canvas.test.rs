@@ -1,15 +1,15 @@
 use std::cell::Cell;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use telar::backend::{SourceSpot, for_each_with_matrix, transform_clip_rect};
 use telar::preview::host::PAGE_PADDING;
 use telar::preview::{ArgValue, Layout, PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, release, route};
 use telar::{
     Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
-    RectStyle, Role, ShapeStyle, Size, SizeDimension, SourceOpener, SourceSpot, StyledContainer,
-    Text, TextStyle, Uri, UriOpener, box_item, for_each_with_matrix, peek_dismiss_depth,
-    relayout_if_dirty, reset_layout_runtime, set_source_opener, set_uri_opener, signal,
-    transform_clip_rect,
+    RectStyle, Role, ShapeStyle, Size, SizeDimension, SourceOpener, StyledContainer, Text,
+    TextStyle, Uri, UriOpener, box_item, peek_dismiss_depth, relayout_if_dirty,
+    reset_layout_runtime, set_source_opener, set_uri_opener, signal,
 };
 use telar_components::{DialogProps, dialog};
 use telar_devtools::workbench_scope;
@@ -511,7 +511,7 @@ fn link_named(tree: &ComponentList, name: &str) -> Rect {
 #[test]
 fn a_link_pressed_in_a_preview_is_logged_where_it_went_and_leaves_the_workshop_where_it_was() {
     let opened = opened();
-    telar::receive_location_history(vec![telar::Location::root()]);
+    telar::backend::receive_location_history(vec![telar::Location::root()]);
     let (state, mut tree) = mounted(button_previews());
     assert!(state.select("telar_components--button--going-somewhere"));
     relayout_if_dirty();
@@ -659,7 +659,7 @@ fn no_control_on_the_stage_sits_inside_another() {
 }
 
 fn resize_window(tree: &mut ComponentList, width: u32) {
-    telar::set_surface_size(Size::new(width as f32, HEIGHT as f32));
+    telar::backend::set_surface_size(Size::new(width as f32, HEIGHT as f32));
     send(
         tree,
         Event::WindowResized {

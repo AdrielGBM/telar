@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -60,8 +61,8 @@ pub fn read_through_a_function(props: ReadThroughAFunctionProps) -> Result<Box<d
                 let layers = layers.clone();
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers)); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
             };
-        if reads_state(&__node_0_source).1 {
-            let __node_0 = fragment_branches(
+        if ::telar::__markup::reads_state(&__node_0_source).1 {
+            let __node_0 = ::telar::__markup::fragment_branches(
                 __node_0_source,
                 |__run: &u64| *__run,
                 move |_| __node_0_build(),
@@ -106,8 +107,8 @@ pub fn read_through_a_function(props: ReadThroughAFunctionProps) -> Result<Box<d
                 let layers = layers.clone();
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(listed(layers).len()); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
             };
-        if reads_state(&__node_1_source).1 {
-            let __node_1 = fragment_branches(
+        if ::telar::__markup::reads_state(&__node_1_source).1 {
+            let __node_1 = ::telar::__markup::fragment_branches(
                 __node_1_source,
                 |__run: &u64| *__run,
                 move |_| __node_1_build(),

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -20,7 +21,7 @@ pub fn component_theme(props: ComponentThemeProps) -> Result<Box<dyn LayoutItem>
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
 
     let __node_0 = {
-        let __recipe_children = markup(
+        let __recipe_children = ::telar::__markup::markup(
             {
                 let theme = theme.clone();
             move |__m| {
@@ -31,7 +32,7 @@ pub fn component_theme(props: ComponentThemeProps) -> Result<Box<dyn LayoutItem>
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                     )?
                 };
-                MarkupNode::node(__m, __text_0);
+                ::telar::__markup::MarkupNode::node(__m, __text_0);
                 let __text_1 = {
                     Text::declaring(
                         move || format!("and inside the panel's context: {}", use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()),
@@ -39,7 +40,7 @@ pub fn component_theme(props: ComponentThemeProps) -> Result<Box<dyn LayoutItem>
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                     )?
                 };
-                MarkupNode::node(__m, __text_1);
+                ::telar::__markup::MarkupNode::node(__m, __text_1);
                 Ok(())
             }
             }

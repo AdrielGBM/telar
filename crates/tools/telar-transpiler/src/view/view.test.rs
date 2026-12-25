@@ -449,12 +449,18 @@ fn bare_children_at_a_call_become_the_children_prop() {
     let code = crate::transpile_source("[view]\ncard\n    text \"hi\"\n", "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(code.contains("let __recipe_children = markup("), "{code}");
+    assert!(
+        code.contains("let __recipe_children = ::telar::__markup::markup("),
+        "{code}"
+    );
     assert!(
         code.contains("card(CardProps::props().children(__recipe_children).build())?"),
         "{code}"
     );
-    assert!(code.contains("MarkupNode::node(__m, __text_0);"), "{code}");
+    assert!(
+        code.contains("::telar::__markup::MarkupNode::node(__m, __text_0);"),
+        "{code}"
+    );
     assert!(code.contains("Ok(())"), "{code}");
 }
 
@@ -855,7 +861,7 @@ fn reactive_if_is_a_region_of_branches() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("fragment_branches(") && !code.contains("ReactiveList"),
+        code.contains("::telar::__markup::fragment_branches(") && !code.contains("ReactiveList"),
         "a reactive if in a container is a transparent fragment of its branches:\n{code}"
     );
     assert!(
@@ -904,7 +910,7 @@ fn root_static_if_returns_branch_directly_without_wrapper() {
         code.contains("__slots.push(ChildSlot::stat(box_item(__col_0)))")
             && code.contains("__slots.push(ChildSlot::stat(box_item(__row_0)))")
             && code
-                .contains("    branch_cell(LayoutStyle::new().flex_column(), __node_0_build()?)"),
+                .contains("    ::telar::__markup::branch_cell(LayoutStyle::new().flex_column(), __node_0_build()?)"),
         "a condition that read nothing makes the branch's one element the root itself, as `branch_cell` hands back a lone widget:\n{code}"
     );
     assert!(
@@ -1147,7 +1153,7 @@ fn a_computed_layout_value_is_re_resolved_even_without_a_sigil() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(measured())).declared(), |__s, __v| __s.gap(__v)).padding_all(8.0))"
+            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(measured())).declared(), |__s, __v| __s.gap(__v)).padding_all(8.0))"
         ),
         "a call is a reading:\n{}",
         out.rust_code
@@ -1171,7 +1177,7 @@ fn a_text_s_layout_value_that_reads_state_is_re_resolved_as_a_box_s_is() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ")?.styled_by({ let wide = wide.clone(); move || LayoutStyle::new().declaring_if((&::telar::Handed(wide.get())).declared(), |__s, __v| __s.width(__v)).padding_all(4.0) })"
+            ")?.styled_by({ let wide = wide.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(wide.get())).declared(), |__s, __v| __s.width(__v)).padding_all(4.0) })"
         ),
         "{}",
         out.rust_code
@@ -1212,7 +1218,7 @@ fn a_re_resolving_style_copies_only_what_another_reader_needs() {
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v)))"
+            ".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v)))"
         ),
         "{}",
         out.rust_code
@@ -1222,7 +1228,7 @@ fn a_re_resolving_style_copies_only_what_another_reader_needs() {
     let out = crate::transpile_source(shared, "demo", None, None).unwrap();
     assert!(
         out.rust_code.contains(
-            ".styled_by({ let side = side.clone(); let __props_pad = props.pad.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::Handed(__props_pad)).declared(), |__s, __v| __s.padding_all(__v)) })"
+            ".styled_by({ let side = side.clone(); let __props_pad = props.pad.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(side)).declared(), |__s, __v| __s.gap(__v)).declaring_if((&::telar::__markup::Handed(__props_pad)).declared(), |__s, __v| __s.padding_all(__v)) })"
         ),
         "{}",
         out.rust_code
@@ -1237,8 +1243,8 @@ fn a_values_own_parens_do_not_reach_the_output() {
     let out = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(out.contains(".declaring_if((&::telar::Handed(space::lg() * 2.0)).declared(), |__s, __v| __s.gap(__v))"), "{out}");
-    assert!(out.contains(".declaring_if((&::telar::Handed(::ui::scale::md())).declared(), |__s, __v| __s.padding_all(__v))"), "{out}");
+    assert!(out.contains(".declaring_if((&::telar::__markup::Handed(space::lg() * 2.0)).declared(), |__s, __v| __s.gap(__v))"), "{out}");
+    assert!(out.contains(".declaring_if((&::telar::__markup::Handed(::ui::scale::md())).declared(), |__s, __v| __s.padding_all(__v))"), "{out}");
     assert!(
         out.contains("Handed(tint(on))).declared(), |__s, __v| __s.with_fill(__v)"),
         "{out}"
@@ -1672,7 +1678,7 @@ fn a_weight_may_be_any_expression_that_yields_one() {
     for (src, expected) in [
         (
             "[logic]\nlet w = signal(700u16);\n[view]\ntext \"x\" font_weight:$w\n",
-            ".declaring_if((&::telar::Handed(w.get())).declared(), |__s, __v| __s.with_font_weight(__v))",
+            ".declaring_if((&::telar::__markup::Handed(w.get())).declared(), |__s, __v| __s.with_font_weight(__v))",
         ),
         (
             "[view]\ntext \"x\" font_weight:TITLE_WEIGHT\n",
@@ -1680,7 +1686,7 @@ fn a_weight_may_be_any_expression_that_yields_one() {
         ),
         (
             "[view]\ntext \"x\" font_weight:(base + 100)\n",
-            ".declaring_if((&::telar::Handed(base + 100)).declared(), |__s, __v| __s.with_font_weight(__v))",
+            ".declaring_if((&::telar::__markup::Handed(base + 100)).declared(), |__s, __v| __s.with_font_weight(__v))",
         ),
         (
             "[view]\ncol font_weight:$theme.font_weight_strong\n    text \"x\"\n",
@@ -1834,13 +1840,13 @@ fn a_name_the_author_has_in_scope_is_still_carried_through() {
     );
     assert!(
         out.rust_code.contains(
-            ".declaring_if((&::telar::Handed(gutter)).declared(), |__s, __v| __s.gap(__v))"
+            ".declaring_if((&::telar::__markup::Handed(gutter)).declared(), |__s, __v| __s.gap(__v))"
         ),
         "a name in scope is passed through untouched: {}",
         out.rust_code
     );
     assert!(
-        out.rust_code.contains(".declaring_if((&::telar::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v))"),
+        out.rust_code.contains(".declaring_if((&::telar::__markup::Handed(props.pad)).declared(), |__s, __v| __s.padding_all(__v))"),
         "and so is a field access: {}",
         out.rust_code
     );
@@ -2284,7 +2290,7 @@ fn a_case_and_an_underline_cascade_and_follow_state() {
         "a container declares them for its subtree:\n{code}"
     );
     assert!(
-        code.contains(".declaring_if((&::telar::Handed(hovered.get())).declared(), |__s, __v| __s.with_underline(__v))"),
+        code.contains(".declaring_if((&::telar::__markup::Handed(hovered.get())).declared(), |__s, __v| __s.with_underline(__v))"),
         "an underline reads state:\n{code}"
     );
     assert!(
@@ -2308,7 +2314,7 @@ fn a_strike_through_cascades_beside_the_underline_and_follows_state() {
         "a container and a run declare it:\n{code}"
     );
     assert!(
-        code.contains(".declaring_if((&::telar::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v))"),
+        code.contains(".declaring_if((&::telar::__markup::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v))"),
         "it reads state:\n{code}"
     );
 }
@@ -2576,7 +2582,7 @@ fn a_constant_layout_value_is_static() {
     );
     assert_eq!(code.matches(".styled_by(").count(), 1, "{code}");
     assert!(
-        code.contains(".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(gutter())).declared(), |__s, __v| __s.gap(__v)))"),
+        code.contains(".styled_by(move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter())).declared(), |__s, __v| __s.gap(__v)))"),
         "{code}"
     );
 }
@@ -2880,7 +2886,7 @@ fn a_prop_read_by_several_paint_closures_of_one_box_is_copied_into_each() {
     let code = &out.rust_code;
     assert!(
         code.contains(
-            "{ let __props_tint = props.tint.clone(); move |_| RectStyle::default().declaring_if((&::telar::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_fill(__v)).declaring_if((&::telar::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), [1.0; 4])))"
+            "{ let __props_tint = props.tint.clone(); move |_| RectStyle::default().declaring_if((&::telar::__markup::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_fill(__v)).declaring_if((&::telar::__markup::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), [1.0; 4])))"
         ),
         "the base takes one copy for its fill and its stroke:\n{code}"
     );
@@ -2908,11 +2914,11 @@ fn a_prop_read_by_two_elements_is_copied_into_each_closure() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("{ let __props_tint = props.tint.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_color(__v)) }"),
+        code.contains("{ let __props_tint = props.tint.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::__markup::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_color(__v)) }"),
         "{code}"
     );
     assert!(
-        code.contains("{ let __props_tint = props.tint.clone(); move |_| RectStyle::default().declaring_if((&::telar::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_fill(__v))"),
+        code.contains("{ let __props_tint = props.tint.clone(); move |_| RectStyle::default().declaring_if((&::telar::__markup::Handed(__props_tint.get())).declared(), |__s, __v| __s.with_fill(__v))"),
         "{code}"
     );
     assert!(!code.contains("(props.tint.get())"), "{code}");
@@ -3059,7 +3065,7 @@ fn a_component_call_places_the_item_it_returns() {
         "no prop is set: {code}"
     );
     assert!(
-        code.contains("progress(::telar::in_flow(ProgressProps::props()")
+        code.contains("progress(::telar::__markup::in_flow(ProgressProps::props()")
             && code.contains(
                 "place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0))"
             )
@@ -3110,7 +3116,7 @@ fn a_reactive_match_arm_splices_its_children_into_its_container() {
     .unwrap()
     .rust_code;
     assert!(
-        code.contains("fragment_branches(") && code.contains("Ok(__slots)"),
+        code.contains("::telar::__markup::fragment_branches(") && code.contains("Ok(__slots)"),
         "{code}"
     );
     assert_eq!(
@@ -3465,7 +3471,7 @@ fn a_child_that_names_its_value_is_built_by_a_template() {
         "{code}"
     );
     assert!(
-        code.contains("let __recipe_footer = markup("),
+        code.contains("let __recipe_footer = ::telar::__markup::markup("),
         "a sibling slot naming no value stays children:\n{code}"
     );
     assert!(

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use crate::*;
@@ -58,11 +59,11 @@ pub fn feature_card_preview_0(__preview: &::telar::preview::PreviewContext) -> R
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_icon = markup(
+        let __recipe_icon = ::telar::__markup::markup(
             {
                 let theme = theme.clone();
             move |__m| {
-                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                 Ok(())
             }
             }
@@ -78,11 +79,11 @@ pub fn feature_card_preview_1(__preview: &::telar::preview::PreviewContext) -> R
     #[allow(unused_variables)] let theme = telar::Theme::<theme::LandingTheme>::default();
     let actions = __preview.actions();
     let __node_0 = {
-        let __recipe_icon = markup(
+        let __recipe_icon = ::telar::__markup::markup(
             {
                 let theme = theme.clone();
             move |__m| {
-                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                 Ok(())
             }
             }

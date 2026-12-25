@@ -5,14 +5,14 @@ use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 
+use telar::__markup::{ChildrenSink, Markup, MarkupCall, MarkupEach, MarkupVirtual};
 use telar::{
-    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, ChildrenSink,
-    Chord, ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem,
-    DragSession, DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem,
-    LayoutStyle, Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive,
-    ReactiveList, ReadSignal, Rect, RectStyle, RowItem, RowWindow, RwSignal, ShapeStyle,
-    StyledContainer, Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed,
-    effect,
+    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, Chord,
+    ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession,
+    DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey,
+    NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowItem, RowWindow,
+    RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows, after_settle,
+    box_item, chord_pressed, effect,
     focus::{self, FocusId, Role, SetPosition},
     layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
 };
@@ -1291,7 +1291,8 @@ type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
 /// An item written outside a loop has no key to be kept under while it moves, so it is refused where it is written:
 ///
 /// ```compile_fail
-/// use telar::{Container, LayoutStyle, MarkupCall, markup};
+/// use telar::{Container, LayoutStyle};
+/// use telar::__markup::{MarkupCall, markup};
 /// use telar_components::ReorderItems;
 ///
 /// let items: ReorderItems<u32> = markup(|list| {
@@ -1302,7 +1303,7 @@ type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
 /// A `virtual` loop is all its container holds, the rows it windows being the container's items, so one written beside anything else is refused where it is written:
 ///
 /// ```compile_fail
-/// use telar::{MarkupVirtualBeside, markup};
+/// use telar::__markup::{MarkupVirtualBeside, markup};
 /// use telar_components::ReorderItems;
 ///
 /// fn takes_a_loop_beside_others(_: &mut impl MarkupVirtualBeside) {}
@@ -1391,7 +1392,7 @@ impl<K: RowKey> ReorderItems<K> {
     }
 }
 
-/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
+/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::__markup::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
 pub struct ReorderSink<K: 'static> {
     loops: Vec<Listing<K>>,
     window: Option<RowWindow>,

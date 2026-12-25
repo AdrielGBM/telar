@@ -1,7 +1,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use telar::{RwSignal, reset_runtime, signal};
+use telar::testing::reset_runtime;
+use telar::{RwSignal, signal};
 
 use crate::{ErrorCode, HostError, Reference, Registry, Type, compile};
 
@@ -38,9 +39,9 @@ impl Readings {
         move |reference: &Reference| {
             reads.borrow_mut().push(reference.name.clone());
             Ok(match reference.name.as_str() {
-                "a" => Value::Number(a.get()),
-                "b" => Value::Number(b.get()),
-                "flag" => Value::Bool(flag.get()),
+                "a" => ExpressionValue::Number(a.get()),
+                "b" => ExpressionValue::Number(b.get()),
+                "flag" => ExpressionValue::Bool(flag.get()),
                 other => return Err(HostError::new("unknown", format!("no {other}"))),
             })
         }
@@ -57,16 +58,16 @@ fn a_binding_re_evaluates_only_when_what_it_read_moves() {
     let readings = Readings::new();
     let unrelated = signal(0);
     let bound = bind(Readings::compile("$a * 10"), readings.resolver());
-    assert_eq!(bound.get(), Ok(Value::Number(10.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(10.0)));
     assert_eq!(readings.take_reads(), ["a"]);
 
     readings.b.set(5.0);
     unrelated.set(1);
-    assert_eq!(bound.get(), Ok(Value::Number(10.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(10.0)));
     assert!(readings.take_reads().is_empty(), "nothing it read moved");
 
     readings.a.set(3.0);
-    assert_eq!(bound.get(), Ok(Value::Number(30.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(30.0)));
     assert_eq!(readings.take_reads(), ["a"]);
 }
 
@@ -75,7 +76,7 @@ fn an_untaken_branch_does_not_subscribe() {
     reset_runtime();
     let readings = Readings::new();
     let bound = bind(Readings::compile("if($flag, $a, $b)"), readings.resolver());
-    assert_eq!(bound.get(), Ok(Value::Number(1.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(1.0)));
     assert_eq!(readings.take_reads(), ["flag", "a"]);
 
     readings.b.set(20.0);
@@ -85,7 +86,7 @@ fn an_untaken_branch_does_not_subscribe() {
     );
 
     readings.flag.set(false);
-    assert_eq!(bound.get(), Ok(Value::Number(20.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(20.0)));
     assert_eq!(readings.take_reads(), ["flag", "b"]);
 
     readings.a.set(7.0);
@@ -93,7 +94,7 @@ fn an_untaken_branch_does_not_subscribe() {
         readings.take_reads().is_empty(),
         "$a stopped being a dependency once its branch was left"
     );
-    assert_eq!(bound.get(), Ok(Value::Number(20.0)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Number(20.0)));
 }
 
 #[test]
@@ -102,7 +103,7 @@ fn a_short_circuit_subscribes_lazily() {
     let readings = Readings::new();
     readings.flag.set(false);
     let bound = bind(Readings::compile("$flag && $a > 0"), readings.resolver());
-    assert_eq!(bound.get(), Ok(Value::Bool(false)));
+    assert_eq!(bound.get(), Ok(ExpressionValue::Bool(false)));
     assert_eq!(readings.take_reads(), ["flag"]);
     readings.a.set(-1.0);
     assert!(readings.take_reads().is_empty());
@@ -138,7 +139,7 @@ fn a_held_binding_keeps_its_last_good_value_through_an_error() {
     assert_eq!(
         bound.get(),
         LastGood {
-            value: Some(Value::Number(10.0)),
+            value: Some(ExpressionValue::Number(10.0)),
             error: None
         }
     );
@@ -147,7 +148,7 @@ fn a_held_binding_keeps_its_last_good_value_through_an_error() {
     let held = bound.get();
     assert_eq!(
         held.value,
-        Some(Value::Number(10.0)),
+        Some(ExpressionValue::Number(10.0)),
         "the last good value stays"
     );
     assert!(
@@ -159,7 +160,7 @@ fn a_held_binding_keeps_its_last_good_value_through_an_error() {
     assert_eq!(
         bound.get(),
         LastGood {
-            value: Some(Value::Number(2.5)),
+            value: Some(ExpressionValue::Number(2.5)),
             error: None
         }
     );

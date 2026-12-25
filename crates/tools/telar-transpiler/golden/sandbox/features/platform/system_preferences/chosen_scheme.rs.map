@@ -12,46 +12,47 @@
 11	.
 12	.
 13	.
-14	2
-15	3
-16	4
-17	5
-18	6
-19	7
-20	.
+14	.
+15	2
+16	3
+17	4
+18	5
+19	6
+20	7
 21	.
 22	.
 23	.
 24	.
 25	.
 26	.
-27	9
-28	.
-29	12
-30	13
+27	.
+28	9
+29	.
+30	12
 31	13
 32	13
 33	13
 34	13
 35	13
 36	13
-37	14
-38	15
-39	16
-40	17
-41	14
+37	13
+38	14
+39	15
+40	16
+41	17
 42	14
-43	12
+43	14
 44	12
-45	.
+45	12
 46	.
+47	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-300..306	1261	`chosen`
-333..339	1287	`scheme`
-430..435	1622	`ghost`
-446..511	1643	`|_| telar::set_scheme_preference(telar::SchemePreference::System)`
-550..555	1812	`ghost`
-566..630	1833	`|_| telar::set_scheme_preference(telar::SchemePreference::Light)`
-668..673	2000	`ghost`
-684..747	2021	`|_| telar::set_scheme_preference(telar::SchemePreference::Dark)`
+300..306	1347	`chosen`
+333..339	1373	`scheme`
+430..435	1718	`ghost`
+446..511	1739	`|_| telar::set_scheme_preference(telar::SchemePreference::System)`
+550..555	1918	`ghost`
+566..630	1939	`|_| telar::set_scheme_preference(telar::SchemePreference::Light)`
+668..673	2116	`ghost`
+684..747	2137	`|_| telar::set_scheme_preference(telar::SchemePreference::Dark)`

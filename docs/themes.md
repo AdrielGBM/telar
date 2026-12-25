@@ -158,10 +158,10 @@ under `use_high_contrast()`.
 
 ### The contrast table
 
-`CONTRAST_PAIRS` lists every pair the catalog draws one color token on another, and what it draws it as: text,
-held to 4.5:1 and to 7:1 under high contrast, or a control's boundary, held to 3:1 and to 4.5:1. `surface_alt` is
-judged laid over `surface`. `contrast_shortfalls(theme)` checks a theme against it, as it is and as its
-high-contrast set, in the mode in force where it is called, so an application tests its theme once per mode:
+`contrast_shortfalls(theme)` checks a theme on every pair the catalog draws one color token on another, by what it
+draws it as: text, held to 4.5:1 and to 7:1 under high contrast, or a control's boundary, held to 3:1 and to 4.5:1.
+`surface_alt` is judged laid over `surface`. It reads the theme as it is and as its high-contrast set, in the mode
+in force where it is called, so an application tests its theme once per mode:
 
 ```rust
 #[test]
@@ -391,10 +391,10 @@ button label:"Undo" variant:ghost tone:ink
 | `side` | `above`, `below`, `start`, `end` |
 
 A `.rsx` cannot see a prop's type, so a bare lowercase word on a component call that names no binding of the file
-becomes that name in `telar::kw`, which is the value itself: `telar::kw::small` is `telar::ControlSize::Small`. A
-word no axis has, or a word of another axis (`size:ghost`), is the compiler's error on the line that wrote it. A
-binding of the same name wins: with `let small = …` in `[logic]`, `size:small` hands that binding over. A path
-(`size:(ControlSize::Small)`) still works.
+is that value itself: `size:small` hands the prop `telar::ControlSize::Small`. A word no axis has, or a word of
+another axis (`size:ghost`), is the compiler's error on the line that wrote it. A binding of the same name wins:
+with `let small = …` in `[logic]`, `size:small` hands that binding over. A path (`size:(ControlSize::Small)`)
+still works.
 The same word is the arg's text form in a preview matrix, a link and stored state (see [previews](previews.md)).
 A component of your own takes the words by declaring the prop with one of these types, `telar::ControlSize`,
 `telar::Variant`, `telar::Tone` or `telar::Side`, as every catalog component does. `start` and `end` are the

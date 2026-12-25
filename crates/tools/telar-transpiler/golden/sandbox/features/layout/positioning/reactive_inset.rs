@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -22,11 +23,11 @@ pub fn reactive_inset(props: ReactiveInsetProps) -> Result<Box<dyn LayoutItem>, 
     let __col_0 = {
         let __sbox_0 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::Handed(top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::Handed(start.get())).declared(), |__s, __v| __s.inset_start(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.styled_by({ let top = top.clone(); let start = start.clone(); move || LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::Handed(top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::Handed(start.get())).declared(), |__s, __v| __s.inset_start(__v)) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::__markup::Handed(top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::__markup::Handed(start.get())).declared(), |__s, __v| __s.inset_start(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.styled_by({ let top = top.clone(); let start = start.clone(); move || LayoutStyle::new().flex_column().width(60.0).height(24.0).absolute().declaring_if((&::telar::__markup::Handed(top.get())).declared(), |__s, __v| __s.inset_top(__v)).declaring_if((&::telar::__markup::Handed(start.get())).declared(), |__s, __v| __s.inset_start(__v)) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(220.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(10.0)) }, children![__sbox_1])?
         };
-        let __node_0 = button(ButtonProps::props().label("Move the badge").variant(::telar::kw::ghost).on_press(move |_| corner.set((corner.get() + 1) % 4)).build())?;
+        let __node_0 = button(ButtonProps::props().label("Move the badge").variant(::telar::__markup::kw::ghost).on_press(move |_| corner.set((corner.get() + 1) % 4)).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(12.0), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__col_0))

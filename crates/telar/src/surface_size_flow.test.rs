@@ -5,10 +5,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use platform_headless::HeadlessPlatform;
+use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppPathsProvider, Color, Container, LayoutItem, LayoutStyle, NoPaths,
     RectStyle, Rectangle, Size, SizeDimension, breakpoint, effect, layout_signal,
-    peek_surface_size, reset_layout_runtime, run_with_platform,
+    peek_surface_size, reset_layout_runtime,
 };
 
 #[derive(Default)]

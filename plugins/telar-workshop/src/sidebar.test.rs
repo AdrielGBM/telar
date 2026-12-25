@@ -1,10 +1,11 @@
+use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::PreviewContext;
 use telar::testing::{
     Scoped, center, find_text, key_with, mount, named, press, release, route, texts,
 };
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, Container, Delivery, Event, LayoutStyle, LocalApp,
-    PointerSource, Rect, reset_layout_runtime,
+    AccessNode, App, ComponentList, Container, Delivery, Event, LayoutStyle, PointerSource, Rect,
+    reset_layout_runtime,
 };
 
 use super::*;

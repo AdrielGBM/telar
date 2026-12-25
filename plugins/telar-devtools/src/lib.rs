@@ -4,7 +4,7 @@
 //!
 //! The overlay is a widget tree built from `telar-components` in the workbench theme, on a window-sized [`SurfaceCanvas`](telar::SurfaceCanvas) of its own in the host's runtime. The host owns it, so it outlives every hot reload and every failed build, and it never reads the application's theme or direction.
 //!
-//! Nothing here is privileged. It implements [`telar::DevOverlay`], which is the whole of what the runner asks of an overlay, and an overlay of your own goes in through the same door — see `telar::run_app_with_devtools`.
+//! Nothing here is privileged. It implements [`telar::backend::DevOverlay`], which is the whole of what the runner asks of an overlay, and an overlay of your own goes in through the same door — see `telar::run_app_with_devtools`.
 //!
 //! Its text is in English under the `telar_devtools` namespace, which an application translates or overrides from its own catalog with `telar_devtools.<key>`.
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -33,10 +33,12 @@ pub use workbench::{
 
 use std::borrow::Cow;
 
+use telar::backend::{
+    BuildOutcome, DevAction, DevOverlay, GuestStop, OverlayResponse, SegmentNodeInfo,
+};
 use telar::{
-    AccessNode, AccessViolation, BuildOutcome, Chord, ConsumedKeys, DevAction, DevOverlay,
-    DrawCommand, Event, GuestStop, Insets, Key, ModifiersState, OverlayResponse, Rect,
-    SegmentNodeInfo, Size,
+    AccessNode, AccessViolation, Chord, ConsumedKeys, DrawCommand, Event, Insets, Key,
+    ModifiersState, Rect, Size,
 };
 
 use inspect::WindowSource;

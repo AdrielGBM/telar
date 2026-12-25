@@ -38,7 +38,7 @@ reactive_core::surface_local! {
 /// Hands the active surface the measurer its text is laid out with: the one the renderer that draws it measures with, [`RendererFactory::text_metrics`](renderer_core::RendererFactory::text_metrics). The runner calls this before it builds the surface's tree; a test or a tool that lays a tree out with no runner behind it calls it to stand in for one.
 ///
 /// A measurer opened over another one measures every text on the surface again at its next layout.
-pub fn open_surface_text_metrics(metrics: Arc<dyn TextMetrics>) {
+pub fn init_surface_text_metrics(metrics: Arc<dyn TextMetrics>) {
     let opened_at = metrics.generation();
     with_surface_metrics(|slot| {
         let base = slot
@@ -66,7 +66,7 @@ pub fn surface_text_metrics() -> Option<Arc<dyn TextMetrics>> {
 #[cfg(test)]
 fn open_in_tests() {
     if surface_text_metrics().is_none() {
-        open_surface_text_metrics(Arc::new(renderer_text::ShaperMetrics));
+        init_surface_text_metrics(Arc::new(renderer_text::ShaperMetrics));
     }
 }
 
@@ -75,8 +75,8 @@ fn metrics() -> Arc<dyn TextMetrics> {
     open_in_tests();
     surface_text_metrics().expect(
         "the active surface has no TextMetrics, so nothing can size its text: the runner opens its \
-         renderer's with ui_core::open_surface_text_metrics before building the tree, and code with \
-         no runner opens one itself (telar::open_default_text_metrics opens the glyph shaper's)",
+         renderer's with ui_core::init_surface_text_metrics before building the tree, and code with \
+         no runner opens one itself (telar::backend::init_default_text_metrics opens the glyph shaper's)",
     )
 }
 

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -38,7 +39,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
         let __row_0 = {
             let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
             let __node_1 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::__markup::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         let __node_3 = {

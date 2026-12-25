@@ -1,12 +1,10 @@
 use std::cell::RefCell;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::testing::{
     Scoped, center, key_with, lay_out, moved, named, press, release, route, scoped,
 };
-use telar::{
-    ComponentList, Container, MarkupCall, ModifiersState, RectStyle, ThemeTokens, markup,
-    relayout_if_dirty,
-};
+use telar::{ComponentList, Container, ModifiersState, RectStyle, ThemeTokens, relayout_if_dirty};
 
 use super::*;
 use crate::collections::list::list::{GroupProps, ItemProps, ListTokens, group, item};
@@ -1205,11 +1203,11 @@ fn switching_at(size: ControlSize, ticked: bool) -> (Scoped<ComponentList>, RwSi
 
 fn text_rect(tree: &ComponentList, needle: &str) -> Rect {
     let mut found = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Text { text, rect, .. } = command
             && text.as_ref() == needle
         {
-            found.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+            found.get_or_insert(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     found.unwrap_or_else(|| panic!("{needle:?} is drawn"))
@@ -1223,12 +1221,12 @@ fn track_rect(tree: &ComponentList, size: ControlSize) -> Rect {
         size.knob + size.inset * 2.0,
     );
     let mut found = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command
             && (rect.width - width).abs() < 0.01
             && (rect.height - height).abs() < 0.01
         {
-            found.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+            found.get_or_insert(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     found.expect("the switch is drawn")

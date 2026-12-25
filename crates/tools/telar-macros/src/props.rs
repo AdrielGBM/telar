@@ -196,19 +196,19 @@ impl Prop {
                 },
             ),
             false if is_number(param_ty) => (
-                quote! { impl ::telar::PropNumber<#param_ty> },
+                quote! { impl ::telar::__markup::PropNumber<#param_ty> },
                 match inner.is_some() {
                     true => quote! {
-                        ::core::option::Option::Some(::telar::PropNumber::into_prop(value))
+                        ::core::option::Option::Some(::telar::__markup::PropNumber::into_prop(value))
                     },
-                    false => quote! { ::telar::PropNumber::into_prop(value) },
+                    false => quote! { ::telar::__markup::PropNumber::into_prop(value) },
                 },
             ),
             false => (quote! { #param_ty }, value),
         }
     }
 
-    /// What an optional prop that is no callback holds, the `T` of its `Option<T>`, and the [`prop_kind`](telar::prop_kind) its own setter takes a value as, decided in the order [`setter_param`](Self::setter_param) decides it. `None` for a callback or a prop that is not `some`.
+    /// What an optional prop that is no callback holds, the `T` of its `Option<T>`, and the [`prop_kind`](telar::__markup::prop_kind) its own setter takes a value as, decided in the order [`setter_param`](Self::setter_param) decides it. `None` for a callback or a prop that is not `some`.
     fn optional_value(&self) -> Option<(Type, TokenStream2)> {
         if self.callback.is_some() {
             return None;
@@ -224,7 +224,7 @@ impl Prop {
             (false, false, true) => quote! { Numeric },
             (false, false, false) => quote! { Exact },
         };
-        Some((inner, quote! { ::telar::prop_kind::#kind }))
+        Some((inner, quote! { ::telar::__markup::prop_kind::#kind }))
     }
 
     /// `maybe_<name>`, on every optional `some` prop and every callback prop: what a value held already is handed on with, as an `Option`, the way a component hands its own prop to one it calls. `None` leaves the prop as it was, which is why a callback prop always has a default.
@@ -271,7 +271,7 @@ impl Prop {
         }
     }
 
-    /// `__forward_<name>`: what a `.rsx` call hands a value it names to — a binding, a `props` place, a path — since the markup cannot say what the name holds. The prop's own setter takes it; a `some` prop also the `Option` a caller holds already ([`PropOption`](telar::PropOption)), and a callback prop, whose setter takes only a closure, a [`Handler`](telar::Handler) or an `Option` of one ([`IntoHandler`](telar::IntoHandler)), each handed to `maybe_<name>`. `returns` is what the prop's own setter returns. A required `some` prop has no `maybe_<name>`: `required` builds what it returns from `value`, the prop's `Option`.
+    /// `__forward_<name>`: what a `.rsx` call hands a value it names to — a binding, a `props` place, a path — since the markup cannot say what the name holds. The prop's own setter takes it; a `some` prop also the `Option` a caller holds already ([`PropOption`](telar::__markup::PropOption)), and a callback prop, whose setter takes only a closure, a [`Handler`](telar::Handler) or an `Option` of one ([`IntoHandler`](telar::IntoHandler)), each handed to `maybe_<name>`. `returns` is what the prop's own setter returns. A required `some` prop has no `maybe_<name>`: `required` builds what it returns from `value`, the prop's `Option`.
     fn forward_setter(
         &self,
         returns: &TokenStream2,
@@ -284,8 +284,8 @@ impl Prop {
             let store = required.unwrap_or_else(|| quote! { self.#maybe(value) });
             return quote! {
                 #[doc(hidden)]
-                pub fn #forward<S>(self, value: impl ::telar::PropOption<#inner, #kind, S>) -> #returns {
-                    let value = ::telar::PropOption::into_option(value);
+                pub fn #forward<S>(self, value: impl ::telar::__markup::PropOption<#inner, #kind, S>) -> #returns {
+                    let value = ::telar::__markup::PropOption::into_option(value);
                     #store
                 }
             };
@@ -356,7 +356,7 @@ impl Prop {
         };
         let (generics, value) = match (&self.callback, self.into, is_number(&target)) {
             (None, _, _) if let Some((inner, kind)) = &optional => (
-                quote! { <V: ::telar::PropOption<#inner, #kind, S>, S> },
+                quote! { <V: ::telar::__markup::PropOption<#inner, #kind, S>, S> },
                 quote! { V },
             ),
             (Some(callback), _, _) => {
@@ -367,7 +367,10 @@ impl Prop {
                 )
             }
             (None, true, _) => (quote! { <V: ::core::convert::Into<#target>> }, quote! { V }),
-            (None, false, true) => (quote! { <V: ::telar::PropNumber<#target>> }, quote! { V }),
+            (None, false, true) => (
+                quote! { <V: ::telar::__markup::PropNumber<#target>> },
+                quote! { V },
+            ),
             (None, false, false) => (quote! {}, quote! { #target }),
         };
         let remedy = match self.callback {
@@ -386,7 +389,7 @@ impl Prop {
             #[doc(hidden)]
             #[track_caller]
             pub fn #follow #generics(self, read: impl FnOnce() -> #value) -> #returns {
-                let (value, read_state) = ::telar::reads_state(read);
+                let (value, read_state) = ::telar::__markup::reads_state(read);
                 if read_state {
                     ::core::panic!(#message);
                 }
@@ -543,7 +546,7 @@ fn reactive_inner(ty: &Type) -> Option<Type> {
     })
 }
 
-/// Whether `ty` is a primitive number, whose setter also takes the [`Int`](telar::Int) or [`Float`](telar::Float) a `.rsx` literal is handed over as. Only these: a Rust literal reaching the setter still has the one integer or float type to be.
+/// Whether `ty` is a primitive number, whose setter also takes the [`Int`](telar::__markup::Int) or [`Float`](telar::__markup::Float) a `.rsx` literal is handed over as. Only these: a Rust literal reaching the setter still has the one integer or float type to be.
 fn is_number(ty: &Type) -> bool {
     const NUMBERS: [&str; 12] = [
         "i8", "i16", "i32", "i64", "isize", "u8", "u16", "u32", "u64", "usize", "f32", "f64",
@@ -705,7 +708,7 @@ impl Retyped {
                     #[doc(hidden)]
                     #[track_caller]
                     pub fn #follow<#generic>(self, read: impl FnOnce() -> #ty) -> #returns {
-                        let (value, read_state) = ::telar::reads_state(read);
+                        let (value, read_state) = ::telar::__markup::reads_state(read);
                         if read_state {
                             ::core::panic!(#message);
                         }
@@ -760,7 +763,7 @@ impl Retyped {
                     #[doc(hidden)]
                     #[track_caller]
                     pub fn #follow<#generic, V: ::telar::IntoHandler<#signature>>(self, read: impl FnOnce() -> V) -> #returns {
-                        let (value, read_state) = ::telar::reads_state(read);
+                        let (value, read_state) = ::telar::__markup::reads_state(read);
                         if read_state {
                             ::core::panic!(#message);
                         }
@@ -1305,7 +1308,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
 
     let in_flow_impl = in_flow.then(|| {
         quote! {
-            impl #own_declared ::telar::InFlow for #name #own #where_clause {}
+            impl #own_declared ::telar::__markup::InFlow for #name #own #where_clause {}
         }
     });
 

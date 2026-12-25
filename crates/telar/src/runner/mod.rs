@@ -109,9 +109,7 @@ pub use android::{run_android_app, run_android_app_with_devtools};
     not(target_os = "android"),
     not(target_arch = "wasm32")
 ))]
-pub use desktop::{
-    open_window, run_desktop_app, run_desktop_app_with_devtools, run_multi_window_app,
-};
+pub use desktop::{open_window, run_desktop_app, run_multi_window_app};
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub(crate) use entry::{
     install_preview_text_metrics, preview_conventions, previews_measure_in_cells,

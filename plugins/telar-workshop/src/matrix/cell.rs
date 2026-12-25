@@ -9,12 +9,12 @@ use telar::preview::snapshot::SnapshotStatus;
 use telar::preview::{Globals, MatrixCell, Play, PreviewEntry};
 
 use super::Edited;
+use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Children, Color, ColorScheme, Container,
-    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, MarkupCall, Memo, Reactive,
-    ReactiveList, RectStyle, RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer,
-    SurfaceFrame, Text, ViewRange, box_item, children, effect, markup, memo, on_cleanup,
-    scroll_progress_signal, signal, use_theme_tokens,
+    Direction, LayoutError, LayoutItem, LayoutStyle, Lazy, Memo, Reactive, ReactiveList, RectStyle,
+    RelayoutHook, Role, RwSignal, ShapeStyle, Size, StyledContainer, SurfaceFrame, Text, ViewRange,
+    box_item, children, effect, memo, on_cleanup, scroll_progress_signal, signal, use_theme_tokens,
 };
 use telar_components::{
     ContextMenuProps, ItemProps, NoKey, Rows, TagProps, TooltipProps, context_menu, item, tag,

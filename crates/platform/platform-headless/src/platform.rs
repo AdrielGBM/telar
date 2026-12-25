@@ -31,7 +31,7 @@ pub type SurfaceFrameSink = Arc<Mutex<HashMap<SurfaceId, Vec<u8>>>>;
 
 /// A first-class, windowless [`Platform`] backend: it drives the exact same [`EventHandler`] seam as the winit backend (`on_resume` → `on_redraw`s → `on_suspend`) against a [`HeadlessWindow`], with no event loop, GPU swapchain, or display server. Because the handler builds an offscreen renderer for a headless window, this routes a *real* app end-to-end (reactive → layout → render → pixels) and is both the reference `Platform` impl and a deterministic integration-test harness.
 ///
-/// Construct it with the surface size and optionally a frame count and a sink to capture the final frame's pixels; then drive it via [`crate::run`-style entry points] — e.g. `telar::run_with_platform(HeadlessPlatform::new(w, h).capture_into(sink), …)`.
+/// Construct it with the surface size and optionally a frame count and a sink to capture the final frame's pixels; then drive it via [`crate::run`-style entry points] — e.g. `telar::backend::run_with_platform(HeadlessPlatform::new(w, h).capture_into(sink), …)`.
 pub struct HeadlessPlatform {
     width: u32,
     height: u32,

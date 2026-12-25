@@ -61,7 +61,7 @@ fn top_of(node: &web_sys::Node, at: usize) -> f64 {
 
 #[wasm_bindgen_test]
 fn the_browser_breaks_a_wrapped_text_area_where_its_caret_does() {
-    ui_core::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
+    ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
     ui_tree::set_element_capture(true);
     ui_core::set_surface_size(Size::new(WIDTH, HEIGHT));
     let area = Input::new(

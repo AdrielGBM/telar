@@ -437,7 +437,9 @@ fn a_hit_outset_names_an_edge_or_an_axis_and_leaves_the_rest_at_zero() {
 fn a_hit_outset_s_start_and_end_follow_the_writing_direction() {
     let code = transpiled("row hit_outset:2 hit_outset_start:4\n    text \"x\"\n");
     assert!(
-        code.contains("move || ::telar::logical_insets(2.0, 2.0, 2.0, 2.0, Some(4.0), None)"),
+        code.contains(
+            "move || ::telar::__markup::logical_insets(2.0, 2.0, 2.0, 2.0, Some(4.0), None)"
+        ),
         "{code}"
     );
     assert!(!code.contains("compile_error!"), "{code}");
@@ -1538,7 +1540,7 @@ fn a_box_declares_how_it_comes_and_goes_with_presence() {
     let slid =
         transpiled("col\n    if $open\n        row presence:(slide())\n            text \"x\"\n");
     assert!(
-        slid.contains(".maybe_presence((&::telar::Handed(slide())).declared())"),
+        slid.contains(".maybe_presence((&::telar::__markup::Handed(slide())).declared())"),
         "{slid}"
     );
 }

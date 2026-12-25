@@ -576,7 +576,7 @@ mod tests;
 #[path = "style.class.test.rs"]
 mod class_tests;
 
-/// `call`, the `.method(arg)` an attribute becomes, applied only when `arg` declares something: a value declares itself, and an `Option` its value or nothing, which leaves what the tree around declared or the default (`telar::Handed`). A literal or a constant is left as it is, since neither is an `Option`, and so is a call that is not one method of one argument.
+/// `call`, the `.method(arg)` an attribute becomes, applied only when `arg` declares something: a value declares itself, and an `Option` its value or nothing, which leaves what the tree around declared or the default (`telar::__markup::Handed`). A literal or a constant is left as it is, since neither is an `Option`, and so is a call that is not one method of one argument.
 pub fn declared_when_handed(call: String) -> String {
     let Some((method, arg)) = single_argument_call(&call) else {
         return call;
@@ -589,7 +589,9 @@ pub fn declared_when_handed(call: String) -> String {
     {
         return call;
     }
-    format!(".declaring_if((&::telar::Handed({arg})).declared(), |__s, __v| __s.{method}(__v))")
+    format!(
+        ".declaring_if((&::telar::__markup::Handed({arg})).declared(), |__s, __v| __s.{method}(__v))"
+    )
 }
 
 /// The method and the one argument of `.method(arg)`, or `None` for anything else: no argument, several, or several calls chained.

@@ -74,7 +74,7 @@ pub(super) unsafe extern "C" fn install_services(
         #[cfg(not(any(feature = "shaper", feature = "font-faces")))]
         drop(fonts);
         #[cfg(feature = "shaper")]
-        crate::open_default_text_metrics();
+        crate::backend::init_default_text_metrics();
     })
 }
 
@@ -283,7 +283,7 @@ pub(super) unsafe extern "C" fn dispatch_overlays(
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
         let taken = reactive_core::during_event(host_epoch().instant(at), || {
-            crate::dispatch_overlays(&event)
+            crate::backend::dispatch_overlays(&event)
         });
         unsafe { handled.write(taken) };
     })
@@ -294,16 +294,16 @@ pub(super) unsafe extern "C" fn set_system_preferences(
 ) -> CallOutcome {
     guest_entry(|| {
         let preferences: SystemPreferences = unsafe { preferences.read() };
-        crate::set_system_preferences(preferences);
+        crate::backend::set_system_preferences(preferences);
     })
 }
 
 pub(super) extern "C" fn set_surface_size(width: f32, height: f32) -> CallOutcome {
-    guest_entry(|| crate::set_surface_size(crate::Size::new(width, height)))
+    guest_entry(|| crate::backend::set_surface_size(crate::Size::new(width, height)))
 }
 
 pub(super) extern "C" fn set_surface_scale_factor(factor: f32) -> CallOutcome {
-    guest_entry(|| crate::set_surface_scale_factor(factor))
+    guest_entry(|| crate::backend::set_surface_scale_factor(factor))
 }
 
 pub(super) extern "C" fn set_safe_area_insets(
@@ -312,11 +312,13 @@ pub(super) extern "C" fn set_safe_area_insets(
     bottom: f32,
     left: f32,
 ) -> CallOutcome {
-    guest_entry(|| crate::set_safe_area_insets(crate::Insets::new(top, right, bottom, left)))
+    guest_entry(|| {
+        crate::backend::set_safe_area_insets(crate::Insets::new(top, right, bottom, left))
+    })
 }
 
 pub(super) extern "C" fn set_surface_maximized(maximized: bool) -> CallOutcome {
-    guest_entry(|| crate::set_surface_maximized(maximized))
+    guest_entry(|| crate::backend::set_surface_maximized(maximized))
 }
 
 pub(super) unsafe extern "C" fn set_pointer_hover(
@@ -324,7 +326,7 @@ pub(super) unsafe extern "C" fn set_pointer_hover(
 ) -> CallOutcome {
     guest_entry(|| {
         let hover: crate::PointerHover = unsafe { hover.read() };
-        crate::set_pointer_hover(hover);
+        crate::backend::set_pointer_hover(hover);
     })
 }
 
@@ -333,7 +335,7 @@ pub(super) unsafe extern "C" fn set_surface_conventions(
 ) -> CallOutcome {
     guest_entry(|| {
         let conventions: crate::SurfaceConventions = unsafe { conventions.read() };
-        crate::set_surface_conventions(conventions);
+        crate::backend::set_surface_conventions(conventions);
     })
 }
 
@@ -342,7 +344,7 @@ pub(super) unsafe extern "C" fn set_surface_uri_schemes(
 ) -> CallOutcome {
     guest_entry(|| {
         let schemes: crate::UriSchemes = unsafe { schemes.read() };
-        crate::set_surface_uri_schemes(schemes);
+        crate::backend::set_surface_uri_schemes(schemes);
     })
 }
 
@@ -350,7 +352,7 @@ pub(super) unsafe extern "C" fn drain_window_commands(
     commands: *mut LentBytes<Vec<WindowCommand>>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let drained = crate::take_window_commands();
+        let drained = crate::backend::take_window_commands();
         unsafe { commands.write(LentBytes::answer(&drained)) };
     })
 }
@@ -360,14 +362,14 @@ pub(super) unsafe extern "C" fn set_location_history(
 ) -> CallOutcome {
     guest_entry(|| {
         let history: Vec<Location> = unsafe { history.read() };
-        crate::receive_location_history(history);
+        crate::backend::receive_location_history(history);
     })
 }
 
 pub(super) unsafe extern "C" fn open_title(title: LentBytes<(String, String)>) -> CallOutcome {
     guest_entry(|| {
         let (app, showing): (String, String) = unsafe { title.read() };
-        crate::open_surface_title(&app, &showing);
+        crate::backend::init_surface_title(&app, &showing);
     })
 }
 
@@ -376,7 +378,7 @@ pub(super) unsafe extern "C" fn open_font_family(
 ) -> CallOutcome {
     guest_entry(|| {
         let family: Option<crate::FontFamily> = unsafe { family.read() };
-        crate::open_surface_font_family(family);
+        crate::backend::init_surface_font_family(family);
     })
 }
 
@@ -385,11 +387,11 @@ pub(super) unsafe extern "C" fn navigate_back(handled: *mut bool) -> CallOutcome
 }
 
 pub(super) extern "C" fn drain_tasks() -> CallOutcome {
-    guest_entry(crate::drain_tasks)
+    guest_entry(crate::backend::drain_tasks)
 }
 
 pub(super) extern "C" fn fire_timers() -> CallOutcome {
-    guest_entry(crate::fire_timers)
+    guest_entry(crate::backend::fire_timers)
 }
 
 /// The earliest deadline on this library's clock, as a timestamp on the host's.
@@ -398,7 +400,7 @@ pub(super) unsafe extern "C" fn next_timer_due(
     found: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
-        let stamp = crate::next_timer_due().map(|next| host_epoch().stamp(next));
+        let stamp = crate::backend::next_timer_due().map(|next| host_epoch().stamp(next));
         unsafe {
             found.write(stamp.is_some());
             due.write(stamp.unwrap_or_default());
@@ -408,5 +410,5 @@ pub(super) unsafe extern "C" fn next_timer_due(
 
 /// Keeps the reference `waker` is, which this library drops, and with it hands back to the host, when it is replaced or the library unloads.
 pub(super) extern "C" fn install_task_waker(waker: CWaker) -> CallOutcome {
-    guest_entry(move || crate::set_task_waker(move || waker.wake()))
+    guest_entry(move || crate::backend::set_task_waker(move || waker.wake()))
 }

@@ -8,10 +8,10 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::rc::Rc;
 
+use telar::backend::{LocalTree, UiTree};
 use telar::{
-    Color, Container, LayoutItem, LayoutStyle, LocalTree, OwnerCell, RectStyle, Rectangle,
-    SizeDimension, Text, TextStyle, UiTree, dispose_owner, owner_scope, reset_layout_runtime,
-    signal,
+    Color, Container, LayoutItem, LayoutStyle, OwnerCell, RectStyle, Rectangle, SizeDimension,
+    Text, TextStyle, dispose_owner, owner_scope, reset_layout_runtime, signal,
 };
 
 // Per thread, not per process: the tests in this binary run concurrently, and a shared counter would charge one test's frames to whichever other one happens to be measuring.

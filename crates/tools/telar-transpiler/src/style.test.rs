@@ -111,7 +111,7 @@ fn a_bare_ident_is_the_name_the_author_wrote() {
     assert_eq!(
         call("pad", "card_gap").as_deref(),
         Some(
-            ".declaring_if((&::telar::Handed(card_gap)).declared(), |__s, __v| __s.padding_all(__v))"
+            ".declaring_if((&::telar::__markup::Handed(card_gap)).declared(), |__s, __v| __s.padding_all(__v))"
         )
     );
 }
@@ -317,7 +317,7 @@ fn a_sticky_value_says_whether_it_sticks() {
     assert_eq!(
         call("sticky", "$pinned").as_deref(),
         Some(
-            ".declaring_if((&::telar::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v))"
+            ".declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v))"
         )
     );
     assert_eq!(

@@ -10,12 +10,13 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::ControlSize;
 use telar::preview::PreviewEntry;
 use telar::{
-    AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, MarkupCall,
-    Memo, Press, Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect,
-    layout_signal, markup, memo, signal,
+    AlignItems, Border, Children, Container, LayoutError, LayoutItem, LayoutStyle, Memo, Press,
+    Reactive, ReactiveList, RectStyle, RwSignal, SurfaceAmendment, box_item, effect, layout_signal,
+    memo, signal,
 };
 use telar_components::{
     ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,

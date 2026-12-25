@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use telar::{MarkupCall, MarkupEach, markup};
+use telar::__markup::{MarkupCall, MarkupEach, markup};
 
 use super::*;
 use crate::item;

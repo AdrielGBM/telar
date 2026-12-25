@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -69,8 +70,8 @@ pub fn one_result(props: OneResultProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     let computing = computing.clone();
 move || vec![computing.get().is_some()]
                 };
-            if reads_state(&__node_0_source).1 {
-                let __node_0 = fragment_branches(
+            if ::telar::__markup::reads_state(&__node_0_source).1 {
+                let __node_0 = ::telar::__markup::fragment_branches(
                     __node_0_source,
                     |__truth: &bool| *__truth,
                     move |_| __node_0_build(),
@@ -84,7 +85,7 @@ move || vec![computing.get().is_some()]
         };
         let __row_1 = {
             let __node_2 = button(ButtonProps::props().label("Compute").__forward_on_press(compute).build())?;
-            let __node_3 = button(ButtonProps::props().label("Bounce").variant(::telar::kw::outline).on_press({ let beat = beat.clone(); move |_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
+            let __node_3 = button(ButtonProps::props().label("Bounce").variant(::telar::__markup::kw::outline).on_press({ let beat = beat.clone(); move |_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) } }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_2, __node_3])?
         };
         let __row_2 = {

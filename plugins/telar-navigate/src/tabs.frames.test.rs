@@ -66,9 +66,9 @@ fn frame(tree: &ComponentList) -> Vec<DrawCommand> {
 fn shown(commands: &[DrawCommand], color: Color) -> Vec<Rect> {
     let mut clips: Vec<Rect> = Vec::new();
     let mut found = Vec::new();
-    telar::for_each_with_matrix(commands, |command, matrix| match command {
+    telar::backend::for_each_with_matrix(commands, |command, matrix| match command {
         DrawCommand::PushClip { rect, .. } => {
-            let rect = telar::transform_clip_rect(matrix, *rect);
+            let rect = telar::backend::transform_clip_rect(matrix, *rect);
             let within = match clips.last() {
                 Some(outer) => outer.intersect(rect).unwrap_or_default(),
                 None => rect,
@@ -79,7 +79,7 @@ fn shown(commands: &[DrawCommand], color: Color) -> Vec<Rect> {
             clips.pop();
         }
         DrawCommand::Rect { rect, style, .. } if style.fill == Some(color.into()) => {
-            let rect = telar::transform_clip_rect(matrix, *rect);
+            let rect = telar::backend::transform_clip_rect(matrix, *rect);
             let seen = match clips.last() {
                 Some(clip) => clip.intersect(rect),
                 None => Some(rect),
@@ -133,7 +133,7 @@ fn runner_frame(tree: &ComponentList) -> Vec<DrawCommand> {
 fn incoming(commands: &[DrawCommand]) -> Option<(f32, f32)> {
     let mut layers = vec![1.0f32];
     let mut seen = None;
-    telar::for_each_with_matrix(commands, |command, matrix| match command {
+    telar::backend::for_each_with_matrix(commands, |command, matrix| match command {
         DrawCommand::PushLayer { opacity, .. } => {
             let around = layers.last().copied().unwrap_or(1.0);
             layers.push(around * opacity);
@@ -144,7 +144,7 @@ fn incoming(commands: &[DrawCommand]) -> Option<(f32, f32)> {
         DrawCommand::Rect { rect, style, .. }
             if seen.is_none() && style.fill == Some(CONTENT.into()) =>
         {
-            let at = telar::transform_clip_rect(matrix, *rect);
+            let at = telar::backend::transform_clip_rect(matrix, *rect);
             seen = Some((layers.last().copied().unwrap_or(1.0), at.x));
         }
         _ => {}

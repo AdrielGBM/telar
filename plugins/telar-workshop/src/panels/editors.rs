@@ -3,12 +3,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::preview::host::{ArgState, Args};
 use telar::preview::{ArgValue, ControlKind, NumberControl, PreviewArg};
 use telar::{
     Accessible, AlignItems, Children, Color, Container, LayoutError, LayoutItem, LayoutStyle,
-    MarkupCall, Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item,
-    effect, markup, signal,
+    Reactive, ReadSignal, RwSignal, ShapeStyle, StyledContainer, Text, box_item, effect, signal,
 };
 use telar_components::{
     NumberButtons, NumberInputProps, OptionProps, SelectProps, SliderProps, SwitchProps, TabProps,

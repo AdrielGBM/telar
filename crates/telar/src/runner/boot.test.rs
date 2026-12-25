@@ -99,7 +99,7 @@ fn a_single_surface_run_installs_the_app_under_its_name() {
     in_own_process(
         "a_single_surface_run_installs_the_app_under_its_name",
         |root| {
-            crate::run_with_platform::<_, _, ()>(
+            crate::backend::run_with_platform::<_, _, ()>(
                 HeadlessPlatform::new(16, 16),
                 AppConfig::default(),
                 Arc::new(Rooted(root.to_owned())),
@@ -118,7 +118,7 @@ fn a_multi_surface_run_installs_the_app_under_its_name() {
         "a_multi_surface_run_installs_the_app_under_its_name",
         |root| {
             let paths = root.to_owned();
-            crate::run_multi_with_platform(
+            crate::backend::run_multi_with_platform(
                 HeadlessPlatform::new(16, 16),
                 vec![(SurfaceId(0), AppConfig::default())],
                 move |_| Arc::new(Rooted(paths.clone())) as Arc<dyn AppPathsProvider>,
@@ -136,7 +136,7 @@ fn a_surface_handler_built_at_runtime_installs_the_app_under_its_name() {
     in_own_process(
         "a_surface_handler_built_at_runtime_installs_the_app_under_its_name",
         |root| {
-            let _handler = crate::build_surface_handler::<HeadlessWindow, _>(
+            let _handler = crate::backend::build_surface_handler::<HeadlessWindow, _>(
                 LocalApp(Probe),
                 Arc::new(Rooted(root.to_owned())),
                 APP,
@@ -185,7 +185,7 @@ impl PreferenceStore for Recording {
 }
 
 fn runtime_surface() -> Box<dyn platform_core::EventHandler<HeadlessWindow>> {
-    crate::build_surface_handler::<HeadlessWindow, _>(
+    crate::backend::build_surface_handler::<HeadlessWindow, _>(
         LocalApp(Probe),
         Arc::new(NoPaths),
         APP,

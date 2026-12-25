@@ -113,9 +113,9 @@ mod text_selection;
 mod theme_provider;
 mod transform_origin;
 pub use text_metrics::{
-    BoxText, SINGLE_LINE_LEADING, fitted_font_size, line_box, measure_ink_bounds, measure_text,
-    open_surface_text_metrics, peek_text_metrics_generation, single_line_box, surface_text_metrics,
-    use_text_metrics_generation,
+    BoxText, SINGLE_LINE_LEADING, fitted_font_size, init_surface_text_metrics, line_box,
+    measure_ink_bounds, measure_text, peek_text_metrics_generation, single_line_box,
+    surface_text_metrics, use_text_metrics_generation,
 };
 mod virtual_list;
 mod visual_lines;
@@ -246,12 +246,12 @@ pub use surface_canvas::{
 };
 pub use surface_context::Surface;
 pub use surface_fade::SurfaceFade;
-pub use surface_font::{open_surface_font_family, set_font_family, use_font_family};
+pub use surface_font::{init_surface_font_family, set_font_family, use_font_family};
 pub use surface_frame::SurfaceFrame;
 pub use surface_links::{FollowedLink, LinkCatcher, LinkFollowing};
 pub use surface_style::{SurfaceAmendment, SurfaceStyle, amend_surface};
 pub use surface_title::{
-    TitleParts, compose_title, open_surface_title, peek_surface_title, set_app_title,
+    TitleParts, compose_title, init_surface_title, peek_surface_title, set_app_title,
     set_page_title, set_title_format, use_surface_title,
 };
 pub use surface_uri_schemes::{set_surface_uri_schemes, surface_uri_schemes};

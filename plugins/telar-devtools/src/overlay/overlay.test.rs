@@ -1,8 +1,9 @@
+use telar::backend::{BuildOutcome, DevOverlay, SegmentNodeInfo};
 use telar::inspect::a11y::Severity;
 use telar::testing::{key_with, press, release};
 use telar::{
-    AccessAudit, AccessRule, AccessViolation, BuildOutcome, Color, DevOverlay, DrawCommand, Insets,
-    Key, ModifiersState, Rect, SegmentNodeInfo, Size,
+    AccessAudit, AccessRule, AccessViolation, Color, DrawCommand, Insets, Key, ModifiersState,
+    Rect, Size,
 };
 
 use crate::DevTools;
@@ -48,14 +49,14 @@ fn click(dev: &mut DevTools, window: Size, text: &str) {
         .on_frame(&[], window.width, window.height, false)
         .into_owned();
     let mut found = None;
-    telar::for_each_with_matrix(&frame, |command, matrix| {
+    telar::backend::for_each_with_matrix(&frame, |command, matrix| {
         if let DrawCommand::Text {
             text: drawn, rect, ..
         } = command
             && **drawn == *text
             && found.is_none()
         {
-            found = Some(telar::transform_clip_rect(matrix, *rect));
+            found = Some(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     let rect = found.unwrap_or_else(|| panic!("{text:?} is not drawn"));
@@ -120,7 +121,9 @@ fn the_overlay_passes_its_own_accessibility_checks() {
         )]);
         assert_passes(&mut dev, window, "the accessibility tab");
 
-        dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
+        dev.set_build_outcome(BuildOutcome::Failed(
+            telar::backend::BuildReport::from_text(ERROR),
+        ));
         assert_passes(&mut dev, window, "the panel of a failed build");
     }
 }

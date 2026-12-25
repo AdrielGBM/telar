@@ -138,11 +138,11 @@ fn edge_handles_are_laid_only_for_a_frame_that_can_be_resized() {
 #[test]
 fn the_pointer_over_the_corner_says_it_resizes_both_ways() {
     let mut tree = tree_of(sized(telar::signal(Size::new(300.0, 200.0))));
-    telar::take_window_commands();
+    telar::backend::take_window_commands();
     let (x, y) = corner_at(300.0, 200.0);
     route(&mut tree, &moved(x, y));
     assert!(
-        telar::take_window_commands()
+        telar::backend::take_window_commands()
             .contains(&WindowCommand::SetCursor(telar::Cursor::NwseResize))
     );
 }
@@ -326,7 +326,7 @@ fn the_card_and_the_strip_take_amendments_of_their_own() {
 }
 
 fn asked() -> Vec<WindowCommand> {
-    telar::take_window_commands()
+    telar::backend::take_window_commands()
         .into_iter()
         .filter(|command| !matches!(command, WindowCommand::SetCursor(_)))
         .collect()
@@ -342,7 +342,7 @@ fn window(moves_window: bool, maximize: bool) -> Scoped<ComponentList> {
         maximize_button: maximize,
         ..framing("Files")
     });
-    telar::take_window_commands();
+    telar::backend::take_window_commands();
     tree
 }
 

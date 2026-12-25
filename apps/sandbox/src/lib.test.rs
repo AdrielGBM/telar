@@ -55,7 +55,7 @@ fn every_theme_draws_the_color_section() {
 
 fn slot_text_colors(tree: &telar::ComponentList) -> Vec<(String, telar::Color)> {
     let mut drawn = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, _| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, _| {
         if let telar::DrawCommand::Text { text, style, .. } = command
             && (text.starts_with("Nested at the call site")
                 || text.starts_with("and inside the panel"))

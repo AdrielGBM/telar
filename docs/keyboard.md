@@ -372,7 +372,7 @@ menu
 
 `item`'s `shortcut` only shows the keys; the application binds them itself, with `chord_pressed` in its key
 handler. A test pins what a shortcut shows by putting its surface on conventions of its own with
-`telar::set_surface_conventions`, which hold for the surface active when it is called.
+`telar::backend::set_surface_conventions`, which hold for the surface active when it is called.
 
 ## Editing text
 

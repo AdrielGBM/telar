@@ -3,9 +3,10 @@ use std::io;
 use std::sync::{Arc, Mutex, Once};
 use std::time::{Duration, Instant};
 
+use telar::backend::drain_tasks;
 use telar::files::{FileDialog, FileDialogs, PickedFile, PickedSource, Reply, set_file_dialogs};
 use telar::testing::{Scoped, center, lay_out, press, release, route, scoped};
-use telar::{AccessNode, ComponentList, Role, RwSignal, drain_tasks, relayout_if_dirty, signal};
+use telar::{AccessNode, ComponentList, Role, RwSignal, relayout_if_dirty, signal};
 
 use crate::{FileInputProps, file_input};
 
@@ -54,7 +55,7 @@ impl Mounted {
     fn new(multiple: bool, holding: Vec<PickedFile>) -> Self {
         CHOOSER.call_once(|| set_file_dialogs(Arc::new(Scripted)));
         crate::test_support::fresh_layout_runtime();
-        telar::set_system_preferences(telar::SystemPreferences::headless());
+        telar::backend::set_system_preferences(telar::SystemPreferences::headless());
         telar::set_locale("en".parse().unwrap());
         let value = signal(holding);
         let tree = scoped(|| {

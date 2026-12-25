@@ -1,5 +1,5 @@
 use super::*;
-use crate::Int;
+use crate::__markup::Int;
 
 fn converted<S>(value: impl PropOption<String, prop_kind::Converted, S>) -> Option<String> {
     value.into_option()

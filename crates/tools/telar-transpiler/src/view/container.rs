@@ -1104,7 +1104,7 @@ impl ViewGen<'_> {
         ) {
             Ok(crate::style::Spelled::Keyword(transition)) => format!(".presence({transition})"),
             Ok(crate::style::Spelled::Expression(transition)) => {
-                format!(".maybe_presence((&::telar::Handed({transition})).declared())")
+                format!(".maybe_presence((&::telar::__markup::Handed({transition})).declared())")
             }
             Err(message) => {
                 errors.push(message);

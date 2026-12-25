@@ -7,9 +7,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use renderer_record::{Recording, RecordingFactory};
+use telar::backend::{EventHandler, Platform, PlatformError, Window};
 use telar::{
-    App, AppConfig, Color, DrawCommand, EventHandler, LayoutItem, LayoutStyle, NoPaths, Platform,
-    PlatformError, RectStyle, Rectangle, Text, TextStyle, Window, WindowConfig,
+    App, AppConfig, Color, DrawCommand, LayoutItem, LayoutStyle, NoPaths, RectStyle, Rectangle,
+    Text, TextStyle, WindowConfig,
 };
 
 // The handler paces the frame pass at 60fps on the window's time, so a loop that lets less pass is declined and draws nothing.
@@ -112,7 +113,7 @@ fn an_installed_renderer_draws_an_app_on_a_window_with_no_os_handles() {
     let recording = Recording::new();
     let saw_handles = Arc::new(AtomicBool::new(false));
 
-    telar::run_with_platform_and_renderer::<CellPlatform, _, _, ()>(
+    telar::backend::run_with_platform_and_renderer::<CellPlatform, _, _, ()>(
         CellPlatform { frames: 3 },
         RecordingFactory::new(recording.clone(), Arc::new(renderer_text::ShaperMetrics)),
         AppConfig::default(),
@@ -163,7 +164,7 @@ fn a_recording_is_readable_after_the_render_thread_is_gone() {
     let recording = Recording::new();
     let frames = Arc::new(Mutex::new(0usize));
 
-    telar::run_with_platform_and_renderer::<CellPlatform, _, _, ()>(
+    telar::backend::run_with_platform_and_renderer::<CellPlatform, _, _, ()>(
         CellPlatform { frames: 2 },
         RecordingFactory::new(recording.clone(), Arc::new(renderer_text::ShaperMetrics)),
         AppConfig::default(),

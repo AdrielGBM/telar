@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::{ErrorCode, Span};
+use crate::{ErrorCode, SourceRange};
 
 /// Which stage refused the expression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,26 +23,26 @@ pub struct Error {
     /// Which stage refused the expression.
     pub kind: ErrorKind,
     /// The bytes of the source the error is about.
-    pub span: Span,
+    pub span: SourceRange,
     /// What went wrong, with the values its wording is built from.
     pub code: ErrorCode,
 }
 
 impl Error {
     /// An error of `kind` at `span`.
-    pub fn new(kind: ErrorKind, span: Span, code: ErrorCode) -> Self {
+    pub fn new(kind: ErrorKind, span: SourceRange, code: ErrorCode) -> Self {
         Self { kind, span, code }
     }
 
-    pub(crate) fn syntax(span: Span, code: ErrorCode) -> Self {
+    pub(crate) fn syntax(span: SourceRange, code: ErrorCode) -> Self {
         Self::new(ErrorKind::Syntax, span, code)
     }
 
-    pub(crate) fn mismatch(span: Span, code: ErrorCode) -> Self {
+    pub(crate) fn mismatch(span: SourceRange, code: ErrorCode) -> Self {
         Self::new(ErrorKind::Type, span, code)
     }
 
-    pub(crate) fn evaluation(span: Span, code: ErrorCode) -> Self {
+    pub(crate) fn evaluation(span: SourceRange, code: ErrorCode) -> Self {
         Self::new(ErrorKind::Evaluation, span, code)
     }
 

@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::fmt::{self, Write};
 
-use crate::{CallError, ErrorCode, Value};
+use crate::{CallError, ErrorCode, ExpressionValue};
 
 /// The bytes one evaluation may build in all: every text it makes counts its length, every list it makes its items. Going past it is an evaluation error, so an expression from a shared bundle cannot make its host allocate without bound, however it nests `replace`, `fmt` or lists.
 pub const MEMORY_BUDGET_BYTES: usize = 1 << 20;
@@ -34,9 +34,9 @@ impl Budget {
     }
 
     /// `text` copied into a new value, charged before it is copied.
-    pub fn text(&self, text: &str) -> Result<Value, CallError> {
+    pub fn text(&self, text: &str) -> Result<ExpressionValue, CallError> {
         self.charge(text.len())?;
-        Ok(Value::text(text))
+        Ok(ExpressionValue::text(text))
     }
 
     /// An empty text to build piece by piece, each piece charged before it is appended.
@@ -80,21 +80,21 @@ impl TextWriter<'_> {
         self.push_str(c.encode_utf8(&mut [0; 4]))
     }
 
-    /// Appends `value` as [`Value`]'s `Display` writes it.
-    pub fn push_value(&mut self, value: &Value) -> Result<(), CallError> {
+    /// Appends `value` as [`ExpressionValue`]'s `Display` writes it.
+    pub fn push_value(&mut self, value: &ExpressionValue) -> Result<(), CallError> {
         struct Bounded<'w, 'a>(&'w mut TextWriter<'a>);
         impl Write for Bounded<'_, '_> {
             fn write_str(&mut self, text: &str) -> fmt::Result {
                 self.0.push_str(text).map_err(|_| fmt::Error)
             }
         }
-        // Value's Display fails only when the writer refuses, so a failure here is always the budget.
+        // ExpressionValue's Display fails only when the writer refuses, so a failure here is always the budget.
         write!(Bounded(self), "{value}").map_err(|_| exhausted())
     }
 
     /// The text written so far.
-    pub fn finish(self) -> Value {
-        Value::text(self.out)
+    pub fn finish(self) -> ExpressionValue {
+        ExpressionValue::text(self.out)
     }
 }
 

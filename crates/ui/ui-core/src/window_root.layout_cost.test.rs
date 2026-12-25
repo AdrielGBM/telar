@@ -309,7 +309,7 @@ fn report(name: &str, mut sample: Sample) -> f64 {
 #[test]
 #[ignore = "a timing, not a check: run it in release with --ignored --nocapture"]
 fn layout_cost_of_a_leaf_change_in_one_fullscreen_root() {
-    crate::open_surface_text_metrics(std::sync::Arc::new(CountingMetrics));
+    crate::init_surface_text_metrics(std::sync::Arc::new(CountingMetrics));
     reset_layout_runtime();
 
     let scene = layer_scene();

@@ -430,7 +430,7 @@ where
     /// Opens on this surface the measurer its renderer lays text out with, before anything is built on it: the app's tree, and what a dev overlay builds as soon as it hears the renderer is up, which for a renderer started in place is before the tree.
     fn open_text_metrics(&self) {
         if let Some(metrics) = self.renderer_host.text_metrics() {
-            ui_core::open_surface_text_metrics(metrics);
+            ui_core::init_surface_text_metrics(metrics);
         }
     }
 

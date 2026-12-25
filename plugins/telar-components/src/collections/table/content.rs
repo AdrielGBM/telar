@@ -6,10 +6,8 @@ use std::hash::Hash;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use telar::{
-    Align, Children, LayoutError, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Props,
-    Reactive, memo,
-};
+use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow};
+use telar::{Align, Children, LayoutError, Memo, Props, Reactive, memo};
 
 use crate::shared::collection::{Collection, Entry};
 use crate::shared::declared_rows::{DeclaredRow, Unkeyed};
@@ -197,10 +195,10 @@ type ContentRecipe<K> = dyn Fn(&mut TableSink<K>) -> Result<(), LayoutError>;
 
 /// What a [`table`](crate::table) holds, keyed by `K`: its columns and its rows as their markup declares them, kept to be listed again whenever what the markup reads changes, and never built by being declared.
 ///
-/// Written in a `.rsx`, a table's content is its columns and its rows; in Rust, it is [`markup`](telar::markup) handed each one's props and component:
+/// Written in a `.rsx`, a table's content is its columns and its rows; in Rust, it is [`markup`](telar::__markup::markup) handed each one's props and component:
 ///
 /// ```
-/// use telar::{MarkupCall, MarkupEach, markup};
+/// use telar::__markup::{MarkupCall, MarkupEach, markup};
 /// use telar_components::{
 ///     CellProps, TableColumnProps, TableContent, TableRowProps, cell, table_column, table_row,
 /// };
@@ -225,7 +223,7 @@ type ContentRecipe<K> = dyn Fn(&mut TableSink<K>) -> Result<(), LayoutError>;
 /// A row written outside a loop states its own key, since nothing else would name it:
 ///
 /// ```compile_fail
-/// use telar::{MarkupCall, markup};
+/// use telar::__markup::{MarkupCall, markup};
 /// use telar_components::{TableContent, TableRowProps, table_row};
 ///
 /// let rows: TableContent<u32> = markup(|table| {
@@ -236,7 +234,8 @@ type ContentRecipe<K> = dyn Fn(&mut TableSink<K>) -> Result<(), LayoutError>;
 /// and a built-in tag, which builds where it stands, is no part of a table:
 ///
 /// ```compile_fail
-/// use telar::{Container, LayoutStyle, MarkupNode, markup};
+/// use telar::{Container, LayoutStyle};
+/// use telar::__markup::{MarkupNode, markup};
 /// use telar_components::TableContent;
 ///
 /// let rows: TableContent<u32> = markup(|table| {

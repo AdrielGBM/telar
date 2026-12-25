@@ -38,7 +38,13 @@ That check sees only this repository: the workspace and every crate in it with a
 puts a guest crate under `fixtures/` with the applications, free to depend on anything. A plugin you write
 outside it should hold itself to the second rule all the same: depend on `telar` and nothing behind it. The
 kernel crates are published because `telar` is built from them, not as an API of their own, and naming one
-directly is the easiest way to end up with the two copies the next section describes. A plugin that needs something the facade does not re-export is a request for the facade.
+directly is the easiest way to end up with the two copies the next section describes. A plugin that needs
+something the facade does not re-export is a request for the facade.
+
+The root of `telar` holds what an application or a component writes. What a platform, a renderer or a tool drawn
+over an application implements, and what whoever drives one by hand calls each frame, is in `telar::backend`; what
+only a test calls, in `telar::testing`. A plugin's root gives no name of the root another meaning: generated code
+imports both whole, so the name would be ambiguous in every `.rsx` that writes it.
 
 ## Versioning: in lockstep with `telar`
 

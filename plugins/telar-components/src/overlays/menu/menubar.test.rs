@@ -49,7 +49,7 @@ fn mounted(edit_disabled: bool, open: [RwSignal<bool>; 3]) -> ComponentList {
         vec![bar, after],
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(600.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(600.0, 400.0));
     compute_layout(
         telar::LayoutItem::layout_node(&window),
         AvailableSpace::Definite(600.0),

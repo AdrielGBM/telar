@@ -11,10 +11,10 @@ use std::sync::{Arc, Mutex};
 use common::assert_center_rgb;
 use platform_headless::{FrameSink, HeadlessPlatform};
 use telar::NoPaths;
+use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppContext, AppPathsProvider, Color, LayoutItem, LayoutStyle, RectStyle,
-    Rectangle, RwSignal, SizeDimension, reset_layout_runtime, run_with_platform, signal,
-    spawn_task,
+    Rectangle, RwSignal, SizeDimension, reset_layout_runtime, signal, spawn_task,
 };
 
 const INITIAL: [u8; 3] = [200, 40, 40];

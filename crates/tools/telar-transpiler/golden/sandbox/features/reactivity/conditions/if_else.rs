@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -60,8 +61,8 @@ pub fn if_else(props: IfElseProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let show = show.clone();
 move || vec![show.get()]
             };
-        if reads_state(&__node_1_source).1 {
-            let __node_1 = fragment_branches(
+        if ::telar::__markup::reads_state(&__node_1_source).1 {
+            let __node_1 = ::telar::__markup::fragment_branches(
                 __node_1_source,
                 |__truth: &bool| *__truth,
                 move |_| __node_1_build(),

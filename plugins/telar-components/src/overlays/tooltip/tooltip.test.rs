@@ -1215,14 +1215,17 @@ fn the_size_pads_and_sizes_the_bubble() {
         let _ = tree.commands();
         rest(&mut tree, 40.0, 15.0);
         let (mut fills, mut name) = (Vec::new(), None);
-        telar::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
+        telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
             DrawCommand::Rect { rect, style } if style.fill.is_some() => {
-                fills.push(telar::transform_clip_rect(matrix, *rect));
+                fills.push(telar::backend::transform_clip_rect(matrix, *rect));
             }
             DrawCommand::Text {
                 text, rect, style, ..
             } if text.as_ref() == "Move" => {
-                name = Some((telar::transform_clip_rect(matrix, *rect), style.font_size));
+                name = Some((
+                    telar::backend::transform_clip_rect(matrix, *rect),
+                    style.font_size,
+                ));
             }
             _ => {}
         });
@@ -1251,7 +1254,7 @@ fn the_size_pads_and_sizes_the_bubble() {
 /// How wide the bubble of a hint saying a long sentence is drawn under a trigger as wide as a surface `surface` wide, the room across it.
 fn bubble_width_on(surface: f32) -> f32 {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(surface, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(surface, 400.0));
     let mut tree = telar::testing::scoped(|| {
         let tooltip = tooltip(
             TooltipProps::props()
@@ -1280,11 +1283,11 @@ fn bubble_width_on(surface: f32) -> f32 {
     let _ = tree.commands();
     rest(&mut tree, 40.0, 15.0);
     let mut widest = 0.0f32;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Rect { rect, style } = command
             && style.fill.is_some()
         {
-            widest = widest.max(telar::transform_clip_rect(matrix, *rect).width);
+            widest = widest.max(telar::backend::transform_clip_rect(matrix, *rect).width);
         }
     });
     widest

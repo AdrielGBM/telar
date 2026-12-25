@@ -982,7 +982,7 @@ fn a_ghost_toggle_is_held_in_the_theme_s_wash_while_on_and_plain_while_off() {
 }
 
 fn shown_from_the_root() {
-    telar::receive_location_history(vec![telar::Location::root()]);
+    telar::backend::receive_location_history(vec![telar::Location::root()]);
 }
 
 fn heard_link(tree: &ComponentList) -> telar::AccessNode {

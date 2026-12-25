@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -33,7 +34,7 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
     let expanded = telar::signal_auto!(false);
 
     let __node_0 = {
-        let __recipe_children = markup(
+        let __recipe_children = ::telar::__markup::markup(
             {
                 let theme = theme.clone();
                 let expanded = expanded.clone();
@@ -44,8 +45,8 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
                     __children.extend(example.build()?);
                     StyledContainer::new(LayoutStyle::new().flex_column().padding_all(20.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().background)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(10.0) } }, __children)?
                 };
-                MarkupNode::node(__m, __col_0);
-                MarkupFlow::branch(
+                ::telar::__markup::MarkupNode::node(__m, __col_0);
+                ::telar::__markup::MarkupFlow::branch(
                     __m,
                     {
                         let long = long.clone();
@@ -58,22 +59,22 @@ move || long
                     move |__m| { let expanded = ::core::clone::Clone::clone(&expanded); let concept = ::core::clone::Clone::clone(&concept); let long = ::core::clone::Clone::clone(&long); 
                         if long {
                             {
-                                let __recipe_footer = markup(
+                                let __recipe_footer = ::telar::__markup::markup(
                                     {
                                         let expanded = expanded.clone();
                                     move |__m| {
-                                        MarkupCall::call(__m, ButtonProps::props().__follow_label({ let expanded = expanded.clone(); move || if expanded.get() { t!("shell.show_less") } else { t!("shell.show_all") } }).variant(::telar::kw::ghost).tone(::telar::kw::ink).size(::telar::kw::small).on_press({ let expanded = expanded.clone(); move |_| expanded.toggle() }).build(), button)?;
+                                        ::telar::__markup::MarkupCall::call(__m, ButtonProps::props().__follow_label({ let expanded = expanded.clone(); move || if expanded.get() { t!("shell.show_less") } else { t!("shell.show_all") } }).variant(::telar::__markup::kw::ghost).tone(::telar::__markup::kw::ink).size(::telar::__markup::kw::small).on_press({ let expanded = expanded.clone(); move |_| expanded.toggle() }).build(), button)?;
                                         Ok(())
                                     }
                                     }
                                 );
-                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
-                            place_item(__node_1.layout_node(), { let expanded = expanded.clone(); move |__style: LayoutStyle| __style.declaring_if((&::telar::Handed(if expanded.get() { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })).declared(), |__s, __v| __s.max_height(__v)) })?;
+                                ::telar::__markup::MarkupCallKeys::call_with_keys(__m, ::telar::__markup::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
+                            place_item(__node_1.layout_node(), { let expanded = expanded.clone(); move |__style: LayoutStyle| __style.declaring_if((&::telar::__markup::Handed(if expanded.get() { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })).declared(), |__s, __v| __s.max_height(__v)) })?;
                                 Ok(__node_1)
                             } })?;
                             }
                         } else {
-                            MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
+                            ::telar::__markup::MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
                         }
                         Ok(())
                     }

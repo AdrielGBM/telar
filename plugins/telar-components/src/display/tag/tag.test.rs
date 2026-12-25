@@ -759,13 +759,13 @@ fn word(text: &'static str) -> telar::Children {
 
 fn placed_text(tree: &ComponentList, text: &str) -> Rect {
     let mut found = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Text {
             text: drawn, rect, ..
         } = command
             && drawn.as_ref() == text
         {
-            found = Some(telar::transform_clip_rect(matrix, *rect));
+            found = Some(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     found.expect("the text is drawn")
@@ -831,7 +831,7 @@ fn a_spinner_leading_a_tag_turns() {
     let tree = ComponentList::new(item);
     telar::motion::tick();
     let before = format!("{:?}", tree.commands());
-    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::testing::advance_clock(std::time::Duration::from_millis(225));
     telar::motion::tick();
     assert_ne!(
         format!("{:?}", tree.commands()),

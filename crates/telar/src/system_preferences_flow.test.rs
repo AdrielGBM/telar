@@ -9,9 +9,10 @@ use std::sync::Arc;
 
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
+use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppPathsProvider, Color, ColorScheme, LayoutItem, LocalDate, NoPaths,
-    SystemPreferences, peek_system_preferences, run_with_platform,
+    SystemPreferences, peek_system_preferences,
 };
 
 struct Recorder {

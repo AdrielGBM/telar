@@ -11,11 +11,12 @@ use std::sync::Arc;
 
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
+use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppContext, AppPathsProvider, Color, Destination, HistorySink, LayoutItem,
     Location, LocationFormat, NoPaths, SystemPreferences, address_of, follow_location_locale,
-    location_history, peek_locale, run_with_platform, set_locale, store_preference,
-    stored_preference, user_preferences::LOCALE_KEY,
+    location_history, peek_locale, set_locale, store_preference, stored_preference,
+    user_preferences::LOCALE_KEY,
 };
 
 fn at(path: &str) -> Location {

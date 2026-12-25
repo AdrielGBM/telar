@@ -159,7 +159,7 @@ fn an_expression_that_is_not_a_number_is_refused() {
 fn the_error_says_where() {
     let error = calculate("2 + 3 firefox").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Syntax);
-    assert_eq!(error.span, Span::new(6, 13));
+    assert_eq!(error.span, SourceRange::new(6, 13));
 }
 
 #[test]

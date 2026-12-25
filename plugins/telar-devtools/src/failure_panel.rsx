@@ -2,9 +2,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::backend::{BuildError, NoteKind, SourceSpot};
 use telar::{
-    Announcement, BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone,
-    memo, run_after, set_clipboard_text, untrack,
+    Announcement, ConsumedKeys, Key, NamedKey, Timer, Tone, memo, run_after,
+    set_clipboard_text, untrack,
 };
 use telar_components::{
     ButtonProps, CodeNote, CodeViewProps, CopyTokens, LineMark, button, code_view,

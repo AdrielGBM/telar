@@ -123,11 +123,11 @@ fn every_surface_has_a_default_family_of_its_own() {
     let a = Surface::new();
     let b = Surface::new();
     a.with_entered(|| {
-        open_surface_font_family(Some(named()));
+        init_surface_font_family(Some(named()));
     });
     b.with_entered(|| {
         assert_eq!(use_font_family(), None, "b was told nothing");
-        open_surface_font_family(Some(FontFamily::Serif));
+        init_surface_font_family(Some(FontFamily::Serif));
     });
     a.with_entered(|| {
         assert_eq!(use_font_family(), Some(named()));
@@ -139,9 +139,9 @@ fn every_surface_has_a_default_family_of_its_own() {
 fn opening_seeds_the_family_and_a_later_opening_keeps_what_the_app_set() {
     let surface = Surface::new();
     surface.with_entered(|| {
-        open_surface_font_family(Some(named()));
+        init_surface_font_family(Some(named()));
         assert_eq!(use_font_family(), Some(named()));
-        open_surface_font_family(Some(FontFamily::Serif));
+        init_surface_font_family(Some(FontFamily::Serif));
         assert_eq!(
             use_font_family(),
             Some(FontFamily::Serif),
@@ -149,7 +149,7 @@ fn opening_seeds_the_family_and_a_later_opening_keeps_what_the_app_set() {
         );
 
         set_font_family(Some(FontFamily::Monospace));
-        open_surface_font_family(Some(named()));
+        init_surface_font_family(Some(named()));
         assert_eq!(use_font_family(), Some(FontFamily::Monospace));
     })
 }

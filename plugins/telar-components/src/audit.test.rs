@@ -5,12 +5,13 @@
 use std::cell::RefCell;
 use telar::HeadingLevel;
 
+use telar::__markup::{MarkupCall, markup};
+use telar::backend::RenderBackend;
 use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
     Accessible, Align, Children, Color, ComponentList, Container, Event, LayoutError, LayoutItem,
-    LayoutStyle, Location, MarkupCall, Reactive, RectStyle, RenderBackend, Role, Size,
-    StyledContainer, Text, TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
-    markup,
+    LayoutStyle, Location, Reactive, RectStyle, Role, Size, StyledContainer, Text, TextRun,
+    TextStyle, Variant, WindowRoot, box_item, external, focus,
 };
 use telar_components::{
     ButtonProps, CheckboxProps, ItemProps, ItemToggle, LinkProps, Mark, MarkProps,
@@ -309,9 +310,9 @@ fn mount() {
     if PAGE.with(|page| page.borrow().is_some()) {
         return;
     }
-    telar::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
     telar::testing::set_element_capture(true);
-    telar::set_surface_size(Size::new(WIDTH, HEIGHT));
+    telar::backend::set_surface_size(Size::new(WIDTH, HEIGHT));
     let mut tree = ComponentList::new(WindowRoot::new(controls().expect("the page builds")));
     tree.on_event(&Event::WindowResized {
         width: WIDTH as u32,
@@ -957,7 +958,7 @@ async fn an_open_menu_with_a_switch_row_adds_no_violations() {
 /// A command that has keys says them as `aria-keyshortcuts` on the control that runs it, in the form UI Events names the keys, and keeps them in the row's name: the row of an open menu and an icon button.
 #[wasm_bindgen_test]
 async fn a_shortcut_is_written_on_the_control_it_runs() {
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
@@ -1332,7 +1333,7 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 
 /// A list to choose several from and a sortable table with resizable columns, each with more rows than the box it fills shows, as a real one has: both build only the rows on screen and say where each sits among them all. And a table with no rows, which says so.
 fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    use telar::MarkupEach;
+    use telar::__markup::MarkupEach;
     use telar_components::{
         CellProps, ItemProps, ListProps, Selection, TableColumnProps, TableContent, TableProps,
         TableRowProps, cell, item, list, table, table_column, table_row,

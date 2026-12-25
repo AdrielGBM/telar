@@ -37,7 +37,7 @@ impl Default for TuiOptions {
 
 /// Makes the active surface measure its text in terminal cells, as everything built after it expects to.
 pub(super) fn install_cell_measure(cell: CellSize) {
-    ui_core::open_surface_text_metrics(Arc::new(CellMetrics::new(cell)));
+    ui_core::init_surface_text_metrics(Arc::new(CellMetrics::new(cell)));
 }
 
 /// Runs an app in the terminal it was launched from.

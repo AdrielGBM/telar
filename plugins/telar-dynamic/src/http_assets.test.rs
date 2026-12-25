@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use telar::SvgData;
-use telar::drain_tasks;
+use telar::backend::drain_tasks;
 use telar::{AssetCache, AssetLoader, AssetState};
 use telar_dynamic::{AssetKey, AssetTransport, DiskCache, HttpTransport, Reply, SvgDecoder};
 

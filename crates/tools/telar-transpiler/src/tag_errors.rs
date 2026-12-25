@@ -14,6 +14,10 @@ pub(crate) fn glob_import(path: &str) -> String {
     format!("#[allow(unused_imports)] use {path}::*;")
 }
 
+/// The line, without its newline, that brings into scope the traits whose methods generated code calls on a value handed to an attribute.
+pub(crate) const MARKUP_TRAITS: &str =
+    "#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};";
+
 /// What the generated Rust under a span was written for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GeneratedSite<'a> {
@@ -65,8 +69,8 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
 
 /// How a component call inside a prop's content written as markup opens its line: with no keys of its own, and with some.
 const MARKUP_CALLS: [&str; 2] = [
-    "MarkupCall::call(__m, ",
-    "MarkupCallKeys::call_with_keys(__m, ",
+    "::telar::__markup::MarkupCall::call(__m, ",
+    "::telar::__markup::MarkupCallKeys::call_with_keys(__m, ",
 ];
 
 /// The sink a call inside markup is handed to, the first argument of its line.
@@ -79,7 +83,7 @@ struct LineCall {
     sink: Option<(usize, usize)>,
 }
 
-/// The component call `line` is, in any shape [`crate::view`] writes one: `let x = tag(TagProps::props()…)`, `tag(TagProps::props()…)`, or, inside markup, `MarkupCall::call(__m, TagProps::props()…, tag)?;` and `MarkupCallKeys::call_with_keys(__m, TagProps::props()…, tag, keys`.
+/// The component call `line` is, in any shape [`crate::view`] writes one: `let x = tag(TagProps::props()…)`, `tag(TagProps::props()…)`, or, inside markup, `::telar::__markup::MarkupCall::call(__m, TagProps::props()…, tag)?;` and `::telar::__markup::MarkupCallKeys::call_with_keys(__m, TagProps::props()…, tag, keys`.
 fn line_call(line: &str) -> Option<LineCall> {
     let body = line.trim_start();
     let body_at = line.len() - body.len();
@@ -140,11 +144,11 @@ fn markup_line_call(call: &str, call_at: usize, sink_at: usize) -> Option<LineCa
 }
 
 /// What wraps the props of a call that places the item its component returns.
-const IN_FLOW: &str = "::telar::in_flow(";
+const IN_FLOW: &str = "::telar::__markup::in_flow(";
 
 /// The tag whose content holds the line of markup at `line_start`, indented by `indent`: the call handed the recipe the line is written in.
 ///
-/// The emitter indents what a block holds deeper than the line opening the block, so the lines holding this one are those opening a block indented less than every such line between them and it; the nearest of them binding a recipe, `let __recipe_<prop> = markup(`, is the recipe, and the first line after it at its indent handing it on is its call.
+/// The emitter indents what a block holds deeper than the line opening the block, so the lines holding this one are those opening a block indented less than every such line between them and it; the nearest of them binding a recipe, `let __recipe_<prop> = ::telar::__markup::markup(`, is the recipe, and the first line after it at its indent handing it on is its call.
 fn holder_of(generated: &str, line_start: usize, indent: usize) -> Option<&str> {
     let mut limit = indent;
     let mut at = line_start;
@@ -163,7 +167,7 @@ fn holder_of(generated: &str, line_start: usize, indent: usize) -> Option<&str> 
         limit = depth;
         if let Some(binding) = body
             .strip_prefix("let ")
-            .and_then(|rest| rest.strip_suffix(" = markup("))
+            .and_then(|rest| rest.strip_suffix(" = ::telar::__markup::markup("))
             .filter(|binding| binding.starts_with("__recipe_"))
         {
             break (before, depth, binding);

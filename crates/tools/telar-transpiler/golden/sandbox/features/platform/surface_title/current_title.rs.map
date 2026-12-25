@@ -16,31 +16,32 @@
 15	.
 16	.
 17	.
-18	2
-19	.
-20	5
-21	6
+18	.
+19	2
+20	.
+21	5
 22	6
 23	6
 24	6
 25	6
 26	6
 27	6
-28	7
-29	8
-30	9
-31	10
-32	7
+28	6
+29	7
+30	8
+31	9
+32	10
 33	7
-34	5
+34	7
 35	5
-36	.
+36	5
 37	.
+38	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-83..88	911	`shown`
-188..248	1245	`|_| telar::set_page_title(Some("Surface title".to_string()))`
-295..300	1417	`ghost`
-311..342	1438	`|_| telar::set_page_title(None)`
-390..395	1582	`ghost`
-406..451	1603	`|_| telar::window::set_title("Telar sandbox")`
+83..88	997	`shown`
+188..248	1331	`|_| telar::set_page_title(Some("Surface title".to_string()))`
+295..300	1513	`ghost`
+311..342	1534	`|_| telar::set_page_title(None)`
+390..395	1688	`ghost`
+406..451	1709	`|_| telar::window::set_title("Telar sandbox")`

@@ -3,11 +3,13 @@
 use std::collections::BTreeSet;
 
 use super::root_exports::root_exports;
+use crate::__markup::reads_state;
+use crate::backend::set_surface_size;
+use crate::testing::reset_runtime;
 use crate::testing::scoped;
 use crate::{
     AvailableSpace, Direction, LayoutStyle, NodeId, Reactive, compute_layout, new_container,
-    reads_state, reset_layout_runtime, reset_runtime, set_direction, set_locale,
-    set_reduced_motion_override, set_surface_size, set_theme,
+    reset_layout_runtime, set_direction, set_locale, set_reduced_motion_override, set_theme,
 };
 
 /// What these find is decided by where the code asking runs, and never changes for it.

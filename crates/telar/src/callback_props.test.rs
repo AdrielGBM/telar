@@ -164,7 +164,7 @@ fn a_named_value_reaches_a_callback_prop_whatever_it_holds() {
 /// A `.rsx` call hands a handler it works out to `__follow_`, which takes it once.
 #[test]
 fn a_worked_out_handler_reaches_a_callback_prop() {
-    telar::reset_runtime();
+    telar::testing::reset_runtime();
     let toggled = cell();
     let handler: Handler<fn(bool)> = {
         let toggled = Rc::clone(&toggled);

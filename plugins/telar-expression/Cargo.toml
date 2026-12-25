@@ -26,5 +26,8 @@ telar = { workspace = true, features = ["runtime"] }
 
 document-features = { workspace = true, optional = true }
 
+[dev-dependencies]
+telar = { workspace = true, features = ["testing"] }
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(docsrs)'] }

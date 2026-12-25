@@ -3,9 +3,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
+use telar::backend::DevOverlay;
 use telar::testing::{advance_time, hold, key_with, moved, press, release, settle_motion};
 use telar::{
-    AccessNode, Children, ChordModifiers, ConsumedKeys, Container, DevOverlay, DrawCommand, Insets,
+    AccessNode, Children, ChordModifiers, ConsumedKeys, Container, DrawCommand, Insets,
     JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle, MemoryStore, NamedKey, NestedCanvas,
     PreferenceStore, Reactive, Rect, Role, RwSignal, Side, Size, SizeDimension, SurfaceCanvas,
     SurfaceFrame, Text, box_item, signal,
@@ -353,13 +354,13 @@ impl App {
     fn text(&self, text: &str) -> Rect {
         self.canvas.relayout_if_dirty();
         let mut found = None;
-        telar::for_each_with_matrix(&self.canvas.frame_commands(), |command, matrix| {
+        telar::backend::for_each_with_matrix(&self.canvas.frame_commands(), |command, matrix| {
             if let DrawCommand::Text {
                 text: drawn, rect, ..
             } = command
                 && **drawn == *text
             {
-                found = Some(telar::transform_clip_rect(matrix, *rect));
+                found = Some(telar::backend::transform_clip_rect(matrix, *rect));
             }
         });
         found.unwrap_or_else(|| panic!("the app draws {text:?}"))

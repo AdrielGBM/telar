@@ -1,0 +1,23 @@
+//! What generated code reaches the kernel through: the calls a view becomes, the conversions an attribute's value goes through and the keywords it may be written as. A `.rsx` file writes none of it by name, and it changes with the transpiler.
+
+#[cfg(feature = "runtime")]
+pub mod kw;
+mod markup_declared;
+mod markup_number;
+mod markup_option;
+mod markup_placement;
+
+pub use markup_declared::{DeclaringIf, Handed, HandsItself};
+pub use markup_number::{Float, Int, PropNumber};
+pub use markup_option::{PropOption, prop_kind, prop_shape};
+pub use markup_placement::{InFlow, in_flow};
+#[cfg(feature = "runtime")]
+pub use reactive_core::reads_state;
+#[cfg(feature = "runtime")]
+pub use ui_core::{
+    ChildrenSink, LoopAlone, LoopBeside, Markup, MarkupCall, MarkupCallKeys, MarkupEach,
+    MarkupFlow, MarkupNode, MarkupPositional, MarkupVirtual, MarkupVirtualBeside,
+    MarkupVirtualPositional, PlacedIn, Unscrolled, WindowedBy, branch_cell, fragment_branches,
+    logical_border_radius, logical_border_widths, logical_insets, markup, virtual_loop,
+    virtual_loop_positional,
+};

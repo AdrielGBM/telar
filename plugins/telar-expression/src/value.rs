@@ -1,4 +1,4 @@
-//! [`Value`]: what an expression evaluates to, and [`written_number`], how a number reads as text.
+//! [`ExpressionValue`]: what an expression evaluates to, and [`written_number`], how a number reads as text.
 
 use std::fmt;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use crate::Type;
 ///
 /// A number is always finite: the evaluator turns an infinity or a NaN into an error at the operation that produced it.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Value {
+pub enum ExpressionValue {
     /// A finite number.
     Number(f64),
     /// A text.
@@ -21,17 +21,17 @@ pub enum Value {
     /// A color.
     Color(Color),
     /// A list of values.
-    List(Arc<[Value]>),
+    List(Arc<[ExpressionValue]>),
 }
 
-impl Value {
+impl ExpressionValue {
     /// A text value.
     pub fn text(text: impl Into<Arc<str>>) -> Self {
         Self::Text(text.into())
     }
 
     /// A list value of `items`.
-    pub fn list(items: impl IntoIterator<Item = Value>) -> Self {
+    pub fn list(items: impl IntoIterator<Item = ExpressionValue>) -> Self {
         Self::List(items.into_iter().collect())
     }
 
@@ -50,22 +50,24 @@ impl Value {
     /// The type this value has. A list takes its first element's, and an empty one is a list of [`Type::Never`].
     pub fn type_of(&self) -> Type {
         match self {
-            Value::Number(_) => Type::Number,
-            Value::Text(_) => Type::Text,
-            Value::Bool(_) => Type::Bool,
-            Value::Color(_) => Type::Color,
-            Value::List(items) => Type::list(items.first().map_or(Type::Never, Value::type_of)),
+            ExpressionValue::Number(_) => Type::Number,
+            ExpressionValue::Text(_) => Type::Text,
+            ExpressionValue::Bool(_) => Type::Bool,
+            ExpressionValue::Color(_) => Type::Color,
+            ExpressionValue::List(items) => {
+                Type::list(items.first().map_or(Type::Never, ExpressionValue::type_of))
+            }
         }
     }
 
     /// Whether this value is a valid `ty`: the right shape all the way down, and every number finite.
     pub fn conforms_to(&self, ty: &Type) -> bool {
         match (self, ty) {
-            (Value::Number(n), Type::Number) => n.is_finite(),
-            (Value::Text(_), Type::Text)
-            | (Value::Bool(_), Type::Bool)
-            | (Value::Color(_), Type::Color) => true,
-            (Value::List(items), Type::List(element)) => {
+            (ExpressionValue::Number(n), Type::Number) => n.is_finite(),
+            (ExpressionValue::Text(_), Type::Text)
+            | (ExpressionValue::Bool(_), Type::Bool)
+            | (ExpressionValue::Color(_), Type::Color) => true,
+            (ExpressionValue::List(items), Type::List(element)) => {
                 items.iter().all(|item| item.conforms_to(element))
             }
             _ => false,
@@ -75,7 +77,7 @@ impl Value {
     /// The number, or `None` when this is not one.
     pub fn as_number(&self) -> Option<f64> {
         match self {
-            Value::Number(n) => Some(*n),
+            ExpressionValue::Number(n) => Some(*n),
             _ => None,
         }
     }
@@ -83,7 +85,7 @@ impl Value {
     /// The text, or `None` when this is not one.
     pub fn as_text(&self) -> Option<&str> {
         match self {
-            Value::Text(text) => Some(text),
+            ExpressionValue::Text(text) => Some(text),
             _ => None,
         }
     }
@@ -91,7 +93,7 @@ impl Value {
     /// The boolean, or `None` when this is not one.
     pub fn as_bool(&self) -> Option<bool> {
         match self {
-            Value::Bool(b) => Some(*b),
+            ExpressionValue::Bool(b) => Some(*b),
             _ => None,
         }
     }
@@ -99,28 +101,28 @@ impl Value {
     /// The color, or `None` when this is not one.
     pub fn as_color(&self) -> Option<Color> {
         match self {
-            Value::Color(color) => Some(*color),
+            ExpressionValue::Color(color) => Some(*color),
             _ => None,
         }
     }
 
     /// The items, or `None` when this is not a list.
-    pub fn as_list(&self) -> Option<&[Value]> {
+    pub fn as_list(&self) -> Option<&[ExpressionValue]> {
         match self {
-            Value::List(items) => Some(items),
+            ExpressionValue::List(items) => Some(items),
             _ => None,
         }
     }
 }
 
 /// How a value reads when it becomes text, in `fmt`, `join` or a text property: numbers through [`written_number`], colors as `#rrggbb` (`#rrggbbaa` when not opaque), lists as their items separated by `, `.
-impl fmt::Display for Value {
+impl fmt::Display for ExpressionValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Value::Number(n) => f.write_str(&written_number(*n)),
-            Value::Text(text) => f.write_str(text),
-            Value::Bool(b) => write!(f, "{b}"),
-            Value::Color(color) => {
+            ExpressionValue::Number(n) => f.write_str(&written_number(*n)),
+            ExpressionValue::Text(text) => f.write_str(text),
+            ExpressionValue::Bool(b) => write!(f, "{b}"),
+            ExpressionValue::Color(color) => {
                 let [r, g, b, a] = color.to_rgba8();
                 write!(f, "#{r:02x}{g:02x}{b:02x}")?;
                 if a != u8::MAX {
@@ -128,7 +130,7 @@ impl fmt::Display for Value {
                 }
                 Ok(())
             }
-            Value::List(items) => {
+            ExpressionValue::List(items) => {
                 for (index, item) in items.iter().enumerate() {
                     if index > 0 {
                         f.write_str(", ")?;
@@ -141,31 +143,31 @@ impl fmt::Display for Value {
     }
 }
 
-impl From<f64> for Value {
+impl From<f64> for ExpressionValue {
     fn from(n: f64) -> Self {
         Self::Number(n)
     }
 }
 
-impl From<bool> for Value {
+impl From<bool> for ExpressionValue {
     fn from(b: bool) -> Self {
         Self::Bool(b)
     }
 }
 
-impl From<&str> for Value {
+impl From<&str> for ExpressionValue {
     fn from(text: &str) -> Self {
         Self::text(text)
     }
 }
 
-impl From<String> for Value {
+impl From<String> for ExpressionValue {
     fn from(text: String) -> Self {
         Self::text(text)
     }
 }
 
-impl From<Color> for Value {
+impl From<Color> for ExpressionValue {
     fn from(color: Color) -> Self {
         Self::Color(color)
     }

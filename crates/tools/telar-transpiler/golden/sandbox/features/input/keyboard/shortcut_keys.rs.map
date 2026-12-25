@@ -16,21 +16,22 @@
 15	.
 16	.
 17	.
-18	2
-19	.
-20	5
-21	6
+18	.
+19	2
+20	.
+21	5
 22	6
 23	6
 24	6
 25	6
 26	6
 27	6
-28	5
+28	6
 29	5
-30	.
+30	5
 31	.
+32	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-234..241	932	`presses`
-60..184	1316	`|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { presses.update(|count| *count += 1); } shortcut }`
+234..241	1018	`presses`
+60..184	1402	`|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { presses.update(|count| *count += 1); } shortcut }`

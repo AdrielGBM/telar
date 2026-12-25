@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -61,7 +62,7 @@ pub fn follow_location(props: FollowLocationProps) -> Result<Box<dyn LayoutItem>
             let __node_0 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Overview) } }).build())?;
             let __node_1 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Pricing) } }).build())?;
             let __node_2 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Team) } }).build())?;
-            let __node_3 = button(ButtonProps::props().label("Back").variant(::telar::kw::ghost).on_press(move |_| { navigate_back(); }).build())?;
+            let __node_3 = button(ButtonProps::props().label("Back").variant(::telar::__markup::kw::ghost).on_press(move |_| { navigate_back(); }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2, __node_3])?
         };
         let __text_0 = {

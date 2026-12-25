@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -30,7 +31,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     );
 
     let __col_0 = {
-        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let notes = notes.clone(); move |_| notes.update(|v| v.reverse()) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::__markup::kw::outline).on_press({ let notes = notes.clone(); move |_| notes.update(|v| v.reverse()) }).build())?;
         let __node_1 = {
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
             let mut __slots: Vec<ChildSlot> = Vec::new();

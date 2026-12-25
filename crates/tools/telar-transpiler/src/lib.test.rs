@@ -817,7 +817,7 @@ fn a_card_and_a_heading_resolve_as_component_calls() {
     );
     assert!(
         code.contains(
-            "MarkupCall::call(__m, HeadingProps::props().text(\"Subtitle\").build(), heading)?;"
+            "::telar::__markup::MarkupCall::call(__m, HeadingProps::props().text(\"Subtitle\").build(), heading)?;"
         ),
         "expected heading component call in the card's children:\n{code}"
     );
@@ -1016,7 +1016,7 @@ fn component_with_quoted_string_attr() {
         "an unknown component's quoted attr stays a string literal"
     );
     assert!(
-        code.contains(".size(::telar::Int(16))"),
+        code.contains(".size(::telar::__markup::Int(16))"),
         "a numeric attr is handed over untyped, for the prop to type"
     );
 }
@@ -1497,7 +1497,7 @@ fn shown_is_a_layout_value_that_re_resolves() {
     let code = &out.rust_code;
     assert!(
         code.contains(
-            ".declaring_if((&::telar::Handed(open.get())).declared(), |__s, __v| __s.shown(__v))"
+            ".declaring_if((&::telar::__markup::Handed(open.get())).declared(), |__s, __v| __s.shown(__v))"
         ),
         "the flag is read where it is written:\n{code}"
     );
@@ -1518,7 +1518,7 @@ fn sticky_follows_what_it_reads() {
     )
     .unwrap();
     let code = &out.rust_code;
-    assert!(code.contains(".declaring_if((&::telar::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v))"), "{code}");
+    assert!(code.contains(".declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v))"), "{code}");
     assert!(code.contains(".styled_by("), "{code}");
 
     let negated = transpile_source(
@@ -1529,7 +1529,7 @@ fn sticky_follows_what_it_reads() {
     )
     .unwrap();
     assert!(
-        negated.rust_code.contains(".declaring_if((&::telar::Handed(!reduced.get())).declared(), |__s, __v| __s.sticky_when(__v))"),
+        negated.rust_code.contains(".declaring_if((&::telar::__markup::Handed(!reduced.get())).declared(), |__s, __v| __s.sticky_when(__v))"),
         "{}",
         negated.rust_code
     );
@@ -1646,7 +1646,7 @@ fn a_match_without_a_signal_follows_what_its_scrutinee_read() {
     let out = transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(
-        code.contains("if reads_state(&"),
+        code.contains("if ::telar::__markup::reads_state(&"),
         "the run decides:\n{code}"
     );
     assert!(
@@ -1816,7 +1816,10 @@ fn a_signal_free_reactive_branch_takes_only_what_its_condition_reads() {
     let src =
         "[logic]\nlet show = signal(true);\n[view]\ncol\n    if $show\n        text \"static\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(code.contains("fragment_branches("), "{code}");
+    assert!(
+        code.contains("::telar::__markup::fragment_branches("),
+        "{code}"
+    );
     assert_eq!(
         code.matches(".clone();").count(),
         2,
@@ -2289,7 +2292,9 @@ fn a_named_side_needs_no_shorthand() {
 fn a_logical_side_defers_to_the_writing_direction() {
     let code = paint_code("box stroke:#ff0000 stroke_width_end:1");
     assert!(
-        code.contains("logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0))"),
+        code.contains(
+            "::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0))"
+        ),
         "start/end reach the runtime helper:\n{code}"
     );
 }
@@ -2412,9 +2417,9 @@ fn transition_color_on_text_wraps_text_style() {
 fn a_compound_component_receives_its_children_as_a_recipe() {
     let code = paint_code("menu label:\"Edit\"\n    item label:\"Undo\"\n    separator");
     assert!(
-        code.contains("let __recipe_children = markup(")
+        code.contains("let __recipe_children = ::telar::__markup::markup(")
             && code.contains(
-                "MarkupCall::call(__m, ItemProps::props().label(\"Undo\").build(), item)?;"
+                "::telar::__markup::MarkupCall::call(__m, ItemProps::props().label(\"Undo\").build(), item)?;"
             )
             && code.contains("Ok(())"),
         "the children are a closure describing them:\n{code}"
@@ -2495,7 +2500,7 @@ fn fill_signal_reads_reactively_and_clones_into_the_closure() {
         "a signal fill must not error:\n{code}"
     );
     assert!(
-        code.contains("{ let accent = accent.clone(); move |_| RectStyle::default().declaring_if((&::telar::Handed(accent.get())).declared(), |__s, __v| __s.with_fill(__v)) }"),
+        code.contains("{ let accent = accent.clone(); move |_| RectStyle::default().declaring_if((&::telar::__markup::Handed(accent.get())).declared(), |__s, __v| __s.with_fill(__v)) }"),
         "fill should reactively read the cloned signal:\n{code}"
     );
 }
@@ -2524,7 +2529,7 @@ fn stroke_signal_reads_reactively_and_clones_into_the_closure() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains(
-            "{ let accent = accent.clone(); move |_| RectStyle::default().declaring_if((&::telar::Handed(accent.get())).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), [1.0; 4]))) }"
+            "{ let accent = accent.clone(); move |_| RectStyle::default().declaring_if((&::telar::__markup::Handed(accent.get())).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), [1.0; 4]))) }"
         ),
         "stroke should reactively read the cloned signal:\n{code}"
     );
@@ -2536,7 +2541,7 @@ fn text_color_signal_reads_reactively_and_clones_into_the_closure() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains(
-            "{ let accent = accent.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::Handed(accent.get())).declared(), |__s, __v| __s.with_color(__v)) }"
+            "{ let accent = accent.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::__markup::Handed(accent.get())).declared(), |__s, __v| __s.with_color(__v)) }"
         ),
         "text color should reactively read the cloned signal:\n{code}"
     );
@@ -2952,7 +2957,8 @@ fn a_for_that_reads_a_signal_without_the_sigil_follows_it() {
         "nothing to refuse:\n{code}"
     );
     assert!(
-        code.contains("MarkupFlow::repeat(") && code.contains("let _ = &(rows.get().to_vec())"),
+        code.contains("::telar::__markup::MarkupFlow::repeat(")
+            && code.contains("let _ = &(rows.get().to_vec())"),
         "the loop is handed to the children's sink, which rebuilds it whenever what it read changes:\n{code}"
     );
 }
@@ -3262,7 +3268,7 @@ fn a_reactive_for_is_not_flagged() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
-        code.contains("MarkupPositional::each_positional("),
+        code.contains("::telar::__markup::MarkupPositional::each_positional("),
         "{code}"
     );
 }
@@ -3446,7 +3452,11 @@ fn placed_children_inside_a_reactive_branch_are_rebuilt_with_it() {
 #[test]
 fn each_routed_prop_gets_a_recipe_of_its_own() {
     let code = paint_code("card\n    text \"Title\" slot:\"header\"\n    text \"Body\"");
-    assert_eq!(code.matches(" = markup(").count(), 2, "{code}");
+    assert_eq!(
+        code.matches(" = ::telar::__markup::markup(").count(),
+        2,
+        "{code}"
+    );
     assert!(
         code.contains(".header(__recipe_header).children(__recipe_children)"),
         "{code}"
@@ -3462,10 +3472,10 @@ fn forwarded_children_reach_the_prop_they_are_routed_to() {
         .unwrap()
         .rust_code;
     let recipe = code
-        .find("let __recipe_header = markup(")
+        .find("let __recipe_header = ::telar::__markup::markup(")
         .unwrap_or_else(|| panic!("the forwarded children are the header's recipe:\n{code}"));
     let forwarded = code
-        .find("MarkupNode::nodes(__m, props.children.build()?);")
+        .find("::telar::__markup::MarkupNode::nodes(__m, props.children.build()?);")
         .unwrap_or_else(|| panic!("which builds the forwarded children:\n{code}"));
     let body = code
         .find("let __recipe_children")
@@ -3497,7 +3507,7 @@ fn layout_and_opacity_values_leave_their_delimiters_behind() {
     let code = &out.rust_code;
     assert!(
         code.contains(
-            ".declaring_if((&::telar::Handed(open.get())).declared(), |__s, __v| __s.shown(__v))"
+            ".declaring_if((&::telar::__markup::Handed(open.get())).declared(), |__s, __v| __s.shown(__v))"
         ),
         "{code}"
     );
@@ -3610,7 +3620,7 @@ fn a_baked_icon_id_becomes_the_artifacts_pair() {
     let name = static_name_for_path("mdi:home");
     assert!(
         code.contains(&format!(
-            "IconProps::props().name((\"mdi:home\", crate::__rsx_assets::{name}.get(), false)).icon_size(::telar::Int(20)).build()"
+            "IconProps::props().name((\"mdi:home\", crate::__rsx_assets::{name}.get(), false)).icon_size(::telar::__markup::Int(20)).build()"
         )),
         "{code}"
     );

@@ -2,15 +2,16 @@
 
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
     Color, ConsumedKeys, Container, Cursor, Gradient, Handler, Key, LayoutError, LayoutItem,
-    LayoutStyle, MarkupCall, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive,
-    Rect, RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
+    LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
+    RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
     SurfaceAmendment, Text, Tone, Variant, amend_surface, box_item, box_transform, children,
     effect,
     focus::{self, FocusId, Role, Step},
-    markup, signal, step_factor,
+    signal, step_factor,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};

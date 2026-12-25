@@ -25,7 +25,7 @@ fn picked(name: &str, size: u64) -> PickedFile {
 
 fn mounted(build: impl FnOnce() -> AttachmentProps + 'static) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_system_preferences(telar::SystemPreferences::headless());
+    telar::backend::set_system_preferences(telar::SystemPreferences::headless());
     telar::set_locale("en".parse().unwrap());
     scoped(move || {
         let item = attachment(build()).unwrap();
@@ -331,7 +331,7 @@ const CROWDED_WIDTH: f32 = 320.0;
 /// A group holding [`FILES`], too many for its [`CROWDED_WIDTH`] to show at once.
 fn crowded_group() -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_system_preferences(telar::SystemPreferences::headless());
+    telar::backend::set_system_preferences(telar::SystemPreferences::headless());
     telar::set_locale("en".parse().unwrap());
     scoped(|| {
         let files = Children::new(|| {
@@ -435,7 +435,7 @@ fn a_picture_handed_as_a_file_is_drawn_from_what_it_holds() {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while images(&mut tree) == 0 && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(5));
-        telar::drain_tasks();
+        telar::backend::drain_tasks();
     }
     assert_eq!(images(&mut tree), 1);
 }
@@ -448,7 +448,7 @@ fn a_picture_that_cannot_be_read_draws_no_thumbnail() {
             .file(picked("broken.png", 70))
             .build()
     });
-    telar::drain_tasks();
+    telar::backend::drain_tasks();
     relayout_if_dirty();
     assert!(
         !tree
@@ -501,7 +501,7 @@ fn thumbnail_once(
             "no thumbnail drawn: {drawn:?}"
         );
         std::thread::sleep(std::time::Duration::from_millis(5));
-        telar::drain_tasks();
+        telar::backend::drain_tasks();
     }
 }
 
@@ -526,7 +526,7 @@ fn covers_and_no_more(rect: telar::Rect, factor: f32, (width, height): (u32, u32
 #[test]
 fn a_picture_handed_as_a_file_holds_only_the_pixels_it_is_drawn_at() {
     let mut tree = mounted(|| {
-        telar::set_surface_scale_factor(2.0);
+        telar::backend::set_surface_scale_factor(2.0);
         AttachmentProps::props().file(photo(1600, 1200)).build()
     });
     let (rect, pixels) = thumbnail_once(&mut tree, |_| true);
@@ -544,12 +544,12 @@ fn a_thumbnail_is_read_again_only_for_a_denser_display() {
     let (rect, at_one) = thumbnail_once(&mut tree, |_| true);
     covers_and_no_more(rect, 1.0, at_one);
 
-    telar::set_surface_scale_factor(2.0);
+    telar::backend::set_surface_scale_factor(2.0);
     let (rect, at_two) = thumbnail_once(&mut tree, |pixels| pixels != at_one);
     covers_and_no_more(rect, 2.0, at_two);
 
-    telar::set_surface_scale_factor(1.0);
-    telar::drain_tasks();
+    telar::backend::set_surface_scale_factor(1.0);
+    telar::backend::drain_tasks();
     let (_, kept) = thumbnail_once(&mut tree, |_| true);
     assert_eq!(
         kept, at_two,

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use crate::*;
@@ -31,7 +32,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_0 = {
             let __row_0 = {
                 let __row_1 = {
-                    let __node_0 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().dark }).build())?;
+                    let __node_0 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().dark }).build())?;
                     let __text_0 = {
                         Text::declaring(
                             || "rsx".to_string(),
@@ -90,7 +91,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         };
                         let __row_4 = {
                             let __node_2 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
-                            let __node_3 = button(ButtonProps::props().label("Read the docs").variant(::telar::kw::outline).__forward_tone(PRIMARY).build())?;
+                            let __node_3 = button(ButtonProps::props().label("Read the docs").variant(::telar::__markup::kw::outline).__forward_tone(PRIMARY).build())?;
                             Container::new(LayoutStyle::new().flex_row().gap(12.0).flex_wrap(), children![__node_2, __node_3])?
                         };
                         let __text_6 = {
@@ -225,11 +226,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 };
                 let __row_6 = {
                     let __node_4 = {
-                        let __recipe_icon = markup(
+                        let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:zap", crate::__rsx_assets::ASSET_4802B2F8.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -237,11 +238,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         feature_card(FeatureCardProps::props().title("Fast").body("Software and wgpu renderers with dirty-tracking and scroll-blit detection.").icon(__recipe_icon).build())?
                     };
                     let __node_6 = {
-                        let __recipe_icon = markup(
+                        let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:puzzle", crate::__rsx_assets::ASSET_85A554E9.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -249,11 +250,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         feature_card(FeatureCardProps::props().title("Composable").body("Signals, memos and reusable .rsx components compose right inside the markup.").icon(__recipe_icon).build())?
                     };
                     let __node_8 = {
-                        let __recipe_icon = markup(
+                        let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:palette", crate::__rsx_assets::ASSET_E0D46014.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -261,11 +262,11 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         feature_card(FeatureCardProps::props().title("Themeable").body("Semantic color tokens resolve reactively, so dark mode is a single swap.").icon(__recipe_icon).build())?
                     };
                     let __node_10 = {
-                        let __recipe_icon = markup(
+                        let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
                             move |__m| {
-                                MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).icon_size(::telar::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
+                                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:smartphone", crate::__rsx_assets::ASSET_15E9407E.get(), true)).icon_size(::telar::__markup::Int(32)).__follow_color({ let theme = theme.clone(); move || theme.get().accent }).build(), icon)?;
                                 Ok(())
                             }
                             }
@@ -392,7 +393,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             )?
                         };
                         let __row_9 = {
-                            let __node_12 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::Int(16)).__forward_color(PRIMARY).build())?;
+                            let __node_12 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::__markup::Int(16)).__forward_color(PRIMARY).build())?;
                             let __text_25 = {
                                 Text::declaring(
                                     || "signal, memo, effect".to_string(),
@@ -445,7 +446,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let __row_11 = {
                 let __col_16 = {
                     let __row_12 = {
-                        let __node_14 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::Int(18)).__follow_color({ let theme = theme.clone(); move || theme.get().on_primary }).build())?;
+                        let __node_14 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(18)).__follow_color({ let theme = theme.clone(); move || theme.get().on_primary }).build())?;
                         let __text_29 = {
                             Text::declaring(
                                 || "rsx".to_string(),

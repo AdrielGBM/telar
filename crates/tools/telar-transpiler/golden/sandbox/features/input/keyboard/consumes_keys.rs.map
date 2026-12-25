@@ -16,41 +16,42 @@
 15	.
 16	.
 17	.
-18	2
-19	3
-20	.
-21	6
-22	7
-23	8
-24	9
-25	10
+18	.
+19	2
+20	3
+21	.
+22	6
+23	7
+24	8
+25	9
 26	10
 27	10
 28	10
 29	10
 30	10
 31	10
-32	9
+32	10
 33	9
 34	9
-35	11
-36	7
+35	9
+36	11
 37	7
-38	12
+38	7
 39	12
 40	12
 41	12
 42	12
 43	12
 44	12
-45	6
+45	12
 46	6
-47	.
+47	6
 48	.
+49	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-703..708	1207	`level`
-332..338	2037	`|_| ()`
-369..675	2086	`|key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
-783..790	2638	`outline`
-851..858	3053	`pressed`
+703..708	1293	`level`
+332..338	2123	`|_| ()`
+369..675	2172	`|key: &Key| -> bool { if !telar::modifiers().is_plain() { return false; } match key { Key::Named(NamedKey::ArrowRight | NamedKey::ArrowUp) => { level.set((level.get() + 1).min(10)); true } Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowDown) => { level.set((level.get() - 1).max(0)); true } _ => false } }`
+783..790	2734	`outline`
+851..858	3149	`pressed`

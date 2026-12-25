@@ -1,14 +1,14 @@
 use std::time::Duration;
 
+use telar::backend::{AppRuntime, LocalApp};
 use telar::focus;
 use telar::inspect::FrameAccess;
 use telar::inspect::a11y::Severity;
 use telar::preview::{PreviewContext, PreviewEntry, by_role};
 use telar::testing::{Scoped, center, key_with, mount, named, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem,
-    LocalApp, ModifiersState, NamedKey, NodeId, Reactive, Rect, Role, Size, reset_layout_runtime,
-    signal,
+    AccessNode, App, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem,
+    ModifiersState, NamedKey, NodeId, Reactive, Rect, Role, Size, reset_layout_runtime, signal,
 };
 use telar_components::{ButtonProps, button};
 
@@ -75,7 +75,7 @@ impl Workshop<Shell> {
 impl<A: App> Workshop<A> {
     fn mount(app: A, width: u32) -> Self {
         telar::testing::install_test_face();
-        telar::set_surface_size(Size::new(width as f32, HEIGHT as f32));
+        telar::backend::set_surface_size(Size::new(width as f32, HEIGHT as f32));
         let runtime = LocalApp(app);
         let tree = mount(|| runtime.0.root(), width, HEIGHT);
         settle(&tree);
@@ -187,7 +187,7 @@ impl<A: App> Workshop<A> {
 
     fn resize(&mut self, width: u32) {
         self.width = width;
-        telar::set_surface_size(Size::new(width as f32, HEIGHT as f32));
+        telar::backend::set_surface_size(Size::new(width as f32, HEIGHT as f32));
         self.send(Event::WindowResized {
             width,
             height: HEIGHT,
@@ -475,7 +475,7 @@ fn the_window_width_picks_the_arrangement() {
     assert_eq!(arrangement.get(), Arrangement::Compact);
     workshop.resize(PANES_FROM as u32);
     assert_eq!(arrangement.get(), Arrangement::Wide);
-    telar::set_surface_size(Size::ZERO);
+    telar::backend::set_surface_size(Size::ZERO);
     assert_eq!(
         arrangement.get(),
         Arrangement::Wide,

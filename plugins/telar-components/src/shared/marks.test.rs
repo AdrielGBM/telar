@@ -71,7 +71,7 @@ fn lone(shape: Mark) -> Box<dyn LayoutItem> {
 /// Every point the paths `tree` draws run through or bend toward, where it lands on the surface.
 fn outline(tree: &ComponentList) -> Vec<Point> {
     let mut points = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         let DrawCommand::Path { data, .. } = command else {
             return;
         };
@@ -293,7 +293,7 @@ fn a_spinner_turns_the_icon_its_arc_is_mapped_to() {
     );
     telar::motion::tick();
     let before = outline(&tree);
-    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::testing::advance_clock(std::time::Duration::from_millis(225));
     telar::motion::tick();
     let after = outline(&tree);
     assert!(same_shape(&before, &icon), "the icon stands for the arc");
@@ -319,7 +319,7 @@ fn words_after(theme: Marked, shape: Mark) -> f32 {
         Box::new(Container::new(LayoutStyle::row(), row).unwrap())
     });
     let mut at = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Text { .. } = command {
             at.get_or_insert(matrix.apply(Point::new(0.0, 0.0)).x);
         }

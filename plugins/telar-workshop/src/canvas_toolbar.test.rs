@@ -1,12 +1,14 @@
+use telar::backend::{
+    AppRuntime, LocalApp, for_each_with_matrix, set_system_preferences, transform_clip_rect,
+};
 use telar::preview::{Layout, PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, Color, ColorScheme, ComponentList, Container, Delivery,
-    DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, LocalApp, NamedKey, Rect, Role,
-    ShapeStyle, SystemPreferences, Text, TextStyle, box_item, effect, for_each_with_matrix,
-    peek_high_contrast_override, peek_reduced_motion_override, set_high_contrast_override,
-    set_reduced_motion_override, set_system_preferences, transform_clip_rect, use_direction,
-    use_high_contrast, use_locale, use_safe_area_insets,
+    AccessNode, App, Color, ColorScheme, ComponentList, Container, Delivery, DrawCommand, Event,
+    LayoutError, LayoutItem, LayoutStyle, NamedKey, Rect, Role, ShapeStyle, SystemPreferences,
+    Text, TextStyle, box_item, effect, peek_high_contrast_override, peek_reduced_motion_override,
+    set_high_contrast_override, set_reduced_motion_override, use_direction, use_high_contrast,
+    use_locale, use_safe_area_insets,
 };
 
 use crate::WorkshopApp;
@@ -852,7 +854,7 @@ fn the_canvas_menu_switches_the_theme_mode() {
 /// The locale setting offers the locales the device prefers beside those the catalog and the previews name, and any other typed as a language tag, which it then lists as the one in use.
 #[test]
 fn a_canvas_is_shown_in_a_locale_the_device_prefers_or_one_typed() {
-    telar::set_system_preferences(telar::SystemPreferences {
+    telar::backend::set_system_preferences(telar::SystemPreferences {
         locales: vec![telar::locale_tag!("de")],
         ..telar::SystemPreferences::headless()
     });

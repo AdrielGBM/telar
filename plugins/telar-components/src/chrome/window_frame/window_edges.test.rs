@@ -1,6 +1,7 @@
 use super::*;
+use telar::backend::take_window_commands;
 use telar::testing::press;
-use telar::{AvailableSpace, WindowCommand, compute_layout, take_window_commands};
+use telar::{AvailableSpace, WindowCommand, compute_layout};
 
 const WIDTH: f32 = 400.0;
 const HEIGHT: f32 = 300.0;
@@ -20,7 +21,7 @@ fn window() -> Box<dyn LayoutItem> {
         )
         .unwrap(),
     );
-    telar::set_surface_size(telar::Size::new(WIDTH, HEIGHT));
+    telar::backend::set_surface_size(telar::Size::new(WIDTH, HEIGHT));
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(WIDTH),

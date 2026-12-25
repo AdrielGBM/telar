@@ -1,11 +1,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use telar::backend::{set_surface_maximized, take_window_commands};
 use telar::testing::{center, moved, press, release, route};
 use telar::{
     AvailableSpace, ComponentList, ControlSize, DrawCommand, LayoutItem, LayoutStyle, PathData,
     RectStyle, Role, StyledContainer, WindowCommand, box_item, compute_layout, relayout_if_dirty,
-    set_surface_maximized, take_window_commands,
 };
 
 use crate::chrome::window_controls::window_controls::{WindowControlsProps, window_controls};

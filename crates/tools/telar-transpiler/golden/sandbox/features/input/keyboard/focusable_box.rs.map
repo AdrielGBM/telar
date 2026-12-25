@@ -16,21 +16,22 @@
 15	.
 16	.
 17	.
-18	2
-19	.
-20	5
-21	6
+18	.
+19	2
+20	.
+21	5
 22	6
 23	6
 24	6
 25	6
 26	6
 27	6
-28	5
+28	6
 29	5
-30	.
+30	5
 31	.
+32	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-188..195	936	`focused`
-134..152	1632	`|f| focused.set(f)`
+188..195	1022	`focused`
+134..152	1718	`|f| focused.set(f)`

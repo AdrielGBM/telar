@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -34,8 +35,8 @@ pub fn title_format(props: TitleFormatProps) -> Result<Box<dyn LayoutItem>, Layo
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Page | App").variant(::telar::kw::ghost).on_press(move |_| telar::set_title_format(bar_rule)).build())?;
-            let __node_1 = button(ButtonProps::props().label("Page — App").variant(::telar::kw::ghost).on_press(move |_| telar::set_title_format(telar::compose_title)).build())?;
+            let __node_0 = button(ButtonProps::props().label("Page | App").variant(::telar::__markup::kw::ghost).on_press(move |_| telar::set_title_format(bar_rule)).build())?;
+            let __node_1 = button(ButtonProps::props().label("Page — App").variant(::telar::__markup::kw::ghost).on_press(move |_| telar::set_title_format(telar::compose_title)).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0), children![__text_0, __row_0])?

@@ -1,4 +1,4 @@
-use crate::{Context, Found, HostError, Type};
+use crate::{Found, HostError, Type, TypedPlace};
 
 use super::*;
 
@@ -10,7 +10,7 @@ fn unknown_name() -> ErrorCode {
 
 #[test]
 fn render_draws_a_caret_under_the_span() {
-    let error = Error::mismatch(Span::new(6, 13), unknown_name());
+    let error = Error::mismatch(SourceRange::new(6, 13), unknown_name());
     assert_eq!(
         render("2 + 3 firefox", &error),
         "type error: unknown name `firefox`\n  |\n1 | 2 + 3 firefox\n  |       ^^^^^^^"
@@ -20,7 +20,7 @@ fn render_draws_a_caret_under_the_span() {
 #[test]
 fn render_finds_the_line_and_counts_columns_in_characters() {
     let source = "fmt(\"é\",\n  \"ü\" + $bad)";
-    let error = Error::syntax(Span::new(19, 23), ErrorCode::UnknownEscape);
+    let error = Error::syntax(SourceRange::new(19, 23), ErrorCode::UnknownEscape);
     assert_eq!(
         render(source, &error),
         "syntax error: unknown escape; write \\n, \\t, \\\\, \\\" or \\'\n  |\n2 |   \"ü\" + $bad)\n  |         ^^^^"
@@ -30,7 +30,7 @@ fn render_finds_the_line_and_counts_columns_in_characters() {
 #[test]
 fn an_empty_span_at_the_end_still_gets_a_caret() {
     let error = Error::syntax(
-        Span::point(3),
+        SourceRange::point(3),
         ErrorCode::ExpectedValue { found: Found::End },
     );
     assert!(render("1 +", &error).ends_with("1 +\n  |    ^"));
@@ -38,7 +38,7 @@ fn an_empty_span_at_the_end_still_gets_a_caret() {
 
 #[test]
 fn a_span_that_no_longer_fits_the_source_still_renders() {
-    let error = Error::evaluation(Span::new(1, 400), ErrorCode::DivisionByZero);
+    let error = Error::evaluation(SourceRange::new(1, 400), ErrorCode::DivisionByZero);
     let rendered = render("é", &error);
     assert!(rendered.starts_with("evaluation error: division by zero"));
 }
@@ -47,10 +47,10 @@ fn a_span_that_no_longer_fits_the_source_still_renders() {
 fn errors_come_out_in_source_order() {
     let errors = Errors::from_vec(vec![
         Error::mismatch(
-            Span::new(5, 6),
+            SourceRange::new(5, 6),
             ErrorCode::UnknownFunction { name: "b".into() },
         ),
-        Error::mismatch(Span::new(0, 1), unknown_name()),
+        Error::mismatch(SourceRange::new(0, 1), unknown_name()),
     ])
     .unwrap();
     assert_eq!(errors.first().code, unknown_name());
@@ -63,7 +63,7 @@ fn errors_come_out_in_source_order() {
 
 #[test]
 fn the_message_is_the_english_wording_of_the_code() {
-    let error = Error::mismatch(Span::new(0, 1), unknown_name());
+    let error = Error::mismatch(SourceRange::new(0, 1), unknown_name());
     assert_eq!(error.message(), "unknown name `firefox`");
     assert_eq!(error.to_string(), error.message());
     assert_eq!(error.code.key(), "unknown_name");
@@ -72,7 +72,7 @@ fn the_message_is_the_english_wording_of_the_code() {
 #[test]
 fn a_code_carries_the_values_its_wording_is_built_from() {
     let code = ErrorCode::OperandType {
-        context: Context::Operator("+"),
+        context: TypedPlace::Operator("+"),
         expected: Type::Number,
         found: Type::Text,
     };

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -73,7 +74,7 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
             let mut __slots: Vec<ChildSlot> = Vec::new();
             let __node_0 = button(ButtonProps::props().label("Scan").__forward_on_press(scan).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_0)));
-            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press(move |_| cancel()).build())?;
+            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::__markup::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press(move |_| cancel()).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_1)));
             let __node_2_build =
                 {
@@ -92,8 +93,8 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
                     let scanning = scanning.clone();
 move || vec![scanning.get().is_some()]
                 };
-            if reads_state(&__node_2_source).1 {
-                let __node_2 = fragment_branches(
+            if ::telar::__markup::reads_state(&__node_2_source).1 {
+                let __node_2 = ::telar::__markup::fragment_branches(
                     __node_2_source,
                     |__truth: &bool| *__truth,
                     move |_| __node_2_build(),

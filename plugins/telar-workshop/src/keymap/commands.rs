@@ -2,7 +2,8 @@
 
 use std::rc::Rc;
 
-use telar::{KeySequence, LayoutError, LayoutItem, MarkupCall, Reactive, markup};
+use telar::__markup::{MarkupCall, markup};
+use telar::{KeySequence, LayoutError, LayoutItem, Reactive};
 use telar_components::{
     CommandMenuProps, GroupProps, ItemProps, Rows, SeparatorProps, command_menu, group, item,
     separator,

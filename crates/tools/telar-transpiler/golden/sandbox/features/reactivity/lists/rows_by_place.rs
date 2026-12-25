@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -38,7 +39,7 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Reverse").variant(::telar::__markup::kw::outline).on_press({ let todos = todos.clone(); move |_| todos.update(|v| v.reverse()) }).build())?;
         __slots.push(ChildSlot::stat(box_item(__node_0)));
         let __node_1 = fragment_positional(
             { let todos = todos.clone(); move || todos.get() },

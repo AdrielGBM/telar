@@ -141,7 +141,7 @@ impl ViewGen<'_> {
         }
         if let Some(stroke) = absent_stroke {
             rect_style.push_str(&format!(
-                ".declaring_if((&::telar::Handed({stroke})).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), {border_widths})))"
+                ".declaring_if((&::telar::__markup::Handed({stroke})).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), {border_widths})))"
             ));
         }
         let surface = surface.filter(|surface| !surface.value.is_flag());
@@ -206,7 +206,9 @@ impl ViewGen<'_> {
         let [top, right, bottom, left] = edges.resolved("0.0");
         if edges.has_logical() {
             let (start, end) = edges.logical_args();
-            format!("logical_border_widths({top}, {right}, {bottom}, {left}, {start}, {end})")
+            format!(
+                "::telar::__markup::logical_border_widths({top}, {right}, {bottom}, {left}, {start}, {end})"
+            )
         } else {
             format!("[{top}, {right}, {bottom}, {left}]")
         }
@@ -231,7 +233,7 @@ impl ViewGen<'_> {
         if edges.has_logical() {
             let (start, end) = edges.logical_args();
             return format!(
-                "logical_border_radius({top_left}, {top_right}, {bottom_right}, {bottom_left}, {start}, {end})"
+                "::telar::__markup::logical_border_radius({top_left}, {top_right}, {bottom_right}, {bottom_left}, {start}, {end})"
             );
         }
         format!(

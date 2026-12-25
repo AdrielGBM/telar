@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -26,7 +27,7 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_0 = fragment_branches(
+        let __node_0 = ::telar::__markup::fragment_branches(
             { let slot = slot.clone(); move || vec![slot.get()] },
             |s: &_| *s,
             {
@@ -69,7 +70,7 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
         __slots.push(__node_0);
         let __row_0 = {
             let __node_1 = button(ButtonProps::props().label("Fill").on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Filled(7)) }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Clear").variant(::telar::kw::ghost).on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Empty) }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Clear").variant(::telar::__markup::kw::ghost).on_press({ let slot = slot.clone(); move |_| slot.set(Slot::Empty) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_1, __node_2])?
         };
         __slots.push(ChildSlot::stat(box_item(__row_0)));

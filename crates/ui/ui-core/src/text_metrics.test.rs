@@ -71,8 +71,8 @@ fn two_surfaces_measure_the_same_text_with_their_own_measurers() {
     let cell = CellSize::default();
     let glyphs = Surface::new();
     let cells = Surface::new();
-    glyphs.with_entered(|| open_surface_text_metrics(Arc::new(ShaperMetrics)));
-    cells.with_entered(|| open_surface_text_metrics(Arc::new(CellMetrics::new(cell))));
+    glyphs.with_entered(|| init_surface_text_metrics(Arc::new(ShaperMetrics)));
+    cells.with_entered(|| init_surface_text_metrics(Arc::new(CellMetrics::new(cell))));
 
     let in_cells = width_in(&cells);
     let in_glyphs = width_in(&glyphs);
@@ -96,9 +96,9 @@ fn two_surfaces_measure_the_same_text_with_their_own_measurers() {
 fn a_measurer_opened_over_another_moves_the_generation() {
     let surface = Surface::new();
     surface.with_entered(|| {
-        open_surface_text_metrics(Arc::new(ShaperMetrics));
+        init_surface_text_metrics(Arc::new(ShaperMetrics));
         let before = peek_text_metrics_generation();
-        open_surface_text_metrics(Arc::new(CellMetrics::new(CellSize::default())));
+        init_surface_text_metrics(Arc::new(CellMetrics::new(CellSize::default())));
         assert_ne!(
             peek_text_metrics_generation(),
             before,
@@ -111,7 +111,7 @@ fn a_measurer_opened_over_another_moves_the_generation() {
 fn a_canvas_lays_its_text_out_with_the_measurer_of_the_surface_it_is_built_in() {
     let cell = CellSize::default();
     let host = Surface::new();
-    host.with_entered(|| open_surface_text_metrics(Arc::new(CellMetrics::new(cell))));
+    host.with_entered(|| init_surface_text_metrics(Arc::new(CellMetrics::new(cell))));
     let canvas = host.with_entered(|| {
         SurfaceCanvas::new(Size::new(400.0, 100.0), || {
             Ok(Box::new(Text::new(

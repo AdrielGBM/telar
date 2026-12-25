@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use common::FillApp;
 use platform_headless::{HeadlessPlatform, TitleSink};
+use telar::backend::run_with_platform;
 use telar::i18n::{Catalog, Entry, Message};
 use telar::{
     App, AppConfig, AppContext, AppPathsProvider, Color, LayoutItem, Location, LocationFormat,
-    NoPaths, WindowConfig, effect, location_history, run_with_platform, set_catalog, set_locale,
-    set_page_title,
+    NoPaths, WindowConfig, effect, location_history, set_catalog, set_locale, set_page_title,
 };
 
 static CATALOG: Catalog = Catalog {

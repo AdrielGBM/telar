@@ -1,6 +1,6 @@
 //! A small typed expression language: the formulas a user writes against an application's live readings — `fmt("{}%", round($battery.level))`, `if($media.playing, $theme.accent, #888)` — checked before they ever run, and bound to signals so each recomputes only when something it read moves.
 //!
-//! **Pure and total.** An expression reads values and computes one. It cannot run a command, touch a file or look at a clock, so an expression arriving in a shared bundle is safe to evaluate. Nor can it crash its host: every failure — a syntax error, a type mismatch, a division by zero at run time, a source longer than [`MAX_SOURCE_BYTES`], a nesting deeper than [`MAX_DEPTH`], an evaluation building more than [`MEMORY_BUDGET_BYTES`] of texts and lists — is an [`Error`] carrying the [`Span`] it is about, which [`render`] draws with a caret under it.
+//! **Pure and total.** An expression reads values and computes one. It cannot run a command, touch a file or look at a clock, so an expression arriving in a shared bundle is safe to evaluate. Nor can it crash its host: every failure — a syntax error, a type mismatch, a division by zero at run time, a source longer than [`MAX_SOURCE_BYTES`], a nesting deeper than [`MAX_DEPTH`], an evaluation building more than [`MEMORY_BUDGET_BYTES`] of texts and lists — is an [`Error`] carrying the [`SourceRange`] it is about, which [`render`] draws with a caret under it.
 //!
 //! **The language.** Literals: numbers (`1_000`, `2.5e-3`), percentages (`10%`), texts (`"…"` or `'…'`, with `\n`, `\t`, `\\` and quote escapes), `true` and `false`, colors (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) and lists (`{1, 2, 3}`). References: `$name` and `$name.path.to.field`, whatever the host declares. Operators from loosest to tightest: `||`; `&&`; `==` `!=`; `<` `<=` `>` `>=`; `+` `-`; `*` `/`; a leading `-`, `+` or `!`; `^`, right-associative and tighter than a leading minus, so `-2^2` is `-4`; and the postfix `%`. `+` also joins two texts. `(…)` and `[…]` both group. The conditional is `if(condition, then, else)`, which evaluates only the branch it takes, and `&&` and `||` short-circuit. Function, constant and keyword names ignore ASCII case.
 //!
@@ -44,16 +44,16 @@ mod value;
 
 pub use bind::{LastGood, bind, bind_last_good};
 pub use budget::{Budget, MEMORY_BUDGET_BYTES, TextWriter};
-pub use code::{Closing, Context, ErrorCode, Found, HostError, ValueKind};
+pub use code::{Closing, ErrorCode, Found, HostError, TypedPlace, ValueKind};
 pub use compile::{Compiled, MAX_SOURCE_BYTES, compile};
 pub use error::{Error, ErrorKind, Errors, render};
 pub use lexer::{is_identifier, references_in};
 pub use reference::{Closed, Environment, Reference, Resolver};
 pub use registry::{Arguments, CallError, Constant, Function, Implementation, Registry};
-pub use span::Span;
+pub use span::SourceRange;
 pub use syntax::MAX_DEPTH;
 pub use types::{Pattern, Signature, Type};
-pub use value::{Value, written_number};
+pub use value::{ExpressionValue, written_number};
 
 /// Evaluates `source` as a closed numeric expression — no references, the standard functions and constants — and answers the number, or the first thing wrong with it.
 ///
@@ -66,9 +66,9 @@ pub fn calculate(source: &str) -> Result<f64, Error> {
         .map_err(Errors::into_first)?
         .require(&Type::Number)?;
     match compiled.evaluate(&Closed)? {
-        Value::Number(n) => Ok(n),
+        ExpressionValue::Number(n) => Ok(n),
         other => Err(Error::evaluation(
-            Span::new(0, source.len()),
+            SourceRange::new(0, source.len()),
             ErrorCode::ExpectedType {
                 expected: Type::Number,
                 found: other.type_of(),

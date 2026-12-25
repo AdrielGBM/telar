@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -43,7 +44,7 @@ pub fn pick(props: PickProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     };
 
     let __col_0 = {
-        let __node_0 = file_input(::telar::in_flow(FileInputProps::props().label("Attachments").__forward_value(picked).multiple(true).__forward_on_change(read_all).build()))?;
+        let __node_0 = file_input(::telar::__markup::in_flow(FileInputProps::props().label("Attachments").__forward_value(picked).multiple(true).__forward_on_change(read_all).build()))?;
         place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(320.0))?;
         let __text_0 = {
             Text::declaring(

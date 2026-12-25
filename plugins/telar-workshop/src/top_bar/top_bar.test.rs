@@ -1,8 +1,9 @@
+use telar::backend::{AppRuntime, LocalApp, take_window_commands};
 use telar::focus;
 use telar::testing::{Scoped, center, counted_press, mount, moved, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ComponentList, Event, LocalApp, PressCount, Rect, Role, Size,
-    WindowCommand, WindowEdge, reset_layout_runtime, take_window_commands,
+    AccessNode, App, ComponentList, Event, PressCount, Rect, Role, Size, WindowCommand, WindowEdge,
+    reset_layout_runtime,
 };
 use telar_devtools::workbench_scope;
 
@@ -45,8 +46,8 @@ impl Workshop {
         reset_layout_runtime();
         focus::clear();
         telar::testing::install_test_face();
-        telar::set_surface_size(Size::new(width as f32, HEIGHT as f32));
-        telar::set_surface_maximized(false);
+        telar::backend::set_surface_size(Size::new(width as f32, HEIGHT as f32));
+        telar::backend::set_surface_maximized(false);
         take_window_commands();
         let state = WorkshopState::new(sample_previews().into(), &Default::default());
         let runtime = LocalApp(Framed {
@@ -224,11 +225,11 @@ fn the_window_controls_ask_the_platform_for_what_they_name() {
 #[test]
 fn a_maximized_window_offers_to_restore_itself() {
     let workshop = Workshop::open(Frame::Own, WIDE);
-    telar::set_surface_maximized(true);
+    telar::backend::set_surface_maximized(true);
     settle(&workshop.tree);
     assert!(workshop.find(Role::Button, "Restore").is_some());
     assert!(workshop.find(Role::Button, "Maximize").is_none());
-    telar::set_surface_maximized(false);
+    telar::backend::set_surface_maximized(false);
     settle(&workshop.tree);
     assert!(workshop.find(Role::Button, "Maximize").is_some());
 }
@@ -379,7 +380,7 @@ fn the_command_menu_field_is_as_tall_as_the_rest_of_the_bar() {
 /// Where the bar draws `label`: the rect of its line, in the window, and the style it is set in.
 fn drawn_text(workshop: &Workshop, label: &str) -> (Rect, telar::TextStyle) {
     let mut found = None;
-    telar::for_each_with_matrix(&workshop.tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&workshop.tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Text {
             text, rect, style, ..
         } = command

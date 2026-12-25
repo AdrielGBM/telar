@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 use common::{FillApp, MaybePanicApp, assert_center_rgb};
 use platform_headless::{HeadlessPlatform, SurfaceFrameSink};
 use telar::NoPaths;
-use telar::{AppConfig, AppPathsProvider, Color, SurfaceId, WindowConfig, run_multi_with_platform};
+use telar::backend::{SurfaceId, run_multi_with_platform};
+use telar::{AppConfig, AppPathsProvider, Color, WindowConfig};
 
 #[test]
 fn headless_multi_surface_renders_isolated_trees() {

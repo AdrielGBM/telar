@@ -199,7 +199,7 @@ fn at(path: &str) -> Location {
 }
 
 fn steps() -> Vec<(telar::HistoryStep, usize)> {
-    telar::take_window_commands()
+    telar::backend::take_window_commands()
         .into_iter()
         .filter_map(|command| match command {
             telar::WindowCommand::Navigate(update) => Some((update.step, update.history.len())),
@@ -210,7 +210,7 @@ fn steps() -> Vec<(telar::HistoryStep, usize)> {
 
 #[test]
 fn a_following_navigator_opens_on_the_address_it_was_launched_at() {
-    telar::receive_location_history(vec![at("/"), at("/settings")]);
+    telar::backend::receive_location_history(vec![at("/"), at("/settings")]);
     let nav = Navigator::new(Route::Home).follow_location();
     assert_eq!(
         nav.peek_stack(<[Route]>::to_vec),
@@ -225,7 +225,7 @@ fn a_following_navigator_opens_on_the_address_it_was_launched_at() {
 #[test]
 fn every_move_of_the_stack_reaches_the_platform_as_one_step() {
     use telar::HistoryStep;
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let nav = Navigator::new(Route::Home).follow_location();
     nav.push(Route::Settings);
     nav.push(Route::Detail);
@@ -254,15 +254,15 @@ fn a_platform_that_names_nothing_is_given_the_current_page() {
 
 #[test]
 fn the_platform_moving_by_itself_moves_the_stack_without_an_echo() {
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let nav = Navigator::new(Route::Home).follow_location();
     nav.push(Route::Settings);
     nav.push(Route::Detail);
     steps();
 
-    telar::receive_location_history(vec![at("/"), at("/settings")]);
+    telar::backend::receive_location_history(vec![at("/"), at("/settings")]);
     assert_eq!(nav.current(), Route::Settings);
-    telar::receive_location_history(vec![at("/"), at("/settings"), at("/detail")]);
+    telar::backend::receive_location_history(vec![at("/"), at("/settings"), at("/detail")]);
     assert_eq!(nav.depth(), 3);
     assert!(
         steps().is_empty(),
@@ -272,7 +272,7 @@ fn the_platform_moving_by_itself_moves_the_stack_without_an_echo() {
 
 #[test]
 fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepped_back() {
-    telar::receive_location_history(vec![at("/"), at("/settings"), at("/gone")]);
+    telar::backend::receive_location_history(vec![at("/"), at("/settings"), at("/gone")]);
     let nav = Navigator::new(Route::Home).follow_location();
     assert_eq!(
         nav.peek_stack(<[Route]>::to_vec),
@@ -280,7 +280,7 @@ fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepp
     );
     assert_eq!(steps(), [(telar::HistoryStep::Replace, 2)]);
 
-    telar::receive_location_history(vec![at("/nowhere")]);
+    telar::backend::receive_location_history(vec![at("/nowhere")]);
     assert_eq!(
         nav.depth(),
         2,
@@ -291,7 +291,7 @@ fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepp
 
 #[test]
 fn locations_asked_for_by_address_open_through_the_following_navigator() {
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let nav = Navigator::new(Route::Home).follow_location();
     assert!(telar::push_location(at("/settings")));
     assert!(!telar::push_location(at("/gone")), "no page, no entry");
@@ -310,7 +310,7 @@ fn locations_asked_for_by_address_open_through_the_following_navigator() {
 
 #[test]
 fn a_binding_made_under_an_owner_ends_with_it() {
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let owner = {
         let scope = telar::owner_scope();
         Navigator::new(Route::Home).follow_location();
@@ -328,7 +328,7 @@ fn a_binding_made_under_an_owner_ends_with_it() {
 #[test]
 fn an_anchor_on_a_page_is_that_page_and_survives_the_next_one() {
     use telar::HistoryStep;
-    telar::receive_location_history(vec![at("/"), at("/settings#privacy")]);
+    telar::backend::receive_location_history(vec![at("/"), at("/settings#privacy")]);
     let nav = Navigator::new(Route::Home).follow_location();
     assert_eq!(
         nav.peek_stack(<[Route]>::to_vec),
@@ -393,8 +393,8 @@ impl crate::Route for Page {
 
 #[test]
 fn the_followed_route_names_the_page_in_the_surface_title() {
-    telar::open_surface_title("Portfolio", "Portfolio");
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::init_surface_title("Portfolio", "Portfolio");
+    telar::backend::receive_location_history(vec![at("/")]);
     let nav = Navigator::new(Page::Home).follow_location();
     assert_eq!(telar::peek_surface_title(), "Portfolio");
     nav.push(Page::Credits);
@@ -405,8 +405,8 @@ fn the_followed_route_names_the_page_in_the_surface_title() {
 
 #[test]
 fn the_page_title_follows_what_the_route_reads_for_it() {
-    telar::open_surface_title("Portfolio", "Portfolio");
-    telar::receive_location_history(vec![at("/"), at("/credits")]);
+    telar::backend::init_surface_title("Portfolio", "Portfolio");
+    telar::backend::receive_location_history(vec![at("/"), at("/credits")]);
     Navigator::new(Page::Home).follow_location();
     assert_eq!(telar::peek_surface_title(), "Credits — Portfolio");
     LANGUAGE.with(|language| language.set("es"));
@@ -415,8 +415,8 @@ fn the_page_title_follows_what_the_route_reads_for_it() {
 
 #[test]
 fn a_navigator_no_longer_followed_no_longer_names_the_page() {
-    telar::open_surface_title("Portfolio", "Portfolio");
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::init_surface_title("Portfolio", "Portfolio");
+    telar::backend::receive_location_history(vec![at("/")]);
     let replaced = Navigator::new(Page::Home).follow_location();
     let _following = Navigator::new(Route::Home).follow_location();
     replaced.push(Page::Credits);
@@ -425,8 +425,8 @@ fn a_navigator_no_longer_followed_no_longer_names_the_page() {
 
 #[test]
 fn a_binding_that_ends_takes_its_page_title_with_it() {
-    telar::open_surface_title("Portfolio", "Portfolio");
-    telar::receive_location_history(vec![at("/"), at("/credits")]);
+    telar::backend::init_surface_title("Portfolio", "Portfolio");
+    telar::backend::receive_location_history(vec![at("/"), at("/credits")]);
     let owner = {
         let scope = telar::owner_scope();
         Navigator::new(Page::Home).follow_location();
@@ -439,14 +439,14 @@ fn a_binding_that_ends_takes_its_page_title_with_it() {
 
 #[test]
 fn the_following_navigator_declares_its_route_types_pages() {
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let _nav = Navigator::new(Route::Home).follow_location();
     assert_eq!(telar::location_pages(), [at("/"), at("/settings")]);
 }
 
 #[test]
 fn a_route_type_that_names_no_pages_declares_none() {
-    telar::receive_location_history(vec![at("/")]);
+    telar::backend::receive_location_history(vec![at("/")]);
     let _nav = Navigator::new(Page::Home).follow_location();
     assert!(telar::location_pages().is_empty());
 }

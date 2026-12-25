@@ -66,7 +66,7 @@ pub fn use_font_family() -> Option<FontFamily> {
 /// Tells the active surface the family its configuration names — `AppConfig::font_family`. The runner calls this before it builds the surface's tree; a host or a test with no runner calls it to stand in for one.
 ///
 /// It only seeds: once [`set_font_family`] has named one, a later opening keeps it.
-pub fn open_surface_font_family(configured: Option<FontFamily>) {
+pub fn init_surface_font_family(configured: Option<FontFamily>) {
     let slot = default_family();
     if !slot.named {
         write(slot, configured);

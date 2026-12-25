@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use crate::*;
 
@@ -27,7 +28,7 @@ pub fn greeting_card(props: GreetingCardProps) -> Result<Box<dyn LayoutItem>, La
             )?
         };
         let __svg_0 = __svg_0.a11y_hidden();
-        let __node_0 = icon(IconProps::props().name(("fixture:dot", crate::__rsx_assets::ASSET_6504A2AF.get(), true)).icon_size(::telar::Int(16)).build())?;
+        let __node_0 = icon(IconProps::props().name(("fixture:dot", crate::__rsx_assets::ASSET_6504A2AF.get(), true)).icon_size(::telar::__markup::Int(16)).build())?;
         let __text_0 = {
             Text::declaring(
                 move || format!("{}", t!("greeting", name = props.name)),

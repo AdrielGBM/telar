@@ -900,7 +900,7 @@ impl StyledContainer {
         self
     }
 
-    /// Keeps the box and everything in it hit by the pointer, reached by Tab and told to a reader while its opacity is `0.0`: a control drawn only while the box around it is [`revealed`](Self::revealed), such as a copy button over a code block, which the keyboard and a reader still have to find.
+    /// Keeps the box and everything in it hit by the pointer, reached by Tab and told to a reader while its opacity is `0.0`: a control drawn only while the box around it is [`track_revealed`](Self::track_revealed), such as a copy button over a code block, which the keyboard and a reader still have to find.
     pub fn reachable_when_faded(mut self) -> Self {
         self.when_faded = WhenFaded::Reachable;
         self.publish_gate();

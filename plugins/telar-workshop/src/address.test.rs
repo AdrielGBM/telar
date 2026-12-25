@@ -1,10 +1,11 @@
 use std::rc::Rc;
 
+use telar::backend::receive_location_history;
 use telar::preview::host::PreviewRequest;
 use telar::preview::{ArgValue, PreviewContext, PreviewEntry};
 use telar::{
     Color, LayoutError, LayoutItem, LayoutStyle, Location, LocationFormat, Text, TextStyle,
-    box_item, location_history, receive_location_history,
+    box_item, location_history,
 };
 
 use super::*;

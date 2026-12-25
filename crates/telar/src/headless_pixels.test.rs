@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use common::{FillApp, assert_center_rgb};
 use platform_headless::{FrameSink, HeadlessPlatform};
 use telar::NoPaths;
-use telar::{AppConfig, AppPathsProvider, Color, run_with_platform};
+use telar::backend::run_with_platform;
+use telar::{AppConfig, AppPathsProvider, Color};
 
 #[test]
 fn headless_renders_fill_color_to_pixels() {

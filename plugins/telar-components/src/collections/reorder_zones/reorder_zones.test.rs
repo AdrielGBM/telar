@@ -2,11 +2,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::testing::{advance_time, hold, key_with, lay_out, moved, named, press, release, route};
 use telar::{
-    ComponentList, Container, Key, LayoutScrollArea, MarkupCall, ModifiersState, NamedKey,
-    Reactive, RectStyle, RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, markup,
-    signal,
+    ComponentList, Container, Key, LayoutScrollArea, ModifiersState, NamedKey, Reactive, RectStyle,
+    RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, signal,
 };
 
 use super::*;
@@ -170,7 +170,7 @@ impl Board {
     fn draws_a_line(&self) -> bool {
         telar::relayout_if_dirty();
         let mut found = false;
-        telar::for_each_with_matrix(&self.tree.commands(), |command, _| {
+        telar::backend::for_each_with_matrix(&self.tree.commands(), |command, _| {
             if let telar::DrawCommand::Rect { rect, style, .. } = command
                 && rect.width == crate::shared::focus_ring_width()
                 && style.fill.is_some()
@@ -693,7 +693,7 @@ fn heads(key: u32) -> bool {
 fn virtual_board() -> VirtualBoard {
     fresh_layout_runtime();
     telar::focus::clear();
-    telar::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
+    telar::backend::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
     let items = signal((0..MANY as u32).collect::<Vec<u32>>());
     let drops: KeyedDrops = Rc::default();
     let built = Rc::new(std::cell::Cell::new(0));
@@ -938,7 +938,7 @@ fn block_of(items: &[u32], at: usize) -> std::ops::Range<usize> {
 fn sectioned_board() -> VirtualBoard {
     fresh_layout_runtime();
     telar::focus::clear();
-    telar::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
+    telar::backend::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
     let items = signal((0..MANY as u32).collect::<Vec<u32>>());
     let drops: KeyedDrops = Rc::default();
     let recorded = drops.clone();
@@ -1028,7 +1028,7 @@ fn alt_down_on_a_heading_whose_items_move_with_it_keeps_the_heading_focused() {
 fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
     fresh_layout_runtime();
     telar::focus::clear();
-    telar::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
+    telar::backend::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
     let folded = signal(true);
     let items = telar::memo(move || {
         (0..MANY as u32)

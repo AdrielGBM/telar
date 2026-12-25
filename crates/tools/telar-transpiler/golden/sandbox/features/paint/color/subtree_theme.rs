@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -48,7 +49,7 @@ pub fn subtree_theme(props: SubtreeThemeProps) -> Result<Box<dyn LayoutItem>, La
         };
             Ok(Box::new(__col_1) as Box<dyn LayoutItem>)
         })?;
-        let __node_0 = button(ButtonProps::props().label("Switch this one").variant(::telar::kw::ghost).on_press({ let night = night.clone(); move |_| night.toggle() }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Switch this one").variant(::telar::__markup::kw::ghost).on_press({ let night = night.clone(); move |_| night.toggle() }).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__col_1, __node_0])?
     };
     Ok(Box::new(__col_0))

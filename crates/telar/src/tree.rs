@@ -2,7 +2,7 @@
 //!
 //! An app's widgets, signals, layout nodes and overlays all live in thread-locals. In a normal build there is one copy of each and it does not matter who mounts the tree. Under hot reload the app is a dylib with its own copies: a tree mounted on the host's side would register its segment effects in the *host's* reactive runtime while `view()` reads the *dylib's* signals, so no subscription would ever be established and nothing would re-render on its own.
 //!
-//! So mounting belongs to the runtime the tree lives in: [`AppRuntime::mount`](crate::AppRuntime::mount) hands the runner a [`UiTree`] it drives through this trait, and a dylib-backed app mounts a `HotTree` inside itself, the shape `telar-embed` uses for an embedded UI, for the same reason.
+//! So mounting belongs to the runtime the tree lives in: [`AppRuntime::mount`](crate::backend::AppRuntime::mount) hands the runner a [`UiTree`] it drives through this trait, and a dylib-backed app mounts a `HotTree` inside itself, the shape `telar-embed` uses for an embedded UI, for the same reason.
 
 use std::cell::Ref;
 use std::ops::Deref;

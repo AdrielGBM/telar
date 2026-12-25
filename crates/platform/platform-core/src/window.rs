@@ -265,7 +265,7 @@ impl Default for WindowConfig {
 
 /// A surface a Telar app runs on, from the loop's point of view: how big it is, how to ask it to redraw, and the window-management verbs a custom title bar needs.
 ///
-/// Deliberately says nothing about how it is *drawn*. A GPU or CPU renderer needs `raw-window-handle` handles out of whatever is behind this, but that is a requirement of those renderers — stated where they are built (`telar::SurfaceWindow`) — and not of every backend that can host an app. A terminal, or a canvas someone else owns, has no such handles and should not have to invent an error to return.
+/// Deliberately says nothing about how it is *drawn*. A GPU or CPU renderer needs `raw-window-handle` handles out of whatever is behind this, but that is a requirement of those renderers — stated where they are built (`telar::backend::SurfaceWindow`) — and not of every backend that can host an app. A terminal, or a canvas someone else owns, has no such handles and should not have to invent an error to return.
 pub trait Window {
     /// The width of the surface in physical pixels; divide by [`scale_factor`](Self::scale_factor) for logical pixels.
     fn width(&self) -> u32;

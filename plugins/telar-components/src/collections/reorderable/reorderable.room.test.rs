@@ -1,10 +1,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::{Scoped, hold, key_with, lay_out, moved, press, release, route};
 use telar::{
-    Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, MarkupCall,
-    MarkupEach, NamedKey, ReadSignal, Rect, RwSignal, box_item, layout_signal, markup, signal,
+    Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, NamedKey,
+    ReadSignal, Rect, RwSignal, box_item, layout_signal, signal,
 };
 
 use super::*;

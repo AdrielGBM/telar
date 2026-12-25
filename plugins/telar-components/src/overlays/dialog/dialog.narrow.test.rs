@@ -175,7 +175,7 @@ impl Mounted {
 
     fn resize(&mut self, size: (u32, u32)) {
         self.size = size;
-        telar::set_surface_size(telar::Size::new(size.0 as f32, size.1 as f32));
+        telar::backend::set_surface_size(telar::Size::new(size.0 as f32, size.1 as f32));
         telar::batch(|| {
             self.tree.on_event(&Event::WindowResized {
                 width: size.0,

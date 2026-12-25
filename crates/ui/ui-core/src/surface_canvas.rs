@@ -140,7 +140,7 @@ impl SurfaceCanvas {
         let surface = Surface::new();
         let (tree, root, signals) = surface.with_entered(|| {
             if let Some(measurer) = measurer {
-                crate::text_metrics::open_surface_text_metrics(measurer);
+                crate::text_metrics::init_surface_text_metrics(measurer);
             }
             let signals =
                 in_surface_world(|| (signal(size), signal(env.safe_area), signal(1.0f32)));

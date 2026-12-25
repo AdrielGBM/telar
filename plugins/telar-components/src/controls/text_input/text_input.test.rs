@@ -1221,7 +1221,7 @@ fn an_input_keeps_its_label_s_name_inside_a_named_box() {
 /// The fills `tree` draws, in order.
 fn fills(tree: &ComponentList) -> Vec<telar::Color> {
     let mut fills = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, _| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, _| {
         if let DrawCommand::Rect { style, .. } = command
             && let Some(fill) = &style.fill
         {

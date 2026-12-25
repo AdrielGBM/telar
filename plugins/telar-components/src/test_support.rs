@@ -9,10 +9,10 @@ pub(crate) const SURFACE: telar::Size = telar::Size::new(800.0, 600.0);
 pub(crate) fn fresh_layout_runtime() {
     telar::testing::install_test_face();
     // Sized before the runtime is replaced, so whatever a test left following the surface answers the resize against the tree it was built on.
-    telar::set_surface_size(SURFACE);
-    telar::set_safe_area_insets(telar::Insets::default());
+    telar::backend::set_surface_size(SURFACE);
+    telar::backend::set_safe_area_insets(telar::Insets::default());
     telar::reset_layout_runtime();
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
@@ -205,9 +205,9 @@ pub(crate) fn drawn_at(tree: &telar::ComponentList, at: telar::Rect) -> Option<t
         .all(|d| d.abs() < 0.5)
     };
     let mut painted = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, style, .. } = command
-            && same(telar::transform_clip_rect(matrix, *rect))
+            && same(telar::backend::transform_clip_rect(matrix, *rect))
         {
             painted = Some(**style);
         }
@@ -225,12 +225,12 @@ pub(crate) fn ringed_around(tree: &telar::ComponentList, at: telar::Rect) -> boo
             && rect.y + rect.height >= at.y + at.height - 0.5
     };
     let mut ringed = false;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, style, .. } = command
             && style
                 .border
                 .is_some_and(|border| border.paint.solid_color() == band)
-            && encloses(telar::transform_clip_rect(matrix, *rect))
+            && encloses(telar::backend::transform_clip_rect(matrix, *rect))
         {
             ringed = true;
         }
@@ -376,7 +376,7 @@ pub(crate) fn run_insets(
     control: telar::Rect,
 ) -> (f32, f32) {
     let mut run = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Text {
             text, rect, style, ..
         } = command
@@ -464,13 +464,13 @@ pub(crate) fn options<T: crate::RowKey, L: Into<String>>(
         .into_iter()
         .map(|(value, label)| (value, label.into()))
         .collect();
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         for (value, label) in &choices {
             let choice = crate::OptionProps::props()
                 .value(value.clone())
                 .label(label.clone())
                 .build();
-            telar::MarkupCall::call(rows, choice, crate::option)?;
+            telar::__markup::MarkupCall::call(rows, choice, crate::option)?;
         }
         Ok(())
     })
@@ -478,10 +478,10 @@ pub(crate) fn options<T: crate::RowKey, L: Into<String>>(
 
 /// One [`item`](crate::item) per label, given no key, as the rows of a menu are written.
 pub(crate) fn menu_items(labels: &'static [&'static str]) -> crate::Rows<crate::NoKey> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         for label in labels {
             let row = crate::ItemProps::props().label(*label).build();
-            telar::MarkupCall::call(rows, row, crate::item)?;
+            telar::__markup::MarkupCall::call(rows, row, crate::item)?;
         }
         Ok(())
     })
@@ -524,7 +524,7 @@ pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
 
 /// Puts the active surface on a platform with `convention`'s keyboard, as a runner does for its window.
 pub(crate) fn keyboard(convention: telar::KeyboardConvention) {
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: convention,
         ..telar::SurfaceConventions::default()
     });
@@ -696,12 +696,12 @@ pub(crate) fn shown(
         })
         .collect();
     let mut drawn: Vec<(char, (f32, f32))> = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, style, .. } = command
             && let Some(fill) = &style.fill
             && let Some(name) = ('a'..='z').find(|name| *fill == telar::Paint::from(shade(*name)))
         {
-            let rect = telar::transform_clip_rect(matrix, *rect);
+            let rect = telar::backend::transform_clip_rect(matrix, *rect);
             drawn.push((name, (rect.x - inset.0, rect.y - inset.1)));
         }
     });

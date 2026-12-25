@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -30,7 +31,7 @@ pub fn reactive_property(props: ReactivePropertyProps) -> Result<Box<dyn LayoutI
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Fainter").variant(::telar::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n - 1).max(0)) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Fainter").variant(::telar::__markup::kw::outline).on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n - 1).max(0)) }).build())?;
             let __node_1 = button(ButtonProps::props().label("Stronger").on_press({ let count = count.clone(); move |_| count.update(|n| *n = (*n + 1).min(10)) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0), children![__node_0, __node_1])?
         };

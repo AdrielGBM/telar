@@ -1,9 +1,10 @@
+use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::host::PreviewRequest;
 use telar::preview::{ArgValue, PreviewContext};
 use telar::testing::{Scoped, find_text, mount};
 use telar::{
-    AppRuntime, Color, ComponentList, LayoutError, LayoutItem, LayoutStyle, LocalApp, Text,
-    TextStyle, box_item, relayout_if_dirty,
+    Color, ComponentList, LayoutError, LayoutItem, LayoutStyle, Text, TextStyle, box_item,
+    relayout_if_dirty,
 };
 
 use super::*;

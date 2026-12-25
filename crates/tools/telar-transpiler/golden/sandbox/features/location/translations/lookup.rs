@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -16,7 +17,7 @@ pub fn lookup(props: LookupProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let __row_0 = {
-        let __node_0 = button(ButtonProps::props().__follow_label(move || t!("greeting", name = "Ada")).variant(::telar::kw::ghost).build())?;
+        let __node_0 = button(ButtonProps::props().__follow_label(move || t!("greeting", name = "Ada")).variant(::telar::__markup::kw::ghost).build())?;
         let __text_0 = {
             Text::declaring(
                 move || format!("{}", t!("greeting", name = "Grace")),

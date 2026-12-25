@@ -30,7 +30,7 @@ struct HotImage {
     painted: RefCell<Weak<GuestSurface<HotEntries>>>,
 }
 
-/// An application loaded from a dylib, driven through the entries it exports. Every call goes through its [`GuestLibrary`], so once the dylib has stopped, by panicking or by answering in bytes the host cannot read, none reaches it again; why is reported through [`AppRuntime::take_stop`](crate::AppRuntime::take_stop).
+/// An application loaded from a dylib, driven through the entries it exports. Every call goes through its [`GuestLibrary`], so once the dylib has stopped, by panicking or by answering in bytes the host cannot read, none reaches it again; why is reported through [`AppRuntime::take_stop`](crate::backend::AppRuntime::take_stop).
 pub struct HotApp {
     /// `None` once a panic has left the dylib without one to give.
     app: Option<Handle<GuestApp>>,

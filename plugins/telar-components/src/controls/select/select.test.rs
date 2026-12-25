@@ -1,12 +1,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::focus::{Exposed, Role};
 use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
     AccessNode, AvailableSpace, ComponentList, Container, ControlSize, Key, LayoutItem,
-    LayoutStyle, MarkupCall, MarkupEach, ModifiersState, NamedKey, Toggled, compute_layout,
-    inspect, layout_signal, markup, relayout_if_dirty, signal,
+    LayoutStyle, ModifiersState, NamedKey, Toggled, compute_layout, inspect, layout_signal,
+    relayout_if_dirty, signal,
 };
 
 use crate::test_support::{drawn, fresh_layout_runtime, options};
@@ -59,7 +60,7 @@ fn mounted<T: crate::RowKey>(props: SelectProps<T>) -> Scoped<ComponentList> {
         let field = select(props).unwrap();
         let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
         let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
-        telar::set_surface_size(telar::Size::new(800.0, 300.0));
+        telar::backend::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -665,7 +666,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(400.0),
@@ -744,7 +745,7 @@ fn a_select_placed_across_a_row_widens_its_frame() {
     )
     .unwrap();
     let tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(300.0, 120.0));
+    telar::backend::set_surface_size(telar::Size::new(300.0, 120.0));
     compute_layout(
         row,
         AvailableSpace::Definite(300.0),
@@ -780,7 +781,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
         &[hugging],
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(600.0),
@@ -865,7 +866,7 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -905,7 +906,7 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -946,7 +947,7 @@ fn a_tone_tints_the_chosen_rows_wash() {
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -982,8 +983,8 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     let (x, bottom) = (list.x + list.width / 2.0, list.y + list.height - 2.0);
     route(&mut tree, &telar::testing::moved(x, bottom));
     for _ in 0..10 {
-        telar::advance_clock(std::time::Duration::from_millis(20));
-        telar::fire_timers();
+        telar::testing::advance_clock(std::time::Duration::from_millis(20));
+        telar::backend::fire_timers();
     }
     settle(&tree);
     let scrolled = drawn(Role::Option)[0];
@@ -998,8 +999,8 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     );
     let resting = drawn(Role::Option)[0];
     for _ in 0..10 {
-        telar::advance_clock(std::time::Duration::from_millis(20));
-        telar::fire_timers();
+        telar::testing::advance_clock(std::time::Duration::from_millis(20));
+        telar::backend::fire_timers();
     }
     settle(&tree);
     assert_eq!(drawn(Role::Option)[0], resting, "moving off stopped it");

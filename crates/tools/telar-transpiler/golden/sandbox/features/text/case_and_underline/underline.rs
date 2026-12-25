@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -45,7 +46,7 @@ pub fn underline(props: UnderlineProps) -> Result<Box<dyn LayoutItem>, LayoutErr
                 Text::declaring(
                     || "Hover me to underline".to_string(),
                     LayoutStyle::new(),
-                    { let theme = theme.clone(); let hovered = hovered.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary).declaring_if((&::telar::Handed(hovered.get())).declared(), |__s, __v| __s.with_underline(__v)).with_underline_offset(4.0) },
+                    { let theme = theme.clone(); let hovered = hovered.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary).declaring_if((&::telar::__markup::Handed(hovered.get())).declared(), |__s, __v| __s.with_underline(__v)).with_underline_offset(4.0) },
                 )?
             };
             StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_3])?.on_hover({ let hovered = hovered.clone(); move |h| hovered.set(h) }).cursor(Cursor::Pointer)

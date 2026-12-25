@@ -10,7 +10,7 @@ use reactive_core::{ReadSignal, RwSignal, signal};
 use renderer_core::{Color, TextStyle};
 use telar_ui_core::{
     LayoutItem, LayoutScrollArea, OwnedBuild, ReactiveList, Text, VirtualList, box_item,
-    compute_layout, open_surface_text_metrics, relayout_if_dirty, reset_layout_runtime,
+    compute_layout, init_surface_text_metrics, relayout_if_dirty, reset_layout_runtime,
     set_surface_size,
 };
 use ui_tree::SegmentRoot;
@@ -71,7 +71,7 @@ fn bench_edit(
     counts: &[usize],
     list: fn(RwSignal<Vec<Row>>) -> Box<dyn LayoutItem>,
 ) {
-    open_surface_text_metrics(Arc::new(renderer_text::ShaperMetrics));
+    init_surface_text_metrics(Arc::new(renderer_text::ShaperMetrics));
     let mut group = c.benchmark_group(name);
     for &count in counts {
         reset_layout_runtime();

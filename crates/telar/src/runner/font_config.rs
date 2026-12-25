@@ -47,7 +47,7 @@ pub(super) fn install_shaper_fonts(config: crate::AppConfig) {
         fonts,
         &SystemFonts::from_provider(&services_core::NoPaths),
     ));
-    ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+    ui_core::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
 }
 
 #[cfg(feature = "hardware")]

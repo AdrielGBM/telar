@@ -125,7 +125,7 @@ fn an_application_root_sized_in_percent_fills_the_window() {
     }
 
     ui_core::reset_layout_runtime();
-    let mut tree = crate::AppRuntime::mount(&mut crate::LocalApp(Filled));
+    let mut tree = crate::backend::AppRuntime::mount(&mut crate::backend::LocalApp(Filled));
     resize(tree.as_mut());
 
     let drawn: Vec<geometry_core::Rect> = tree

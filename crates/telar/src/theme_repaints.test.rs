@@ -2,10 +2,10 @@
 //!
 //! The claim the whole theme design rests on: a widget reads a token inside its own `view`, so switching the theme re-runs exactly the segments that read it. Checked on both shapes of backend, because only one of them was ever exercised — a document wraps every box in an element, and an element subscribes to more than a rasterized box does.
 
+use telar::backend::{LocalTree, UiTree};
 use telar::{
-    Color, ColorScheme, DrawCommand, LayoutItem, LayoutStyle, LocalTree, RectStyle, Rectangle,
-    ShapeStyle, SystemPreferences, ThemeTokens, UiTree, box_item, reset_layout_runtime,
-    use_theme_tokens,
+    Color, ColorScheme, DrawCommand, LayoutItem, LayoutStyle, RectStyle, Rectangle, ShapeStyle,
+    SystemPreferences, ThemeTokens, box_item, reset_layout_runtime, use_theme_tokens,
 };
 
 fn dark(dark: bool) -> SystemPreferences {
@@ -20,7 +20,7 @@ fn dark(dark: bool) -> SystemPreferences {
 }
 
 fn set_system_dark(is_dark: bool) {
-    telar::set_system_preferences(dark(is_dark));
+    telar::backend::set_system_preferences(dark(is_dark));
 }
 
 #[derive(Clone)]
@@ -145,7 +145,8 @@ fn an_application_hosting_other_trees_is_told_the_preferences_changed() {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use telar::{App, AppRuntime, LocalApp};
+    use telar::App;
+    use telar::backend::{AppRuntime, LocalApp};
 
     struct Host(Rc<Cell<Option<ColorScheme>>>);
     impl App for Host {

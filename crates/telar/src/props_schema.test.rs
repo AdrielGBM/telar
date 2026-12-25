@@ -208,10 +208,10 @@ struct OutlineProps {
 #[test]
 fn a_numeric_prop_takes_a_markup_number_or_its_own_type() {
     let marked = OutlineProps::props()
-        .level(telar::Int(3))
-        .indent(telar::Int(12))
-        .limit(telar::Int(5))
-        .count(telar::Int(4))
+        .level(telar::__markup::Int(3))
+        .indent(telar::__markup::Int(12))
+        .limit(telar::__markup::Int(5))
+        .count(telar::__markup::Int(4))
         .build();
     assert_eq!(
         (
@@ -224,7 +224,7 @@ fn a_numeric_prop_takes_a_markup_number_or_its_own_type() {
     );
     let written = OutlineProps::props()
         .level(4)
-        .indent(telar::Float(1.5))
+        .indent(telar::__markup::Float(1.5))
         .limit(6)
         .build();
     assert_eq!(

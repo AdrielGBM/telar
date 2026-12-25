@@ -9,9 +9,10 @@ use std::sync::Arc;
 
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
+use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppContext, AppPathsProvider, Color, HistorySink, LayoutItem, Location,
-    LocationFormat, NoPaths, location_history, push_location, run_with_platform,
+    LocationFormat, NoPaths, location_history, push_location,
 };
 
 fn at(path: &str) -> Location {

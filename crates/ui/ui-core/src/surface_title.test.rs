@@ -34,14 +34,14 @@ fn the_default_rule_puts_the_page_before_the_app() {
 
 #[test]
 fn opening_on_the_title_the_platform_already_shows_tells_it_nothing() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     assert_eq!(peek_surface_title(), "Portfolio");
     assert!(titles_announced().is_empty());
 }
 
 #[test]
 fn a_page_title_is_announced_once_per_change() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     set_page_title(Some("Credits".into()));
     set_page_title(Some("Credits".into()));
     assert_eq!(peek_surface_title(), "Credits — Portfolio");
@@ -53,7 +53,7 @@ fn a_page_title_is_announced_once_per_change() {
 
 #[test]
 fn an_empty_page_title_is_no_page_title() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     set_page_title(Some(String::new()));
     assert_eq!(peek_surface_title(), "Portfolio");
     assert!(titles_announced().is_empty());
@@ -61,13 +61,13 @@ fn an_empty_page_title_is_no_page_title() {
 
 #[test]
 fn a_title_the_platform_does_not_show_yet_is_announced_on_opening() {
-    open_surface_title("Portfolio", "Credits — Portfolio");
+    init_surface_title("Portfolio", "Credits — Portfolio");
     assert_eq!(titles_announced(), ["Portfolio"]);
 }
 
 #[test]
 fn reading_the_title_follows_it() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     let seen = signal(String::new());
     effect(move || seen.set(use_surface_title()));
     set_page_title(Some("Act I".into()));
@@ -76,7 +76,7 @@ fn reading_the_title_follows_it() {
 
 #[test]
 fn a_page_title_derived_from_a_signal_follows_it() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     let locale = signal("es");
     effect(move || {
         let page = if locale.get() == "es" {
@@ -97,7 +97,7 @@ fn a_page_title_derived_from_a_signal_follows_it() {
 
 #[test]
 fn a_rule_that_reads_a_signal_is_followed() {
-    open_surface_title("Portfolio", "Portfolio");
+    init_surface_title("Portfolio", "Portfolio");
     let separator = signal(" | ");
     set_title_format(move |parts| {
         let page = parts.page.unwrap_or("Home");
@@ -110,10 +110,10 @@ fn a_rule_that_reads_a_signal_is_followed() {
 
 #[test]
 fn the_app_can_rename_itself_and_a_second_opening_keeps_the_name() {
-    open_surface_title("Untitled", "Untitled");
+    init_surface_title("Untitled", "Untitled");
     set_app_title("Portfolio");
     assert_eq!(peek_surface_title(), "Portfolio");
-    open_surface_title("Untitled", "Portfolio");
+    init_surface_title("Untitled", "Portfolio");
     assert_eq!(peek_surface_title(), "Portfolio");
     assert_eq!(titles_announced(), ["Portfolio"]);
 }
@@ -130,10 +130,10 @@ fn every_surface_has_its_own_title_and_announces_it_to_its_own_queue() {
     let a = Surface::new();
     let b = Surface::new();
     a.with_entered(|| {
-        open_surface_title("Editor", "Editor");
+        init_surface_title("Editor", "Editor");
     });
     b.with_entered(|| {
-        open_surface_title("Inspector", "Inspector");
+        init_surface_title("Inspector", "Inspector");
     });
     let page = signal(None::<String>);
     a.with_entered(|| {

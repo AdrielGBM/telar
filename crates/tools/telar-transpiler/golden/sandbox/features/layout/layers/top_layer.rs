@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -46,7 +47,7 @@ pub fn top_layer(props: TopLayerProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                                         )?
                                     };
-                                    let __node_2 = button(ButtonProps::props().label("Close").variant(::telar::kw::outline).on_press({ let open = open.clone(); move |_| open.set(false) }).build())?;
+                                    let __node_2 = button(ButtonProps::props().label("Close").variant(::telar::__markup::kw::outline).on_press({ let open = open.clone(); move |_| open.set(false) }).build())?;
                                     StyledContainer::new(LayoutStyle::new().flex_column().padding_all(24.0).gap(12.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(12.0) } }, children![__text_0, __text_1, __node_2])?.on_press(move |_| ())
                                 };
                                 StyledContainer::new(LayoutStyle::new().flex_column().flex_grow(1.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), move |_| RectStyle::default().with_fill(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 128.0 / 255.0)).with_radius(BorderRadius::zero()), children![__sbox_1])?.on_press({ let open = open.clone(); move |_| open.set(false) })
@@ -64,8 +65,8 @@ pub fn top_layer(props: TopLayerProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 let open = open.clone();
 move || vec![open.get()]
             };
-        if reads_state(&__node_1_source).1 {
-            let __node_1 = fragment_branches(
+        if ::telar::__markup::reads_state(&__node_1_source).1 {
+            let __node_1 = ::telar::__markup::fragment_branches(
                 __node_1_source,
                 |__truth: &bool| *__truth,
                 move |_| __node_1_build(),

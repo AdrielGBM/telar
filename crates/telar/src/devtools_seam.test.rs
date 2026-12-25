@@ -4,9 +4,8 @@
 
 use std::borrow::Cow;
 
-use telar::{
-    AccessNode, DevAction, DevOverlay, DrawCommand, Event, OverlayResponse, SegmentNodeInfo,
-};
+use telar::backend::{DevAction, DevOverlay, OverlayResponse, SegmentNodeInfo};
+use telar::{AccessNode, DrawCommand, Event};
 
 /// The smallest overlay that is not `()`: it counts the frames it was handed, claims the presses over its strip at the top, and reads the accessibility tree while it is open.
 #[derive(Default)]

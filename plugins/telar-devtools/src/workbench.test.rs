@@ -1,7 +1,6 @@
 use super::*;
-use telar::{
-    SystemPreferences, owner_scope, set_system_preferences, set_theme, use_theme, use_theme_tokens,
-};
+use telar::backend::set_system_preferences;
+use telar::{SystemPreferences, owner_scope, set_theme, use_theme, use_theme_tokens};
 
 const AA_TEXT: f32 = 4.5;
 

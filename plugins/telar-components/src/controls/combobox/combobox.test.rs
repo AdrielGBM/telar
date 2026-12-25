@@ -34,7 +34,7 @@ fn mounted(props: ComboboxProps<&'static str>) -> Scoped<ComponentList> {
         let field = combobox(props).unwrap();
         let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
         let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
-        telar::set_surface_size(telar::Size::new(400.0, 300.0));
+        telar::backend::set_surface_size(telar::Size::new(400.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),

@@ -289,7 +289,7 @@ fn mount() {
     if APP.with(|app| app.borrow().is_some()) {
         return;
     }
-    ui_core::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
+    ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
     ui_core::set_surface_size(Size::new(300.0, 120.0));
     let pressed = signal(0u32);
     let button = StyledContainer::new(

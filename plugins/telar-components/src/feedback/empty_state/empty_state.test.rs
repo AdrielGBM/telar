@@ -118,8 +118,8 @@ fn an_empty_state_inside_its_actions_does_not_take_the_collection_s_status() {
 #[test]
 fn the_empty_state_written_in_a_collection_s_slot_is_the_one_it_shows() {
     crate::test_support::fresh_layout_runtime();
-    let empty = telar::markup(|sink: &mut crate::EmptySink| {
-        telar::MarkupCall::call(sink, words(), empty_state)
+    let empty = telar::__markup::markup(|sink: &mut crate::markup::EmptySink| {
+        telar::__markup::MarkupCall::call(sink, words(), empty_state)
     });
     let built = list(
         ListProps::<&str>::props()
@@ -137,9 +137,9 @@ fn the_empty_state_written_in_a_collection_s_slot_is_the_one_it_shows() {
 #[test]
 fn a_second_empty_state_in_a_collection_s_slot_is_refused() {
     crate::test_support::fresh_layout_runtime();
-    let empty = telar::markup(|sink: &mut crate::EmptySink| {
-        telar::MarkupCall::call(sink, words(), empty_state)?;
-        telar::MarkupCall::call(
+    let empty = telar::__markup::markup(|sink: &mut crate::markup::EmptySink| {
+        telar::__markup::MarkupCall::call(sink, words(), empty_state)?;
+        telar::__markup::MarkupCall::call(
             sink,
             EmptyStateProps::props().title("Nothing here").build(),
             empty_state,

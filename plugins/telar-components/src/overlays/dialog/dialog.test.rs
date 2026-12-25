@@ -155,7 +155,7 @@ fn a_dialog_with_nothing_to_start_on_holds_the_keyboard_itself_and_one_escape_cl
 /// An open dialog in a 400×400 window, built after the caller installed its theme.
 fn open_dialog(props: DialogProps) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(400.0, 400.0));
     let tree = telar::testing::scoped(|| {
         let dialog = dialog(DialogProps {
             children: text_body("Body"),
@@ -338,7 +338,7 @@ fn open_dialog_sized(
     window: (f32, f32),
 ) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(window.0, window.1));
+    telar::backend::set_surface_size(telar::Size::new(window.0, window.1));
     let tree = telar::testing::scoped(|| {
         let dialog = dialog(
             DialogProps::props()
@@ -663,7 +663,7 @@ fn a_press_on_the_scrim_outside_the_app_s_root_dismisses_the_dialog() {
 fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
     use crate::test_support::{KEPT, inside, safe_area};
     crate::test_support::fresh_layout_runtime();
-    telar::set_safe_area_insets(KEPT);
+    telar::backend::set_safe_area_insets(KEPT);
     let tree = telar::testing::mount(
         || {
             dialog(
@@ -713,7 +713,7 @@ fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
     let open = signal(false);
     let tree = telar::testing::scoped(|| {
         crate::test_support::fresh_layout_runtime();
-        telar::set_surface_size(telar::Size::new(400.0, 400.0));
+        telar::backend::set_surface_size(telar::Size::new(400.0, 400.0));
         let dialog = dialog(
             DialogProps::props()
                 .open(open)

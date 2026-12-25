@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -40,7 +41,7 @@ pub fn inline_boxes(props: InlineBoxesProps) -> Result<Box<dyn LayoutItem>, Layo
             )?
         };
         let __text_2 = {
-            let __node_0 = button(ButtonProps::props().label("Renew now").variant(::telar::kw::outline).on_press({ let renewals = renewals.clone(); move |_| renewals.update(|n| *n += 1) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Renew now").variant(::telar::__markup::kw::outline).on_press({ let renewals = renewals.clone(); move |_| renewals.update(|n| *n += 1) }).build())?;
             Text::runs(
                 vec![
                     TextRun::new(|| "Your plan renews on 3 March; ".to_string()),

@@ -19,7 +19,7 @@ use super::font_config::FontSetup;
 ///
 /// Every window belongs to the application `identity` names unless its own configuration names another. The app's directories and preference store are the process's: the first surface built installs them under its name, and every later one, on any thread, shares them.
 ///
-/// This is the multi-surface analog of [`crate::run_with_platform`]. It always uses the no-op dev overlay (`()`): the per-window devtools overlay is a single-surface concern.
+/// This is the multi-surface analog of [`crate::backend::run_with_platform`]. It always uses the no-op dev overlay (`()`): the per-window devtools overlay is a single-surface concern.
 pub fn run_multi_with_platform<P, A, PF, AF>(
     platform: P,
     surfaces: Vec<(SurfaceId, AppConfig)>,
@@ -74,11 +74,11 @@ where
     })
 }
 
-/// Build a driven-ready [`EventHandler`] for a **secondary surface** from an [`AppRuntime`](crate::AppRuntime), boxed so a multi-surface backend can hold it alongside its statically-declared handlers. Mirrors what [`run_multi_with_platform`]'s factory produces — a handler carrying its own `ui_core::Surface` world, booted the same way — but for surfaces opened at runtime (as `open_window` opens one), so the backend can enqueue the handler into its single UI-thread loop instead of spawning a thread. Builds no renderer; call it on the thread that drives the handler, whose reactive runtime it brings the app's stored choices back into.
+/// Build a driven-ready [`EventHandler`] for a **secondary surface** from an [`AppRuntime`](crate::backend::AppRuntime), boxed so a multi-surface backend can hold it alongside its statically-declared handlers. Mirrors what [`run_multi_with_platform`]'s factory produces — a handler carrying its own `ui_core::Surface` world, booted the same way — but for surfaces opened at runtime (as `open_window` opens one), so the backend can enqueue the handler into its single UI-thread loop instead of spawning a thread. Builds no renderer; call it on the thread that drives the handler, whose reactive runtime it brings the app's stored choices back into.
 ///
 /// `config` is the surface's own: its window's title, falling back to `app_name`, and the faces and family it sets text in. The rest of its window is the backend's to apply. `conventions` are what the backend says about the surface, as [`Platform::surface_conventions`](platform_core::Platform::surface_conventions) reports them.
 ///
-/// Takes a runtime rather than an [`App`] because a secondary surface is not always a tree in this process: the dev host opens one for a dylib-backed application, whose runtime is the far side of an FFI boundary. Wrap a plain application in [`LocalApp`](crate::LocalApp).
+/// Takes a runtime rather than an [`App`] because a secondary surface is not always a tree in this process: the dev host opens one for a dylib-backed application, whose runtime is the far side of an FFI boundary. Wrap a plain application in [`LocalApp`](crate::backend::LocalApp).
 pub fn build_surface_handler<W, A>(
     app: A,
     paths: Arc<dyn AppPathsProvider>,

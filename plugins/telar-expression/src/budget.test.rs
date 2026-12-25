@@ -24,10 +24,13 @@ fn a_writer_refuses_the_piece_that_would_overspend() {
     assert_eq!(out.push_str("de").unwrap_err().code, OVER_BUDGET);
     assert_eq!(out.push('d'), Ok(()));
     assert_eq!(
-        out.push_value(&Value::list([Value::text("x"), Value::text("y")]))
-            .unwrap_err()
-            .code,
+        out.push_value(&ExpressionValue::list([
+            ExpressionValue::text("x"),
+            ExpressionValue::text("y")
+        ]))
+        .unwrap_err()
+        .code,
         OVER_BUDGET
     );
-    assert_eq!(out.finish(), Value::text("abcd"));
+    assert_eq!(out.finish(), ExpressionValue::text("abcd"));
 }

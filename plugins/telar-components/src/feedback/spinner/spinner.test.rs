@@ -92,7 +92,7 @@ fn a_spinner_turns_as_time_passes() {
     let tree = &shown(SpinnerProps::props().label("Saving").build()).1;
     telar::motion::tick();
     let before = format!("{:?}", tree.commands());
-    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::testing::advance_clock(std::time::Duration::from_millis(225));
     telar::motion::tick();
     assert_ne!(format!("{:?}", tree.commands()), before);
 }

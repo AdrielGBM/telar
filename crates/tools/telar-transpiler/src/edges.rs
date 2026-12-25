@@ -209,7 +209,7 @@ pub fn insets(attrs: &[Attr], base: &str, theme: ThemeAccess) -> Option<String> 
     if edges.has_logical() {
         let (start, end) = edges.logical_args();
         return Some(format!(
-            "::telar::logical_insets({top}, {right}, {bottom}, {left}, {start}, {end})"
+            "::telar::__markup::logical_insets({top}, {right}, {bottom}, {left}, {start}, {end})"
         ));
     }
     Some(format!("Insets::new({top}, {right}, {bottom}, {left})"))

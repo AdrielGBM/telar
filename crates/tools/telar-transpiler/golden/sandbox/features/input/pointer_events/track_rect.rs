@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -83,7 +84,7 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         };
         let __sbox_2 = {
             let __sbox_3 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(2.0)) }, children![])?.styled_by({ let marker_x = marker_x.clone(); let marker_w = marker_w.clone(); move || LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)) })
+                StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(2.0)) }, children![])?.styled_by({ let marker_x = marker_x.clone(); let marker_w = marker_w.clone(); move || LayoutStyle::new().flex_column().height(3.0).absolute().declaring_if((&::telar::__markup::Handed(marker_x.get())).declared(), |__s, __v| __s.inset_start(__v)).declaring_if((&::telar::__markup::Handed(marker_w.get())).declared(), |__s, __v| __s.width(__v)) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(3.0).width(SizeDimension::Percent(1.0)), move |_| RectStyle::default(), children![__sbox_3])?
         };

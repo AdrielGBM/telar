@@ -21,10 +21,10 @@ pub fn run_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
 
 /// The same, with a devtools overlay of your own drawn over the application.
 ///
-/// The seam is [`DevOverlay`](crate::DevOverlay), and it was reachable only by building a platform by hand: the frame loop has always been generic over the overlay, but every entry point that opens a window for you named the built-in one. This is that entry point with the choice left open.
+/// The seam is [`DevOverlay`](crate::backend::DevOverlay), and it was reachable only by building a platform by hand: the frame loop has always been generic over the overlay, but every entry point that opens a window for you named the built-in one. This is that entry point with the choice left open.
 ///
 /// Only a window has an overlay. A terminal run ignores `D`, because the frame it composes is a grid of cells with nothing to draw chrome on.
-pub fn run_app_with_devtools<A: App, D: crate::DevOverlay>(
+pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
     config: AppConfig,
     app: A,
     identity: AppIdentity,
@@ -65,7 +65,7 @@ fn tui_selected() -> bool {
     clippy::extra_unused_type_parameters,
     reason = "only a window draws an overlay, but `run_app_with_devtools` names `D` on every target"
 )]
-fn run_default_frontend<A: App, D: crate::DevOverlay>(
+fn run_default_frontend<A: App, D: crate::backend::DevOverlay>(
     config: AppConfig,
     app: A,
     identity: AppIdentity,

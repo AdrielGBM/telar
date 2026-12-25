@@ -29,7 +29,7 @@ pub struct SplitPaneTokens {
     pub thickness: Option<f32>,
 }
 
-/// Which pane [`SplitPaneProps::size`], the limits and the collapse belong to; the other pane takes the rest.
+/// Which pane [`SplitPaneProps::pane_size`], the limits and the collapse belong to; the other pane takes the rest.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum SizedPane {
     /// The pane at the inline start of a row, or at the top of a column.

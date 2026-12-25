@@ -15,7 +15,7 @@ const OFFSETS: [f32; 5] = [0.0, 20.0, 40.0, 60.0, 80.0];
 
 fn boxes_of(tree: &telar::ComponentList) -> Vec<(f32, f32)> {
     let mut out = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |c, m| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |c, m| {
         if let DrawCommand::Rect { rect, .. } = c
             && rect.height > 0.0
         {
@@ -28,8 +28,8 @@ fn boxes_of(tree: &telar::ComponentList) -> Vec<(f32, f32)> {
 #[test]
 fn every_box_keeps_its_height_at_every_scroll_offset() {
     let cell = CellSize::default();
-    telar::open_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         grid: telar::LayoutGrid::from(cell),
         ..telar::SurfaceConventions::default()
     });
@@ -65,8 +65,8 @@ fn every_box_keeps_its_height_at_every_scroll_offset() {
 #[test]
 fn layout_is_told_only_whole_cells() {
     let cell = CellSize::default();
-    telar::open_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         grid: telar::LayoutGrid::from(cell),
         ..telar::SurfaceConventions::default()
     });

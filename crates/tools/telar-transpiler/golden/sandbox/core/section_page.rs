@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -66,8 +67,8 @@ pub fn section_page(props: SectionPageProps) -> Result<Box<dyn LayoutItem>, Layo
                         let page = page.clone();
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(page.concepts.iter()); __runs.set(__runs.get() + 1); vec![__runs.get()] } }
                     };
-                if reads_state(&__node_2_source).1 {
-                    let __node_2 = fragment_branches(
+                if ::telar::__markup::reads_state(&__node_2_source).1 {
+                    let __node_2 = ::telar::__markup::fragment_branches(
                         __node_2_source,
                         |__run: &u64| *__run,
                         move |_| __node_2_build(),

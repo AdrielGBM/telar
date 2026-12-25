@@ -76,7 +76,7 @@ pub struct ReadingProps {
 
 #[test]
 fn a_reactive_prop_follows_what_its_value_read() {
-    telar::reset_runtime();
+    telar::testing::reset_runtime();
     let level = telar::signal(1.0f32);
     let props = ReadingProps::props()
         .__follow_level(move || level.get() * 2.0)
@@ -87,7 +87,7 @@ fn a_reactive_prop_follows_what_its_value_read() {
 
 #[test]
 fn a_plain_prop_takes_a_value_that_read_nothing() {
-    telar::reset_runtime();
+    telar::testing::reset_runtime();
     let props = ReadingProps::props().__follow_size(|| 4.0f32).build();
     assert_eq!(props.size, 4.0);
 }
@@ -96,7 +96,7 @@ fn a_plain_prop_takes_a_value_that_read_nothing() {
 #[test]
 #[should_panic(expected = "`size` of `ReadingProps` takes a value worked out once")]
 fn a_plain_prop_handed_a_value_that_read_state_says_so() {
-    telar::reset_runtime();
+    telar::testing::reset_runtime();
     let size = telar::signal(1.0f32);
     let _ = ReadingProps::props()
         .__follow_size(move || size.get())

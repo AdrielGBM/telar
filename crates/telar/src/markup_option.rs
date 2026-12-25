@@ -1,6 +1,6 @@
 //! What a `.rsx` call hands a prop that may be left unset (`#[props(some)]`): a value of what the prop holds, or the `Option` of one a caller already has. Markup writes `text:hint` either way, since the transpiler cannot see what `hint` holds, so the prop's `__forward_` setter takes anything that is a [`PropOption`] of it and leaves the prop as it was for `None`, as a callback prop does with an `Option<Handler>`.
 
-use crate::PropNumber;
+use crate::__markup::PropNumber;
 #[cfg(feature = "runtime")]
 use crate::{IntoReactive, Reactive};
 
@@ -10,7 +10,7 @@ pub mod prop_kind {
     pub struct Reading;
     /// An `#[props(into)]` prop: anything `Into` what it holds.
     pub struct Converted;
-    /// A numeric prop: its own type or a number markup wrote ([`PropNumber`](crate::PropNumber)).
+    /// A numeric prop: its own type or a number markup wrote ([`PropNumber`](crate::__markup::PropNumber)).
     pub struct Numeric;
     /// Any other prop: exactly what it holds.
     pub struct Exact;

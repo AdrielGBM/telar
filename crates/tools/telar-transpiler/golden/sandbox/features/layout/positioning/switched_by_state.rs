@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -42,7 +43,7 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.styled_by({ let pinned = pinned.clone(); move || LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER) })
+                        StyledContainer::new(LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(10.0)) }, children![__text_1])?.styled_by({ let pinned = pinned.clone(); move || LayoutStyle::new().flex_column().height(120.0).width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(pinned.get())).declared(), |__s, __v| __s.sticky_when(__v)).inset_top(40.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER) })
                     };
                     Container::new(LayoutStyle::new().flex_column().height(600.0).width(SizeDimension::Percent(1.0)), children![__sbox_0])?
                 };
@@ -80,8 +81,8 @@ pub fn switched_by_state(props: SwitchedByStateProps) -> Result<Box<dyn LayoutIt
                     };
                 let __node_3_source =
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..6); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if reads_state(&__node_3_source).1 {
-                    let __node_3 = fragment_branches(
+                if ::telar::__markup::reads_state(&__node_3_source).1 {
+                    let __node_3 = ::telar::__markup::fragment_branches(
                         __node_3_source,
                         |__run: &u64| *__run,
                         move |_| __node_3_build(),

@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -43,13 +44,13 @@ pub fn strikethrough(props: StrikethroughProps) -> Result<Box<dyn LayoutItem>, L
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Toggle done").variant(::telar::kw::outline).on_press({ let done = done.clone(); move |_| done.set(!done.get()) }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Toggle done").variant(::telar::__markup::kw::outline).on_press({ let done = done.clone(); move |_| done.set(!done.get()) }).build())?;
             let __text_3 = {
                 let done = done.clone();
                 Text::declaring(
                     || "Water the plants".to_string(),
                     LayoutStyle::new(),
-                    { let done = done.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v)) },
+                    { let done = done.clone(); move |__inherited: TextStyle| __inherited.declaring_if((&::telar::__markup::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v)) },
                 )?
             };
             Container::new(LayoutStyle::new().flex_row().gap(8.0).align_items(AlignItems::CENTER), children![__node_0, __text_3])?

@@ -69,12 +69,12 @@ impl ViewGen<'_> {
             let opener = if boxed {
                 "ReactiveList::new("
             } else {
-                "fragment_branches("
+                "::telar::__markup::fragment_branches("
             };
             let branch = match boxed {
                 true => match axis {
                     Ok(axis) => {
-                        format!("move |_| branch_cell(LayoutStyle::new().{axis}(), {build}()?)")
+                        format!("move |_| ::telar::__markup::branch_cell(LayoutStyle::new().{axis}(), {build}()?)")
                     }
                     Err(why) => format!("compile_error!({why:?})"),
                 },
@@ -85,7 +85,7 @@ impl ViewGen<'_> {
                 true => format!("{sink}.push({id});"),
                 false => format!("{sink}.push(box_item({id}));"),
             };
-            let _ = writeln!(code, "{pad}if reads_state(&{source}).1 {{");
+            let _ = writeln!(code, "{pad}if ::telar::__markup::reads_state(&{source}).1 {{");
             let _ = writeln!(code, "{pad}    let {id} = {opener}");
             let _ = writeln!(code, "{pad}        {source},");
             let _ = writeln!(code, "{pad}        {key},");
@@ -116,10 +116,10 @@ impl ViewGen<'_> {
                     &mut code,
                 );
                 let RegionParts { build, source, key } = parts;
-                let _ = writeln!(code, "{pad}if reads_state(&{source}).1 {{");
+                let _ = writeln!(code, "{pad}if ::telar::__markup::reads_state(&{source}).1 {{");
                 let _ = writeln!(
                     code,
-                    "{pad}    let __root = fragment_branches({source}, {key}, move |_| {build}(), 0.0);"
+                    "{pad}    let __root = ::telar::__markup::fragment_branches({source}, {key}, move |_| {build}(), 0.0);"
                 );
                 let _ = writeln!(
                     code,
@@ -128,7 +128,7 @@ impl ViewGen<'_> {
                 let _ = writeln!(code, "{pad}}} else {{");
                 let _ = writeln!(
                     code,
-                    "{pad}    branch_cell(LayoutStyle::new().flex_column(), {build}()?)"
+                    "{pad}    ::telar::__markup::branch_cell(LayoutStyle::new().flex_column(), {build}()?)"
                 );
                 let _ = write!(code, "{pad}}}");
                 code
@@ -216,7 +216,7 @@ impl ViewGen<'_> {
         (source, key)
     }
 
-    /// A region written with no `$` inside a prop's content written as markup: `MarkupFlow::branch(__m, source, body)` for an `if` or a `match`, `MarkupFlow::repeat(__m, source, body)` for a `for`, `body` writing what the region holds into the sink it is handed as it reads at each run, so the prop's type decides what it builds, when it builds it again, and what may stand in a branch.
+    /// A region written with no `$` inside a prop's content written as markup: `::telar::__markup::MarkupFlow::branch(__m, source, body)` for an `if` or a `match`, `::telar::__markup::MarkupFlow::repeat(__m, source, body)` for a `for`, `body` writing what the region holds into the sink it is handed as it reads at each run, so the prop's type decides what it builds, when it builds it again, and what may stand in a branch.
     fn emit_markup_follow(
         &mut self,
         node: ViewNode,
@@ -240,7 +240,7 @@ impl ViewGen<'_> {
             let (source, _) = g.region_source(source, str::to_string, &pad);
             let method = region.method();
             let code =
-                format!("{pad}MarkupFlow::{method}(\n{pad}    __m,\n{source},\n{body},\n{pad})?;");
+                format!("{pad}::telar::__markup::MarkupFlow::{method}(\n{pad}    __m,\n{source},\n{body},\n{pad})?;");
             ChildEmit::Dynamic { code }
         })
     }
@@ -398,7 +398,7 @@ impl ViewGen<'_> {
         let opener = if boxed {
             "ReactiveList::new("
         } else {
-            "fragment_branches("
+            "::telar::__markup::fragment_branches("
         };
         let closer = if boxed { ")?;" } else { ");" };
         let _ = writeln!(code, "{pad}let {var} = {opener}");
@@ -413,7 +413,7 @@ impl ViewGen<'_> {
         }
     }
 
-    /// A reactive `match` inside a prop's content written as markup: `MarkupFlow::choose(__m, source, key, arms)`, each arm writing what it holds into the sink it is handed, so the prop's type decides what it builds.
+    /// A reactive `match` inside a prop's content written as markup: `::telar::__markup::MarkupFlow::choose(__m, source, key, arms)`, each arm writing what it holds into the sink it is handed, so the prop's type decides what it builds.
     fn emit_markup_choose(
         &mut self,
         block: &MatchBlock,
@@ -451,7 +451,7 @@ impl ViewGen<'_> {
             .collect();
         let arms = self.owning_subtree(&arm_snippets, body, &format!("{pad}    "));
         let code = format!(
-            "{pad}MarkupFlow::choose(\n{pad}    __m,\n{pad}    {source},\n{pad}    {key_fn},\n{arms},\n{pad})?;"
+            "{pad}::telar::__markup::MarkupFlow::choose(\n{pad}    __m,\n{pad}    {source},\n{pad}    {key_fn},\n{arms},\n{pad})?;"
         );
         ChildEmit::Dynamic { code }
     }
@@ -594,7 +594,7 @@ impl ViewGen<'_> {
         }
     }
 
-    /// A reactive `for` inside a prop's content written as markup: `MarkupEach::each(__m, source, key, row, gap)`, or `MarkupPositional::each_positional(__m, source, row, gap)` without a `key`, each row writing what it holds into the sink it is handed, so the prop's type decides what a row builds.
+    /// A reactive `for` inside a prop's content written as markup: `::telar::__markup::MarkupEach::each(__m, source, key, row, gap)`, or `::telar::__markup::MarkupPositional::each_positional(__m, source, row, gap)` without a `key`, each row writing what it holds into the sink it is handed, so the prop's type decides what a row builds.
     fn emit_markup_each(
         &mut self,
         block: &ForBlock,
@@ -608,10 +608,10 @@ impl ViewGen<'_> {
         let closure = &row.closure;
         let call = match key_expr {
             Some(key_expr) => format!(
-                "{pad}MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{closure},\n{pad}    {gap},\n{pad})?;"
+                "{pad}::telar::__markup::MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{closure},\n{pad}    {gap},\n{pad})?;"
             ),
             None => format!(
-                "{pad}MarkupPositional::each_positional(\n{pad}    __m,\n{pad}    {source},\n{closure},\n{pad}    {gap},\n{pad})?;"
+                "{pad}::telar::__markup::MarkupPositional::each_positional(\n{pad}    __m,\n{pad}    {source},\n{closure},\n{pad}    {gap},\n{pad})?;"
             ),
         };
         ChildEmit::Dynamic {
@@ -806,7 +806,9 @@ impl ViewGen<'_> {
                     ),
                 },
             ),
-            Err(Unwindowed::NoScroll) => (String::new(), "::telar::Unscrolled".to_string()),
+            Err(Unwindowed::NoScroll) => {
+                (String::new(), "::telar::__markup::Unscrolled".to_string())
+            }
             Err(unwindowed) => (String::new(), refused(unwindowed.message())),
         };
         let (key_expr, window) = match key_expr {
@@ -817,17 +819,19 @@ impl ViewGen<'_> {
         let row = self.emit_markup_row(block, pad);
         let closure = &row.closure;
         let placement = match self.sole_markup_loop {
-            Some(sole) if std::ptr::eq(sole, block) => "::telar::LoopAlone",
-            _ => "::telar::LoopBeside",
+            Some(sole) if std::ptr::eq(sole, block) => "::telar::__markup::LoopAlone",
+            _ => "::telar::__markup::LoopBeside",
         };
         let head = format!(
             "{pad}    {window},\n{pad}    {placement},\n{pad}    __m,\n{pad}    {source},\n"
         );
         let call = match key_expr {
             Some(key_expr) => format!(
-                "{pad}::telar::virtual_loop(\n{head}{pad}    |{pattern}| {key_expr},\n{closure},\n{pad})?;"
+                "{pad}::telar::__markup::virtual_loop(\n{head}{pad}    |{pattern}| {key_expr},\n{closure},\n{pad})?;"
             ),
-            None => format!("{pad}::telar::virtual_loop_positional(\n{head}{closure},\n{pad})?;"),
+            None => format!(
+                "{pad}::telar::__markup::virtual_loop_positional(\n{head}{closure},\n{pad})?;"
+            ),
         };
         ChildEmit::Dynamic {
             code: format!("{prelude}{}", row.around(call, pad)),

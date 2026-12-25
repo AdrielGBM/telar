@@ -7,8 +7,8 @@ use crate::registry::{Function, Implementation};
 use crate::syntax::{BinaryOp, Expr, ExprKind, UnaryOp, parse};
 use crate::types::Mismatch;
 use crate::{
-    Budget, Context, Environment, Error, ErrorCode, Errors, Pattern, Reference, Registry, Resolver,
-    Span, Type, Value, eval,
+    Budget, Environment, Error, ErrorCode, Errors, ExpressionValue, Pattern, Reference, Registry,
+    Resolver, SourceRange, Type, TypedPlace, eval,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,7 +29,7 @@ pub(crate) enum Comparison {
 }
 
 pub(crate) enum NodeKind {
-    Literal(Value),
+    Literal(ExpressionValue),
     List(Vec<Node>),
     Reference(Reference, Type),
     Negate(Box<Node>),
@@ -68,11 +68,11 @@ pub(crate) enum NodeKind {
 
 pub(crate) struct Node {
     pub kind: NodeKind,
-    pub span: Span,
+    pub span: SourceRange,
 }
 
 impl Node {
-    fn new(kind: NodeKind, span: Span) -> Self {
+    fn new(kind: NodeKind, span: SourceRange) -> Self {
         Self { kind, span }
     }
 }
@@ -107,7 +107,7 @@ impl Compiled {
     }
 
     /// Evaluates the expression against the current values `resolver` reads, within a fresh [`Budget`]. Never panics: everything that can go wrong is an [`Error`] of kind [`crate::ErrorKind::Evaluation`].
-    pub fn evaluate(&self, resolver: &dyn Resolver) -> Result<Value, Error> {
+    pub fn evaluate(&self, resolver: &dyn Resolver) -> Result<ExpressionValue, Error> {
         eval::evaluate(&self.0.root, resolver, &Budget::new())
     }
 
@@ -117,7 +117,7 @@ impl Compiled {
             return Ok(self);
         }
         Err(Error::mismatch(
-            Span::new(0, self.0.source.len()),
+            SourceRange::new(0, self.0.source.len()),
             ErrorCode::ExpectedType {
                 expected: expected.clone(),
                 found: self.ty().clone(),
@@ -148,7 +148,7 @@ pub fn compile(
 ) -> Result<Compiled, Errors> {
     if source.len() > MAX_SOURCE_BYTES {
         return Err(Error::syntax(
-            Span::new(0, source.len()),
+            SourceRange::new(0, source.len()),
             ErrorCode::SourceTooLong {
                 limit: MAX_SOURCE_BYTES,
             },
@@ -182,12 +182,12 @@ struct Checker<'a> {
 }
 
 impl Checker<'_> {
-    fn fail(&mut self, span: Span, code: ErrorCode) -> (Node, Type) {
+    fn fail(&mut self, span: SourceRange, code: ErrorCode) -> (Node, Type) {
         self.errors.push(Error::mismatch(span, code));
         (Node::new(NodeKind::Invalid, span), Type::Never)
     }
 
-    fn require(&mut self, ty: &Type, expected: &Type, span: Span, context: Context) {
+    fn require(&mut self, ty: &Type, expected: &Type, span: SourceRange, context: TypedPlace) {
         if !expected.accepts(ty) {
             self.errors.push(Error::mismatch(
                 span,
@@ -200,7 +200,7 @@ impl Checker<'_> {
         }
     }
 
-    fn operand(&mut self, expr: &Expr, expected: &Type, context: Context) -> Box<Node> {
+    fn operand(&mut self, expr: &Expr, expected: &Type, context: TypedPlace) -> Box<Node> {
         let (node, ty) = self.check(expr);
         self.require(&ty, expected, expr.span, context);
         Box::new(node)
@@ -208,20 +208,20 @@ impl Checker<'_> {
 
     fn check(&mut self, expr: &Expr) -> (Node, Type) {
         let span = expr.span;
-        let literal = |value: Value| {
+        let literal = |value: ExpressionValue| {
             let ty = value.type_of();
             (Node::new(NodeKind::Literal(value), span), ty)
         };
         match &expr.kind {
-            ExprKind::Number(n) => literal(Value::Number(*n)),
-            ExprKind::Text(text) => literal(Value::Text(Arc::clone(text))),
-            ExprKind::Bool(b) => literal(Value::Bool(*b)),
-            ExprKind::Color(color) => literal(Value::Color(*color)),
+            ExprKind::Number(n) => literal(ExpressionValue::Number(*n)),
+            ExprKind::Text(text) => literal(ExpressionValue::Text(Arc::clone(text))),
+            ExprKind::Bool(b) => literal(ExpressionValue::Bool(*b)),
+            ExprKind::Color(color) => literal(ExpressionValue::Color(*color)),
             ExprKind::List(items) => self.list(items, span),
             ExprKind::Reference(reference) => self.reference(reference, span),
             ExprKind::Name(name) => self.name(name, span),
             ExprKind::Percent(inner) => {
-                let inner = self.operand(inner, &Type::Number, Context::Operator("%"));
+                let inner = self.operand(inner, &Type::Number, TypedPlace::Operator("%"));
                 (Node::new(NodeKind::Hundredth(inner), span), Type::Number)
             }
             ExprKind::Unary(op, inner) => self.unary(*op, inner, span),
@@ -236,7 +236,7 @@ impl Checker<'_> {
                 then,
                 otherwise,
             } => {
-                let condition = self.operand(condition, &Type::Bool, Context::IfCondition);
+                let condition = self.operand(condition, &Type::Bool, TypedPlace::IfCondition);
                 let (then_node, then_ty) = self.check(then);
                 let (otherwise_node, otherwise_ty) = self.check(otherwise);
                 let Some(ty) = then_ty.unify(&otherwise_ty) else {
@@ -263,7 +263,7 @@ impl Checker<'_> {
         }
     }
 
-    fn list(&mut self, items: &[Expr], span: Span) -> (Node, Type) {
+    fn list(&mut self, items: &[Expr], span: SourceRange) -> (Node, Type) {
         let mut element = Type::Never;
         let mut nodes = Vec::with_capacity(items.len());
         for item in items {
@@ -285,7 +285,7 @@ impl Checker<'_> {
         (Node::new(NodeKind::List(nodes), span), Type::list(element))
     }
 
-    fn reference(&mut self, reference: &Reference, span: Span) -> (Node, Type) {
+    fn reference(&mut self, reference: &Reference, span: SourceRange) -> (Node, Type) {
         match self.environment.reference(reference) {
             Ok(ty) => {
                 if !self.references.contains(reference) {
@@ -298,7 +298,7 @@ impl Checker<'_> {
         }
     }
 
-    fn name(&mut self, name: &str, span: Span) -> (Node, Type) {
+    fn name(&mut self, name: &str, span: SourceRange) -> (Node, Type) {
         if let Some(constant) = self.registry.lookup_constant(name) {
             let value = constant.value.clone();
             let ty = value.type_of();
@@ -320,19 +320,19 @@ impl Checker<'_> {
         )
     }
 
-    fn unary(&mut self, op: UnaryOp, inner: &Expr, span: Span) -> (Node, Type) {
+    fn unary(&mut self, op: UnaryOp, inner: &Expr, span: SourceRange) -> (Node, Type) {
         match op {
             UnaryOp::Negate => {
-                let inner = self.operand(inner, &Type::Number, Context::Operator("-"));
+                let inner = self.operand(inner, &Type::Number, TypedPlace::Operator("-"));
                 (Node::new(NodeKind::Negate(inner), span), Type::Number)
             }
             UnaryOp::Plus => {
-                let mut inner = self.operand(inner, &Type::Number, Context::Operator("+"));
+                let mut inner = self.operand(inner, &Type::Number, TypedPlace::Operator("+"));
                 inner.span = span;
                 (*inner, Type::Number)
             }
             UnaryOp::Not => {
-                let inner = self.operand(inner, &Type::Bool, Context::Operator("!"));
+                let inner = self.operand(inner, &Type::Bool, TypedPlace::Operator("!"));
                 (Node::new(NodeKind::Not(inner), span), Type::Bool)
             }
         }
@@ -341,12 +341,12 @@ impl Checker<'_> {
     fn binary(
         &mut self,
         op: BinaryOp,
-        op_span: Span,
+        op_span: SourceRange,
         left: &Expr,
         right: &Expr,
-        span: Span,
+        span: SourceRange,
     ) -> (Node, Type) {
-        let context = Context::Operator(op.symbol());
+        let context = TypedPlace::Operator(op.symbol());
         match op {
             BinaryOp::Add => self.add(left, right, span),
             BinaryOp::Subtract if right.is_percent() => {
@@ -435,18 +435,28 @@ impl Checker<'_> {
         }
     }
 
-    fn add(&mut self, left: &Expr, right: &Expr, span: Span) -> (Node, Type) {
+    fn add(&mut self, left: &Expr, right: &Expr, span: SourceRange) -> (Node, Type) {
         let (left_node, left_ty) = self.check(left);
         let (right_node, right_ty) = self.check(right);
         let joins_text =
             left_ty == Type::Text || (left_ty == Type::Never && right_ty == Type::Text);
         if joins_text {
-            self.require(&right_ty, &Type::Text, right.span, Context::AddAfterText);
+            self.require(&right_ty, &Type::Text, right.span, TypedPlace::AddAfterText);
             let node = NodeKind::Concat(Box::new(left_node), Box::new(right_node));
             return (Node::new(node, span), Type::Text);
         }
-        self.require(&left_ty, &Type::Number, left.span, Context::Operator("+"));
-        self.require(&right_ty, &Type::Number, right.span, Context::Operator("+"));
+        self.require(
+            &left_ty,
+            &Type::Number,
+            left.span,
+            TypedPlace::Operator("+"),
+        );
+        self.require(
+            &right_ty,
+            &Type::Number,
+            right.span,
+            TypedPlace::Operator("+"),
+        );
         let node = if right.is_percent() {
             NodeKind::Relative {
                 subtract: false,
@@ -462,9 +472,9 @@ impl Checker<'_> {
     fn call(
         &mut self,
         name: &str,
-        name_span: Span,
+        name_span: SourceRange,
         arguments: &[Expr],
-        span: Span,
+        span: SourceRange,
     ) -> (Node, Type) {
         let mut nodes = Vec::with_capacity(arguments.len());
         let mut types = Vec::with_capacity(arguments.len());
@@ -525,7 +535,7 @@ impl Checker<'_> {
         form: &Function,
         arguments: &[Expr],
         types: &[Type],
-        span: Span,
+        span: SourceRange,
     ) -> (Node, Type) {
         let signature = form.signature();
         let name = form.name();

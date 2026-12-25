@@ -197,7 +197,7 @@ impl Play {
         viewport: Size,
         ctx: impl FnOnce() -> Result<PreviewContext, PlayError>,
     ) -> Result<Self, PlayError> {
-        crate::open_default_text_metrics();
+        crate::backend::init_default_text_metrics();
         let scope = owner_scope();
         let owner = scope.id();
         let ctx = match ctx() {
@@ -970,7 +970,7 @@ impl Play {
         self.step(format!("expect {count} × {name}"), outcome)
     }
 
-    /// That the last link followed on the canvas went to `destination`: a route, an [`anchor`](crate::anchor), a [locale](crate::in_locale) or an [`external`](crate::external) address, in place or beside. A link followed on a preview's canvas goes nowhere but its [`ActionLog`], so this is where a play sees where a control went.
+    /// That the last link followed on the canvas went to `destination`: a route, a [`page_anchor`](crate::page_anchor), a [locale](crate::in_locale) or an [`external`](crate::external) address, in place or beside. A link followed on a preview's canvas goes nowhere but its [`ActionLog`], so this is where a play sees where a control went.
     pub fn expect_followed(&mut self, destination: impl IntoDestination) -> PlayResult {
         let Some(destination) = destination.into_destination() else {
             let outcome = Err(PlayError::new(
@@ -1057,7 +1057,7 @@ impl Play {
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
-        crate::observe_pointer(event);
+        crate::backend::observe_pointer(event);
         self.canvas().dispatch_own(event)
     }
 
@@ -1077,9 +1077,9 @@ impl Play {
 
     /// Runs `act` with `modifiers` held, as everything asking the keyboard reads them, and lets them go after.
     fn holding(&self, modifiers: ModifiersState, act: impl FnOnce()) {
-        crate::observe_keyboard(&Event::ModifiersChanged { modifiers });
+        crate::backend::observe_keyboard(&Event::ModifiersChanged { modifiers });
         act();
-        crate::observe_keyboard(&Event::ModifiersChanged {
+        crate::backend::observe_keyboard(&Event::ModifiersChanged {
             modifiers: ModifiersState::default(),
         });
     }

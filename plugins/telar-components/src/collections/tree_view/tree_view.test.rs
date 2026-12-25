@@ -1,12 +1,13 @@
 use std::cell::RefCell;
 use std::time::Duration;
 
+use telar::backend::drain_tasks;
 use telar::testing::{
     advance_time, counted_press, key_with, lay_out, moved, named, press, release, route,
 };
 use telar::{
     AccessNode, ComponentList, Delivery, DragItem, DragSession, Event, ModifiersState, PressCount,
-    drain_tasks, relayout_if_dirty,
+    relayout_if_dirty,
 };
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};

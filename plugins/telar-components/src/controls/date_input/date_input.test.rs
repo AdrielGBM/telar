@@ -24,7 +24,7 @@ impl Mounted {
     fn build(locale: &str, date: Option<Date<Iso>>, ranged: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
-        telar::set_system_preferences(telar::SystemPreferences::headless());
+        telar::backend::set_system_preferences(telar::SystemPreferences::headless());
         telar::set_locale(locale.parse().unwrap());
         let (value, range) = (signal(date), signal(None));
         let tree = scoped(|| {

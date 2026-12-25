@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -44,7 +45,7 @@ pub fn one_corner(props: OneCornerProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(logical_border_radius(0.0, 0.0, 0.0, 0.0, Some(20.0), None)) }, children![__text_2])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(130.0).height(64.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(::telar::__markup::logical_border_radius(0.0, 0.0, 0.0, 0.0, Some(20.0), None)) }, children![__text_2])?
         };
         Container::new(LayoutStyle::new().flex_row().gap(14.0).flex_wrap().align_items(AlignItems::CENTER), children![__sbox_0, __sbox_1, __sbox_2])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary).with_text_align(TextAlign::Center) })
     };

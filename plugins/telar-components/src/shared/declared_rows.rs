@@ -5,9 +5,10 @@ use std::hash::Hash;
 use std::mem;
 use std::rc::Rc;
 
+use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow, reads_state};
 use telar::{
-    Children, Context, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo,
-    Reactive, RowGroup, box_item, memo, owner_in_force, reads_state, with_owner,
+    Children, Context, LayoutError, LayoutItem, Memo, Reactive, RowGroup, box_item, memo,
+    owner_in_force, with_owner,
 };
 
 use crate::collections::list::list::{GroupProps, ItemProps};
@@ -168,10 +169,10 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 
 /// The rows a list, a select or a menu holds, keyed by `K`: what their markup declares, kept to be run whenever the host lists its rows, and never built by being declared.
 ///
-/// Written in a `.rsx`, a host's content is its rows; in Rust, it is [`markup`](telar::markup) handed each row's props and component:
+/// Written in a `.rsx`, a host's content is its rows; in Rust, it is [`markup`](telar::__markup::markup) handed each row's props and component:
 ///
 /// ```
-/// use telar::{MarkupCall, MarkupEach, markup};
+/// use telar::__markup::{MarkupCall, MarkupEach, markup};
 /// use telar_components::{ItemProps, Rows, item};
 ///
 /// let fruit: Rows<&str> = markup(|rows| {
@@ -189,7 +190,8 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// A row is a component that declares itself one ([`RowDecl`]): a built-in tag builds where it stands rather than declaring anything, so it is refused where it is written,
 ///
 /// ```compile_fail
-/// use telar::{Container, LayoutStyle, MarkupNode, markup};
+/// use telar::{Container, LayoutStyle};
+/// use telar::__markup::{MarkupNode, markup};
 /// use telar_components::Rows;
 ///
 /// let rows: Rows<u32> = markup(|rows| {
@@ -201,7 +203,7 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// and so is a loop without a `key`, whose rows would have nothing to be named by when its items move:
 ///
 /// ```compile_fail
-/// use telar::{MarkupCall, MarkupPositional, markup};
+/// use telar::__markup::{MarkupCall, MarkupPositional, markup};
 /// use telar_components::{ItemProps, Rows, item};
 ///
 /// let rows: Rows<u32> = markup(|rows| {
@@ -217,7 +219,8 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// A row under an `if` or a `match` gives itself a key ([`NamedRow`]), since the branch shifts the place a row given none would be named by:
 ///
 /// ```compile_fail
-/// use telar::{MarkupCall, MarkupFlow, markup, signal};
+/// use telar::signal;
+/// use telar::__markup::{MarkupCall, MarkupFlow, markup};
 /// use telar_components::{ItemProps, Rows, item};
 ///
 /// let shown = signal(true);
@@ -231,7 +234,7 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// A row keeps none of a call's own keys, since its host lays it out and draws it:
 ///
 /// ```compile_fail
-/// use telar::{MarkupCallKeys, markup};
+/// use telar::__markup::{MarkupCallKeys, markup};
 /// use telar_components::{ItemProps, Rows, item};
 ///
 /// let rows: Rows<String> = markup(|rows| {
@@ -243,7 +246,8 @@ type Recipe<K> = dyn Fn(&mut RowsSink<K>) -> Result<(), LayoutError>;
 /// And a row stands nowhere else, since what it makes is no item ([`DeclaredRow`]):
 ///
 /// ```compile_fail
-/// use telar::{Children, MarkupCall, markup};
+/// use telar::Children;
+/// use telar::__markup::{MarkupCall, markup};
 /// use telar_components::{ItemProps, item};
 ///
 /// let children: Children = markup(|sink| {

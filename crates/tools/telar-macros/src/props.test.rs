@@ -11,70 +11,72 @@ macro_rules! __previews {
     ($($item:tt)*) => {};
 }
 
-pub trait PropNumber<T> {
-    fn into_prop(self) -> T;
-}
+pub mod __markup {
+    pub trait PropNumber<T> {
+        fn into_prop(self) -> T;
+    }
 
-macro_rules! numbers {
-    ($($ty:ty),*) => {$(
-        impl PropNumber<$ty> for $ty {
-            fn into_prop(self) -> $ty {
-                self
+    macro_rules! numbers {
+        ($($ty:ty),*) => {$(
+            impl PropNumber<$ty> for $ty {
+                fn into_prop(self) -> $ty {
+                    self
+                }
             }
+        )*};
+    }
+
+    numbers!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64);
+
+    pub mod prop_kind {
+        pub struct Converted;
+        pub struct Numeric;
+        pub struct Exact;
+    }
+
+    /// Stands in for the runtime's: props a call may place the item of.
+    pub trait InFlow {}
+
+    pub fn in_flow<P: InFlow>(props: P) -> P {
+        props
+    }
+
+    pub struct Given;
+    pub struct Optional;
+
+    /// Stands in for the runtime's, as far as these props take it.
+    pub trait PropOption<T, Kind, Shape> {
+        fn into_option(self) -> Option<T>;
+    }
+
+    impl<T, Kind> PropOption<T, Kind, Optional> for Option<T> {
+        fn into_option(self) -> Option<T> {
+            self
         }
-    )*};
-}
-
-numbers!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64);
-
-pub mod prop_kind {
-    pub struct Converted;
-    pub struct Numeric;
-    pub struct Exact;
-}
-
-/// Stands in for the runtime's: props a call may place the item of.
-pub trait InFlow {}
-
-pub fn in_flow<P: InFlow>(props: P) -> P {
-    props
-}
-
-pub struct Given;
-pub struct Optional;
-
-/// Stands in for the runtime's, as far as these props take it.
-pub trait PropOption<T, Kind, Shape> {
-    fn into_option(self) -> Option<T>;
-}
-
-impl<T, Kind> PropOption<T, Kind, Optional> for Option<T> {
-    fn into_option(self) -> Option<T> {
-        self
     }
-}
 
-impl<T, V: Into<T>> PropOption<T, prop_kind::Converted, Given> for V {
-    fn into_option(self) -> Option<T> {
-        Some(self.into())
+    impl<T, V: Into<T>> PropOption<T, prop_kind::Converted, Given> for V {
+        fn into_option(self) -> Option<T> {
+            Some(self.into())
+        }
     }
-}
 
-impl<T, V: PropNumber<T>> PropOption<T, prop_kind::Numeric, Given> for V {
-    fn into_option(self) -> Option<T> {
-        Some(self.into_prop())
+    impl<T, V: PropNumber<T>> PropOption<T, prop_kind::Numeric, Given> for V {
+        fn into_option(self) -> Option<T> {
+            Some(self.into_prop())
+        }
     }
-}
 
-impl<T> PropOption<T, prop_kind::Exact, Given> for T {
-    fn into_option(self) -> Option<T> {
-        Some(self)
+    impl<T> PropOption<T, prop_kind::Exact, Given> for T {
+        fn into_option(self) -> Option<T> {
+            Some(self)
+        }
     }
-}
 
-/// Stands in for the runtime's: nothing here is state, so nothing is ever read.
-pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) {
-    (read(), false)
+    /// Stands in for the runtime's: nothing here is state, so nothing is ever read.
+    pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) {
+        (read(), false)
+    }
 }
 
 #[derive(Props)]
@@ -169,9 +171,9 @@ pub struct LayeredProps {
     pub label: String,
 }
 
-/// Props a call may hand through `telar::in_flow`, which a call placing the item its component returns does.
-fn placeable<P: telar::InFlow>(props: P) -> P {
-    telar::in_flow(props)
+/// Props a call may hand through `telar::__markup::in_flow`, which a call placing the item its component returns does.
+fn placeable<P: telar::__markup::InFlow>(props: P) -> P {
+    telar::__markup::in_flow(props)
 }
 
 /// A call may place the item a component returns where that item stands in the flow; that one drawn on a layer of its own is refused is the derive's `compile_fail` example.

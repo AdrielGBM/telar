@@ -67,13 +67,15 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets. One with a default, `struct RowProps<K: Clone = Unkeyed>`, is set by a prop marked `#[props(retypes)]` whose value says what it is: the key itself (`key: K`), or a callback the key is handed to (`on_pick: Option<Handler<fn(K)>>`). `props()` starts the builder at the default, so a call that sets no prop naming `K` needs nothing to infer it from. While `K` stands there, a prop that retypes it takes a value of any type the bounds admit and returns the builder holding that type, so `RowProps::props().key(Fruit::Apple)` builds a `RowProps<Fruit>`; every other prop naming `K` (`children: Rows<K>`) follows it, taking a value of the type `K` stands at. Setting any prop naming `K` fixes it, since that prop then holds a value of its type, so a call sets the prop that retypes `K` before those that follow it, as a `.rsx` call does by handing its children last. Every prop naming such a parameter has a default and takes part in no exclusion, and one that retypes it is no `into`, `Reactive`, `Template` or, but for a callback, `some`, whose setters convert what they are handed and could not tell the type from it. A prop whose type names a type parameter names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
 ///
-/// A call that places the item a component returns hands its props through `telar::in_flow`, which takes only props implementing `telar::InFlow`: every props struct does but one marked `#[props(layer)]`, whose component draws on a layer of its own, so placing it is refused:
+/// A call that places the item a component returns hands its props through `telar::__markup::in_flow`, which takes only props implementing `telar::__markup::InFlow`: every props struct does but one marked `#[props(layer)]`, whose component draws on a layer of its own, so placing it is refused:
 ///
 /// ```compile_fail,E0277
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
-/// # pub trait InFlow {}
-/// # pub fn in_flow<P: InFlow>(props: P) -> P { props }
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// #     pub fn in_flow<P: InFlow>(props: P) -> P { props }
+/// # }
 /// use telar_macros::Props;
 /// #[derive(Props)]
 /// #[props(layer)]
@@ -82,7 +84,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 ///     muted: bool,
 /// }
 /// # fn main() {
-/// let _ = in_flow(NoticeProps::props().build());
+/// let _ = telar::__markup::in_flow(NoticeProps::props().build());
 /// # }
 /// ```
 ///
@@ -91,7 +93,9 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
-/// # pub trait InFlow {}
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// # }
 /// use telar_macros::Props;
 /// #[derive(Props)]
 /// struct RowProps {
@@ -110,10 +114,12 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail,E0599
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
-/// # pub trait InFlow {}
-/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
-/// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
-/// # pub mod prop_kind { pub struct Exact; }
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// #     pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// #     pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
+/// #     pub mod prop_kind { pub struct Exact; }
+/// # }
 /// use telar_macros::Props;
 /// #[derive(Props)]
 /// struct LinkProps {
@@ -131,10 +137,12 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail,E0599
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
-/// # pub trait InFlow {}
-/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
-/// # pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
-/// # pub mod prop_kind { pub struct Exact; }
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// #     pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// #     pub trait PropOption<T, Kind, Shape> { fn into_option(self) -> Option<T>; }
+/// #     pub mod prop_kind { pub struct Exact; }
+/// # }
 /// use telar_macros::Props;
 /// #[derive(Props)]
 /// struct LinkProps {
@@ -154,8 +162,10 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```compile_fail
 /// # extern crate self as telar;
 /// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
-/// # pub trait InFlow {}
-/// # pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// #     pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// # }
 /// use telar_macros::Props;
 /// #[derive(Clone, Default)]
 /// struct Unkeyed;
@@ -254,7 +264,7 @@ pub fn __baked_id(input: TokenStream) -> TokenStream {
     }
 }
 
-/// The items of `telar::kw`, the shared vocabulary's words, expanded from the list in `telar-project` so the facade, the transpiler and the editor read one list: `size => ControlSize, …` names the type of each axis, and braces the variants of it no word names. Invoked once, inside the facade.
+/// The items of `telar::__markup::kw`, the shared vocabulary's words, expanded from the list in `telar-project` so the facade, the transpiler and the editor read one list: `size => ControlSize, …` names the type of each axis, and braces the variants of it no word names. Invoked once, inside the facade.
 #[doc(hidden)]
 #[proc_macro]
 pub fn __vocabulary(input: TokenStream) -> TokenStream {
@@ -464,7 +474,7 @@ pub fn app(input: TokenStream) -> TokenStream {
     let hot_reload_prefix = if is_hot_reload {
         let run_host = with_overlay(devtools.as_ref(), |overlay| {
             quote! {
-                ::telar::run_hot_reload_host::<#overlay>(
+                ::telar::backend::run_hot_reload_host::<#overlay>(
                     &lib_path,
                     &hot_port,
                     ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
@@ -1149,7 +1159,7 @@ fn wire_package(
     })
 }
 
-/// Transpile every `.rsx` file under `src/` and declare the module tree — what `app!` does, minus the winit runner. Use this in a crate that drives rsx through a **custom** `Platform` (e.g. a Wayland layer-shell backend) instead of the built-in desktop runner: invoke `telar::rsx_modules!()` at the crate root, then build your own `App` from the transpiled components and run it via `telar::run_with_platform` / `telar::run_multi_with_platform`. Pass a theme type — `rsx_modules!(MyTheme)` — if your `.rsx` calls `use_theme`; otherwise `rsx_modules!()`, which is also the only form a `[telar] library` may use: its `$theme` reads the shared `ThemeTokens`.
+/// Transpile every `.rsx` file under `src/` and declare the module tree — what `app!` does, minus the winit runner. Use this in a crate that drives rsx through a **custom** `Platform` (e.g. a Wayland layer-shell backend) instead of the built-in desktop runner: invoke `telar::rsx_modules!()` at the crate root, then build your own `App` from the transpiled components and run it via `telar::backend::run_with_platform` / `telar::backend::run_multi_with_platform`. Pass a theme type — `rsx_modules!(MyTheme)` — if your `.rsx` calls `use_theme`; otherwise `rsx_modules!()`, which is also the only form a `[telar] library` may use: its `$theme` reads the shared `ThemeTokens`.
 ///
 /// In an application crate it also installs the catalog the crate baked as the binary loads, unless one is installed already, so the one `app!` installs wins over it; a `[telar] library` never installs its own.
 ///

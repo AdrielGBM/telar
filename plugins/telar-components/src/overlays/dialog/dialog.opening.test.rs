@@ -2,10 +2,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use telar::backend::drain_tasks;
 use telar::testing::{play_motion, press, release, route, settle_motion};
 use telar::{
     AccessNode, Accessible, Children, ComponentList, Container, Handler, LayoutStyle, Press,
-    PressAway, Role, RwSignal, drain_tasks, relayout_if_dirty, signal, spawn_task,
+    PressAway, Role, RwSignal, relayout_if_dirty, signal, spawn_task,
 };
 
 use crate::test_support::text_body;
@@ -209,7 +210,7 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
     let runs = Cell::new(0u32);
     let tree = telar::testing::mount(
         move || {
-            let panel = telar::fragment_branches(
+            let panel = telar::__markup::fragment_branches(
                 move || {
                     runs.set(runs.get() + 1);
                     editing.get().map(|_| runs.get()).into_iter().collect()

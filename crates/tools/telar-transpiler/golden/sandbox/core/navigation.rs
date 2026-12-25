@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -31,24 +32,24 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
 
     let __col_0 = {
         let __node_0 = {
-            let __recipe_leading = markup(
+            let __recipe_leading = ::telar::__markup::markup(
                 {
                     let theme = theme.clone();
                 move |__m| {
-                    MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).icon_size(::telar::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
+                    ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).icon_size(::telar::__markup::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
                     Ok(())
                 }
                 }
             );
-            text_input(::telar::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
+            text_input(::telar::__markup::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
         };
         place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)))?;
         let __node_2 = {
-            let __recipe_children = markup(
+            let __recipe_children = ::telar::__markup::markup(
                 {
                     let found = found.clone();
                 move |__m| {
-                    MarkupFlow::repeat(
+                    ::telar::__markup::MarkupFlow::repeat(
                         __m,
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(Area::ALL); __runs.set(__runs.get() + 1); __runs.get() } },
                         {
@@ -57,17 +58,17 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                             for area in Area::ALL {
                                 let area = area.to_owned();
                                 {
-                                    let __recipe_children = markup(
+                                    let __recipe_children = ::telar::__markup::markup(
                                         {
                                             let found = found.clone();
                                             let area = area.clone();
                                         move |__m| {
-                                            MarkupEach::each(
+                                            ::telar::__markup::MarkupEach::each(
                                                 __m,
                                                 { let found = found.clone(); let area = area.clone(); move || found.get().iter().copied().filter(|section| section.area() == area).collect::<Vec<_>>() },
                                                 |section| *section,
                                                 move |__m, section| {
-                                                    MarkupCall::call(__m, ItemProps::props().__follow_label({ let section = section.clone(); move || Reactive::of(move || section.title()) }).build(), item)?;
+                                                    ::telar::__markup::MarkupCall::call(__m, ItemProps::props().__follow_label({ let section = section.clone(); move || Reactive::of(move || section.title()) }).build(), item)?;
                                                     Ok(())
                                                 },
                                                 0.0,
@@ -76,7 +77,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         }
                                         }
                                     );
-                                    MarkupCall::call(__m, GroupProps::props().__follow_label({ let area = area.clone(); move || Reactive::of(move || area.title()) }).children(__recipe_children).build(), group)?;
+                                    ::telar::__markup::MarkupCall::call(__m, GroupProps::props().__follow_label({ let area = area.clone(); move || Reactive::of(move || area.title()) }).children(__recipe_children).build(), group)?;
                                 }
                             }
                             Ok(())
@@ -87,16 +88,16 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 }
                 }
             );
-            let __recipe_empty = markup(
+            let __recipe_empty = ::telar::__markup::markup(
                 {
                     let none_found = none_found.clone();
                 move |__m| {
-                    MarkupCall::call(__m, EmptyStateProps::props().__follow_title({ let none_found = none_found.clone(); move || none_found.get() }).build(), empty_state)?;
+                    ::telar::__markup::MarkupCall::call(__m, EmptyStateProps::props().__follow_title({ let none_found = none_found.clone(); move || none_found.get() }).build(), empty_state)?;
                     Ok(())
                 }
                 }
             );
-            list(::telar::in_flow(ListProps::props().__forward_selection(props.chosen).__follow_label(move || t!("shell.contents")).children(__recipe_children).empty(__recipe_empty).build()))?
+            list(::telar::__markup::in_flow(ListProps::props().__forward_selection(props.chosen).__follow_label(move || t!("shell.contents")).children(__recipe_children).empty(__recipe_empty).build()))?
         };
         place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.flex_grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)))?;
         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).gap(12.0).padding_all(12.0), children![__node_0, __node_2])?.role(::telar::Role::Navigation)

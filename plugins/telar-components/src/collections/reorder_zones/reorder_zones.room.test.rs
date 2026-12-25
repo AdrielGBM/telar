@@ -1,7 +1,8 @@
+use telar::__markup::{MarkupCall, MarkupEach, MarkupVirtual, markup};
 use telar::testing::{hold, key_with, lay_out, moved, press, release, route};
 use telar::{
-    AlignItems, ComponentList, Container, LayoutScrollArea, MarkupCall, MarkupEach, MarkupVirtual,
-    NamedKey, Rect, RwSignal, VirtualRows, box_item, markup, signal,
+    AlignItems, ComponentList, Container, LayoutScrollArea, NamedKey, Rect, RwSignal, VirtualRows,
+    box_item, signal,
 };
 
 use super::*;

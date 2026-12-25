@@ -24,8 +24,8 @@ fn a_surface_without_a_grid_keeps_its_leading() {
 #[test]
 fn a_terminal_reserves_one_cell_whatever_the_font_size() {
     let cell = CellSize::default();
-    telar::open_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
-    telar::set_surface_conventions(SurfaceConventions {
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
+    telar::backend::set_surface_conventions(SurfaceConventions {
         grid: LayoutGrid::from(cell),
         ..telar::SurfaceConventions::default()
     });

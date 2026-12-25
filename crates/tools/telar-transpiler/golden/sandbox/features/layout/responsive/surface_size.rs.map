@@ -16,19 +16,20 @@
 15	.
 16	.
 17	.
-18	2
-19	3
-20	.
-21	6
+18	.
+19	2
+20	3
+21	.
 22	6
 23	6
 24	6
 25	6
 26	6
 27	6
-28	.
+28	6
 29	.
+30	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-140..145	987	`width`
-152..158	1000	`height`
+140..145	1073	`width`
+152..158	1086	`height`

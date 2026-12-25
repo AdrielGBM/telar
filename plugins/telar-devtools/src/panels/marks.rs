@@ -3,10 +3,11 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use telar::backend::transform_clip_rect;
 use telar::{
     Accessible, Border, BorderRadius, Canvas, Container, Insets, LayoutError, LayoutItem,
     LayoutStyle, ReadSignal, Rect, RectStyle, RenderNode, ShapeStyle, TextStyle, TextWrap,
-    Transform, box_item, children, layout_signal, transform_clip_rect, use_theme_tokens,
+    Transform, box_item, children, layout_signal, use_theme_tokens,
 };
 
 use super::accessibility::chosen_rect;

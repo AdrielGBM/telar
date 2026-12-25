@@ -24,7 +24,7 @@ fn lines(tree: &ComponentList) -> Vec<Rect> {
 }
 
 fn on_cells() {
-    crate::open_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(CellSize::default())));
+    crate::init_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(CellSize::default())));
     crate::set_surface_conventions(SurfaceConventions {
         grid: LayoutGrid::new(8.0, ROW).expect("a positive, finite step"),
         ..SurfaceConventions::default()

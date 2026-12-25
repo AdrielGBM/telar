@@ -27,7 +27,7 @@ impl telar::ThemeTokens for Themed {
 
 /// A bar of two items, "Product" holding "Design" and "Resources" holding "Docs", each held open while its signal reads true, at the top of a window 800 px wide.
 fn mounted(product: RwSignal<bool>, resources: RwSignal<bool>) -> ComponentList {
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     let items = Children::new(move || {
         Ok(vec![
             navigation_menu_item(
@@ -190,7 +190,7 @@ fn links(titles: &'static [&'static str]) -> Children {
 
 /// A bar of "Product", whose panel holds the links "Design" and "Prototype" and is held open while `product` reads true, "Resources", whose panel holds "Docs", and the link "Pricing".
 fn bar_of_links(product: RwSignal<bool>) -> ComponentList {
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     let items = Children::new(move || {
         Ok(vec![
             navigation_menu_item(
@@ -305,7 +305,7 @@ fn tab_walks_a_panel_between_its_item_and_the_next_and_shift_tab_walks_it_back()
 fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     let areas = Children::new(|| {
         Ok(vec![
             navigation_menu_item(

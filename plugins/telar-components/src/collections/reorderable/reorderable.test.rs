@@ -1,11 +1,12 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::preview::{Play, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{lay_out_row, moved, press, release, route};
 use telar::{
-    Direction, Key, LayoutItem, LayoutStyle, MarkupCall, MarkupEach, NamedKey, RectStyle, RwSignal,
-    StyledContainer, Text, box_item, focus::Role, markup, signal,
+    Direction, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, RwSignal, StyledContainer, Text,
+    box_item, focus::Role, signal,
 };
 
 use super::*;
@@ -311,7 +312,7 @@ fn a_pill_dragged_past_two_centers_lands_after_them() {
 /// Where each pill is actually drawn, which for one being carried is not where it was laid out.
 fn drawn_at(tree: &telar::ComponentList) -> Vec<f32> {
     let mut found = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command
             && rect.width == held_width()
         {
@@ -458,7 +459,7 @@ fn a_pill_does_not_leave_the_line_the_strip_is_on() {
     route(&mut tree, &moved(160.0, 400.0));
 
     let mut down = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command
             && rect.width == held_width()
         {

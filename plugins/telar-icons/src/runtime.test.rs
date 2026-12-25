@@ -6,9 +6,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use telar::backend::drain_tasks;
 use telar::{
     AvailableSpace, Color, ComponentList, Declared, DrawCommand, LayoutItem, LayoutStyle, Paint,
-    compute_layout, declare, drain_tasks, new_container, reset_layout_runtime,
+    compute_layout, declare, new_container, reset_layout_runtime,
 };
 use telar_icons::{IconProps, RuntimeIcons, SvgDir, icon};
 

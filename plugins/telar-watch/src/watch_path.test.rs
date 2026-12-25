@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use telar::drain_tasks;
+use telar::backend::drain_tasks;
 use telar_watch::watch_path;
 
 fn scratch(name: &str) -> std::path::PathBuf {

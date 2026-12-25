@@ -35,7 +35,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// A component call inside a prop's content written as markup: `MarkupCall::call(__m, props, tag)`, the props built where the call stands and `tag` the component that builds them; or, for a call with keys of its own, `MarkupCallKeys::call_with_keys(__m, props, tag, keys)`, `keys` applying them to the item the component made, which a sink whose holder lays out and draws what it holds refuses.
+    /// A component call inside a prop's content written as markup: `::telar::__markup::MarkupCall::call(__m, props, tag)`, the props built where the call stands and `tag` the component that builds them; or, for a call with keys of its own, `::telar::__markup::MarkupCallKeys::call_with_keys(__m, props, tag, keys)`, `keys` applying them to the item the component made, which a sink whose holder lays out and draws what it holds refuses.
     ///
     /// Either line names both the tag and its `Props`, as `tag(TagProps::props()…)` does elsewhere, for an error on either to be said about the tag.
     pub(super) fn emit_markup_call(&mut self, el: &Element) -> ChildEmit {
@@ -59,7 +59,7 @@ impl ViewGen<'_> {
         };
         let tag = &el.tag;
         let call = match then.is_empty() {
-            true => format!("MarkupCall::call(__m, {props}, {tag})?;"),
+            true => format!("::telar::__markup::MarkupCall::call(__m, {props}, {tag})?;"),
             false => {
                 let made = match name == var {
                     true => name,
@@ -69,7 +69,9 @@ impl ViewGen<'_> {
                     "move |{var}: Box<dyn LayoutItem>| {{{then}\n{pad}    Ok({made})\n{pad}}}"
                 );
                 let keys = self.owning(&call_key_values(el, &self.class_attrs(&el.classes)), &keys);
-                format!("MarkupCallKeys::call_with_keys(__m, {props}, {tag}, {keys})?;")
+                format!(
+                    "::telar::__markup::MarkupCallKeys::call_with_keys(__m, {props}, {tag}, {keys})?;"
+                )
             }
         };
         let code = match before.is_empty() {
@@ -94,7 +96,7 @@ impl ViewGen<'_> {
         // A component drawn on a layer of its own has nothing to place, which `in_flow` refuses to compile; it takes the props the call built, so a generic component's instance is the one the call infers.
         let handed = |props_arg: String| match placed.is_empty() {
             true => props_arg,
-            false => format!("::telar::in_flow({props_arg})"),
+            false => format!("::telar::__markup::in_flow({props_arg})"),
         };
 
         self.indent += 1;
@@ -119,7 +121,7 @@ impl ViewGen<'_> {
             let binding = format!("__recipe_{}", recipe.prop);
             let _ = writeln!(
                 before,
-                "{inner_pad}let {binding} = markup(\n{built}\n{inner_pad});"
+                "{inner_pad}let {binding} = ::telar::__markup::markup(\n{built}\n{inner_pad});"
             );
             let _ = write!(setters, ".{}({binding})", recipe.prop);
         }
@@ -435,7 +437,9 @@ impl ViewGen<'_> {
             (None, None) => format!("{recipe}.build({})?", arguments(None)),
         };
         let placed = match self.child_sinks.last() {
-            Some(ChildSink::Markup) => format!("MarkupNode::nodes(__m, {built});"),
+            Some(ChildSink::Markup) => {
+                format!("::telar::__markup::MarkupNode::nodes(__m, {built});")
+            }
             Some(ChildSink::Slots) => {
                 format!("__slots.extend({built}.into_iter().map(ChildSlot::stat));")
             }
@@ -488,7 +492,7 @@ impl ViewGen<'_> {
     /// - a closure (`on_tap(|| $x += 1)`) becomes a `move` closure with `$signal`s cloned in, which the prop converts into what it holds; a callback prop's setter takes the closure itself, so its arguments are inferred from the [`Handler`](telar::Handler) it fills;
     /// - a lone `$signal` becomes the cloned handle (`count.clone()`);
     /// - numbers become `Int`/`Float`, a hex color a `Color`;
-    /// - a bare lowercase word no binding of the file is named (`size:small`) becomes that name in `telar::kw`, which is the value itself (`ControlSize::Small`);
+    /// - a bare lowercase word no binding of the file is named (`size:small`) becomes that name in `telar::__markup::kw`, which is the value itself (`ControlSize::Small`);
     /// - a name (a binding, a `props` place, a path like `Variant::Ghost`) is handed over as it is, to the prop's `__forward_` setter, since the markup cannot say what it holds: a callback prop takes there a closure, a `Handler` or an `Option` of one;
     /// - anything else is worked out by a closure handed to the prop's `__follow_` setter, so the prop's type decides whether it follows what the closure reads.
     fn component_attr_value(&self, attr: &Attr) -> PropValue {
@@ -511,12 +515,12 @@ impl ViewGen<'_> {
         if v.starts_with('#') {
             return PropValue::Color(hex_to_color_expr(v));
         }
-        // Handed over untyped, since only the prop knows whether `3` is a `u8` or an `f32`: see `telar::PropNumber`.
+        // Handed over untyped, since only the prop knows whether `3` is a `u8` or an `f32`: see `telar::__markup::PropNumber`.
         if let Ok(n) = v.parse::<i64>() {
-            return PropValue::Given(format!("::telar::Int({n})"));
+            return PropValue::Given(format!("::telar::__markup::Int({n})"));
         }
         if let Ok(n) = v.parse::<f32>() {
-            return PropValue::Given(format!("::telar::Float({})", format_f32(n)));
+            return PropValue::Given(format!("::telar::__markup::Float({})", format_f32(n)));
         }
         // Includes the delimiting paren stripped above: `value_start` still points at it, so a span built from `v` would start one byte early and end one short.
         let lead = attr.value.text().len() - attr.value.text().trim_start().len() + delimiters;
@@ -582,9 +586,12 @@ impl PropValue {
     }
 }
 
-/// `word`, written at `start`, as the value of that name in `telar::kw`, its own text mapped back so a word no axis has is rustc's error on it.
+/// `word`, written at `start`, as the value of that name in `telar::__markup::kw`, its own text mapped back so a word no axis has is rustc's error on it.
 pub(crate) fn vocabulary_word(word: &str, start: usize) -> String {
-    format!("::telar::kw::{}{word}", expr_marker(start, word.len()))
+    format!(
+        "::telar::__markup::kw::{}{word}",
+        expr_marker(start, word.len())
+    )
 }
 
 impl ViewGen<'_> {

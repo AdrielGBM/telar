@@ -1,22 +1,22 @@
-//! The evaluator: a checked tree and a [`Resolver`] into a [`Value`], or an [`Error`] — never a panic.
+//! The evaluator: a checked tree and a [`Resolver`] into an [`ExpressionValue`], or an [`Error`] — never a panic.
 
 use crate::compile::{Arithmetic, Comparison, Node, NodeKind};
 use crate::registry::Arguments;
-use crate::{Budget, CallError, Error, ErrorCode, Resolver, Span, Value};
+use crate::{Budget, CallError, Error, ErrorCode, ExpressionValue, Resolver, SourceRange};
 
 pub(crate) fn evaluate(
     node: &Node,
     resolver: &dyn Resolver,
     budget: &Budget,
-) -> Result<Value, Error> {
+) -> Result<ExpressionValue, Error> {
     let span = node.span;
     Ok(match &node.kind {
         NodeKind::Literal(value) => value.clone(),
         NodeKind::List(items) => {
             budget
-                .charge(items.len().saturating_mul(size_of::<Value>()))
+                .charge(items.len().saturating_mul(size_of::<ExpressionValue>()))
                 .map_err(|error| refused(span, error))?;
-            Value::List(
+            ExpressionValue::List(
                 items
                     .iter()
                     .map(|item| evaluate(item, resolver, budget))
@@ -29,7 +29,7 @@ pub(crate) fn evaluate(
                 .map_err(|error| Error::evaluation(span, ErrorCode::Host(error)))?;
             if !value.conforms_to(ty) {
                 let code = match value {
-                    Value::Number(_) => ErrorCode::ReferenceNotFinite {
+                    ExpressionValue::Number(_) => ErrorCode::ReferenceNotFinite {
                         reference: reference.clone(),
                         declared: ty.clone(),
                     },
@@ -43,9 +43,11 @@ pub(crate) fn evaluate(
             }
             value
         }
-        NodeKind::Negate(inner) => Value::Number(-number(inner, resolver, budget)?),
-        NodeKind::Not(inner) => Value::Bool(!boolean(inner, resolver, budget)?),
-        NodeKind::Hundredth(inner) => Value::Number(number(inner, resolver, budget)? / 100.0),
+        NodeKind::Negate(inner) => ExpressionValue::Number(-number(inner, resolver, budget)?),
+        NodeKind::Not(inner) => ExpressionValue::Bool(!boolean(inner, resolver, budget)?),
+        NodeKind::Hundredth(inner) => {
+            ExpressionValue::Number(number(inner, resolver, budget)? / 100.0)
+        }
         NodeKind::Arithmetic(op, left, right) => {
             let left = number(left, resolver, budget)?;
             let divisor_span = right.span;
@@ -60,7 +62,7 @@ pub(crate) fn evaluate(
                 Arithmetic::Divide => left / right,
                 Arithmetic::Power => left.powf(right),
             };
-            Value::Number(finite(result, span)?)
+            ExpressionValue::Number(finite(result, span)?)
         }
         NodeKind::Relative {
             subtract,
@@ -74,7 +76,7 @@ pub(crate) fn evaluate(
             } else {
                 base + change
             };
-            Value::Number(finite(result, span)?)
+            ExpressionValue::Number(finite(result, span)?)
         }
         NodeKind::Concat(left, right) => {
             let left = evaluate(left, resolver, budget)?;
@@ -85,18 +87,18 @@ pub(crate) fn evaluate(
             budget
                 .charge(left.len().saturating_add(right.len()))
                 .map_err(|error| refused(span, error))?;
-            Value::text(format!("{left}{right}"))
+            ExpressionValue::text(format!("{left}{right}"))
         }
         NodeKind::Compare(comparison, left, right) => {
             let left = evaluate(left, resolver, budget)?;
             let right = evaluate(right, resolver, budget)?;
             let ordering = match (&left, &right) {
-                (Value::Number(a), Value::Number(b)) => a.partial_cmp(b),
-                (Value::Text(a), Value::Text(b)) => Some(a.cmp(b)),
+                (ExpressionValue::Number(a), ExpressionValue::Number(b)) => a.partial_cmp(b),
+                (ExpressionValue::Text(a), ExpressionValue::Text(b)) => Some(a.cmp(b)),
                 _ => None,
             }
             .ok_or_else(|| mistyped(span))?;
-            Value::Bool(match comparison {
+            ExpressionValue::Bool(match comparison {
                 Comparison::Less => ordering.is_lt(),
                 Comparison::LessEqual => ordering.is_le(),
                 Comparison::Greater => ordering.is_gt(),
@@ -109,14 +111,14 @@ pub(crate) fn evaluate(
             right,
         } => {
             let equal = evaluate(left, resolver, budget)? == evaluate(right, resolver, budget)?;
-            Value::Bool(equal != *negate)
+            ExpressionValue::Bool(equal != *negate)
         }
-        NodeKind::And(left, right) => {
-            Value::Bool(boolean(left, resolver, budget)? && boolean(right, resolver, budget)?)
-        }
-        NodeKind::Or(left, right) => {
-            Value::Bool(boolean(left, resolver, budget)? || boolean(right, resolver, budget)?)
-        }
+        NodeKind::And(left, right) => ExpressionValue::Bool(
+            boolean(left, resolver, budget)? && boolean(right, resolver, budget)?,
+        ),
+        NodeKind::Or(left, right) => ExpressionValue::Bool(
+            boolean(left, resolver, budget)? || boolean(right, resolver, budget)?,
+        ),
         NodeKind::If {
             condition,
             then,
@@ -147,7 +149,7 @@ pub(crate) fn evaluate(
             })?;
             if !value.conforms_to(returns) {
                 let code = match value {
-                    Value::Number(_) => ErrorCode::NoFiniteResult { name: name.clone() },
+                    ExpressionValue::Number(_) => ErrorCode::NoFiniteResult { name: name.clone() },
                     _ => ErrorCode::ResultType {
                         name: name.clone(),
                         declared: returns.clone(),
@@ -174,7 +176,7 @@ fn boolean(node: &Node, resolver: &dyn Resolver, budget: &Budget) -> Result<bool
         .ok_or_else(|| mistyped(node.span))
 }
 
-fn finite(result: f64, span: Span) -> Result<f64, Error> {
+fn finite(result: f64, span: SourceRange) -> Result<f64, Error> {
     if result.is_finite() {
         Ok(result)
     } else if result.is_nan() {
@@ -184,11 +186,11 @@ fn finite(result: f64, span: Span) -> Result<f64, Error> {
     }
 }
 
-fn refused(span: Span, error: CallError) -> Error {
+fn refused(span: SourceRange, error: CallError) -> Error {
     Error::evaluation(span, error.code)
 }
 
-fn mistyped(span: Span) -> Error {
+fn mistyped(span: SourceRange) -> Error {
     Error::evaluation(span, ErrorCode::MistypedValue)
 }
 

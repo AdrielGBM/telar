@@ -191,14 +191,14 @@ fn danger_frames_and_days(error: bool) -> (Vec<telar::Rect>, Vec<telar::Rect>) {
     });
     relayout_if_dirty();
     let mut frames = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, style } = command
             && style
                 .border
                 .as_ref()
                 .is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink())
         {
-            frames.push(telar::transform_clip_rect(matrix, *rect));
+            frames.push(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     (frames, crate::test_support::drawn(Role::GridCell))

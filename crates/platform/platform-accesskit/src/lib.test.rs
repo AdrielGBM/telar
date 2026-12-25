@@ -794,7 +794,7 @@ mod from_a_screen {
         renderer_text::fonts::install_test_face()
             .expect("nothing in this binary measured text before the test face was installed");
         ui_core::reset_layout_runtime();
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+        ui_core::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
         focus::clear();
         ui_core::set_surface_size(Size::new(WIDTH as f32, HEIGHT as f32));
         let mut tree = ComponentList::new(WindowRoot::new(build().expect("the screen builds")));
@@ -1022,7 +1022,7 @@ mod from_a_screen {
         renderer_text::fonts::install_test_face()
             .expect("nothing in this binary measured text before the test face was installed");
         ui_core::reset_layout_runtime();
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+        ui_core::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
         focus::clear();
         ui_core::set_surface_size(Size::new(WIDTH as f32, HEIGHT as f32));
         let bar = Container::new(

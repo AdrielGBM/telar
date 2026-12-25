@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
-use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, RwSignal, markup, signal};
+use telar::__markup::markup;
+use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, RwSignal, signal};
 
 use super::*;
 use crate::shared::collection::CollectionState;

@@ -287,7 +287,10 @@ fn the_prelude_is_imported_between_telar_and_the_crate() {
     .unwrap();
     let code = &files[0].source.rust_code;
 
-    let header: Vec<&str> = code.lines().filter(|line| line.contains(" use ")).collect();
+    let header: Vec<&str> = code
+        .lines()
+        .filter(|line| line.contains(" use ") && !line.contains("__markup"))
+        .collect();
     assert_eq!(
         header,
         [

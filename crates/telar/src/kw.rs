@@ -1,6 +1,6 @@
 //! The words a `.rsx` writes bare for a value every component shares: `size:small`, `variant:ghost`, `tone:danger`, `side:end`, `orientation:horizontal`.
 //!
-//! A `.rsx` transpiles knowing nothing of the props it calls, so a bare lowercase word that is no binding of its file is written as the name of that word here, `telar::kw::small`, which is the value itself, [`ControlSize::Small`]. A word no axis has, or one of another axis than the prop's, is the compiler's error on the line that wrote it. A binding of the same name wins, as it does for every bare word.
+//! A `.rsx` transpiles knowing nothing of the props it calls, so a bare lowercase word that is no binding of its file is written as the name of that word here, `telar::__markup::kw::small`, which is the value itself, [`ControlSize::Small`]. A word no axis has, or one of another axis than the prop's, is the compiler's error on the line that wrote it. A binding of the same name wins, as it does for every bare word.
 //!
 //! The words are one closed list, which also feeds the editor's completion, and each is its value's text form as a preview arg, in a matrix (`size:[small regular large]`), a link and stored state.
 

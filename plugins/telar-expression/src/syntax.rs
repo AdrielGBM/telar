@@ -5,7 +5,7 @@ use std::sync::Arc;
 use telar::Color;
 
 use crate::lexer::{Token, TokenKind, lex};
-use crate::{Closing, Error, ErrorCode, Found, Reference, Span};
+use crate::{Closing, Error, ErrorCode, Found, Reference, SourceRange};
 
 /// How deep an expression may nest, counting both brackets and chains of operators. The checker and the evaluator recurse over the tree, so an unbounded one could overflow the stack on hostile input; this bound is what keeps them total.
 pub const MAX_DEPTH: u32 = 128;
@@ -67,7 +67,7 @@ pub(crate) enum ExprKind {
     Unary(UnaryOp, Box<Expr>),
     Binary {
         op: BinaryOp,
-        op_span: Span,
+        op_span: SourceRange,
         left: Box<Expr>,
         right: Box<Expr>,
     },
@@ -78,7 +78,7 @@ pub(crate) enum ExprKind {
     },
     Call {
         name: String,
-        name_span: Span,
+        name_span: SourceRange,
         arguments: Vec<Expr>,
     },
 }
@@ -86,12 +86,12 @@ pub(crate) enum ExprKind {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Expr {
     pub kind: ExprKind,
-    pub span: Span,
+    pub span: SourceRange,
     depth: u32,
 }
 
 impl Expr {
-    fn new(kind: ExprKind, span: Span) -> Self {
+    fn new(kind: ExprKind, span: SourceRange) -> Self {
         let child = |expr: &Expr| expr.depth;
         let deepest = match &kind {
             ExprKind::Number(_)
@@ -131,7 +131,7 @@ pub(crate) fn parse(source: &str) -> Result<Expr, Error> {
     let tokens = lex(source)?;
     if tokens.is_empty() {
         return Err(Error::syntax(
-            Span::new(0, source.len()),
+            SourceRange::new(0, source.len()),
             ErrorCode::EmptyExpression,
         ));
     }
@@ -169,19 +169,19 @@ impl Parser<'_> {
         self.peek().map(|token| &token.kind)
     }
 
-    fn eat(&mut self, kind: &TokenKind) -> Option<Span> {
+    fn eat(&mut self, kind: &TokenKind) -> Option<SourceRange> {
         let token = self.peek().filter(|token| token.kind == *kind)?;
         let span = token.span;
         self.at += 1;
         Some(span)
     }
 
-    fn here(&self) -> Span {
+    fn here(&self) -> SourceRange {
         self.peek()
-            .map_or(Span::point(self.end), |token| token.span)
+            .map_or(SourceRange::point(self.end), |token| token.span)
     }
 
-    fn expect(&mut self, kind: &TokenKind, closing: Closing) -> Result<Span, Error> {
+    fn expect(&mut self, kind: &TokenKind, closing: Closing) -> Result<SourceRange, Error> {
         if let Some(span) = self.eat(kind) {
             return Ok(span);
         }
@@ -313,7 +313,7 @@ impl Parser<'_> {
     fn primary(&mut self) -> Result<Expr, Error> {
         let Some(token) = self.peek().cloned() else {
             return Err(Error::syntax(
-                Span::point(self.end),
+                SourceRange::point(self.end),
                 ErrorCode::ExpectedValue { found: Found::End },
             ));
         };
@@ -344,7 +344,7 @@ impl Parser<'_> {
         Ok(Expr::new(kind, span))
     }
 
-    fn group(&mut self, open: Span, close: &TokenKind) -> Result<Expr, Error> {
+    fn group(&mut self, open: SourceRange, close: &TokenKind) -> Result<Expr, Error> {
         let mut inner = self.expression()?;
         let close = self.expect(close, Closing::Group)?;
         inner.span = open.to(close);
@@ -365,7 +365,7 @@ impl Parser<'_> {
         }
     }
 
-    fn named(&mut self, name: String, span: Span) -> Result<Expr, Error> {
+    fn named(&mut self, name: String, span: SourceRange) -> Result<Expr, Error> {
         let lowered = name.to_ascii_lowercase();
         match lowered.as_str() {
             "true" => return Ok(Expr::new(ExprKind::Bool(true), span)),

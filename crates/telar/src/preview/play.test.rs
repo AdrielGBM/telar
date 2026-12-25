@@ -569,7 +569,7 @@ fn a_drag_carries_the_pointer_from_the_node_and_lets_go_there() {
 }
 
 fn hosted(entry: PreviewEntry, failures: &CaughtFailures) -> (PreviewContext, Rc<NestedCanvas>) {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let ctx = PreviewContext::for_entry_with(&entry, Args::in_memory_for(&entry)).unwrap();
     let (built, record) = (ctx.clone(), failures.clone());
     let size = Size::new(320.0, 240.0);
@@ -792,7 +792,7 @@ fn opened() -> &'static std::sync::Arc<Opened> {
 #[test]
 fn a_link_followed_on_the_canvas_is_logged_where_it_went_and_leaves_nothing_outside() {
     let opened = opened();
-    crate::receive_location_history(vec![crate::Location::root()]);
+    crate::backend::receive_location_history(vec![crate::Location::root()]);
     let mut play = Play::mount(&entry(links)).unwrap();
 
     play.click(a_link("Guide")).unwrap();

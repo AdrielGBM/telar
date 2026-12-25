@@ -9,7 +9,8 @@ use platform_headless::HeadlessWindow;
 #[path = "nav.test.rs"]
 mod nav;
 
-use telar::{AppPathsProvider, LocalApp, NoPaths, build_surface_handler};
+use telar::backend::{LocalApp, build_surface_handler};
+use telar::{AppPathsProvider, NoPaths};
 
 /// One loop iteration that delivers an event, returning the pace the handler asks to be woken at.
 fn feed(

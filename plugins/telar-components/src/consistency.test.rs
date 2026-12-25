@@ -456,10 +456,10 @@ fn two_choices() -> crate::Rows<&'static str> {
 }
 
 fn two_items(size: ControlSize) -> crate::Rows<crate::NoKey> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         for label in ["Cut", "Copy"] {
             let row = crate::ItemProps::props().label(label).size(size).build();
-            telar::MarkupCall::call(rows, row, crate::item)?;
+            telar::__markup::MarkupCall::call(rows, row, crate::item)?;
         }
         Ok(())
     })
@@ -561,12 +561,20 @@ fn row_probes() -> Vec<Rows> {
             build: |size| {
                 crate::list(
                     crate::ListProps::props()
-                        .children(telar::markup(|rows| {
+                        .children(telar::__markup::markup(|rows| {
                             let row = |key, label| {
                                 crate::ItemProps::props().key(key).label(label).build()
                             };
-                            telar::MarkupCall::call(rows, row("cut", "Cut"), crate::item)?;
-                            telar::MarkupCall::call(rows, row("copy", "Copy"), crate::item)
+                            telar::__markup::MarkupCall::call(
+                                rows,
+                                row("cut", "Cut"),
+                                crate::item,
+                            )?;
+                            telar::__markup::MarkupCall::call(
+                                rows,
+                                row("copy", "Copy"),
+                                crate::item,
+                            )
                         }))
                         .label("Edit")
                         .size(size)
@@ -581,22 +589,22 @@ fn row_probes() -> Vec<Rows> {
             build: |size| {
                 crate::table(
                     crate::TableProps::props()
-                        .children(telar::markup(|table| {
+                        .children(telar::__markup::markup(|table| {
                             let name = crate::TableColumnProps::props()
                                 .id("name")
                                 .label("Name")
                                 .fixed(120.0)
                                 .build();
-                            telar::MarkupCall::call(table, name, crate::table_column)?;
-                            let cells = telar::markup(|cells| {
+                            telar::__markup::MarkupCall::call(table, name, crate::table_column)?;
+                            let cells = telar::__markup::markup(|cells| {
                                 let file = crate::CellProps::props().text("lib.rs").build();
-                                telar::MarkupCall::call(cells, file, crate::cell)
+                                telar::__markup::MarkupCall::call(cells, file, crate::cell)
                             });
                             let row = crate::TableRowProps::props()
                                 .key("a")
                                 .children(cells)
                                 .build();
-                            telar::MarkupCall::call(table, row, crate::table_row)
+                            telar::__markup::MarkupCall::call(table, row, crate::table_row)
                         }))
                         .on_activate(|_| {})
                         .label("Files")
@@ -847,7 +855,7 @@ fn every_floating_panel_rounds_by_its_role() {
     for probe in panel_probes() {
         fresh_layout_runtime();
         set_theme(Distinct);
-        telar::set_surface_size(telar::Size::new(800.0, 600.0));
+        telar::backend::set_surface_size(telar::Size::new(800.0, 600.0));
         let tree = (probe.show)();
         let corners = filled_corners(&tree);
         let has = |corner: Corner| corners.iter().any(|r| (r - corner.radius()).abs() < 0.01);
@@ -1088,7 +1096,7 @@ fn every_pointer_target_is_at_least_the_smallest_target_at_every_size() {
         for &size in SIZES {
             fresh_layout_runtime();
             set_theme(Distinct);
-            telar::set_surface_size(telar::Size::new(800.0, 600.0));
+            telar::backend::set_surface_size(telar::Size::new(800.0, 600.0));
             let mut built = scoped(|| {
                 mounted(clear_of_the_edge(
                     (pointed.build)(size).expect("the control builds"),

@@ -1,7 +1,8 @@
 use std::cell::Cell;
 
+use telar::backend::GuestPanic;
 use telar::testing::{key_with, moved, named, press, release};
-use telar::{Delivery, GuestPanic, Insets, Rect};
+use telar::{Delivery, Insets, Rect};
 
 use super::*;
 use web_time::Instant;
@@ -23,9 +24,12 @@ fn chord(key: char) -> Event {
 fn drawn(dev: &mut DevTools) -> Vec<(String, Rect)> {
     let mut found = Vec::new();
     let frame = dev.on_frame(&[], WIDTH, HEIGHT, false);
-    telar::for_each_with_matrix(&frame, |command, matrix| {
+    telar::backend::for_each_with_matrix(&frame, |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command {
-            found.push((text.to_string(), telar::transform_clip_rect(matrix, *rect)));
+            found.push((
+                text.to_string(),
+                telar::backend::transform_clip_rect(matrix, *rect),
+            ));
         }
     });
     found
@@ -72,20 +76,20 @@ fn press_control(dev: &mut DevTools, name: &str) {
 
 /// A failed build with two errors in `.rsx` files.
 fn two_errors() -> BuildOutcome {
-    let error = |message: &str, file: &str, line: u32| telar::BuildError {
+    let error = |message: &str, file: &str, line: u32| telar::backend::BuildError {
         message: message.into(),
-        at: Some(telar::SourceSpot {
+        at: Some(telar::backend::SourceSpot {
             file: file.into(),
             line,
             columns: Some(9..14),
         }),
-        excerpt: Some(telar::SourceExcerpt {
+        excerpt: Some(telar::backend::SourceExcerpt {
             first_line: line,
             lines: vec!["    count + 1".into()],
         }),
         notes: vec![],
     };
-    BuildOutcome::Failed(telar::BuildReport {
+    BuildOutcome::Failed(telar::backend::BuildReport {
         errors: vec![
             error("cannot find value `count` in this scope", "src/app.rsx", 12),
             error("mismatched types", "src/totals.rsx", 4),
@@ -372,9 +376,12 @@ fn the_stats_and_the_inspector_drawer_share_the_window_without_covering_each_oth
 
     let mut found = Vec::new();
     let frame = dev.on_frame(&[], NARROW, HEIGHT, false);
-    telar::for_each_with_matrix(&frame, |command, matrix| {
+    telar::backend::for_each_with_matrix(&frame, |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command {
-            found.push((text.to_string(), telar::transform_clip_rect(matrix, *rect)));
+            found.push((
+                text.to_string(),
+                telar::backend::transform_clip_rect(matrix, *rect),
+            ));
         }
     });
     let left_of = |name: &str| {
@@ -567,7 +574,9 @@ fn the_panel_shows_each_error_of_a_failed_build_until_a_build_lands() {
 #[test]
 fn a_failure_with_nothing_to_point_at_is_shown_as_its_text() {
     let mut dev = devtools();
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
+    dev.set_build_outcome(BuildOutcome::Failed(
+        telar::backend::BuildReport::from_text(ERROR),
+    ));
     assert!(shows(&mut dev, "Build failed"));
     assert!(
         shows(&mut dev, "src/app.rs:12:9"),
@@ -603,7 +612,9 @@ fn a_folded_failure_waits_in_the_corner_until_asked_for_or_replaced() {
     );
 
     press_control(&mut dev, "Fold away");
-    dev.set_build_outcome(BuildOutcome::Failed(telar::BuildReport::from_text(ERROR)));
+    dev.set_build_outcome(BuildOutcome::Failed(
+        telar::backend::BuildReport::from_text(ERROR),
+    ));
     assert!(
         shows(&mut dev, "Build failed"),
         "a different failure opens it"

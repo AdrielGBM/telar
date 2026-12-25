@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -35,9 +36,9 @@ pub fn chosen_scheme(props: ChosenSchemeProps) -> Result<Box<dyn LayoutItem>, La
             )?
         };
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("System").variant(::telar::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::System)).build())?;
-            let __node_1 = button(ButtonProps::props().label("Light").variant(::telar::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::Light)).build())?;
-            let __node_2 = button(ButtonProps::props().label("Dark").variant(::telar::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::Dark)).build())?;
+            let __node_0 = button(ButtonProps::props().label("System").variant(::telar::__markup::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::System)).build())?;
+            let __node_1 = button(ButtonProps::props().label("Light").variant(::telar::__markup::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::Light)).build())?;
+            let __node_2 = button(ButtonProps::props().label("Dark").variant(::telar::__markup::kw::ghost).on_press(move |_| telar::set_scheme_preference(telar::SchemePreference::Dark)).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).flex_wrap(), children![__node_0, __node_1, __node_2])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_0, __row_0])?

@@ -61,7 +61,7 @@ fn the_roots_literals_are_read_through_the_args() {
     );
     for (key, value) in [
         ("label", "\"I agree\""),
-        ("size", "::telar::Int(12)"),
+        ("size", "::telar::__markup::Int(12)"),
         ("count", "3u32"),
         ("ghost", "true"),
         ("on", "true"),
@@ -167,7 +167,7 @@ fn declared_values_are_read_once_per_build() {
     }
     assert!(!code.contains("agree.get()"), "{code}");
     assert!(
-        !code.contains("::telar::kw::size"),
+        !code.contains("::telar::__markup::kw::size"),
         "a value is its binding, not a word: {code}"
     );
     assert!(code.contains("actions.log(\"on_change\""), "{code}");

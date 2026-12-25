@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::{HostError, Type, Value};
+use crate::{ExpressionValue, HostError, Type};
 
 /// A `$name` or `$name.path.to.field` an expression reads. What it names is entirely the host's business.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -57,14 +57,14 @@ impl<F: Fn(&Reference) -> Result<Type, HostError>> Environment for F {
 ///
 /// For a reactive binding, read the host's signal with `.get()` here: only what an evaluation actually reads becomes a dependency, so an `if` branch not taken subscribes to nothing. A value that does not fit the type the [`Environment`] declared is an evaluation error, never trusted.
 ///
-/// A closure `Fn(&Reference) -> Result<Value, HostError>` is one; the `Err` is shown at the reference, for a reading that has no value yet.
+/// A closure `Fn(&Reference) -> Result<ExpressionValue, HostError>` is one; the `Err` is shown at the reference, for a reading that has no value yet.
 pub trait Resolver {
     /// The current value of `reference`, or why it has none yet.
-    fn read(&self, reference: &Reference) -> Result<Value, HostError>;
+    fn read(&self, reference: &Reference) -> Result<ExpressionValue, HostError>;
 }
 
-impl<F: Fn(&Reference) -> Result<Value, HostError>> Resolver for F {
-    fn read(&self, reference: &Reference) -> Result<Value, HostError> {
+impl<F: Fn(&Reference) -> Result<ExpressionValue, HostError>> Resolver for F {
+    fn read(&self, reference: &Reference) -> Result<ExpressionValue, HostError> {
         self(reference)
     }
 }
@@ -80,7 +80,7 @@ impl Environment for Closed {
 }
 
 impl Resolver for Closed {
-    fn read(&self, reference: &Reference) -> Result<Value, HostError> {
+    fn read(&self, reference: &Reference) -> Result<ExpressionValue, HostError> {
         Err(HostError::new("unreadable", format!("{reference} cannot be read here")).arg(reference))
     }
 }

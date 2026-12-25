@@ -20,10 +20,12 @@ use crate::{
     PointerSource, PressCount,
 };
 
+pub use reactive_core::{advance_clock, reset_runtime, reset_timers};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
 pub use renderer_dom::{CanvasTextMetrics, DomRenderer};
 #[cfg(feature = "hardware")]
 pub use renderer_hardware::testing::skip_without_gpu;
+pub use services_core::Scope;
 pub use ui_core::{live_node_count, reset_keyboard};
 pub use ui_tree::set_element_capture;
 
@@ -93,7 +95,7 @@ pub fn install_test_face() {
             "the test face cannot be the only one: {error}. Every test in this binary that measures text has to call `install_test_face` before it does"
         );
     }
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
 }
 
 /// Every string the tree draws, in draw order.
@@ -298,7 +300,7 @@ pub fn hold(is_shift: bool, is_alt: bool) -> ModifiersState {
         is_alt,
         ..Default::default()
     };
-    crate::observe_keyboard(&Event::ModifiersChanged { modifiers });
+    crate::backend::observe_keyboard(&Event::ModifiersChanged { modifiers });
     modifiers
 }
 
@@ -309,10 +311,10 @@ pub fn route(tree: &mut ComponentList, event: &Event) {
     let mut event = event.clone();
     ui_core::count_press(&mut event);
     let event = &event;
-    crate::observe_keyboard(event);
-    crate::observe_pointer(event);
+    crate::backend::observe_keyboard(event);
+    crate::backend::observe_pointer(event);
     crate::batch(|| {
-        if !crate::dispatch_overlays(event) {
+        if !crate::backend::dispatch_overlays(event) {
             tree.on_event(event);
         } else if matches!(event, Event::PointerMoved { .. }) {
             ui_core::covered(|| tree.on_event(event));
@@ -322,14 +324,14 @@ pub fn route(tree: &mut ComponentList, event: &Event) {
 
 /// Lets `by` pass on the clock ([`clock_now`](crate::clock_now)) and runs every [`run_after`](crate::run_after) that came due, as the runner's next frame would, without the test waiting it out.
 pub fn advance_time(by: Duration) {
-    crate::advance_clock(by);
-    crate::fire_timers();
+    advance_clock(by);
+    crate::backend::fire_timers();
 }
 
 /// Lets `by` pass on the clock and plays every animation in flight across it, as the runner's frames would, without the test waiting it out: what a test reads partway through an entrance or an exit. A timer that came due meanwhile runs at the next [`advance_time`].
 pub fn play_motion(by: Duration) {
     motion_core::tick();
-    crate::advance_clock(by);
+    advance_clock(by);
     motion_core::tick();
 }
 
@@ -338,7 +340,7 @@ pub fn settle_motion() {
     motion_core::tick();
     let mut played = Duration::ZERO;
     while motion_core::has_active() && played < SETTLE_LIMIT {
-        crate::advance_clock(crate::runner::FRAME_BUDGET);
+        advance_clock(crate::runner::FRAME_BUDGET);
         motion_core::tick();
         played += crate::runner::FRAME_BUDGET;
     }

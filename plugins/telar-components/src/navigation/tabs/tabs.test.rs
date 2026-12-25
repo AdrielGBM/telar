@@ -346,11 +346,11 @@ fn hint_and_first_tab(orientation: Axis) -> (Rect, Rect) {
         let _ = tree.commands();
     }
     let mut hint = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let DrawCommand::Text { text, rect, .. } = command
             && text.as_ref() == "Layers"
         {
-            hint.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+            hint.get_or_insert(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     (hint.expect("the tab's hint shows"), drawn(Role::Tab)[0])

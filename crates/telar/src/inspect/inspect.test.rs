@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use super::*;
+use crate::backend::transform_clip_rect;
 use crate::{
     AccessRule, AvailableSpace, Color, ComponentList, Container, LayoutError, LayoutItem,
     LayoutStyle, NestedCanvas, Rect, RectStyle, Role, ShapeStyle, SizeDimension, StyledContainer,
     SurfaceCanvas, SurfaceFrame, Text, TextStyle, box_item, compute_layout, relayout_if_dirty,
-    transform_clip_rect,
 };
 
 const WINDOW: f32 = 400.0;
@@ -80,7 +80,7 @@ fn window(canvas: &Rc<NestedCanvas>, backdrop: Color) -> ComponentList {
     )
     .unwrap();
     let root = content.layout_node();
-    crate::set_surface_size(crate::Size::new(WINDOW, WINDOW));
+    crate::backend::set_surface_size(crate::Size::new(WINDOW, WINDOW));
     let tree = ComponentList::new(ui_core::WindowRoot::new(box_item(content)));
     compute_layout(
         root,
@@ -98,7 +98,7 @@ fn placed(canvas: &SurfaceCanvas, rect: Rect) -> Rect {
 
 #[test]
 fn the_window_and_the_canvas_agree_on_what_a_reader_is_told_inside_the_canvas() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     crate::reset_layout_runtime();
     crate::focus::clear();
     let canvas = canvas();
@@ -176,7 +176,7 @@ fn a_surface_nobody_can_enter_any_more_is_left_out_rather_than_read_in_the_wrong
 
 #[test]
 fn text_a_canvas_draws_on_nothing_of_its_own_is_judged_against_what_the_window_shows_behind_it() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     crate::reset_layout_runtime();
     crate::focus::clear();
     let canvas = Rc::new(

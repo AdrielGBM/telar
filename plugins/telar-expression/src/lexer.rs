@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use telar::Color;
 
-use crate::{Error, ErrorCode, Found, Reference, Span};
+use crate::{Error, ErrorCode, Found, Reference, SourceRange};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum TokenKind {
@@ -85,7 +85,7 @@ impl TokenKind {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Token {
     pub kind: TokenKind,
-    pub span: Span,
+    pub span: SourceRange,
 }
 
 pub(crate) fn lex(source: &str) -> Result<Vec<Token>, Error> {
@@ -112,7 +112,7 @@ fn continues_ident(c: char) -> bool {
 }
 
 /// Every `$name.path` written in `source`, in order, with the bytes it is written at: what a host renaming or inlining a name it declares rewrites, leaving everything else as written. A text that only looks like a reference — `"$5"` — is not one.
-pub fn references_in(source: &str) -> Result<Vec<(Span, Reference)>, Error> {
+pub fn references_in(source: &str) -> Result<Vec<(SourceRange, Reference)>, Error> {
     Ok(lex(source)?
         .into_iter()
         .filter_map(|token| match token.kind {
@@ -154,7 +154,7 @@ impl Lexer<'_> {
     fn push(&mut self, kind: TokenKind, start: usize) {
         self.tokens.push(Token {
             kind,
-            span: Span::new(start, self.at),
+            span: SourceRange::new(start, self.at),
         });
     }
 
@@ -203,7 +203,7 @@ impl Lexer<'_> {
         }
         let written = &self.source[start..self.at];
         let digits: String = written.chars().filter(|c| *c != '_').collect();
-        let span = Span::new(start, self.at);
+        let span = SourceRange::new(start, self.at);
         let number: f64 = digits.parse().map_err(|_| {
             Error::syntax(
                 span,
@@ -237,7 +237,7 @@ impl Lexer<'_> {
         self.bump();
         let Some(name) = self.ident() else {
             return Err(Error::syntax(
-                Span::new(start, self.at),
+                SourceRange::new(start, self.at),
                 ErrorCode::ReferenceNeedsName,
             ));
         };
@@ -258,7 +258,7 @@ impl Lexer<'_> {
             match self.bump() {
                 None => {
                     return Err(Error::syntax(
-                        Span::new(start, self.at),
+                        SourceRange::new(start, self.at),
                         ErrorCode::UnclosedText { quote },
                     ));
                 }
@@ -270,7 +270,7 @@ impl Lexer<'_> {
                         Some(c @ ('\\' | '"' | '\'')) => c,
                         _ => {
                             return Err(Error::syntax(
-                                Span::new(escape_start, self.at),
+                                SourceRange::new(escape_start, self.at),
                                 ErrorCode::UnknownEscape,
                             ));
                         }
@@ -290,7 +290,7 @@ impl Lexer<'_> {
         let written = &self.source[start..self.at];
         let color = Color::from_hex(written).ok_or_else(|| {
             Error::syntax(
-                Span::new(start, self.at),
+                SourceRange::new(start, self.at),
                 ErrorCode::InvalidColor {
                     written: written.to_string(),
                 },
@@ -328,7 +328,7 @@ impl Lexer<'_> {
             '!' => pair('=', TokenKind::NotEqual).unwrap_or(TokenKind::Bang),
             '=' => pair('=', TokenKind::Equal).ok_or_else(|| {
                 Error::syntax(
-                    Span::new(start, self.at),
+                    SourceRange::new(start, self.at),
                     ErrorCode::LoneOperator {
                         found: '=',
                         suggestion: "==",
@@ -337,7 +337,7 @@ impl Lexer<'_> {
             })?,
             '&' => pair('&', TokenKind::And).ok_or_else(|| {
                 Error::syntax(
-                    Span::new(start, self.at),
+                    SourceRange::new(start, self.at),
                     ErrorCode::LoneOperator {
                         found: '&',
                         suggestion: "&&",
@@ -346,7 +346,7 @@ impl Lexer<'_> {
             })?,
             '|' => pair('|', TokenKind::Or).ok_or_else(|| {
                 Error::syntax(
-                    Span::new(start, self.at),
+                    SourceRange::new(start, self.at),
                     ErrorCode::LoneOperator {
                         found: '|',
                         suggestion: "||",
@@ -355,7 +355,7 @@ impl Lexer<'_> {
             })?,
             other => {
                 return Err(Error::syntax(
-                    Span::new(start, self.at),
+                    SourceRange::new(start, self.at),
                     ErrorCode::UnexpectedCharacter { found: other },
                 ));
             }

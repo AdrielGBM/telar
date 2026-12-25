@@ -38,7 +38,7 @@ pub enum ArgValue {
     Text(String),
     /// A color.
     Color(Color),
-    /// One of a fixed set of names: a word of the shared vocabulary ([`crate::kw`]), or the variant of an enum deriving `PreviewArg`, by name.
+    /// One of a fixed set of names: a word of the shared vocabulary ([`crate::__markup::kw`]), or the variant of an enum deriving `PreviewArg`, by name.
     Choice(String),
 }
 

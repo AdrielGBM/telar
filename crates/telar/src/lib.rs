@@ -22,13 +22,15 @@ mod config;
 mod licenses;
 
 #[cfg(feature = "runtime")]
-pub mod app;
+mod app;
 #[cfg(feature = "runtime")]
-pub mod app_config;
+mod app_config;
 #[cfg(feature = "runtime")]
-pub mod app_identity;
+mod app_identity;
 #[cfg(feature = "runtime")]
-pub mod app_runtime;
+mod app_runtime;
+#[cfg(feature = "runtime")]
+pub mod backend;
 #[cfg(feature = "runtime")]
 mod direction;
 #[cfg(feature = "runtime")]
@@ -47,7 +49,7 @@ pub mod hot;
     feature = "prerender",
     all(feature = "web-dom", target_arch = "wasm32")
 ))]
-pub mod hot_state;
+mod hot_state;
 #[cfg(feature = "svg")]
 mod icon_name;
 #[cfg(feature = "icons")]
@@ -64,9 +66,9 @@ pub mod probe;
 #[cfg(feature = "headless")]
 mod raster;
 #[cfg(feature = "runtime")]
-pub mod runner;
+mod runner;
 #[cfg(feature = "runtime")]
-pub mod surface;
+mod surface;
 #[cfg(feature = "runtime")]
 mod system_locale;
 #[cfg(all(feature = "runtime", feature = "testing"))]
@@ -74,7 +76,7 @@ pub mod testing;
 #[cfg(feature = "hardware")]
 mod texture_ui;
 #[cfg(feature = "runtime")]
-pub mod tree;
+mod tree;
 #[cfg(feature = "runtime")]
 pub mod user_preferences;
 #[cfg(feature = "runtime")]
@@ -88,16 +90,9 @@ pub mod inspect;
 #[cfg(feature = "previews")]
 pub mod preview;
 
-#[cfg(feature = "runtime")]
-pub mod kw;
-mod markup_declared;
-mod markup_number;
-mod markup_option;
-mod markup_placement;
-pub use markup_declared::{DeclaringIf, Handed, HandsItself};
-pub use markup_number::{Float, Int, PropNumber};
-pub use markup_option::{PropOption, prop_kind, prop_shape};
-pub use markup_placement::{InFlow, in_flow};
+#[doc(hidden)]
+#[path = "markup.rs"]
+pub mod __markup;
 
 /// Keeps items that exist only for previews — preview tables, props metadata, preview-only builder methods — in a crate's source while compiling them only when `telar/previews` is on, so a dependency carries its previews to an app that asks for them and costs every other build nothing.
 #[cfg(feature = "previews")]
@@ -163,14 +158,6 @@ pub use app_config::AppConfig;
 #[cfg(feature = "runtime")]
 pub use app_identity::AppIdentity;
 #[cfg(feature = "runtime")]
-pub use platform_core::{
-    AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppContext,
-    ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
-};
-// For a backend author driving a handler by hand. An application implements `App` and names neither.
-#[cfg(feature = "runtime")]
-pub use app_runtime::{AppRuntime, LocalApp};
-#[cfg(feature = "runtime")]
 pub use geometry_core::{
     Align, BODY_TEXT_CONTRAST, CellSize, ENHANCED_TEXT_CONTRAST, Insets, NON_TEXT_CONTRAST,
     ObjectFit, Point, Rect, Size, Transform,
@@ -181,24 +168,10 @@ pub use layout_core::{
     SizeDimension, TemplateTrack,
 };
 #[cfg(feature = "runtime")]
-pub use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
-// The faces a surface loads and the family it shapes in — what an `AppConfig` carries, as one value, for the seams that take it directly.
-#[cfg(feature = "runtime")]
-pub use runner::font_config::FontSetup;
-#[cfg(feature = "runtime")]
-pub use tree::{Frame, LocalTree, UiTree};
-#[cfg(feature = "runtime")]
-pub use ui_tree::{BuildOutcome, DevAction, DevOverlay, OverlayResponse};
-// What `DevOverlay::set_app_stop` is handed, so an overlay outside this crate can say why the app stopped.
-#[cfg(feature = "runtime")]
-pub use platform_core::build_report::{
-    BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
+pub use platform_core::{
+    AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppContext,
+    ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
 };
-#[cfg(feature = "runtime")]
-pub use platform_core::guest::{GuestPanic, GuestStop};
-// Named by `UiTree::walk`, which the runner reads a hot-reloaded tree through, so it has to be reachable through the facade.
-#[cfg(feature = "runtime")]
-pub use ui_tree::SegmentNodeInfo;
 // Always on: kernel functionality, not an opt-in module. The transpiler emits `motion::` paths against this.
 pub use motion_core as motion;
 // Always on for the same reason: the transpiler emits `i18n::` paths and the baked catalog module names these types. Inert unless the app has a `locales/` catalog.
@@ -229,7 +202,7 @@ pub use platform_core::{
     KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue, NumericValueError,
     OutgoingDrag, Representation, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP,
     Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
-    keyboard_convention, push_window_command, take_window_commands,
+    keyboard_convention, push_window_command,
 };
 // The seam for an application rendering its own GPU content: it borrows the device Telar draws with, and re-exports the `wgpu` both sides must agree on. Two `wgpu` versions in one binary are two incompatible `Device` types, and the error names neither crate.
 #[cfg(feature = "hardware")]
@@ -240,9 +213,7 @@ pub use texture_ui::{TextureUi, TextureUiError};
 // Backend-author API: an out-of-tree `Platform` implements these and drives a full app through `run_with_platform` without depending on `platform-core` directly.
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    Delivery, EventHandler, Ime, ImeTarget, KeyPairing, ModifiersState, MultiSurfacePlatform,
-    Platform, PlatformError, PointerButton, PointerHover, PointerSource, PressCount, SurfaceId,
-    TextDeletion, TextWay, Window,
+    Delivery, KeyPairing, ModifiersState, PointerButton, PointerHover, PointerSource, PressCount,
 };
 #[cfg(all(
     feature = "runtime",
@@ -255,34 +226,31 @@ pub use platform_desktop::DesktopPathsProvider;
 pub use reactive_core::{
     Answer, Binding, Emitter, IntoReactive, Memo, OwnerCell, OwnerGuard, OwnerId, Reactive,
     ReadSignal, RwSignal, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin,
-    TaskRegistration, Timer, Transaction, TransactionError, advance_clock, after_settle, batch,
-    cancel_task, clock_now, current_owner, detached, dispose_owner, drain_tasks, effect,
-    event_time, fire_timers, memo, next_timer_due, observe_tasks, on_cleanup, owner_in_force,
-    owner_is_alive, owner_scope, owner_within, reads_state, released_static, reset_runtime,
-    reset_tasks, reset_timers, run_after, running_tasks, set_task_waker, signal, spawn_answer,
-    spawn_stream, spawn_task, threads, untrack, with_owner,
+    TaskRegistration, Timer, Transaction, TransactionError, after_settle, batch, cancel_task,
+    clock_now, current_owner, detached, dispose_owner, effect, event_time, memo, observe_tasks,
+    on_cleanup, owner_in_force, owner_is_alive, owner_scope, owner_within, released_static,
+    run_after, running_tasks, signal, spawn_answer, spawn_stream, spawn_task, threads, untrack,
+    with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]
 pub use renderer_core::{
     Autofill, BlendMode, Border, BorderKind, BorderRadius, Characters, Clamp, Color, Dash,
-    Declared, DecorationLength, DecorationMetric, DecorationStyle, DrawCommand, DrawState,
-    FillRule, FitWidth, FontFamily, FontFeatures, FontFit, FontStyle, FontTag, FontVariations,
-    ForcedColors, Gradient, GradientKind, GradientStop, GradientStops, HeadingLevel, ImageData,
-    ImageDataError, ImageFill, ImageSlice, LayerMask, LetterCase, LineCap, LineHeight, LineJoin,
-    Link, Paint, PathData, PathStyle, PathVerb, Raster, RectStyle, RendererError, Role, RubyStyle,
-    Scale, Semantics, Shadow, ShapeStyle, Span, Stroke, TextAlign, TextCase, TextDecoration,
-    TextKind, TextLength, TextShadow, TextStyle, TextWrap, decimal_digit, for_each_with_matrix,
-    hash_draw_commands, transform_clip_rect,
+    Declared, DecorationLength, DecorationMetric, DecorationStyle, DrawCommand, FillRule, FitWidth,
+    FontFamily, FontFeatures, FontFit, FontStyle, FontTag, FontVariations, ForcedColors, Gradient,
+    GradientKind, GradientStop, GradientStops, HeadingLevel, ImageData, ImageDataError, ImageFill,
+    ImageSlice, LayerMask, LetterCase, LineCap, LineHeight, LineJoin, Link, Paint, PathData,
+    PathStyle, PathVerb, Raster, RectStyle, RendererError, Role, RubyStyle, Scale, Semantics,
+    Shadow, ShapeStyle, Span, Stroke, TextAlign, TextCase, TextDecoration, TextKind, TextLength,
+    TextShadow, TextStyle, TextWrap, decimal_digit,
 };
 // The drawing half of the backend-author API: a frontend implements `RendererFactory`, whose `TextMetrics` says what "how wide is this string" means on the surface it draws.
 #[cfg(feature = "runtime")]
 pub use geometry_core::{InvalidStep, LayoutGrid};
 #[cfg(feature = "runtime")]
 pub use renderer_core::{
-    DebugSettings, FontAsset, FontAxis, FontConfig, FontSource, FontWeight, RenderBackend,
-    RendererBuild, RendererFactory, TextMetrics, WeightRangeError,
+    DebugSettings, FontAsset, FontAxis, FontSource, FontWeight, WeightRangeError,
 };
 
 /// Whether this build turns font files into glyphs itself.
@@ -310,16 +278,6 @@ pub fn font_families() -> Vec<String> {
     renderer_text::font_families()
 }
 
-/// Opens the glyph-shaping text measurer on the active surface, for code that lays out text with no runner behind it — a layout test, or a tool that composes a tree only to measure it.
-///
-/// An app never needs this: the runner opens the measurer of the renderer that draws the surface before it builds the tree. Nothing happens if the surface already has one.
-#[cfg(feature = "shaper")]
-pub fn open_default_text_metrics() {
-    if ui_core::surface_text_metrics().is_none() {
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
-    }
-}
-
 #[cfg(feature = "font-faces")]
 #[doc(hidden)]
 pub use renderer_text::fonts::install_face as install_font_face;
@@ -335,9 +293,6 @@ pub use renderer_cache::registry::snapshot as cache_stats;
 /// The weight-budgeted LRU every renderer cache is an instance of, and what bounds it, for an [`AssetCache`] that keeps bytes in memory.
 #[cfg(feature = "async-assets")]
 pub use renderer_cache::{Cache as LruCache, Policy as CachePolicy};
-/// Makes the CPU renderer's caches on the calling thread let go of what nothing has asked for lately.
-#[cfg(feature = "software")]
-pub use renderer_software::sweep_idle as sweep_renderer_caches;
 pub use services_core::app_paths as paths;
 pub use services_core::{AppPathsProvider, NoPaths};
 pub use services_core::{Clipboard, clipboard, clipboard_text, set_clipboard, set_clipboard_text};
@@ -350,9 +305,7 @@ pub use services_core::{
 };
 // Available in every GUI build rather than opt-in: `ui_core::Surface` composes the per-surface service scope, so `runtime` turns on services-core/di. A non-GUI build has no ui-core and nothing to re-export.
 #[cfg(feature = "runtime")]
-pub use platform_core::{
-    ColorScheme, LocalDate, SystemPreferences, TextScale, system_locales_from_env,
-};
+pub use platform_core::{ColorScheme, LocalDate, SystemPreferences, TextScale};
 // The app's address: always on, because every target has one to report even where no navigator follows it.
 #[cfg(feature = "runtime")]
 pub use location::navigate_back;
@@ -363,9 +316,8 @@ pub use platform_core::{
     ArgumentLocation, FixedLocation, HistoryFollower, HistoryFollowerId, HistorySink, HistoryStep,
     HistoryUpdate, Location, LocationFormat, LocationSource, follow_location_history, history_back,
     is_following_location_history, location_format, location_history, location_locale,
-    location_locales, location_pages, pages_of, push_location, push_page_anchor,
-    receive_location_history, replace_location, report_location_history, rewrite_location_history,
-    unfollow_location_history,
+    location_locales, location_pages, pages_of, push_location, push_page_anchor, replace_location,
+    report_location_history, rewrite_location_history, unfollow_location_history,
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{
@@ -376,15 +328,15 @@ pub use platform_core::{
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
     peek_high_contrast_override, peek_reduced_motion_override, peek_system_preferences,
-    set_high_contrast_override, set_reduced_motion_override, set_system_preferences,
-    use_color_scheme, use_high_contrast, use_preferred_locales, use_reduced_motion,
-    use_reduced_motion_override, use_system_high_contrast, use_system_preferences,
-    use_system_reduced_motion, use_text_scale, use_today,
+    set_high_contrast_override, set_reduced_motion_override, use_color_scheme, use_high_contrast,
+    use_preferred_locales, use_reduced_motion, use_reduced_motion_override,
+    use_system_high_contrast, use_system_preferences, use_system_reduced_motion, use_text_scale,
+    use_today,
 };
 #[cfg(feature = "runtime")]
 pub use services_core::{
-    AsContext, AsMembership, AsService, Provided, ProvidedKind, Scope, Service, provide,
-    use_service, with_service,
+    AsContext, AsMembership, AsService, Provided, ProvidedKind, Service, provide, use_service,
+    with_service,
 };
 #[cfg(feature = "runtime")]
 pub use surface::{SurfaceControl, SurfaceToken};
@@ -392,11 +344,11 @@ pub use surface::{SurfaceControl, SurfaceToken};
 pub use system_locale::follow_system_locale;
 #[cfg(feature = "runtime")]
 pub use theme_core::{
-    CONTRAST_PAIRS, ColorToken, ContrastLevel, ContrastPair, ContrastShortfall, ContrastUse,
-    ControlSize, LoadingMotion, ModeId, ResolvedScheme, SchemePreference, ScopedTheme, Theme,
-    ThemeExtensions, ThemeTokens, Tone, UnknownMode, Variant, contrast_shortfalls,
-    follow_system_scheme, nearest_theme, peek_mode, peek_scheme_preference, peek_thread_mode,
-    register_mode, register_mode_theme, registered_modes, scheme_mode, set_mode, set_mode_scheme,
+    ColorToken, ContrastLevel, ContrastPair, ContrastShortfall, ContrastUse, ControlSize,
+    LoadingMotion, ModeId, ResolvedScheme, SchemePreference, ScopedTheme, Theme, ThemeExtensions,
+    ThemeTokens, Tone, UnknownMode, Variant, contrast_shortfalls, follow_system_scheme,
+    nearest_theme, peek_mode, peek_scheme_preference, peek_thread_mode, register_mode,
+    register_mode_theme, registered_modes, scheme_mode, set_mode, set_mode_scheme,
     set_scheme_preference, set_theme, use_dark, use_mode, use_resolved_scheme,
     use_scheme_preference, use_theme, use_theme_extension, use_theme_tokens,
 };
@@ -404,10 +356,9 @@ pub use theme_core::{
 pub use ui_core::Svg;
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    Breakpoints, breakpoint, layout_grid, peek_surface_size, set_safe_area_insets,
-    set_surface_conventions, set_surface_maximized, set_surface_scale_factor, set_surface_size,
-    set_surface_uri_schemes, surface_conventions, surface_uri_schemes, use_safe_area_insets,
-    use_surface_height, use_surface_scale_factor, use_surface_size, use_surface_width,
+    Breakpoints, breakpoint, layout_grid, peek_surface_size, surface_conventions,
+    surface_uri_schemes, use_safe_area_insets, use_surface_height, use_surface_scale_factor,
+    use_surface_size, use_surface_width,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{
@@ -425,55 +376,48 @@ pub use ui_core::{
 pub use ui_core::{SurfaceAmendment, SurfaceStyle, amend_surface};
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    TitleParts, compose_title, open_surface_title, peek_surface_title, set_page_title,
-    set_title_format, use_surface_title,
+    TitleParts, compose_title, peek_surface_title, set_page_title, set_title_format,
+    use_surface_title,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    fitted_font_size, measure_ink_bounds, measure_text, open_surface_text_metrics,
-    peek_text_metrics_generation, surface_text_metrics, use_text_metrics_generation,
+    fitted_font_size, measure_ink_bounds, measure_text, peek_text_metrics_generation,
+    use_text_metrics_generation,
 };
 // The family a surface's text shapes in where nothing above it names one: seeded from `AppConfig::font_family`, changed live with `set_font_family`.
 #[cfg(feature = "runtime")]
-pub use ui_core::{open_surface_font_family, set_font_family, use_font_family};
+pub use ui_core::{set_font_family, use_font_family};
 // The seam and nothing behind it: `telar-dynamic` carries the decoders and transports that plug in here, and an application's own plug in exactly the same way.
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     Accessible, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout, AuthoredText, Axis,
-    BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, ChildrenSink, Clip,
-    ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container, Context,
-    DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea,
-    DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FINE_STEP, FixedLayer,
-    FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, HeightIndex, Identified,
-    Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget,
-    IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, ItemCursor, Joined,
-    KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea,
-    LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look, LoopAlone, LoopBeside, MIN_TARGET,
-    Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional,
-    MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId, Members,
-    Membership, Modality, NodeId, NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen, PasteAnswer,
-    PasteRequest, Path, PlacedIn, PointerButtons, Presence, Press, PressAway, ReactiveList,
-    Rectangle, RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowGroup, RowItem, RowWindow,
-    RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle,
-    Scrub, Selectable, Side, Snap, SnapFling, SnapRest, StyledContainer, SurfaceFade,
-    SurfaceScaffold, SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin,
-    Transition, Underline, Unscrolled, VirtualList, VirtualRows, WindowRoot, WindowedBy,
-    anchor_rect, animate_layout, apply_move, box_item, box_transform, box_transform_about,
-    branch_cell, chord_pressed, close_overlay, compute_layout, confirm_top, control_height,
-    declare, dismiss_top, dismiss_with_transaction, dismiss_with_transaction_within, drag_start,
-    drag_travel, exits_in_flight_signal, focus, focus_ring, follow_theme, fragment,
-    fragment_branches, fragment_keyed, fragment_positional, insertion_index, interactive_rects,
-    item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
-    line_box, logical_border_radius, logical_border_widths, logical_insets, mark_dirty, markup,
-    modifiers, new_container, new_leaf, observe_keyboard, observe_pointer, on_relayout,
-    open_overlay, overlaid_boxes, overlay_signal, peek_direction, peek_dismiss_depth, peek_hidden,
-    peek_pointer_hover, place_item, pointer_buttons, pointer_position, provide_theme,
-    relayout_if_dirty, remove_node, requested_cursor, set_children, set_direction, set_display,
-    set_min_height, set_pointer_hover, shortcut_key, shortcut_keys, single_line_box, snap_landing,
+    BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, Clip, ClipAxis,
+    ClipRadius, ClippedItem, Component, ComponentList, Container, Context, DRAG_THRESHOLD,
+    DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea, DropAreaId,
+    DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FixedLayer, FocusRing,
+    GestureVelocity, GridStep, Handler, HandlerSignature, Identified, Image, ImageSource,
+    Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget, IntoOverlayOwner,
+    IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, ItemCursor, Joined, KeyAnswer, KeyNav,
+    KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines,
+    LinkTarget, ListKey, Look, MIN_TARGET, Mask, MemberId, Members, Membership, Modality, NodeId,
+    NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen, PasteAnswer, PasteRequest, Path,
+    PointerButtons, Presence, Press, PressAway, ReactiveList, Rectangle, RelayoutHook, RenderNode,
+    RovingAxis, RovingGroup, RowGroup, RowItem, RowWindow, RunMotion, ScaffoldPlace, ScopeProvider,
+    Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub, Selectable, Side, Snap, SnapFling,
+    SnapRest, StyledContainer, SurfaceFade, SurfaceTransition, TabKey, Template, Text, TextRun,
+    TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot, anchor_rect,
+    animate_layout, apply_move, box_item, box_transform, box_transform_about, chord_pressed,
+    close_overlay, compute_layout, confirm_top, control_height, declare, dismiss_top,
+    dismiss_with_transaction, dismiss_with_transaction_within, drag_start, exits_in_flight_signal,
+    focus, focus_ring, follow_theme, fragment, fragment_keyed, fragment_positional, item_lines,
+    kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal, line_box,
+    mark_dirty, modifiers, new_container, new_leaf, on_relayout, open_overlay, overlay_signal,
+    peek_direction, peek_dismiss_depth, peek_hidden, peek_pointer_hover, place_item,
+    pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node, set_children,
+    set_direction, set_display, shortcut_key, shortcut_keys, single_line_box, snap_landing,
     step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect, use_context,
     use_direction, use_direction_at, use_dismiss_depth, use_hidden, use_inherited_text_style,
-    use_inside, use_membership, use_pointer_hover, virtual_loop, virtual_loop_positional,
-    visible_rect, visible_window,
+    use_inside, use_membership, use_pointer_hover, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{
@@ -483,22 +427,16 @@ pub use ui_core::{
 #[cfg(feature = "runtime")]
 pub use ui_core::{Movable, MovableOutlet};
 
-/// Empties the layout runtime for a fresh tree, and opens the glyph measurer on the active surface if it has none.
+/// Empties the layout runtime for a fresh tree, and gives the active surface the glyph measurer if it has none.
 ///
-/// The measurer rides along because sizing text is part of laying it out, and this is the first call every tree makes: a tree built with no runner behind it — a layout test, a tool measuring a page — would otherwise have to ask for one separately. A surface the runner opened its renderer's measurer on keeps it; see [`open_default_text_metrics`].
+/// The measurer rides along because sizing text is part of laying it out, and this is the first call every tree makes: a tree built with no runner behind it — a layout test, a tool measuring a page — would otherwise have to ask for one separately. A surface the runner gave its renderer's measurer keeps it; see [`init_default_text_metrics`](backend::init_default_text_metrics).
 ///
-/// A build with no shaper has no measurer to fall back to, and needs none: the only frontend that comes without one draws as a document, whose runner opens the measurer of the engine that will draw the text before the first tree is built.
+/// A build with no shaper has no measurer to fall back to, and needs none: the only frontend that comes without one draws as a document, whose runner sets the measurer of the engine that will draw the text before the first tree is built.
 #[cfg(feature = "runtime")]
 pub fn reset_layout_runtime() {
     #[cfg(feature = "shaper")]
-    open_default_text_metrics();
+    backend::init_default_text_metrics();
     ui_core::reset_layout_runtime();
-}
-
-#[cfg(feature = "runtime")]
-/// Offers an event to the overlay registry first, returning whether an overlay consumed it.
-pub fn dispatch_overlays(event: &Event) -> bool {
-    ui_core::dispatch_overlays(event) == EventResult::Handled
 }
 
 #[cfg(all(feature = "preview-headless", not(target_os = "android")))]
@@ -535,25 +473,8 @@ where
 }
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use platform_android::AndroidApp;
-#[cfg(all(feature = "runtime", not(target_os = "android")))]
-pub use runner::build_surface_handler;
 #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
 pub use runner::prerender_page;
-#[cfg(all(
-    feature = "desktop-bare",
-    feature = "dev",
-    not(target_os = "android"),
-    not(target_arch = "wasm32")
-))]
-pub use runner::run_hot_reload_host;
-#[cfg(all(feature = "runtime", not(target_os = "android")))]
-pub use runner::run_multi_with_platform;
-#[cfg(all(feature = "runtime", not(target_os = "android")))]
-pub use runner::run_with_platform;
-#[cfg(feature = "runtime")]
-// The renderer seam, and what a window has to be for the built-in renderers to draw on it.
-#[cfg(all(feature = "runtime", not(target_os = "android")))]
-pub use runner::{SurfaceWindow, run_with_platform_and_renderer};
 #[cfg(all(
     feature = "runtime",
     feature = "desktop-bare",

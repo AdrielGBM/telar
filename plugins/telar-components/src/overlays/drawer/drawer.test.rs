@@ -61,7 +61,7 @@ fn open_drawer_in(
     props: DrawerProps,
 ) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(window.0, window.1));
+    telar::backend::set_surface_size(telar::Size::new(window.0, window.1));
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
             open: Some(signal(true).into()),
@@ -498,7 +498,7 @@ fn the_title_takes_the_heading_level_it_is_given() {
 #[test]
 fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(400.0, 400.0));
     let told = crate::test_support::Told::default();
     let open = signal(false);
     let tree = telar::testing::scoped(|| {

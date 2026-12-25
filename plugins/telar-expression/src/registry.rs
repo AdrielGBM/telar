@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use telar::Color;
 
-use crate::{Budget, ErrorCode, Signature, Value, ValueKind, families, is_identifier};
+use crate::{Budget, ErrorCode, ExpressionValue, Signature, ValueKind, families, is_identifier};
 
 /// What a function's implementation hands back when it has no answer for the arguments it was given.
 ///
@@ -43,13 +43,13 @@ impl CallError {
 /// The checker has already matched them against the [`Signature`], so a wrong type here would be a host's function lying about its own signature; the accessors still answer it with a [`CallError`] rather than a panic.
 #[derive(Debug, Clone, Copy)]
 pub struct Arguments<'a> {
-    values: &'a [Value],
+    values: &'a [ExpressionValue],
     budget: &'a Budget,
 }
 
 impl<'a> Arguments<'a> {
     /// Arguments over `values`, drawing on `budget`.
-    pub fn new(values: &'a [Value], budget: &'a Budget) -> Self {
+    pub fn new(values: &'a [ExpressionValue], budget: &'a Budget) -> Self {
         Self { values, budget }
     }
 
@@ -69,7 +69,7 @@ impl<'a> Arguments<'a> {
     }
 
     /// The argument at `index`, whatever its kind.
-    pub fn value(&self, index: usize) -> Result<&'a Value, CallError> {
+    pub fn value(&self, index: usize) -> Result<&'a ExpressionValue, CallError> {
         self.values
             .get(index)
             .ok_or_else(|| CallError::new(ErrorCode::MissingArgument { index }))
@@ -79,7 +79,7 @@ impl<'a> Arguments<'a> {
         &self,
         index: usize,
         expected: ValueKind,
-        read: impl FnOnce(&'a Value) -> Option<T>,
+        read: impl FnOnce(&'a ExpressionValue) -> Option<T>,
     ) -> Result<T, CallError> {
         read(self.value(index)?)
             .ok_or_else(|| CallError::argument(index, ErrorCode::ExpectedArgument { expected }))
@@ -87,37 +87,37 @@ impl<'a> Arguments<'a> {
 
     /// The argument at `index` as a number.
     pub fn number(&self, index: usize) -> Result<f64, CallError> {
-        self.typed(index, ValueKind::Number, Value::as_number)
+        self.typed(index, ValueKind::Number, ExpressionValue::as_number)
     }
 
     /// The argument at `index` as a text.
     pub fn text(&self, index: usize) -> Result<&'a str, CallError> {
-        self.typed(index, ValueKind::Text, Value::as_text)
+        self.typed(index, ValueKind::Text, ExpressionValue::as_text)
     }
 
     /// The argument at `index` as a bool.
     pub fn bool(&self, index: usize) -> Result<bool, CallError> {
-        self.typed(index, ValueKind::Bool, Value::as_bool)
+        self.typed(index, ValueKind::Bool, ExpressionValue::as_bool)
     }
 
     /// The argument at `index` as a color.
     pub fn color(&self, index: usize) -> Result<Color, CallError> {
-        self.typed(index, ValueKind::Color, Value::as_color)
+        self.typed(index, ValueKind::Color, ExpressionValue::as_color)
     }
 
     /// The argument at `index` as a list.
-    pub fn list(&self, index: usize) -> Result<&'a [Value], CallError> {
-        self.typed(index, ValueKind::List, Value::as_list)
+    pub fn list(&self, index: usize) -> Result<&'a [ExpressionValue], CallError> {
+        self.typed(index, ValueKind::List, ExpressionValue::as_list)
     }
 
     /// The arguments from `index` on: a variadic function's tail.
-    pub fn rest(&self, index: usize) -> &'a [Value] {
+    pub fn rest(&self, index: usize) -> &'a [ExpressionValue] {
         self.values.get(index..).unwrap_or_default()
     }
 }
 
 /// The body of a function: pure, and `Send + Sync` so a compiled expression can move to whichever thread checks or evaluates it.
-pub type Implementation = dyn Fn(Arguments<'_>) -> Result<Value, CallError> + Send + Sync;
+pub type Implementation = dyn Fn(Arguments<'_>) -> Result<ExpressionValue, CallError> + Send + Sync;
 
 /// One form of a function: its name, its signature, a line saying what it does, and its body.
 #[derive(Clone)]
@@ -161,7 +161,7 @@ pub struct Constant {
     /// The name, in the lowercase it is matched by.
     pub name: String,
     /// The value.
-    pub value: Value,
+    pub value: ExpressionValue,
     /// One line on what the constant is, for an editor's autocomplete.
     pub summary: String,
 }
@@ -206,7 +206,10 @@ impl Registry {
         name: &str,
         signature: Signature,
         summary: &str,
-        implementation: impl Fn(Arguments<'_>) -> Result<Value, CallError> + Send + Sync + 'static,
+        implementation: impl Fn(Arguments<'_>) -> Result<ExpressionValue, CallError>
+        + Send
+        + Sync
+        + 'static,
     ) -> &mut Self {
         let name = Self::key(name);
         self.functions
@@ -222,7 +225,7 @@ impl Registry {
     }
 
     /// Adds a constant, replacing one of the same name. The same panics as [`Registry::function`].
-    pub fn constant(&mut self, name: &str, value: Value, summary: &str) -> &mut Self {
+    pub fn constant(&mut self, name: &str, value: ExpressionValue, summary: &str) -> &mut Self {
         let name = Self::key(name);
         self.constants.insert(
             name.clone(),

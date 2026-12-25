@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -27,7 +28,7 @@ pub fn following_state(props: FollowingStateProps) -> Result<Box<dyn LayoutItem>
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary).with_font_weight(600) },
             )?
         };
-        let __node_0 = button(ButtonProps::props().label("Switch between 90% and 40%").variant(::telar::kw::ghost).on_press(move |_| narrow.toggle()).build())?;
+        let __node_0 = button(ButtonProps::props().label("Switch between 90% and 40%").variant(::telar::__markup::kw::ghost).on_press(move |_| narrow.toggle()).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(8.0).width(SizeDimension::Percent(1.0)), children![__text_0, __node_0])?
     };
     Ok(Box::new(__col_0))

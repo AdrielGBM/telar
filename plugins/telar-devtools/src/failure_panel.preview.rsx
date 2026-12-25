@@ -1,6 +1,7 @@
 [logic]
+use telar::Role;
+use telar::backend::{BuildError, BuildNote, NoteKind, SourceExcerpt, SourceSpot};
 use telar::preview::{by_role, by_text};
-use telar::{BuildError, BuildNote, NoteKind, Role, SourceExcerpt, SourceSpot};
 
 const REPORT: &str = "error[E0425]: cannot find value `opacity` in this scope\n --> src/layers/layer_row.rsx:14:29\n   |\n14 |     slider label:\"Opacity\" value:opacity\n   |                             ^^^^^^^ not found in this scope\n\nerror[E0308]: mismatched types\n --> src/export.rs:31:20\n   |\n31 |     let scale: f32 = settings.scale;\n   |                ---   ^^^^^^^^^^^^^^ expected `f32`, found `u32`\n";
 

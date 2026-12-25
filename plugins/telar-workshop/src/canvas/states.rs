@@ -6,7 +6,8 @@ use telar::{BuildFailure, LayoutError, LayoutItem, UnknownMode, open_source};
 use super::no_previews::{NoPreviewsProps, no_previews};
 use crate::state::WorkshopState;
 use crate::strings::{self, BUILD_FAILED, PANICKED, REMOUNT};
-use telar::{BuildError, Children, Reactive, SourceExcerpt, SourceSpot, Tone, Variant};
+use telar::backend::{BuildError, SourceExcerpt, SourceSpot};
+use telar::{Children, Reactive, Tone, Variant};
 use telar_components::{ButtonProps, button};
 use telar_devtools::{FailurePanelProps, failure_panel};
 

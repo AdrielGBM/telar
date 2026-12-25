@@ -6,9 +6,10 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use telar::backend::SegmentNodeInfo;
 use telar::{
     AccessAudit, AccessNode, AccessViolation, Insets, NestedCanvas, Rect, RelayoutHook, RwSignal,
-    SegmentNodeInfo, Size, SurfaceCanvas, SurfaceFrame, Transform, on_relayout, signal,
+    Size, SurfaceCanvas, SurfaceFrame, Transform, on_relayout, signal,
 };
 
 /// Something drawn that the inspection panels can read.

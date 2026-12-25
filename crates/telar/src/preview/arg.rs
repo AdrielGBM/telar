@@ -95,7 +95,7 @@ impl PreviewArg for f32 {
     }
 }
 
-impl PreviewArg for crate::Int {
+impl PreviewArg for crate::__markup::Int {
     const CONTROL: ControlKind = ControlKind::INTEGER;
 
     fn to_arg_value(&self) -> ArgValue {
@@ -103,11 +103,11 @@ impl PreviewArg for crate::Int {
     }
 
     fn from_arg_value(value: &ArgValue) -> Option<Self> {
-        i64::from_arg_value(value).map(crate::Int)
+        i64::from_arg_value(value).map(crate::__markup::Int)
     }
 }
 
-impl PreviewArg for crate::Float {
+impl PreviewArg for crate::__markup::Float {
     const CONTROL: ControlKind = ControlKind::FLOAT;
 
     fn to_arg_value(&self) -> ArgValue {
@@ -115,7 +115,7 @@ impl PreviewArg for crate::Float {
     }
 
     fn from_arg_value(value: &ArgValue) -> Option<Self> {
-        f64::from_arg_value(value).map(crate::Float)
+        f64::from_arg_value(value).map(crate::__markup::Float)
     }
 }
 

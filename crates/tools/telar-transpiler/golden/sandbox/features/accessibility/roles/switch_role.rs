@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -25,10 +26,10 @@ pub fn switch_role(props: SwitchRoleProps) -> Result<Box<dyn LayoutItem>, Layout
                 Text::declaring(
                     { let reading = reading.clone(); move || format!("≈ {}", reading.get()) },
                     LayoutStyle::new(),
-                    { let calm = calm.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::Handed(if calm.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
+                    { let calm = calm.clone(); let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).declaring_if((&::telar::__markup::Handed(if calm.get() { theme.get().on_primary } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0).bordered(), { let calm = calm.clone(); let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) }.declaring_if((&::telar::Handed(if calm.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.on_press({ let calm = calm.clone(); move |_| calm.set(!calm.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Switch).toggled({ let calm = calm.clone(); move || calm.get() })
+            StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0).bordered(), { let calm = calm.clone(); let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().muted), [1.0; 4])), shadow: None, radius: BorderRadius::all(14.0) }.declaring_if((&::telar::__markup::Handed(if calm.get() { theme.get().primary } else { theme.get().surface_alt })).declared(), |__s, __v| __s.with_fill(__v)) }, children![__text_0])?.on_press({ let calm = calm.clone(); move |_| calm.set(!calm.get()) }).cursor(Cursor::Pointer).stop(::telar::Role::Switch).toggled({ let calm = calm.clone(); move || calm.get() })
         };
         let __sbox_0 = __sbox_0.a11y_label(|| "Reduce motion");
         let __text_1 = {

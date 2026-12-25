@@ -138,7 +138,7 @@ pub fn peek_surface_title() -> String {
 /// Tells the active surface's title what its platform opened it with: `app`, the title its window was configured with, and `showing`, what the platform shows right now. The runner calls this before it builds the surface's tree; a host or a test with no runner calls it to stand in for one.
 ///
 /// `app` only seeds the app's part: once [`set_app_title`] has named one, a later opening — a tree built again on the same surface — keeps it.
-pub fn open_surface_title(app: &str, showing: &str) {
+pub fn init_surface_title(app: &str, showing: &str) {
     let title = title();
     title.announced.set(Some(showing.to_owned()));
     if title.app.peek().is_none() {

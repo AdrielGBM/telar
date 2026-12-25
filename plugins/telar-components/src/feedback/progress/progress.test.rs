@@ -212,9 +212,9 @@ fn fill_touches(direction: Direction) -> (bool, bool) {
     telar::set_direction(direction);
     let tree = named_bar(0.4, false);
     let mut drawn = Vec::new();
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command {
-            drawn.push(telar::transform_clip_rect(matrix, *rect));
+            drawn.push(telar::backend::transform_clip_rect(matrix, *rect));
         }
     });
     telar::set_direction(Direction::Ltr);
@@ -426,12 +426,12 @@ fn caption_touches(direction: Direction) -> (bool, bool) {
     let tree = named_bar(0.4, false);
     let mut track = None;
     let mut caption = None;
-    telar::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
         telar::DrawCommand::Rect { rect, .. } if track.is_none() => {
-            track = Some(telar::transform_clip_rect(matrix, *rect));
+            track = Some(telar::backend::transform_clip_rect(matrix, *rect));
         }
         telar::DrawCommand::Text { text, rect, .. } if text.as_ref() == "Upload" => {
-            caption = Some(telar::transform_clip_rect(matrix, *rect));
+            caption = Some(telar::backend::transform_clip_rect(matrix, *rect));
         }
         _ => {}
     });

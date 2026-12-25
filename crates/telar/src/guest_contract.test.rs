@@ -15,13 +15,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use platform_core::AccessNode;
 use platform_headless::{HeadlessPlatform, HeadlessSeat, PointerStep};
+use telar::backend::{AppRuntime, Ime};
 use telar::focus::FocusId;
 use telar::hot::{HotApp, load_hot_app};
 use telar::testing::{Scoped, scoped};
 use telar::{
-    AppContext, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, Delivery,
-    DrawCommand, Event, EventResult, Ime, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
-    NodeId, PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
+    AppContext, AvailableSpace, Color, Component, ComponentList, Container, Delivery, DrawCommand,
+    Event, EventResult, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NodeId,
+    PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
     Transform, WindowCommand, compute_layout, focus,
 };
 use telar_embed::{LoadedEmbed, load_embedded};
@@ -543,8 +544,8 @@ fn token() -> telar::MimeType {
 type Told = Arc<Mutex<Vec<String>>>;
 
 /// The surface the host of two guests answers to on the seat, and the one another program's window does.
-const HOST: telar::SurfaceId = telar::SurfaceId(1);
-const ELSEWHERE: telar::SurfaceId = telar::SurfaceId(2);
+const HOST: telar::backend::SurfaceId = telar::backend::SurfaceId(1);
+const ELSEWHERE: telar::backend::SurfaceId = telar::backend::SurfaceId(2);
 
 /// Each guest is laid out to this size, the one named `left` drawn at the host's left edge and `right` beside it.
 const GUEST: Size = Size {
@@ -669,7 +670,11 @@ impl telar::App for Elsewhere {
 }
 
 /// A seat's window `width` wide and as tall as a guest, answering to `surface` on `seat`.
-fn headless(width: f32, surface: telar::SurfaceId, seat: &HeadlessSeat) -> HeadlessPlatform {
+fn headless(
+    width: f32,
+    surface: telar::backend::SurfaceId,
+    seat: &HeadlessSeat,
+) -> HeadlessPlatform {
     HeadlessPlatform::new(width as u32, GUEST.height as u32)
         .with_seat(seat.clone())
         .with_surface_id(surface)
@@ -685,7 +690,7 @@ fn window(width: f32) -> telar::AppConfig {
 
 /// Runs the host of two guests on `seat` until the seat has nothing left for it.
 fn run_two_guests(library: &Path, seat: &HeadlessSeat, told: &Told) {
-    telar::run_with_platform::<_, _, ()>(
+    telar::backend::run_with_platform::<_, _, ()>(
         headless(2.0 * GUEST.width, HOST, seat),
         window(2.0 * GUEST.width),
         Arc::new(telar::NoPaths),
@@ -775,7 +780,7 @@ fn a_drag_a_guest_starts_is_dropped_in_another_program() {
     let elsewhere = {
         let (seat, told) = (seat.clone(), told.clone());
         std::thread::spawn(move || {
-            telar::run_with_platform::<_, _, ()>(
+            telar::backend::run_with_platform::<_, _, ()>(
                 headless(GUEST.width, ELSEWHERE, &seat),
                 window(GUEST.width),
                 Arc::new(telar::NoPaths),

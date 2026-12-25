@@ -42,7 +42,7 @@ fn opened(count: usize, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usi
             vec![field],
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+        telar::backend::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(WINDOW_WIDTH),
@@ -408,7 +408,7 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
         items,
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+    telar::backend::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(WINDOW_WIDTH),
@@ -462,7 +462,7 @@ fn a_list_keeps_the_popup_offset_from_its_field_on_either_side() {
     )
     .unwrap();
     let field = Container::new(LayoutStyle::new().flex_column(), vec![field]).unwrap();
-    telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+    telar::backend::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
     compute_layout(
         field.layout_node(),
         AvailableSpace::Definite(WINDOW_WIDTH),

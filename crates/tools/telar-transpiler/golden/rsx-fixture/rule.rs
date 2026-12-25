@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use crate::*;
 
@@ -22,7 +23,7 @@ pub fn rule(props: RuleProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 
     let __sbox_0 = {
-        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).declaring_if((&::telar::Handed(thickness())).declared(), |__s, __v| __s.height(__v)), move |_| RectStyle::default().with_fill(::telar::use_theme_tokens().primary()).with_radius(BorderRadius::zero()), children![])?.styled_by(move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).declaring_if((&::telar::Handed(thickness())).declared(), |__s, __v| __s.height(__v)))
+        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(thickness())).declared(), |__s, __v| __s.height(__v)), move |_| RectStyle::default().with_fill(::telar::use_theme_tokens().primary()).with_radius(BorderRadius::zero()), children![])?.styled_by(move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(thickness())).declared(), |__s, __v| __s.height(__v)))
     };
     Ok(Box::new(__sbox_0))
 }

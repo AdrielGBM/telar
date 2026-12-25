@@ -1,6 +1,7 @@
 //! What the overlay says about the build: which failure its panel shows, whether that panel may be folded away, and what the indicator in the corner says.
 
-use telar::{BuildError, BuildOutcome, GuestStop, Handler};
+use telar::Handler;
+use telar::backend::{BuildError, BuildOutcome, GuestStop};
 
 use super::Model;
 use crate::build_indicator::BuildState;

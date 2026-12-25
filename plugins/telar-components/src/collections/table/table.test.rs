@@ -8,9 +8,9 @@ use crate::collections::table::content::{
     table_column, table_row as row_decl,
 };
 use crate::shared::selection::Selection;
+use telar::__markup::{MarkupCall, MarkupEach, MarkupFlow, markup};
 use telar::{
-    AccessNode, Children, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow,
-    PressCount, Rect, markup, relayout_if_dirty,
+    AccessNode, Children, ComponentList, Delivery, Event, PressCount, Rect, relayout_if_dirty,
 };
 
 use super::*;
@@ -1882,12 +1882,13 @@ fn the_words_on_either_side_of_a_rule_stand_as_far_from_it() {
     let grid = resizable(signal(ColumnWidths::new()));
     let rule_paint = Some(crate::ResizableTokens::current().rule().into());
     let (mut words, mut rules) = (Vec::new(), Vec::new());
-    telar::for_each_with_matrix(&grid.tree.commands(), |command, matrix| match command {
-        telar::DrawCommand::Text { text, rect, .. } => {
-            words.push((text.to_string(), telar::transform_clip_rect(matrix, *rect)))
-        }
+    telar::backend::for_each_with_matrix(&grid.tree.commands(), |command, matrix| match command {
+        telar::DrawCommand::Text { text, rect, .. } => words.push((
+            text.to_string(),
+            telar::backend::transform_clip_rect(matrix, *rect),
+        )),
         telar::DrawCommand::Rect { rect, style } if style.fill == rule_paint => {
-            rules.push(telar::transform_clip_rect(matrix, *rect))
+            rules.push(telar::backend::transform_clip_rect(matrix, *rect))
         }
         _ => {}
     });

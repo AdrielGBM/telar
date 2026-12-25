@@ -175,14 +175,14 @@ pub trait AppRuntime: 'static {
         platform_core::receive_location_history(history.to_vec());
     }
 
-    /// Tells the surface's title what its window was opened as and what it shows now, in the store [`peek_surface_title`](crate::peek_surface_title) reads; see [`open_surface_title`](crate::open_surface_title).
+    /// Tells the surface's title what its window was opened as and what it shows now, in the store [`peek_surface_title`](crate::peek_surface_title) reads; see [`init_surface_title`](crate::backend::init_surface_title).
     fn open_title(&self, app: &str, showing: &str) {
-        ui_core::open_surface_title(app, showing);
+        ui_core::init_surface_title(app, showing);
     }
 
-    /// Tells the surface the family its configuration names, in the store its text cascade starts from; see [`open_surface_font_family`](crate::open_surface_font_family).
+    /// Tells the surface the family its configuration names, in the store its text cascade starts from; see [`init_surface_font_family`](crate::backend::init_surface_font_family).
     fn open_font_family(&self, family: Option<&renderer_core::FontFamily>) {
-        ui_core::open_surface_font_family(family.cloned());
+        ui_core::init_surface_font_family(family.cloned());
     }
 
     /// One back as the user means it; see [`navigate_back`](crate::navigate_back).

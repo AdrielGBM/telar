@@ -50,11 +50,11 @@ again once; hydration of a prerendered page does not wait for fonts either.
 
 Each surface lays its text out with the measurer of the renderer that draws it
 (`RendererFactory::text_metrics`): the glyph shaper on desktop, Android, a canvas page and headless, the
-browser's own text engine on web-dom, whole cells on the terminal. The runner opens it on the surface before
+browser's own text engine on web-dom, whole cells on the terminal. The runner gives it to the surface before
 it builds the tree, so two surfaces drawn by different renderers each measure a string the way it is drawn. A
 `SurfaceCanvas` measures with the surface it is built in, whose renderer draws it. A tree built with no runner
-behind it, in a test or a tool, opens one itself: `telar::open_default_text_metrics()` for the glyph shaper,
-`telar::open_surface_text_metrics(...)` for any other.
+behind it, in a test or a tool, sets one itself: `telar::backend::init_default_text_metrics()` for the glyph
+shaper, `telar::backend::init_surface_text_metrics(...)` for any other.
 
 The font database is the process's, shared by every surface that measures in glyphs: it holds the faces
 loaded so far, and which family a surface's text sets in is that surface's own (see
@@ -166,7 +166,7 @@ in the new family on the next frame. Nothing is reopened or rebuilt. `use_font_f
 | `AppConfig::font_family` | What a surface opens in, an `Option<FontFamily>`: a generic is its variant (`FontFamily::Monospace`) and a face is `FontFamily::named("Inter")`, so no name is ever guessed to be a generic. A surface opened later carries its own configuration. |
 | `set_font_family(Option<FontFamily>)` | Moves the active surface's family. Call it inside the surface: from its tree, an effect it owns, or with the surface entered (`TextureUi::with_entered`). A tree built again on the surface keeps it. |
 | `use_font_family()` | Reactive read of the active surface's family, `None` while it is the platform's. |
-| `open_surface_font_family(Option<FontFamily>)` | What the runner tells a surface before it builds the tree. A host with no runner calls it to stand in for one. |
+| `init_surface_font_family(Option<FontFamily>)` | What the runner tells a surface before it builds the tree. A host with no runner calls it to stand in for one. |
 
 - **The family travels in the style.** A text's resolved `TextStyle` carries it, so layout measures each
   surface's text in that surface's family and every target draws it: a document writes it as

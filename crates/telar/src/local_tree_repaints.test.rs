@@ -4,9 +4,10 @@
 //!
 //! This is the claim that replaced them, on the two things a frame depends on: the state a widget reads, and the layout it is placed by. The hot-reload half was checked the only way it can be — a `cargo telar dev` session with both calls removed, editing an `.rsx` and watching the window take the change.
 
+use telar::backend::{LocalTree, UiTree};
 use telar::{
-    Color, DrawCommand, LayoutStyle, LocalTree, RectStyle, Rectangle, ShapeStyle, SizeDimension,
-    Text, TextStyle, UiTree, box_item, reset_layout_runtime, signal,
+    Color, DrawCommand, LayoutStyle, RectStyle, Rectangle, ShapeStyle, SizeDimension, Text,
+    TextStyle, box_item, reset_layout_runtime, signal,
 };
 
 fn drawn_text(tree: &LocalTree) -> String {

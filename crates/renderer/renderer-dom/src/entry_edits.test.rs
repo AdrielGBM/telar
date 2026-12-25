@@ -122,7 +122,7 @@ struct Page {
 impl Page {
     async fn new() -> Self {
         mount_platform();
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
+        ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
         ui_tree::set_element_capture(true);
         ui_core::set_surface_size(Size::new(WIDTH, HEIGHT));
         let value = signal(WORDS.to_string());

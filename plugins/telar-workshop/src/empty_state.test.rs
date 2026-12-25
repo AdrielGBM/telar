@@ -1,8 +1,6 @@
+use telar::backend::{for_each_with_matrix, transform_clip_rect};
 use telar::testing::{Scoped, scoped};
-use telar::{
-    AvailableSpace, ComponentList, DrawCommand, compute_layout, for_each_with_matrix,
-    new_container, transform_clip_rect,
-};
+use telar::{AvailableSpace, ComponentList, DrawCommand, compute_layout, new_container};
 
 use super::*;
 

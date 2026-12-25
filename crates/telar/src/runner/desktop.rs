@@ -71,7 +71,7 @@ pub fn run_desktop_app<A: App>(config: AppConfig, app: A, identity: AppIdentity)
 /// `D` is any [`DevOverlay`]: it is handed the frame's draw commands and returns what to draw in their place, so an inspector of your own — a layout ruler, a state dump, an in-house profiler — composes over the tree exactly as the overlay of [`telar-devtools`](https://docs.rs/telar-devtools) does. `()` installs none.
 ///
 /// `TELAR_DEVTOOLS=0` still turns it off, whichever overlay it is: the variable means *no overlay on this run*, not *not that one*.
-pub fn run_desktop_app_with_devtools<A: App, D: DevOverlay>(
+pub(super) fn run_desktop_app_with_devtools<A: App, D: DevOverlay>(
     config: AppConfig,
     app: A,
     identity: AppIdentity,

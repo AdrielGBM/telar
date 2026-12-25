@@ -1,10 +1,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use telar::__markup::{MarkupCall, MarkupEach};
 use telar::testing::{Scoped, key_with, lay_out, named, route};
 use telar::{
-    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
-    WindowRoot, relayout_if_dirty, signal,
+    AccessNode, ComponentList, Delivery, Event, RwSignal, ScrollDelta, WindowRoot,
+    relayout_if_dirty, signal,
 };
 
 use super::*;
@@ -34,7 +35,7 @@ fn numbered(count: usize) -> Vec<Declared> {
 
 /// The rows `source` reads, declared in a loop keyed by each row's key.
 fn looped(source: RwSignal<Vec<Declared>>) -> Rows<String> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         MarkupEach::each(
             rows,
             move || source.get(),
@@ -275,7 +276,7 @@ fn only_a_screenful_of_ten_thousand_rows_is_built() {
 #[test]
 fn a_rule_is_no_option_and_takes_no_place() {
     crate::test_support::fresh_layout_runtime();
-    let rows: Rows<&str> = telar::markup(|rows| {
+    let rows: Rows<&str> = telar::__markup::markup(|rows| {
         let keyed = |key, label| ItemProps::props().key(key).label(label).build();
         MarkupCall::call(rows, keyed("cut", "Cut"), item)?;
         MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
@@ -635,9 +636,9 @@ fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
 fn two_groups() -> Mounted {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let rows: Rows<String> = telar::markup(|rows| {
+    let rows: Rows<String> = telar::__markup::markup(|rows| {
         for (name, row) in [("Fruit", "Fruit"), ("Tools", "Tool")] {
-            let held: Rows<String> = telar::markup(move |rows| {
+            let held: Rows<String> = telar::__markup::markup(move |rows| {
                 MarkupEach::each(
                     rows,
                     || (0..30).collect::<Vec<usize>>(),
@@ -761,8 +762,8 @@ fn a_reader_hears_each_group_of_a_windowed_list_around_its_rows() {
 /// A group inside another is refused where it is written: a group holds rows, not groups.
 #[test]
 fn a_group_inside_a_group_is_refused_where_it_is_written() {
-    let nested = refusal(telar::markup(|rows| {
-        let inner: Rows<&'static str> = telar::markup(|rows| {
+    let nested = refusal(telar::__markup::markup(|rows| {
+        let inner: Rows<&'static str> = telar::__markup::markup(|rows| {
             let apple = ItemProps::props().key("apple").label("Apple").build();
             MarkupCall::call(rows, apple, item)
         });
@@ -770,8 +771,9 @@ fn a_group_inside_a_group_is_refused_where_it_is_written() {
             .label("Red")
             .children(inner)
             .build();
-        let outer: Rows<&'static str> =
-            telar::markup(move |rows| MarkupCall::call(rows, inner.clone(), crate::group));
+        let outer: Rows<&'static str> = telar::__markup::markup(move |rows| {
+            MarkupCall::call(rows, inner.clone(), crate::group)
+        });
         let outer = crate::GroupProps::props()
             .label("Fruit")
             .children(outer)
@@ -861,14 +863,14 @@ fn refusal(rows: Rows<&'static str>) -> String {
 
 #[test]
 fn an_item_with_no_key_and_two_rows_sharing_one_are_refused_where_they_are_written() {
-    let unkeyed = refusal(telar::markup(|rows| {
+    let unkeyed = refusal(telar::__markup::markup(|rows| {
         MarkupCall::call(rows, ItemProps::props().label("Apple").build(), item)
     }));
     assert!(
         unkeyed.contains("\"Apple\" of a list or a select has no key"),
         "{unkeyed}"
     );
-    let shared = refusal(telar::markup(|rows| {
+    let shared = refusal(telar::__markup::markup(|rows| {
         let keyed = |label| ItemProps::props().key("fruit").label(label).build();
         MarkupCall::call(rows, keyed("Apple"), item)?;
         MarkupCall::call(rows, keyed("Pear"), item)
@@ -892,7 +894,7 @@ fn statuses(tree: &ComponentList) -> Vec<String> {
 #[test]
 fn an_option_is_a_row_of_a_list_too() {
     crate::test_support::fresh_layout_runtime();
-    let rows: Rows<&str> = telar::markup(|rows| {
+    let rows: Rows<&str> = telar::__markup::markup(|rows| {
         let format = |value, label| crate::OptionProps::props().value(value).label(label);
         MarkupCall::call(
             rows,
@@ -923,7 +925,7 @@ fn an_option_is_a_row_of_a_list_too() {
 #[test]
 fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
     crate::test_support::fresh_layout_runtime();
-    let rows: Rows<&str> = telar::markup(|rows| {
+    let rows: Rows<&str> = telar::__markup::markup(|rows| {
         let moved = ItemProps::props().key("move").label("Move").detail("⌘G");
         MarkupCall::call(rows, moved.build(), item)
     });
@@ -959,7 +961,7 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
     for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
-        telar::set_surface_conventions(telar::SurfaceConventions {
+        telar::backend::set_surface_conventions(telar::SurfaceConventions {
             keyboard: convention,
             ..telar::SurfaceConventions::default()
         });
@@ -1040,12 +1042,12 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
             "{convention:?}: every row that can be chosen is"
         );
     }
-    telar::set_surface_conventions(telar::SurfaceConventions::default());
+    telar::backend::set_surface_conventions(telar::SurfaceConventions::default());
 }
 
 /// Two projects, Brand refresh and Onboarding, each holding a button that archives it where `acted`.
 fn projects(acted: bool) -> Rows<String> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         for (key, label) in [("brand", "Brand refresh"), ("onboarding", "Onboarding")] {
             let archive = telar::Children::one(move || {
                 crate::button(
@@ -1340,7 +1342,7 @@ fn a_list_choosing_several_is_refused_in_a_trigger() {
 /// A row of a list in a trigger opens what the trigger opens, so one that goes somewhere is refused where it is written.
 #[test]
 fn a_row_going_somewhere_is_refused_in_a_trigger() {
-    let linked: Rows<String> = telar::markup(|rows| {
+    let linked: Rows<String> = telar::__markup::markup(|rows| {
         let row = ItemProps::props()
             .key("docs".to_string())
             .label("Docs")
@@ -1354,7 +1356,7 @@ fn a_row_going_somewhere_is_refused_in_a_trigger() {
 
 /// The rows `source` reads, each holding a button that removes it from `source`, but Cherry, which holds none.
 fn removable(source: RwSignal<Vec<Declared>>) -> Rows<String> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         MarkupEach::each(
             rows,
             move || source.get(),
@@ -1631,7 +1633,7 @@ const SHELF: &[Shelved] = &[
 
 /// The rows of `shelf`, each item holding its action's controls straight in its `action` slot.
 fn shelf(shelf: &'static [Shelved]) -> Rows<String> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         for &(key, label, disabled, controls) in shelf {
             let action = telar::Children::new(move || {
                 controls.iter().map(|control| control.build()).collect()
@@ -1859,7 +1861,7 @@ fn an_action_s_hint_shows_while_the_grid_s_cursor_rests_on_it() {
 
 /// Why a list whose row's action holds what `action` builds is refused as the row builds.
 fn refused_in_an_action(action: telar::Children) -> String {
-    let rows: Rows<String> = telar::markup(move |rows| {
+    let rows: Rows<String> = telar::__markup::markup(move |rows| {
         let row = ItemProps::props()
             .key("brushes".to_string())
             .label("Brushes")
@@ -2008,13 +2010,16 @@ impl Mounted {
         self.settle();
         let band = crate::shared::focus_ring().band;
         let mut rings = Vec::new();
-        telar::for_each_with_matrix(&self.tree.commands(), |command, matrix| {
+        telar::backend::for_each_with_matrix(&self.tree.commands(), |command, matrix| {
             if let telar::DrawCommand::Rect { rect, style, .. } = command
                 && style
                     .border
                     .is_some_and(|border| border.paint.solid_color() == band)
             {
-                rings.push((telar::transform_clip_rect(matrix, *rect), style.radius));
+                rings.push((
+                    telar::backend::transform_clip_rect(matrix, *rect),
+                    style.radius,
+                ));
             }
         });
         rings
@@ -2091,7 +2096,7 @@ fn a_press_or_a_reader_inside_a_cell_enters_it() {
 
 /// The rows `source` reads, each holding a field naming it.
 fn renamed(source: RwSignal<Vec<Declared>>) -> Rows<String> {
-    telar::markup(move |rows| {
+    telar::__markup::markup(move |rows| {
         MarkupEach::each(
             rows,
             move || source.get(),
@@ -2223,7 +2228,7 @@ fn keeping_the_keyboard() -> Vec<(&'static str, Builds)> {
 fn every_control_that_keeps_the_keyboard_is_entered_and_left_from_the_grid() {
     let mut wrong = Vec::new();
     for (name, build) in keeping_the_keyboard() {
-        let rows: Rows<String> = telar::markup(move |rows| {
+        let rows: Rows<String> = telar::__markup::markup(move |rows| {
             let row = ItemProps::props()
                 .key("brushes".to_string())
                 .label("Brushes")
@@ -2276,7 +2281,7 @@ fn every_control_that_keeps_the_keyboard_is_entered_and_left_from_the_grid() {
 /// A grid of rows under headings hears each group as a group of its rows named by its heading, the rows inside it keeping their places among all the grid's.
 #[test]
 fn a_grid_s_groups_are_groups_of_rows_named_by_their_headings() {
-    let grouped: Rows<String> = telar::markup(|rows| {
+    let grouped: Rows<String> = telar::__markup::markup(|rows| {
         for (heading, shelved) in [("Brushes", &SHELF[..1]), ("Type", &SHELF[1..])] {
             let group = crate::GroupProps::props()
                 .label(heading)

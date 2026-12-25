@@ -45,7 +45,7 @@ is derived in an effect, so it moves when the route, the locale or anything else
 | `compose_title(parts)` | The default rule: `page — app`, either alone when the other is missing, and the app alone when the page carries the app's own name. |
 | `use_surface_title()` / `telar::window::use_title()` | Reactive read of the title the surface shows, for a custom title bar. |
 | `peek_surface_title()` | Non-reactive read, for an event handler or a host that asks once. |
-| `open_surface_title(app, showing)` | What the runner tells the store before it builds the tree: the configured title and what the platform shows now. |
+| `init_surface_title(app, showing)` | What the runner tells the store before it builds the tree: the configured title and what the platform shows now. |
 
 A rule passed to `set_title_format` runs inside the effect that derives the title, so a rule that translates
 follows the locale too:
@@ -115,7 +115,7 @@ use platform_headless::{HeadlessPlatform, TitleSink};
 
 telar::set_locale(telar::locale_tag!("es"));
 let titles = TitleSink::default();
-telar::run_with_platform::<_, _, ()>(
+telar::backend::run_with_platform::<_, _, ()>(
     HeadlessPlatform::new(1280, 800)
         .with_location([location])
         .record_titles_into(titles.clone())

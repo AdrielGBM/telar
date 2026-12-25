@@ -275,14 +275,13 @@ pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, w
 pub use collections::list::list::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
 pub use collections::list::list_box::{ListProps, list};
 pub use collections::reorder_zones::reorder_zones::{
-    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderPart, ReorderSink, ReorderZoneProps,
-    ZonePlace, apply_zone_move, reorder_zone,
+    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderZoneProps, ZonePlace,
+    apply_zone_move, reorder_zone,
 };
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::table::content::{
-    CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart, LoopRows,
-    MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps, TableSink,
-    cell, table_column, table_row,
+    CellProps, Cells, ColumnWidth, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent,
+    TableRowProps, cell, table_column, table_row,
 };
 pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
@@ -335,7 +334,7 @@ pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::empty_state::empty_state::{EmptyStateProps, EmptyStateTokens, empty_state};
-pub use feedback::empty_state::host::{EmptyContent, EmptySink};
+pub use feedback::empty_state::host::EmptyContent;
 pub use feedback::notice::notice::{NoticeProps, NoticeTokens, notice};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::skeleton::skeleton::{SkeletonProps, SkeletonShape, skeleton};
@@ -404,10 +403,7 @@ pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, t
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::copy::CopyTokens;
-pub use shared::declared_rows::{
-    BranchRows, DeclaredRow, ListOnly, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade,
-    Rows, RowsSink, Unkeyed,
-};
+pub use shared::declared_rows::{DeclaredRow, ListOnly, NoKey, RowId, RowKind, Rows, Unkeyed};
 pub use shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
@@ -418,6 +414,19 @@ pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
 pub use shared::work_status::WorkStatus;
 pub use shared::{IconContent, Mark, MarkBeside, MarkProps, MarkTokens, mark};
+
+/// What the markup of a list, a menu, a table or an empty slot is written into, and the traits saying what each takes: reached by generated code through the type of the prop it fills, and by none of it by name.
+#[doc(hidden)]
+pub mod markup {
+    pub use crate::collections::reorder_zones::reorder_zones::{ReorderPart, ReorderSink};
+    pub use crate::collections::table::content::{
+        CellsSink, LoopBranch, LoopBranchPart, LoopPart, LoopRows, TablePart, TableSink,
+    };
+    pub use crate::feedback::empty_state::host::EmptySink;
+    pub use crate::shared::declared_rows::{
+        BranchRows, NamedRow, RowDecl, RowEntry, RowMade, RowsSink,
+    };
+}
 
 /// The geometry, washes, type and marks every catalog control is drawn from, for an application drawing controls of its own that have to sit beside the catalog's.
 ///

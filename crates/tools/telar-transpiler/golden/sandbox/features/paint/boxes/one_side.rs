@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -34,7 +35,7 @@ pub fn one_side(props: OneSideProps) -> Result<Box<dyn LayoutItem>, LayoutError>
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(2.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__text_1])?
+            StyledContainer::new(LayoutStyle::new().flex_column().width(150.0).height(70.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().success), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(2.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__text_1])?
         };
         let __sbox_2 = {
             let __text_2 = {

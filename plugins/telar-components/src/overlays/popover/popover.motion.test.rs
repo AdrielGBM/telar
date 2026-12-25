@@ -12,7 +12,7 @@ use crate::{PopoverProps, popover};
 /// A popover whose trigger stands at the top of a window 400 px tall, wide enough for it to open beside its trigger, or at its bottom where `low`, so its panel opens under it or flips over it.
 fn mounted(open: RwSignal<bool>, low: bool) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
-    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     let item = popover(
         PopoverProps::props()
             .open(open)

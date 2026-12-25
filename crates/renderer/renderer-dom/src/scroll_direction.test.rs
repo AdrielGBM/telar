@@ -60,7 +60,7 @@ struct Page {
 impl Page {
     /// A row of five items, each [`ITEM`] wide, in a scroll [`VIEW`] wide, read left to right.
     fn row() -> Self {
-        ui_core::open_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
+        ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
         ui_tree::set_element_capture(true);
         ui_core::set_surface_size(Size::new(VIEW, 100.0));
         read_in(Direction::Ltr);

@@ -438,7 +438,10 @@ impl<'a> ViewGen<'a> {
                 let _ = writeln!(code, "{pad}__children.push(box_item({name}));");
             }
             Some(ChildSink::Markup) => {
-                let _ = writeln!(code, "{pad}MarkupNode::node(__m, {name});");
+                let _ = writeln!(
+                    code,
+                    "{pad}::telar::__markup::MarkupNode::node(__m, {name});"
+                );
             }
             Some(ChildSink::Literal) | None => {}
         }

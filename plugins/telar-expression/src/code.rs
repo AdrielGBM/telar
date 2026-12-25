@@ -96,7 +96,7 @@ impl fmt::Display for Closing {
 
 /// The part of an expression that wanted a type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Context {
+pub enum TypedPlace {
     /// An operand of this operator, written as in the source: `+`, `&&`, `%`.
     Operator(&'static str),
     /// The right side of a `+` whose left side is a text.
@@ -105,12 +105,12 @@ pub enum Context {
     IfCondition,
 }
 
-impl fmt::Display for Context {
+impl fmt::Display for TypedPlace {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Context::Operator(symbol) => write!(f, "`{symbol}`"),
-            Context::AddAfterText => f.write_str("`+` after a text"),
-            Context::IfCondition => f.write_str("the condition of `if`"),
+            TypedPlace::Operator(symbol) => write!(f, "`{symbol}`"),
+            TypedPlace::AddAfterText => f.write_str("`+` after a text"),
+            TypedPlace::IfCondition => f.write_str("the condition of `if`"),
         }
     }
 }
@@ -228,7 +228,7 @@ pub enum ErrorCode {
     /// An operand of the wrong type.
     OperandType {
         /// The operator or construct the operand belongs to.
-        context: Context,
+        context: TypedPlace,
         /// The type the context requires.
         expected: Type,
         /// The type the operand has.

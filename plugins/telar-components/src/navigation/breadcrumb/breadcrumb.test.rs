@@ -1,10 +1,11 @@
 use std::time::Duration;
 
+use telar::__markup::{MarkupCall, markup};
 use telar::preview::{Layout, Play, PreviewContext, PreviewEntry, Query, by_role, by_text};
 use telar::testing::{Scoped, mount, route};
 use telar::{
     BorderKind, Children, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem, Link,
-    Location, MarkupCall, NamedKey, Point, Rect, Role, Transform, markup, relayout_if_dirty,
+    Location, NamedKey, Point, Rect, Role, Transform, relayout_if_dirty,
 };
 
 use crate::collections::list::list::{ItemProps, item};
@@ -478,7 +479,7 @@ impl Window {
     }
 
     fn resize(&mut self, width: u32) {
-        telar::set_surface_size(telar::Size::new(width as f32, 200.0));
+        telar::backend::set_surface_size(telar::Size::new(width as f32, 200.0));
         route(&mut self.tree, &Event::WindowResized { width, height: 200 });
         self.settle();
     }

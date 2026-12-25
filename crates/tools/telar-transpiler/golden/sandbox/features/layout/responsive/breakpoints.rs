@@ -2,6 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -44,7 +45,7 @@ pub fn breakpoints(props: BreakpointsProps) -> Result<Box<dyn LayoutItem>, Layou
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         for _ in 0..3 {
                             let __sbox_1 = {
-                                StyledContainer::new(LayoutStyle::new().flex_column().height(40.0).declaring_if((&::telar::Handed(tile.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?.styled_by({ let tile = tile.clone(); move || LayoutStyle::new().flex_column().height(40.0).declaring_if((&::telar::Handed(tile.get())).declared(), |__s, __v| __s.width(__v)) })
+                                StyledContainer::new(LayoutStyle::new().flex_column().height(40.0).declaring_if((&::telar::__markup::Handed(tile.get())).declared(), |__s, __v| __s.width(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().cyan).with_radius(BorderRadius::all(6.0)) }, children![])?.styled_by({ let tile = tile.clone(); move || LayoutStyle::new().flex_column().height(40.0).declaring_if((&::telar::__markup::Handed(tile.get())).declared(), |__s, __v| __s.width(__v)) })
                             };
                             __slots.push(ChildSlot::stat(box_item(__sbox_1)));
                         }
@@ -53,8 +54,8 @@ pub fn breakpoints(props: BreakpointsProps) -> Result<Box<dyn LayoutItem>, Layou
                     };
                 let __node_0_source =
 { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..3); __runs.set(__runs.get() + 1); vec![__runs.get()] } };
-                if reads_state(&__node_0_source).1 {
-                    let __node_0 = fragment_branches(
+                if ::telar::__markup::reads_state(&__node_0_source).1 {
+                    let __node_0 = ::telar::__markup::fragment_branches(
                         __node_0_source,
                         |__run: &u64| *__run,
                         move |_| __node_0_build(),
@@ -66,7 +67,7 @@ pub fn breakpoints(props: BreakpointsProps) -> Result<Box<dyn LayoutItem>, Layou
                 }
                 Container::from_slots(LayoutStyle::new().flex_row().flex_wrap().gap(12.0), __slots)?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_0])?.styled_by({ let gutter = gutter.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)) })
+            StyledContainer::new(LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__row_0])?.styled_by({ let gutter = gutter.clone(); move || LayoutStyle::new().flex_column().declaring_if((&::telar::__markup::Handed(gutter.get())).declared(), |__s, __v| __s.padding_all(__v)).width(SizeDimension::Percent(1.0)) })
         };
         Container::new(LayoutStyle::new().flex_column().gap(10.0).width(SizeDimension::Percent(1.0)), children![__text_0, __sbox_0])?
     };

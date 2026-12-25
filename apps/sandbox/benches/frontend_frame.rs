@@ -60,11 +60,11 @@ impl CountingSink {
 }
 
 fn use_shaper_metrics() {
-    telar::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
 }
 
 fn use_cell_metrics(cell: CellSize) {
-    telar::open_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
+    telar::backend::init_surface_text_metrics(std::sync::Arc::new(CellMetrics::new(cell)));
 }
 
 /// The real sandbox tree, laid out at `width`×`height` logical pixels, flattened to the command stream a backend receives. Whichever measurer the surface has open when this runs is the one the layout is sized by.

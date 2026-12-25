@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 
+use telar::backend::{AppRuntime, LocalApp, for_each_with_matrix, transform_clip_rect};
 use telar::preview::host::PreviewRequest;
 use telar::preview::snapshot::{SnapshotReport, SnapshotStatus};
 use telar::preview::test_run::{CellReport, CheckStatus, PreviewReport, TestReport, TestRun};
 use telar::preview::{PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem,
-    LayoutStyle, LocalApp, Rect, Role, Text, TextStyle, box_item, for_each_with_matrix,
-    transform_clip_rect,
+    AccessNode, App, Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem,
+    LayoutStyle, Rect, Role, Text, TextStyle, box_item,
 };
 use telar_components::{LineMark, TokenKind};
 use tiny_skia::Pixmap;
@@ -535,7 +535,7 @@ fn a_canvas_snapshotted_at_both_ends_of_its_play_reviews_either() {
 #[test]
 fn a_report_a_test_run_rewrites_is_read_again_by_itself() {
     use telar::testing::advance_time;
-    telar::reset_timers();
+    telar::testing::reset_timers();
     let run = Run::new("watch");
     let review = SnapshotReview::reading(Some(run.report()));
     assert_eq!(review.loaded(), Loaded::Absent, "no run yet");

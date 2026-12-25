@@ -49,7 +49,7 @@ fn narrow_window_reflows_taller() {
 fn content_right_edge(cmds: &[telar::DrawCommand]) -> f32 {
     use telar::DrawCommand::*;
     let mut max_x = 0.0f32;
-    telar::for_each_with_matrix(cmds, |c, m| {
+    telar::backend::for_each_with_matrix(cmds, |c, m| {
         if let Rect { rect, .. } | Text { rect, .. } | Image { rect, .. } = c {
             let right = rect.x + rect.width;
             let x = m.a * right + m.c * rect.y + m.e;
@@ -133,7 +133,7 @@ fn real_feature_cards_do_not_overflow_row() {
 fn content_bottom_edge(cmds: &[telar::DrawCommand]) -> f32 {
     use telar::DrawCommand::*;
     let mut max_y = 0.0f32;
-    telar::for_each_with_matrix(cmds, |c, m| {
+    telar::backend::for_each_with_matrix(cmds, |c, m| {
         if let Rect { rect, .. } | Text { rect, .. } | Image { rect, .. } = c {
             let bottom = m.f + rect.y + rect.height;
             if bottom > max_y {
@@ -180,7 +180,7 @@ fn drawn_content_stays_within_page_height() {
 fn collect_bands(cmds: &[telar::DrawCommand], min_width: f32) -> Vec<(f32, f32)> {
     use telar::DrawCommand::*;
     let mut out = Vec::new();
-    telar::for_each_with_matrix(cmds, |c, m| {
+    telar::backend::for_each_with_matrix(cmds, |c, m| {
         if let Rect { rect, .. } = c
             && rect.width >= min_width
         {
@@ -202,7 +202,7 @@ fn no_content_hidden_behind_a_later_band() {
         // (command_index, top, bottom, is_full_width_band)
         let mut items: Vec<(usize, f32, f32, bool)> = Vec::new();
         let mut i = 0usize;
-        telar::for_each_with_matrix(&cmds, |c, m| {
+        telar::backend::for_each_with_matrix(&cmds, |c, m| {
             if let Rect { rect, .. } | Text { rect, .. } | Image { rect, .. } = c {
                 let band = matches!(c, Rect { .. }) && rect.width >= w as f32 - 4.0;
                 items.push((i, m.f + rect.y, m.f + rect.y + rect.height, band));

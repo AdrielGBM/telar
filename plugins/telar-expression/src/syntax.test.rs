@@ -1,4 +1,4 @@
-use crate::{ErrorCode, HostError, Reference, Registry, Type, Value, compile, render};
+use crate::{ErrorCode, ExpressionValue, HostError, Reference, Registry, Type, compile, render};
 
 use super::*;
 
@@ -122,12 +122,15 @@ fn environment(reference: &Reference) -> Result<Type, HostError> {
     }
 }
 
-fn resolver(reference: &Reference) -> Result<Value, HostError> {
+fn resolver(reference: &Reference) -> Result<ExpressionValue, HostError> {
     match reference.dotted().as_str() {
-        "n" => Ok(Value::Number(f64::MAX)),
-        "t" => Ok(Value::text("ünïcode")),
-        "l" => Ok(Value::list([Value::Number(1.0), Value::Number(-0.0)])),
-        "c" => Ok(Value::Color(telar::Color::TRANSPARENT)),
+        "n" => Ok(ExpressionValue::Number(f64::MAX)),
+        "t" => Ok(ExpressionValue::text("ünïcode")),
+        "l" => Ok(ExpressionValue::list([
+            ExpressionValue::Number(1.0),
+            ExpressionValue::Number(-0.0),
+        ])),
+        "c" => Ok(ExpressionValue::Color(telar::Color::TRANSPARENT)),
         "b" => Err(HostError::new("pending", "not yet")),
         _ => Err(HostError::new("unreachable", "unreachable")),
     }
@@ -224,7 +227,7 @@ fn nesting_up_to_the_limit_still_parses() {
 fn every_node_spans_what_it_was_written_as() {
     let source = "max(1, $a.b) * (2 + 3)";
     let expr = parse(source).unwrap();
-    assert_eq!(expr.span, Span::new(0, source.len()));
+    assert_eq!(expr.span, SourceRange::new(0, source.len()));
     let ExprKind::Binary {
         left,
         right,
@@ -260,14 +263,14 @@ fn syntax_errors_point_at_the_problem() {
     };
     assert_eq!(
         at("1 +").0,
-        Span::point(3),
+        SourceRange::point(3),
         "an operand was expected at the end"
     );
-    assert_eq!(at("((1+2)").0, Span::point(6));
-    assert_eq!(at("2 + 3 firefox").0, Span::new(6, 13));
-    assert_eq!(at("\"abc").0, Span::new(0, 4));
-    assert_eq!(at("#ggg").0, Span::new(0, 4));
-    assert_eq!(at("1 = 2").0, Span::new(2, 3));
+    assert_eq!(at("((1+2)").0, SourceRange::point(6));
+    assert_eq!(at("2 + 3 firefox").0, SourceRange::new(6, 13));
+    assert_eq!(at("\"abc").0, SourceRange::new(0, 4));
+    assert_eq!(at("#ggg").0, SourceRange::new(0, 4));
+    assert_eq!(at("1 = 2").0, SourceRange::new(2, 3));
     assert_eq!(
         at("1 = 2").1,
         ErrorCode::LoneOperator {
@@ -275,12 +278,12 @@ fn syntax_errors_point_at_the_problem() {
             suggestion: "=="
         }
     );
-    assert_eq!(at("if").0, Span::new(0, 2));
-    assert_eq!(at("if(true, 1)").0, Span::new(0, 11));
-    assert_eq!(at("1 ? 2").0, Span::new(2, 3));
-    assert_eq!(at("1.2.3").0, Span::new(0, 5));
-    assert_eq!(at("$ x").0, Span::new(0, 1));
-    assert_eq!(at("\"a\\qb\"").0, Span::new(2, 4));
+    assert_eq!(at("if").0, SourceRange::new(0, 2));
+    assert_eq!(at("if(true, 1)").0, SourceRange::new(0, 11));
+    assert_eq!(at("1 ? 2").0, SourceRange::new(2, 3));
+    assert_eq!(at("1.2.3").0, SourceRange::new(0, 5));
+    assert_eq!(at("$ x").0, SourceRange::new(0, 1));
+    assert_eq!(at("\"a\\qb\"").0, SourceRange::new(2, 4));
 }
 
 #[test]

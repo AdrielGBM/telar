@@ -1,10 +1,10 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use telar::backend::{SegmentNodeInfo, for_each_with_matrix, transform_clip_rect};
 use telar::{
     AccessAudit, AccessNode, AccessRule, AccessViolation, DrawCommand, Insets, LayoutItem, Rect,
-    Role, SegmentNodeInfo, Size, SurfaceCanvas, Transform, box_item, for_each_with_matrix,
-    transform_clip_rect,
+    Role, Size, SurfaceCanvas, Transform, box_item,
 };
 
 use super::*;

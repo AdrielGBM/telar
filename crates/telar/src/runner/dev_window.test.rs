@@ -122,7 +122,7 @@ impl MultiSurfacePlatform for Asked {
 fn an_entry_point_written_by_hand_opens_windows_of_the_application_it_names() {
     let asked = Asked::default();
     let id = AppId::parse("org.example.Notes").unwrap();
-    crate::run_multi_with_platform(
+    crate::backend::run_multi_with_platform(
         asked.clone(),
         vec![(SurfaceId(0), AppConfig::default())],
         |_| Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,

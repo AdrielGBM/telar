@@ -1,9 +1,11 @@
+use telar::__markup::{MarkupCall, MarkupEach, markup};
+use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::{Layout, PreviewContext};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, AppRuntime, ColorScheme, ComponentList, Container, Delivery, Event, Input,
-    KeyboardConvention, LayoutStyle, Lines, LocalApp, MarkupCall, MarkupEach, ModifiersState,
-    NamedKey, Role, SizeDimension, Text, box_item, markup, reset_layout_runtime,
+    AccessNode, App, ColorScheme, ComponentList, Container, Delivery, Event, Input,
+    KeyboardConvention, LayoutStyle, Lines, ModifiersState, NamedKey, Role, SizeDimension, Text,
+    box_item, reset_layout_runtime,
 };
 use telar_components::{ReorderableProps, reorderable};
 
@@ -52,7 +54,7 @@ impl Workshop {
         reset_layout_runtime();
         focus::clear();
         telar::testing::install_test_face();
-        telar::set_surface_conventions(telar::SurfaceConventions {
+        telar::backend::set_surface_conventions(telar::SurfaceConventions {
             keyboard: KeyboardConvention::Pc,
             ..telar::SurfaceConventions::default()
         });
@@ -361,7 +363,7 @@ fn slash_and_mod_k_open_the_command_menu_without_typing_into_it() {
         (KeyboardConvention::Pc, ctrl, command),
         (KeyboardConvention::Mac, command, ctrl),
     ] {
-        telar::set_surface_conventions(telar::SurfaceConventions {
+        telar::backend::set_surface_conventions(telar::SurfaceConventions {
             keyboard: convention,
             ..telar::SurfaceConventions::default()
         });
@@ -649,7 +651,7 @@ fn a_chord_names_one_action_whatever_the_case_of_its_letter() {
 
 #[test]
 fn every_action_has_a_chord_that_runs_it() {
-    telar::set_surface_conventions(telar::SurfaceConventions {
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
@@ -668,7 +670,7 @@ fn every_action_has_a_chord_that_runs_it() {
 
 /// The action a press of `key` with `modifiers` held runs, as the keyboard reports it with no unmodified key.
 fn action_for(key: Key, modifiers: ModifiersState) -> Option<Action> {
-    telar::observe_keyboard(&Event::KeyPressed {
+    telar::backend::observe_keyboard(&Event::KeyPressed {
         key: key.clone(),
         modifiers,
         unmodified: None,
@@ -679,7 +681,7 @@ fn action_for(key: Key, modifiers: ModifiersState) -> Option<Action> {
 
 fn chord_action(key: char, unmodified: Option<char>, modifiers: ModifiersState) -> Option<Action> {
     let key = Key::Char(key);
-    telar::observe_keyboard(&Event::KeyPressed {
+    telar::backend::observe_keyboard(&Event::KeyPressed {
         key: key.clone(),
         modifiers,
         unmodified: unmodified.map(Key::Char),

@@ -7,9 +7,10 @@ use std::sync::Arc;
 
 use platform_core::{Event, LocationSource, WindowCommand};
 use platform_web::WebLocation;
+use telar::backend::{receive_location_history, take_window_commands};
 use telar::{
     Destination, Location, LocationFormat, address_of, follow_location_locale, peek_locale,
-    push_location, receive_location_history, set_locale, take_window_commands,
+    push_location, set_locale,
 };
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};

@@ -13,7 +13,7 @@ const PHONE: (u32, u32) = (393, 800);
 
 /// Resizes the window as a runner does: the surface's size first, which the shell's breakpoint reads, then the event.
 fn resize(tree: &mut ComponentList, (width, height): (u32, u32)) {
-    telar::set_surface_size(telar::Size::new(width as f32, height as f32));
+    telar::backend::set_surface_size(telar::Size::new(width as f32, height as f32));
     tree.on_event(&Event::WindowResized { width, height });
     telar::relayout_if_dirty();
 }
@@ -231,13 +231,13 @@ fn every_button_is_below(nodes: &[AccessNode], top: f32) -> bool {
 #[test]
 fn a_phone_keeps_the_shell_clear_of_the_system_bars() {
     let bars = Insets::new(40.0, 0.0, 24.0, 0.0);
-    telar::set_safe_area_insets(Insets::default());
+    telar::backend::set_safe_area_insets(Insets::default());
     let tree = shell_at(PHONE);
-    telar::set_safe_area_insets(bars);
+    telar::backend::set_safe_area_insets(bars);
     telar::relayout_if_dirty();
 
     let shown = read(&tree);
-    telar::set_safe_area_insets(Insets::default());
+    telar::backend::set_safe_area_insets(Insets::default());
     assert!(every_button_is_below(&shown, bars.top), "{shown:#?}");
 }
 
@@ -300,7 +300,7 @@ fn current_links(tree: &ComponentList) -> Vec<telar::Destination> {
 /// The example is built inside the scroll its page is shown in, so its bar reads that scroll: following the link to a place brings it under the bar, and the link to it becomes the current one.
 #[test]
 fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
-    telar::receive_location_history(vec![telar::Location::root()]);
+    telar::backend::receive_location_history(vec![telar::Location::root()]);
     let tree = page_of(Section::CurrentPlace);
     assert_eq!(
         current_links(&tree),
@@ -317,7 +317,7 @@ fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
 fn finish_background_work() {
     while !telar::running_tasks().is_empty() {
         std::thread::sleep(std::time::Duration::from_millis(5));
-        telar::drain_tasks();
+        telar::backend::drain_tasks();
     }
     telar::relayout_if_dirty();
 }

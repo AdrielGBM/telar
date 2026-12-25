@@ -2,7 +2,9 @@
 //!
 //! Each family is one function per operation rather than a mode word as the first argument, so every form has a signature the checker can hold it to: `upper(x)` rather than `case(up, x)`, `round(x)` rather than `math(round, x)`.
 
-use crate::{Arguments, Budget, CallError, ErrorCode, Pattern, Registry, Signature, Type, Value};
+use crate::{
+    Arguments, Budget, CallError, ErrorCode, ExpressionValue, Pattern, Registry, Signature, Type,
+};
 
 type Unary = (&'static str, fn(f64) -> f64, &'static str);
 
@@ -23,9 +25,9 @@ fn recased<I: Iterator<Item = char>>(
     text: &str,
     map_char: fn(char) -> I,
     map_str: fn(&str) -> String,
-) -> Result<Value, CallError> {
+) -> Result<ExpressionValue, CallError> {
     budget.charge(text.chars().flat_map(map_char).map(char::len_utf8).sum())?;
-    Ok(Value::text(map_str(text)))
+    Ok(ExpressionValue::text(map_str(text)))
 }
 
 /// Text: `fmt`, `upper`, `lower`, `trim`, `len`, `substring`, `replace`, `contains`.
@@ -66,7 +68,7 @@ pub fn text(registry: &mut Registry) {
             "len",
             Signature::new([text_pattern()], Type::Number),
             "How many characters the text has",
-            |a| Ok(Value::Number(a.text(0)?.chars().count() as f64)),
+            |a| Ok(ExpressionValue::Number(a.text(0)?.chars().count() as f64)),
         )
         .function(
             "substring",
@@ -90,11 +92,11 @@ pub fn text(registry: &mut Registry) {
             "contains",
             Signature::new([text_pattern(), text_pattern()], Type::Bool),
             "Whether the second text occurs in the first",
-            |a| Ok(Value::Bool(a.text(0)?.contains(a.text(1)?))),
+            |a| Ok(ExpressionValue::Bool(a.text(0)?.contains(a.text(1)?))),
         );
 }
 
-fn format(arguments: Arguments<'_>) -> Result<Value, CallError> {
+fn format(arguments: Arguments<'_>) -> Result<ExpressionValue, CallError> {
     let template = arguments.text(0)?;
     let values = arguments.rest(1);
     let malformed = || CallError::argument(0, ErrorCode::MalformedFormat);
@@ -146,7 +148,12 @@ fn char_position(position: f64, len: usize) -> usize {
     }
 }
 
-fn substring(budget: &Budget, text: &str, start: f64, end: f64) -> Result<Value, CallError> {
+fn substring(
+    budget: &Budget,
+    text: &str,
+    start: f64,
+    end: f64,
+) -> Result<ExpressionValue, CallError> {
     let len = text.chars().count();
     let start = char_position(start, len);
     let end = char_position(end, len).max(start);
@@ -154,7 +161,7 @@ fn substring(budget: &Budget, text: &str, start: f64, end: f64) -> Result<Value,
     budget.text(&text[byte(start)..byte(end)])
 }
 
-fn replace(arguments: Arguments<'_>) -> Result<Value, CallError> {
+fn replace(arguments: Arguments<'_>) -> Result<ExpressionValue, CallError> {
     let text = arguments.text(0)?;
     let from = arguments.text(1)?;
     let to = arguments.text(2)?;
@@ -166,7 +173,7 @@ fn replace(arguments: Arguments<'_>) -> Result<Value, CallError> {
     let length = (text.len() - occurrences * from.len())
         .saturating_add(occurrences.saturating_mul(to.len()));
     arguments.budget().charge(length)?;
-    Ok(Value::text(text.replace(from, to)))
+    Ok(ExpressionValue::text(text.replace(from, to)))
 }
 
 /// Math: the constants `pi` (also `π`), `e` and `tau`, and `sqrt`, `cbrt`, `abs`, `floor`, `ceil`, `round` (to a whole number, or to N decimals), `ln`, `log` (base 10, also `log10`), `log2`, `exp`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan` (radians), `pow`, `min` and `max`.
@@ -175,20 +182,24 @@ pub fn math(registry: &mut Registry) {
     registry
         .constant(
             "pi",
-            Value::Number(PI),
+            ExpressionValue::Number(PI),
             "The ratio of a circle's circumference to its diameter",
         )
         .constant(
             "π",
-            Value::Number(PI),
+            ExpressionValue::Number(PI),
             "The ratio of a circle's circumference to its diameter",
         )
         .constant(
             "e",
-            Value::Number(E),
+            ExpressionValue::Number(E),
             "Euler's number, the base of the natural logarithm",
         )
-        .constant("tau", Value::Number(TAU), "A full turn in radians, 2π");
+        .constant(
+            "tau",
+            ExpressionValue::Number(TAU),
+            "A full turn in radians, 2π",
+        );
     let unary: [Unary; 17] = [
         ("sqrt", f64::sqrt, "The square root"),
         ("cbrt", f64::cbrt, "The cube root"),
@@ -225,7 +236,7 @@ pub fn math(registry: &mut Registry) {
             name,
             Signature::new([number()], Type::Number),
             summary,
-            move |a| Ok(Value::Number(apply(a.number(0)?))),
+            move |a| Ok(ExpressionValue::Number(apply(a.number(0)?))),
         );
     }
     let variadic = || Signature::new([number()], Type::Number).rest(number());
@@ -240,14 +251,16 @@ pub fn math(registry: &mut Registry) {
                     return Err(CallError::argument(1, ErrorCode::DecimalsNotWhole));
                 }
                 let scale = 10f64.powf(digits);
-                Ok(Value::Number((a.number(0)? * scale).round() / scale))
+                Ok(ExpressionValue::Number(
+                    (a.number(0)? * scale).round() / scale,
+                ))
             },
         )
         .function(
             "pow",
             Signature::new([number(), number()], Type::Number),
             "The first number raised to the second",
-            |a| Ok(Value::Number(a.number(0)?.powf(a.number(1)?))),
+            |a| Ok(ExpressionValue::Number(a.number(0)?.powf(a.number(1)?))),
         )
         .function("min", variadic(), "The smallest of the numbers", |a| {
             extreme(a, f64::min)
@@ -257,12 +270,15 @@ pub fn math(registry: &mut Registry) {
         });
 }
 
-fn extreme(arguments: Arguments<'_>, pick: fn(f64, f64) -> f64) -> Result<Value, CallError> {
+fn extreme(
+    arguments: Arguments<'_>,
+    pick: fn(f64, f64) -> f64,
+) -> Result<ExpressionValue, CallError> {
     let mut best = arguments.number(0)?;
     for index in 1..arguments.len() {
         best = pick(best, arguments.number(index)?);
     }
-    Ok(Value::Number(best))
+    Ok(ExpressionValue::Number(best))
 }
 
 /// Lists: `len`, `at` (from zero, and from the end when negative: `-1` is the last item) and `join`.
@@ -273,7 +289,7 @@ pub fn list(registry: &mut Registry) {
             "len",
             Signature::new([any_list()], Type::Number),
             "How many items the list has",
-            |a| Ok(Value::Number(a.list(0)?.len() as f64)),
+            |a| Ok(ExpressionValue::Number(a.list(0)?.len() as f64)),
         )
         .function(
             "at",
@@ -289,7 +305,7 @@ pub fn list(registry: &mut Registry) {
         );
 }
 
-fn at(arguments: Arguments<'_>) -> Result<Value, CallError> {
+fn at(arguments: Arguments<'_>) -> Result<ExpressionValue, CallError> {
     let items = arguments.list(0)?;
     let position = arguments.number(1)?;
     if position.fract() != 0.0 {
@@ -313,7 +329,7 @@ fn at(arguments: Arguments<'_>) -> Result<Value, CallError> {
     Ok(items[index as usize].clone())
 }
 
-fn join(arguments: Arguments<'_>) -> Result<Value, CallError> {
+fn join(arguments: Arguments<'_>) -> Result<ExpressionValue, CallError> {
     let items = arguments.list(0)?;
     let separator = arguments.text(1)?;
     let mut out = arguments.budget().writer();
@@ -335,7 +351,7 @@ pub fn color(registry: &mut Registry) {
             "The color a fraction of the way from the first to the second",
             |a| {
                 let t = a.number(2)?.clamp(0.0, 1.0) as f32;
-                Ok(Value::Color(a.color(0)?.mix(a.color(1)?, t)))
+                Ok(ExpressionValue::Color(a.color(0)?.mix(a.color(1)?, t)))
             },
         )
         .function(
@@ -344,7 +360,7 @@ pub fn color(registry: &mut Registry) {
             "The color with its opacity set, from 0 to 1",
             |a| {
                 let alpha = a.number(1)?.clamp(0.0, 1.0) as f32;
-                Ok(Value::Color(a.color(0)?.with_alpha(alpha)))
+                Ok(ExpressionValue::Color(a.color(0)?.with_alpha(alpha)))
             },
         )
         .function(
@@ -352,7 +368,7 @@ pub fn color(registry: &mut Registry) {
             Signature::new([color_pattern(), color_pattern()], Type::Number),
             "The WCAG contrast ratio between two colors, from 1 to 21",
             |a| {
-                Ok(Value::Number(f64::from(
+                Ok(ExpressionValue::Number(f64::from(
                     a.color(0)?.contrast_ratio(a.color(1)?),
                 )))
             },

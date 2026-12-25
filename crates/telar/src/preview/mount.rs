@@ -2,10 +2,8 @@
 
 use std::rc::Rc;
 
-use crate::{
-    BuildFailure, ErrorBoundary, LayoutError, LayoutItem, LayoutStyle, ReactiveList,
-    SegmentNodeInfo,
-};
+use crate::backend::SegmentNodeInfo;
+use crate::{BuildFailure, ErrorBoundary, LayoutError, LayoutItem, LayoutStyle, ReactiveList};
 
 use super::PreviewContext;
 

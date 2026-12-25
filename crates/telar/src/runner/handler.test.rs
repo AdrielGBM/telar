@@ -1238,7 +1238,7 @@ fn drawn_family(handler: &AppHandler<HeadlessWindow, ()>) -> renderer_core::Font
 /// The family a surface is configured with is where its text starts, and the app moves it while the surface runs without building anything again.
 #[test]
 fn a_surface_opens_in_its_configured_family_and_follows_a_new_one() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let mut handler = build_app_handler::<HeadlessWindow, ()>(
         Box::new(LocalApp(Labeled)),
         Arc::new(services_core::NoPaths),
@@ -1583,7 +1583,7 @@ fn counted(snapshots: &Rc<Cell<u32>>) -> Box<dyn AppRuntime> {
 
 #[test]
 fn an_overlay_that_asks_reads_the_window_as_a_screen_reader_would() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let snapshots = Rc::new(Cell::new(0));
     let window = HeadlessWindow::new(200, 40);
     let mut handler = overlaid::<Watching>(counted(&snapshots));
@@ -1603,7 +1603,7 @@ fn an_overlay_that_asks_reads_the_window_as_a_screen_reader_would() {
 /// Building the snapshot walks the focus registry and every drawn text, which a frame with no reader for it must not pay for.
 #[test]
 fn no_snapshot_is_built_unless_the_overlay_asks() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
 
     let snapshots = Rc::new(Cell::new(0));
@@ -1647,7 +1647,7 @@ impl<const WANTS: bool> DevOverlay for Rooted<WANTS> {
         WANTS
     }
 
-    fn on_tree(&mut self, _nodes: &[crate::SegmentNodeInfo]) {
+    fn on_tree(&mut self, _nodes: &[crate::backend::SegmentNodeInfo]) {
         self.trees += 1;
     }
 }
@@ -1655,7 +1655,7 @@ impl<const WANTS: bool> DevOverlay for Rooted<WANTS> {
 /// Walking the component tree visits every component, which a frame with no inspector for it must not pay for.
 #[test]
 fn the_component_tree_is_walked_only_for_an_overlay_that_asks() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
     let mut quiet = overlaid::<Rooted<false>>(Box::new(LocalApp(Labeled)));
     quiet.new_events();
@@ -1714,7 +1714,7 @@ impl DevOverlay for Inspecting {
 
 #[test]
 fn an_overlay_reads_the_apps_frame_with_what_the_checks_found_and_not_its_own() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
     let mut handler = overlaid::<Inspecting>(Box::new(LocalApp(Labeled)));
     handler.new_events();
@@ -1796,7 +1796,7 @@ impl DevOverlay for Clearing {
 
 #[test]
 fn an_overlay_is_told_what_the_app_draws_over_its_page() {
-    crate::open_default_text_metrics();
+    crate::backend::init_default_text_metrics();
     let window = HeadlessWindow::new(200, 40);
     let mut handler = overlaid::<Clearing>(Box::new(LocalApp(BottomBar)));
     handler.new_events();
@@ -2125,7 +2125,9 @@ fn a_refused_reload_is_shown_and_answered_and_the_running_build_kept() {
     use ui_tree::BuildOutcome;
     let window = HeadlessWindow::new(120, 80);
     let (mut handler, events, replies) = hot_session(&window);
-    handler.dev.build = BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"));
+    handler.dev.build = BuildOutcome::Failed(crate::backend::BuildReport::from_text(
+        "error: expected `;`",
+    ));
 
     let library = "/nonexistent/libapp.so";
     events.send(HotEvent::Reload(library.into())).unwrap();
@@ -2169,9 +2171,9 @@ fn the_overlay_hears_a_rebuild_start_and_then_what_it_came_to() {
     assert!(handler.dev.building);
 
     events
-        .send(HotEvent::BuildFailed(crate::BuildReport::from_text(
-            "error",
-        )))
+        .send(HotEvent::BuildFailed(
+            crate::backend::BuildReport::from_text("error"),
+        ))
         .unwrap();
     handler.poll_hot_reload(&window);
     assert!(!handler.dev.building);
@@ -2191,14 +2193,16 @@ fn a_build_that_fails_after_a_refused_reload_is_the_only_outcome_shown() {
     assert!(matches!(handler.dev.build, BuildOutcome::Refused(_)));
 
     events
-        .send(HotEvent::BuildFailed(crate::BuildReport::from_text(
-            "error: expected `;`",
-        )))
+        .send(HotEvent::BuildFailed(
+            crate::backend::BuildReport::from_text("error: expected `;`"),
+        ))
         .unwrap();
     handler.poll_hot_reload(&window);
     assert_eq!(
         handler.dev.build,
-        BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"))
+        BuildOutcome::Failed(crate::backend::BuildReport::from_text(
+            "error: expected `;`"
+        ))
     );
 }
 
@@ -2282,8 +2286,9 @@ fn a_panic_in_the_app_is_shown_and_the_next_build_takes_over() {
         "nothing more of the build that panicked runs"
     );
 
-    handler.dev.build =
-        ui_tree::BuildOutcome::Failed(crate::BuildReport::from_text("error: expected `;`"));
+    handler.dev.build = ui_tree::BuildOutcome::Failed(crate::backend::BuildReport::from_text(
+        "error: expected `;`",
+    ));
     handler.new_events();
     handler.take_build(hot_build(create_fixed), &window);
     handler.about_to_wait();
