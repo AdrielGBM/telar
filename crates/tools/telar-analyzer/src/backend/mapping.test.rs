@@ -273,6 +273,26 @@ fn an_unknown_tag_reads_as_the_terminal_says_it() {
 }
 
 #[test]
+fn a_text_attribute_on_a_call_reads_as_the_terminal_says_it() {
+    let rsx = "[view]\ncolumn\n    button label:\"Go\" font_size:12\n";
+    let (generated, map) = transpiled(rsx, &[]);
+    let diagnostic = Diagnostic {
+        code: Some(NumberOrString::String("E0599".to_string())),
+        message: "no method `font_size` on type `ButtonPropsBuilder<PropSet>`".to_string(),
+        ..unresolved_at(&generated, "font_size")
+    };
+
+    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[]).unwrap();
+
+    assert_eq!(
+        mapped.message,
+        "`font_size` is an attribute of text, and `button` takes no prop of that name: set it on a box around the call"
+    );
+    let at = |character| Position { line: 2, character };
+    assert_eq!((mapped.range.start, mapped.range.end), (at(22), at(31)));
+}
+
+#[test]
 fn an_error_that_is_not_at_a_tag_keeps_rust_analyzers_words() {
     let rsx = "[view]\ntext \"{missing}\"\n";
     let (generated, map) = transpiled(rsx, &[]);

@@ -80,7 +80,9 @@ pub use source_map::{ExprSpan, RsxSpan, SourceMap, nth_line};
 #[cfg(feature = "transpile")]
 pub use style_import::{ImportError, ImportedClass, ResolvedImports, resolve_style_imports};
 #[cfg(feature = "transpile")]
-pub use tag_errors::{GeneratedSite, generated_site, tag_columns, tag_error_message};
+pub use tag_errors::{
+    GeneratedSite, attribute_columns, generated_site, tag_columns, tag_error_message,
+};
 pub use theme::resolve_theme_type;
 
 #[cfg(all(test, feature = "transpile"))]

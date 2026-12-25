@@ -191,7 +191,7 @@ fn a_path_tag_reports_the_segment_under_the_span() {
 /// An error inside an attribute value on the same line is about that value, not about the tag.
 #[test]
 fn a_span_elsewhere_on_the_call_line_is_not_the_tag() {
-    let code = generated("button label:(missing_name)", &[]);
+    let code = generated("button label:(missing_name + 1)", &[]);
     let (start, end) = span_of(&code, "missing_name");
     assert_eq!(generated_site(&code, start, end), None, "{code}");
 }
@@ -272,6 +272,157 @@ fn the_tag_is_found_where_its_line_opens() {
     assert_eq!(tag_columns("    button_row", "button"), None);
     assert_eq!(tag_columns("    topbar::strip", "topbar"), None);
     assert_eq!(tag_columns("    text \"button\"", "button"), None);
+}
+
+/// rustc's words for a setter the props of `tag` do not have, as it says them of the builder.
+fn no_setter(setter: &str, props: &str) -> String {
+    format!("no method named `{setter}` found for struct `{props}Builder<S0>` in the current scope")
+}
+
+fn explained(view: &str, needle: &str, name: &str, code: &str, message: &str) -> Option<String> {
+    let generated = generated(view, &[]);
+    let (at, _) = span_of(&generated, needle);
+    let start = at + needle.find(name).unwrap();
+    tag_error_message(
+        code,
+        &generated_site(&generated, start, start + name.len())?,
+        message,
+        &[],
+        &[],
+    )
+}
+
+/// However its value reaches the setter: a number as it is, a name forwarded, a reading followed.
+#[test]
+fn a_text_attribute_a_component_does_not_take_goes_on_a_box_around_the_call() {
+    for (view, setter) in [
+        ("button font_size:12", "font_size"),
+        ("button font_size:($large)", "__follow_font_size"),
+        ("button font_size:Sizes::LARGE", "__forward_font_size"),
+        ("column\n    button font_size:12", "font_size"),
+    ] {
+        assert_eq!(
+            explained(
+                view,
+                &format!(".{setter}("),
+                setter,
+                "E0599",
+                &no_setter(setter, "ButtonProps")
+            )
+            .as_deref(),
+            Some(
+                "`font_size` is an attribute of text, and `button` takes no prop of that name: set it on a box around the call"
+            ),
+            "{view}"
+        );
+    }
+}
+
+#[test]
+fn an_attribute_of_a_box_or_of_one_tag_says_whose_it_is() {
+    let said = |view: &str, key: &str| {
+        explained(
+            view,
+            &format!(".{key}("),
+            key,
+            "E0599",
+            &no_setter(key, "ButtonProps"),
+        )
+    };
+    assert_eq!(
+        said("button gap:4", "gap").as_deref(),
+        Some(
+            "`gap` is an attribute of a box, and `button` takes no prop of that name: set it on a box around the call"
+        )
+    );
+    assert_eq!(
+        said("button alt:\"A cat\"", "alt").as_deref(),
+        Some("`alt` is an attribute of `image`, and `button` takes no prop of that name")
+    );
+}
+
+/// A word stops rustc before it looks for the setter, so nothing there says whether the component has a prop so called.
+#[test]
+fn a_word_only_a_text_attribute_has_says_so_and_how_a_prop_would_be_written() {
+    assert_eq!(
+        explained(
+            "button font_weight:medium",
+            "kw::medium",
+            "medium",
+            "E0425",
+            "cannot find value `medium` in module `::telar::__markup::kw`"
+        )
+        .as_deref(),
+        Some(
+            "no prop of `button` takes the word `medium`: `font_weight` is an attribute of text, so set it on a box around the call, or write the value in Rust if `button` has a prop of that name"
+        )
+    );
+}
+
+#[test]
+fn a_name_no_attribute_has_and_an_error_about_anything_else_keep_rustc_s_words() {
+    assert_eq!(
+        explained(
+            "button labl:12",
+            ".labl(",
+            "labl",
+            "E0599",
+            &no_setter("labl", "ButtonProps")
+        ),
+        None
+    );
+    assert_eq!(
+        explained(
+            "button flavor:mild",
+            "kw::mild",
+            "mild",
+            "E0425",
+            "cannot find value `mild` in module `::telar::__markup::kw`"
+        ),
+        None
+    );
+    assert_eq!(
+        explained(
+            "button font_size:12",
+            ".font_size(",
+            "font_size",
+            "E0599",
+            "the method `font_size` exists for struct `ButtonPropsBuilder<S0>`, but its trait bounds were not satisfied"
+        ),
+        None,
+        "a prop another one excludes is still a prop"
+    );
+    assert_eq!(
+        explained(
+            "button on_press:(|| pen.font_size(12))",
+            ".font_size(",
+            "font_size",
+            "E0599",
+            "no method named `font_size` found for struct `Pen` in the current scope"
+        ),
+        None,
+        "a method called in a handler is no setter of the call"
+    );
+}
+
+#[test]
+fn an_attribute_is_found_on_its_line_by_its_whole_name() {
+    assert_eq!(
+        attribute_columns("    button label:\"font_size:1\" font_size:12", "font_size"),
+        Some((31, 40))
+    );
+    assert_eq!(
+        attribute_columns("button underline", "underline"),
+        Some((7, 16))
+    );
+    assert_eq!(
+        attribute_columns("button underline_offset:2", "underline"),
+        None
+    );
+    assert_eq!(
+        attribute_columns("button label:\"é\" gap(4)", "gap"),
+        Some((18, 21))
+    );
 }
 
 /// The file on disk can change between rustc compiling it and this reading it back, so an offset may land anywhere.

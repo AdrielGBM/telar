@@ -1044,6 +1044,33 @@ pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
         .find(|spec| spec.key == key)
 }
 
+/// What a built-in attribute is said of, for a component call that names one its props do not have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AttributeOwner {
+    /// Text, on the `text` itself or on any box around it.
+    Text,
+    /// A box.
+    Box,
+    /// One tag alone, the first that takes it.
+    Tag(&'static str),
+}
+
+/// What the attribute `key` is said of, or `None` when no built-in tag takes it.
+pub(crate) fn attribute_owner(key: &str) -> Option<AttributeOwner> {
+    let taken_by = |tag: &str| tag_attr_specs(tag).iter().any(|spec| spec.key == key);
+    if is_inheritable_text_attr(key) {
+        return Some(AttributeOwner::Text);
+    }
+    if taken_by("box") {
+        return Some(AttributeOwner::Box);
+    }
+    builtin_tags()
+        .iter()
+        .map(|(tag, _)| *tag)
+        .find(|tag| taken_by(tag))
+        .map(AttributeOwner::Tag)
+}
+
 /// The value schema of `tag`'s `key`, or `None` when the key takes a free-form value.
 ///
 /// Tag-aware because one key takes more on one tag than on another: `stroke_width` is a number per edge on a box and one plain number on a `path`, and a `text` says fewer roles than a box. That distinction lives in the per-tag tables rather than here, so a key and its schema cannot be added in different places.

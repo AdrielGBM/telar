@@ -609,6 +609,71 @@ fn an_unknown_tag_is_one_error_on_the_tag() {
     );
 }
 
+/// A text attribute on a component call reaches rustc as a word the shared vocabulary lacks or as a setter the props lack, neither of which the author wrote.
+#[test]
+fn a_text_attribute_on_a_component_call_says_where_it_goes() {
+    let (root, generated) = transpiled_package(
+        "text_attribute",
+        DEPENDS_ON_COMPONENTS,
+        "[telar]\nprelude = [\"telar-components\"]\n",
+        "[view]\ncol\n    button label:\"Go\" font_size:small\n    button label:\"Stop\" font_weight:medium\n",
+    );
+    let stream = [
+        rustc_error(
+            &root,
+            &generated,
+            "E0599",
+            "no method named `font_size` found for struct `ButtonPropsBuilder<S0>` in the current scope",
+            "font_size",
+            serde_json::json!([suggestion("there is a method `size` with a similar name", "size")]),
+        ),
+        rustc_error(
+            &root,
+            &generated,
+            "E0425",
+            "cannot find value `small` in module `::telar::__markup::kw`",
+            "small",
+            serde_json::json!([]),
+        ),
+        rustc_error(
+            &root,
+            &generated,
+            "E0425",
+            "cannot find value `medium` in module `::telar::__markup::kw`",
+            "medium",
+            serde_json::json!([]),
+        ),
+    ]
+    .join("\n");
+
+    let text = collect(stream.as_bytes(), &root).render(false);
+    std::fs::remove_dir_all(&root).ok();
+
+    assert!(
+        text.contains("error: `font_size` is an attribute of text, and `button` takes no prop of that name: set it on a box around the call"),
+        "{text}"
+    );
+    assert!(points_at(&text, "src/home.rsx:3"), "{text}");
+    assert!(
+        text.contains(&format!("\n  | {}^^^^^^^^^\n", " ".repeat(22))),
+        "the attribute is underlined:\n{text}"
+    );
+    assert!(
+        text.contains("error: no prop of `button` takes the word `medium`: `font_weight` is an attribute of text"),
+        "{text}"
+    );
+    assert!(points_at(&text, "src/home.rsx:4"), "{text}");
+    assert_eq!(
+        text.matches("error: ").count(),
+        2,
+        "a word given to a prop there is none of is one mistake:\n{text}"
+    );
+    assert!(
+        !text.contains("PropsBuilder") && !text.contains("kw") && !text.contains("similar"),
+        "nothing about the Rust the attribute became:\n{text}"
+    );
+}
+
 /// Two prelude crates exporting one tag is E0659 twice — on the function and on its `Props` — pointing at glob imports the author never wrote.
 #[test]
 fn a_tag_two_crates_export_names_both_and_the_use_that_settles_it() {

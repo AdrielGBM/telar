@@ -125,7 +125,7 @@ pub(crate) fn reverse_map_rust_refs(
 
 /// One rust-analyzer diagnostic on the generated file, as the `.rsx` should show it, or `None` when its line came from no `.rsx` line.
 ///
-/// An error at a component tag is reworded through [`telar_transpiler::tag_error_message`] — what `cargo telar check` rewrites rustc's with — and underlines the tag, since the Rust it landed on is a call and a `Props` path the author never wrote. Everything else keeps rust-analyzer's message on the range [`diagnostic_range`] finds.
+/// An error at a component tag, or at an attribute of its call, is reworded through [`telar_transpiler::tag_error_message`] — what `cargo telar check` rewrites rustc's with — and underlines the tag or the attribute, since the Rust it landed on is a call, a `Props` path and its setters, which the author never wrote. Everything else keeps rust-analyzer's message on the range [`diagnostic_range`] finds.
 pub(crate) fn map_rust_diagnostic(
     mut diag: Diagnostic,
     gen_code: &str,
@@ -133,17 +133,17 @@ pub(crate) fn map_rust_diagnostic(
     rsx_source: &str,
     prelude: &[telar_project::PreludeEntry],
 ) -> Option<Diagnostic> {
-    let tag = tag_error(&diag, gen_code, prelude);
+    let explained = markup_error(&diag, gen_code, prelude);
     diag.range = diagnostic_range(diag.range, gen_code, map, rsx_source)?;
     let at = diag.range.start.line as usize + 1;
     if let Some(advice) = telar_transpiler::reading_advice(rsx_source, at, &diag.message) {
         diag.message.push_str(&format!("\nhelp: {advice}"));
     }
-    if let Some((tag, message)) = tag {
+    if let Some((at, message)) = explained {
         diag.message = message;
         let line = diag.range.start.line;
         if let Some(text) = telar_transpiler::nth_line(rsx_source, line as usize)
-            && let Some((from, to)) = telar_transpiler::tag_columns(text, &tag)
+            && let Some((from, to)) = at.columns(text)
         {
             diag.range = Range {
                 start: Position {
@@ -160,12 +160,27 @@ pub(crate) fn map_rust_diagnostic(
     Some(diag)
 }
 
-/// The tag a diagnostic landed on and what to say about it instead, when it is an error a tag explains.
-fn tag_error(
+/// What of the markup a diagnostic is about.
+enum MarkupPart {
+    Tag(String),
+    Attribute(String),
+}
+
+impl MarkupPart {
+    fn columns(&self, rsx_line: &str) -> Option<(usize, usize)> {
+        match self {
+            Self::Tag(tag) => telar_transpiler::tag_columns(rsx_line, tag),
+            Self::Attribute(key) => telar_transpiler::attribute_columns(rsx_line, key),
+        }
+    }
+}
+
+/// The tag or the attribute a diagnostic landed on and what to say about it instead, when it is an error the markup explains.
+fn markup_error(
     diag: &Diagnostic,
     gen_code: &str,
     prelude: &[telar_project::PreludeEntry],
-) -> Option<(String, String)> {
+) -> Option<(MarkupPart, String)> {
     let Some(NumberOrString::String(code)) = &diag.code else {
         return None;
     };
@@ -174,11 +189,15 @@ fn tag_error(
     let end = crate::text::byte_offset(gen_code, diag.range.end.line, diag.range.end.character)
         .unwrap_or(start);
     let site = telar_transpiler::generated_site(gen_code, start, end)?;
-    let telar_transpiler::GeneratedSite::Tag { tag, .. } = &site else {
-        return None;
+    let part = match &site {
+        telar_transpiler::GeneratedSite::Tag { tag, .. } => MarkupPart::Tag(tag.to_string()),
+        telar_transpiler::GeneratedSite::Attribute { key, .. } => {
+            MarkupPart::Attribute(key.to_string())
+        }
+        telar_transpiler::GeneratedSite::Glob(_) => return None,
     };
     let message = telar_transpiler::tag_error_message(code, &site, &diag.message, prelude, &[])?;
-    Some((tag.to_string(), message))
+    Some((part, message))
 }
 
 /// Reverse-maps a diagnostic's generated-file range onto the `.rsx`, narrowing it to the exact columns when they can be trusted and widening it to the whole line when they cannot.

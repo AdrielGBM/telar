@@ -7,6 +7,7 @@
 use telar_project::PreludeEntry;
 use telar_project::naming::to_pascal_case;
 
+use crate::registry::{AttributeOwner, attribute_owner};
 use crate::view::props_type;
 
 /// The line, without its newline, that brings `path`'s items into every generated component file.
@@ -30,11 +31,20 @@ pub enum GeneratedSite<'a> {
         /// The tag whose content holds the call, when the call is inside markup.
         holder: Option<&'a str>,
     },
+    /// An attribute of a component call, which the call hands the setter of the prop so called.
+    Attribute {
+        /// The component tag as the author spelled it.
+        tag: &'a str,
+        /// The attribute's key as the author spelled it.
+        key: &'a str,
+        /// The bare word the attribute was given, when the span is on it rather than on the setter.
+        word: Option<&'a str>,
+    },
     /// One of the glob imports every component file opens with: `telar`, a `[telar] prelude` entry, or `crate`.
     Glob(&'a str),
 }
 
-/// What the generated line holding `generated[start..end]` was written for, or `None` when it is neither a component call nor a glob import, or the span misses the call's tag, its `Props` type and, for a call inside markup, the sink it is handed to.
+/// What the generated line holding `generated[start..end]` was written for, or `None` when it is neither a component call nor a glob import, or the span misses the call's tag, its `Props` type, a setter of its props, a bare word handed to one and, for a call inside markup, the sink it is handed to.
 pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<GeneratedSite<'_>> {
     if start > end || !generated.is_char_boundary(start) || !generated.is_char_boundary(end) {
         return None;
@@ -53,10 +63,11 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
         .into_iter()
         .flatten()
         .any(|(at, len)| within(line_start + at, len));
-    if !covered {
-        return None;
-    }
     let (tag_at, tag_len) = call.tag?;
+    if !covered {
+        let tag = &generated[line_start + tag_at..line_start + tag_at + tag_len];
+        return attribute_site(line, start - line_start, tag);
+    }
     let holder = call
         .sink
         .and_then(|_| holder_of(generated, line_start, line.len() - line.trim_start().len()));
@@ -65,6 +76,47 @@ pub fn generated_site(generated: &str, start: usize, end: usize) -> Option<Gener
         name: identifier_at(generated, start)?,
         holder,
     })
+}
+
+/// The setters a value reaches a prop by, beside the one named as the prop is.
+const SETTER_PREFIXES: [&str; 2] = ["__follow_", "__forward_"];
+
+/// The path a bare word becomes.
+const WORDS: &str = "::telar::__markup::kw::";
+
+/// The attribute of the call to `tag` that `line` is, whose setter or bare word stands at byte `at` of it.
+fn attribute_site<'a>(line: &'a str, at: usize, tag: &'a str) -> Option<GeneratedSite<'a>> {
+    let name = identifier_at(line, at)?;
+    let before = &line[..name.as_ptr() as usize - line.as_ptr() as usize];
+    let Some(opening) = before.strip_suffix(WORDS) else {
+        before.strip_suffix('.')?;
+        return Some(GeneratedSite::Attribute {
+            tag,
+            key: prop_of(name),
+            word: None,
+        });
+    };
+    let opening = match opening.rsplit_once("::telar::__preview_arg!(__preview, ") {
+        Some((opening, arg)) if arg.ends_with("\", ") => opening,
+        _ => opening,
+    };
+    let opening = opening.strip_suffix('(')?;
+    let setter = identifier_at(opening, opening.rfind('.')? + 1)?;
+    opening
+        .ends_with(setter)
+        .then_some(GeneratedSite::Attribute {
+            tag,
+            key: prop_of(setter),
+            word: Some(name),
+        })
+}
+
+/// The prop the setter called `name` sets.
+fn prop_of(name: &str) -> &str {
+    SETTER_PREFIXES
+        .iter()
+        .find_map(|prefix| name.strip_prefix(prefix))
+        .unwrap_or(name)
 }
 
 /// How a component call inside a prop's content written as markup opens its line: with no keys of its own, and with some.
@@ -189,7 +241,9 @@ fn holder_of(generated: &str, line_start: usize, indent: usize) -> Option<&str> 
 
 /// A compiler error `code` at `site`, whose message rustc gave as `message`, said about the markup, or `None` when it is not one a tag explains.
 ///
-/// E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands. E0277 is content refusing a call inside markup, which says so of the call's props, "`ButtonProps` is no row of … whose rows are keyed by `u32`", said here of the tag and of the tag whose content holds it.
+/// Of an attribute: E0599 is a prop the component does not have, and E0425 a bare word no prop takes, each explained when the key is an attribute of a built-in tag.
+///
+/// Of a tag: E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands. E0277 is content refusing a call inside markup, which says so of the call's props, "`ButtonProps` is no row of … whose rows are keyed by `u32`", said here of the tag and of the tag whose content holds it.
 pub fn tag_error_message(
     code: &str,
     site: &GeneratedSite<'_>,
@@ -197,8 +251,12 @@ pub fn tag_error_message(
     prelude: &[PreludeEntry],
     candidates: &[String],
 ) -> Option<String> {
-    let GeneratedSite::Tag { tag, name, holder } = site else {
-        return None;
+    let (tag, name, holder) = match site {
+        GeneratedSite::Tag { tag, name, holder } => (tag, name, holder),
+        GeneratedSite::Attribute { tag, key, word } => {
+            return attribute_error(code, tag, key, *word, message);
+        }
+        GeneratedSite::Glob(_) => return None,
     };
     match code {
         "E0425" | "E0433" => Some(unknown_tag(tag, prelude)),
@@ -207,6 +265,48 @@ pub fn tag_error_message(
             _ => None,
         },
         "E0277" => refused_by_holder(tag, (*holder)?, message),
+        _ => None,
+    }
+}
+
+/// The key `key` on a call to `tag`, an attribute of a built-in tag that the component has no prop for (E0599), or `word`, given bare to it (E0425), which rustc refuses before it looks for the prop.
+fn attribute_error(
+    code: &str,
+    tag: &str,
+    key: &str,
+    word: Option<&str>,
+    message: &str,
+) -> Option<String> {
+    let owner = attribute_owner(key)?;
+    let whose = match owner {
+        AttributeOwner::Text => "text".to_string(),
+        AttributeOwner::Box => "a box".to_string(),
+        AttributeOwner::Tag(owner) => format!("`{owner}`"),
+    };
+    let around = !matches!(owner, AttributeOwner::Tag(_));
+    match (code, word) {
+        ("E0599", None) => {
+            let missing = message.starts_with("no method")
+                && message.contains(&format!("{}Builder", type_name(&props_type(tag))));
+            let advice = match around {
+                true => ": set it on a box around the call",
+                false => "",
+            };
+            missing.then(|| {
+                format!(
+                    "`{key}` is an attribute of {whose}, and `{tag}` takes no prop of that name{advice}"
+                )
+            })
+        }
+        ("E0425", Some(word)) => {
+            let advice = match around {
+                true => "set it on a box around the call, or ",
+                false => "",
+            };
+            Some(format!(
+                "no prop of `{tag}` takes the word `{word}`: `{key}` is an attribute of {whose}, so {advice}write the value in Rust if `{tag}` has a prop of that name"
+            ))
+        }
         _ => None,
     }
 }
@@ -258,6 +358,28 @@ pub fn tag_columns(rsx_line: &str, tag: &str) -> Option<(usize, usize)> {
     }
     let at = rsx_line.len() - body.len();
     Some((at, at + tag.len()))
+}
+
+/// The byte columns the attribute `key` covers on the `.rsx` line that writes it, outside any text the line quotes, so a rewritten error can underline the attribute rather than the setter it became.
+pub fn attribute_columns(rsx_line: &str, key: &str) -> Option<(usize, usize)> {
+    let mut at = 0;
+    while let Some(next) = rsx_line[at..].chars().next() {
+        if let Some(past) = crate::lexer::literal_or_comment_end(rsx_line, at) {
+            at = past;
+            continue;
+        }
+        if !is_identifier_char(next) {
+            at += next.len_utf8();
+            continue;
+        }
+        let name = identifier_at(rsx_line, at)?;
+        let end = at + name.len();
+        if name == key && rsx_line[..at].ends_with(char::is_whitespace) {
+            return Some((at, end));
+        }
+        at = end;
+    }
+    None
 }
 
 fn unknown_tag(tag: &str, prelude: &[PreludeEntry]) -> String {

@@ -104,6 +104,18 @@ impl Report {
         }
     }
 
+    /// Adds the frames about an attribute's `words`, but for one on an attribute another frame is about: a word no name stands for, given to a prop the component does not have, is one mistake that rustc reports twice.
+    fn push_words(&mut self, words: Vec<Projected>) {
+        for word in words {
+            let said = self.projected.iter().any(|p| {
+                p.source == word.source && p.line == word.line && p.underline == word.underline
+            });
+            if !said {
+                self.push(word);
+            }
+        }
+    }
+
     /// Adds the `[telar] prelude` entries a package cannot reach, on the `telar.toml` lines that declare them.
     pub(crate) fn add_prelude_problems(&mut self, problems: &[PreludeProblem]) {
         for problem in problems {
@@ -275,6 +287,7 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
     let mut preludes: HashMap<PathBuf, PackagePrelude> = HashMap::new();
     let mut report = Report::default();
     let mut unwired: HashSet<String> = HashSet::new();
+    let mut words = Vec::new();
 
     for line in reader.lines().map_while(Result::ok) {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) else {
@@ -352,6 +365,10 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
                 )?;
                 Some((site, rewritten))
             });
+            let on_word = matches!(
+                &rewritten,
+                Some((GeneratedSite::Attribute { word: Some(_), .. }, _))
+            );
             let projected = match rewritten {
                 Some((GeneratedSite::Tag { tag, name, .. }, rewritten)) => Projected {
                     source: origin.rsx_path.clone(),
@@ -363,6 +380,15 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
                         true => notes_of(message),
                         false => Vec::new(),
                     },
+                },
+                // rustc's notes are about the builder, which the author never wrote.
+                Some((GeneratedSite::Attribute { key, .. }, rewritten)) => Projected {
+                    source: origin.rsx_path.clone(),
+                    line,
+                    underline: origin.attribute_underline(line, key).or(underline),
+                    level: level.to_string(),
+                    message: rewritten,
+                    notes: Vec::new(),
                 },
                 _ => Projected {
                     source: origin.rsx_path.clone(),
@@ -376,7 +402,10 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
                     },
                 },
             };
-            report.push(projected);
+            match on_word {
+                true => words.push(projected),
+                false => report.push(projected),
+            }
             mapped_any = true;
         }
         if !mapped_any && !rendered.is_empty() {
@@ -386,6 +415,7 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
             }
         }
     }
+    report.push_words(words);
     report
 }
 
@@ -609,6 +639,13 @@ impl Origin {
     fn tag_underline(&self, line: usize, tag: &str) -> Option<(usize, usize)> {
         let text = telar_transpiler::nth_line(&self.rsx_source, line.checked_sub(1)?)?;
         let (from, to) = telar_transpiler::tag_columns(text, tag)?;
+        Some((text[..from].chars().count(), text[..to].chars().count()))
+    }
+
+    /// [`tag_underline`](Self::tag_underline) for the attribute `key` the line writes.
+    fn attribute_underline(&self, line: usize, key: &str) -> Option<(usize, usize)> {
+        let text = telar_transpiler::nth_line(&self.rsx_source, line.checked_sub(1)?)?;
+        let (from, to) = telar_transpiler::attribute_columns(text, key)?;
         Some((text[..from].chars().count(), text[..to].chars().count()))
     }
 
