@@ -882,7 +882,8 @@ fn text_read_error(tag: &str, key: &str, value: &str, theme: ThemeAccess) -> Opt
 fn not_an_attribute(tag: &str, key: &str, allowed: &[&str]) -> String {
     match crate::registry::former_key(key) {
         Some(now) if allowed.contains(&now) => crate::registry::former_key_error(key, now),
-        _ => format!("`{key}` is not an attribute of `{tag}`"),
+        _ => crate::registry::idle_layout_attr_error(tag, key)
+            .unwrap_or_else(|| format!("`{key}` is not an attribute of `{tag}`")),
     }
 }
 

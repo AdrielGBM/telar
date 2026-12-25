@@ -48,13 +48,22 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
     })
 }
 
-/// Layout attribute keys common to every container-like tag, paired with what each one takes.
-///
-/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `col_span` and `row_span` on a box a grid can hold), which only those tags carry. Each key has one name; a name it once had is refused with the one to write ([`former_key`]).
-const LAYOUT_ATTRS: &[AttrSpec] = &[
+/// Whether what a box draws past its edges shows.
+const CLIP_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("clip").doc(
         "Cuts a node's output to its laid-out rect: bare, along the corner the box paints, followed as a theme, its `radius:` or a caller's amendment of its paint change it, and square on a node that paints nothing; or a `Clip` shape naming axis, radius and inset, one that names no radius cutting along the painted corner too. A written shape is followed as it reads, and may yield a `Clip`, an `Option<Clip>` or a `bool`, so `clip:$cut` stops and starts cutting without a rebuild.",
     ),
+];
+
+/// Whether a box is laid out and shown at all.
+const SHOWN_ATTRS: &[AttrSpec] = &[
+    AttrSpec::boolean("shown").doc(
+        "Whether the node is in flow, re-resolved from what it reads — unlike `display:none`, which could not undo itself. With `presence:` on the same box, hiding it plays its exit first and showing it plays its entrance.",
+    ),
+];
+
+/// How large a box is, and at the least.
+const SIZE_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("width").doc(
         "The width: pixels, a percentage of the parent's, a fraction of the surface (`50sw`), or `content`, the width of what the box holds with nothing wrapped. A `content` width is not stretched by a column that stretches what it holds, and with `aspect` set it is what the ratio makes of a set `height`.",
     ),
@@ -67,29 +76,33 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("min_height").doc(
         "The least the height may be: pixels, a percentage of the parent's height or a fraction of the surface. `content` is a size, not a bound: write it on `height`.",
     ),
+];
+
+/// How large a box is at the most.
+const LIMIT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("max_width").doc(
         "The most the width may be: pixels, a percentage of the parent's width or a fraction of the surface. `content` is a size, not a bound: write it on `width`.",
     ),
     AttrSpec::num("max_height").doc(
         "The most the height may be: pixels, a percentage of the parent's height or a fraction of the surface. `content` is a size, not a bound: write it on `height`.",
     ),
-    AttrSpec::num("basis").doc(
-        "The size a flex item starts from along its parent's axis before it grows or shrinks: a length as `width` takes one, or `content`, the size of what it holds with nothing wrapped.",
-    ),
+];
+
+/// The side of a box worked out from the other.
+const ASPECT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("aspect").doc(
         "The ratio of the width to the height the box keeps, a number: where only one side is set, the other is worked out through it, so `width:100% aspect:2` is a box half as tall as it is wide, and a `content` side is what the ratio makes of the other.",
     ),
-    AttrSpec::num("pad"),
-    AttrSpec::num("pad_x"),
-    AttrSpec::num("pad_y"),
-    AttrSpec::num("pad_start"),
-    AttrSpec::num("pad_end"),
-    AttrSpec::num("pad_top").doc(
-        "Padding on the top edge alone. A key naming fewer edges wins over one naming more, whatever their order: `pad:8 pad_top:0` and `pad_top:0 pad:8` are the same box.",
+];
+
+/// Where a box stands among those beside it, and what it takes of the room they share.
+const PLACEMENT_ATTRS: &[AttrSpec] = &[
+    AttrSpec::num("basis").doc(
+        "The size a flex item starts from along its parent's axis before it grows or shrinks: a length as `width` takes one, or `content`, the size of what it holds with nothing wrapped.",
     ),
-    AttrSpec::num("pad_bottom").doc(
-        "Padding on the bottom edge alone. A key naming fewer edges wins over one naming more, whatever their order.",
-    ),
+    AttrSpec::num("grow"),
+    AttrSpec::num("shrink"),
+    AttrSpec::keywords("align_self", ALIGN_SELF_VALUES),
     AttrSpec::num("margin_top"),
     AttrSpec::num("margin_bottom"),
     AttrSpec::num("margin_start"),
@@ -102,19 +115,27 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::boolean("sticky").doc(
         "Stays in the flow but sticks to the edges its insets name while the nearest scroll viewport scrolls, never leaving its parent. `sticky inset_top:0` pins a header; `sticky:$pinned` follows state, and switched off the box is an ordinary one in the flow whose insets wait for it to stick again.",
     ),
-    AttrSpec::boolean("shown").doc(
-        "Whether the node is in flow, re-resolved from what it reads — unlike `display:none`, which could not undo itself. With `presence:` on the same box, hiding it plays its exit first and showing it plays its entrance.",
+];
+
+/// The room a box keeps between its edges and what it holds.
+const PADDING_ATTRS: &[AttrSpec] = &[
+    AttrSpec::num("pad").doc(
+        "The room the box keeps between each of its edges and what it holds. A `scroll`'s scrolls with its content, so the room before it scrolls away and the room after it is there once the view reaches the end, on every edge.",
     ),
-    AttrSpec::num("gap"),
-    AttrSpec::num("gap_x"),
-    AttrSpec::num("gap_y"),
-    AttrSpec::num("grow"),
-    AttrSpec::num("shrink"),
-    AttrSpec::keywords("wrap", WRAP_VALUES),
-    AttrSpec::keywords("align_self", ALIGN_SELF_VALUES),
-    AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
-        "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
+    AttrSpec::num("pad_x"),
+    AttrSpec::num("pad_y"),
+    AttrSpec::num("pad_start"),
+    AttrSpec::num("pad_end"),
+    AttrSpec::num("pad_top").doc(
+        "Padding on the top edge alone. A key naming fewer edges wins over one naming more, whatever their order: `pad:8 pad_top:0` and `pad_top:0 pad:8` are the same box.",
     ),
+    AttrSpec::num("pad_bottom").doc(
+        "Padding on the bottom edge alone. A key naming fewer edges wins over one naming more, whatever their order.",
+    ),
+];
+
+/// Where a box places what it holds, along and across the way it lays it out.
+const ALIGNMENT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression("align", ALIGN_VALUES).doc(
         "Where the box places what it holds across the way it lays it out: `start`, `center`, `end` or `stretch`; or an expression yielding an `AlignItems`, re-read when what it reads changes.",
     ),
@@ -122,6 +143,154 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
         "Where the box places what it holds along the way it lays it out, and how it spreads the room left; or an expression yielding a `JustifyContent`, re-read when what it reads changes.",
     ),
 ];
+
+/// Which way a box lays out what it holds.
+const AXIS_ATTRS: &[AttrSpec] = &[
+    AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
+        "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
+    ),
+];
+
+/// The room a box keeps between the boxes it holds.
+const GAP_ATTRS: &[AttrSpec] = &[
+    AttrSpec::num("gap"),
+    AttrSpec::num("gap_x"),
+    AttrSpec::num("gap_y"),
+];
+
+/// Whether a line of boxes that runs out of room goes on in another.
+const WRAP_ATTRS: &[AttrSpec] = &[AttrSpec::keywords("wrap", WRAP_VALUES)];
+
+/// One thing the layout attributes say, and so what a tag must have for them to mean anything on it: each tag declares the parts it has ([`layout_parts`]), and takes the attributes of those and of no other.
+///
+/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `col_span` and `row_span` on a box a grid can hold) and `contents`, which only those tags carry. Each key has one name; a name it once had is refused with the one to write ([`former_key`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LayoutPart {
+    Clip,
+    Shown,
+    Size,
+    Limit,
+    Aspect,
+    Placement,
+    Padding,
+    Alignment,
+    Axis,
+    Gap,
+    Wrap,
+}
+
+impl LayoutPart {
+    const ALL: [Self; 11] = [
+        Self::Clip,
+        Self::Shown,
+        Self::Size,
+        Self::Limit,
+        Self::Aspect,
+        Self::Placement,
+        Self::Padding,
+        Self::Alignment,
+        Self::Axis,
+        Self::Gap,
+        Self::Wrap,
+    ];
+
+    const fn attrs(self) -> &'static [AttrSpec] {
+        match self {
+            Self::Clip => CLIP_ATTRS,
+            Self::Shown => SHOWN_ATTRS,
+            Self::Size => SIZE_ATTRS,
+            Self::Limit => LIMIT_ATTRS,
+            Self::Aspect => ASPECT_ATTRS,
+            Self::Placement => PLACEMENT_ATTRS,
+            Self::Padding => PADDING_ATTRS,
+            Self::Alignment => ALIGNMENT_ATTRS,
+            Self::Axis => AXIS_ATTRS,
+            Self::Gap => GAP_ATTRS,
+            Self::Wrap => WRAP_ATTRS,
+        }
+    }
+}
+
+/// What of a layout `tag` has, which decides the layout attributes it takes: a paragraph or a drawing is a box of its own with nothing inside to keep from its edges or to place, an `image` keeps its picture from its edges, a `scroll` or a `mask` holds one content it places nothing of, and an `overlay` is as large as the surface, with nothing beside it. Nothing for a tag that is not laid out by itself.
+fn layout_parts(tag: &str) -> &'static [LayoutPart] {
+    use LayoutPart::{
+        Alignment, Aspect, Axis, Clip, Gap, Limit, Padding, Placement, Shown, Size, Wrap,
+    };
+    match tag {
+        "box" | "row" | "col" => &[
+            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Gap, Wrap,
+        ],
+        "lazy" => &[
+            Clip, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Gap, Wrap,
+        ],
+        "grid" => &[
+            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Gap,
+        ],
+        "mask" => &[Clip, Shown, Size, Limit, Aspect, Placement, Padding],
+        "scroll" => &[Shown, Size, Limit, Aspect, Placement, Padding],
+        "overlay" | "layer" => &[Shown, Limit, Padding, Alignment, Axis, Gap, Wrap],
+        "text" | "path" | "canvas" | "svg" => &[Clip, Shown, Size, Limit, Aspect, Placement],
+        "image" => &[Shown, Size, Limit, Aspect, Placement, Padding],
+        "input" => &[Shown, Size, Limit, Aspect, Placement],
+        _ => &[],
+    }
+}
+
+fn layout_attrs() -> impl Iterator<Item = AttrSpec> {
+    LayoutPart::ALL
+        .into_iter()
+        .flat_map(|part| part.attrs().iter().copied())
+}
+
+/// Whether `key` is a layout attribute: one that says how large a box is, where it stands or how it places what it holds, wherever a tag takes it.
+pub fn is_layout_attr(key: &str) -> bool {
+    layout_attrs().any(|spec| spec.key == key)
+        || !matches!(
+            crate::style::layout_prop_call(key, "1", crate::theme_access::ThemeAccess::Handle),
+            crate::style::PropCall::Other
+        )
+}
+
+/// Why `tag`, laid out as a box of its own, has nothing the layout attribute `key` could say anything of, and where to write it instead; `None` where `key` is no layout attribute, or `tag` takes it or is not laid out by itself.
+pub(crate) fn idle_layout_attr_error(tag: &str, key: &str) -> Option<String> {
+    let parts = layout_parts(tag);
+    let part = LayoutPart::ALL
+        .into_iter()
+        .find(|part| part.attrs().iter().any(|spec| spec.key == key))?;
+    if parts.is_empty() || parts.contains(&part) {
+        return None;
+    }
+    let why = match part {
+        LayoutPart::Clip if tag == "overlay" || tag == "layer" => format!(
+            "`{key}` cuts what a box draws past its edges, and `{tag}` is as large as the surface: write it on the box inside"
+        ),
+        LayoutPart::Clip => format!(
+            "`{key}` cuts what a box draws past its edges, and `{tag}` draws nothing past them"
+        ),
+        LayoutPart::Shown => {
+            format!("`{key}:` does nothing on `{tag}`, whose `when:` says whether it shows")
+        }
+        LayoutPart::Size | LayoutPart::Limit | LayoutPart::Aspect => format!(
+            "`{key}:` sizes a box, and `{tag}` is as large as the surface: write it on the box inside"
+        ),
+        LayoutPart::Placement => format!(
+            "`{key}:` places a box among those beside it, and `{tag}` stands against the whole surface with none: place what it holds with `align`, `justify` and `pad`, or write it on the box inside"
+        ),
+        LayoutPart::Padding => format!(
+            "`{key}:` keeps room around what a box holds, and `{tag}` holds nothing: write it on a `box` around it, or a `margin` on it to keep what is beside it away"
+        ),
+        LayoutPart::Axis | LayoutPart::Wrap if tag == "grid" => format!(
+            "`{key}:` lays boxes out in a line, and a `grid` places what it holds in its `cols:`: write it on a `row` or a `col`"
+        ),
+        _ if matches!(tag, "scroll" | "mask") => format!(
+            "`{key}:` says how a box places the boxes it holds, and `{tag}` holds one content and places nothing in it: write it on the `col` or the `row` inside it"
+        ),
+        _ => format!(
+            "`{key}:` says how a box places the boxes it holds, and `{tag}` holds none: write it on the box around it"
+        ),
+    };
+    Some(why)
+}
 
 /// `silent:` — keeps what changes inside a box from being announced.
 pub const SILENT_ATTR: &str = "silent";
@@ -393,13 +562,12 @@ pub fn refused_component_role(value: &str) -> Option<String> {
 
 /// The keys every component call takes: what it says of the item the component returns, and where it places it, as a `box` is placed.
 pub fn component_instance_attrs() -> Vec<AttrSpec> {
-    let placing = LAYOUT_ATTRS
-        .iter()
-        .filter(|spec| telar_project::call_keys::PLACEMENT_KEYS.contains(&spec.key));
+    let placing =
+        layout_attrs().filter(|spec| telar_project::call_keys::PLACEMENT_KEYS.contains(&spec.key));
     COMPONENT_INSTANCE_ATTRS
         .iter()
-        .chain(placing)
         .copied()
+        .chain(placing)
         .collect()
 }
 
@@ -411,7 +579,7 @@ pub fn is_component_instance_attr(key: &str) -> bool {
 /// The keys of the layout table that [`value_kind`], completion and the unknown-attribute check all read, for a test to hold the emitter to that one vocabulary.
 #[cfg(test)]
 fn layout_attr_keys() -> Vec<&'static str> {
-    LAYOUT_ATTRS.iter().map(|spec| spec.key).collect()
+    layout_attrs().map(|spec| spec.key).collect()
 }
 
 /// Whether `tag` is a built-in tag (vs. a component referencing another `.rsx`).
@@ -1245,8 +1413,14 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
 ///
 /// The authority the rest of the vocabulary is read off: [`tag_attr_keys`] projects the spellings for completion, [`value_kind`] reads the schema, [`attr_doc`] the prose. Mirrors the per-tag attribute handling in `crate::view`; a component tag (not built-in) takes its `Props` fields, so it returns nothing.
 pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
+    let layout = || -> Vec<AttrSpec> {
+        layout_parts(tag)
+            .iter()
+            .flat_map(|part| part.attrs().iter().copied())
+            .collect()
+    };
     let with = |extra: &[AttrSpec]| {
-        let mut specs = LAYOUT_ATTRS.to_vec();
+        let mut specs = layout();
         specs.extend_from_slice(extra);
         specs.extend_from_slice(ACCESSIBILITY_ATTRS);
         specs
@@ -1570,8 +1744,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ),
             AttrSpec::keywords("fill_rule", FILL_RULE_VALUES),
         ]),
-        _ if is_builtin_tag(tag) => LAYOUT_ATTRS.to_vec(),
-        _ => vec![],
+        _ => layout(),
     }
 }
 
@@ -1756,3 +1929,7 @@ mod blend_tests;
 #[cfg(all(test, feature = "transpile"))]
 #[path = "registry.values.test.rs"]
 mod values_tests;
+
+#[cfg(all(test, feature = "transpile"))]
+#[path = "registry.layout.test.rs"]
+mod layout_tests;

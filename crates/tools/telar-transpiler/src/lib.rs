@@ -68,8 +68,8 @@ pub use reading_advice::reading_advice;
 pub use registry::{
     AttrSpec, ROLE_VALUES, SLOT_ATTR, STATE_STYLE_KEYS, ValueKind, attr_doc, attr_spec,
     builtin_tag_doc, builtin_tags, color_attr_keys, color_keywords, component_instance_attrs,
-    is_builtin_tag, keyword_color_rgba, role_values, role_variant, tag_attr_keys, tag_attr_specs,
-    value_kind,
+    is_builtin_tag, is_layout_attr, keyword_color_rgba, role_values, role_variant, tag_attr_keys,
+    tag_attr_specs, value_kind,
 };
 #[cfg(feature = "transpile")]
 pub use rust::{arm_bindings, condition_bindings, let_bindings};

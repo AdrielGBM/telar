@@ -38,6 +38,7 @@ members = [
     "crates/services/services-core",
     "crates/telar",
     "crates/testing/test-generated",
+    "crates/testing/test-layout-attributes",
     "crates/testing/test-process",
     "crates/tools/cargo-telar",
     "crates/tools/telar-analyzer",

@@ -29,8 +29,8 @@ fn tag_attr_keys_layer_layout_and_tag_specific() {
     );
     let svg = tag_attr_keys("svg");
     assert!(
-        svg.contains(&"src") && svg.contains(&"color") && svg.contains(&"gap"),
-        "svg layers an image's src, a text's color and a container's gap: {svg:?}"
+        svg.contains(&"src") && svg.contains(&"color") && svg.contains(&"grow"),
+        "svg layers an image's src, a text's color and a box's place among others: {svg:?}"
     );
     assert!(
         tag_attr_keys("feature_card").is_empty(),

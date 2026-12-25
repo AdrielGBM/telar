@@ -1,0 +1,17 @@
+[package]
+name = "telar-test-layout-attributes"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Shows what every layout attribute of the markup does on every tag that takes it, by compiling and drawing each one."
+readme = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+# Only this workspace's own tests use it.
+publish = false
+
+[dependencies]
+telar = { workspace = true, features = ["dynamic-svg", "headless", "shaper", "testing"] }
+
+[build-dependencies]
+telar-transpiler = { workspace = true, features = ["transpile"] }

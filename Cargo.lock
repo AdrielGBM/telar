@@ -6837,6 +6837,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "telar-test-layout-attributes"
+version = "0.2.4"
+dependencies = [
+ "telar",
+ "telar-transpiler",
+]
+
+[[package]]
 name = "telar-test-process"
 version = "0.2.4"
 

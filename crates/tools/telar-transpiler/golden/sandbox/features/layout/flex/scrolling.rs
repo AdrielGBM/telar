@@ -16,36 +16,39 @@ pub fn scrolling(props: ScrollingProps) -> Result<Box<dyn LayoutItem>, LayoutErr
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let __node_0 = {
-        let __col_0 = {
-            let mut __slots: Vec<ChildSlot> = Vec::new();
-            __slots.extend({
-                let theme = theme.clone();
-                ::telar::__markup::branches(
-                { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..12); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
-                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
-                    let mut __slots: Vec<ChildSlot> = Vec::new();
-                    for i in 0..12 {
-                        let i = i.to_owned();
-                        let __sbox_0 = {
-                            let __text_0 = {
-                                Text::declaring(
-                                    { let i = i.clone(); move || format!("Scrollable item {}", i) },
-                                    LayoutStyle::new(),
-                                    { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
-                                )?
+    let __sbox_0 = {
+        let __node_0 = {
+            let __col_0 = {
+                let mut __slots: Vec<ChildSlot> = Vec::new();
+                __slots.extend({
+                    let theme = theme.clone();
+                    ::telar::__markup::branches(
+                    { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(0..12); __runs.set(__runs.get() + 1); (__runs.get(), ()) } },
+                    move |_| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+                        let mut __slots: Vec<ChildSlot> = Vec::new();
+                        for i in 0..12 {
+                            let i = i.to_owned();
+                            let __sbox_1 = {
+                                let __text_0 = {
+                                    Text::declaring(
+                                        { let i = i.clone(); move || format!("Scrollable item {}", i) },
+                                        LayoutStyle::new(),
+                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().ink) },
+                                    )?
+                                };
+                                StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
                             };
-                            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(10.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface_alt)), border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__text_0])?
-                        };
-                        __slots.push(ChildSlot::stat(box_item(__sbox_0)));
-                    }
-                    Ok(__slots)
-                },
-            )?
-            });
-            Container::from_slots(LayoutStyle::new().flex_column().gap(8.0).pad_x(2.0).width(SizeDimension::Percent(1.0)), __slots)?
+                            __slots.push(ChildSlot::stat(box_item(__sbox_1)));
+                        }
+                        Ok(__slots)
+                    },
+                )?
+                });
+                Container::from_slots(LayoutStyle::new().flex_column().gap(8.0).width(SizeDimension::Percent(1.0)), __slots)?
+            };
+            LayoutScrollArea::new(LayoutStyle::new().height(160.0).width(SizeDimension::Percent(1.0)).pad(14.0), Box::new(__col_0))?
         };
-        LayoutScrollArea::new(LayoutStyle::new().height(160.0).width(SizeDimension::Percent(1.0)), Box::new(__col_0))?
+        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: None, border: Some(Border::new(Paint::Solid(theme.get().border), [1.0; 4])), shadow: None, radius: BorderRadius::all(8.0) } }, children![__node_0])?
     };
-    Ok(Box::new(__node_0))
+    Ok(Box::new(__sbox_0))
 }
