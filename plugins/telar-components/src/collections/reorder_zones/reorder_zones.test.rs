@@ -43,7 +43,7 @@ fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
 /// One item per element `source` reads, each built by `build` from its element, written as a `for … key` loop, or as a `virtual` one windowed by `window`.
 fn looped<K: RowKey + RowItem>(
     source: impl Fn() -> Vec<K> + 'static,
-    window: Option<RowWindow>,
+    window: Option<RowWindow<K>>,
     build: impl Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 ) -> ReorderItems<K> {
     let source = Rc::new(source);
@@ -703,6 +703,11 @@ fn heads(key: u32) -> bool {
 
 /// A block `ABOVE` px tall over a virtual zone of `MANY` 40px items keyed by their first place, in a scroll `VIEW` px tall.
 fn virtual_board() -> VirtualBoard {
+    virtual_board_of(VirtualRows::measured, |_| ROW)
+}
+
+/// A [`virtual_board`] whose rows stand as `rows` says and hold what is as tall as `height` says.
+fn virtual_board_of(rows: Rows, height: fn(u32) -> f32) -> VirtualBoard {
     fresh_layout_runtime();
     telar::focus::clear();
     telar::backend::set_surface_size(telar::Size::new(400.0, VIEW + 100.0));
@@ -727,8 +732,13 @@ fn virtual_board() -> VirtualBoard {
             }
         }
     });
-    let (tree, viewport) =
-        mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
+    let (tree, viewport) = mount_virtual(
+        &group,
+        Reactive::of(move || items.get()),
+        &built,
+        rows,
+        height,
+    );
     let board = VirtualBoard {
         tree,
         items,
@@ -740,11 +750,15 @@ fn virtual_board() -> VirtualBoard {
     board
 }
 
+/// How the rows of a zone stand in the scroll a viewport is of, given how tall one is: [`VirtualRows::fixed`] or [`VirtualRows::measured`].
+type Rows = fn(ScrollViewport, f32) -> VirtualRows<u32>;
+
 /// A block `ABOVE` px tall over a virtual zone of `group` holding `items`, each a pill as tall as `height` says, in a scroll `VIEW` px tall; `built` counts the items built.
 fn mount_virtual(
     group: &ReorderGroup<u32>,
     items: Reactive<Vec<u32>>,
     built: &Rc<std::cell::Cell<usize>>,
+    rows: Rows,
     height: fn(u32) -> f32,
 ) -> (ComponentList, ScrollViewport) {
     let mut handed = None;
@@ -757,8 +771,8 @@ fn mount_virtual(
                 |_| RectStyle::default(),
                 vec![],
             )?;
-            let window = RowWindow::Measured {
-                rows: VirtualRows::new(viewport, ROW),
+            let window = RowWindow {
+                rows: rows(viewport, ROW),
                 overscan: 200.0,
             };
             let counted = counted.clone();
@@ -854,7 +868,27 @@ fn a_virtual_zone_of_thousands_of_items_builds_only_those_its_scroll_shows() {
 
 #[test]
 fn an_item_carried_past_the_items_built_at_the_press_lands_where_it_is_let_go() {
-    let mut board = virtual_board();
+    carry_past_the_items_built(virtual_board());
+}
+
+#[test]
+fn an_item_of_a_zone_whose_rows_are_all_one_height_is_carried_past_the_items_built() {
+    carry_past_the_items_built(virtual_board_of(VirtualRows::fixed, |_| ROW));
+}
+
+#[test]
+fn an_item_stands_the_one_height_its_loop_gives_every_row_whatever_it_holds() {
+    let board = virtual_board_of(VirtualRows::fixed, |key| ROW + key as f32);
+    let first = board.drawn(0).expect("the first item is built");
+    for at in 0..5 {
+        let item = board.drawn(at).expect("the first items are built");
+        assert_eq!(item.height, ROW, "item {at}");
+        assert_eq!(item.y, first.y + at as f32 * ROW, "item {at}");
+    }
+}
+
+/// Picks the second item of `board` up, holds it at the foot of the view until the zone has scrolled far past it, and lets it go there.
+fn carry_past_the_items_built(mut board: VirtualBoard) {
     let start = board.drawn(1).expect("the second item is built");
     let (x, y) = telar::testing::center(start);
     board.event(press(x, y));
@@ -988,8 +1022,13 @@ fn sectioned_board() -> VirtualBoard {
         items.set(now);
     });
     let built = Rc::default();
-    let (tree, viewport) =
-        mount_virtual(&group, Reactive::of(move || items.get()), &built, |_| ROW);
+    let (tree, viewport) = mount_virtual(
+        &group,
+        Reactive::of(move || items.get()),
+        &built,
+        VirtualRows::measured,
+        |_| ROW,
+    );
     let board = VirtualBoard {
         tree,
         items,
@@ -1048,16 +1087,16 @@ fn unfolding_every_section_lays_out_every_item_it_builds_in_one_pass() {
         items.with(|items| items.get(slot.index).copied())
     });
     let built = Rc::default();
-    let (tree, _) =
-        mount_virtual(
-            &group,
-            Reactive::of(move || items.get()),
-            &built,
-            |key| match heads(key) {
-                true => 60.0,
-                false => 23.0,
-            },
-        );
+    let (tree, _) = mount_virtual(
+        &group,
+        Reactive::of(move || items.get()),
+        &built,
+        VirtualRows::measured,
+        |key| match heads(key) {
+            true => 60.0,
+            false => 23.0,
+        },
+    );
     telar::relayout_if_dirty();
 
     folded.set(false);

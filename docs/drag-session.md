@@ -265,9 +265,11 @@ else, which is refused where the markup writes it, and runs down its scroll, so 
 
 The zone may sit below anything else in its scroll, a title and its buttons included: the rows are counted from
 the list's own top in the content. Items are stacked as they come, so the space between two sentences belongs
-inside what each row builds. The loop's `rows:` handle, a `signal(None::<VirtualRows>)` it fills, brings any item
-into view by its place (`rows.reveal(index, margin)`), built or not; the items that are places on the page, such
-as the headings, are its anchors (`rows.page_anchors`, see [Anchors on the rows of a long list](links.md#anchors-on-the-rows-of-a-long-list)),
+inside what each row builds. Under `virtual row_height:` every item stands exactly that tall, whatever it holds, as
+does the room left for one in hand; under `virtual estimated_height:` each is as tall as what it holds. The loop's
+`rows:` handle, a `signal(None::<VirtualRows<Key>>)` typed by the loop's `key`, brings any item into view by its
+place (`rows.reveal(index, margin)`), built or not; the items that are places on the page, such as the headings,
+are its anchors (`rows.page_anchors`, see [Anchors on the rows of a long list](links.md#anchors-on-the-rows-of-a-long-list)),
 which a link or an address reaches whether they are built or not. Each item is a list item that keeps what it
 holds: a reader hears its words as it takes focus, and finds a heading inside it as a heading at its level and a
 sentence as text of its own (see [docs/accessibility.md](accessibility.md#the-desktop-tree)). Opening every section

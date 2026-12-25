@@ -37,10 +37,10 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
     let __node_0 = {
         LayoutScrollArea::new_with(LayoutStyle::new().height(260.0).width(SizeDimension::Percent(1.0)), |__viewport| {
         let mut __slots: Vec<ChildSlot> = Vec::new();
-        let __node_1 = VirtualRows::new(__viewport.clone(), (64) as f32);
+        let __node_1 = VirtualRows::measured(__viewport.clone(), (64) as f32);
         let __node_2 = {
             let theme = theme.clone();
-            VirtualList::measured(
+            VirtualList::new(
             LayoutStyle::new().flex_column(),
             __node_1,
             (64) as f32 * 2.0,

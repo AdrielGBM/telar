@@ -24,7 +24,7 @@ struct Mounted {
     tree: ComponentList,
     viewport: ScrollViewport,
     kept: RwSignal<Vec<usize>>,
-    rows: Option<VirtualRows>,
+    rows: VirtualRows<usize>,
 }
 
 impl Mounted {
@@ -56,36 +56,21 @@ impl Mounted {
                     .a11y_label(move || format!("Row {at}"));
                     Ok(box_item(row))
                 };
-                let list = match measured {
-                    false => {
-                        handed = Some((viewport.clone(), None));
-                        VirtualList::grouped(
-                            LayoutStyle::column(),
-                            viewport,
-                            ROW,
-                            0,
-                            source,
-                            |at: &usize| *at,
-                            group,
-                            RunMotion::Instant,
-                            row,
-                        )?
-                    }
-                    true => {
-                        let rows = VirtualRows::new(viewport.clone(), ROW);
-                        handed = Some((viewport, Some(rows.clone())));
-                        VirtualList::measured_grouped(
-                            LayoutStyle::column(),
-                            rows,
-                            0.0,
-                            source,
-                            |at: &usize| *at,
-                            group,
-                            RunMotion::Instant,
-                            row,
-                        )?
-                    }
+                let rows = match measured {
+                    false => VirtualRows::fixed(viewport.clone(), ROW),
+                    true => VirtualRows::measured(viewport.clone(), ROW),
                 };
+                handed = Some((viewport, rows.clone()));
+                let list = VirtualList::grouped(
+                    LayoutStyle::column(),
+                    rows,
+                    0.0,
+                    source,
+                    |at: &usize| *at,
+                    group,
+                    RunMotion::Instant,
+                    row,
+                )?;
                 Ok(box_item(list.keep_built(move || kept.get())))
             })
             .unwrap()
@@ -225,7 +210,7 @@ fn a_measured_list_holds_its_groups_without_moving_its_rows() {
             ("Tools".to_string(), named(30..36)),
         ]
     );
-    let rows = list.rows.as_ref().expect("a measured list has rows");
+    let rows = &list.rows;
     let read = list.read();
     let place = |at: usize| {
         read.iter()

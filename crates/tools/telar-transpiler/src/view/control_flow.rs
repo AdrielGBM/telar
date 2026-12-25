@@ -619,7 +619,7 @@ impl ViewGen<'_> {
 
     /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink as how it is windowed and what builds a row, through `virtual_loop`, or `virtual_loop_positional` without a `key`, so the prop's type windows its rows itself and a sink whose holder windows them its own way does not implement `MarkupVirtual`. A loop beside anything else in its content says so, and a holder that windows one loop as all it holds refuses it.
     ///
-    /// Elsewhere it is always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. `row_height:` is the fixed-height `VirtualList::new`; `estimated_height:` is `VirtualList::measured` over a `VirtualRows` made here, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` they are `VirtualList::positional` and `VirtualList::measured_positional`, whose rows are known by their place.
+    /// Elsewhere it is always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. It stands over a `VirtualRows` made here, `fixed` for `row_height:` and `measured` for `estimated_height:`, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` it is `VirtualList::positional`, whose rows are known by their place.
     fn emit_virtual_for(
         &mut self,
         block: &ForBlock,
@@ -640,7 +640,11 @@ impl ViewGen<'_> {
         if self.in_markup() {
             return self.emit_markup_virtual(block, &source, key_expr, window, &pad);
         }
-        let prelude = match window {
+        let Window {
+            code,
+            rows,
+            overscan,
+        } = match window {
             Ok(window) => window,
             Err(unwindowed) => {
                 return ChildEmit::Dynamic {
@@ -652,40 +656,23 @@ impl ViewGen<'_> {
         let var = self.next_variable_name("node");
 
         let row = self.emit_item_closure(block, "_: usize, ", &pad);
-        let (fixed, measured) = match key_expr {
-            Some(_) => ("VirtualList::new", "VirtualList::measured"),
-            None => (
-                "VirtualList::positional",
-                "VirtualList::measured_positional",
-            ),
+        let list = match key_expr {
+            Some(_) => "VirtualList::new",
+            None => "VirtualList::positional",
         };
 
         let mut call = String::new();
-        match prelude.window {
-            Windowed::Fixed {
-                viewport,
-                row_height,
-            } => {
-                let _ = writeln!(call, "{fixed}(");
-                let _ = writeln!(call, "{pad}    LayoutStyle::new().flex_column(),");
-                let _ = writeln!(call, "{pad}    {viewport},");
-                let _ = writeln!(call, "{pad}    {row_height},");
-                let _ = writeln!(call, "{pad}    2,");
-            }
-            Windowed::Measured { rows, overscan } => {
-                let _ = writeln!(call, "{measured}(");
-                let _ = writeln!(call, "{pad}    LayoutStyle::new().flex_column(),");
-                let _ = writeln!(call, "{pad}    {rows},");
-                let _ = writeln!(call, "{pad}    {overscan},");
-            }
-        }
+        let _ = writeln!(call, "{list}(");
+        let _ = writeln!(call, "{pad}    LayoutStyle::new().flex_column(),");
+        let _ = writeln!(call, "{pad}    {rows},");
+        let _ = writeln!(call, "{pad}    {overscan},");
         let _ = writeln!(call, "{pad}    {source},");
         if let Some(key_expr) = key_expr {
             let _ = writeln!(call, "{pad}    |{pattern}| {key_expr},");
         }
         let _ = writeln!(call, "{},", row.closure);
         let _ = write!(call, "{pad})?");
-        let code = format!("{}{}", prelude.code, row.bound_to(&var, call, &pad));
+        let code = format!("{code}{}", row.bound_to(&var, call, &pad));
         ChildEmit::Simple { name: var, code }
     }
 
@@ -694,35 +681,29 @@ impl ViewGen<'_> {
         let Some(viewport) = self.scroll_viewport.clone() else {
             return Err(Unwindowed::NoScroll);
         };
-        match (&clause.row_height, &clause.estimated_height) {
-            (Some(row_height), _) => Ok(Window {
-                code: String::new(),
-                window: Windowed::Fixed {
-                    viewport: format!("{viewport}.clone()"),
-                    row_height: format!("({row_height}) as f32"),
-                },
-            }),
-            (None, Some(estimate)) => {
-                let rows = self.next_variable_name("rows");
-                let mut code = String::new();
-                let _ = writeln!(
-                    code,
-                    "{pad}let {rows} = VirtualRows::new({viewport}.clone(), ({estimate}) as f32);"
-                );
-                if let Some(handle) = &clause.rows {
-                    let _ = writeln!(code, "{pad}{handle}.set(Some({rows}.clone()));");
-                }
-                let overscan = clause.overscan.as_ref().map_or_else(
-                    || format!("({estimate}) as f32 * 2.0"),
-                    |px| format!("({px}) as f32"),
-                );
-                Ok(Window {
-                    code,
-                    window: Windowed::Measured { rows, overscan },
-                })
-            }
-            (None, None) => Err(Unwindowed::NoHeight),
+        let (made, height) = match (&clause.row_height, &clause.estimated_height) {
+            (Some(row_height), _) => ("fixed", row_height),
+            (None, Some(estimate)) => ("measured", estimate),
+            (None, None) => return Err(Unwindowed::NoHeight),
+        };
+        let rows = self.next_variable_name("rows");
+        let mut code = String::new();
+        let _ = writeln!(
+            code,
+            "{pad}let {rows} = VirtualRows::{made}({viewport}.clone(), ({height}) as f32);"
+        );
+        if let Some(handle) = &clause.rows {
+            let _ = writeln!(code, "{pad}{handle}.set(Some({rows}.clone()));");
         }
+        let overscan = clause.overscan.as_ref().map_or_else(
+            || format!("({height}) as f32 * 2.0"),
+            |px| format!("({px}) as f32"),
+        );
+        Ok(Window {
+            code,
+            rows,
+            overscan,
+        })
     }
 
     /// A `virtual` loop inside a prop's content written as markup, handed to the sink through `virtual_loop` with its window, where it stands, and the row its body describes. A loop outside any `scroll` is handed `Unscrolled` in its window's place and one beside anything else `LoopBeside`, both asked of the row type the sink writes rows into, so a sink that takes no `virtual` loop at all gives its own refusal alone, the one its author needs there. A loop with no height is still handed to the sink, with the refusal where the window would be.
@@ -735,19 +716,13 @@ impl ViewGen<'_> {
         pad: &str,
     ) -> ChildEmit {
         let (prelude, window) = match window {
-            Ok(Window { code, window }) => (
+            Ok(Window {
                 code,
-                match window {
-                    Windowed::Fixed {
-                        viewport,
-                        row_height,
-                    } => format!(
-                        "RowWindow::Fixed {{ viewport: {viewport}, row_height: {row_height} }}"
-                    ),
-                    Windowed::Measured { rows, overscan } => format!(
-                        "RowWindow::Measured {{ rows: {rows}.clone(), overscan: {overscan} }}"
-                    ),
-                },
+                rows,
+                overscan,
+            }) => (
+                code,
+                format!("RowWindow {{ rows: {rows}.clone(), overscan: {overscan} }}"),
             ),
             Err(Unwindowed::NoScroll) => {
                 (String::new(), "::telar::__markup::Unscrolled".to_string())
@@ -1030,22 +1005,11 @@ impl Region {
     }
 }
 
-/// How a `virtual` loop is windowed, as the expressions its list or its sink is handed.
-enum Windowed {
-    Fixed {
-        viewport: String,
-        row_height: String,
-    },
-    Measured {
-        rows: String,
-        overscan: String,
-    },
-}
-
-/// A `virtual` loop's window, with the code that makes it, run before the list or the sink is handed it.
+/// A `virtual` loop's window, as the expressions its list or its sink is handed, with the code that makes its handle, run before them.
 struct Window {
     code: String,
-    window: Windowed,
+    rows: String,
+    overscan: String,
 }
 
 /// Why a `virtual` loop has no window.

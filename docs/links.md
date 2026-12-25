@@ -180,7 +180,7 @@ anchors of its `VirtualRows` handle instead, named by the key the list gives eac
 by place):
 
 ```rust
-let rows = VirtualRows::new(viewport, 48.0);
+let rows = VirtualRows::measured(viewport, 48.0);
 rows.page_anchors(move || {
     lines.with(|lines| {
         lines

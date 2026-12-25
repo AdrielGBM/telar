@@ -64,15 +64,37 @@ fn the_window_covers_the_screen_plus_its_overscan_in_px() {
 }
 
 #[test]
-fn the_window_agrees_with_the_fixed_height_window_on_uniform_rows() {
-    let index = HeightIndex::uniform(1000, 20.0);
-    for offset in [0.0, 19.0, 200.0, 777.0, 19_800.0] {
-        assert_eq!(
-            index.window(offset, 100.0, 0.0),
-            crate::visible_window(offset, 100.0, 20.0, 1000, 0),
-            "at {offset}"
-        );
+fn rows_of_one_height_stand_where_an_index_of_equal_heights_puts_them() {
+    let fixed = RowHeights::Uniform {
+        height: 20.0,
+        count: 1000,
+    };
+    let each = RowHeights::Each(HeightIndex::uniform(1000, 20.0));
+    for at in [0, 1, 500, 999, 1000, 5_000] {
+        assert_eq!(fixed.offset_of(at), each.offset_of(at), "row {at}");
+        assert_eq!(fixed.height(at), each.height(at), "row {at}");
     }
+    assert_eq!(fixed.span(3, 9), each.span(3, 9));
+    for offset in [-50.0, 0.0, 19.0, 200.0, 777.0, 19_800.0, 50_000.0] {
+        assert_eq!(fixed.row_at(offset), each.row_at(offset), "at {offset}");
+        for overscan in [0.0, 40.0] {
+            assert_eq!(
+                fixed.window(offset, 100.0, overscan),
+                each.window(offset, 100.0, overscan),
+                "at {offset} with {overscan} more"
+            );
+        }
+    }
+    assert_eq!(fixed.window(0.0, 0.0, 40.0), (0, 0));
+}
+
+#[test]
+fn rows_of_no_known_height_are_all_worth_building() {
+    let rows = RowHeights::Uniform {
+        height: 0.0,
+        count: 40,
+    };
+    assert_eq!(rows.window(0.0, 100.0, 0.0), (0, 40));
 }
 
 #[test]

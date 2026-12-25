@@ -409,16 +409,16 @@ impl LoopItem {
     }
 }
 
-/// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path) and `estimated_height` (rows of different heights, measured as they are built) is set; `overscan` and `rows` belong to the second.
+/// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path) and `estimated_height` (rows of different heights, measured as they are built) is set.
 #[derive(Debug, Clone, Default)]
 pub struct VirtualClause {
     /// The height every row shares, for the fast path.
     pub row_height: Option<String>,
     /// The height assumed for a row before it is measured.
     pub estimated_height: Option<String>,
-    /// How many px beyond each edge of the viewport to build, for `estimated_height:`.
+    /// How many px beyond each edge of the viewport to build.
     pub overscan: Option<String>,
-    /// The `$signal` of `Option<VirtualRows>` the loop stores its row handle in, for `estimated_height:`.
+    /// The `$signal` of `Option<VirtualRows>` the loop stores its row handle in.
     pub rows: Option<String>,
 }
 

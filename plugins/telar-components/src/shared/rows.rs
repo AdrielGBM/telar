@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ListKey, ReadSignal, Rect, RowGroup, RowItem, RunMotion,
+    LayoutError, LayoutItem, LayoutStyle, ListKey, ReadSignal, RowGroup, RowItem, RunMotion,
     RwSignal, ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
@@ -89,7 +89,7 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
     }
 }
 
-/// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, placed by multiplying it, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
+/// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
 ///
 /// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
 #[derive(Clone)]
@@ -99,7 +99,7 @@ pub(crate) struct RowPlaces {
     size: ControlSize,
     row_height: f32,
     header: f32,
-    measured: Option<VirtualRows>,
+    rows: VirtualRows<()>,
     /// Whether a row may run onto more lines than one, growing to hold them.
     wraps: bool,
     /// How the rows the list gains or loses next to each other come and go.
@@ -109,12 +109,22 @@ pub(crate) struct RowPlaces {
 impl RowPlaces {
     /// Rows of `viewport` in a list of `size`, every one `row_height` tall.
     pub(crate) fn fixed(viewport: ScrollViewport, size: ControlSize, row_height: f32) -> Self {
+        let rows = VirtualRows::fixed(viewport.clone(), row_height);
+        Self::over(rows, viewport, size, row_height)
+    }
+
+    fn over(
+        rows: VirtualRows<()>,
+        viewport: ScrollViewport,
+        size: ControlSize,
+        row_height: f32,
+    ) -> Self {
         Self {
             viewport,
             size,
             row_height,
             header: 0.0,
-            measured: None,
+            rows,
             wraps: false,
             runs: RunMotion::Instant,
         }
@@ -140,17 +150,17 @@ impl RowPlaces {
         row_height: f32,
         wraps: bool,
     ) -> Self {
+        let rows = VirtualRows::measured(viewport.clone(), row_height);
         Self {
-            measured: Some(VirtualRows::new(viewport.clone(), row_height)),
             wraps,
-            ..Self::fixed(viewport, size, row_height)
+            ..Self::over(rows, viewport, size, row_height)
         }
     }
 
     /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
     pub(crate) fn under_header(self, height: f32) -> Self {
         Self {
-            measured: self.measured.map(|rows| rows.under_header(height)),
+            rows: self.rows.under_header(height),
             header: height,
             ..self
         }
@@ -175,7 +185,7 @@ impl RowPlaces {
 
     /// Whether the rows are measured, and so may each be a different height.
     pub(crate) fn is_measured(&self) -> bool {
-        self.measured.is_some()
+        self.rows.row_height().is_none()
     }
 
     /// A row's box at the list's row height: exactly it for rows on one line, and at least it for rows that wrap, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
@@ -206,46 +216,22 @@ impl RowPlaces {
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let list = match &self.measured {
-            None => VirtualList::grouped(
-                LayoutStyle::column(),
-                self.viewport.clone(),
-                self.row_height,
-                overscan,
-                source,
-                key,
-                group,
-                self.runs,
-                build,
-            ),
-            Some(rows) => VirtualList::measured_grouped(
-                LayoutStyle::column(),
-                rows.clone(),
-                overscan as f32 * self.row_height,
-                source,
-                key,
-                group,
-                self.runs,
-                build,
-            ),
-        }?;
+        let list = VirtualList::grouped(
+            LayoutStyle::column(),
+            self.rows.rekeyed(),
+            overscan as f32 * self.row_height,
+            source,
+            key,
+            group,
+            self.runs,
+            build,
+        )?;
         Ok(list.keep_built(move || cursor().into_iter().collect()))
     }
 
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header. Worked out from where the row stands rather than from a node, because it may not be built; a measured row not yet built is followed again once it is.
     pub(crate) fn reveal(&self, index: usize) {
-        match &self.measured {
-            Some(rows) => rows.reveal(index, 0.0),
-            None => {
-                if self.viewport.rect().peek().height <= 0.0 {
-                    return;
-                }
-                let (x, _) = self.viewport.peek_offset();
-                let top = index as f32 * self.row_height;
-                let band = Rect::new(x, top, 0.0, self.row_height + self.header);
-                self.viewport.reveal_rect(band, 0.0);
-            }
-        }
+        self.rows.reveal(index, 0.0);
     }
 
     /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
@@ -257,7 +243,7 @@ impl RowPlaces {
                 Line::Head => self.header,
                 Line::Entry(at) => self.top(at) + self.height_of(at),
             } + view;
-            let at = self.row_at(reach, count);
+            let at = self.rows.row_at(reach);
             let at = match self.top(at) + self.height_of(at) > reach + WHOLE_SLACK {
                 true => at.checked_sub(1),
                 false => Some(at),
@@ -276,7 +262,7 @@ impl RowPlaces {
                 false => Line::Entry(0),
             });
         }
-        let at = self.row_at(reach, count);
+        let at = self.rows.row_at(reach);
         let at = match self.top(at) < reach - WHOLE_SLACK {
             true => at + 1,
             false => at,
@@ -306,26 +292,11 @@ impl RowPlaces {
     }
 
     fn top(&self, index: usize) -> f32 {
-        match &self.measured {
-            Some(rows) => rows.offset_of(index),
-            None => self.header + index as f32 * self.row_height,
-        }
+        self.rows.offset_of(index)
     }
 
     fn height_of(&self, index: usize) -> f32 {
-        match &self.measured {
-            Some(rows) => rows.height_of(index),
-            None => self.row_height,
-        }
-    }
-
-    fn row_at(&self, offset: f32, count: usize) -> usize {
-        match &self.measured {
-            Some(rows) => rows.row_at(offset),
-            None if self.row_height <= 0.0 => 0,
-            None => (((offset - self.header) / self.row_height).floor().max(0.0) as usize)
-                .min(count.saturating_sub(1)),
-        }
+        self.rows.height_of(index)
     }
 }
 

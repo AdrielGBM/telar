@@ -1,36 +1,3 @@
-use super::*;
-
-#[test]
-fn the_window_covers_the_screen_plus_its_overscan() {
-    let (first, last) = visible_window(0.0, 100.0, 20.0, 1000, 0);
-    assert_eq!((first, last), (0, 6));
-
-    let (first, last) = visible_window(200.0, 100.0, 20.0, 1000, 2);
-    assert_eq!((first, last), (8, 18));
-
-    let (first, _) = visible_window(199.0, 100.0, 20.0, 1000, 0);
-    assert_eq!(first, 9, "row 9 is still showing its last pixel");
-}
-
-#[test]
-fn the_window_is_clamped_at_both_ends() {
-    assert_eq!(visible_window(0.0, 100.0, 20.0, 1000, 5), (0, 11));
-    assert_eq!(visible_window(19_800.0, 100.0, 20.0, 1000, 5), (985, 1000));
-    let (first, last) = visible_window(100_000.0, 100.0, 20.0, 10, 0);
-    assert!(first <= last && last <= 10, "got {first}..{last}");
-}
-
-#[test]
-fn a_viewport_with_no_height_shows_no_row_and_unknown_row_heights_show_every_row() {
-    assert_eq!(visible_window(0.0, 0.0, 20.0, 40, 2), (0, 0));
-    assert_eq!(visible_window(0.0, 100.0, 0.0, 40, 0), (0, 40));
-    assert_eq!(
-        visible_window(0.0, 100.0, 20.0, 0, 0),
-        (0, 0),
-        "an empty list is empty"
-    );
-}
-
 mod measured {
     use std::cell::{Cell, RefCell};
     use std::collections::BTreeMap;
@@ -58,7 +25,7 @@ mod measured {
     struct Mounted {
         _scroll: LayoutScrollArea,
         viewport: ScrollViewport,
-        rows: VirtualRows,
+        rows: VirtualRows<usize>,
         items: RwSignal<Vec<Item>>,
         live: Rc<RefCell<BTreeMap<usize, NodeId>>>,
         builds: Rc<RefCell<usize>>,
@@ -115,7 +82,7 @@ mod measured {
                 LayoutScrollArea::new_with(
                     LayoutStyle::new().width(WIDTH).height(VIEW),
                     |viewport| {
-                        let rows = VirtualRows::new(viewport.clone(), estimate);
+                        let rows = VirtualRows::measured(viewport.clone(), estimate);
                         let rows = match sticky {
                             true => rows.under_header(header),
                             false => rows,
@@ -132,7 +99,7 @@ mod measured {
                                 })
                             });
                         }
-                        let list = VirtualList::measured(
+                        let list = VirtualList::new(
                             LayoutStyle::new().flex_column(),
                             rows,
                             overscan,
@@ -596,7 +563,7 @@ mod measured {
             } else {
                 keys.remove(at);
             }
-            list.rows.0.adopt(keys.clone());
+            list.rows.rows.adopt(keys.clone());
         }
         let elapsed = started.elapsed();
         assert_eq!(list.rows.len(), keys.len());
@@ -604,7 +571,7 @@ mod measured {
             elapsed < std::time::Duration::from_secs(3),
             "a thousand edits took {elapsed:?}"
         );
-        let heights = list.rows.0.heights.borrow();
+        let heights = list.rows.rows.heights.borrow();
         let mut top = 0.0f32;
         for at in (0..keys.len()).step_by(997) {
             assert!(heights.offset_of(at) >= top);
@@ -765,9 +732,8 @@ mod fixed {
                 handed = Some(viewport.clone());
                 let list = VirtualList::new(
                     LayoutStyle::new().flex_column(),
-                    viewport,
-                    20.0,
-                    2,
+                    VirtualRows::fixed(viewport, 20.0),
+                    40.0,
                     || (0..1000).collect::<Vec<usize>>(),
                     |item: &usize| *item,
                     move |at, _| {
@@ -804,7 +770,7 @@ mod fixed {
         assert_eq!(
             sorted(),
             (8..18).collect::<Vec<_>>(),
-            "visible_window(200, 100, 20, 1000, 2)"
+            "rows 10 to 15 are on screen, with two rows more on each side"
         );
         let content = layout_signal(content.expect("the list was built"))
             .unwrap()
@@ -846,9 +812,8 @@ mod fixed {
                         handed = Some(viewport.clone());
                         let list = VirtualList::new(
                             LayoutStyle::new().flex_column(),
-                            viewport,
-                            20.0,
-                            2,
+                            VirtualRows::fixed(viewport, 20.0),
+                            40.0,
                             move || {
                                 runs.set(runs.get() + 1);
                                 items.get()
@@ -918,7 +883,7 @@ mod fixed {
         assert_eq!(
             list.built(),
             (48..58).map(|at| (at, at)).collect::<Vec<_>>(),
-            "visible_window(1000, 100, 20, 1000, 2)"
+            "rows 50 to 55 are on screen, with two rows more on each side"
         );
 
         list.items.set(labeled(5000..6000));
@@ -998,9 +963,8 @@ mod first_frame {
             LayoutScrollArea::new_with(LayoutStyle::new().width(200.0), |viewport| {
                 let list = VirtualList::new(
                     LayoutStyle::new().flex_column(),
-                    viewport,
-                    20.0,
-                    2,
+                    VirtualRows::fixed(viewport, 20.0),
+                    40.0,
                     || (0..100_000).collect::<Vec<usize>>(),
                     |item: &usize| *item,
                     move |_, _| {
@@ -1024,7 +988,7 @@ mod first_frame {
         assert_eq!(
             built_before_layout(geometry_core::Size::new(200.0, 100.0)),
             8,
-            "visible_window(0, 100, 20, 100000, 2), not a hundred thousand rows"
+            "the rows a surface's height shows and two more, not a hundred thousand"
         );
         assert_eq!(
             built_before_layout(geometry_core::Size::new(0.0, 0.0)),
@@ -1060,9 +1024,8 @@ mod resized {
         let scroll = LayoutScrollArea::new_with(LayoutStyle::new().height(40.0), |viewport| {
             let list = VirtualList::new(
                 LayoutStyle::new().flex_column(),
-                viewport,
-                20.0,
-                0,
+                VirtualRows::fixed(viewport, 20.0),
+                0.0,
                 || (0..2).collect::<Vec<usize>>(),
                 |item: &usize| *item,
                 move |_, _| {
@@ -1146,15 +1109,14 @@ mod positional {
                     let list = match heights {
                         Heights::Fixed => VirtualList::positional(
                             LayoutStyle::new().flex_column(),
-                            viewport,
-                            20.0,
-                            2,
+                            VirtualRows::fixed(viewport, 20.0),
+                            40.0,
                             source,
                             label,
                         )?,
-                        Heights::Measured => VirtualList::measured_positional(
+                        Heights::Measured => VirtualList::positional(
                             LayoutStyle::new().flex_column(),
-                            VirtualRows::new(viewport, 20.0),
+                            VirtualRows::measured(viewport, 20.0),
                             40.0,
                             source,
                             label,
@@ -1229,15 +1191,14 @@ mod positional {
                     let list = match heights {
                         Heights::Fixed => VirtualList::positional(
                             LayoutStyle::column(),
-                            viewport,
-                            20.0,
-                            2,
+                            VirtualRows::fixed(viewport, 20.0),
+                            40.0,
                             source,
                             row,
                         )?,
-                        Heights::Measured => VirtualList::measured_positional(
+                        Heights::Measured => VirtualList::positional(
                             LayoutStyle::column(),
-                            VirtualRows::new(viewport, 20.0),
+                            VirtualRows::measured(viewport, 20.0),
                             40.0,
                             source,
                             row,
@@ -1305,9 +1266,8 @@ mod in_a_page {
                 let own = LayoutScrollArea::new_with(LayoutStyle::new(), |viewport| {
                     let list = VirtualList::new(
                         LayoutStyle::new().flex_column(),
-                        viewport,
-                        ROW,
-                        2,
+                        VirtualRows::fixed(viewport, ROW),
+                        2.0 * ROW,
                         || (0..ROWS).collect::<Vec<usize>>(),
                         |at: &usize| *at,
                         move |_, at| {
@@ -1379,9 +1339,8 @@ mod in_a_page {
             move |viewport| {
                 Ok(box_item(VirtualList::new(
                     LayoutStyle::new().flex_column(),
-                    viewport,
-                    ROW,
-                    0,
+                    VirtualRows::fixed(viewport, ROW),
+                    0.0,
                     move || {
                         listing.set(listing.get() + 1);
                         vec![0u32]
@@ -1402,5 +1361,233 @@ mod in_a_page {
         read.set(1);
         read.set(2);
         assert_eq!((listed.get(), built.get()), (1, 1));
+    }
+}
+
+mod of_either_kind {
+    use std::cell::RefCell;
+    use std::collections::BTreeMap;
+    use std::rc::Rc;
+
+    use layout_core::{AvailableSpace, LayoutStyle, NodeId};
+    use reactive_core::{RwSignal, on_cleanup, signal};
+    use ui_tree::RenderNode;
+
+    use super::super::*;
+    use crate::OwnedBuild;
+    use crate::canvas::Canvas;
+    use crate::container::Container;
+    use crate::context::{
+        compute_layout, layout_signal, relayout_if_dirty, reset_layout_runtime, set_surface_size,
+    };
+    use crate::layout_item::box_item;
+    use crate::scroll_area::LayoutScrollArea;
+
+    const ROW: f32 = 20.0;
+    const VIEW: f32 = 100.0;
+
+    type Make = fn(ScrollViewport, f32) -> VirtualRows<u32>;
+
+    const KINDS: [(&str, Make); 2] = [
+        ("fixed", VirtualRows::fixed),
+        ("measured", VirtualRows::measured),
+    ];
+
+    struct Mounted {
+        _scroll: LayoutScrollArea,
+        viewport: ScrollViewport,
+        rows: VirtualRows<u32>,
+        ids: RwSignal<Vec<u32>>,
+        built: Rc<RefCell<BTreeMap<u32, NodeId>>>,
+        _owned: OwnedBuild,
+    }
+
+    /// `count` rows, all of one height, under a header `header` px tall held at the top; every hundredth is the anchor `row-<its id>`.
+    fn mounted(make: Make, count: u32, header: f32) -> Mounted {
+        reset_layout_runtime();
+        set_surface_size(geometry_core::Size::new(VIEW, VIEW));
+        let ids = signal((0..count).collect::<Vec<_>>());
+        let built: Rc<RefCell<BTreeMap<u32, NodeId>>> = Rc::default();
+        let tracked = Rc::clone(&built);
+        let mut handed = None;
+        let (scroll, owned) = OwnedBuild::run(|| {
+            LayoutScrollArea::new_with(LayoutStyle::new().width(VIEW).height(VIEW), |viewport| {
+                let rows = make(viewport.clone(), ROW).under_header(header);
+                handed = Some((viewport, rows.clone()));
+                rows.page_anchors(move || {
+                    let ids = ids.get().into_iter();
+                    ids.filter(|id| id % 100 == 0)
+                        .map(|id| (id, format!("row-{id}")))
+                        .collect()
+                });
+                let list = VirtualList::new(
+                    LayoutStyle::new().flex_column(),
+                    rows,
+                    2.0 * ROW,
+                    move || ids.get(),
+                    |id| *id,
+                    move |_, id| {
+                        let id = id.peek();
+                        let row =
+                            Canvas::new(LayoutStyle::new().height(ROW), |_| RenderNode::Empty)?;
+                        tracked.borrow_mut().insert(id, row.layout_node());
+                        let gone = Rc::clone(&tracked);
+                        on_cleanup(move || {
+                            gone.borrow_mut().remove(&id);
+                        });
+                        Ok(box_item(row))
+                    },
+                )?;
+                let heading = LayoutStyle::new().height(header).shrink(0.0);
+                let heading = heading.sticky().inset_top(0.0);
+                let heading = Canvas::new(heading, |_| RenderNode::Empty)?;
+                Ok(box_item(Container::new(
+                    LayoutStyle::new().flex_column(),
+                    vec![box_item(heading), box_item(list)],
+                )?))
+            })
+            .unwrap()
+        });
+        compute_layout(
+            scroll.layout_node(),
+            AvailableSpace::Definite(VIEW),
+            AvailableSpace::Definite(VIEW),
+        )
+        .unwrap();
+        settle();
+        let (viewport, rows) = handed.expect("the scroll built its content");
+        Mounted {
+            _scroll: scroll,
+            viewport,
+            rows,
+            ids,
+            built,
+            _owned: owned,
+        }
+    }
+
+    fn settle() {
+        for _ in 0..8 {
+            relayout_if_dirty();
+        }
+    }
+
+    impl Mounted {
+        fn built(&self) -> Vec<u32> {
+            self.built.borrow().keys().copied().collect()
+        }
+
+        /// How far down the view row `id` is drawn.
+        fn on_screen(&self, id: u32) -> f32 {
+            let node = self.built.borrow()[&id];
+            layout_signal(node)
+                .expect("a built row is laid out")
+                .get()
+                .y
+                - self.viewport.peek_offset().1
+        }
+    }
+
+    #[test]
+    fn the_handle_says_where_every_row_stands_built_or_not() {
+        for (kind, make) in KINDS {
+            let list = mounted(make, 1_000, 30.0);
+            assert_eq!(list.rows.len(), 1_000, "{kind}");
+            assert_eq!(list.rows.offset_of(0), 30.0, "{kind}: below the header");
+            assert_eq!(list.rows.offset_of(700), 30.0 + 700.0 * ROW, "{kind}");
+            assert_eq!(list.rows.height_of(700), ROW, "{kind}");
+            assert_eq!(list.rows.row_at(30.0 + 700.5 * ROW), 700, "{kind}");
+            assert_eq!(list.rows.row_at(10.0), 0, "{kind}: in the header");
+            assert_eq!(list.rows.total_height(), 1_000.0 * ROW, "{kind}");
+            assert!(list.rows.is_measured(0), "{kind}");
+            assert_eq!(list.on_screen(0), 30.0, "{kind}: where it is drawn");
+        }
+    }
+
+    #[test]
+    fn what_reads_the_places_reads_them_again_as_rows_come_and_go() {
+        for (kind, make) in KINDS {
+            let list = mounted(make, 3, 0.0);
+            let rows = list.rows.clone();
+            let (seen, _watching) = OwnedBuild::run(|| {
+                let seen = signal(Vec::new());
+                effect(move || seen.set(rows.spans()));
+                seen
+            });
+            assert_eq!(
+                seen.peek(),
+                [(0.0, ROW), (ROW, ROW), (2.0 * ROW, ROW)],
+                "{kind}"
+            );
+
+            list.ids.set(vec![2, 0]);
+            settle();
+            assert_eq!(seen.peek(), [(0.0, ROW), (ROW, ROW)], "{kind}");
+
+            list.ids.set(Vec::new());
+            settle();
+            assert_eq!(seen.peek(), [], "{kind}");
+            assert!(list.rows.is_empty(), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_row_brought_into_view_stands_whole_in_it_below_the_header() {
+        for (kind, make) in KINDS {
+            let list = mounted(make, 1_000, 30.0);
+            list.rows.reveal(700, 0.0);
+            settle();
+            assert_eq!(list.on_screen(700), VIEW - ROW, "{kind}: from above");
+
+            list.rows.reveal(3, 0.0);
+            settle();
+            assert_eq!(list.on_screen(3), 30.0, "{kind}: from below");
+
+            let before = list.viewport.peek_offset();
+            list.rows.reveal(5, 0.0);
+            settle();
+            assert_eq!(list.viewport.peek_offset(), before, "{kind}: already there");
+        }
+    }
+
+    #[test]
+    fn a_link_to_a_row_never_built_brings_it_to_the_top_of_the_view() {
+        for (kind, make) in KINDS {
+            let home = platform_core::LocationFormat::root().parse("/").unwrap();
+            platform_core::receive_location_history(vec![home]);
+            let list = mounted(make, 1_000, 30.0);
+            assert!(!list.built().contains(&700), "{kind}");
+
+            assert!(crate::link::follow_link(&platform_core::page_anchor(
+                "row-700"
+            )));
+            settle();
+            assert_eq!(list.on_screen(700), 30.0, "{kind}: below the header");
+            crate::link::reader_moved();
+
+            list.ids.update(|ids| ids.truncate(600));
+            settle();
+            assert!(
+                !crate::link::has_page_anchor("row-700"),
+                "{kind}: gone with its row"
+            );
+        }
+    }
+
+    #[test]
+    fn the_rows_built_are_those_on_screen_and_the_overscan_s_on_each_side() {
+        for (kind, make) in KINDS {
+            let list = mounted(make, 1_000, 0.0);
+            list.viewport.scroll_to(0.0, 500.0 * ROW);
+            settle();
+            assert_eq!(list.built(), (498..508).collect::<Vec<_>>(), "{kind}");
+        }
+    }
+
+    #[test]
+    fn only_a_list_of_rows_all_one_height_says_what_that_height_is() {
+        let height = |make: Make| mounted(make, 10, 0.0).rows.row_height();
+        assert_eq!(height(VirtualRows::fixed), Some(ROW));
+        assert_eq!(height(VirtualRows::measured), None);
     }
 }

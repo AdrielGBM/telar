@@ -143,7 +143,6 @@ fn list(
         ))
     };
     let column = LayoutStyle::column;
-    let rows = VirtualRows::new(viewport.clone(), ROW);
     let place = {
         let row = row.clone();
         move |_: usize, note| row(note)
@@ -161,39 +160,37 @@ fn list(
         }
         Held::Fixed => box_item(VirtualList::new(
             column(),
-            viewport,
-            ROW,
-            0,
+            VirtualRows::fixed(viewport, ROW),
+            0.0,
             source,
             key,
             place,
         )?),
         Held::FixedByPlace => box_item(VirtualList::positional(
             column(),
-            viewport,
-            ROW,
-            0,
+            VirtualRows::fixed(viewport, ROW),
+            0.0,
             source,
             place,
         )?),
-        Held::Measured => box_item(VirtualList::measured(
+        Held::Measured => box_item(VirtualList::new(
             column(),
-            rows,
+            VirtualRows::measured(viewport, ROW),
             0.0,
             source,
             key,
             place,
         )?),
-        Held::MeasuredByPlace => box_item(VirtualList::measured_positional(
+        Held::MeasuredByPlace => box_item(VirtualList::positional(
             column(),
-            rows,
+            VirtualRows::measured(viewport, ROW),
             0.0,
             source,
             place,
         )?),
-        Held::Unfolding => box_item(VirtualList::measured_grouped(
+        Held::Unfolding => box_item(VirtualList::grouped(
             column(),
-            rows,
+            VirtualRows::measured(viewport, ROW),
             0.0,
             source,
             key,

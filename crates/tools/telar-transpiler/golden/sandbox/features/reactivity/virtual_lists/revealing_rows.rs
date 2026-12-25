@@ -33,7 +33,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
             })
             .collect::<Vec<_>>(),
     );
-    let rows = telar::signal_auto!(None::<VirtualRows>);
+    let rows = telar::signal_auto!(None::<VirtualRows<u32>>);
 
     let __col_0 = {
         let __row_0 = {
@@ -45,11 +45,11 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
         let __node_3 = {
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_4 = VirtualRows::new(__viewport.clone(), (64) as f32);
+            let __node_4 = VirtualRows::measured(__viewport.clone(), (64) as f32);
             rows.set(Some(__node_4.clone()));
             let __node_5 = {
                 let theme = theme.clone();
-                VirtualList::measured(
+                VirtualList::new(
                 LayoutStyle::new().flex_column(),
                 __node_4,
                 (96) as f32,

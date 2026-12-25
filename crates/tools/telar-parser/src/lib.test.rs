@@ -426,9 +426,13 @@ fn a_virtual_clause_must_pick_one_height() {
 }
 
 #[test]
-fn measured_only_options_are_refused_on_a_fixed_virtual_clause() {
-    let err = virtual_clause("virtual row_height:32 overscan:10").unwrap_err();
-    assert!(err.contains("belong to `estimated_height:`"), "{err}");
+fn a_virtual_clause_of_either_height_takes_an_overscan_and_a_handle() {
+    for height in ["row_height", "estimated_height"] {
+        let clause = virtual_clause(&format!("virtual {height}:48 overscan:200 rows:handle"));
+        let clause = clause.unwrap();
+        assert_eq!(clause.overscan.as_deref(), Some("200"), "{height}");
+        assert_eq!(clause.rows.as_deref(), Some("handle"), "{height}");
+    }
 }
 
 #[test]

@@ -10,7 +10,6 @@ use crate::children::Children;
 use crate::container::Container;
 use crate::keyed_values::RowItem;
 use crate::layout_item::{LayoutItem, box_item};
-use crate::scroll_area::ScrollViewport;
 use crate::virtual_list::{VirtualList, VirtualRows};
 
 /// A prop whose content is written as markup: a description made of the calls [`markup`] hands a sink, which this type turns into a value of its own.
@@ -75,23 +74,21 @@ pub trait MarkupNode {
     fn nodes(&mut self, items: Vec<Box<dyn LayoutItem>>);
 }
 
-/// How a `virtual` loop finds the rows its enclosing scroll shows.
-#[derive(Clone)]
-pub enum RowWindow {
-    /// Every row is `row_height` tall, so the rows on screen are found by division: `row_height:`.
-    Fixed {
-        /// The scroll viewport whose position decides which rows are on screen.
-        viewport: ScrollViewport,
-        /// The height of every row, in logical pixels.
-        row_height: f32,
-    },
-    /// Each row is measured once built and stands at `rows`' estimate until then, and rows are built `overscan` px past each edge of the view: `estimated_height:`.
-    Measured {
-        /// The measured heights of the rows built so far, and the estimate for the rest.
-        rows: VirtualRows,
-        /// How far past each edge of the view rows are built, in logical pixels.
-        overscan: f32,
-    },
+/// How a `virtual` loop finds the rows its enclosing scroll shows, in a list whose rows are known by a `K`: the `key` the loop is written with, or `usize` without one.
+pub struct RowWindow<K> {
+    /// Where the rows stand: every one the same height for `row_height:`, each measured once built for `estimated_height:`.
+    pub rows: VirtualRows<K>,
+    /// How far past each edge of the view rows are built, in logical pixels.
+    pub overscan: f32,
+}
+
+impl<K> Clone for RowWindow<K> {
+    fn clone(&self) -> Self {
+        Self {
+            rows: self.rows.clone(),
+            overscan: self.overscan,
+        }
+    }
 }
 
 /// A `virtual` loop with a `key`, `for x in $items key x.id virtual row_height:28`: rows built only while its enclosing scroll shows them, each kept while an item with its key is there.
@@ -109,7 +106,7 @@ pub trait MarkupVirtual<Key> {
     /// Holds the rows `row` describes, one per item `source` reads, each handed a signal of the item under its key and built while `window` finds it on screen.
     fn windowed<T: RowItem>(
         &mut self,
-        window: RowWindow,
+        window: RowWindow<Key>,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
@@ -129,7 +126,7 @@ pub trait MarkupVirtualPositional {
     /// Holds the rows `row` describes, one per position `source` reads, built while `window` finds them on screen.
     fn windowed_positional<T: RowItem>(
         &mut self,
-        window: RowWindow,
+        window: RowWindow<usize>,
         source: impl Fn() -> Vec<T> + 'static,
         row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
@@ -153,13 +150,13 @@ pub struct LoopBeside;
     label = "a `virtual` loop outside any `scroll`",
     note = "write the loop inside a `scroll`, or without `virtual`"
 )]
-pub trait WindowedBy<W> {
+pub trait WindowedBy<W, K> {
     /// The window the rows are built in.
-    fn window(window: W) -> RowWindow;
+    fn window(window: W) -> RowWindow<K>;
 }
 
-impl<R> WindowedBy<RowWindow> for R {
-    fn window(window: RowWindow) -> RowWindow {
+impl<R, K> WindowedBy<RowWindow<K>, K> for R {
+    fn window(window: RowWindow<K>) -> RowWindow<K> {
         window
     }
 }
@@ -182,7 +179,7 @@ pub fn virtual_loop<Key, S, T, W, P>(
 ) -> Result<(), LayoutError>
 where
     S: MarkupVirtual<Key>,
-    S::Row: WindowedBy<W> + PlacedIn<S, P>,
+    S::Row: WindowedBy<W, Key> + PlacedIn<S, P>,
     T: RowItem,
 {
     let _ = placement;
@@ -199,7 +196,7 @@ pub fn virtual_loop_positional<S, T, W, P>(
 ) -> Result<(), LayoutError>
 where
     S: MarkupVirtualPositional,
-    S::Row: WindowedBy<W> + PlacedIn<S, P>,
+    S::Row: WindowedBy<W, usize> + PlacedIn<S, P>,
     T: RowItem,
 {
     let _ = placement;
@@ -470,42 +467,25 @@ impl<P, I: LayoutItem + 'static> MarkupCallKeys<P, I> for ChildrenSink {
     }
 }
 
-/// The rows a fixed window builds past each edge of the view.
-const FIXED_OVERSCAN: usize = 2;
-
 impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
     type Row = Self;
 
     fn windowed<T: RowItem>(
         &mut self,
-        window: RowWindow,
+        window: RowWindow<Key>,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
-        let list = match window {
-            RowWindow::Fixed {
-                viewport,
-                row_height,
-            } => VirtualList::new(
-                LayoutStyle::new().flex_column(),
-                viewport,
-                row_height,
-                FIXED_OVERSCAN,
-                source,
-                key,
-                row,
-            )?,
-            RowWindow::Measured { rows, overscan } => VirtualList::measured(
-                LayoutStyle::new().flex_column(),
-                rows,
-                overscan,
-                source,
-                key,
-                row,
-            )?,
-        };
+        let list = VirtualList::new(
+            LayoutStyle::new().flex_column(),
+            window.rows,
+            window.overscan,
+            source,
+            key,
+            row,
+        )?;
         MarkupNode::node(self, list);
         Ok(())
     }
@@ -518,31 +498,18 @@ impl MarkupVirtualPositional for ChildrenSink {
 
     fn windowed_positional<T: RowItem>(
         &mut self,
-        window: RowWindow,
+        window: RowWindow<usize>,
         source: impl Fn() -> Vec<T> + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
-        let list = match window {
-            RowWindow::Fixed {
-                viewport,
-                row_height,
-            } => VirtualList::positional(
-                LayoutStyle::new().flex_column(),
-                viewport,
-                row_height,
-                FIXED_OVERSCAN,
-                source,
-                row,
-            )?,
-            RowWindow::Measured { rows, overscan } => VirtualList::measured_positional(
-                LayoutStyle::new().flex_column(),
-                rows,
-                overscan,
-                source,
-                row,
-            )?,
-        };
+        let list = VirtualList::positional(
+            LayoutStyle::new().flex_column(),
+            window.rows,
+            window.overscan,
+            source,
+            row,
+        )?;
         MarkupNode::node(self, list);
         Ok(())
     }

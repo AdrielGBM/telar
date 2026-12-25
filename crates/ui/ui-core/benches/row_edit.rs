@@ -14,8 +14,8 @@ use reactive_core::{ReadSignal, RwSignal, signal};
 use renderer_core::{Color, TextStyle};
 use telar_ui_core::{
     LayoutItem, LayoutScrollArea, OwnedBuild, ReactiveList, ScrollViewport, Text, VirtualList,
-    box_item, compute_layout, init_surface_text_metrics, relayout_if_dirty, reset_layout_runtime,
-    set_surface_size,
+    VirtualRows, box_item, compute_layout, init_surface_text_metrics, relayout_if_dirty,
+    reset_layout_runtime, set_surface_size,
 };
 use ui_tree::SegmentRoot;
 
@@ -87,9 +87,8 @@ fn rows_on_screen_built(
             scroll.replace(Some(viewport.clone()));
             Ok(box_item(VirtualList::new(
                 LayoutStyle::column(),
-                viewport,
-                ROW,
-                4,
+                VirtualRows::fixed(viewport, ROW),
+                4.0 * ROW,
                 move || items.get(),
                 |row| row.id,
                 |_, held| line(held),

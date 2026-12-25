@@ -7,6 +7,7 @@ use super::*;
 use crate::child_host::fragment_branches;
 use crate::context::{NodeId, reset_layout_runtime};
 use crate::reactive_list::ReactiveList;
+use crate::scroll_area::ScrollViewport;
 
 thread_local! {
     static NAMES: RefCell<Vec<(NodeId, &'static str)>> = const { RefCell::new(Vec::new()) };
@@ -334,28 +335,39 @@ fn a_loop_without_a_key_builds_its_rows_in_place_as_a_branch_does() {
     assert_eq!(shape, "[a b]");
 }
 
-/// The rows a `virtual` loop shows in a scroll 100px tall, windowed as `window` says over that scroll's viewport, written before a call named `after`.
-fn windowed_rows(window: fn(ScrollViewport) -> RowWindow, keyed: bool) -> String {
+/// Rows 20px tall in the scroll `viewport` is of, measured once built or not.
+fn window<K>(viewport: ScrollViewport, measured: bool) -> RowWindow<K> {
+    let rows = match measured {
+        false => VirtualRows::fixed(viewport, 20.0),
+        true => VirtualRows::measured(viewport, 20.0),
+    };
+    RowWindow {
+        rows,
+        overscan: 0.0,
+    }
+}
+
+/// The rows a `virtual` loop shows in a scroll 100px tall, written before a call named `after`.
+fn windowed_rows(measured: bool, keyed: bool) -> String {
     reset();
     let mut content = None;
     let (scroll, _built) = crate::OwnedBuild::run(|| {
         crate::scroll_area::LayoutScrollArea::new_with(
             LayoutStyle::new().width(100.0).height(100.0),
             |viewport| {
-                let window = window(viewport);
                 let described: Children = markup(move |sink| {
                     let source = || vec!["x", "y"];
                     match keyed {
                         true => MarkupVirtual::windowed(
                             sink,
-                            window.clone(),
+                            window(viewport.clone(), measured),
                             source,
                             |name| *name,
                             |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
                         )?,
                         false => MarkupVirtualPositional::windowed_positional(
                             sink,
-                            window.clone(),
+                            window(viewport.clone(), measured),
                             source,
                             |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
                         )?,
@@ -383,25 +395,12 @@ fn windowed_rows(window: fn(ScrollViewport) -> RowWindow, keyed: bool) -> String
 
 #[test]
 fn a_virtual_loop_is_windowed_by_the_sink_where_it_stands() {
-    let fixed = |viewport| RowWindow::Fixed {
-        viewport,
-        row_height: 20.0,
-    };
-    let measured = |viewport| RowWindow::Measured {
-        rows: crate::virtual_list::VirtualRows::new(viewport, 20.0),
-        overscan: 0.0,
-    };
-    for (window, keyed) in [
-        (fixed as fn(_) -> _, true),
-        (fixed, false),
-        (measured, true),
-        (measured, false),
-    ] {
-        let shape = windowed_rows(window, keyed);
+    for (measured, keyed) in [(false, true), (false, false), (true, true), (true, false)] {
+        let shape = windowed_rows(measured, keyed);
         let (row, after) = (shape.find('y'), shape.find("after"));
         assert!(
             row.is_some() && row < after,
-            "keyed {keyed}: the rows come where the loop stands, before what follows it: {shape}"
+            "measured {measured}, keyed {keyed}: the rows come where the loop stands, before what follows it: {shape}"
         );
     }
 }

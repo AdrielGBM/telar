@@ -11,6 +11,7 @@ use renderer_core::{RectStyle, Role};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+use std::marker::PhantomData;
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -21,8 +22,8 @@ use crate::container::Container;
 use crate::context::{
     layout_signal, set_height_share, use_laid_out_surface_size, use_surface_size,
 };
-use crate::folds::{Change, Folds, Heights, Uniform};
-use crate::height_index::HeightIndex;
+use crate::folds::{Change, Folds};
+use crate::height_index::{HeightIndex, RowHeights};
 use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{ClippedItem, LayoutItem};
 use crate::link::{PageAnchorRegistration, register_page_anchor};
@@ -32,36 +33,6 @@ use crate::row_keys::hash_key;
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
-
-/// Which slice of a long list is worth building, given where the viewport currently is.
-///
-/// Returned as a half-open `[first, last)` over item indices. `overscan` rows are added on each side so a scroll reveals a row that already exists rather than one built during the frame it appears — the difference between a list that scrolls and one that hitches at every boundary.
-///
-/// A viewport with no height shows no row, so none is worth building; a row height of zero yields the whole range, as there is no telling which rows fit.
-///
-/// [`HeightIndex::window`] is the same question for rows of differing heights.
-pub fn visible_window(
-    offset: f32,
-    viewport_height: f32,
-    row_height: f32,
-    count: usize,
-    overscan: usize,
-) -> (usize, usize) {
-    if viewport_height <= 0.0 || count == 0 {
-        return (0, 0);
-    }
-    if row_height <= 0.0 {
-        return (0, count);
-    }
-    let first_visible = (offset / row_height).floor().max(0.0) as usize;
-    let rows_on_screen = (viewport_height / row_height).ceil() as usize + 1;
-    let first = first_visible.saturating_sub(overscan);
-    let last = first_visible
-        .saturating_add(rows_on_screen)
-        .saturating_add(overscan)
-        .min(count);
-    (first.min(count), last)
-}
 
 /// How far, as a fraction of the current estimate, the mean of the measured rows has to move before the unbuilt rows are re-estimated.
 const ESTIMATE_TOLERANCE: f32 = 0.01;
@@ -299,12 +270,9 @@ impl<Item> Stored<Item> {
 ///
 /// [`ReactiveList`] builds every item it is given, which is right until the list is long: a wallpaper grid or a full application list pays for thousands of widgets to show a dozen. This builds the visible window plus a little overscan and represents the rest as spacer boxes, so the content keeps its true height and the scrollbar keeps telling the truth. The visible window is what its own scroll shows, cut by every scroll around that one and by the surface, so a list with no height of its own in a page that scrolls builds only the rows the page shows.
 ///
-/// Two kinds of row height:
+/// How tall its rows stand, and where, is what `rows` says, the list's handle: every one the same height, or each its own ([`VirtualRows::fixed`], [`VirtualRows::measured`]). A clone of the handle kept outside the list answers where any row stands, built or not, and brings one into view.
 ///
-/// - [`new`](Self::new) and [`positional`](Self::positional) — **fixed row height**, the fast path. Every row must be `row_height` tall, and the window is worked out by division, with nothing to measure or remember. It is what a `.rsx` `virtual row_height:` loop builds, and the right choice whenever the rows are uniform.
-/// - [`measured`](Self::measured) and [`measured_positional`](Self::measured_positional) — **variable row height**. Rows that have never been built stand at an estimate, which starts as the caller's and from then on is the mean height of the rows measured so far, so the scrollbar settles on the list's real length instead of drifting by the same error for every row. Each built row is measured once layout has placed it, and the measurement replaces the estimate in a [`HeightIndex`], so finding the rows on screen stays `O(log n)` however long the list. While the estimates are corrected, by a measurement or by the estimate itself moving, the first row on screen holds still: the scroll offset moves by however much the rows above it turned out taller or shorter than guessed. Bringing a row into view goes through the list's [`VirtualRows`] handle, which knows where unbuilt rows stand.
-///
-/// And two kinds of row identity, as for [`ReactiveList`]: `new` and `measured` key each row on its item, by a [`ListKey`], and `positional` and `measured_positional` on its index, so a row stays put while the items under it move. Either way a row is built from a signal of its item, and follows whatever the item under its key or at its index now says.
+/// There are two kinds of row identity, as for [`ReactiveList`]: `new` and `grouped` key each row on its item, by a [`ListKey`], and `positional` on its index, so a row stays put while the items under it move. Either way a row is built from a signal of its item, and follows whatever the item under its key or at its index now says.
 ///
 /// A row whose item came into the list or was taken out of it plays the entrance or the exit its boxes declare, while a row only scrolled into or out of the window comes and goes at once. A keyed list built with [`RunMotion::Unfold`] also opens each run of rows it gains next to each other from no height, and shuts each run it loses back to none, the rows after it moving along.
 ///
@@ -320,14 +288,15 @@ pub struct VirtualList {
 type KeptRows = Option<Memo<Vec<usize>>>;
 
 impl VirtualList {
-    /// A list whose every row is `row_height` tall, building the rows on screen and `overscan` more on each side: until the viewport is laid out, the rows a surface's height of it would show, and every row only where the surface's size is not known either.
+    /// A list of the items `source` returns, each a row under the key `key` gives it, building the rows on screen and `overscan` px more beyond each edge.
     ///
-    /// `viewport` is the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]). `build` constructs one row and receives its index alongside a signal of its item, since a virtualized row often wants to know where it sits.
+    /// `rows` is the list's handle onto where its rows stand and its viewport: make it before building the list, keep a clone wherever a row has to be brought into view, and give each handle to one list only. Rows are stacked as they come, so the column `container_style` lays out should have no `gap`: spacing belongs inside the row. `build` constructs one row and receives its index alongside a signal of its item, since a virtualized row often wants to know where it sits.
+    ///
+    /// Until the viewport is laid out it builds the rows a surface's height of it would show, and every row only where the surface's size is not known either.
     pub fn new<Item, Key, S, K, B>(
         container_style: LayoutStyle,
-        viewport: ScrollViewport,
-        row_height: f32,
-        overscan: usize,
+        rows: VirtualRows<Key>,
+        overscan: f32,
         source: S,
         key: K,
         build: B,
@@ -341,113 +310,6 @@ impl VirtualList {
     {
         Self::grouped(
             container_style,
-            viewport,
-            row_height,
-            overscan,
-            source,
-            key,
-            |_| None,
-            RunMotion::Instant,
-            build,
-        )
-    }
-
-    /// [`new`](Self::new), with each run of rows `group` puts in one [`RowGroup`] held in a box a reader hears as that group, around the rows of it that are built: the rows stack in it as they do in the list, so where each row stands is unchanged. The runs of rows the list gains or loses come and go as `motion` says.
-    #[allow(clippy::too_many_arguments)]
-    pub fn grouped<Item, Key, S, K, G, B>(
-        container_style: LayoutStyle,
-        viewport: ScrollViewport,
-        row_height: f32,
-        overscan: usize,
-        source: S,
-        key: K,
-        group: G,
-        motion: RunMotion,
-        build: B,
-    ) -> Result<Self, LayoutError>
-    where
-        Key: ListKey + 'static,
-        Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
-        K: Fn(&Item) -> Key + 'static,
-        G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        let origin = signal(0.0);
-        let kept = signal(None);
-        let folds = motion.folds();
-        let changed = {
-            let (viewport, folds) = (viewport.clone(), folds.clone());
-            move |old: Option<&Stored<Item>>, new: &Stored<Item>| {
-                if let (Some(folds), Some(old)) = (&folds, old) {
-                    let change = Change::between(&old.ids, &new.ids, |_| row_height);
-                    let band = fixed_band(&viewport, origin);
-                    folds.apply(change, &new.ids, &Uniform(row_height), band);
-                }
-            }
-        };
-        let items = stored_items(source, group, move |_, item| keyed(&key(item)), changed);
-        let slots = fixed_slots(
-            viewport,
-            origin,
-            kept,
-            row_height,
-            overscan,
-            items,
-            folds.clone(),
-        );
-        let measure = Measure::Fixed(row_height);
-        let list = listed(container_style, slots, origin, measure, folds, items, build)?;
-        Ok(Self { list, kept })
-    }
-
-    /// [`new`](Self::new) without a key: each row is keyed on its index, and its signal follows whatever item moves into its place.
-    pub fn positional<Item, S, B>(
-        container_style: LayoutStyle,
-        viewport: ScrollViewport,
-        row_height: f32,
-        overscan: usize,
-        source: S,
-        build: B,
-    ) -> Result<Self, LayoutError>
-    where
-        Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
-        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        let items = stored_items(source, |_| None, |at, _| (at as u64, at as u64), |_, _| {});
-        let origin = signal(0.0);
-        let kept = signal(None);
-        let slots = fixed_slots(viewport, origin, kept, row_height, overscan, items, None);
-        let measure = Measure::Fixed(row_height);
-        let list = listed(container_style, slots, origin, measure, None, items, build)?;
-        Ok(Self { list, kept })
-    }
-
-    /// A list whose rows may each be a different height, building the rows on screen and `overscan` px more beyond each edge.
-    ///
-    /// `rows` is the list's handle onto its heights and its viewport: make it with [`VirtualRows::new`] before building the list, keep a clone wherever a row has to be brought into view, and give each handle to one list only. Rows are stacked as they come, so the column `container_style` lays out should have no `gap` — spacing belongs inside the row, where measuring it counts it.
-    ///
-    /// A row's height is its laid-out box, margins excluded, and it is remembered by the row's key, so a row that leaves the window and comes back, or moves when the list is filtered, keeps the height it was measured at. A row whose content changes height after it was built is measured again.
-    ///
-    /// Until the viewport is laid out it builds a surface's height of rows rather than every row, as [`new`](Self::new) does, and only where the surface's size is not known either does it build them all.
-    pub fn measured<Item, Key, S, K, B>(
-        container_style: LayoutStyle,
-        rows: VirtualRows,
-        overscan: f32,
-        source: S,
-        key: K,
-        build: B,
-    ) -> Result<Self, LayoutError>
-    where
-        Key: ListKey + 'static,
-        Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
-        K: Fn(&Item) -> Key + 'static,
-        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        Self::measured_grouped(
-            container_style,
             rows,
             overscan,
             source,
@@ -458,11 +320,11 @@ impl VirtualList {
         )
     }
 
-    /// [`measured`](Self::measured), with each run of rows `group` puts in one [`RowGroup`] held in a box as [`grouped`](Self::grouped) holds it, and the runs of rows the list gains or loses coming and going as `motion` says. A row opening or shutting is measured at its whole height.
+    /// [`new`](Self::new), with each run of rows `group` puts in one [`RowGroup`] held in a box a reader hears as that group, around the rows of it that are built: the rows stack in it as they do in the list, so where each row stands is unchanged. The runs of rows the list gains or loses come and go as `motion` says; a row opening or shutting is measured at its whole height.
     #[allow(clippy::too_many_arguments)]
-    pub fn measured_grouped<Item, Key, S, K, G, B>(
+    pub fn grouped<Item, Key, S, K, G, B>(
         container_style: LayoutStyle,
-        rows: VirtualRows,
+        rows: VirtualRows<Key>,
         overscan: f32,
         source: S,
         key: K,
@@ -478,32 +340,23 @@ impl VirtualList {
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let kept = signal(None);
-        let folds = motion.folds();
-        let items = measured_items(
-            &rows.0,
+        let key = move |_, item: &Item| keyed(&key(item));
+        Self::listed(
+            container_style,
+            rows.rows,
+            overscan,
             source,
             group,
-            move |_, item| keyed(&key(item)),
-            folds.clone(),
-        );
-        let slots = measured_slots(&rows.0, overscan, kept, items, folds.clone());
-        let list = listed(
-            container_style,
-            slots,
-            rows.0.origin,
-            Measure::Measured(rows.0),
-            folds,
-            items,
+            key,
+            motion,
             build,
-        )?;
-        Ok(Self { list, kept })
+        )
     }
 
-    /// [`measured`](Self::measured) without a key: each row is keyed on its index, and its signal follows whatever item moves into its place. Heights are remembered by index too, and a row whose new item lays out taller or shorter is measured again.
-    pub fn measured_positional<Item, S, B>(
+    /// [`new`](Self::new) without a key: each row is keyed on its index, and its signal follows whatever item moves into its place. Measured heights are remembered by index too, and a row whose new item lays out taller or shorter is measured again.
+    pub fn positional<Item, S, B>(
         container_style: LayoutStyle,
-        rows: VirtualRows,
+        rows: VirtualRows<usize>,
         overscan: f32,
         source: S,
         build: B,
@@ -513,24 +366,45 @@ impl VirtualList {
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let kept = signal(None);
-        let items = measured_items(
-            &rows.0,
+        Self::listed(
+            container_style,
+            rows.rows,
+            overscan,
             source,
             |_| None,
-            |at, _| (hash_key(&at), hash_key(&at)),
-            None,
-        );
-        let slots = measured_slots(&rows.0, overscan, kept, items, None);
-        let list = listed(
-            container_style,
-            slots,
-            rows.0.origin,
-            Measure::Measured(rows.0),
-            None,
-            items,
+            |at, _: &Item| keyed(&at),
+            RunMotion::Instant,
             build,
-        )?;
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn listed<Item: RowItem>(
+        container_style: LayoutStyle,
+        rows: Rc<Rows>,
+        overscan: f32,
+        source: impl Fn() -> Vec<Item> + 'static,
+        group: impl Fn(&Item) -> Option<RowGroup> + 'static,
+        key: impl Fn(usize, &Item) -> (u64, u64) + 'static,
+        motion: RunMotion,
+        build: impl Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    ) -> Result<Self, LayoutError> {
+        let kept = signal(None);
+        let folds = motion.folds();
+        let items = adopted_items(&rows, source, group, key, folds.clone());
+        let slots = window_slots(&rows, overscan, kept, items, folds.clone());
+        let origin = rows.origin;
+        let builder = SlotBuilder {
+            rows,
+            folds,
+            items,
+            built: Rc::default(),
+            before: RefCell::default(),
+            latest: RefCell::default(),
+            values: KeyedValues::new(),
+            build: Box::new(build),
+        };
+        let list = reconciled(container_style, slots, origin, builder)?;
         Ok(Self { list, kept })
     }
 
@@ -629,7 +503,7 @@ fn slots_around<Item>(
 /// The stretches of a list, by where its rows stand by index, that are drawn from `top` down `height`, as the runs `folds` plays leave them: the whole of it where nothing plays.
 fn drawn_bands(
     folds: &Option<Rc<Folds>>,
-    rows: &dyn Heights,
+    rows: &RowHeights,
     top: f32,
     height: f32,
 ) -> Vec<(f32, f32)> {
@@ -640,7 +514,7 @@ fn drawn_bands(
 }
 
 /// How much less than their whole height the rows `run` stand now, as the runs `folds` plays leave them.
-fn collapsed(folds: &Option<Rc<Folds>>, rows: &dyn Heights, run: Range<usize>) -> f32 {
+fn collapsed(folds: &Option<Rc<Folds>>, rows: &RowHeights, run: Range<usize>) -> f32 {
     folds
         .as_ref()
         .map_or(0.0, |folds| folds.collapsed(rows, run))
@@ -655,66 +529,8 @@ fn held_rows(kept: RwSignal<KeptRows>, folds: &Option<Rc<Folds>>) -> Vec<usize> 
     held
 }
 
-/// The window of a list whose every row is `row_height` tall, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
-fn fixed_slots<Item: RowItem>(
-    viewport: ScrollViewport,
-    origin: RwSignal<f32>,
-    kept: RwSignal<KeptRows>,
-    row_height: f32,
-    overscan: usize,
-    items: RwSignal<Stored<Item>>,
-    folds: Option<Rc<Folds>>,
-) -> impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static {
-    let (_, offset_y) = viewport.offset();
-    move || {
-        let shown = shown_band(&viewport);
-        let held = held_rows(kept, &folds);
-        let rows = Uniform(row_height);
-        items.with(|stored| {
-            let items = &stored.items;
-            let count = items.len();
-            let windows: Vec<Range<usize>> = match shown {
-                Some(band) => {
-                    let top = offset_y.get() + band.top - origin.get();
-                    drawn_bands(&folds, &rows, top, band.height)
-                        .into_iter()
-                        .map(|(top, height)| {
-                            let (first, last) =
-                                visible_window(top, height, row_height, count, overscan);
-                            first..last
-                        })
-                        .collect()
-                }
-                None => std::iter::once(0..count).collect(),
-            };
-            let slots = slots_around(
-                &built_runs(windows, count, held),
-                count,
-                |skipped| skipped.len() as f32 * row_height - collapsed(&folds, &rows, skipped),
-                |at| Slot::Row {
-                    at,
-                    id: stored.ids[at],
-                    key: stored.keys[at],
-                    item: items[at].clone(),
-                },
-            );
-            let mut boxes = Vec::new();
-            (stored.placed(slots, &mut boxes), boxes)
-        })
-    }
-}
-
-/// The stretch of a fixed list from its own top that is on screen now, top and bottom edge, read without subscribing.
-fn fixed_band(viewport: &ScrollViewport, origin: RwSignal<f32>) -> Option<(f32, f32)> {
-    untrack(|| {
-        let band = shown_band(viewport)?;
-        let top = viewport.peek_offset().1 + band.top - origin.peek();
-        Some((top, top + band.height))
-    })
-}
-
-/// The items of a measured list, their keys handed to `rows` so each row's height is remembered under its key, and each change handed to `folds` to play.
-fn measured_items<Item: 'static>(
+/// The items `source` returns, their keys handed to `rows` so each row stands where its key says, and each change handed to `folds` to play.
+fn adopted_items<Item: 'static>(
     rows: &Rc<Rows>,
     source: impl Fn() -> Vec<Item> + 'static,
     group: impl Fn(&Item) -> Option<RowGroup> + 'static,
@@ -730,13 +546,13 @@ fn measured_items<Item: 'static>(
         rows.adopt(new.keys.clone());
         if let (Some(folds), Some(change)) = (&folds, change) {
             let band = rows.band();
-            folds.apply(change, &new.ids, &*rows.heights.borrow(), band);
+            folds.apply(change, &new.ids, &rows.heights.borrow(), band);
         }
     })
 }
 
-/// The window of a list whose rows are measured, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
-fn measured_slots<Item: RowItem>(
+/// The window of a list, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
+fn window_slots<Item: RowItem>(
     rows: &Rc<Rows>,
     overscan: f32,
     kept: RwSignal<KeptRows>,
@@ -753,29 +569,27 @@ fn measured_slots<Item: RowItem>(
         items.with(|stored| {
             let items = &stored.items;
             let heights = rows.heights.borrow();
-            let keys = rows.keys.borrow();
-            let count = items.len().min(heights.len());
+            let count = items.len();
             let windows: Vec<Range<usize>> = match shown {
-                Some(band) => drawn_bands(&folds, &*heights, start + band.top, band.height)
+                Some(band) => drawn_bands(&folds, &heights, start + band.top, band.height)
                     .into_iter()
                     .map(|(top, height)| {
                         let (first, last) = heights.window(top, height, overscan);
-                        let last = last.min(count);
-                        first.min(last)..last
+                        first..last
                     })
                     .collect(),
                 None => std::iter::once(0..count).collect(),
             };
             let slots = slots_around(
                 &built_runs(windows, count, held),
-                heights.len(),
+                count,
                 |skipped| {
-                    heights.span(skipped.start, skipped.end) - collapsed(&folds, &*heights, skipped)
+                    heights.span(skipped.start, skipped.end) - collapsed(&folds, &heights, skipped)
                 },
                 |at| Slot::Row {
                     at,
                     id: stored.ids[at],
-                    key: keys[at],
+                    key: stored.keys[at],
                     item: items[at].clone(),
                 },
             );
@@ -785,61 +599,14 @@ fn measured_slots<Item: RowItem>(
     }
 }
 
-/// How a list's rows stand by index, for a row to read how far the run it plays with has opened.
-#[derive(Clone)]
-enum Measure {
-    /// Every row this tall.
-    Fixed(f32),
-    /// Each row as it was measured, read reactively.
-    Measured(Rc<Rows>),
-}
-
-impl Measure {
-    fn read<R>(&self, read: impl FnOnce(&dyn Heights) -> R) -> R {
-        match self {
-            Self::Fixed(height) => read(&Uniform(*height)),
-            Self::Measured(rows) => {
-                rows.revision.get();
-                read(&*rows.heights.borrow())
-            }
-        }
-    }
-}
-
-/// The list of the rows `slots` cuts, each built from a signal of its item, which follows it while its row is kept.
-fn listed<Item: RowItem>(
-    container_style: LayoutStyle,
-    slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
-    origin: RwSignal<f32>,
-    measure: Measure,
-    folds: Option<Rc<Folds>>,
-    items: RwSignal<Stored<Item>>,
-    build: impl Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-) -> Result<ReactiveList, LayoutError> {
-    reconciled(
-        container_style,
-        slots,
-        origin,
-        SlotBuilder {
-            measure,
-            folds,
-            items,
-            built: Rc::default(),
-            before: RefCell::default(),
-            latest: RefCell::default(),
-            values: KeyedValues::new(),
-            build: Box::new(build),
-        },
-    )
-}
-
 /// What builds one row, at its place and from a signal of its item.
 type BuildRow<Item> =
     Box<dyn Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 /// How the rows and spacers of a list are built and kept up to date, whether the list holds them directly or a group's box does.
 struct SlotBuilder<Item: 'static> {
-    measure: Measure,
+    /// Where the list's rows stand, for a row to be measured and to read how far the run it plays with has opened.
+    rows: Rc<Rows>,
     /// The runs of rows the list opens and shuts, when it plays them.
     folds: Option<Rc<Folds>>,
     items: RwSignal<Stored<Item>>,
@@ -861,11 +628,9 @@ impl<Item: RowItem> SlotBuilder<Item> {
             Slot::Row { at, id, key, item } => {
                 let row = (self.build)(at, self.values.hold(item, k))?;
                 self.note(k, Built::Row(id));
-                if let Measure::Measured(rows) = &self.measure {
-                    rows.watch(at, key, row.layout_node());
-                }
+                self.rows.watch(at, key, row.layout_node());
                 match &self.folds {
-                    Some(folds) => fold_cell(folds, &self.measure, id, row),
+                    Some(folds) => fold_cell(folds, &self.rows, id, row),
                     None => Ok(row),
                 }
             }
@@ -925,18 +690,21 @@ impl<Item: RowItem> SlotBuilder<Item> {
 /// `row`, the row `id`, held in a box of its own that the run it opens or shuts with lays out at a share of its height and cuts off there, while the row inside keeps its whole height, which is what is measured of it.
 fn fold_cell(
     folds: &Rc<Folds>,
-    measure: &Measure,
+    rows: &Rc<Rows>,
     id: u64,
     row: Box<dyn LayoutItem>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let cell = Container::new(stacked(), vec![row])?;
     let node = cell.layout_node();
     let share = {
-        let (folds, measure) = (Rc::clone(folds), measure.clone());
+        let (folds, rows) = (Rc::clone(folds), Rc::clone(rows));
         memo(move || {
             folds
                 .holds(id)
-                .then(|| measure.read(|rows| folds.share(id, rows)))
+                .then(|| {
+                    rows.revision.get();
+                    folds.share(id, &rows.heights.borrow())
+                })
                 .flatten()
         })
     };
@@ -1143,62 +911,106 @@ fn spacer(height: f32) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
-/// The rows of a [`VirtualList::measured`] list as far as their heights go: where each one stands, built or not, and how to bring one into view.
+/// The rows of a [`VirtualList`] keyed by `K`, as far as where they stand goes: where each one starts, built or not, and how to bring one into view. In a list keyed by place, `K` is `usize`.
 ///
-/// A clone is the same handle. Reads answer what is known now — measured heights for rows that have been built, the running estimate for the rest — without subscribing, so they are safe to call from the effect that follows a selection; the positions they give move as rows are measured.
-#[derive(Clone)]
-pub struct VirtualRows(Rc<Rows>);
+/// - [`fixed`](Self::fixed): every row is the same height, so the rows on screen are found by division, with nothing to measure or remember. It is what a `.rsx` `virtual row_height:` loop makes, and the right choice whenever the rows are uniform.
+/// - [`measured`](Self::measured): rows may each be a different height. One that has never been built stands at an estimate, which starts as the caller's and from then on is the mean height of the rows measured so far, so the scrollbar settles on the list's real length instead of drifting by the same error for every row. Each built row is measured once layout has placed it, and the measurement replaces the estimate in a [`HeightIndex`], so finding the rows on screen stays `O(log n)` however long the list. While the estimates are corrected, by a measurement or by the estimate itself moving, the first row on screen holds still: the scroll offset moves by however much the rows above it turned out taller or shorter than guessed.
+///
+/// A clone is the same handle. Reads answer what is known now without subscribing, so they are safe to call from the effect that follows a selection; in a measured list the positions they give move as rows are measured.
+pub struct VirtualRows<K> {
+    rows: Rc<Rows>,
+    keyed_by: PhantomData<fn(K)>,
+}
+
+impl<K> Clone for VirtualRows<K> {
+    fn clone(&self) -> Self {
+        Self::over(Rc::clone(&self.rows))
+    }
+}
 
 struct Rows {
     viewport: ScrollViewport,
     /// Where the list starts in the scroll's content, once laid out: everything a row is placed at is counted from it.
     origin: RwSignal<f32>,
-    seed: f32,
-    estimate: Cell<f32>,
     header: Cell<f32>,
-    heights: RefCell<HeightIndex>,
+    heights: RefCell<RowHeights>,
     keys: RefCell<Vec<u64>>,
-    measured: RefCell<HashMap<u64, f32>>,
-    measured_total: Cell<f64>,
-    /// Bumped whenever a height changes, so the window is worked out again.
+    /// What has been measured of the rows, in a list whose rows differ.
+    measured: Option<Measured>,
+    /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
     revision: RwSignal<u64>,
     /// A row asked to be brought into view before it had been measured, and the margin it asked for.
     pending: Cell<Option<(usize, f32)>>,
     settling: Cell<bool>,
+}
+
+/// The heights a measured list has seen, and what it guesses from them for the rows it has not built.
+struct Measured {
+    seed: f32,
+    estimate: Cell<f32>,
+    /// The height of each row measured, by its key.
+    heights: RefCell<HashMap<u64, f32>>,
+    total: Cell<f64>,
     estimating: Cell<bool>,
 }
 
-impl VirtualRows {
+impl<K> VirtualRows<K> {
+    /// Rows scrolled by `viewport`, the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]), every one of them `row_height` px tall.
+    pub fn fixed(viewport: ScrollViewport, row_height: f32) -> Self {
+        let heights = RowHeights::Uniform {
+            height: row_height.max(0.0),
+            count: 0,
+        };
+        Self::over(Rows::new(viewport, heights, None))
+    }
+
     /// Rows scrolled by `viewport`, the enclosing scroll area's live window (see [`crate::LayoutScrollArea::new_with`]), each standing `estimate` px tall until it is built and measured.
     ///
     /// `estimate` is where the unbuilt rows start: once rows have been measured they stand at the mean of those instead, so the closer it is to a typical row, the less the scrollbar moves while the first screenfuls are measured. The first row on screen holds still either way.
-    pub fn new(viewport: ScrollViewport, estimate: f32) -> Self {
-        Self(Rc::new(Rows {
-            viewport,
-            origin: signal(0.0),
-            seed: estimate.max(0.0),
-            estimate: Cell::new(estimate.max(0.0)),
-            header: Cell::new(0.0),
+    ///
+    /// A row's height is its laid-out box, margins excluded, and it is remembered by the row's key, so a row that leaves the window and comes back, or moves when the list is filtered, keeps the height it was measured at. A row whose content changes height after it was built is measured again.
+    pub fn measured(viewport: ScrollViewport, estimate: f32) -> Self {
+        let seed = estimate.max(0.0);
+        let measured = Measured {
+            seed,
+            estimate: Cell::new(seed),
             heights: RefCell::default(),
-            keys: RefCell::default(),
-            measured: RefCell::default(),
-            measured_total: Cell::new(0.0),
-            revision: signal(0),
-            pending: Cell::new(None),
-            settling: Cell::new(false),
+            total: Cell::new(0.0),
             estimating: Cell::new(false),
-        }))
+        };
+        let heights = RowHeights::Each(HeightIndex::default());
+        Self::over(Rows::new(viewport, heights, Some(measured)))
+    }
+
+    fn over(rows: Rc<Rows>) -> Self {
+        Self {
+            rows,
+            keyed_by: PhantomData,
+        }
+    }
+
+    /// The same handle for a list keyed by `Row`, a key of a holder's own that lists rows of its own among its caller's. A row standing for one of the caller's has to hash as the caller's key does, which is how the caller's handle goes on finding it.
+    pub fn rekeyed<Row>(&self) -> VirtualRows<Row> {
+        VirtualRows::over(Rc::clone(&self.rows))
     }
 
     /// Rows that scroll under a header `height` px tall held at the top of the view: a table's column headings. A row brought into view is brought below it; where a row stands is counted from the list's own top, as for any list, the header drawn above the list included.
     pub fn under_header(self, height: f32) -> Self {
-        self.0.header.set(height.max(0.0));
+        self.rows.header.set(height.max(0.0));
         self
+    }
+
+    /// The height every row stands at in a list of [`fixed`](Self::fixed) rows, `None` in one that measures them.
+    pub fn row_height(&self) -> Option<f32> {
+        match &*self.rows.heights.borrow() {
+            RowHeights::Uniform { height, .. } => Some(*height),
+            RowHeights::Each(_) => None,
+        }
     }
 
     /// How many rows the list has.
     pub fn len(&self) -> usize {
-        self.0.heights.borrow().len()
+        self.rows.heights.borrow().len()
     }
 
     /// Whether the list has no rows.
@@ -1208,22 +1020,22 @@ impl VirtualRows {
 
     /// Where row `index` starts in the scroll's content.
     pub fn offset_of(&self, index: usize) -> f32 {
-        self.0.top() + self.0.heights.borrow().offset_of(index)
+        self.rows.top() + self.rows.heights.borrow().offset_of(index)
     }
 
     /// How tall row `index` is: measured once it has been built, the current estimate before.
     pub fn height_of(&self, index: usize) -> f32 {
-        self.0.heights.borrow().height(index)
+        self.rows.heights.borrow().height(index)
     }
 
     /// The row standing at `offset` in the scroll's content, the first row for an offset in the header or above the list.
     pub fn row_at(&self, offset: f32) -> usize {
-        self.0.heights.borrow().row_at(offset - self.0.top())
+        self.rows.heights.borrow().row_at(offset - self.rows.top())
     }
 
-    /// Where every row starts in the scroll's content and how tall it is, built or not, read reactively: the caller runs again whenever a row is measured, the estimate moves or the list itself moves in the content. What a widget placing every row of a long list needs, a drop target among them among others.
+    /// Where every row starts in the scroll's content and how tall it is, built or not, read reactively: the caller runs again whenever a row is measured, the estimate moves, rows come or go, or the list itself moves in the content. What a widget placing every row of a long list needs, a drop target among them among others.
     pub fn spans(&self) -> Vec<(f32, f32)> {
-        let rows = &self.0;
+        let rows = &self.rows;
         rows.revision.get();
         let top = rows.origin.get().max(rows.header.get());
         let heights = rows.heights.borrow();
@@ -1234,21 +1046,22 @@ impl VirtualRows {
 
     /// The height of every row together: the content the scroll scrolls, less the header.
     pub fn total_height(&self) -> f32 {
-        self.0.heights.borrow().total()
+        let heights = self.rows.heights.borrow();
+        heights.offset_of(heights.len())
     }
 
-    /// Whether row `index` has been measured rather than estimated.
+    /// Whether how tall row `index` is is known rather than estimated: every row of a fixed list, and those a measured one has built.
     pub fn is_measured(&self, index: usize) -> bool {
-        self.0.is_measured(index)
+        self.rows.is_measured(index)
     }
 
-    /// Scrolls the least distance that brings row `index` fully into view, leaving `margin` px at the edge it arrived from — [`ScrollViewport::reveal`] for a row that may not be built.
+    /// Scrolls the least distance that brings row `index` fully into view, leaving `margin` px at the edge it arrived from: [`ScrollViewport::reveal`] for a row that may not be built.
     ///
-    /// A row not yet measured is brought to where its estimate puts it, and brought into view again once it has been built and measured, so a row taller than guessed does not end up half below the edge. A reveal asked for before the viewport is laid out waits for the first measurement.
+    /// A row not yet measured is brought to where its estimate puts it, and brought into view again once it has been built and measured, so a row taller than guessed does not end up half below the edge. In a measured list, a reveal asked for before the viewport is laid out waits for the first measurement.
     ///
     /// Doesn't subscribe to the scroll offset, for the reason [`ScrollViewport::reveal_rect`] gives.
     pub fn reveal(&self, index: usize, margin: f32) {
-        let rows = &self.0;
+        let rows = &self.rows;
         if index >= self.len() {
             rows.pending.set(None);
             return;
@@ -1261,19 +1074,19 @@ impl VirtualRows {
     /// Makes rows of the list anchors a link can reach whether they are built or not, as [`PageAnchor::page_anchor`](crate::PageAnchor::page_anchor) makes a box one: `anchors` names each anchor and the key of the row it stands for, the key the list was given for that row (its index, in a list keyed by place), and is read again whenever what it reads changes.
     ///
     /// Following one, or arriving at an address that names one, brings its row to the top of the view, below the header and the arrival margin, then the view to the top of every scroll around it, and keeps it there while the rows around it are measured, until the reader moves the page. A name belongs to one row; the anchors are withdrawn when the owner that made them is disposed, so make them where the list is built.
-    pub fn page_anchors<Key, Name>(&self, anchors: impl Fn() -> Vec<(Key, Name)> + 'static)
+    pub fn page_anchors<Name>(&self, anchors: impl Fn() -> Vec<(K, Name)> + 'static)
     where
-        Key: Hash,
+        K: ListKey,
         Name: Into<Arc<str>>,
     {
         let named: Rc<RefCell<HashMap<Arc<str>, u64>>> = Rc::default();
         let held: Rc<RefCell<HashMap<Arc<str>, PageAnchorRegistration>>> = Rc::default();
         {
-            let (rows, named, held) = (Rc::clone(&self.0), Rc::clone(&named), Rc::clone(&held));
+            let (rows, named, held) = (Rc::clone(&self.rows), Rc::clone(&named), Rc::clone(&held));
             effect(move || {
                 let fresh: HashMap<Arc<str>, u64> = anchors()
                     .into_iter()
-                    .map(|(key, name)| (name.into(), hash_key(&key)))
+                    .map(|(key, name)| (name.into(), key.key()))
                     .collect();
                 let added: Vec<Arc<str>> = {
                     let held = held.borrow();
@@ -1301,7 +1114,7 @@ impl VirtualRows {
             });
         }
         {
-            let (rows, named, held) = (Rc::clone(&self.0), Rc::clone(&named), Rc::clone(&held));
+            let (rows, named, held) = (Rc::clone(&self.rows), Rc::clone(&named), Rc::clone(&held));
             let placed: RefCell<HashMap<Arc<str>, (f32, f32, f32)>> = RefCell::default();
             effect(move || {
                 rows.revision.get();
@@ -1324,6 +1137,25 @@ impl VirtualRows {
 }
 
 impl Rows {
+    fn new(viewport: ScrollViewport, heights: RowHeights, measured: Option<Measured>) -> Rc<Self> {
+        Rc::new(Self {
+            viewport,
+            origin: signal(0.0),
+            header: Cell::new(0.0),
+            heights: RefCell::new(heights),
+            keys: RefCell::default(),
+            measured,
+            revision: signal(0),
+            pending: Cell::new(None),
+            settling: Cell::new(false),
+        })
+    }
+
+    /// Tells whoever read where the rows stand that they have moved.
+    fn moved(&self) {
+        self.revision.update(|n| *n = n.wrapping_add(1));
+    }
+
     /// Where the first row starts in the scroll's content: the list's own top, below whatever the content draws above it, a header included, and below the header until the list is laid out.
     fn top(&self) -> f32 {
         self.origin.peek().max(self.header.get())
@@ -1345,87 +1177,33 @@ impl Rows {
 
     fn is_measured(&self, index: usize) -> bool {
         let keys = self.keys.borrow();
-        keys.get(index)
-            .is_some_and(|key| self.measured.borrow().contains_key(key))
+        keys.get(index).is_some_and(|key| {
+            self.measured
+                .as_ref()
+                .is_none_or(|measured| measured.heights.borrow().contains_key(key))
+        })
     }
 
-    /// Takes the keys of the rows the source now returns, keeping the measurements of the keys still among them. When the change is an edit around a few rows, only those rows are looked up and the index is spliced; when most rows changed, it is built over again. The items arriving after them are what works the window out again.
+    /// Takes the keys of the rows the source now returns. In a measured list the measurements of the keys still among them are kept: when the change is an edit around a few rows, only those rows are looked up and the index is spliced; when most rows changed, it is built over again.
     fn adopt(&self, keys: Vec<u64>) {
-        let spliced = {
-            let old = self.keys.borrow();
-            self.splice_changes(&old, &keys)
-        };
-        if !spliced {
-            self.rebuild(&keys);
+        match (&mut *self.heights.borrow_mut(), &self.measured) {
+            (RowHeights::Each(heights), Some(measured)) => {
+                let old = self.keys.borrow();
+                if !measured.splice_changes(heights, &old, &keys) {
+                    measured.rebuild(heights, &keys);
+                }
+            }
+            (RowHeights::Uniform { count, .. }, _) => *count = keys.len(),
+            (RowHeights::Each(_), None) => unreachable!("only a measured list keeps each height"),
         }
         *self.keys.borrow_mut() = keys;
         self.pending.set(None);
+        self.moved();
     }
 
-    fn splice_changes(&self, old: &[u64], new: &[u64]) -> bool {
-        let shared = old.len().min(new.len());
-        let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-        let suffix = old[prefix..]
-            .iter()
-            .rev()
-            .zip(new[prefix..].iter().rev())
-            .take(shared - prefix)
-            .take_while(|(a, b)| a == b)
-            .count();
-        let removed = &old[prefix..old.len() - suffix];
-        let added = &new[prefix..new.len() - suffix];
-        if removed.len().max(added.len()) * 2 > old.len().max(new.len()) {
-            return false;
-        }
-        let estimate = self.estimate.get();
-        let mut measured = self.measured.borrow_mut();
-        let still_there: HashSet<u64> = added.iter().copied().collect();
-        for key in removed.iter().filter(|key| !still_there.contains(key)) {
-            if let Some(height) = measured.remove(key) {
-                self.measured_total
-                    .set(self.measured_total.get() - f64::from(height));
-            }
-        }
-        let heights = added
-            .iter()
-            .map(|key| measured.get(key).copied().unwrap_or(estimate));
-        self.heights
-            .borrow_mut()
-            .splice(prefix, removed.len(), heights);
-        true
-    }
-
-    fn rebuild(&self, keys: &[u64]) {
-        let mut measured = self.measured.borrow_mut();
-        let mut kept = HashMap::with_capacity(measured.len().min(keys.len()));
-        let mut total = 0.0f64;
-        for key in keys {
-            if let Some(&height) = measured.get(key)
-                && kept.insert(*key, height).is_none()
-            {
-                total += f64::from(height);
-            }
-        }
-        *measured = kept;
-        self.measured_total.set(total);
-        let estimate = self.mean_height(measured.len()).round();
-        self.estimate.set(estimate);
-        *self.heights.borrow_mut() = HeightIndex::new(
-            keys.iter()
-                .map(|key| measured.get(key).copied().unwrap_or(estimate)),
-        );
-    }
-
-    fn mean_height(&self, count: usize) -> f32 {
-        match count {
-            0 => self.seed,
-            _ => (self.measured_total.get() / count as f64) as f32,
-        }
-    }
-
-    /// Measures the row built for `key` at `at` whenever layout places it.
+    /// Measures the row built for `key` at `at` whenever layout places it, in a list whose rows differ.
     fn watch(self: &Rc<Self>, at: usize, key: u64, node: NodeId) {
-        let Some(rect) = layout_signal(node) else {
+        let (Some(rect), Some(_)) = (layout_signal(node), &self.measured) else {
             return;
         };
         let rows = Rc::clone(self);
@@ -1439,13 +1217,13 @@ impl Rows {
     }
 
     fn record(self: &Rc<Self>, at: usize, key: u64, height: f32) {
+        let Some(measured) = &self.measured else {
+            return;
+        };
         if self.keys.borrow().get(at) != Some(&key) {
             return;
         }
-        let previous = self.measured.borrow_mut().insert(key, height);
-        self.measured_total.set(
-            self.measured_total.get() + f64::from(height) - f64::from(previous.unwrap_or(0.0)),
-        );
+        measured.record(key, height);
         let (x, y) = self.viewport.peek_offset();
         let (delta, anchor) = {
             let mut heights = self.heights.borrow_mut();
@@ -1457,7 +1235,7 @@ impl Rows {
                 if at < anchor {
                     self.viewport.scroll_to(x, y + delta);
                 }
-                self.revision.update(|n| *n = n.wrapping_add(1));
+                self.moved();
             });
         }
         self.follow_pending();
@@ -1466,46 +1244,41 @@ impl Rows {
 
     /// Re-estimates the unbuilt rows once the measurements landing now have all been taken, so a screenful of rows measured together moves the scrollbar once rather than once each.
     fn follow_estimate(self: &Rc<Self>) {
-        if self.estimating.replace(true) {
+        let Some(measured) = &self.measured else {
+            return;
+        };
+        if measured.estimating.replace(true) {
             return;
         }
         let rows = Rc::clone(self);
-        after_settle(move || {
-            rows.estimating.set(false);
-            rows.retarget();
-        });
+        after_settle(move || rows.retarget());
     }
 
     /// Stands every unmeasured row at the mean of the measured ones to the whole pixel, which is where layout puts a gap so the index and the layout keep agreeing, moving the offset by however far that moved the rows above the first one on screen, so that row stays put. A mean that has moved less than [`ESTIMATE_TOLERANCE`] (and a pixel) from the estimate is left, which is what keeps measuring the rows this brings on screen from nudging the estimate back and forth.
     fn retarget(&self) {
-        let mean = self.mean_height(self.measured.borrow().len());
-        let current = self.estimate.get();
+        let Some(measured) = &self.measured else {
+            return;
+        };
+        measured.estimating.set(false);
+        let mean = measured.mean();
+        let current = measured.estimate.get();
         if (mean - current).abs() < (current * ESTIMATE_TOLERANCE).max(1.0) {
             return;
         }
-        let target = mean.round();
-        self.estimate.set(target);
+        measured.estimate.set(mean.round());
         let (x, y) = self.viewport.peek_offset();
-        let (anchor, before) = {
-            let heights = self.heights.borrow();
-            let anchor = heights.row_at(self.uncovered(y));
-            (anchor, heights.offset_of(anchor))
-        };
-        let after = {
-            let measured = self.measured.borrow();
-            let keys = self.keys.borrow();
+        let (before, after) = {
             let mut heights = self.heights.borrow_mut();
-            *heights = HeightIndex::new(
-                keys.iter()
-                    .map(|key| measured.get(key).copied().unwrap_or(target)),
-            );
-            heights.offset_of(anchor)
+            let anchor = heights.row_at(self.uncovered(y));
+            let before = heights.offset_of(anchor);
+            *heights = RowHeights::Each(measured.index(&self.keys.borrow()));
+            (before, heights.offset_of(anchor))
         };
         batch(|| {
             if after != before {
                 self.viewport.scroll_to(x, y + after - before);
             }
-            self.revision.update(|n| *n = n.wrapping_add(1));
+            self.moved();
         });
         if let Some((index, margin)) = self.pending.get() {
             self.bring_into_view(index, margin);
@@ -1584,6 +1357,73 @@ impl Rows {
         }
         self.viewport
             .reveal_rect(Rect::new(x, top, 0.0, height + self.header.get()), margin);
+    }
+}
+
+impl Measured {
+    /// Takes the rows that changed between the keys `old` and `new` out of `heights` and puts those now there in their place, forgetting what was measured of the rows gone; `false`, with nothing done, where most rows changed.
+    fn splice_changes(&self, heights: &mut HeightIndex, old: &[u64], new: &[u64]) -> bool {
+        let shared = old.len().min(new.len());
+        let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+        let suffix = old[prefix..]
+            .iter()
+            .rev()
+            .zip(new[prefix..].iter().rev())
+            .take(shared - prefix)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let removed = &old[prefix..old.len() - suffix];
+        let added = &new[prefix..new.len() - suffix];
+        if removed.len().max(added.len()) * 2 > old.len().max(new.len()) {
+            return false;
+        }
+        let still_there: HashSet<u64> = added.iter().copied().collect();
+        for key in removed.iter().filter(|key| !still_there.contains(key)) {
+            if let Some(height) = self.heights.borrow_mut().remove(key) {
+                self.total.set(self.total.get() - f64::from(height));
+            }
+        }
+        let known = self.heights.borrow();
+        let standing = added.iter().map(|key| self.standing(&known, key));
+        heights.splice(prefix, removed.len(), standing);
+        true
+    }
+
+    fn rebuild(&self, heights: &mut HeightIndex, keys: &[u64]) {
+        let kept: HashMap<u64, f32> = {
+            let known = self.heights.borrow();
+            let still = |key: &u64| known.get(key).map(|height| (*key, *height));
+            keys.iter().filter_map(still).collect()
+        };
+        self.total
+            .set(kept.values().map(|height| f64::from(*height)).sum());
+        *self.heights.borrow_mut() = kept;
+        self.estimate.set(self.mean().round());
+        *heights = self.index(keys);
+    }
+
+    /// Where the rows `keys` name stand: each at the height measured of it, else at the estimate.
+    fn index(&self, keys: &[u64]) -> HeightIndex {
+        let known = self.heights.borrow();
+        HeightIndex::new(keys.iter().map(|key| self.standing(&known, key)))
+    }
+
+    fn standing(&self, known: &HashMap<u64, f32>, key: &u64) -> f32 {
+        known.get(key).copied().unwrap_or(self.estimate.get())
+    }
+
+    /// The mean height of the rows measured, or before any has been, the caller's estimate.
+    fn mean(&self) -> f32 {
+        match self.heights.borrow().len() {
+            0 => self.seed,
+            count => (self.total.get() / count as f64) as f32,
+        }
+    }
+
+    fn record(&self, key: u64, height: f32) {
+        let previous = self.heights.borrow_mut().insert(key, height);
+        self.total
+            .set(self.total.get() + f64::from(height) - f64::from(previous.unwrap_or(0.0)));
     }
 }
 

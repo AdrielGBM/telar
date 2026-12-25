@@ -15,7 +15,7 @@ let notes = signal(
         })
         .collect::<Vec<_>>(),
 );
-let rows = signal(None::<VirtualRows>);
+let rows = signal(None::<VirtualRows<u32>>);
 
 [view]
 col gap:10 width:100%

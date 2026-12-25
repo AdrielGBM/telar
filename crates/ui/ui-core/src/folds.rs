@@ -11,39 +11,8 @@ use reactive_core::{
     untrack, with_owner,
 };
 
-use crate::height_index::HeightIndex;
+use crate::height_index::RowHeights;
 use crate::presence::{Departure, Mount, Transition};
-
-/// Where the rows of a list stand by index, built or not, as if every run had played.
-pub(crate) trait Heights {
-    /// Where row `index` starts; `index` equal to the count is where the last row ends.
-    fn offset_of(&self, index: usize) -> f32;
-    /// How tall row `index` is.
-    fn height(&self, index: usize) -> f32;
-}
-
-impl Heights for HeightIndex {
-    fn offset_of(&self, index: usize) -> f32 {
-        HeightIndex::offset_of(self, index)
-    }
-
-    fn height(&self, index: usize) -> f32 {
-        HeightIndex::height(self, index)
-    }
-}
-
-/// Rows all this tall.
-pub(crate) struct Uniform(pub(crate) f32);
-
-impl Heights for Uniform {
-    fn offset_of(&self, index: usize) -> f32 {
-        index as f32 * self.0
-    }
-
-    fn height(&self, _: usize) -> f32 {
-        self.0
-    }
-}
 
 /// What one change of a list's items gained and lost, as runs of rows next to each other.
 pub(crate) struct Change {
@@ -187,7 +156,7 @@ impl Fold {
     }
 
     /// How tall its rows stand together once open.
-    fn whole(&self, rows: &dyn Heights) -> f32 {
+    fn whole(&self, rows: &RowHeights) -> f32 {
         match &self.stand {
             Stand::Arriving { at } => rows.offset_of(at + self.ids.len()) - rows.offset_of(*at),
             Stand::Leaving { whole, .. } => *whole,
@@ -195,12 +164,12 @@ impl Fold {
     }
 
     /// How tall it stands open `progress` of the way.
-    fn open(&self, rows: &dyn Heights, progress: f32) -> f32 {
+    fn open(&self, rows: &RowHeights, progress: f32) -> f32 {
         progress * self.whole(rows).min(self.cap)
     }
 
     /// Where its row `k` starts below its top, and how tall it is.
-    fn row(&self, rows: &dyn Heights, k: usize) -> (f32, f32) {
+    fn row(&self, rows: &RowHeights, k: usize) -> (f32, f32) {
         match &self.stand {
             Stand::Arriving { at } => (
                 rows.offset_of(at + k) - rows.offset_of(*at),
@@ -263,7 +232,7 @@ impl Folds {
         &self,
         change: Change,
         new: &[u64],
-        rows: &dyn Heights,
+        rows: &RowHeights,
         band: Option<(f32, f32)>,
     ) {
         if change.arrived.is_empty() && change.removed.is_empty() && self.folds.borrow().is_empty()
@@ -421,7 +390,7 @@ impl Folds {
     }
 
     /// The stretches, by where rows stand by index, of the rows drawn between `top` and `height` below it: the whole of it while nothing plays, and otherwise the pieces of it the runs leave open, read reactively.
-    pub(crate) fn bands(&self, rows: &dyn Heights, top: f32, height: f32) -> Vec<(f32, f32)> {
+    pub(crate) fn bands(&self, rows: &RowHeights, top: f32, height: f32) -> Vec<(f32, f32)> {
         self.revision.get();
         let folds = self.folds.borrow();
         if folds.is_empty() {
@@ -455,7 +424,7 @@ impl Folds {
     }
 
     /// How much less than their whole height the rows `run` stand now, the parts of opening runs not open yet, read reactively.
-    pub(crate) fn collapsed(&self, rows: &dyn Heights, run: Range<usize>) -> f32 {
+    pub(crate) fn collapsed(&self, rows: &RowHeights, run: Range<usize>) -> f32 {
         self.revision.get();
         let (from, to) = (rows.offset_of(run.start), rows.offset_of(run.end));
         self.folds
@@ -499,7 +468,7 @@ impl Folds {
     }
 
     /// The share of its height the row `id` stands at while a run it is in plays, `None` otherwise, read reactively.
-    pub(crate) fn share(&self, id: u64, rows: &dyn Heights) -> Option<f32> {
+    pub(crate) fn share(&self, id: u64, rows: &RowHeights) -> Option<f32> {
         self.revision.get();
         let folds = self.folds.borrow();
         let fold = folds.iter().find(|fold| fold.places.contains_key(&id))?;
@@ -562,7 +531,7 @@ fn sort(folds: &mut [Fold]) {
 }
 
 /// Where the row standing at `y` by index is drawn, every run in `folds`, which stand in order, open as far as it is now.
-fn drawn_at(folds: &[Fold], rows: &dyn Heights, y: f32) -> f32 {
+fn drawn_at(folds: &[Fold], rows: &RowHeights, y: f32) -> f32 {
     let mut shift = 0.0;
     for fold in folds {
         let start = rows.offset_of(fold.at());

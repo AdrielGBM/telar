@@ -1225,49 +1225,58 @@ fn a_virtual_loop_outside_a_scroll_is_refused() {
     );
 }
 
-/// Rows that differ in height cannot be placed by division, so the loop makes the handle that knows where unbuilt rows stand and builds the list over it.
+/// What a `virtual` loop says of its rows' heights, and the handle it makes for each.
+const HEIGHTS: [(&str, &str); 2] = [
+    ("row_height", "VirtualRows::fixed"),
+    ("estimated_height", "VirtualRows::measured"),
+];
+
+/// Where the rows stand, all one height or measured as they are built, is told by a handle the loop makes, builds its list over and hands to whoever asked for it.
 #[test]
-fn a_measured_virtual_loop_builds_over_a_rows_handle() {
-    let src = "[logic]\nlet rows = signal(Vec::<Row>::new());\nlet handle = signal(None::<VirtualRows>);\n[view]\nscroll height:400\n    for row in $rows key row.id virtual estimated_height:48 overscan:120 rows:handle\n        text \"{row.name}\"\n";
-    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(
-        code.contains("VirtualRows::new(__viewport.clone(), (48) as f32)"),
-        "the handle is made from the viewport and the estimate:\n{code}"
-    );
-    assert!(
-        code.contains("VirtualList::measured(") && !code.contains("VirtualList::new("),
-        "the list is the measured one:\n{code}"
-    );
-    assert!(
-        code.contains("(120) as f32,"),
-        "with the overscan in px:\n{code}"
-    );
-    assert!(
-        code.contains("handle.set(Some("),
-        "and the handle is given to the signal:\n{code}"
-    );
+fn a_virtual_loop_of_either_kind_builds_over_a_rows_handle() {
+    for (height, made) in HEIGHTS {
+        let src = format!(
+            "[logic]\nlet rows = signal(Vec::<Row>::new());\nlet handle = signal(None::<VirtualRows<u32>>);\n[view]\nscroll height:400\n    for row in $rows key row.id virtual {height}:48 overscan:120 rows:handle\n        text \"{{row.name}}\"\n"
+        );
+        let code = transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(
+            code.contains(&format!("{made}(__viewport.clone(), (48) as f32)")),
+            "the handle is made from the viewport and the height:\n{code}"
+        );
+        assert!(code.contains("VirtualList::new("), "{code}");
+        assert!(
+            code.contains("(120) as f32,"),
+            "with the overscan in px:\n{code}"
+        );
+        assert!(
+            code.contains("handle.set(Some("),
+            "and the handle is given to the signal:\n{code}"
+        );
+    }
 }
 
 #[test]
-fn a_measured_virtual_loop_overscans_two_estimates_by_default() {
-    let src = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows virtual estimated_height:48\n        text \"{$row.name}\"\n";
-    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(
-        code.contains("(48) as f32 * 2.0,"),
-        "two estimated rows on each side:\n{code}"
-    );
+fn a_virtual_loop_of_either_kind_builds_two_rows_past_each_edge_by_default() {
+    for (height, _) in HEIGHTS {
+        let src = format!(
+            "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows virtual {height}:48\n        text \"{{$row.name}}\"\n"
+        );
+        let code = transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(code.contains("(48) as f32 * 2.0,"), "{code}");
+    }
 }
 
 #[test]
 fn a_keyless_virtual_loop_keys_rows_on_their_index_and_reads_the_item_signal() {
     let fixed = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows virtual row_height:32\n        text \"{$row.name}\"\n";
     let measured = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows virtual estimated_height:48\n        text \"{$row.name}\"\n";
-    for (src, ctor) in [
-        (fixed, "VirtualList::positional("),
-        (measured, "VirtualList::measured_positional("),
-    ] {
+    for src in [fixed, measured] {
         let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-        assert!(code.contains(ctor), "the keyless list is {ctor}:\n{code}");
+        assert!(code.contains("VirtualList::positional("), "{code}");
         assert!(
             !code.contains("|row| __index") && !code.contains("compile_error!"),
             "no key closure is written for it:\n{code}"

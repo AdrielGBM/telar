@@ -57,7 +57,7 @@ struct Board {
 fn looped(
     items: RwSignal<Vec<Vec<char>>>,
     zone: usize,
-    rows: Option<VirtualRows>,
+    rows: Option<VirtualRows<char>>,
 ) -> ReorderItems<char> {
     markup(move |list| {
         let source = move || items.get()[zone].clone();
@@ -68,7 +68,7 @@ fn looped(
             None => MarkupEach::each(list, source, |name: &char| *name, row, 0.0),
             Some(rows) => {
                 let (slot, _) = swatch_slot();
-                let window = RowWindow::Measured {
+                let window = RowWindow {
                     rows,
                     overscan: slot.height * 4.0,
                 };
@@ -101,7 +101,7 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
     let mut nodes = Vec::new();
     let containers: Vec<Box<dyn LayoutItem>> = (0..zones.len())
         .map(|zone| {
-            let build = |rows: Option<VirtualRows>| {
+            let build = |rows: Option<VirtualRows<char>>| {
                 reorder_zone(
                     ReorderZoneProps::props()
                         .group(group.clone())
@@ -131,7 +131,7 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
                     let scroll = LayoutScrollArea::new_with(
                         LayoutStyle::new().width(slot.width).height(400.0),
                         |viewport| {
-                            let held = build(Some(VirtualRows::new(viewport, slot.height)))?;
+                            let held = build(Some(VirtualRows::measured(viewport, slot.height)))?;
                             node = Some(held.layout_node());
                             Ok(held)
                         },

@@ -405,8 +405,8 @@ fn a_virtual_loop_is_handed_to_the_sink_as_its_window_and_its_row() {
         "{fixed}"
     );
     assert!(
-        fixed
-            .contains("RowWindow::Fixed { viewport: __viewport.clone(), row_height: (20) as f32 }"),
+        fixed.contains("VirtualRows::fixed(__viewport.clone(), (20) as f32)")
+            && fixed.contains("RowWindow { rows: __"),
         "{fixed}"
     );
     assert!(!fixed.contains("VirtualList::"), "{fixed}");
@@ -420,7 +420,8 @@ fn a_virtual_loop_is_handed_to_the_sink_as_its_window_and_its_row() {
         "{measured}"
     );
     assert!(
-        measured.contains("RowWindow::Measured { rows: __"),
+        measured.contains("VirtualRows::measured(__viewport.clone(), (20) as f32)")
+            && measured.contains("RowWindow { rows: __"),
         "{measured}"
     );
 }
@@ -448,7 +449,7 @@ fn a_virtual_loop_outside_any_scroll_is_handed_over_unscrolled() {
             "{unscrolled}"
         );
         assert!(!unscrolled.contains("compile_error!"), "{unscrolled}");
-        assert!(!unscrolled.contains("RowWindow::"), "{unscrolled}");
+        assert!(!unscrolled.contains("RowWindow"), "{unscrolled}");
     }
 }
 

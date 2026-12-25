@@ -140,7 +140,7 @@ impl HeightIndex {
 
     /// The rows worth building for a viewport `viewport_height` tall scrolled to `offset`, with `overscan` px built beyond each edge: a half-open `[first, last)`.
     ///
-    /// [`visible_window`](crate::visible_window) for rows of differing heights. Like it, a viewport with no height answers no row.
+    /// A viewport with no height answers no row.
     pub fn window(&self, offset: f32, viewport_height: f32, overscan: f32) -> (usize, usize) {
         let count = self.len();
         if viewport_height <= 0.0 || count == 0 {
@@ -155,6 +155,81 @@ impl HeightIndex {
 
 fn lowest_bit(node: usize) -> usize {
     node & node.wrapping_neg()
+}
+
+/// How tall the rows of a list stand, and so where each starts.
+pub(crate) enum RowHeights {
+    /// Every one of `count` rows this tall, so where a row starts is multiplied out and nothing is kept for any.
+    Uniform { height: f32, count: usize },
+    /// Each its own.
+    Each(HeightIndex),
+}
+
+impl RowHeights {
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Uniform { count, .. } => *count,
+            Self::Each(index) => index.len(),
+        }
+    }
+
+    /// How tall row `index` is, `0.0` past the last.
+    pub(crate) fn height(&self, index: usize) -> f32 {
+        match self {
+            Self::Uniform { height, count } if index < *count => *height,
+            Self::Uniform { .. } => 0.0,
+            Self::Each(heights) => heights.height(index),
+        }
+    }
+
+    /// Where row `index` starts; the count, or anything past it, is where the last row ends.
+    pub(crate) fn offset_of(&self, index: usize) -> f32 {
+        match self {
+            Self::Uniform { height, count } => index.min(*count) as f32 * height,
+            Self::Each(heights) => heights.offset_of(index),
+        }
+    }
+
+    /// The combined height of rows `start..end`.
+    pub(crate) fn span(&self, start: usize, end: usize) -> f32 {
+        match self {
+            Self::Uniform { height, .. } => end.saturating_sub(start) as f32 * height,
+            Self::Each(heights) => heights.span(start, end),
+        }
+    }
+
+    /// Sets how tall row `index` is, answering by how much it grew: nothing where every row stands at one height.
+    pub(crate) fn set(&mut self, index: usize, height: f32) -> f32 {
+        match self {
+            Self::Uniform { .. } => 0.0,
+            Self::Each(heights) => heights.set(index, height),
+        }
+    }
+
+    /// The row that `offset` falls inside, as [`HeightIndex::row_at`] answers it.
+    pub(crate) fn row_at(&self, offset: f32) -> usize {
+        match self {
+            Self::Uniform { height, count } if *height > 0.0 => {
+                ((offset / height).floor().max(0.0) as usize).min(count.saturating_sub(1))
+            }
+            Self::Uniform { .. } => 0,
+            Self::Each(heights) => heights.row_at(offset),
+        }
+    }
+
+    /// The rows worth building, as [`HeightIndex::window`] answers them; every row where they have no height, as there is no telling which show.
+    pub(crate) fn window(&self, offset: f32, view: f32, overscan: f32) -> (usize, usize) {
+        match self {
+            Self::Uniform { count, .. } if view <= 0.0 || *count == 0 => (0, 0),
+            Self::Uniform { height, count } if *height <= 0.0 => (0, *count),
+            Self::Uniform { .. } => {
+                let overscan = overscan.max(0.0);
+                let first = self.row_at(offset - overscan);
+                (first, self.row_at(offset + view + overscan) + 1)
+            }
+            Self::Each(heights) => heights.window(offset, view, overscan),
+        }
+    }
 }
 
 #[cfg(test)]

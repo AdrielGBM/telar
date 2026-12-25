@@ -113,30 +113,30 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
             let __node_7 = {
                 LayoutScrollArea::new_with(LayoutStyle::new().width(140.0).height(72.0), |__viewport| {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
-                let __node_8 = VirtualList::new(
+                let __node_8 = VirtualRows::fixed(__viewport.clone(), (36) as f32);
+                let __node_9 = VirtualList::new(
                     LayoutStyle::new().flex_column(),
-                    __viewport.clone(),
-                    (36) as f32,
-                    2,
+                    __node_8,
+                    (36) as f32 * 2.0,
                     { let pairs = pairs.clone(); move || pairs.get() },
                     |(id, name)| *id,
                     move |_: usize, __item| -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
                         let done = signal(false);
                         let __row_3 = {
-                            let __node_9 = checkbox(CheckboxProps::props().__forward_selected(done).__follow_label({ let name = name.clone(); move || name.get() }).build())?;
-                            Container::new(LayoutStyle::new().flex_row().height(36.0).align(AlignItems::CENTER), children![__node_9])?
+                            let __node_10 = checkbox(CheckboxProps::props().__forward_selected(done).__follow_label({ let name = name.clone(); move || name.get() }).build())?;
+                            Container::new(LayoutStyle::new().flex_row().height(36.0).align(AlignItems::CENTER), children![__node_10])?
                         };
                         Ok(box_item(__row_3))
                     },
                 )?;
-                __slots.push(ChildSlot::stat(box_item(__node_8)));
+                __slots.push(ChildSlot::stat(box_item(__node_9)));
                 let __scroll_content = Container::from_slots(LayoutStyle::new().flex_column(), __slots)?;
                     Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                 })?
             };
             let __node_7 = __node_7.stop_label(|| "In a virtual list");
-            let __node_10 = {
+            let __node_11 = {
                 let __recipe_children = ::telar::__markup::markup(
                     {
                         let pairs = pairs.clone();
@@ -165,10 +165,10 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                 );
                 reorder_zone(ReorderZoneProps::props().__follow_group(move || group.clone()).gap(::telar::__markup::Int(8)).children(__recipe_children).build())?
             };
-            Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap().align(AlignItems::START), children![__col_1, __node_7, __node_10])?
+            Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap().align(AlignItems::START), children![__col_1, __node_7, __node_11])?
         };
         let __row_4 = {
-            let __node_11 = {
+            let __node_12 = {
                 let __recipe_children = ::telar::__markup::markup(
                     {
                         let pairs = pairs.clone();
@@ -190,8 +190,8 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                 );
                 list(::telar::__markup::in_flow(ListProps::props().label("In a list").children(__recipe_children).build()))?
             };
-            place_item(__node_11.layout_node(), move |__style: LayoutStyle| __style.width(180.0).height(96.0))?;
-            let __node_13 = {
+            place_item(__node_12.layout_node(), move |__style: LayoutStyle| __style.width(180.0).height(96.0))?;
+            let __node_14 = {
                 let __recipe_children = ::telar::__markup::markup(
                     {
                         let pairs = pairs.clone();
@@ -225,8 +225,8 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                 );
                 table(::telar::__markup::in_flow(TableProps::props().label("In a table").children(__recipe_children).build()))?
             };
-            place_item(__node_13.layout_node(), move |__style: LayoutStyle| __style.width(180.0).height(96.0))?;
-            Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap().align(AlignItems::START), children![__node_11, __node_13])?
+            place_item(__node_14.layout_node(), move |__style: LayoutStyle| __style.width(180.0).height(96.0))?;
+            Container::new(LayoutStyle::new().flex_row().gap(16.0).wrap().align(AlignItems::START), children![__node_12, __node_14])?
         };
         Container::new(LayoutStyle::new().flex_column().gap(16.0).width(SizeDimension::Percent(1.0)), children![__row_0, __row_1, __row_4])?
     };

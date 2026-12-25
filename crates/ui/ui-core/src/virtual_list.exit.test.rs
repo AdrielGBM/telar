@@ -56,25 +56,18 @@ impl Mounted {
                         )));
                         Ok(box_item(row))
                     };
-                    let list = match measured {
-                        false => VirtualList::new(
-                            LayoutStyle::column(),
-                            viewport,
-                            ROW,
-                            0,
-                            source,
-                            |at: &usize| *at,
-                            row,
-                        )?,
-                        true => VirtualList::measured(
-                            LayoutStyle::column(),
-                            VirtualRows::new(viewport, ROW),
-                            0.0,
-                            source,
-                            |at: &usize| *at,
-                            row,
-                        )?,
+                    let rows = match measured {
+                        false => VirtualRows::fixed(viewport, ROW),
+                        true => VirtualRows::measured(viewport, ROW),
                     };
+                    let list = VirtualList::new(
+                        LayoutStyle::column(),
+                        rows,
+                        0.0,
+                        source,
+                        |at: &usize| *at,
+                        row,
+                    )?;
                     Ok(box_item(list))
                 },
             )

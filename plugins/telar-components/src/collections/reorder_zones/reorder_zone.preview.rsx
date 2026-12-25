@@ -187,8 +187,8 @@ fn long_text(
 }
 
 /// A handle for the rows of the text, which the list fills once it makes them, and which then names each heading as an anchor a link can go to, built or not.
-fn anchored_rows(lines: Memo<Vec<Line>>) -> RwSignal<Option<VirtualRows>> {
-    let rows = signal(None::<VirtualRows>);
+fn anchored_rows(lines: Memo<Vec<Line>>) -> RwSignal<Option<VirtualRows<Line>>> {
+    let rows = signal(None::<VirtualRows<Line>>);
     effect(move || {
         if let Some(rows) = rows.get() {
             rows.page_anchors(move || {

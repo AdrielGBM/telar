@@ -35,13 +35,13 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         let __node_1 = {
             LayoutScrollArea::new_with(LayoutStyle::new().height(200.0).width(SizeDimension::Percent(1.0)), |__viewport| {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_2 = {
+            let __node_2 = VirtualRows::fixed(__viewport.clone(), (32) as f32);
+            let __node_3 = {
                 let theme = theme.clone();
                 VirtualList::positional(
                 LayoutStyle::new().flex_column(),
-                __viewport.clone(),
-                (32) as f32,
-                2,
+                __node_2,
+                (32) as f32 * 2.0,
                 { let notes = notes.clone(); move || notes.get() },
                 move |_: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let __row_0 = {
@@ -58,7 +58,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 },
             )?
             };
-            __slots.push(ChildSlot::stat(box_item(__node_2)));
+            __slots.push(ChildSlot::stat(box_item(__node_3)));
             let __scroll_content = Container::from_slots(LayoutStyle::new().flex_column(), __slots)?;
                 Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
             })?

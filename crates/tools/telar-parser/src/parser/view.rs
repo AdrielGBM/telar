@@ -546,7 +546,7 @@ fn join_header(lines: &[Line]) -> String {
     content
 }
 
-const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual row_height:<expr> | virtual estimated_height:<expr> [overscan:<px>] [rows:<handle>]]`";
+const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr>) [overscan:<px>] [rows:<handle>]]`";
 
 /// Splits what follows `for` on a header line into a [`ForHeader`]: on the first ` in ` keyword, then an optional trailing `virtual …` clause, then an optional trailing ` gap:<expr>` clause (item spacing, reactive-list only), then an optional ` key <expr>` clause (identity for reconciliation; without it a reactive list keys each row on its index). `gap` is the last token once `virtual` is gone, so it's peeled off before the `key` search.
 pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
@@ -608,7 +608,7 @@ pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
     })
 }
 
-/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`, and only those have an `overscan:` in px and a `rows:` handle to give — a fixed list works out its window by division and has neither to offer.
+/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`; either may say an `overscan:` in px and the `rows:` signal its handle is stored in.
 fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
     let mut clause = VirtualClause::default();
     for token in tokens {
@@ -629,7 +629,6 @@ fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
     match (&clause.row_height, &clause.estimated_height) {
         (None, None) => Err("it needs `row_height:` (every row the same height) or `estimated_height:` (rows of different heights)".into()),
         (Some(_), Some(_)) => Err("`row_height:` and `estimated_height:` are alternatives: rows are either all one height or measured".into()),
-        (Some(_), None) if clause.overscan.is_some() || clause.rows.is_some() => Err("`overscan:` and `rows:` belong to `estimated_height:`; a `row_height:` list keeps two spare rows on each side and has no handle".into()),
         _ => match clause.rows.as_deref() {
             Some(rows) if rows.starts_with('$') => Err(format!("`rows:{rows}` names the signal of `Option<VirtualRows>` the list writes to, written bare: `rows:{}`", rows.trim_start_matches('$'))),
             _ => Ok(clause),

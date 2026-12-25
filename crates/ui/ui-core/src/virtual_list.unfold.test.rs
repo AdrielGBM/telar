@@ -58,29 +58,20 @@ impl Mounted {
                         .a11y_label(move || format!("Row {item}"));
                         Ok(box_item(row))
                     };
-                    let list = match measured {
-                        false => VirtualList::grouped(
-                            LayoutStyle::column(),
-                            viewport,
-                            ROW,
-                            0,
-                            source,
-                            |item: &usize| *item,
-                            |_| None,
-                            motion,
-                            row,
-                        )?,
-                        true => VirtualList::measured_grouped(
-                            LayoutStyle::column(),
-                            VirtualRows::new(viewport, ROW),
-                            0.0,
-                            source,
-                            |item: &usize| *item,
-                            |_| None,
-                            motion,
-                            row,
-                        )?,
+                    let rows = match measured {
+                        false => VirtualRows::fixed(viewport, ROW),
+                        true => VirtualRows::measured(viewport, ROW),
                     };
+                    let list = VirtualList::grouped(
+                        LayoutStyle::column(),
+                        rows,
+                        0.0,
+                        source,
+                        |item: &usize| *item,
+                        |_| None,
+                        motion,
+                        row,
+                    )?;
                     Ok(box_item(list))
                 },
             )
@@ -389,9 +380,8 @@ fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
         LayoutScrollArea::new_with(LayoutStyle::new().width(VIEW).height(VIEW), |viewport| {
             let list = VirtualList::grouped(
                 LayoutStyle::column(),
-                viewport,
-                ROW,
-                0,
+                VirtualRows::fixed(viewport, ROW),
+                0.0,
                 move || labels.get(),
                 |(id, label): &(usize, &str)| Identified {
                     id: *id,

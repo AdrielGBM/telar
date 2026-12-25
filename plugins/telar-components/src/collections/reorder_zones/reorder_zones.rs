@@ -98,7 +98,7 @@ enum Extent {
     Built(Boxes),
     /// Only the items the scroll shows are built, and every item stands where `rows` places it, across the box `list` the rows are laid out in.
     Rows {
-        rows: VirtualRows,
+        rows: VirtualRows<u64>,
         list: ReadSignal<Rect>,
     },
 }
@@ -343,7 +343,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             let count = count.clone();
             move |laid: ReadSignal<Laid<K>>| {
                 let Laid::Item(key) = laid.peek() else {
-                    return group.room_box();
+                    return group.room_box(None);
                 };
                 let hash = hashed(&key);
                 let built = group.item(
@@ -353,6 +353,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                         wrap: wrap_items,
                         count: count.clone(),
                         counted: false,
+                        height: None,
                     },
                     item(key)?,
                 )?;
@@ -402,20 +403,21 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         &self,
         index: usize,
         Listed { items, item, .. }: Listed<K>,
-        (rows, overscan): (VirtualRows, f32),
+        RowWindow { rows, overscan }: RowWindow<K>,
         Shape {
             label, min_extent, ..
         }: Shape,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let count = counted(&items);
         let keys = hashes(&items);
+        let height = rows.row_height();
         let build = {
             let group = Rc::clone(&self.0);
             let count = count.clone();
             let items = items.clone();
             move |_: usize, laid: ReadSignal<Laid<K>>| {
                 let Laid::Item(key) = laid.peek() else {
-                    return group.room_box();
+                    return group.room_box(height);
                 };
                 let child = item(key.clone())?;
                 group.item(
@@ -425,6 +427,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                         wrap: false,
                         count: count.clone(),
                         counted: true,
+                        height,
                     },
                     child,
                 )
@@ -435,9 +438,9 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             let items = items.clone();
             move || group.laid_out(index, items.get())
         };
-        let list = VirtualList::measured(
+        let list = VirtualList::new(
             LayoutStyle::column(),
-            rows.clone(),
+            rows.rekeyed(),
             overscan,
             source,
             Laid::clone,
@@ -450,7 +453,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             index,
             box_item(list),
             Extent::Rows {
-                rows,
+                rows: rows.rekeyed(),
                 list: list_rect,
             },
             Lane {
@@ -543,6 +546,8 @@ struct ItemLayout {
     count: Reactive<usize>,
     /// Whether the item says where it stands among them all, as an item of a container that builds only some of them has to: a reader cannot count the items that are not built.
     counted: bool,
+    /// How tall the item stands, in a container whose rows all stand as tall; `None` for one as tall as what it holds.
+    height: Option<f32>,
 }
 
 /// Where an item stands now, read through the keys of its container, so an item kept across a move knows its new place.
@@ -567,13 +572,16 @@ fn hashes<K: RowKey>(items: &Reactive<Vec<K>>) -> Rc<dyn Fn() -> Vec<u64>> {
     Rc::new(move || untrack(|| items.get()).iter().map(hashed).collect())
 }
 
-/// The box an item of `size` stands in: padded and at least as tall as a list's row, what it holds centered across it.
-fn item_box(size: ControlSize) -> LayoutStyle {
+/// The box an item of `size` stands in: padded and `height` px tall, or at least as tall as a list's row where none is given, what it holds centered across it.
+fn item_box(size: ControlSize, height: Option<f32>) -> LayoutStyle {
     let tokens = ListTokens::current();
-    LayoutStyle::row()
+    let row = LayoutStyle::row()
         .align(AlignItems::CENTER)
-        .min_height(tokens.row_height(size))
-        .pad_x(tokens.pad_x(size))
+        .pad_x(tokens.pad_x(size));
+    match height {
+        Some(height) => row.height(height).shrink(0.0),
+        None => row.min_height(tokens.row_height(size)),
+    }
 }
 
 /// The place of the item at `index` among `count`.
@@ -646,6 +654,7 @@ impl<P: Clone + 'static> Group<P> {
             wrap,
             count,
             counted,
+            height,
         } = layout;
         let label = self.reports.borrow().label.clone();
         let mut children = vec![child];
@@ -676,7 +685,7 @@ impl<P: Clone + 'static> Group<P> {
             }
         };
         let mut wrapper = StyledContainer::new(
-            item_box(size),
+            item_box(size, height),
             paint(Rc::clone(self), Rc::clone(&place), None),
             children,
         )?
@@ -690,8 +699,8 @@ impl<P: Clone + 'static> Group<P> {
             let place = Rc::clone(&place);
             // Read only inside the restyle effect: `item` runs inside the list's reconcile effect, and a read here would reconcile the list from inside its own event dispatch.
             wrapper = wrapper.styled_by(move || match group.lifted() == Some(place()) {
-                true => group.out_of_flow(item_box(size)),
-                false => item_box(size),
+                true => group.out_of_flow(item_box(size, height)),
+                false => item_box(size, height),
             });
         }
         let mut kept = Step::chords(axis);
@@ -1034,12 +1043,12 @@ impl<P: Clone + 'static> Group<P> {
     }
 
     /// The room the item lifted out of the containers would land in: an empty box of its size, laid out among the items as the item would be.
-    fn room_box(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    fn room_box(&self, row_height: Option<f32>) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let (width, height) = self.lifted_size();
-        Ok(box_item(Container::new(
-            LayoutStyle::new().width(width).height(height),
-            Vec::new(),
-        )?))
+        let room = LayoutStyle::new()
+            .width(width)
+            .height(row_height.unwrap_or(height));
+        Ok(box_item(Container::new(room, Vec::new())?))
     }
 }
 
@@ -1248,18 +1257,7 @@ pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
             "reorder zone: a `virtual` loop runs down its scroll on one line, so its container does not take `wrap_items`"
                 .into(),
         )),
-        Some(RowWindow::Fixed {
-            viewport,
-            row_height,
-        }) => group.windowed_zone(
-            zone,
-            listed,
-            (VirtualRows::new(viewport, row_height), row_height * 2.0),
-            shape,
-        ),
-        Some(RowWindow::Measured { rows, overscan }) => {
-            group.windowed_zone(zone, listed, (rows, overscan), shape)
-        }
+        Some(window) => group.windowed_zone(zone, listed, window, shape),
     }
 }
 
@@ -1347,7 +1345,7 @@ impl<K: RowKey> Markup for ReorderItems<K> {
 struct Listed<K> {
     items: Reactive<Vec<K>>,
     item: ItemBuilder<K>,
-    window: Option<RowWindow>,
+    window: Option<RowWindow<K>>,
 }
 
 impl<K: RowKey> ReorderItems<K> {
@@ -1390,7 +1388,7 @@ impl<K: RowKey> ReorderItems<K> {
 /// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::__markup::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
 pub struct ReorderSink<K: 'static> {
     loops: Vec<Items<K>>,
-    window: Option<RowWindow>,
+    window: Option<RowWindow<K>>,
 }
 
 impl<K: RowKey> ReorderSink<K> {
@@ -1436,7 +1434,7 @@ impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
 
     fn windowed<T: RowItem>(
         &mut self,
-        window: RowWindow,
+        window: RowWindow<K>,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
