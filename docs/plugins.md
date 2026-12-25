@@ -28,11 +28,13 @@ the Rust that reads the app.
 `crates/` holds `telar`, the kernel crates behind it, and host-side tooling in `crates/tools/`. A crate that a
 `telar` feature pulls in and compiles into the target is core and lives there, even when it is opt-in.
 
-The layering runs one way, in every dependency kind, tests included. Nothing under `crates/` depends on
+The layering runs one way, in every dependency kind. Nothing under `crates/` depends on
 `plugins/`: the facade never names a plugin, and a plugin reaches an application through the application's own
 manifest. And a plugin depends on no crate under `crates/` but `telar`: what it needs from the kernel is
 re-exported by the facade, and what only a plugin needs sits behind the features `telar` lists under *For
-plugins*, hidden from its documentation. `.github/scripts/check-layering.sh` fails the build on either.
+plugins*, hidden from its documentation. One crate is open to it besides, as a dev-dependency alone:
+`test-generated`, which checks a law over generated inputs. `.github/scripts/check-layering.sh` fails the build
+on any other.
 
 That check sees only this repository: the workspace and every crate in it with a workspace of its own, which
 puts a guest crate under `fixtures/` with the applications, free to depend on anything. A plugin you write
