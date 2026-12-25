@@ -145,7 +145,7 @@ fn list(
     let column = LayoutStyle::column;
     let place = {
         let row = row.clone();
-        move |_: usize, note| row(note)
+        move |_, note| row(note)
     };
     Ok(match held {
         Held::List => box_item(ReactiveList::new(column(), source, key, row)?),

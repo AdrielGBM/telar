@@ -633,7 +633,7 @@ impl<K: RowKey> Menu<K> {
             source,
             ShownRow::key,
             ShownRow::group,
-            move |_, shown| menu.row(&built, shown),
+            move |shown| menu.row(&built, shown),
             kept,
         )
     }

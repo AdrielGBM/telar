@@ -120,7 +120,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     (36) as f32 * 2.0,
                     { let pairs = pairs.clone(); move || pairs.get() },
                     |(id, name)| *id,
-                    move |_: usize, __item| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    move |_, __item| -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
                         let done = signal(false);
                         let __row_3 = {

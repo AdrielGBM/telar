@@ -1887,3 +1887,85 @@ fn a_field_in_a_node_s_action_is_a_cell_enter_enters_and_escape_leaves() {
     mounted.key(NamedKey::Home);
     assert_eq!(pointed(&mounted).as_deref(), Some("Inputs"));
 }
+
+/// What is typed in a field of a node's action stays in it, the keyboard with it, as a node comes above it and a branch above it opens and shuts.
+#[test]
+fn a_node_keeps_the_text_typed_in_its_action_as_rows_come_and_go_above_it() {
+    let action = Template::one(move |node: Node| {
+        crate::text_input(
+            crate::TextInputProps::props()
+                .label(format!("Rename {}", node.label))
+                .label_hidden(true)
+                .value(signal(String::new()))
+                .build(),
+        )
+    });
+    let nodes = signal(catalog());
+    let mut mounted = Mounted::focused(catalog(), |props| {
+        let nodes = Reactive::of(move || nodes.get());
+        props.items(nodes).action(action)
+    });
+    let field = |mounted: &Mounted| {
+        relayout_if_dirty();
+        telar::inspect::snapshot(&mounted.tree.commands())
+            .into_iter()
+            .find(|node| node.name == "Rename About" && node.role == Role::TextInput)
+            .map(|node| {
+                let typed = node
+                    .value
+                    .and_then(|value| value.text().map(str::to_string));
+                (typed.unwrap_or_default(), node.focused)
+            })
+    };
+    mounted.key(NamedKey::ArrowDown);
+    mounted.key(NamedKey::ArrowDown);
+    mounted.key(NamedKey::End);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Rename About"));
+    mounted.key(NamedKey::Enter);
+    mounted.type_char('A');
+    mounted.type_char('b');
+    let typed = Some(("Ab".to_string(), true));
+    assert_eq!(field(&mounted), typed);
+
+    nodes.update(|nodes| nodes.insert(0, node("new", "New")));
+    assert_eq!(field(&mounted), typed, "a node came above");
+
+    mounted.expanded.set(set(&["inputs"]));
+    assert_eq!(field(&mounted), typed, "a branch above opened");
+
+    mounted.expanded.set(set(&[]));
+    assert_eq!(field(&mounted), typed, "and shut");
+}
+
+/// A row says its node's name, detail, state and place as they change, whether it is a leaf or becomes a branch.
+#[test]
+fn a_row_follows_what_its_node_now_says() {
+    let nodes = signal(vec![node("a", "Alpha"), node("b", "Beta")]);
+    let tree = Mounted::shaped(Vec::new(), 400.0, |props| {
+        props.items(Reactive::of(move || nodes.get()))
+    });
+    let place = |name: &str| tree.row(name).position.map(|at| at.position.get());
+    assert_eq!((place("Beta"), tree.row("Beta").expanded), (Some(2), None));
+
+    nodes.update(|nodes| {
+        let changed = nodes.remove(1).with_detail("new").disabled(true);
+        nodes.insert(0, changed);
+        nodes[0].label = "Gamma".into();
+    });
+    let row = tree.row("Gamma");
+    assert_eq!(tree.names(), ["Gamma", "Alpha"]);
+    assert_eq!(
+        (place("Gamma"), row.description.as_deref(), row.enabled),
+        (Some(1), Some("new"), false)
+    );
+
+    nodes.update(|nodes| nodes[0] = node("b", "Gamma").with_children([node("c", "Delta")]));
+    let row = tree.row("Gamma");
+    assert_eq!(
+        (row.description, row.enabled, row.expanded),
+        (None, true, Some(false))
+    );
+    tree.expanded.set(set(&["b"]));
+    assert_eq!(tree.names(), ["Gamma", "Delta", "Alpha"]);
+    assert_eq!(tree.row("Gamma").expanded, Some(true));
+}

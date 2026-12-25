@@ -46,7 +46,7 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
             (64) as f32 * 2.0,
             { let notes = notes.clone(); move || notes.get() },
             |note| note.id,
-            move |_: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |_, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __col_0 = {
                     let __text_0 = {
                         Text::declaring(

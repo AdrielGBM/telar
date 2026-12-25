@@ -477,7 +477,7 @@ impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        let row = move |_, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
         let list = VirtualList::new(
             LayoutStyle::new().flex_column(),
             window.rows,
@@ -502,7 +502,7 @@ impl MarkupVirtualPositional for ChildrenSink {
         source: impl Fn() -> Vec<T> + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        let row = move |_: usize, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        let row = move |_, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
         let list = VirtualList::positional(
             LayoutStyle::new().flex_column(),
             window.rows,

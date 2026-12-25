@@ -415,7 +415,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             let group = Rc::clone(&self.0);
             let count = count.clone();
             let items = items.clone();
-            move |_: usize, laid: ReadSignal<Laid<K>>| {
+            move |_, laid: ReadSignal<Laid<K>>| {
                 let Laid::Item(key) = laid.peek() else {
                     return group.room_box(height);
                 };

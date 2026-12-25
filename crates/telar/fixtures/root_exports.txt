@@ -157,7 +157,6 @@ HistorySink
 HistoryStep
 HistoryUpdate
 IconName
-Identified
 Image
 ImageData
 ImageDataError
@@ -211,7 +210,6 @@ LinkCatcher
 LinkFollowing
 LinkOpening
 LinkTarget
-ListKey
 LoadingMotion
 LocalDate
 LocaleTag

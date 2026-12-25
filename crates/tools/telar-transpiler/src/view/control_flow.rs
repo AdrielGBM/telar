@@ -655,7 +655,7 @@ impl ViewGen<'_> {
         let pattern = block.pattern.trim();
         let var = self.next_variable_name("node");
 
-        let row = self.emit_item_closure(block, "_: usize, ", &pad);
+        let row = self.emit_item_closure(block, "_, ", &pad);
         let list = match key_expr {
             Some(_) => "VirtualList::new",
             None => "VirtualList::positional",

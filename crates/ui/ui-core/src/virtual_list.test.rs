@@ -1,6 +1,5 @@
 mod measured {
     use std::cell::{Cell, RefCell};
-    use std::collections::BTreeMap;
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle, NodeId};
@@ -27,7 +26,8 @@ mod measured {
         viewport: ScrollViewport,
         rows: VirtualRows<usize>,
         items: RwSignal<Vec<Item>>,
-        live: Rc<RefCell<BTreeMap<usize, NodeId>>>,
+        /// Where each row built stands now, and its node.
+        live: Rc<RefCell<Vec<(ReadSignal<usize>, NodeId)>>>,
         builds: Rc<RefCell<usize>>,
         runs: Rc<Cell<usize>>,
         kept: RwSignal<Vec<usize>>,
@@ -71,7 +71,7 @@ mod measured {
             reset_layout_runtime();
             set_surface_size(geometry_core::Size::new(WIDTH, VIEW));
             let items = signal(items);
-            let live: Rc<RefCell<BTreeMap<usize, NodeId>>> = Rc::default();
+            let live: Rc<RefCell<Vec<(ReadSignal<usize>, NodeId)>>> = Rc::default();
             let builds = Rc::new(RefCell::new(0));
             let runs = Rc::new(Cell::new(0));
             let kept = signal(Vec::new());
@@ -114,14 +114,11 @@ mod measured {
                                     RenderNode::Empty
                                 })?;
                                 let node = row.layout_node();
-                                live.borrow_mut().insert(at, node);
+                                live.borrow_mut().push((at, node));
                                 *builds.borrow_mut() += 1;
                                 let live = Rc::clone(&live);
                                 on_cleanup(move || {
-                                    let mut live = live.borrow_mut();
-                                    if live.get(&at) == Some(&node) {
-                                        live.remove(&at);
-                                    }
+                                    live.borrow_mut().retain(|(_, built)| *built != node)
                                 });
                                 Ok(box_item(row))
                             },
@@ -180,15 +177,20 @@ mod measured {
         }
 
         fn built(&self) -> Vec<usize> {
-            self.live.borrow().keys().copied().collect()
+            let mut built: Vec<usize> =
+                self.live.borrow().iter().map(|(at, _)| at.peek()).collect();
+            built.sort_unstable();
+            built
+        }
+
+        fn node(&self, at: usize) -> NodeId {
+            let live = self.live.borrow();
+            let built = live.iter().find(|(place, _)| place.peek() == at);
+            built.unwrap_or_else(|| panic!("row {at} is built")).1
         }
 
         fn laid_out(&self, at: usize) -> geometry_core::Rect {
-            let node = *self
-                .live
-                .borrow()
-                .get(&at)
-                .unwrap_or_else(|| panic!("row {at} is built"));
+            let node = self.node(at);
             layout_signal(node).expect("a built row is tracked").get()
         }
 
@@ -288,7 +290,7 @@ mod measured {
     #[test]
     fn a_row_grown_by_less_than_a_pixel_is_measured_again() {
         let list = Mounted::new(numbered(std::iter::repeat_n(20.0, 1000)), 20.0, 0.0);
-        let node = *list.live.borrow().get(&0).expect("the first row is built");
+        let node = list.node(0);
         let placed = list.laid_out(0);
 
         set_layout_style(node, LayoutStyle::new().height(20.3)).unwrap();
@@ -563,7 +565,9 @@ mod measured {
             } else {
                 keys.remove(at);
             }
-            list.rows.rows.adopt(keys.clone());
+            list.rows
+                .rows
+                .adopt(Rc::new(Keys::new(keys.iter().copied())));
         }
         let elapsed = started.elapsed();
         assert_eq!(list.rows.len(), keys.len());
@@ -578,6 +582,7 @@ mod measured {
             top = heights.offset_of(at);
         }
     }
+
     #[test]
     fn a_hundred_thousand_rows_build_a_screenful() {
         let heights = (0..100_000).map(|at| (16 + at % 5 * 8) as f32);
@@ -707,7 +712,6 @@ mod measured {
 
 mod fixed {
     use std::cell::{Cell, RefCell};
-    use std::collections::BTreeMap;
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle};
@@ -737,6 +741,7 @@ mod fixed {
                     || (0..1000).collect::<Vec<usize>>(),
                     |item: &usize| *item,
                     move |at, _| {
+                        let at = at.peek();
                         live.borrow_mut().push(at);
                         let live = Rc::clone(&live);
                         on_cleanup(move || live.borrow_mut().retain(|&built| built != at));
@@ -792,7 +797,7 @@ mod fixed {
         viewport: ScrollViewport,
         items: RwSignal<Vec<Row>>,
         runs: Rc<Cell<usize>>,
-        built: Rc<RefCell<BTreeMap<usize, usize>>>,
+        built: Rc<RefCell<Vec<(ReadSignal<usize>, usize)>>>,
         kept: RwSignal<Vec<usize>>,
     }
 
@@ -801,7 +806,7 @@ mod fixed {
             reset_layout_runtime();
             let items = signal(rows);
             let runs = Rc::new(Cell::new(0));
-            let built: Rc<RefCell<BTreeMap<usize, usize>>> = Rc::default();
+            let built: Rc<RefCell<Vec<(ReadSignal<usize>, usize)>>> = Rc::default();
             let kept = signal(Vec::new());
             let mut handed = None;
             let scroll = {
@@ -821,13 +826,10 @@ mod fixed {
                             |row: &Row| row.0,
                             move |at, row: ReadSignal<Row>| {
                                 let (id, _) = row.peek();
-                                built.borrow_mut().insert(at, id);
+                                built.borrow_mut().push((at, id));
                                 let built = Rc::clone(&built);
                                 on_cleanup(move || {
-                                    let mut built = built.borrow_mut();
-                                    if built.get(&at) == Some(&id) {
-                                        built.remove(&at);
-                                    }
+                                    built.borrow_mut().retain(|(_, built)| *built != id)
                                 });
                                 Ok(box_item(Canvas::new(
                                     LayoutStyle::new().height(20.0),
@@ -863,11 +865,14 @@ mod fixed {
         }
 
         fn built(&self) -> Vec<(usize, usize)> {
-            self.built
+            let mut built: Vec<(usize, usize)> = self
+                .built
                 .borrow()
                 .iter()
-                .map(|(&at, &id)| (at, id))
-                .collect()
+                .map(|(at, id)| (at.peek(), *id))
+                .collect();
+            built.sort_unstable();
+            built
         }
     }
 
@@ -1080,7 +1085,7 @@ mod positional {
     }
 
     fn label(
-        _at: usize,
+        _: ReadSignal<usize>,
         held: ReadSignal<&'static str>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         Ok(box_item(crate::Text::new(
@@ -1173,7 +1178,7 @@ mod positional {
             let items = signal((0..100u32).map(|at| (at, 0u32)).collect::<Vec<_>>());
             let runs: Rc<Cell<usize>> = Rc::default();
             let counted = Rc::clone(&runs);
-            let row = move |_at: usize, held: ReadSignal<(u32, u32)>| {
+            let row = move |_, held: ReadSignal<(u32, u32)>| {
                 let counted = Rc::clone(&counted);
                 effect(move || {
                     held.get();

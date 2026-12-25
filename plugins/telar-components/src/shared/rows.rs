@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ListKey, ReadSignal, RowGroup, RowItem, RunMotion,
-    RwSignal, ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, ReadSignal, RowGroup, RowItem, RunMotion, RwSignal,
+    ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -209,12 +209,12 @@ impl RowPlaces {
         cursor: impl Fn() -> Option<usize> + 'static,
     ) -> Result<VirtualList, LayoutError>
     where
-        Key: ListKey + 'static,
+        Key: Hash + 'static,
         Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let list = VirtualList::grouped(
             LayoutStyle::column(),
@@ -224,7 +224,7 @@ impl RowPlaces {
             key,
             group,
             self.runs,
-            build,
+            move |_, item| build(item),
         )?;
         Ok(list.keep_built(move || cursor().into_iter().collect()))
     }

@@ -4,7 +4,7 @@ use crate::test_support::tick_at;
 use geometry_core::{Color, Point, Transform};
 use layout_core::AvailableSpace;
 use motion_core::{Easing, tween};
-use renderer_core::{DrawCommand, Paint, ShapeStyle};
+use renderer_core::{DrawCommand, Paint, RectStyle, ShapeStyle};
 use ui_tree::ComponentList;
 use web_time::Instant;
 
@@ -16,6 +16,7 @@ use crate::focus;
 use crate::layout_item::box_item;
 use crate::presence::exits_in_flight_signal;
 use crate::scroll_area::LayoutScrollArea;
+use crate::styled_container::StyledContainer;
 
 const ROW: f32 = 20.0;
 const VIEW: f32 = 200.0;
@@ -369,9 +370,9 @@ fn with_reduced_motion_a_run_comes_and_goes_at_once() {
     assert_eq!((shut.1, shut.2), (0.0, 0));
 }
 
-/// A row whose key changes but not its identity is built again where it stands, while the rows around it neither open nor shut.
+/// A row that keeps its key follows what its item now says, while the rows around it neither open nor shut.
 #[test]
-fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
+fn a_row_that_keeps_its_key_shows_its_new_words_and_opens_nothing() {
     reset_layout_runtime();
     focus::clear();
     set_surface_size(geometry_core::Size::new(VIEW, VIEW));
@@ -383,21 +384,18 @@ fn a_row_identified_apart_from_what_it_shows_is_rebuilt_in_place() {
                 VirtualRows::fixed(viewport, ROW),
                 0.0,
                 move || labels.get(),
-                |(id, label): &(usize, &str)| Identified {
-                    id: *id,
-                    shown: *label,
-                },
+                |(id, _): &(usize, &str)| *id,
                 |_| None,
                 RunMotion::Unfold(tween(Duration::from_millis(PLAY_MS), Easing::Linear)),
                 |_, row: ReadSignal<(usize, &'static str)>| {
-                    let (id, label) = row.peek();
+                    let (id, _) = row.peek();
                     let row = StyledContainer::new(
                         LayoutStyle::new().height(ROW).shrink(0.0),
                         move |_: Rect| RectStyle::default().with_fill(painted(id)),
                         Vec::new(),
                     )?
                     .presented(Role::Option, || {})
-                    .a11y_label(move || label.to_string());
+                    .a11y_label(move || row.with(|(_, label)| label.to_string()));
                     Ok(box_item(row))
                 },
             )?;

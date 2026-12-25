@@ -55,7 +55,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
                 (96) as f32,
                 { let notes = notes.clone(); move || notes.get() },
                 |note| note.id,
-                move |_: usize, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                move |_, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let __col_1 = {
                         let __text_0 = {
                             Text::declaring(

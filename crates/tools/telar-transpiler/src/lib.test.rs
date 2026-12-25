@@ -1196,7 +1196,7 @@ fn a_virtual_loop_builds_only_the_rows_its_scroll_shows() {
         "and the scroll hands its viewport over for it:\n{code}"
     );
     assert!(
-        code.contains("move |_: usize, row|"),
+        code.contains("move |_, row|"),
         "with the item's reading handed to the row:\n{code}"
     );
 }
@@ -1282,7 +1282,7 @@ fn a_keyless_virtual_loop_keys_rows_on_their_index_and_reads_the_item_signal() {
             "no key closure is written for it:\n{code}"
         );
         assert!(
-            code.contains("move |_: usize, row|")
+            code.contains("move |_, row|")
                 && code.contains("move || format!(\"{}\", row.get().name)"),
             "the row takes its item signal and its text follows it:\n{code}"
         );
@@ -1294,7 +1294,7 @@ fn a_keyless_virtual_loop_binds_a_reading_of_each_name_its_pattern_takes() {
     let src = "[logic]\n[view]\nscroll height:400\n    for (a, b) in $pairs virtual row_height:32\n        text \"{$b}\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains("VirtualList::positional(") && code.contains("move |_: usize, __item|"),
+        code.contains("VirtualList::positional(") && code.contains("move |_, __item|"),
         "{code}"
     );
     assert!(

@@ -1002,7 +1002,7 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
             source,
             |row: &Rc<TableLine<K>>| row.built_under(),
             |_| None,
-            move |_, row| grid_row(&table, &row.peek()),
+            move |row| grid_row(&table, &row.peek()),
             cursor,
         )?
     };

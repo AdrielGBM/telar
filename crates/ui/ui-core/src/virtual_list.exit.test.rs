@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
 use motion_core::{Easing, tween};
+use renderer_core::RectStyle;
 use ui_tree::ComponentList;
 use web_time::Instant;
 
@@ -14,6 +15,7 @@ use crate::focus;
 use crate::layout_item::box_item;
 use crate::presence::{Transition, exits_in_flight_signal};
 use crate::scroll_area::LayoutScrollArea;
+use crate::styled_container::StyledContainer;
 
 const ROW: f32 = 20.0;
 const VIEW: f32 = 200.0;

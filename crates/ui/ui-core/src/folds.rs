@@ -23,7 +23,7 @@ pub(crate) struct Change {
 
 /// A run of rows taken out of a list.
 struct Removed {
-    ids: Vec<u64>,
+    keys: Vec<u64>,
     /// How tall each of them stood.
     heights: Vec<f32>,
     /// The row it followed, `None` for a run at the top.
@@ -31,14 +31,14 @@ struct Removed {
 }
 
 impl Change {
-    /// What changed from the rows `old` names to those `new` names, each by its identity, `height` telling how tall a row of `old` stood by its index there.
+    /// What changed from the rows `old` names to those `new` names, each by its key, `height` telling how tall a row of `old` stood by its index there.
     pub(crate) fn between(old: &[u64], new: &[u64], height: impl Fn(usize) -> f32) -> Self {
         let was: HashSet<u64> = old.iter().copied().collect();
         let is: HashSet<u64> = new.iter().copied().collect();
         let removed = runs(old.len(), |at| !is.contains(&old[at]))
             .into_iter()
             .map(|run| Removed {
-                ids: old[run.clone()].to_vec(),
+                keys: old[run.clone()].to_vec(),
                 heights: run.clone().map(&height).collect(),
                 after: run.start.checked_sub(1).map(|at| old[at]),
             })
@@ -65,8 +65,8 @@ fn runs(count: usize, member: impl Fn(usize) -> bool) -> Vec<Range<usize>> {
 /// One run opening or shutting.
 struct Fold {
     /// The identities of its rows, top to bottom.
-    ids: Vec<u64>,
-    /// Where each of its rows is among them, by identity.
+    keys: Vec<u64>,
+    /// Where each of its rows is among them, by key.
     places: HashMap<u64, usize>,
     stand: Stand,
     /// The most of its height it plays: from its top to the view's bottom edge when it started, so a run running past the view opens what shows of it over the whole motion, and the rest of it comes at once.
@@ -117,16 +117,16 @@ impl Stand {
 fn anchor(after: Option<u64>, placed: &HashMap<u64, usize>) -> Option<usize> {
     match after {
         None => Some(0),
-        Some(id) => placed.get(&id).map(|at| at + 1),
+        Some(key) => placed.get(&key).map(|at| at + 1),
     }
 }
 
-/// Where the rows `ids` names start among rows placed as `placed` says, while they still stand together in order.
-fn contiguous(ids: &[u64], placed: &HashMap<u64, usize>) -> Option<usize> {
-    let first = *placed.get(ids.first()?)?;
-    ids.iter()
+/// Where the rows `keys` names start among rows placed as `placed` says, while they still stand together in order.
+fn contiguous(keys: &[u64], placed: &HashMap<u64, usize>) -> Option<usize> {
+    let first = *placed.get(keys.first()?)?;
+    keys.iter()
         .enumerate()
-        .all(|(k, id)| placed.get(id) == Some(&(first + k)))
+        .all(|(k, key)| placed.get(key) == Some(&(first + k)))
         .then_some(first)
 }
 
@@ -158,7 +158,7 @@ impl Fold {
     /// How tall its rows stand together once open.
     fn whole(&self, rows: &RowHeights) -> f32 {
         match &self.stand {
-            Stand::Arriving { at } => rows.offset_of(at + self.ids.len()) - rows.offset_of(*at),
+            Stand::Arriving { at } => rows.offset_of(at + self.keys.len()) - rows.offset_of(*at),
             Stand::Leaving { whole, .. } => *whole,
         }
     }
@@ -190,7 +190,7 @@ pub(crate) struct Folds {
     folds: RefCell<Vec<Fold>>,
     /// Bumped whenever a run starts, turns back, or has played.
     revision: RwSignal<u64>,
-    /// The departure of each row built now, by its identity, which a run it leaves with plays out.
+    /// The departure of each row built now, by its key, which a run it leaves with plays out.
     cells: RefCell<HashMap<u64, Departure>>,
 }
 
@@ -227,7 +227,7 @@ impl Folds {
         folds
     }
 
-    /// Takes in `change`, after which the list's rows are `new` by identity and stand as `rows` says by index, with `band`, from its top to its bottom edge, on screen: each run of it whose top is on screen opens or shuts from there, a run turning back the way it came where the change undoes it.
+    /// Takes in `change`, after which the list's rows are `new` by key and stand as `rows` says by index, with `band`, from its top to its bottom edge, on screen: each run of it whose top is on screen opens or shuts from there, a run turning back the way it came where the change undoes it.
     pub(crate) fn apply(
         &self,
         change: Change,
@@ -258,32 +258,33 @@ impl Folds {
             return;
         };
         let placed: HashMap<u64, usize> =
-            new.iter().enumerate().map(|(at, id)| (*id, at)).collect();
+            new.iter().enumerate().map(|(at, key)| (*key, at)).collect();
         let mut arrived: Vec<Option<Range<usize>>> = change.arrived.into_iter().map(Some).collect();
         let mut removed: Vec<Option<Removed>> = change.removed.into_iter().map(Some).collect();
         let mut folds = Vec::new();
         let previous = std::mem::take(&mut *self.folds.borrow_mut());
         for mut fold in previous {
             let stays = match fold.arriving() {
-                true => match take(&mut removed, |run| run.ids == fold.ids) {
+                true => match take(&mut removed, |run| run.keys == fold.keys) {
                     Some(run) => Stand::leaving(run.after, run.heights, &placed)
                         .map(|stand| {
                             fold.stand = stand;
                             fold.progress.retarget(0.0);
                         })
                         .is_some(),
-                    None => contiguous(&fold.ids, &placed)
+                    None => contiguous(&fold.keys, &placed)
                         .map(|at| fold.stand = Stand::Arriving { at })
                         .is_some(),
                 },
-                false => match take(&mut arrived, |run| new[run.clone()] == fold.ids[..]) {
+                false => match take(&mut arrived, |run| new[run.clone()] == fold.keys[..]) {
                     Some(run) => {
                         fold.stand = Stand::Arriving { at: run.start };
                         fold.progress.retarget(1.0);
                         true
                     }
                     None => {
-                        fold.ids.iter().all(|id| !placed.contains_key(id)) && fold.follow(&placed)
+                        fold.keys.iter().all(|key| !placed.contains_key(key))
+                            && fold.follow(&placed)
                     }
                 },
             };
@@ -313,14 +314,14 @@ impl Folds {
                     self.begin(new[run].to_vec(), Stand::Arriving { at }, bottom - start)
                 }
                 Fresh::Leaving(Removed {
-                    ids,
+                    keys,
                     heights,
                     after,
                 }) => {
                     let Some(stand) = Stand::leaving(after, heights, &placed) else {
                         continue;
                     };
-                    let fold = self.begin(ids, stand, bottom - start);
+                    let fold = self.begin(keys, stand, bottom - start);
                     self.play_out(&fold);
                     fold
                 }
@@ -332,8 +333,8 @@ impl Folds {
         self.revision.update(|n| *n = n.wrapping_add(1));
     }
 
-    /// A run of the rows `ids`, standing as `stand` says, playing at most `cap` of its height, opening from shut or shutting from open.
-    fn begin(&self, ids: Vec<u64>, stand: Stand, cap: f32) -> Fold {
+    /// A run of the rows `keys`, standing as `stand` says, playing at most `cap` of its height, opening from shut or shutting from open.
+    fn begin(&self, keys: Vec<u64>, stand: Stand, cap: f32) -> Fold {
         let (from, to) = match stand {
             Stand::Arriving { .. } => (0.0, 1.0),
             Stand::Leaving { .. } => (1.0, 0.0),
@@ -344,8 +345,8 @@ impl Folds {
         });
         progress.retarget(to);
         Fold {
-            places: ids.iter().enumerate().map(|(k, id)| (*id, k)).collect(),
-            ids,
+            places: keys.iter().enumerate().map(|(k, key)| (*key, k)).collect(),
+            keys,
             stand,
             cap,
             progress,
@@ -356,9 +357,9 @@ impl Folds {
     /// Has each row of the leaving `fold` that is built and that it plays wait for it before it goes, out of reach meanwhile.
     fn play_out(&self, fold: &Fold) {
         let cells = self.cells.borrow();
-        for (k, id) in fold.ids.iter().enumerate() {
+        for (k, key) in fold.keys.iter().enumerate() {
             if fold_plays(fold, k)
-                && let Some(departure) = cells.get(id)
+                && let Some(departure) = cells.get(key)
             {
                 departure.declare(self.mount(fold));
             }
@@ -451,28 +452,28 @@ impl Folds {
             .collect()
     }
 
-    /// Whether the row `id`, taken out of the list, shuts with a run rather than going at once.
-    pub(crate) fn plays_exit(&self, id: u64) -> bool {
+    /// Whether the row `key`, taken out of the list, shuts with a run rather than going at once.
+    pub(crate) fn plays_exit(&self, key: u64) -> bool {
         self.folds.borrow().iter().any(|fold| {
-            !fold.arriving() && fold.places.get(&id).is_some_and(|&k| fold_plays(fold, k))
+            !fold.arriving() && fold.places.get(&key).is_some_and(|&k| fold_plays(fold, k))
         })
     }
 
-    /// Whether the row `id` is in a run playing now, read reactively.
-    pub(crate) fn holds(&self, id: u64) -> bool {
+    /// Whether the row `key` is in a run playing now, read reactively.
+    pub(crate) fn holds(&self, key: u64) -> bool {
         self.revision.get();
         self.folds
             .borrow()
             .iter()
-            .any(|fold| fold.places.contains_key(&id))
+            .any(|fold| fold.places.contains_key(&key))
     }
 
-    /// The share of its height the row `id` stands at while a run it is in plays, `None` otherwise, read reactively.
-    pub(crate) fn share(&self, id: u64, rows: &RowHeights) -> Option<f32> {
+    /// The share of its height the row `key` stands at while a run it is in plays, `None` otherwise, read reactively.
+    pub(crate) fn share(&self, key: u64, rows: &RowHeights) -> Option<f32> {
         self.revision.get();
         let folds = self.folds.borrow();
-        let fold = folds.iter().find(|fold| fold.places.contains_key(&id))?;
-        let (offset, height) = fold.row(rows, fold.places[&id]);
+        let fold = folds.iter().find(|fold| fold.places.contains_key(&key))?;
+        let (offset, height) = fold.row(rows, fold.places[&key]);
         let open = fold.open(rows, fold.progress.get());
         Some(match height > 0.0 {
             true => ((open - offset) / height).clamp(0.0, 1.0),
@@ -480,25 +481,25 @@ impl Folds {
         })
     }
 
-    /// Notes the row `id`, built now under `departure`, until it is disposed: a row of an opening run plays that run if it leaves, and any row plays a run it later leaves with.
-    pub(crate) fn enroll(self: &Rc<Self>, id: u64, departure: Departure) {
+    /// Notes the row `key`, built now under `departure`, until it is disposed: a row of an opening run plays that run if it leaves, and any row plays a run it later leaves with.
+    pub(crate) fn enroll(self: &Rc<Self>, key: u64, departure: Departure) {
         if let Some(fold) = self
             .folds
             .borrow()
             .iter()
-            .find(|fold| fold.arriving() && fold.places.contains_key(&id))
+            .find(|fold| fold.arriving() && fold.places.contains_key(&key))
         {
             departure.declare(self.mount(fold));
         }
-        self.cells.borrow_mut().insert(id, departure.clone());
+        self.cells.borrow_mut().insert(key, departure.clone());
         let folds = Rc::downgrade(self);
         on_cleanup(move || {
             let Some(folds) = folds.upgrade() else {
                 return;
             };
             let mut cells = folds.cells.borrow_mut();
-            if cells.get(&id).is_some_and(|held| held.is(&departure)) {
-                cells.remove(&id);
+            if cells.get(&key).is_some_and(|held| held.is(&departure)) {
+                cells.remove(&key);
             }
         });
     }

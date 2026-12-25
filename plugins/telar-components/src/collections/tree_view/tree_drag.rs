@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use telar::{
     AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, Handler,
-    LayoutError, LayoutItem, Memo, NodeId, Rect, StyledContainer, layout_signal,
+    LayoutError, LayoutItem, Memo, NodeId, ReadSignal, Rect, StyledContainer, layout_signal,
 };
 
 use super::tree_view::{Row, ShownRows, TreeNode};
@@ -38,8 +38,11 @@ pub(super) struct TreeRows<K: RowKey> {
 
 /// A tree's part in a drag, as the tree uses it once built, whatever the session carries.
 pub(super) trait Dragging<K> {
-    /// `row`, the box of the row showing `node`, made an item of the session when the node carries anything.
-    fn item(self: Rc<Self>, row: StyledContainer, node: &TreeNode<K>) -> StyledContainer;
+    /// Whether `node` is carried as anything, and so its row is an item of the session.
+    fn carries(&self, node: &TreeNode<K>) -> bool;
+    /// `row`, the box of the row `shown` reads, made an item of the session.
+    fn item(self: Rc<Self>, row: StyledContainer, shown: ReadSignal<Rc<Row<K>>>)
+    -> StyledContainer;
     /// Registers `list`, the box the rows are laid out in, as an area of the session, until the tree goes.
     fn register(self: Rc<Self>, list: NodeId);
     /// Where among the rows shown the payload in hand would land, reactively.
@@ -183,21 +186,26 @@ impl<K: RowKey, P: Clone + 'static> Bound<K, P> {
 }
 
 impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
-    fn item(self: Rc<Self>, row: StyledContainer, node: &TreeNode<K>) -> StyledContainer {
-        if (self.rules.carries)(node).is_none() {
-            return row;
-        }
+    fn carries(&self, node: &TreeNode<K>) -> bool {
+        (self.rules.carries)(node).is_some()
+    }
+
+    fn item(
+        self: Rc<Self>,
+        row: StyledContainer,
+        shown: ReadSignal<Rc<Row<K>>>,
+    ) -> StyledContainer {
         let from = row.layout_node();
-        let label = node.label.clone();
         let item = DragItem::new({
-            let (bound, node) = (Rc::clone(&self), node.clone());
+            let bound = Rc::clone(&self);
             move || {
-                let payload = (bound.rules.carries)(&node)?;
-                *bound.picked.borrow_mut() = Some((from, node.id.clone()));
+                let row = shown.peek();
+                let payload = (bound.rules.carries)(&row.node)?;
+                *bound.picked.borrow_mut() = Some((from, row.node.id.clone()));
                 Some(payload)
             }
         })
-        .label(move || label.to_string());
+        .label(move || shown.with(|row| row.node.label.to_string()));
         self.session.item(row, item)
     }
 

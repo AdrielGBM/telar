@@ -21,7 +21,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use reactive_core::{SurfaceHandle, enter_surface_if_alive};
 
 use crate::focus;
-use crate::input_region::{Targets, visible_rect};
+use crate::input_region::{Rank, Targets, document_position, visible_rect};
 
 /// Whether the snapshot reads `command`, for a runner that keeps the last frame's reading between frames rather than the whole frame.
 ///
@@ -786,6 +786,7 @@ fn arrange(
         .map(|i| Leaf {
             key: keys[i],
             place: slots[i].map(|(_, place)| place),
+            node: found[i].holds.or(found[i].within),
             turns: &turns_within[i],
         })
         .collect();
@@ -831,11 +832,45 @@ fn held_slot(
     None
 }
 
-/// Where a node found falls among its siblings: its key and its place in a paragraph, as [`Found`] says them, and the [turns](Turns) between the node holding it and it.
+/// Where a node found falls among its siblings: its key and its place in a paragraph, as [`Found`] says them, the box it was read for or is drawn in, and the [turns](Turns) between the node holding it and it.
 struct Leaf<'a> {
     key: Rect,
     place: Option<u32>,
+    node: Option<NodeId>,
     turns: &'a [NodeId],
+}
+
+/// Where boxes that stand at one place on screen fall in the document, each looked up once: a row opening from no height starts where the next one does, and is read before it.
+#[derive(Default)]
+struct DocumentOrder {
+    roots: Vec<NodeId>,
+    places: FxHashMap<NodeId, (usize, Vec<Rank>)>,
+}
+
+impl DocumentOrder {
+    fn compare(&mut self, a: Option<NodeId>, b: Option<NodeId>) -> std::cmp::Ordering {
+        match (a, b) {
+            (Some(a), Some(b)) => {
+                self.look_up(a);
+                self.look_up(b);
+                self.places[&a].cmp(&self.places[&b])
+            }
+            _ => b.is_some().cmp(&a.is_some()),
+        }
+    }
+
+    fn look_up(&mut self, node: NodeId) {
+        if self.places.contains_key(&node) {
+            return;
+        }
+        let place = document_position(node);
+        let root = self.roots.iter().position(|&root| root == place.root);
+        let root = root.unwrap_or_else(|| {
+            self.roots.push(place.root);
+            self.roots.len() - 1
+        });
+        self.places.insert(node, (root, place.path));
+    }
 }
 
 /// The boxes of a frame that read in another direction than the box around them, or than the surface for one drawn at the top: where the reading direction turns.
@@ -903,6 +938,7 @@ impl Turns {
             }
         }
         let around = self.direction(container, reading);
+        let mut document = DocumentOrder::default();
         siblings.sort_by(|&a, &b| {
             let (along_a, along_b) = (leaves[a].turns, leaves[b].turns);
             let shared = along_a
@@ -916,13 +952,15 @@ impl Turns {
             let side = |i: usize| match leaves[i].turns.get(shared) {
                 Some(piece) => {
                     let (rect, first) = pieces[piece];
-                    (rect, None, first)
+                    (rect, None, Some(*piece), first)
                 }
-                None => (leaves[i].key, leaves[i].place, i),
+                None => (leaves[i].key, leaves[i].place, leaves[i].node, i),
             };
-            let ((rect_a, place_a, first_a), (rect_b, place_b, first_b)) = (side(a), side(b));
+            let (rect_a, place_a, node_a, first_a) = side(a);
+            let (rect_b, place_b, node_b, first_b) = side(b);
             reading_order(rect_a, rect_b, direction)
                 .then(place_a.cmp(&place_b))
+                .then_with(|| document.compare(node_a, node_b))
                 .then(first_a.cmp(&first_b))
         });
     }

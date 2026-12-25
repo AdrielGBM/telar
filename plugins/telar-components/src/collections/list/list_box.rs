@@ -362,7 +362,7 @@ impl<K: RowKey> Options<K> {
                 Shape::Options | Shape::Buttons => shown.group(),
                 Shape::Cells => shown.group().map(RowGroup::of_grid_rows),
             },
-            move |_, shown| options.build_row(shown),
+            move |shown| options.build_row(shown),
             cursor,
         )
     }
