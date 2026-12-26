@@ -147,6 +147,28 @@ impl Outline {
             .is_some_and(|first| first.run == run && first.words == words.text)
     }
 
+    /// What a link of the document reaches in `block`, or in a block it holds: the names of its titles, and the numbers of the footnotes that go back to its words.
+    pub(crate) fn reached_in(&self, block: &Rc<Block>) -> (Vec<Arc<str>>, Vec<usize>) {
+        let (mut titles, mut notes) = (Vec::new(), Vec::new());
+        each_block(&Rc::from([Rc::clone(block)]), &mut |block| {
+            titles.extend(self.title(block.id).cloned());
+            for words in words_of(&block.kind) {
+                let labels = words.runs.iter().map(|run| match &run.held {
+                    Some(Held::Footnote(label)) => self.number(label),
+                    _ => None,
+                });
+                let numbered = labels
+                    .enumerate()
+                    .filter_map(|(run, number)| Some((run, number?)));
+                let first =
+                    numbered.filter(|(run, number)| self.goes_back_to(*number, words, *run));
+                notes.extend(first.map(|(_, number)| number));
+            }
+            true
+        });
+        (titles, notes)
+    }
+
     /// The name the title `id` is reached by.
     pub(crate) fn title(&self, id: BlockId) -> Option<&Arc<str>> {
         self.titles.get(&id)

@@ -118,6 +118,8 @@ pub(crate) struct Drawing {
     pub(crate) heading_level: HeadingLevel,
     /// Whether a title is a place on the page.
     pub(crate) anchors: bool,
+    /// Whether the rows its blocks stand in are the places on the page, which they are built or not, and not the boxes in them.
+    pub(crate) in_rows: bool,
     pub(crate) resolve: Resolve,
     pub(crate) citations: Citations,
     pub(crate) fences: Fences,

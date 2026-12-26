@@ -4,13 +4,14 @@ use crate::document::{Block, BlockKind, Link, TaskMarker};
 use crate::handed::{Citation, CodeBlock};
 use crate::view::blocks::{BlocksProps, blocks};
 use crate::view::drawing::{Citations, Drawing, Fences, MarkdownTokens, Resolve};
+use crate::view::in_view::{BlocksInViewProps, blocks_in_view};
 use crate::view::notes::{NotesProps, notes};
 use crate::view::outline::Outline;
 use crate::view::telling::Teller;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use telar::Destination;
+use telar::{Destination, use_scroll_viewport};
 use telar_components::Grammars;
 
 /// A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help, what a person wrote.
@@ -41,6 +42,9 @@ pub struct Props {
     /// Whether each title is a place on the page, reached by its words in lower case with a hyphen for each space (`#getting-started`), and a link in the text to one goes there. Off by default, since a page may hold several texts with the same titles.
     #[props(default)]
     pub anchors: bool,
+    /// Whether only the blocks the scroll around it shows are built, for a text of hundreds of pages: it is drawn at once, and holds little however long it is. Off by default, since a reader that goes from title to title, and the find of a browser, meet only what is built. A copy takes every block and a link reaches every title, built or not. Where no scroll is around it every block is built.
+    #[props(default)]
+    pub virtualized: bool,
     /// Whether a reader is told of each block once, as more text changes it no longer, for a reply that is watched as it arrives: its words, and how much there is of its code and its tables. What the text holds when it is first drawn whole is not said. Off (the default), it is read in its place. Either way nothing that is still arriving is announced letter by letter, in a `log` or not.
     #[props(default)]
     pub announced: bool,
@@ -96,6 +100,7 @@ let drawing = Drawing {
     line_numbers: props.line_numbers,
     heading_level: props.heading_level,
     anchors,
+    in_rows: false,
     resolve,
     citations,
     fences: Fences {
@@ -110,6 +115,7 @@ let drawing = Drawing {
     root: root.read_only(),
 };
 let has_notes = drawing.outline;
+let viewport = props.virtualized.then(use_scroll_viewport).flatten();
 let teller = props.announced.then(Teller::new);
 let said = teller.as_ref().map(|teller| teller.said());
 let is_silent = {
@@ -127,7 +133,10 @@ if let Some(teller) = teller {
 
 [view]
 col align:stretch min_width:0 gap:$tokens.gap() selectable:$props.selectable track_node_id:root silent:(is_silent())
-    blocks blocks:$document drawing:(drawing.clone())
+    if let Some(viewport) = viewport
+        blocks_in_view blocks:$document drawing:(drawing.clone()) viewport:viewport
+    else
+        blocks blocks:$document drawing:(drawing.clone())
     if $has_notes.notes.len() > 0
         notes drawing:(drawing.clone())
     if let Some(said) = said

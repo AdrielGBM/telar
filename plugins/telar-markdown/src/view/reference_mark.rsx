@@ -23,6 +23,6 @@ let drawing = props.drawing.clone();
 row kept_with_word to:(page_anchor(&drawing.note_name(number))) a11y_label:(strings::with_number(strings::FOOTNOTE, number)) copies:""
         pad_x:(metrics::gap_xs(ControlSize::Small)) font_size:0.75em translate_y:(-RISE * $text.em)
         color:(link_ink())
-    if $props.is_first
+    if $props.is_first && !drawing.in_rows
         box absolute inset_top:0 inset_start:0 page_anchor:(props.drawing.reference_name(number))
     text "{number}"

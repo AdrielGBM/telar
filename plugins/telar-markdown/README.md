@@ -41,6 +41,8 @@ letters would take away, and what is already drawn stays as it was. Colors, face
   letter by letter while it arrives.
 - `on_task:` runs when a person presses the box of a task, with the place of its marker in the text to write the other
   into. Without it the boxes are read and not pressed.
+- `virtualized:true` builds only the blocks the `scroll` around it shows, for a text of hundreds of pages. A copy still
+  takes all of it and a link reaches any title; a reader and the find of a browser meet only what is built.
 - `anchors:true` makes each title a place on the page, reached by its words (`#getting-started`).
 - A picture is a link to it, named by its description: showing one would fetch an address the text chose.
 

@@ -3,8 +3,8 @@ use std::collections::HashMap;
 
 use telar::testing::{center, counted_press, moved, press, release};
 use telar::{
-    AccessNode, Destination, Direction, DrawCommand, Event, HeadingLevel, Key, PressCount,
-    Role, RwSignal, Size, SurfaceCanvas, SurfaceEnv, UriSchemes, signal,
+    AccessNode, Destination, Direction, DrawCommand, Event, HeadingLevel, Key, LayoutError,
+    LayoutItem, PressCount, Role, RwSignal, Size, SurfaceCanvas, SurfaceEnv, UriSchemes, signal,
 };
 use telar_components::{Grammar, Grammars};
 
@@ -40,6 +40,15 @@ impl Shown {
 
     /// A text on a surface whose links go to `uri_schemes`.
     fn on(uri_schemes: UriSchemes, props: MarkdownProps) -> Self {
+        Self::built(Size::new(600.0, 4_000.0), uri_schemes, || markdown(props))
+    }
+
+    /// What `build` returns, filling a surface of `size`.
+    fn built(
+        size: Size,
+        uri_schemes: UriSchemes,
+        build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
+    ) -> Self {
         telar::testing::install_test_face();
         telar::reset_layout_runtime();
         telar::set_clipboard(std::sync::Arc::new(ThreadClipboard));
@@ -48,8 +57,7 @@ impl Shown {
             uri_schemes,
             ..SurfaceEnv::default()
         };
-        let size = Size::new(600.0, 4_000.0);
-        let shown = Self(SurfaceCanvas::new_in(size, &env, || markdown(props)).unwrap());
+        let shown = Self(SurfaceCanvas::new_in(size, &env, build).unwrap());
         shown.0.resize(size);
         shown.settle();
         shown
@@ -402,3 +410,6 @@ mod handed;
 
 #[path = "markdown.telling.test.rs"]
 mod telling;
+
+#[path = "markdown.in_view.test.rs"]
+mod in_view;
