@@ -212,6 +212,9 @@ mod select_test;
 mod separator_test;
 mod shared;
 #[cfg(test)]
+#[path = "layout/sidebar/sidebar.test.rs"]
+mod sidebar_test;
+#[cfg(test)]
 #[path = "feedback/skeleton/skeleton.test.rs"]
 mod skeleton_test;
 #[cfg(test)]
@@ -375,6 +378,11 @@ pub use layout::resizable::resize_handle::{
     resize_handle,
 };
 pub use layout::separator::separator::{SeparatorProps, separator};
+pub use layout::sidebar::context::{SidebarArrangement, SidebarContext, SidebarFold};
+pub use layout::sidebar::sidebar::{SidebarProps, SidebarTokens, sidebar};
+pub use layout::sidebar::sidebar_group::{SidebarGroupProps, sidebar_group};
+pub use layout::sidebar::sidebar_item::{SidebarItemProps, sidebar_item};
+pub use layout::sidebar::sidebar_trigger::{SidebarTriggerProps, sidebar_trigger};
 pub use layout::split_pane::split_pane::{
     PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
 };

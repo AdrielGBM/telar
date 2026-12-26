@@ -384,6 +384,10 @@ pub fn icon_pad(size: ControlSize) -> f32 {
 pub fn icon_size(size: ControlSize) -> f32 {
     use_theme_tokens().icon_size() * size.scale()
 }
+/// How far from its start a control that shows its words after an icon keeps the icon, so it stands where it would in a square control holding it alone.
+pub(crate) fn beside_lone_icon(size: ControlSize) -> f32 {
+    (control_height(size) - icon_size(size)) / 2.0
+}
 /// The side of a box that centers `content` with at least `margin` round it: the margin rounded up to whole pixels, since layout puts every edge on a whole pixel and a box an odd number of pixels wider than what it centers holds it half a pixel to one side.
 pub(crate) fn side_around(content: f32, margin: f32) -> f32 {
     content + 2.0 * margin.ceil()

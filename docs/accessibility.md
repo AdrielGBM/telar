@@ -616,6 +616,27 @@ content follows its button (see [keyboard.md](keyboard.md#where-tab-goes-at-the-
 Tab from its last control goes on to the next item, Down hands the keyboard to its first control while it shows,
 and Escape gives the keyboard back to the item.
 
+## Sidebars
+
+A `sidebar` is a landmark beside the page's, a `navigation` region named by its `label` unless its `landmark:` says it
+is a `complementary` one, and the page it stands beside is the `main` region. Its rail, the splitter that resizes and
+folds it, is the last thing in it, so nothing lies between the two. On a narrow surface a modal `dialog` of the same
+name holds the region instead, and the page behind it is not read. Folded away it is out of the tree, and folded to a
+strip of icons it stays, every item still named by its words, which its tooltip shows and a reader is not told a
+second time.
+
+A `sidebar_trigger` is a button `expanded` while the sidebar is open, which `controls` it. Folding the sidebar away
+with the keyboard inside it takes the keyboard to its trigger.
+
+A `sidebar_item` is a link, or a button where it goes nowhere, `current` on the page shown. A `sidebar_group` is a
+`group` named by its heading, which is not read a second time, or is a button `expanded` or not over a collapsible
+one. An item with a level under it is `expanded` or not and points at a `group` of the same name: the item itself
+where it goes nowhere, and where it is a link a button of its own after it, called by the item's name. Each item is a
+Tab stop, as a page's links are, and the up and down arrows, Home and End walk them as well; the arrow toward where a
+line reads on opens the level under an item, and the one back shuts it. A count at an item's end says what it counts
+through its own name (`tag label:"3" a11y_label:"3 unread"`), and its action is drawn only when wanted and reached all
+along (see [Controls drawn only when wanted](#controls-drawn-only-when-wanted)).
+
 ## Menu bars
 
 A `menubar` is a bar of `menu`s, an application's File, Edit and View: a `menubar` named by its `label`, one Tab

@@ -1,0 +1,80 @@
+frame 760x420 lang=en
+element group
+  rect 0,0 760x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element main
+          element group
+            element group
+              matrix 1,0,0,1,16,16
+                text 0,0 66x16.8 "Artboards" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      element drawing
+                        matrix 1,0,0,1,496,24
+                          matrix 1,0,0,1,1,1
+                            path M0,0 L14,0 L14,14 L0,14 Z M9.1,0 L9.1,14 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element complementary
+          element group
+            clip 536,0 224x420
+              rect 536,0 224x420 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,544,8
+                          text 0,0 208x16.8 "Properties" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element scrollarea
+                  clip 536,33 224x379
+                    matrix 1,0,0,1,536,33
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,8,0
+                                text 0,0 208x16.8 "Opacity 100%" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,8,25
+                                text 0,0 208x16.8 "Blend normal" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+        end
+      end
+    end
+  end
+end

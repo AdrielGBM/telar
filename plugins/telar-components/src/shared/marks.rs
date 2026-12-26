@@ -54,6 +54,10 @@ pub enum Mark {
     Clock,
     /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
     External,
+    /// A frame with a column ruled off at the start of the line: what opens and folds a panel at the start of the page. Turns round in a right-to-left region.
+    PanelStart,
+    /// A frame with a column ruled off at the end of the line: the same, for a panel at the end of the page.
+    PanelEnd,
     /// An open eye: what shows what is hidden, as a password typed.
     Eye,
     /// An eye struck through: what hides again what was shown.
@@ -115,6 +119,8 @@ impl Mark {
             Self::Arc
             | Self::Ellipsis
             | Self::Retry
+            | Self::PanelStart
+            | Self::PanelEnd
             | Self::Eye
             | Self::EyeStruck
             | Self::Info
@@ -144,7 +150,11 @@ impl Mark {
     fn follows_the_line(self) -> bool {
         matches!(
             self,
-            Self::ChevronForward | Self::ChevronBack | Self::External
+            Self::ChevronForward
+                | Self::ChevronBack
+                | Self::External
+                | Self::PanelStart
+                | Self::PanelEnd
         )
     }
 }
@@ -188,7 +198,7 @@ impl MarkBeside {
 ///
 /// Name each icon with `telar::icon!`, so `cargo telar bake` finds it in the theme's source and bakes it with the application; an id handed over any other way is left to a runtime source. An icon is drawn through `telar-icons`, so only under this crate's `icons` feature: without it, and until a runtime source answers for an id the bake did not take, the mark draws itself.
 ///
-/// A mapped icon stands where its mark is laid out, at the size the mark's own drawing would span, so mapping a mark moves nothing around it; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
+/// A mapped icon stands where its mark is laid out, at the size the mark's own drawing would span, so mapping a mark moves nothing around it; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`], [`Mark::PanelStart`], [`Mark::PanelEnd`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
 #[derive(Clone, Default, telar::ComponentTokens)]
 pub struct MarkTokens {
     icons: Rc<BTreeMap<Mark, IconName>>,
@@ -229,6 +239,9 @@ const RESTORE_OFFSET: f32 = 0.3;
 
 /// Where a calendar mark's page starts below its rings, where the line under its heading runs, and where its two rings stand across it, as shares of the mark's side.
 const CALENDAR_POINTS: (f32, f32, [f32; 2]) = (0.15, 0.4, [0.3, 0.7]);
+
+/// Where a panel mark's rule stands across its frame, from the side its panel is on, as a share of the mark's side.
+const PANEL_RULE: f32 = 0.35;
 
 /// How far a retry mark's arrowhead runs back from its point, as a share of the mark's side; the ring is inset by half of it so the head stays inside the box.
 const RETRY_HEAD: f32 = 0.3;
@@ -398,6 +411,12 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
         .line_to(at((end - fold, fold)))
         .line_to(at((end, fold)))
     };
+    let panelled = |rule: f32| {
+        stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)])
+            .close()
+            .move_to(at((rule, 0.0)))
+            .line_to(at((rule, h)))
+    };
     match (shape, direction) {
         (Mark::ChevronDown, _) => stroke(&[(0.0, 0.0), (w / 2.0, h), (w, 0.0)]),
         (Mark::ChevronUp, _) => stroke(&[(0.0, h), (w / 2.0, 0.0), (w, h)]),
@@ -475,6 +494,10 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .move_to(at((w, 0.0)))
                 .line_to(at((0.0, h)))
         }
+        (Mark::PanelStart, Direction::Ltr) | (Mark::PanelEnd, Direction::Rtl) => {
+            panelled(PANEL_RULE * w)
+        }
+        (Mark::PanelStart | Mark::PanelEnd, _) => panelled(w - PANEL_RULE * w),
         (Mark::Eye, _) => eye(rect),
         (Mark::EyeStruck, _) => eye(rect).move_to(at((0.0, 0.0))).line_to(at((w, h))),
         (Mark::Play, _) => stroke(&[(0.0, 0.0), (w, h / 2.0), (0.0, h)]).close(),

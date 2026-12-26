@@ -117,6 +117,7 @@ pub(crate) const THEN: &str = "then";
 pub(crate) const THUMB_OF: &str = "thumb_of";
 pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
+pub(crate) const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
 pub(crate) const TOO_LONG: &str = "too_long";
 pub(crate) const UPLOAD_FAILED: &str = "upload_failed";
 pub(crate) const UPLOADING: &str = "uploading";
@@ -1505,6 +1506,20 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(". "),
                         Part::Arg("message"),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TOGGLE_SIDEBAR,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("إظهار الشريط الجانبي أو إخفاؤه"),
+                ),
+                (locale_tag!("en"), Message::Plain("Toggle sidebar")),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Mostrar u ocultar la barra lateral"),
                 ),
             ],
         },

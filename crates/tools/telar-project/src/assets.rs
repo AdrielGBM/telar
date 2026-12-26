@@ -228,6 +228,14 @@ impl AssetKind {
                         prop: "increment_icon",
                     },
                     IdProp {
+                        tag: "sidebar_item",
+                        prop: "icon",
+                    },
+                    IdProp {
+                        tag: "sidebar_trigger",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "tab",
                         prop: "icon",
                     },
