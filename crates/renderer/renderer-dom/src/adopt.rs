@@ -98,6 +98,18 @@ pub(crate) fn paint_children(parent: &web_sys::Element) -> VecDeque<web_sys::Ele
         .collect()
 }
 
+/// The children of the paragraph `parent` that stand for its words between the boxes set among them, in order. Each says no more than whether a reader hears it, which tells it from a run of a paragraph that holds no box.
+pub(crate) fn word_children(parent: &web_sys::Element) -> VecDeque<web_sys::Element> {
+    let children = parent.children();
+    (0..children.length())
+        .filter_map(|index| children.item(index))
+        .filter(|child| {
+            let is_muted = child.has_attribute("aria-hidden");
+            child.local_name() == "span" && child.attributes().length() == u32::from(is_muted)
+        })
+        .collect()
+}
+
 fn elements(list: Option<web_sys::NodeList>) -> impl Iterator<Item = web_sys::Element> {
     let length = list.as_ref().map_or(0, web_sys::NodeList::length);
     (0..length).filter_map(move |index| {

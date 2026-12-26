@@ -88,6 +88,8 @@ struct Live {
     /// Taken over from the served page and not yet brought in line with a frame, so what it says is read off the element instead of assumed.
     adopted: bool,
     served_pieces: std::collections::VecDeque<web_sys::Element>,
+    /// The served spans of a paragraph's words between the boxes set among them, taken over in the order the frame says them.
+    served_words: std::collections::VecDeque<web_sys::Element>,
 }
 
 impl Live {
@@ -487,8 +489,10 @@ impl Reconciler {
     fn words_in(&mut self, owner: BoxKey, index: usize, words: &Words) -> Option<web_sys::Element> {
         let live = self.live.get_mut(&owner)?;
         if index == live.words.len() {
-            live.words
-                .push(Piece::created(self.document.create_element("span").ok()?));
+            live.words.push(match live.served_words.pop_front() {
+                Some(node) => Piece::adopted(node),
+                None => Piece::created(self.document.create_element("span").ok()?),
+            });
         }
         let piece = &mut live.words[index];
         if piece.muted != words.muted {
@@ -806,10 +810,11 @@ impl Reconciler {
         if adopted && scrolls.is_some() && (node.scroll_left() != 0 || node.scroll_top() != 0) {
             report_scroll(&node, key);
         }
-        let (style, served_pieces) = match adopted {
+        let (style, served_pieces, served_words) = match adopted {
             true => (
                 node.get_attribute("style").unwrap_or_default(),
                 crate::adopt::paint_children(&node),
+                crate::adopt::word_children(&node),
             ),
             false => Default::default(),
         };
@@ -833,6 +838,7 @@ impl Reconciler {
                 gliding_to: None,
                 adopted,
                 served_pieces,
+                served_words,
             },
         );
         node

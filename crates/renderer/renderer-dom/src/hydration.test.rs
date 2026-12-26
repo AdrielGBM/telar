@@ -12,8 +12,8 @@ use platform_core::{
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
-    Color, Declared, DrawCommand, Element, ElementId, Focusable, Link, RectStyle, RenderBackend,
-    Role, Semantics, Span, TextStyle,
+    Color, Declared, DrawCommand, Element, ElementId, Focusable, InlineBox, Link, RectStyle,
+    RenderBackend, Role, Semantics, Span, TextStyle,
 };
 use telar_renderer_dom::{DomRenderer, ID_ATTRIBUTE, prerender};
 use wasm_bindgen::JsCast;
@@ -210,6 +210,8 @@ const DIGIT: u64 = 9;
 const CHORD: u64 = 10;
 const LAYER: u64 = 11;
 const REMOVE: u64 = 12;
+const SENTENCE: u64 = 13;
+const NOTE: u64 = 14;
 
 /// What can change between the page that was written and the frame that takes it over.
 struct Variant {
@@ -230,7 +232,7 @@ const WRITTEN: Variant = Variant {
     counter: "3 comentarios sin leer",
 };
 
-/// A page with every kind of thing a host holds: paint at its own level, boxes inside boxes, a box's own text, a paragraph cut at its spans, paint inside a box that is not a box, a drawing, and boxes read by their names in place of what they draw.
+/// A page with every kind of thing a host holds: paint at its own level, boxes inside boxes, a box's own text, a paragraph cut at its spans and one with a box among its words, paint inside a box that is not a box, a drawing, and boxes read by their names in place of what they draw.
 fn page(variant: &Variant) -> Vec<DrawCommand> {
     let full = Rect::new(0.0, 0.0, 640.0, 480.0);
     let paragraph = Rect::new(0.0, 120.0, 640.0, 20.0);
@@ -333,6 +335,32 @@ fn page(variant: &Variant) -> Vec<DrawCommand> {
             Rect::new(32.0, 404.0, 40.0, 20.0),
         ),
         text("⌘K", Rect::new(32.0, 404.0, 40.0, 20.0)),
+        DrawCommand::PopElement,
+        boxed(
+            SENTENCE,
+            Semantics::group(),
+            "",
+            Rect::new(80.0, 404.0, 200.0, 20.0),
+        ),
+        DrawCommand::Text {
+            text: Arc::from("Abrió en 1931\u{FFFC}, tarde"),
+            spans: Some(Arc::from(vec![
+                Span::new(14..17, Declared::default()).holding(InlineBox {
+                    kept_with_word: true,
+                    ..InlineBox::new(10.0, 20.0, 14.0)
+                }),
+            ])),
+            rect: Rect::new(80.0, 404.0, 200.0, 20.0),
+            style: Arc::new(TextStyle::new(16.0, Color::BLACK)),
+        },
+        boxed(
+            NOTE,
+            Semantics::group(),
+            "display:inline-flex;",
+            Rect::new(180.0, 404.0, 10.0, 20.0),
+        ),
+        text("1", Rect::new(180.0, 404.0, 10.0, 20.0)),
+        DrawCommand::PopElement,
         DrawCommand::PopElement,
         boxed(
             LAYER,
