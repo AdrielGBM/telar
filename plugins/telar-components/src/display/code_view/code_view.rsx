@@ -2,8 +2,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::display::code_view::language::CodeLanguage;
 use crate::display::code_view::listing::{
-    self, CodeLanguage, CodeNote, CodeSpan, LineMark, Lines, TokenKind, Written,
+    self, CodeNote, CodeSpan, LineMark, Lines, TokenKind, Written,
 };
 use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
@@ -47,7 +48,7 @@ pub struct CodeViewTokens {
     /// A comment. `None` is a gray of the mode in force.
     #[token(or = || listing::default_token_color(TokenKind::Comment))]
     pub comment: Option<Color>,
-    /// Punctuation and operators. `None` is the theme's `muted`.
+    /// Brackets, commas and the like. `None` is the theme's `muted`.
     #[token(or = || listing::default_token_color(TokenKind::Punctuation))]
     pub punctuation: Option<Color>,
     /// An attribute or annotation. `None` is a brown of the mode in force.
@@ -65,6 +66,39 @@ pub struct CodeViewTokens {
     /// A section's header. `None` is an indigo of the mode in force.
     #[token(or = || listing::default_token_color(TokenKind::Section))]
     pub section: Option<Color>,
+    /// An operator. `None` is a dull violet of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Operator))]
+    pub operator: Option<Color>,
+    /// The name of a field, or a key. `None` is a slate blue of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Property))]
+    pub property: Option<Color>,
+    /// A variable or a parameter. `None` is the theme's `ink`.
+    #[token(or = || listing::default_token_color(TokenKind::Variable))]
+    pub variable: Option<Color>,
+    /// A constant. `None` is a brick red of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Constant))]
+    pub constant: Option<Color>,
+    /// What stands for another character inside a string. `None` is a sea green of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Escape))]
+    pub escape: Option<Color>,
+    /// What a change added. `None` is a green of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Inserted))]
+    pub inserted: Option<Color>,
+    /// What a change removed. `None` is a red of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Deleted))]
+    pub deleted: Option<Color>,
+    /// Emphasized prose. `None` is the theme's `ink`.
+    #[token(or = || listing::default_token_color(TokenKind::Emphasis))]
+    pub emphasis: Option<Color>,
+    /// Strong prose. `None` is the theme's `ink`.
+    #[token(or = || listing::default_token_color(TokenKind::Strong))]
+    pub strong: Option<Color>,
+    /// An address, or the words that lead to one. `None` is a blue of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Link))]
+    pub link: Option<Color>,
+    /// What the language does not allow. `None` is a red of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Invalid))]
+    pub invalid: Option<Color>,
 }
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
@@ -79,7 +113,7 @@ pub struct Props {
     /// How large the block is drawn: its padding, its lines and their numbers, and its buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans). A `.rsx` handle named bare, with no `$`, is left plain: only the editor, holding the whole project, tells it from any other name.
+    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans): one the block reads by itself, or an application's own as [`CodeLanguage::Grammar`]. A `.rsx` handle named bare, with no `$`, is left plain: only the editor, holding the whole project, tells it from any other name.
     #[props(default)]
     pub language: CodeLanguage,
     /// Runs of `code` by byte range, which color their text over what [`language`](Self::language) says of it. A run that does not start and end on a character boundary of `code` is left plain.
@@ -181,7 +215,7 @@ let first_line = props.first_line.max(1);
 let language = props.language;
 let tokens = {
     let code = props.code.clone();
-    memo(move || match language {
+    memo(move || match &language {
         CodeLanguage::Plain => Vec::new(),
         language => language.spans(&code.get()),
     })

@@ -14,8 +14,8 @@ use crate::CopyTokens;
 use crate::display::code_view::code_view::CodeViewPropsBuilder;
 use crate::display::code_view::listing::{self, Listing, Row, Written};
 use crate::{
-    ButtonProps, CodeLanguage, CodeNote, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
-    TokenKind, button, code_view,
+    ButtonProps, CodeLanguage, CodeNote, CodeSpan, CodeViewProps, CodeViewTokens, Grammar,
+    Grammars, Highlighter, LineMark, Reading, TokenKind, Tokens, button, code_view,
 };
 
 const SOURCE: &str = "fn main() {\n    let x = 1;\n}\n";
@@ -1177,7 +1177,7 @@ col @card gap:4
         text \"{$count} left\" tone:(Tone::Ink) color:$theme.ink
 ";
 
-const KINDS: [TokenKind; 13] = [
+const KINDS: [TokenKind; 24] = [
     TokenKind::Keyword,
     TokenKind::Type,
     TokenKind::Function,
@@ -1190,10 +1190,21 @@ const KINDS: [TokenKind; 13] = [
     TokenKind::Reactive,
     TokenKind::Class,
     TokenKind::Section,
+    TokenKind::Property,
+    TokenKind::Variable,
+    TokenKind::Constant,
+    TokenKind::Escape,
+    TokenKind::Inserted,
+    TokenKind::Deleted,
+    TokenKind::Emphasis,
+    TokenKind::Strong,
+    TokenKind::Link,
+    TokenKind::Invalid,
+    TokenKind::Operator,
     TokenKind::Plain,
 ];
 
-/// The `.rsx` sample in its language, its `>` marked as punctuation by the caller.
+/// The `.rsx` sample in its language, its `>` marked as an operator by the caller.
 fn rsx_props() -> CodeViewPropsBuilder<Reactive<String>> {
     let compare = RSX.find('>').expect("the sample compares");
     CodeViewProps::props()
@@ -1202,7 +1213,7 @@ fn rsx_props() -> CodeViewPropsBuilder<Reactive<String>> {
         .language(CodeLanguage::Rsx)
         .spans(vec![CodeSpan::new(
             compare..compare + 1,
-            TokenKind::Punctuation,
+            TokenKind::Operator,
         )])
         .line_numbers(false)
         .copyable(false)
@@ -1248,7 +1259,7 @@ fn a_rsx_source_is_drawn_with_each_token_in_its_kind_s_style() {
             "4 Number",
             "if Keyword",
             "$count Reactive",
-            "> Punctuation",
+            "> Operator",
             "0 Number",
             "text Tag",
             "\"{ String",
@@ -1320,8 +1331,22 @@ fn line_settings() -> Vec<Option<LineMark>> {
         .collect()
 }
 
+/// A line for each kind of token but [`TokenKind::Plain`], with its runs.
+fn every_kind() -> (String, Vec<CodeSpan>) {
+    let mut code = String::new();
+    let mut spans = Vec::new();
+    for kind in KINDS.into_iter().filter(|kind| *kind != TokenKind::Plain) {
+        let start = code.len();
+        code.push_str(&format!("{kind:?}"));
+        spans.push(CodeSpan::new(start..code.len(), kind));
+        code.push('\n');
+    }
+    (code, spans)
+}
+
 #[test]
 fn every_code_color_reads_on_its_line_s_ground_in_either_mode_at_high_contrast_and_set_apart() {
+    let (code, spans) = every_kind();
     let mut shortfalls = Vec::new();
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         for high in [false, true] {
@@ -1333,12 +1358,21 @@ fn every_code_color_reads_on_its_line_s_ground_in_either_mode_at_high_contrast_a
                 telar::set_high_contrast_override(Some(high));
                 let marks: Vec<(u32, LineMark)> = setting
                     .map(|mark| {
-                        (1..=RSX.lines().count() as u32)
+                        (1..=code.lines().count() as u32)
                             .map(|line| (line, mark))
                             .collect()
                     })
                     .unwrap_or_default();
-                let mounted = Mounted::new(rsx_props().line_marks(marks).build());
+                let mounted = Mounted::new(
+                    CodeViewProps::props()
+                        .label("Snippet")
+                        .code(code.clone())
+                        .spans(spans.clone())
+                        .line_numbers(false)
+                        .copyable(false)
+                        .line_marks(marks)
+                        .build(),
+                );
                 let ground = listing::row_ground(setting, crate::shared::surface_alt());
                 let owed = match high {
                     true => telar::ENHANCED_TEXT_CONTRAST,
@@ -1358,7 +1392,7 @@ fn every_code_color_reads_on_its_line_s_ground_in_either_mode_at_high_contrast_a
                             })
                     })
                     .collect();
-                assert!(drawn.len() > 20, "the sample is drawn with its runs");
+                assert_eq!(drawn.len(), spans.len(), "each run is drawn: {drawn:?}");
                 for (run, color) in drawn {
                     let ratio = color.over(ground).contrast_ratio(ground);
                     if ratio < owed {
@@ -1372,4 +1406,79 @@ fn every_code_color_reads_on_its_line_s_ground_in_either_mode_at_high_contrast_a
     }
     telar::set_high_contrast_override(None);
     assert!(shortfalls.is_empty(), "{shortfalls:#?}");
+}
+
+/// Words on their own, one kind for each first letter.
+struct Initials;
+
+impl Highlighter for Initials {
+    type State = ();
+
+    fn names(&self) -> &[&str] {
+        &["Initials", "ini"]
+    }
+
+    fn start(&self) {}
+
+    fn read(&self, code: &str, at: usize, (): (), out: &mut Tokens<()>) -> Reading {
+        let mut start = at;
+        for line in code[at..].split_inclusive('\n') {
+            let mut from = start;
+            for word in line.split_inclusive([' ', '\n']) {
+                let end = from + word.trim_end().len();
+                match word.as_bytes()[0] {
+                    b'v' => out.token(from..end, TokenKind::Variable),
+                    b'o' => out.token(from..end, TokenKind::Operator),
+                    _ => {}
+                }
+                from += word.len();
+            }
+            start += line.len();
+            out.resume(start, ())?;
+        }
+        Reading::Continue(())
+    }
+}
+
+#[test]
+fn a_language_of_the_application_s_own_colors_a_block() {
+    let language = Grammars::default().with(Grammar::new(Initials)).find("INI");
+    let mounted = Mounted::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code("value over none\nvast")
+            .language(language)
+            .line_numbers(false)
+            .copyable(false)
+            .restyle_token(|kind| {
+                Declared::default().with_color(match kind {
+                    TokenKind::Variable => Color::rgba(1.0, 0.0, 0.0, 1.0),
+                    TokenKind::Operator => Color::rgba(0.0, 1.0, 0.0, 1.0),
+                    _ => Color::rgba(0.0, 0.0, 1.0, 1.0),
+                })
+            })
+            .build(),
+    );
+    let colored: Vec<(String, Vec<String>)> = mounted
+        .texts()
+        .into_iter()
+        .map(|(text, spans)| {
+            let runs = spans
+                .unwrap_or_default()
+                .iter()
+                .map(|span| text[span.range.start as usize..span.range.end as usize].to_string())
+                .collect();
+            (text, runs)
+        })
+        .collect();
+    assert_eq!(
+        colored,
+        [
+            (
+                "value over none".to_string(),
+                vec!["value".to_string(), "over".to_string()]
+            ),
+            ("vast".to_string(), vec!["vast".to_string()]),
+        ]
+    );
 }

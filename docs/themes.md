@@ -285,7 +285,7 @@ box radius:$tokens.radius() { … }
 | `ButtonTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width_strong` |
 | `CardTokens` | `radius` → `radius_surface`; `pad` → `gap_lg` (none on a `ghost` card, unless it is pressed as a whole); `border_width` → `border_width`. A `control_card` is drawn from them too, its frame at `border_width_strong` while its control is chosen |
 | `CheckboxTokens` | `size` → `icon_size`; `radius` → `radius_item`; `border_width` → `border_width_strong` |
-| `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md` |
+| `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md`; and a color for each `TokenKind`, by its name in lower case (`type_name` for `Type`): `function`, `variable`, `emphasis` and `strong` → `ink`; `punctuation` → `muted`; the rest → a hue of the mode in force |
 | `CopyTokens` | every control that copies words to the clipboard: `code_view`'s Copy, the devtools failure panel's, and a plugin's own. `feedback` (how long it says it has copied, by its label and its tick, before it goes back) → 1.5 s |
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |
 | `CommandMenuTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl`; its rows are a menu's, drawn with `MenuTokens` |

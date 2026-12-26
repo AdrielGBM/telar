@@ -333,7 +333,10 @@ pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
 pub use display::carousel::carousel::{CarouselArrows, CarouselProps, carousel};
 pub use display::carousel::carousel_item::{CarouselItemProps, carousel_item};
 pub use display::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
-pub use display::code_view::listing::{CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind};
+pub use display::code_view::language::{
+    CodeLanguage, Grammar, Grammars, Highlighter, Reading, Tokens,
+};
+pub use display::code_view::listing::{CodeNote, CodeSpan, LineMark, TokenKind};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use display::tag::tag::{TagProps, TagTokens, tag};

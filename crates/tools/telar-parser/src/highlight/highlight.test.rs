@@ -205,3 +205,87 @@ fn an_attribute_opened_inside_another_is_part_of_it_however_many_there_are() {
     let open = "#[".repeat(20_000);
     assert_eq!(rust(&open), [format!("0 {open} Attribute")]);
 }
+
+const RUST: &str = "\
+#![allow(dead_code)]
+/* a note
+   over two lines */
+#[derive(
+    Clone,
+)]
+struct Point {
+    x: f32,
+}
+
+fn
+named(at: Point) -> &'static str {
+    let half = 1.5; // half
+    let nested = at.x.0;
+    r#\"raw
+let not = code\"#
+}
+";
+
+const RSX: &str = "\
+[logic]
+let count = signal(0);
+[style]
+@card: pad:8
+[view]
+match $state
+    State::Empty =>
+        text \"none\"
+    _ =>
+        text \"{count}\" tone:(Tone::Ink)
+[preview \"Default\"]
+counter
+";
+
+type Found = Vec<(Range<usize>, SyntaxKind)>;
+type Read = fn(&str, usize, &mut SyntaxStep<'_>) -> ControlFlow<()>;
+
+/// What a reading from `from` finds up to each place it tells, with that place.
+fn told(source: &str, read: Read, from: usize) -> Vec<(Found, usize)> {
+    let mut told = Vec::new();
+    let answer = read(source, from, &mut |found, at| {
+        told.push((found.to_vec(), at));
+        ControlFlow::Continue(())
+    });
+    assert!(answer.is_continue());
+    told
+}
+
+#[test]
+fn a_reading_started_at_any_place_told_finds_the_rest_as_the_whole_one_does() {
+    for (source, read) in [(RUST, read_rust as Read), (RSX, read_rsx)] {
+        let whole = told(source, read, 0);
+        assert!(whole.len() > 3, "{whole:?}");
+        assert_eq!(whole.last().map(|(_, at)| *at), Some(source.len()));
+        for (read_so_far, (_, at)) in whole.iter().enumerate() {
+            let found = |told: &[(Found, usize)]| -> Found {
+                told.iter().flat_map(|(found, _)| found.clone()).collect()
+            };
+            assert_eq!(
+                found(&told(source, read, *at)),
+                found(&whole[read_so_far + 1..]),
+                "from byte {at}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_reading_told_to_stop_finds_nothing_more() {
+    for (source, read) in [(RUST, read_rust as Read), (RSX, read_rsx)] {
+        let mut steps = 0;
+        let answer = read(source, 0, &mut |_, _| {
+            steps += 1;
+            match steps {
+                2 => ControlFlow::Break(()),
+                _ => ControlFlow::Continue(()),
+            }
+        });
+        assert!(answer.is_break());
+        assert_eq!(steps, 2);
+    }
+}

@@ -1,7 +1,6 @@
 [logic]
-use crate::display::code_view::listing::{
-    CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind,
-};
+use crate::display::code_view::language::CodeLanguage;
+use crate::display::code_view::listing::{CodeNote, CodeSpan, LineMark, TokenKind};
 use crate::strings;
 use telar::preview::{by_role, by_text};
 use telar::{Role, Tone};

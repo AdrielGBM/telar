@@ -1,8 +1,8 @@
 //! The one pass over the bytes of a source that every zone is classified by: Rust wherever Rust is written, and the markup of `[view]` and `[style]` around it.
 
-use std::ops::Range;
+use std::ops::{ControlFlow, Range};
 
-use super::SyntaxKind;
+use super::{SyntaxKind, SyntaxStep};
 use crate::literal::literal_end;
 use crate::parser::{ControlFlowKeyword, continues_element, is_directive};
 
@@ -41,12 +41,14 @@ struct OpenAttribute {
     found_before: usize,
 }
 
-pub(super) struct Scan<'a> {
+pub(super) struct Scan<'a, 'step> {
     src: &'a str,
     bytes: &'a [u8],
     arms: &'a [bool],
     line_starts: Vec<usize>,
     pub(super) out: Vec<(Range<usize>, SyntaxKind)>,
+    /// Told each line start of Rust on its own that reading may start again from.
+    step: Option<&'a mut SyntaxStep<'step>>,
 }
 
 fn is_ident_start(byte: u8) -> bool {
@@ -61,7 +63,7 @@ fn is_blank(byte: u8) -> bool {
     byte == b' ' || byte == b'\t'
 }
 
-impl<'a> Scan<'a> {
+impl<'a, 'step> Scan<'a, 'step> {
     pub(super) fn new(src: &'a str, arms: &'a [bool], line_starts: Vec<usize>) -> Self {
         Self {
             src,
@@ -69,7 +71,25 @@ impl<'a> Scan<'a> {
             arms,
             line_starts,
             out: Vec::new(),
+            step: None,
         }
+    }
+
+    pub(super) fn stepping(self, step: &'a mut SyntaxStep<'step>) -> Self {
+        Self {
+            step: Some(step),
+            ..self
+        }
+    }
+
+    /// Hands on what was found since the last place, `at` being one reading may start again from.
+    pub(super) fn pause(&mut self, at: usize) -> ControlFlow<()> {
+        let Some(step) = self.step.as_mut() else {
+            return ControlFlow::Continue(());
+        };
+        let answer = step(&self.out, at);
+        self.out.clear();
+        answer
     }
 
     pub(super) fn push(&mut self, range: Range<usize>, kind: SyntaxKind) {
@@ -143,6 +163,15 @@ impl<'a> Scan<'a> {
                 b' ' | b'\t' | b'\r' | b'\n' => {
                     if until == Until::Space && depth == 0 {
                         return at;
+                    }
+                    // Between two tokens and outside an attribute, which is colored whole, nothing read so far bears on what follows but the name an `fn` declares.
+                    if byte == b'\n'
+                        && at + 1 < limit
+                        && attribute.is_none()
+                        && !after_fn
+                        && self.pause(at + 1).is_break()
+                    {
+                        return at + 1;
                     }
                     at + 1
                 }

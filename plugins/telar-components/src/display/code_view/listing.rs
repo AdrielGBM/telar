@@ -7,7 +7,6 @@ use std::ops::{Deref, Range};
 use std::rc::Rc;
 
 use telar::focus::SetPosition;
-use telar::highlight::{Highlight, SyntaxKind};
 use telar::{
     Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, Span, Tone, memo,
     use_theme_tokens,
@@ -18,7 +17,7 @@ use crate::shared::{self, Wash};
 
 const TAB_WIDTH: usize = 4;
 
-/// What a run of source is, as far as its color goes: what a [`CodeLanguage`] says of it, or what a caller marked it as.
+/// What a run of source is, as far as its color goes: what a [`CodeLanguage`](crate::CodeLanguage) says of it, or what a caller marked it as.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TokenKind {
     #[default]
@@ -36,8 +35,10 @@ pub enum TokenKind {
     Number,
     /// A comment.
     Comment,
-    /// Punctuation and operators.
+    /// Brackets, commas and the like, which set the rest apart.
     Punctuation,
+    /// An operator: `+`, `==`, `=>`.
+    Operator,
     /// An attribute or annotation: a markup attribute's key, a Rust `#[…]`.
     Attribute,
     /// The tag a markup element opens with.
@@ -46,74 +47,28 @@ pub enum TokenKind {
     Reactive,
     /// A style class, such as a `.rsx` `@card`.
     Class,
-    /// The header that opens a section of a file, such as a `.rsx` `[view]`.
+    /// The header that opens a section of a file, such as a `.rsx` `[view]`, or a heading in prose.
     Section,
-}
-
-/// The language a block's code is written in, which colors its tokens.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum CodeLanguage {
-    /// No language: only the runs a caller marks are colored.
-    #[default]
-    Plain,
-    /// Rust.
-    Rust,
-    /// A `.rsx` file: its markup and the Rust it holds.
-    Rsx,
-}
-
-impl CodeLanguage {
-    /// The language of the file at `path`, by its extension, [`Plain`](Self::Plain) for one it does not know.
-    pub fn of_path(path: &str) -> Self {
-        match std::path::Path::new(path)
-            .extension()
-            .and_then(|extension| extension.to_str())
-        {
-            Some("rsx") => Self::Rsx,
-            Some("rs") => Self::Rust,
-            _ => Self::Plain,
-        }
-    }
-
-    /// The runs of `code` this language colors, by byte range of `code`.
-    pub(crate) fn spans(self, code: &str) -> Vec<CodeSpan> {
-        let highlights = match self {
-            Self::Plain => return Vec::new(),
-            Self::Rust => telar::highlight::highlight_rust(code),
-            Self::Rsx => telar::highlight::highlight_rsx(code),
-        };
-        let starts = line_starts(code);
-        highlights
-            .into_iter()
-            .map(|Highlight { line, bytes, kind }| {
-                let start = starts[line as usize];
-                CodeSpan::new(start + bytes.start..start + bytes.end, token_kind(kind))
-            })
-            .collect()
-    }
-}
-
-/// Where each line of `code` starts, as [`str::lines`] splits it.
-fn line_starts(code: &str) -> Vec<usize> {
-    std::iter::once(0)
-        .chain(code.match_indices('\n').map(|(at, _)| at + 1))
-        .collect()
-}
-
-fn token_kind(kind: SyntaxKind) -> TokenKind {
-    match kind {
-        SyntaxKind::Header => TokenKind::Section,
-        SyntaxKind::Tag => TokenKind::Tag,
-        SyntaxKind::ControlFlow | SyntaxKind::Keyword => TokenKind::Keyword,
-        SyntaxKind::Attribute => TokenKind::Attribute,
-        SyntaxKind::String => TokenKind::String,
-        SyntaxKind::Number => TokenKind::Number,
-        SyntaxKind::Read => TokenKind::Reactive,
-        SyntaxKind::Class => TokenKind::Class,
-        SyntaxKind::Comment => TokenKind::Comment,
-        SyntaxKind::Type => TokenKind::Type,
-        SyntaxKind::Function => TokenKind::Function,
-    }
+    /// The name of a field, or a key of an object, a table or a style.
+    Property,
+    /// A variable or a parameter, where a language tells one by itself, such as a shell's `$HOME`.
+    Variable,
+    /// A constant, `true` and `null` among them.
+    Constant,
+    /// What stands for another character inside a string: `\n`, `\u{41}`, `%s`.
+    Escape,
+    /// What a change added, in a difference between two texts.
+    Inserted,
+    /// What a change removed, in a difference between two texts.
+    Deleted,
+    /// Emphasized prose, drawn slanted.
+    Emphasis,
+    /// Strong prose, drawn heavier.
+    Strong,
+    /// An address, or the words that lead to one.
+    Link,
+    /// What the language does not allow where it stands, underlined as well as colored.
+    Invalid,
 }
 
 /// A run of the code, by byte range, and what kind of token it is.
@@ -216,13 +171,28 @@ pub(crate) fn theme_token_style(kind: TokenKind) -> Declared {
         TokenKind::Reactive => tokens.reactive(),
         TokenKind::Class => tokens.class(),
         TokenKind::Section => tokens.section(),
+        TokenKind::Operator => tokens.operator(),
+        TokenKind::Property => tokens.property(),
+        TokenKind::Variable => tokens.variable(),
+        TokenKind::Constant => tokens.constant(),
+        TokenKind::Escape => tokens.escape(),
+        TokenKind::Inserted => tokens.inserted(),
+        TokenKind::Deleted => tokens.deleted(),
+        TokenKind::Emphasis => tokens.emphasis(),
+        TokenKind::Strong => tokens.strong(),
+        TokenKind::Link => tokens.link(),
+        TokenKind::Invalid => tokens.invalid(),
     };
     let declared = Declared::default().with_color(color);
     match kind {
-        TokenKind::Keyword | TokenKind::Function | TokenKind::Section => {
+        TokenKind::Keyword | TokenKind::Function | TokenKind::Section | TokenKind::Strong => {
             declared.with_font_weight(shared::strong_weight())
         }
-        TokenKind::Comment => declared.with_font_style(FontStyle::Italic),
+        TokenKind::Comment | TokenKind::Emphasis => declared.with_font_style(FontStyle::Italic),
+        TokenKind::Link => declared.with_underline(true),
+        TokenKind::Invalid => declared
+            .with_underline(true)
+            .with_decoration_style(DecorationStyle::Wavy),
         _ => declared,
     }
 }
@@ -230,7 +200,11 @@ pub(crate) fn theme_token_style(kind: TokenKind) -> Declared {
 /// The color a kind of token is drawn in when the theme names none, for the mode in force: every one reads at 4.5:1 on the block's quiet ground in its mode, before a row takes it toward the ink its own ground needs.
 pub(crate) fn default_token_color(kind: TokenKind) -> Color {
     let (light, dark) = match kind {
-        TokenKind::Plain | TokenKind::Function => return use_theme_tokens().ink(),
+        TokenKind::Plain
+        | TokenKind::Function
+        | TokenKind::Variable
+        | TokenKind::Emphasis
+        | TokenKind::Strong => return use_theme_tokens().ink(),
         TokenKind::Punctuation => return use_theme_tokens().muted(),
         TokenKind::Keyword => ([0.60, 0.13, 0.60], [0.80, 0.55, 0.95]),
         TokenKind::Type => ([0.45, 0.40, 0.0], [0.90, 0.85, 0.45]),
@@ -242,6 +216,13 @@ pub(crate) fn default_token_color(kind: TokenKind) -> Color {
         TokenKind::Reactive => ([0.0, 0.42, 0.55], [0.40, 0.85, 0.85]),
         TokenKind::Class => ([0.70, 0.15, 0.40], [0.95, 0.55, 0.75]),
         TokenKind::Section => ([0.35, 0.20, 0.70], [0.70, 0.65, 1.0]),
+        TokenKind::Operator => ([0.38, 0.30, 0.50], [0.76, 0.71, 0.86]),
+        TokenKind::Property => ([0.15, 0.35, 0.60], [0.60, 0.78, 0.95]),
+        TokenKind::Constant => ([0.65, 0.25, 0.20], [1.0, 0.65, 0.55]),
+        TokenKind::Escape => ([0.0, 0.42, 0.40], [0.50, 0.90, 0.80]),
+        TokenKind::Inserted => ([0.05, 0.42, 0.15], [0.50, 0.88, 0.55]),
+        TokenKind::Deleted | TokenKind::Invalid => ([0.72, 0.10, 0.12], [1.0, 0.58, 0.55]),
+        TokenKind::Link => ([0.05, 0.35, 0.75], [0.50, 0.75, 1.0]),
     };
     let [r, g, b] = if telar::use_dark() { dark } else { light };
     Color::rgba(r, g, b, 1.0)

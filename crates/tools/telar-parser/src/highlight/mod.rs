@@ -4,7 +4,8 @@
 
 mod scan;
 
-use std::ops::Range;
+use std::cell::Cell;
+use std::ops::{ControlFlow, Range};
 
 use crate::lexer::{Section, line_sections, section_opened_by};
 use crate::parser::match_arm_lines;
@@ -52,6 +53,28 @@ pub struct Highlight {
 
 /// Every stretch of the `.rsx` `source` that is something, by line and in order. Plain text, a name and punctuation among them, is left out.
 pub fn highlight_rsx(source: &str) -> Vec<Highlight> {
+    by_line(whole(source, read_rsx), &line_ranges(source))
+}
+
+/// Every stretch of the Rust `source` that is something, by line and in order: the classification a `.rsx` gives the Rust it holds.
+pub fn highlight_rust(source: &str) -> Vec<Highlight> {
+    by_line(whole(source, read_rust), &line_ranges(source))
+}
+
+/// What a reading tells as it goes: the stretches found since the last place it told, by their bytes in the source and in order, and the place it is at, where another reading may start to find the rest just the same. Breaking ends the reading there.
+pub type SyntaxStep<'a> = dyn FnMut(&[(Range<usize>, SyntaxKind)], usize) -> ControlFlow<()> + 'a;
+
+/// Reads the `.rsx` `source` from `from`, its start or a place an earlier reading told, telling `step` each section header it comes to and the end. What comes before a header changes nothing after it.
+pub fn read_rsx(source: &str, from: usize, step: &mut SyntaxStep<'_>) -> ControlFlow<()> {
+    let source = &source[from..];
+    let mut step = |found: &[(Range<usize>, SyntaxKind)], at: usize| {
+        let mut found: Vec<_> = found
+            .iter()
+            .map(|(range, kind)| (from + range.start..from + range.end, *kind))
+            .collect();
+        found.sort_by_key(|(range, _)| range.start);
+        step(&found, from + at)
+    };
     let lines = line_ranges(source);
     let sections = line_sections(source);
     let arms = match_arm_lines(source);
@@ -61,6 +84,9 @@ pub fn highlight_rsx(source: &str) -> Vec<Highlight> {
         let line = lines[at].clone();
         let text = &source[line.clone()];
         if section_opened_by(text.trim()).is_some() {
+            if at > 0 {
+                step(&std::mem::take(&mut scan.out), line.start)?;
+            }
             let lead = text.len() - text.trim_start().len();
             scan.push(
                 line.start + lead..line.start + text.trim_end().len(),
@@ -98,31 +124,49 @@ pub fn highlight_rsx(source: &str) -> Vec<Highlight> {
         }
         at = run;
     }
-    by_line(scan.out, &lines)
+    step(&scan.out, source.len())
 }
 
-/// Every stretch of the Rust `source` that is something, by line and in order: the classification a `.rsx` gives the Rust it holds.
-pub fn highlight_rust(source: &str) -> Vec<Highlight> {
-    by_line(scanned(source).out, &line_ranges(source))
+/// Reads the Rust `source` from `from`, its start or a place an earlier reading told, telling `step` each line start that is inside no token and no attribute, and the end.
+pub fn read_rust(source: &str, from: usize, step: &mut SyntaxStep<'_>) -> ControlFlow<()> {
+    let stopped = Cell::new(false);
+    let mut step = |found: &[(Range<usize>, SyntaxKind)], at: usize| {
+        let answer = step(found, at);
+        stopped.set(answer.is_break());
+        answer
+    };
+    let mut scan = Scan::new(source, &[], Vec::new()).stepping(&mut step);
+    scan.rust(from, source.len(), Until::End, Context::Rust);
+    match stopped.get() {
+        true => ControlFlow::Break(()),
+        false => scan.pause(source.len()),
+    }
 }
 
-fn scanned(source: &str) -> Scan<'_> {
-    let line_starts = line_ranges(source).iter().map(|line| line.start).collect();
-    let mut scan = Scan::new(source, &[], line_starts);
-    scan.rust(0, source.len(), Until::End, Context::Rust);
-    scan
+/// Everything `read` finds in `source`.
+fn whole(
+    source: &str,
+    read: impl Fn(&str, usize, &mut SyntaxStep<'_>) -> ControlFlow<()>,
+) -> Vec<(Range<usize>, SyntaxKind)> {
+    let mut all = Vec::new();
+    let _ = read(source, 0, &mut |found, _| {
+        all.extend_from_slice(found);
+        ControlFlow::Continue(())
+    });
+    all
 }
 
 /// The bytes of every attribute and comment of the Rust `source`, in order, each with which of the two it is.
 pub(crate) fn rust_attributes_and_comments(source: &str) -> Vec<(Range<usize>, SyntaxKind)> {
-    let mut found = scanned(source).out;
+    let mut found = whole(source, read_rust);
     found.retain(|(_, kind)| matches!(kind, SyntaxKind::Attribute | SyntaxKind::Comment));
     found
 }
 
 /// The bytes of every string and character literal of the Rust `source`, quotes and prefix included, in order: those of its attributes as well, which are colored whole.
 pub(crate) fn rust_strings(source: &str) -> Vec<Range<usize>> {
-    let mut scan = scanned(source);
+    let mut scan = Scan::new(source, &[], Vec::new());
+    scan.rust(0, source.len(), Until::End, Context::Rust);
     let mut strings = Vec::new();
     while let Some((found, kind)) = scan.out.pop() {
         match kind {
