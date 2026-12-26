@@ -410,6 +410,7 @@ impl Text {
             crate::link::register_runs(
                 node,
                 Rc::new(move |run| spans().get(run).and_then(|span| span.link.clone())),
+                links.as_ref().and_then(|links| links.watch()),
             )
         });
         crate::text_selection::register(&paragraph);
@@ -559,8 +560,10 @@ impl Text {
                 }
                 match self.link_under(*x as f32, *y as f32) {
                     Some((run, destination)) if run == pressed => {
-                        if *delivery == Delivery::Direct {
-                            crate::link::follow_pressed(&destination, crate::modifiers(), *button);
+                        if let Some(links) = &self.links
+                            && *delivery == Delivery::Direct
+                        {
+                            links.released(&destination, *button);
                         }
                         EventResult::Handled
                     }

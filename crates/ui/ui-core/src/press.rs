@@ -168,24 +168,13 @@ impl Primary {
         let on_press = self.on_press.borrow().clone();
         let follow = self.follow.borrow().clone();
         // Read before `on_press` runs, so a handler that moves what the link points at (the page a Next steps from) still goes where the link pointed when pressed, as a document's element follows the address it showed.
-        let destination = match (followed_by, &follow) {
-            (FollowedBy::App(opening), Some(read)) => {
-                read().map(|destination| (destination, opening))
-            }
-            _ => None,
-        };
-        let opens = match followed_by {
-            FollowedBy::App(_) => destination.as_ref().map(|(_, opening)| *opening),
-            FollowedBy::Surface => follow.is_some().then_some(LinkOpening::Beside),
-        };
+        let destination = follow.as_ref().and_then(|read| read());
+        let opens = destination.as_ref().map(|_| followed_by.opening());
         if let Some(on_press) = &on_press {
             on_press.run(Press { opens, count, by });
         }
-        if let (Some(watch), Some(opening)) = (self.watch.get(), opens) {
-            watch.followed(opening);
-        }
-        if let Some((destination, opening)) = destination {
-            crate::link::go(&destination, opening);
+        if let Some(destination) = destination {
+            crate::link::follow_watched(self.watch.get(), &destination, followed_by);
         }
         on_press.is_some() || follow.is_some()
     }

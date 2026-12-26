@@ -506,11 +506,12 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
 fn runs_outliving_a_layout_reset_leave_the_new_trees_runs_alone() {
     reset_layout_runtime();
     let node = NodeId::from(7_u64);
-    let stale = register_runs(node, Rc::new(|_| None));
+    let stale = register_runs(node, Rc::new(|_| None), None);
     reset_layout_runtime();
     let fresh = register_runs(
         node,
         Rc::new(|_| Some(Destination::Route(Location::root().segment("projects")))),
+        None,
     );
     receive_location_history(vec![Location::root()]);
 

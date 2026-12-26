@@ -7,7 +7,7 @@ use crate::{Handler, use_context};
 
 /// The context through which what holds links hears one of them followed, so a panel holding a way around the application goes once a page is picked from it.
 ///
-/// Every box made a link with [`to`](crate::StyledContainer::to) under it tells it, whatever component draws the link, as the box is activated, after its `on_press` and before the link opens. A watch made under another tells that one too, so a panel opened from a panel puts both away.
+/// Every link under it tells it, whatever component draws it and whether it is a box ([`StyledContainer::to`](crate::StyledContainer::to)) or words of a paragraph ([`TextRun::to`](crate::TextRun::to)), as it is activated: after the box's `on_press`, and before the link opens. A watch made under another tells that one too, so a panel opened from a panel puts both away.
 #[derive(Clone, Copy)]
 pub struct LinkWatch {
     heard: Handler<fn(LinkOpening)>,

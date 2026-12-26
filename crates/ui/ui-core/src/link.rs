@@ -11,9 +11,9 @@ use platform_core::{
 use reactive_core::{SurfaceHandle, current_surface};
 use rustc_hash::FxHashMap;
 
-use crate::PressedBy;
 use crate::surface_context::HomeSurface;
 use crate::surface_links::{FollowedLink, LinkFollowing, surface_links};
+use crate::{LinkWatch, PressedBy};
 
 type Reveal = Rc<dyn Fn() -> bool>;
 type ReadDestination = Rc<dyn Fn() -> Option<Destination>>;
@@ -25,7 +25,7 @@ reactive_core::dropless_thread_local! {
     static ANCHORS: released FxHashMap<Arc<str>, (Option<SurfaceHandle>, Reveal)> = FxHashMap::default();
     // Keyed by surface too: every surface mints node ids from its own counter, so a node id alone names a different box in each.
     static LINKS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadDestination, Activate)> = FxHashMap::default();
-    static RUNS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadRun)> = FxHashMap::default();
+    static RUNS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadRun, Option<LinkWatch>)> = FxHashMap::default();
     static PENDING: released Option<Arrival> = const { None };
     static REVEALER_INSTALLED: Cell<bool> = const { Cell::new(false) };
     static NEXT_TOKEN: Cell<u64> = const { Cell::new(1) };
@@ -122,6 +122,21 @@ pub fn follow_pressed(
     button: PointerButton,
 ) -> bool {
     go(destination, LinkOpening::pressed(modifiers, button))
+}
+
+/// Follows a link built under `watch` as `followed_by` says, telling the watch before it opens: nowhere when the surface already went there. `false` when nothing went anywhere.
+pub(crate) fn follow_watched(
+    watch: Option<LinkWatch>,
+    destination: &Destination,
+    followed_by: FollowedBy,
+) -> bool {
+    if let Some(watch) = watch {
+        watch.followed(followed_by.opening());
+    }
+    match followed_by {
+        FollowedBy::App(opening) => go(destination, opening),
+        FollowedBy::Surface => true,
+    }
 }
 
 /// Makes `name` an anchor a link can reveal, until the returned registration drops. A later registration of the same name replaces an earlier one, and says so: two places answering to one name is a mistake a link cannot show.
@@ -303,12 +318,13 @@ pub fn activate_box(
 /// Follows the link on span `run` of the text whose box is `box_id` as `followed_by` says, for a surface that activated it by itself (see [`Event::RunActivated`](platform_core::Event::RunActivated)): nowhere when the surface already went there. `false` when the text is gone or that span links nowhere.
 pub fn activate_run(box_id: renderer_core::ElementId, run: u32, followed_by: FollowedBy) -> bool {
     let key = (current_surface(), NodeId::from(box_id.0));
-    let read = RUNS.with(|runs| runs.borrow().get(&key).map(|(_, read)| read.clone()));
-    read.and_then(|read| read(run as usize))
-        .is_some_and(|destination| match followed_by {
-            FollowedBy::App(opening) => go(&destination, opening),
-            FollowedBy::Surface => true,
-        })
+    let text = RUNS.with(|runs| {
+        let runs = runs.borrow();
+        runs.get(&key)
+            .map(|(_, read, watch)| (read.clone(), *watch))
+    });
+    text.and_then(|(read, watch)| Some((read(run as usize)?, watch)))
+        .is_some_and(|(destination, watch)| follow_watched(watch, &destination, followed_by))
 }
 
 fn next_token() -> u64 {
@@ -322,12 +338,12 @@ pub(crate) fn reset() {
     RUNS.with(|runs| runs.borrow_mut().retain(|(owner, _), _| *owner != surface));
 }
 
-/// Registrations carry a token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
-pub(crate) fn register_runs(node: NodeId, read: ReadRun) -> u64 {
+/// Registers the links on the spans of `node`, which `read` gives by their index, heard by `watch` as each is followed. Registrations carry a token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
+pub(crate) fn register_runs(node: NodeId, read: ReadRun, watch: Option<LinkWatch>) -> u64 {
     let token = next_token();
     RUNS.with(|runs| {
         runs.borrow_mut()
-            .insert((current_surface(), node), (token, read))
+            .insert((current_surface(), node), (token, read, watch))
     });
     token
 }
@@ -336,7 +352,7 @@ pub(crate) fn unregister_runs(home: HomeSurface, node: NodeId, token: u64) {
     RUNS.with(|runs| {
         let mut runs = runs.borrow_mut();
         let key = (home.handle(), node);
-        if runs.get(&key).is_some_and(|(held, _)| *held == token) {
+        if runs.get(&key).is_some_and(|(held, _, _)| *held == token) {
             runs.remove(&key);
         }
     });

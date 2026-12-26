@@ -6,15 +6,17 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use layout_core::NodeId;
-use platform_core::{Delivery, Event, Key, NamedKey, PointerButton};
+use platform_core::{
+    Delivery, Destination, Event, FollowedBy, Key, LinkOpening, NamedKey, PointerButton,
+};
 use reactive_core::{RwSignal, signal, untrack};
 use renderer_core::{BorderRadius, RectStyle, ShapeStyle, Span, SpanLink, WordLinks, links_among};
 use ui_tree::{EventResult, RenderNode};
 
-use crate::PressedBy;
 use crate::focus::{self, AccessAction, AmongWords, FocusId, Role};
 use crate::surface_context::HomeSurface;
 use crate::text_selection::Paragraph;
+use crate::{LinkWatch, PressedBy, use_context};
 
 /// A link among a paragraph's words, as its spans say it now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +43,8 @@ pub(crate) struct TextLinks {
     paragraph: Rc<Paragraph>,
     node: NodeId,
     home: HomeSurface,
+    /// What holds the paragraph and hears its links followed.
+    watch: Option<LinkWatch>,
     stops: RefCell<Vec<Stop>>,
     /// The ids of `stops`, for the paragraph's view, which draws the ring of the one that holds the keyboard. The text may outlast the scope this belongs to, so its end reads the stops.
     ids: RwSignal<Vec<FocusId>>,
@@ -59,6 +63,7 @@ impl TextLinks {
             paragraph: Rc::clone(paragraph),
             node,
             home: HomeSurface::here(),
+            watch: use_context(),
             stops: RefCell::default(),
             ids: signal(Vec::new()),
             is_open: Cell::new(true),
@@ -99,6 +104,7 @@ impl TextLinks {
             paragraph: Rc::clone(&self.paragraph),
             nth,
             at: Rc::clone(&at),
+            watch: self.watch,
         });
         focus::register_among_words(id, self.node, Rc::clone(&words) as Rc<dyn AmongWords>);
         focus::set_activation(id, move |_| words.go());
@@ -114,6 +120,15 @@ impl TextLinks {
                 focus::unregister(stop.id);
             }
         });
+    }
+
+    pub(crate) fn watch(&self) -> Option<LinkWatch> {
+        self.watch
+    }
+
+    /// Follows the link to `destination` the pointer pressed and released `button` on.
+    pub(crate) fn released(&self, destination: &Destination, button: PointerButton) {
+        follow(self.watch, destination, button);
     }
 
     /// Gives the keyboard to the link named by span `run`, which the pointer pressed.
@@ -198,6 +213,11 @@ impl TextLinks {
     }
 }
 
+fn follow(watch: Option<LinkWatch>, destination: &Destination, button: PointerButton) -> bool {
+    let opening = LinkOpening::pressed(crate::modifiers(), button);
+    crate::link::follow_watched(watch, destination, FollowedBy::App(opening))
+}
+
 fn link_role() -> Role {
     Role::Link(renderer_core::Link::default())
 }
@@ -207,15 +227,15 @@ struct LinkWords {
     paragraph: Rc<Paragraph>,
     nth: usize,
     at: Rc<Cell<LinkAt>>,
+    watch: Option<LinkWatch>,
 }
 
 impl LinkWords {
     fn go(&self) -> bool {
         let destination = untrack(|| self.paragraph.spans())
             .and_then(|spans| Some(links_among(&spans).nth(self.nth)?.destination.clone()));
-        destination.is_some_and(|destination| {
-            crate::link::follow_pressed(&destination, crate::modifiers(), PointerButton::Primary)
-        })
+        destination
+            .is_some_and(|destination| follow(self.watch, &destination, PointerButton::Primary))
     }
 }
 

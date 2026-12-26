@@ -38,6 +38,16 @@ pub enum FollowedBy {
     Surface,
 }
 
+impl FollowedBy {
+    /// How the link opens: as the activation asked, or beside where the surface opened it by itself.
+    pub fn opening(self) -> LinkOpening {
+        match self {
+            Self::App(opening) => opening,
+            Self::Surface => LinkOpening::Beside,
+        }
+    }
+}
+
 /// A value a link can be pointed at: a [`Destination`] itself, a [`Location`], or any typed [`Route`] — or,
 /// flattened, an `Option` of one of those or the `Result` of [`external`], so `to:external(expr)` and `to:(maybe_route)` both work when the
 /// expression has nowhere to go right now.

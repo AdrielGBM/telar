@@ -1,8 +1,11 @@
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
 use geometry_core::Rect;
 use layout_core::{LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, Delivery, Event, Key, Location, ModifiersState, NamedKey, PointerButton,
-    PointerSource, Role, location_history, receive_location_history,
+    AccessAction, Delivery, Event, FollowedBy, Key, LinkOpening, Location, ModifiersState,
+    NamedKey, PointerButton, PointerSource, Role, location_history, receive_location_history,
 };
 use reactive_core::signal;
 use renderer_core::{Color, Declared, DrawCommand, ElementId, RectStyle, TextStyle};
@@ -14,7 +17,7 @@ use crate::layout_item::{LayoutItem, box_item};
 use crate::scroll_area::{LayoutScrollArea, ScrollViewport};
 use crate::text_runs::TextRun;
 use crate::window_root::WindowRoot;
-use crate::{Container, StyledContainer, Text, focus};
+use crate::{Children, Container, LinkWatch, OwnedBuild, StyledContainer, Text, focus};
 
 struct Page {
     tree: ComponentList,
@@ -469,4 +472,43 @@ fn a_paragraph_with_links_is_still_words_to_a_selection() {
     let _page = Page::new(words);
 
     assert!(!focus::control_nodes().contains(&node));
+}
+
+#[test]
+fn a_link_among_the_words_tells_what_holds_it_however_it_is_followed() {
+    fresh();
+    let heard: Rc<RefCell<Vec<LinkOpening>>> = Rc::default();
+    let text_node = Rc::new(Cell::new(None));
+    let (built, _owner) = {
+        let (heard, text_node) = (Rc::clone(&heard), Rc::clone(&text_node));
+        OwnedBuild::run(move || {
+            let content = Children::one(move || {
+                let text = two_links();
+                text_node.set(Some(text.layout_node()));
+                Ok(box_item(text))
+            });
+            content.build_with(LinkWatch::new(move |opening| {
+                heard.borrow_mut().push(opening);
+            }))
+        })
+    };
+    let mut page = Page::new(column(built.unwrap()));
+    page.tab();
+    let words = page.rings()[0];
+    let middle = (words.x + words.width / 2.0, words.y + words.height / 2.0);
+
+    page.press(middle);
+    page.release(middle);
+    page.key(NamedKey::Enter, Delivery::Direct);
+    let text = ElementId(text_node.get().unwrap().into());
+    let followed_by_document = [FollowedBy::App(LinkOpening::InPlace), FollowedBy::Surface];
+    for followed_by in followed_by_document {
+        assert!(crate::activate_run(text, 1, followed_by));
+    }
+
+    let in_place = LinkOpening::InPlace;
+    assert_eq!(
+        *heard.borrow(),
+        [in_place, in_place, in_place, LinkOpening::Beside]
+    );
 }
