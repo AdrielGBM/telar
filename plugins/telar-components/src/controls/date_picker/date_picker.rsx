@@ -13,14 +13,17 @@ use crate::shared::field_member::FieldMember;
 use crate::shared::row_cells::ActionCellContext;
 
 use crate::{Mark, shared, strings};
-use telar::{Binding, ControlSize, GridStep, LayoutError, NodeId, RovingGroup, use_membership};
+use telar::{
+    Binding, ControlSize, GridStep, ItemCursor, LayoutError, NodeId, RovingGroup,
+    use_membership,
+};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
 
 /// How far past the width a month takes the days of a picker given more room grow, before what is left goes either side of it.
 const GROWTH: f32 = 1.5;
 
-/// Why a date picker written in a row's `action` is refused.
-const NO_ROOM_IN_A_ROW: &str = "a `date_picker` is a whole calendar, a title, the buttons that turn its months and a grid of days, and a calendar does not fit in a row's `action`: write a `date_input` there, or a button that opens a `popover` holding the calendar";
+/// Why a date picker written in a row's `action` or in a toolbar is refused.
+const ONLY_ON_A_PAGE: &str = "a `date_picker` is a whole calendar, a title, the buttons that turn its months and a grid of days, and a calendar does not fit in a row's `action` or in a `toolbar`: write a `date_input` there, or a button that opens a `popover` holding the calendar";
 
 /// A date picker: the days of a month laid out in weeks, walked with the arrows and picked with a press, Enter or Space, a day at a time or a range of them. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
@@ -76,8 +79,8 @@ pub struct Props {
     pub disabled: Reactive<bool>,
 }
 
-if use_membership::<ActionCellContext>().is_some() {
-    return Err(LayoutError::Engine(NO_ROOM_IN_A_ROW.to_string()));
+if use_membership::<ActionCellContext>().is_some() || use_membership::<ItemCursor>().is_some() {
+    return Err(LayoutError::Engine(ONLY_ON_A_PAGE.to_string()));
 }
 let size = props.size;
 let algorithm = props.calendar;

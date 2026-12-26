@@ -1,4 +1,5 @@
 [logic]
+use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{ControlSize, LinkTarget, Memo};
@@ -51,9 +52,21 @@ if let Some(stranded) = props.stranded {
         }
     });
 }
+let part = PartMember::find();
+let reach = {
+    let disabled = props.disabled.clone();
+    part.reached_by(held, move || !disabled.get())
+};
+let on_press = props.on_press.clone();
+let press = move |pressed: Press| {
+    part.pressed();
+    if let Some(on_press) = &on_press {
+        on_press.run(pressed);
+    }
+};
 
 [view]
-row role:button to:props.to current:$props.current disabled:$props.disabled on_press:props.on_press track_focus_id:held
+row role:button to:props.to current:$props.current disabled:$props.disabled on_press:press track_focus_id:held reached_by:reach
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
         min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
         pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })

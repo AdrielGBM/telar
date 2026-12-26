@@ -22,7 +22,7 @@ pub struct ControlPartContext;
 /// - **A cell of a grid's row.** Set in the `action` of a [`list`](crate::list)'s `item` or of a [`tree_view`](crate::tree_view), it is a cell of its own of the row, which the grid's cursor rests on: the arrows reach it and Enter or Space press it while the grid keeps the keyboard, and a reader moving to it moves the cursor onto it. A hint around it shows while the cursor rests on it, as it does while a control holds focus ([`shows_cursor_within`](Self::shows_cursor_within)).
 /// - **An item of a toolbar.** In a [`toolbar`](crate::toolbar), or among the items of a [`toggle_group`](crate::toggle_group), it is what the [`ItemCursor`] walks: the arrows reach it and Enter or Space press it while the toolbar keeps the keyboard, and it says when it is [pressed](Self::pressed), which brings the keyboard there. A hint around it shows while that cursor rests on it, as in a grid.
 ///
-/// Anywhere else it is a Tab stop of its own, and a hint around it shows for focus alone. A control that holds the keyboard to type or to walk keys of its own, a text field, a slider or a select, does not read it: in a row's `action` it is a cell the grid's cursor rests on and Enter hands the keyboard to, its hint showing while the cursor rests on that cell, and one drawn in an [`input_frame`](crate::input_frame) is an item of a toolbar the same way.
+/// Anywhere else it is a Tab stop of its own, and a hint around it shows for focus alone. A control that holds the keyboard to type or to walk keys of its own, a text field, a slider or a select, is [entered](Self::entered) in a toolbar, as an [`input_frame`](crate::input_frame) says for what is typed into it; in a row's `action` it is a cell the grid's cursor rests on and Enter hands the keyboard to, with nothing to say, its hint showing while the cursor rests on that cell.
 #[derive(Clone)]
 pub struct PartMember {
     reach: Reach,
@@ -68,6 +68,18 @@ impl PartMember {
                 self.item.set(Some(item));
                 Some(ReachedBy::from(move || toolbar.reach(item)))
             }
+        }
+    }
+
+    /// Makes the control, which keeps keys of its own, a slider stepped with the arrows or a line typed into, an item of the toolbar it stands in that is entered before it is worked ([`ItemCursor::claim_entered`]): the toolbar's cursor rests on it, Enter or a press on it hands it the keyboard, Escape brings the keyboard back to the toolbar, and Tab from it leaves the toolbar. `held` holds its focus id and `around` the box it is worked in, its own or one around it; the cursor passes over it while `available` reads false. Call it once, as the control builds; nothing anywhere else, a grid's row entering whatever its `action` holds by itself.
+    pub fn entered(
+        &self,
+        held: RwSignal<Option<FocusId>>,
+        around: RwSignal<Option<NodeId>>,
+        available: impl Fn() -> bool + 'static,
+    ) {
+        if let Reach::Item(toolbar) = &self.reach {
+            toolbar.claim_entered(available, held, around);
         }
     }
 

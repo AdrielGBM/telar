@@ -1,11 +1,11 @@
 [logic]
 use crate::TextInputTokens;
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::shared::row_cells::ActionCellContext;
 use telar::{
     BoxText, ControlSize, Direction, FocusId, ItemCursor, NodeId, Rect, SizeDimension, effect,
-    use_membership,
 };
 
 /// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
@@ -124,21 +124,23 @@ let width = move || match (&preferred, filling()) {
 };
 let tokens = memo(TextInputTokens::current);
 let frame_node: RwSignal<Option<NodeId>> = signal(None);
-if let Some(toolbar) = use_membership::<ItemCursor>() {
+let typed_into = props.focus.is_some();
+if typed_into {
     let entry: RwSignal<Option<FocusId>> = signal(None);
     effect(move || {
         entry.set_if_changed(held.get());
     });
     let disabled = props.disabled.clone();
-    toolbar.claim_entered(move || !disabled.get(), entry, frame_node);
+    PartMember::find().entered(entry, frame_node, move || !disabled.get());
 }
-// What the frame holds is worked once the field's cell of a grid or its place in a toolbar is entered, as the field is, so none of it is a cell or an item of its own.
-let apart = |content: &Children| {
-    content
-        .without_membership::<ActionCellContext>()
-        .without_membership::<ItemCursor>()
+// What the frame holds is worked once the field's cell of a grid or its place in a toolbar is entered, as the field is, so none of it is a cell or an item of its own; with nothing typed into, a toolbar has no field to enter and its buttons are the items.
+let off_toolbar = |content: &Children| match typed_into {
+    true => content.without_membership::<ItemCursor>(),
+    false => content.clone(),
 };
-let lines_held = props.children.without_membership::<ItemCursor>();
+let apart =
+    |content: &Children| off_toolbar(&content.without_membership::<ActionCellContext>());
+let lines_held = off_toolbar(&props.children);
 let (leading, trailing) = (apart(&props.leading), apart(&props.trailing));
 let (header, footer) = (apart(&props.header), apart(&props.footer));
 

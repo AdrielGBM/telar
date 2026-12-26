@@ -15,6 +15,7 @@ use telar::{
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::concentric;
 use crate::shared;
 use crate::shared::edit::Edits;
@@ -576,6 +577,10 @@ fn area(
     )?;
     let darken = axis_control(darken, Axis::Brightness, picker, &group);
     let sliders = [whiten.focus_id(), darken.focus_id()];
+    {
+        let disabled = Rc::clone(&picker.disabled);
+        PartMember::find().entered(telar::signal(sliders[0]), area_node, move || !disabled());
+    }
     let whiten = {
         let keys = picker.clone();
         whiten.on_key(move |key: &Key| area_key(&keys, Axis::Saturation, sliders, key))

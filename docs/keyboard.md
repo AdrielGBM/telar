@@ -76,11 +76,11 @@ State adjusts it (`ui_core::focus::focusable_of`):
   button keeps Down, which opens its menu. A `menubar` is walked the same way, its items the buttons its menus drop
   from, Down, Enter and Space opening the menu under the cursor; F10, pressed anywhere on the surface, brings the
   keyboard to its first item, while Shift+F10 stays a context menu's.
-  An item that holds the keyboard itself, a field or a `select` in the toolbar, is handed it by Enter or a press; the
+  An item that holds the keyboard itself, a field, a `select` or a `slider`'s thumb in the toolbar, is handed it by Enter or a press; the
   arrows it uses are its own from then on, those it leaves walk on from it, and Escape brings the keyboard back.
   It presses an item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
   press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
-  way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
+  way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on, and the radios of a `radio_group` in a toolbar are walked by the toolbar's cursor so too, chosen by Enter or Space alone.
 - A drawer's handle (`handle:true`), a splitter, keeps only the two arrows along the way its panel moves, Home
   and End: the arrow pointing away from the drawer's edge steps it to the next snap point showing more, the other
   to the next showing less, Home to the least shown and End to the most, and an arrow at the last point does

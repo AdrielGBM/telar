@@ -1,6 +1,7 @@
 [logic]
 use crate::forms::field::context::MissingValue;
 use crate::forms::form::context::FormContext;
+use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::field_member::FieldMember;
 use crate::strings;
@@ -21,6 +22,8 @@ const BULLET: char = '•';
 /// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; a phone raises its keyboard of digits for a code of digits and its full keyboard for any other, and the platform offers a code it received by text message.
 ///
 /// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it, outside its frame so the frame's color still shows, when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Leaving every cell filled runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
+///
+/// In a [`toolbar`](crate::toolbar) it is one item, as a [`text_input`](crate::text_input) is: Enter or a press on a cell hands it the keyboard, its arrows with it, and Escape gives the keyboard back.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while the field shows an error and required while it is, and its cells are framed in the danger tone while invalid. Inside a form, a code with cells left empty is wrong ("Enter all 6 digits."), as an empty one is while required. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
@@ -124,6 +127,11 @@ let line: RwSignal<Option<FocusId>> = signal(None);
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let member = FieldMember::find();
 let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let around: RwSignal<Option<telar::NodeId>> = signal(None);
+{
+    let disabled = Rc::clone(&disabled);
+    PartMember::find().entered(line, around, move || !disabled());
+}
 let filled = {
     let value = value.clone();
     move || value.with(|code| code.chars().count())
@@ -244,7 +252,7 @@ let caption = match props.label_hidden {
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
-    row align_self:start align:center disabled:(disabled())
+    row align_self:start align:center disabled:(disabled()) track_node_id:around
         input value:value lines:Lines::One a11y_label:$props.label track_focus_id:line content_hidden absolute:fill
                 characters:(props.characters) text_kind:kind max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit

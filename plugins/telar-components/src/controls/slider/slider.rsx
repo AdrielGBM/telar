@@ -13,6 +13,7 @@ use telar::{
     signal, use_direction_at,
 };
 
+use crate::layout::control_part::control_part::PartMember;
 use crate::look::ToneLook;
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
@@ -144,6 +145,8 @@ impl SliderMark {
 /// One thumb or several dragged along a track over a range, or stepped with the arrow keys: a value, or several ([`SliderValue`]), picked by position.
 ///
 /// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard, and one on a thumb moves it only as the pointer does. Escape, another button or the window losing focus before letting go puts back what the stroke moved. The arrows step it, Shift taking ten steps and Alt a tenth of one, finer than a drag lands on, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. Every change goes through its [`transaction`](SliderProps::transaction), a drag as one. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
+///
+/// In a [`toolbar`](crate::toolbar) each thumb is an item of the toolbar's one stop: Enter or a press hands it the keyboard, its arrows with it, and Escape gives the keyboard back.
 ///
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: SliderValue> {
@@ -532,6 +535,7 @@ let note: RwSignal<Option<NodeId>> = signal(None);
 let described = member.description();
 let required = member.required();
 
+let part = PartMember::find();
 let mut thumbs: Vec<StyledContainer> = Vec::with_capacity(T::THUMBS);
 for index in 0..T::THUMBS {
     let at = {
@@ -630,6 +634,12 @@ for index in 0..T::THUMBS {
             move || invalid()
         })
         .required(required.clone());
+    let unavailable = Rc::clone(&unavailable);
+    part.entered(
+        signal(thumb.focus_id()),
+        signal(Some(thumb_node)),
+        move || !unavailable(),
+    );
     thumbs.push(thumb);
 }
 let thumb_ids: Rc<[Option<FocusId>]> = thumbs.iter().map(StyledContainer::focus_id).collect();

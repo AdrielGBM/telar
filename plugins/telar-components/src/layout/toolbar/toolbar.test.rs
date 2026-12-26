@@ -980,3 +980,359 @@ fn a_select_in_a_toolbar_opens_from_it_and_the_arrows_walk_on_from_it() {
     keyed(&mut tree, NamedKey::ArrowRight);
     assert_eq!(at_the_keyboard(&tree), "Find");
 }
+
+/// A toolbar holding `Undo`, what `build` builds and `Redo`, between a button before it and one after it.
+fn bar_around(
+    build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    telar::backend::set_surface_size(telar::Size::new(1600.0, 900.0));
+    let children = Children::new(move || {
+        Ok(vec![
+            button(labeled("Undo", |_| {}))?,
+            build()?,
+            button(labeled("Redo", |_| {}))?,
+        ])
+    });
+    let tree = telar::testing::scoped(|| {
+        let bar = toolbar(
+            ToolbarProps::props()
+                .label("Tools")
+                .children(children)
+                .build(),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::new().flex_column().width(1600.0).height(900.0),
+            vec![
+                button(labeled("Before", |_| {})).unwrap(),
+                bar,
+                button(labeled("After", |_| {})).unwrap(),
+            ],
+        )
+        .unwrap();
+        telar::testing::lay_out(root.layout_node(), 1600.0, 900.0);
+        ComponentList::new(box_item(root))
+    });
+    settled(&tree);
+    tree
+}
+
+fn radios(labels: &'static [&'static str]) -> Children {
+    Children::new(move || {
+        labels
+            .iter()
+            .map(|label| {
+                crate::radio(
+                    crate::RadioProps::props()
+                        .value(*label)
+                        .label(*label)
+                        .build(),
+                )
+            })
+            .collect()
+    })
+}
+
+/// The names the keyboard rests on along a toolbar holding `Undo`, what `build` builds and `Redo`, from the first item to the last with the arrow that walks on, and the Tab stops met between the button before the toolbar and the one after it.
+fn walk_of(build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static) -> Walk {
+    let mut tree = bar_around(build);
+    let mut stops = Vec::new();
+    focus::focus_next();
+    for _ in 0..12 {
+        focus::focus_next();
+        settled(&tree);
+        let at = at_the_keyboard(&tree);
+        if at == "After" {
+            break;
+        }
+        stops.push(at);
+    }
+    focus::clear();
+    focus::focus_next();
+    focus::focus_next();
+    settled(&tree);
+    let mut items = vec![at_the_keyboard(&tree)];
+    while items.last().is_some_and(|item| item != "Redo") && items.len() < 20 {
+        keyed(&mut tree, NamedKey::ArrowRight);
+        items.push(at_the_keyboard(&tree));
+    }
+    Walk { stops, items }
+}
+
+#[derive(Debug, PartialEq)]
+struct Walk {
+    stops: Vec<String>,
+    items: Vec<String>,
+}
+
+#[test]
+fn a_toolbar_is_one_tab_stop_whichever_control_it_holds() {
+    type Build = Box<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
+    let held: Vec<(Build, &[&str])> = vec![
+        (
+            Box::new(|| crate::slider(crate::SliderProps::<f32>::props().label("Zoom").build())),
+            &["Zoom"],
+        ),
+        (
+            Box::new(|| {
+                crate::slider(
+                    crate::SliderProps::<[f32; 2]>::props()
+                        .label("Range")
+                        .build(),
+                )
+            }),
+            &["Range, 1 of 2", "Range, 2 of 2"],
+        ),
+        (
+            Box::new(move || {
+                crate::radio_group(
+                    crate::RadioGroupProps::<&str>::props()
+                        .label("Align")
+                        .children(radios(&["Left", "Center"]))
+                        .build(),
+                )
+            }),
+            &["Left", "Center"],
+        ),
+        (
+            Box::new(|| crate::code_input(crate::CodeInputProps::props().label("Code").build())),
+            &["Code"],
+        ),
+        (
+            Box::new(|| {
+                crate::number_input(crate::NumberInputProps::props().label("Width").build())
+            }),
+            &["Width"],
+        ),
+        (
+            Box::new(|| crate::date_input(crate::DateInputProps::props().label("Due").build())),
+            &["Month"],
+        ),
+        (
+            Box::new(|| crate::time_input(crate::TimeInputProps::props().label("At").build())),
+            &["Hour"],
+        ),
+        (
+            Box::new(|| crate::color_input(crate::ColorInputProps::props().label("Ink").build())),
+            &["Ink"],
+        ),
+        (
+            Box::new(|| crate::file_input(crate::FileInputProps::props().label("Photo").build())),
+            &["Choose file"],
+        ),
+        (
+            Box::new(|| {
+                crate::combobox(crate::ComboboxProps::<u32>::props().label("Font").build())
+            }),
+            &["Font"],
+        ),
+        (
+            Box::new(|| crate::checkbox(crate::CheckboxProps::props().label("Grid").build())),
+            &["Grid"],
+        ),
+        (
+            Box::new(|| {
+                crate::tag(
+                    crate::TagProps::props()
+                        .label("Draft")
+                        .on_toggle(|_| {})
+                        .build(),
+                )
+            }),
+            &["Draft"],
+        ),
+        (
+            Box::new(|| {
+                crate::menu(
+                    crate::MenuProps::props()
+                        .trigger(Children::one(|| {
+                            crate::avatar(crate::AvatarProps::props().label("Mira").build())
+                        }))
+                        .children(crate::test_support::menu_items(&["Sign out"]))
+                        .build(),
+                )
+            }),
+            &["Mira"],
+        ),
+        (
+            Box::new(|| crate::pagination(crate::PaginationProps::props().pages(3usize).build())),
+            &["Page 1", "Page 2", "Page 3", "Go to next page"],
+        ),
+        (
+            Box::new(|| {
+                crate::breadcrumb(
+                    crate::BreadcrumbProps::props()
+                        .children(Children::new(|| {
+                            ["Home", "Files", "Here"]
+                                .into_iter()
+                                .map(|label| {
+                                    let crumb = crate::BreadcrumbItemProps::props().label(label);
+                                    crate::breadcrumb_item(crumb.on_press(|_| {}).build())
+                                })
+                                .collect()
+                        }))
+                        .build(),
+                )
+            }),
+            &["Home", "Files"],
+        ),
+        (
+            Box::new(|| {
+                crate::color_picker(crate::ColorPickerProps::props().label("Fill").build())
+            }),
+            &["Saturation", "Hue", "Opacity", "Format", "Hex"],
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (build, names) in held {
+        let walk = walk_of(build);
+        let expected: Vec<&str> = ["Undo"]
+            .into_iter()
+            .chain(names.iter().copied())
+            .chain(["Redo"])
+            .collect();
+        if walk.stops != ["Undo"] || walk.items != expected {
+            wrong.push((expected, walk));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a_whole_calendar_is_refused_in_a_toolbar() {
+    crate::test_support::fresh_layout_runtime();
+    let refused = toolbar(
+        ToolbarProps::props()
+            .label("Tools")
+            .children(Children::one(|| {
+                crate::date_picker(crate::DatePickerProps::props().label("Day").build())
+            }))
+            .build(),
+    );
+    let error = refused.err().expect("a calendar does not fit").to_string();
+    assert!(error.contains("date_input"), "{error}");
+}
+
+/// A toolbar holding `Undo`, what `build` builds and `Redo`, the cursor on the first item of what it builds.
+fn bar_at(
+    build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> Scoped<ComponentList> {
+    let mut tree = bar_around(build);
+    focus::focus_next();
+    focus::focus_next();
+    settled(&tree);
+    keyed(&mut tree, NamedKey::ArrowRight);
+    tree
+}
+
+#[test]
+fn the_arrows_walk_the_radios_of_a_toolbar_and_enter_or_space_chooses() {
+    let side: RwSignal<Option<&'static str>> = signal(None);
+    let mut tree = bar_at(move || {
+        crate::radio_group(
+            crate::RadioGroupProps::props()
+                .label("Align")
+                .value(side)
+                .children(radios(&["Left", "Center", "Right"]))
+                .build(),
+        )
+    });
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "Center");
+    assert_eq!(side.get(), None, "passing a radio chooses nothing");
+    keyed(&mut tree, NamedKey::Enter);
+    assert_eq!(side.get(), Some("Center"));
+    keyed(&mut tree, NamedKey::ArrowRight);
+    keyed(&mut tree, NamedKey::Space);
+    assert_eq!(side.get(), Some("Right"));
+
+    let left = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Radio && node.name == "Left")
+        .expect("the radio");
+    let (x, y) = center(left.rect);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    settled(&tree);
+    assert_eq!(side.get(), Some("Left"));
+    keyed(&mut tree, NamedKey::ArrowLeft);
+    assert_eq!(
+        at_the_keyboard(&tree),
+        "Undo",
+        "the press left the cursor there"
+    );
+}
+
+/// Enter hands a slider the keyboard, its arrows with it; Escape brings it back to the toolbar with the cursor on the thumb, and Tab from the thumb leaves the toolbar.
+#[test]
+fn a_slider_in_a_toolbar_steps_with_the_arrows_once_entered() {
+    let zoom = signal(0.5_f32);
+    let mut tree = bar_at(move || {
+        crate::slider(
+            crate::SliderProps::props()
+                .label("Zoom")
+                .value(zoom)
+                .step(0.1)
+                .build(),
+        )
+    });
+    assert_eq!(at_the_keyboard(&tree), "Zoom");
+    assert_eq!(zoom.get(), 0.5, "the cursor rests on it, no more");
+    keyed(&mut tree, NamedKey::Enter);
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert!((zoom.get() - 0.6).abs() < 1e-6, "{}", zoom.get());
+    keyed(&mut tree, NamedKey::Escape);
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "Redo", "the toolbar walks again");
+    assert!((zoom.get() - 0.6).abs() < 1e-6, "{}", zoom.get());
+
+    keyed(&mut tree, NamedKey::ArrowLeft);
+    keyed(&mut tree, NamedKey::Enter);
+    keyed(&mut tree, NamedKey::Tab);
+    assert_eq!(at_the_keyboard(&tree), "After");
+}
+
+#[test]
+fn a_code_in_a_toolbar_is_typed_into_once_entered() {
+    let code = signal(String::new());
+    let mut tree = bar_at(move || {
+        crate::code_input(
+            crate::CodeInputProps::props()
+                .label("Code")
+                .value(code)
+                .build(),
+        )
+    });
+    let digit = || telar::testing::key_with(telar::Key::Char('7'), Default::default());
+    route(&mut tree, &digit());
+    assert_eq!(code.get(), "", "the cursor rests on it, no more");
+    keyed(&mut tree, NamedKey::Enter);
+    route(&mut tree, &digit());
+    settled(&tree);
+    assert_eq!(code.get(), "7");
+    keyed(&mut tree, NamedKey::Escape);
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "Redo");
+}
+
+#[test]
+fn down_opens_the_menu_of_the_avatar_the_cursor_is_on() {
+    let open = signal(false);
+    let mut tree = bar_at(move || {
+        crate::menu(
+            crate::MenuProps::props()
+                .open(telar::OverlayOpen::from(open))
+                .trigger(Children::one(|| {
+                    crate::avatar(crate::AvatarProps::props().label("Mira").build())
+                }))
+                .children(crate::test_support::menu_items(&["Sign out"]))
+                .build(),
+        )
+    });
+    assert_eq!(at_the_keyboard(&tree), "Mira");
+    assert!(!open.get());
+    keyed(&mut tree, NamedKey::ArrowDown);
+    assert!(open.get());
+}

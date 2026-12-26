@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::display::avatar::avatar_group::AvatarGroupContext;
+use crate::layout::control_part::control_part::PartMember;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, IconContent, IconContentProps, icon_content};
@@ -152,11 +153,23 @@ let opens = opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
 opener.claim(held);
 let unavailable = opener.disabled(Reactive::default());
+let part = PartMember::find();
+let reach = part.reached_by(held, {
+    let unavailable = unavailable.clone();
+    move || opens && !unavailable()
+});
 let answer = opener.on_key();
 let kept = opener.consumes();
+if let Some(answer) = answer.clone() {
+    let kept = kept.clone();
+    part.hears(answer, move || kept().unwrap_or_default());
+}
 let press = opens.then(|| {
     let opener = opener.clone();
-    Handler::from(move |_: Press| opener.press())
+    Handler::from(move |_: Press| {
+        part.pressed();
+        opener.press();
+    })
 });
 let lies_over = {
     let group = group.clone();
@@ -242,7 +255,7 @@ let mark_inset = {
 
 [view]
 row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
-        track_focus_id:held on_press:(press.clone()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
+        track_focus_id:held reached_by:reach on_press:(press.clone()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
         width:(side()) height:(side()) shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
     row align:center justify:center width:100% height:100% clip a11y:hidden
             fill:(fill.fill($text.ink)) color:(fill.ink($text.ink)) radius:(corner()) surface:props.style

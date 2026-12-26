@@ -500,17 +500,18 @@ menu answers Down. A hint the control draws around itself shows while the grid's
 toolbar's cursor rests on it as it does for focus, which the catalog's `tooltip` reads through
 `shows_cursor_within(node)` (`ItemCursor::shows_cursor_within` for a box of a plugin's own that walks items).
 
-A control that holds the keyboard to type or to walk keys of its own does not read `PartMember`, and needs nothing
-of its own to be a cell either: written in a row's `action`, the box the grid builds around it is marked
+A control that holds the keyboard to type or to walk keys of its own is no `reached_by` control, and needs nothing
+of its own to be a cell: written in a row's `action`, the box the grid builds around it is marked
 `on_leave(leave)`, a `StyledContainer` builder (`on_leave:` in a view) over the kernel's `focus::mark_entered`. Its controls are then no Tab
 stops while the keyboard is outside it; `focus::enter(node)` hands the keyboard to the first of them in reading
 order that is a stop, as Enter and F2 on the cell do; and Escape runs `leave`, through the field's own Escape
 (`focus::hand_back`) or a dismiss registration held while the keyboard is inside, so a list the control opened
 closes first. So a plugin's field joins a grid as the catalog's do, and its own buttons built in an `input_frame`
-slot stay parts of the field, cut from the row's membership, rather than cells beside it. In a toolbar the
-`input_frame` itself joins as an item the keyboard is handed into (`ItemCursor::claim_entered`), so a field drawn in
-one needs nothing of its own there either. One box holding a control
-the grid presses beside one that keeps the keyboard is refused as the row builds.
+slot stay parts of the field, cut from the row's membership, rather than cells beside it. In a toolbar such
+a control says it is an item the keyboard is handed into, with `PartMember::find().entered(held, around, available)`:
+`held` holds its focus id and `around` the box it is worked in, as each thumb of the catalog's `slider` does. An
+`input_frame` says it for what is typed into it, so a field drawn in one needs nothing of its own there either. One
+box holding a control the grid presses beside one that keeps the keyboard is refused as the row builds.
 
 ### Controls that open what a component shows
 

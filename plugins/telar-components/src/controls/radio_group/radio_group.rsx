@@ -85,6 +85,8 @@ fn radio_gap(orientation: Axis, size: ControlSize) -> f32 {
 ///
 /// One stop in the tab order, landing on the chosen radio, or the first while none is: the arrows move focus from radio to radio and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last, passing over a disabled radio. A press on a radio, or on its label, chooses it; a chosen radio stays chosen when pressed again. A reader hears the set as a radio group called by its `label`, and each radio as checked or not.
 ///
+/// In a [`toolbar`](crate::toolbar) each radio is an item of the toolbar's one stop: the arrows walk the radios and on past them without choosing any, and Enter or Space chooses the one they rest on.
+///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, then announced invalid while there is an error, each radio not chosen drawn with its ring in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes it, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value chosen, `None` inside the signal while none is. Leaving it out keeps its own state, starting with none chosen.

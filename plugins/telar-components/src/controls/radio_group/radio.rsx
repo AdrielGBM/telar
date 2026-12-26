@@ -5,6 +5,7 @@ use crate::controls::control_label::control_label::{ControlLabelProps, control_l
 use crate::controls::radio_group::radio_group::RadioGroupContext;
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::said_together;
+use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use telar::{ControlSize, Tone, use_membership};
 
@@ -120,7 +121,20 @@ let described = {
 let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
-let roving = group.as_ref().map(|group| group.join(held, &props.value));
+let part = PartMember::find();
+// A toolbar's own cursor walks the radios, which chooses none it passes, so the group keeps no keys there.
+let walked = part.axis().is_some();
+let roving = group
+    .as_ref()
+    .filter(|_| !walked)
+    .map(|group| group.join(held, &props.value));
+let reach = match roving.is_some() {
+    true => None,
+    false => {
+        let disabled = Rc::clone(&disabled);
+        part.reached_by(held, move || !disabled())
+    }
+};
 let carded = card.is_some();
 let is_chosen = Rc::clone(&chosen);
 let is_chosen = move || is_chosen();
@@ -130,8 +144,8 @@ let unavailable = move || unavailable();
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
-        role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
-        described:(described()) roving:(roving.clone()) ringed_by_frame:(carded) track_focus_id:held
+        role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| { part.pressed(); press() })
+        described:(described()) roving:(roving.clone()) reached_by:reach ringed_by_frame:(carded) track_focus_id:held
     control_label label:props.label label_hidden:props.label_hidden description:props.description size:size
         row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
                 fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))

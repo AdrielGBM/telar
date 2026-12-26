@@ -588,7 +588,7 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 | Set | Its box | Its items |
 | --- | --- | --- |
 | `tabs` | `tablist`, named by `label` | each `tab`, named by its `label`, `selected` while chosen |
-| `radio_group` | `radiogroup`, named by `label`, described by its `field` after "Required" while the field is required | each `radio`, named by its `label`, `checked` while chosen, described by the `control_card` it stands in |
+| `radio_group` | `radiogroup`, named by `label`, described by its `field` after "Required" while the field is required | each `radio`, named by its `label`, `checked` while chosen, described by the `control_card` it stands in; in a toolbar walked by the toolbar's cursor, so the arrows move it without choosing |
 | `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, or by the cursor of the toolbar it stands in, so the arrows move it without pressing |
 
 What a tab shows is its own children, its panel, which `tabs` draws after the bar. The panel shown is a
@@ -1038,7 +1038,10 @@ the grid presses beside one that keeps the keyboard is refused as the row builds
 so is a `date_picker`, a whole calendar, which does not fit in a row: a `date_input` does.
 
 A toolbar walks its items with a cursor the same way, and a hint around an item shows while that cursor rests on it,
-as in a grid; the cursor moving on hides a hint the pointer raised on another item, as focus moving does.
+as in a grid; the cursor moving on hides a hint the pointer raised on another item, as focus moving does. A control
+that keeps the keyboard, a field or a thumb of a `slider`, is an item the toolbar enters as a grid enters such a cell:
+Enter or a press hands it the keyboard, Escape hands it back, and Tab from it leaves the toolbar. A `date_picker` is
+refused there as it is in a row.
 
 | Target | A list holding an action, a tree handed one |
 | --- | --- |

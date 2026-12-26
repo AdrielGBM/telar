@@ -1,4 +1,5 @@
 [logic]
+use crate::layout::control_part::control_part::PartMember;
 use crate::navigation::breadcrumb::breadcrumb_gap::{BreadcrumbGapProps, breadcrumb_gap};
 use crate::navigation::breadcrumb::context::{
     BreadcrumbContext, Crumb, FIT_SLACK, Standing, words_width,
@@ -47,13 +48,23 @@ let size = trail.size();
 let opens = opener.opens();
 let pressable = opens || props.to.is_some() || props.on_press.is_some();
 let unavailable = opener.disabled(Reactive::default());
+let part = PartMember::find();
+let reach = part.reached_by(held, {
+    let unavailable = unavailable.clone();
+    move || pressable && !unavailable()
+});
 let answer = opener.on_key();
 let kept = opener.consumes();
+if let Some(answer) = answer.clone() {
+    let kept = kept.clone();
+    part.hears(answer, move || kept().unwrap_or_default());
+}
 let caret = opener.caret();
 let chevron = opener.discloses();
 let press = {
     let (opener, on_press) = (opener.clone(), props.on_press.clone());
     move |pressed: Press| {
+        part.pressed();
         opener.press();
         if let Some(on_press) = &on_press {
             on_press.run(pressed);
@@ -185,7 +196,7 @@ row track_node_id:node align:center min_width:0 shrink:(if current() && width.ge
 
 [view "control"]
 row @face role:button to:props.to current:(current()) disabled:(unavailable())
-        a11y_label:(shared::link_name($props.label, leaves)) track_focus_id:held on_press:press on_key:answer consumes_keys:(kept())
+        a11y_label:(shared::link_name($props.label, leaves)) track_focus_id:held reached_by:(reach.clone()) on_press:press on_key:answer consumes_keys:(kept())
         shrink:1 min_width:0 color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style track_rect:face_rect
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words
