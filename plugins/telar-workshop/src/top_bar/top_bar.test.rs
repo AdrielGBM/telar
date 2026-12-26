@@ -13,7 +13,7 @@ use crate::test_support::{sample_previews, settle};
 
 const HEIGHT: u32 = 800;
 const WIDE: u32 = 1400;
-const MEDIUM: u32 = 1000;
+const MEDIUM: u32 = 1100;
 const PROJECT: &str = "catalogue";
 
 struct Framed {
@@ -446,7 +446,7 @@ fn gaps_around_the_field(workshop: &Workshop) -> (f32, f32) {
 #[test]
 fn a_wide_bar_centers_the_field_on_the_window_in_either_frame() {
     for frame in [Frame::Own, Frame::Host] {
-        for width in [WIDE, 1100, MEDIUM] {
+        for width in [WIDE, MEDIUM] {
             let workshop = Workshop::open(frame, width);
             let field = workshop
                 .control(Role::Button, "Find a preview or command in catalogue")
@@ -509,22 +509,18 @@ fn the_preview_label_is_inset_and_centered_like_a_control_label() {
     let pad = telar_components::metrics::control_pad_x(ControlSize::Regular);
     let wide = Workshop::open(Frame::Host, WIDE);
     let (label, _) = drawn_text(&wide, "Telar Workshop");
-    assert_eq!(label.x, WORKBENCH_GRID + pad, "first in the bar");
-    let (settings, _) = drawn_text(&wide, "Settings");
-    assert_eq!(label.y, settings.y, "on the line the menu's label is on");
-    drop(wide);
-
-    let narrow = Workshop::open(Frame::Host, 800);
-    let opener = narrow.control(Role::Button, "Previews").rect;
-    let (label, _) = drawn_text(&narrow, "Telar Workshop");
+    let opener = wide.control(Role::Button, "Previews").rect;
+    assert_eq!(opener.x, WORKBENCH_GRID, "first in the bar");
     assert_eq!(
         label.x,
         opener.x + opener.width + GAP + pad,
         "after the opener"
     );
+    let (settings, _) = drawn_text(&wide, "Settings");
+    assert_eq!(label.y, settings.y, "on the line the menu's label is on");
 }
 
-/// The sidebar's opener on a narrow window is an icon, named for what it opens.
+/// The sidebar's opener is an icon, named for what it opens.
 #[test]
 fn the_sidebar_opener_is_a_button_drawn_as_an_icon_named_previews() {
     let mut workshop = Workshop::open(Frame::Host, 800);

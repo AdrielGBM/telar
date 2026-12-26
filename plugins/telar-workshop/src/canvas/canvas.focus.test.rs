@@ -159,7 +159,7 @@ impl Workshop {
     /// Tab onto the previews, then the context-menu key: the sidebar's menu, with its ring.
     fn open_the_sidebar_s_menu_from_the_keyboard(&mut self) {
         self.click(Role::Button, "Press me");
-        self.tab_to(Role::Tree, "Previews");
+        self.tab_to(Role::Button, "Target");
         self.key(NamedKey::ContextMenu);
         assert!(self.shows_row("Copy link"), "the sidebar's menu opened");
         assert!(self.workshop_ring(), "the sidebar's menu shows its ring");
@@ -194,7 +194,7 @@ fn menus_opened_with_the_pointer_after_a_press_in_the_canvas_show_no_ring() {
     );
 
     workshop.click(Role::Button, "Press me");
-    let row = center(workshop.rect(Role::TreeItem, "Target"));
+    let row = center(workshop.rect(Role::Button, "Target"));
     workshop.secondary_click_at(row);
     assert!(workshop.shows_row("Copy link"), "the sidebar's menu opened");
     assert!(!workshop.workshop_ring(), "the sidebar's menu");

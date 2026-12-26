@@ -26,9 +26,9 @@ pub use panels::{
     accessibility_panel, inspection_marks, inspection_toggles, inspector_panel,
 };
 pub use workbench::{
-    WORKBENCH_GRID, WORKBENCH_RADIUS, WORKBENCH_TEXT_SIZE, WorkbenchTheme, WorkbenchTokens,
-    use_workbench_tokens, workbench_card, workbench_fill, workbench_mono, workbench_muted,
-    workbench_scope, workbench_theme,
+    WORKBENCH_GRID, WORKBENCH_RADIUS, WORKBENCH_SIDEBAR_WIDTH, WORKBENCH_TEXT_SIZE, WorkbenchTheme,
+    WorkbenchTokens, use_workbench_tokens, workbench_card, workbench_fill, workbench_mono,
+    workbench_muted, workbench_scope, workbench_theme,
 };
 
 use std::borrow::Cow;

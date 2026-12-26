@@ -3,15 +3,13 @@ use telar::preview::host::PreviewRequest;
 use telar::preview::{ArgValue, PreviewContext};
 use telar::testing::{Scoped, find_text, mount};
 use telar::{
-    Color, ComponentList, LayoutError, LayoutItem, LayoutStyle, Text, TextStyle, box_item,
-    relayout_if_dirty,
+    Color, ComponentList, ControlSize, LayoutError, LayoutItem, LayoutStyle, Text, TextStyle,
+    box_item, relayout_if_dirty,
 };
+use telar_devtools::{WORKBENCH_SIDEBAR_WIDTH, WorkbenchTheme};
 
 use super::*;
-use crate::state::{
-    PANEL_DEFAULT_SIZE, PANEL_MAX_FRACTION, PANEL_MIN_SIZE, SIDEBAR_DEFAULT_WIDTH,
-    SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-};
+use crate::state::{PANEL_DEFAULT_SIZE, PANEL_MAX_FRACTION, PANEL_MIN_SIZE};
 use crate::test_support::AREA_GAP;
 
 const WIDTH: u32 = 1200;
@@ -53,7 +51,7 @@ fn region(runtime: &LocalApp<WorkshopApp>, tree: &ComponentList, name: &str) -> 
     runtime
         .access_snapshot(&tree.commands())
         .into_iter()
-        .find(|node| node.name == name)
+        .find(|node| node.id.is_none() && node.name == name)
         .unwrap_or_else(|| panic!("no region is announced as {name}"))
         .rect
 }
@@ -67,17 +65,11 @@ fn the_shell_lays_out_every_region() {
     }
     assert_eq!(
         region_width(&runtime, &tree, "Previews"),
-        SIDEBAR_DEFAULT_WIDTH
+        WORKBENCH_SIDEBAR_WIDTH
     );
     let panels = region(&runtime, &tree, "Panels");
     assert_eq!(panels.x + panels.width, WIDTH as f32 - AREA_GAP);
-    // The splitter is announced by its grab area, which reaches over both neighbors, so only its middle marks the gap.
-    let splitter = region(&runtime, &tree, "Resize the sidebar");
-    assert_eq!(
-        splitter.x + splitter.width / 2.0,
-        (AREA_GAP + SIDEBAR_DEFAULT_WIDTH + panels.x) / 2.0
-    );
-    assert!(panels.x > AREA_GAP + SIDEBAR_DEFAULT_WIDTH);
+    assert_eq!(panels.x, 2.0 * AREA_GAP + WORKBENCH_SIDEBAR_WIDTH);
 }
 
 #[test]
@@ -132,7 +124,12 @@ fn a_sidebar_width_out_of_range_is_kept_within_it() {
     telar::hot_restore_json(r#"{"@workshop/sidebar.width":"40.0"}"#);
     let runtime = LocalApp(WorkshopApp::new(entries()));
     let tree = lay_out(&runtime.0);
-    assert_eq!(region_width(&runtime, &tree, "Previews"), SIDEBAR_MIN_WIDTH);
+    let (narrowest, _) = sidebar_limits();
+    assert_eq!(region_width(&runtime, &tree, "Previews"), narrowest);
+}
+
+fn sidebar_limits() -> (f32, f32) {
+    WorkbenchTheme::light().sidebar.limits(ControlSize::Regular)
 }
 
 fn splitter(
@@ -156,12 +153,13 @@ fn each_splitter_is_named_and_reports_the_room_its_pane_has() {
         .as_ref()
         .and_then(telar::Value::reading)
         .expect("the sidebar's splitter carries its width");
+    let (narrowest, widest) = sidebar_limits();
     assert_eq!(
         (sidebar.now(), sidebar.min(), sidebar.max()),
         (
-            f64::from(SIDEBAR_DEFAULT_WIDTH),
-            f64::from(SIDEBAR_MIN_WIDTH),
-            f64::from(SIDEBAR_MAX_WIDTH)
+            f64::from(WORKBENCH_SIDEBAR_WIDTH),
+            f64::from(narrowest),
+            f64::from(widest)
         )
     );
     let panels = splitter(&runtime, &tree, "Resize the panels")
@@ -182,13 +180,15 @@ fn each_splitter_is_named_and_reports_the_room_its_pane_has() {
 #[test]
 fn collapsed_panes_keep_their_sizes_for_when_they_open() {
     telar::hot_restore_json(
-        r#"{"@workshop/sidebar.collapsed":"true","@workshop/panel.collapsed":"{\"canvas\":true,\"matrix\":true,\"docs\":true}","@workshop/sidebar.width":"300.0"}"#,
+        r#"{"@workshop/sidebar.open":"false","@workshop/panel.collapsed":"{\"canvas\":true,\"matrix\":true,\"docs\":true}","@workshop/sidebar.width":"300.0"}"#,
     );
     let runtime = LocalApp(WorkshopApp::new(entries()));
     let tree = lay_out(&runtime.0);
     let announced = runtime.access_snapshot(&tree.commands());
     assert!(
-        !announced.iter().any(|node| node.name == "Previews"),
+        !announced
+            .iter()
+            .any(|node| node.role == telar::Role::Navigation),
         "a folded sidebar is not announced"
     );
     assert_eq!(runtime.0.entries.len(), 2);

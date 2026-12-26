@@ -13,7 +13,6 @@ use telar::{
 use telar_components::{ButtonProps, button};
 
 use crate::WorkshopApp;
-use crate::arrangement::PANES_FROM;
 use crate::settings::CanvasSettings;
 use crate::state::{PANEL_DEFAULT_SIZE, PanelPosition, WorkshopState};
 use crate::test_support::{AREA_GAP, Shell, control, sample_previews, setting_row, settle};
@@ -324,9 +323,9 @@ fn the_preview_settings_menu_sets_the_environment_of_every_canvas() {
 
 const WORKSPACE: &str = "main Workspace";
 
-/// What axe's `region` rule asks of the page: the canvas and the panels are regions of the workspace, the one main landmark, and both splitters lie inside it rather than between landmarks.
+/// What axe's `region` rule asks of the page: the canvas and the panels are regions of the workspace, the one main landmark, and each splitter lies inside a landmark rather than between two.
 #[test]
-fn the_workspace_is_the_main_landmark_and_holds_both_splitters() {
+fn the_workspace_is_the_main_landmark_and_each_splitter_lies_in_one() {
     let workshop = Workshop::shell(WIDE);
     assert_eq!(
         workshop.landmarks(),
@@ -338,29 +337,29 @@ fn the_workspace_is_the_main_landmark_and_holds_both_splitters() {
             "main Workspace > section Panels",
         ]
     );
-    for splitter in ["Resize the sidebar", "Resize the panels"] {
-        assert_eq!(
-            workshop.landmarks_around(Role::Splitter, splitter),
-            [WORKSPACE],
-            "{splitter}"
-        );
-    }
+    assert_eq!(
+        workshop.landmarks_around(Role::Splitter, "Resize the sidebar"),
+        ["navigation Previews"]
+    );
+    assert_eq!(
+        workshop.landmarks_around(Role::Splitter, "Resize the panels"),
+        [WORKSPACE]
+    );
 }
 
 #[test]
-fn the_sidebar_splitter_stays_in_the_workspace_while_the_sidebar_is_folded() {
-    let workshop = Workshop::shell(WIDE);
-    workshop.state().sidebar_collapsed().set(true);
-    workshop.state().panel_position().set(PanelPosition::Right);
-    settle(&workshop.tree);
+fn a_folded_sidebar_is_opened_again_from_the_top_bar() {
+    let mut workshop = Workshop::shell(WIDE);
+    workshop.click(Role::Button, "Previews");
+    assert!(!workshop.state().sidebar_open().get());
     assert!(workshop.find(Role::Navigation, "Previews").is_none());
-    for splitter in ["Resize the sidebar", "Resize the panels"] {
-        assert_eq!(
-            workshop.landmarks_around(Role::Splitter, splitter),
-            [WORKSPACE],
-            "{splitter}"
-        );
-    }
+    assert!(
+        workshop
+            .find(Role::Splitter, "Resize the sidebar")
+            .is_none()
+    );
+    workshop.click(Role::Button, "Previews");
+    assert!(workshop.find(Role::Navigation, "Previews").is_some());
 }
 
 #[test]
@@ -397,13 +396,12 @@ fn a_narrow_window_shows_the_sidebar_in_a_drawer_that_a_pick_shuts() {
     );
 
     workshop.click(Role::Button, "Previews");
-    assert!(workshop.state().sidebar_drawer().get());
-    workshop.click(Role::TreeItem, "Ghost");
+    assert!(workshop.find(Role::Dialog, "Previews").is_some());
+    workshop.click(Role::Button, "Ghost");
     assert_eq!(
         workshop.state().selection().get().as_deref(),
         Some("sample--button--ghost")
     );
-    assert!(!workshop.state().sidebar_drawer().get());
     assert!(workshop.find(Role::Dialog, "Previews").is_none());
 }
 
@@ -412,11 +410,11 @@ fn the_sidebar_shortcut_opens_the_drawer_in_a_narrow_window_and_folds_the_pane_i
     let mut workshop = Workshop::shell(NARROW);
     workshop.alt(Key::Char('s'));
     assert!(workshop.find(Role::Dialog, "Previews").is_some());
-    assert!(!workshop.state().sidebar_collapsed().get());
+    assert!(workshop.state().sidebar_open().get());
 
     workshop.resize(MEDIUM);
     assert!(
-        !workshop.state().sidebar_drawer().get(),
+        workshop.find(Role::Dialog, "Previews").is_none(),
         "a window wide enough for the pane shuts the drawer"
     );
     assert!(workshop.find(Role::Navigation, "Previews").is_some());
@@ -426,7 +424,7 @@ fn the_sidebar_shortcut_opens_the_drawer_in_a_narrow_window_and_folds_the_pane_i
     );
     workshop.send(named(NamedKey::Escape));
     workshop.alt(Key::Char('s'));
-    assert!(workshop.state().sidebar_collapsed().get());
+    assert!(!workshop.state().sidebar_open().get());
 
     workshop.resize(NARROW);
     assert!(
@@ -468,19 +466,10 @@ fn the_panels_splitter_moves_with_the_arrow_keys_in_a_narrow_window() {
 }
 
 #[test]
-fn the_window_width_picks_the_arrangement() {
-    use crate::arrangement::Arrangement;
-    let mut workshop = Workshop::shell(PANES_FROM as u32 - 1);
-    let arrangement = workshop.state().arrangement();
-    assert_eq!(arrangement.get(), Arrangement::Compact);
-    workshop.resize(PANES_FROM as u32);
-    assert_eq!(arrangement.get(), Arrangement::Wide);
+fn a_window_with_no_size_yet_folds_nothing_away() {
+    let workshop = Workshop::shell(WIDE);
     telar::backend::set_surface_size(Size::ZERO);
-    assert_eq!(
-        arrangement.get(),
-        Arrangement::Wide,
-        "a surface with no size yet folds nothing away"
-    );
+    assert!(!workshop.state().sidebar().in_drawer());
 }
 
 fn counter(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -523,7 +512,7 @@ fn rearranging_the_workshop_moves_the_canvas_instead_of_mounting_it_again() {
 
     workshop.resize(NARROW);
     workshop.next_turn();
-    assert!(workshop.state().arrangement().get().sidebar_in_drawer());
+    assert!(workshop.state().sidebar().in_drawer());
     let run = interactions.run().expect("the run is kept");
     assert_eq!(run.mount, 1, "crossing the breakpoint mounted nothing");
     assert!(

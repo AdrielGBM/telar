@@ -36,7 +36,19 @@ struct Workshop {
 
 impl App for Workshop {
     fn root(&self) -> Box<dyn LayoutItem> {
-        sidebar(&self.state).unwrap()
+        let contents = contents(&self.state);
+        telar_components::sidebar(
+            telar_components::SidebarProps::props()
+                .label(strings::reactive(strings::PREVIEWS))
+                .context(self.state.sidebar())
+                .open(self.state.sidebar_open())
+                .panel_width(self.state.sidebar_width())
+                .rail(false)
+                .header(contents.search)
+                .children(contents.previews)
+                .build(),
+        )
+        .unwrap()
     }
 }
 
@@ -66,7 +78,7 @@ impl Mounted {
                 .set(group_ids(state.entries()).into_iter().collect());
         }
         let runtime = LocalApp(Workshop { state });
-        let tree = mount(|| runtime.0.root(), 240, 600);
+        let tree = mount(|| runtime.0.root(), 1000, 600);
         let mounted = Self { runtime, tree };
         settle(&mounted.tree);
         mounted
@@ -97,8 +109,10 @@ impl Mounted {
         }
     }
 
-    fn focus_tree(&mut self) {
-        self.tab(2);
+    fn focus_row(&mut self, name: &str) {
+        let row = self.row(name).id.expect("a row takes the keyboard");
+        focus::request(row.id);
+        settle(&self.tree);
     }
 
     fn drawn(&self, text: &str) -> bool {
@@ -118,12 +132,12 @@ impl Mounted {
         let nodes = self.runtime.access_snapshot(&self.tree.commands());
         nodes
             .iter()
-            .find(|node| node.role == Role::TreeItem && names(node, name))
+            .find(|node| node.role == Role::Button && node.name == name)
             .cloned()
             .unwrap_or_else(|| {
                 let rows: Vec<_> = nodes
                     .iter()
-                    .filter(|node| node.role == Role::TreeItem)
+                    .filter(|node| node.role == Role::Button)
                     .map(|node| node.name.as_str())
                     .collect();
                 panic!("no row named {name:?} among {rows:?}")
@@ -197,10 +211,9 @@ fn a_first_run_opens_only_the_groups_holding_the_selection() {
 #[test]
 fn shutting_a_group_shuts_the_groups_inside_it() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.focus_tree();
-    sidebar.key(NamedKey::Home);
-    sidebar.key(NamedKey::ArrowLeft);
-    sidebar.key(NamedKey::ArrowRight);
+    sidebar.focus_row("Inputs");
+    sidebar.key(NamedKey::Enter);
+    sidebar.key(NamedKey::Enter);
     assert!(sidebar.drawn("Button"));
     assert!(!sidebar.drawn("Primary"));
     assert!(!sidebar.drawn("Checked"));
@@ -209,10 +222,7 @@ fn shutting_a_group_shuts_the_groups_inside_it() {
 #[test]
 fn a_group_collapses_and_opens_again() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.focus_tree();
-    sidebar.key(NamedKey::End);
-    sidebar.key(NamedKey::ArrowUp);
-    sidebar.key(NamedKey::ArrowUp);
+    sidebar.focus_row("Overlays");
     sidebar.key(NamedKey::Enter);
     assert!(!sidebar.drawn("Open"));
     assert!(!sidebar.state().expanded().get().contains("/Overlays"));
@@ -244,10 +254,7 @@ fn a_search_narrows_by_title_name_and_tags() {
 #[test]
 fn a_search_opens_the_groups_a_collapse_shut() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.focus_tree();
-    sidebar.key(NamedKey::End);
-    sidebar.key(NamedKey::ArrowUp);
-    sidebar.key(NamedKey::ArrowUp);
+    sidebar.focus_row("Overlays");
     sidebar.key(NamedKey::Enter);
     assert!(!sidebar.drawn("Open"));
     sidebar.search("dialog");
@@ -298,7 +305,7 @@ fn no_matches_offers_to_clear_the_search() {
 fn the_selection_follows_enter_on_a_row() {
     let mut sidebar = Mounted::new(entries());
     assert_eq!(sidebar.selected().as_deref(), Some("button--primary"));
-    sidebar.focus_tree();
+    sidebar.focus_row("Primary");
     sidebar.key(NamedKey::ArrowDown);
     sidebar.key(NamedKey::Enter);
     assert_eq!(sidebar.selected().as_deref(), Some("button--secondary"));
@@ -307,7 +314,7 @@ fn the_selection_follows_enter_on_a_row() {
 #[test]
 fn the_arrows_walk_the_rows_and_enter_selects() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.focus_tree();
+    sidebar.focus_row("Primary");
     sidebar.key(NamedKey::ArrowDown);
     assert_eq!(sidebar.selected().as_deref(), Some("button--primary"));
     sidebar.key(NamedKey::Enter);
@@ -316,15 +323,10 @@ fn the_arrows_walk_the_rows_and_enter_selects() {
     sidebar.key(NamedKey::Enter);
     assert_eq!(sidebar.selected().as_deref(), Some("dialog--open"));
     sidebar.key(NamedKey::ArrowUp);
-    sidebar.key(NamedKey::ArrowUp);
-    sidebar.key(NamedKey::Enter);
-    assert!(!sidebar.drawn("Open"));
-    sidebar.key(NamedKey::Home);
     sidebar.key(NamedKey::ArrowLeft);
-    assert!(!sidebar.drawn("Checked"));
+    assert!(!sidebar.drawn("Open"));
     sidebar.key(NamedKey::ArrowRight);
-    assert!(sidebar.drawn("Checkbox"));
-    assert!(!sidebar.drawn("Checked"));
+    assert!(sidebar.drawn("Open"));
 }
 
 #[test]
@@ -354,13 +356,6 @@ fn an_empty_workshop_lists_nothing() {
     let sidebar = Mounted::new(Vec::new());
     assert!(sidebar.drawn("No previews"));
     assert!(!sidebar.drawn("Clear search"));
-}
-
-/// Whether `node` is the row labeled `label`: a row is announced by its label, then its detail.
-fn names(node: &AccessNode, label: &str) -> bool {
-    node.name
-        .strip_prefix(label)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
 }
 
 #[test]
@@ -587,7 +582,7 @@ fn the_space_under_the_rows_offers_what_concerns_every_group() {
 #[test]
 fn the_context_menu_key_opens_the_menu_of_the_row_the_keyboard_is_on() {
     let mut sidebar = Mounted::new(entries());
-    sidebar.focus_tree();
+    sidebar.focus_row("Secondary");
     sidebar.key(NamedKey::ContextMenu);
     assert_eq!(
         sidebar.menu(),
@@ -598,8 +593,7 @@ fn the_context_menu_key_opens_the_menu_of_the_row_the_keyboard_is_on() {
             "Copy link",
             "Expand all",
             "Collapse all"
-        ],
-        "the keyboard arrives on the selected preview"
+        ]
     );
     sidebar.key(NamedKey::Escape);
     assert!(sidebar.menu().is_empty());

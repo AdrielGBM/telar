@@ -1,31 +1,6 @@
-//! How the chrome arranges itself for the width of the window it is in: the regions it keeps in place as panes, and the ones it folds into a drawer when the window is too narrow for them.
+//! Where the bar's command menu stands for the width of the window it is in.
 
 use telar::{Memo, breakpoint};
-
-/// The narrowest window that shows the sidebar as a pane beside the canvas.
-pub(crate) const PANES_FROM: f32 = 900.0;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Arrangement {
-    /// The sidebar opens as a drawer over the workshop, and the panels sit below the canvas wherever they were put.
-    Compact,
-    /// Every region in place.
-    Wide,
-}
-
-impl Arrangement {
-    /// The arrangement for the width of the surface this is called on, re-chosen as that width crosses [`PANES_FROM`]. A surface given no size yet is arranged as a wide one: folding regions away for a width nobody has reported would only unfold them, remounting the canvas, once it is.
-    pub(crate) fn follow() -> Memo<Self> {
-        breakpoint(Self::Wide)
-            .at(f32::MIN_POSITIVE, Self::Compact)
-            .at(PANES_FROM, Self::Wide)
-            .follow()
-    }
-
-    pub(crate) fn sidebar_in_drawer(self) -> bool {
-        self == Self::Compact
-    }
-}
 
 /// The widest the bar's start group gets, its sidebar opener included, and the widest its end group gets, the window's own controls included, with the bar's padding.
 const START_GROUP: f32 = 260.0;
@@ -46,7 +21,7 @@ pub(crate) enum FindPlacement {
 }
 
 impl FindPlacement {
-    /// The placement for the width of the surface this is called on, re-chosen as that width crosses [`FIND_FIELD_FROM`]. A surface given no size yet is given the field, as [`Arrangement::follow`] gives it the wide arrangement.
+    /// The placement for the width of the surface this is called on, re-chosen as that width crosses [`FIND_FIELD_FROM`]. A surface given no size yet is given the field, as a wide one.
     pub(crate) fn follow() -> Memo<Self> {
         breakpoint(Self::Field)
             .at(f32::MIN_POSITIVE, Self::Button)

@@ -114,6 +114,7 @@ pub(crate) const PRESET_LAPTOP: &str = "preset_laptop";
 pub(crate) const PRESET_MOBILE: &str = "preset_mobile";
 pub(crate) const PRESET_TABLET: &str = "preset_tablet";
 pub(crate) const PREVIEW: &str = "preview";
+pub(crate) const PREVIEW_COUNT: &str = "preview_count";
 pub(crate) const PREVIEWS: &str = "previews";
 pub(crate) const PREVIOUS_COMPONENT: &str = "previous_component";
 pub(crate) const PREVIOUS_PREVIEW: &str = "previous_preview";
@@ -339,6 +340,7 @@ static CATALOG: Catalog = Catalog {
         english!(PRESET_MOBILE, "Mobile"),
         english!(PRESET_TABLET, "Tablet"),
         english!(PREVIEW, "Telar Workshop"),
+        english!(PREVIEW_COUNT, "Previews: ", { arg }),
         english!(PREVIEWS, "Previews"),
         english!(PREVIOUS_COMPONENT, "Previous component"),
         english!(PREVIOUS_PREVIEW, "Previous preview"),

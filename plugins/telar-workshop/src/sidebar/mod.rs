@@ -1,7 +1,10 @@
-//! The sidebar: a search field over the previews, grouped by their title path in a tree, with a context menu on a secondary press or a long press.
+//! The sidebar: a search field over the previews, grouped by their title path, with a context menu on a secondary press or a long press.
 
 mod context;
+mod listing;
 mod model;
+
+telar::rsx_modules!();
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -10,57 +13,63 @@ use std::sync::Arc;
 use telar::focus::{self, Role};
 use telar::preview::PreviewEntry;
 use telar::{
-    Accessible, AlignItems, BorderRadius, Children, Clip, ClippedItem, Container, Key, LayoutError,
-    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Reactive, RectStyle, Region, RwSignal,
-    StyledContainer, Template, Text, TextWrap, Tone, box_item, children, effect, memo, signal,
-    use_theme_tokens,
+    Accessible, AlignItems, BorderRadius, Children, Container, Key, LayoutError, LayoutItem,
+    LayoutStyle, Memo, NamedKey, NodeId, Reactive, RectStyle, Region, RwSignal, StyledContainer,
+    Text, box_item, children, effect, memo, signal, use_theme_tokens,
 };
 use telar_components::{
-    ContextMenuProps, Mark, MarkProps, TagProps, TextInputProps, TreeNode, TreeViewProps,
-    context_menu, mark, tag, text_input, tree_view,
+    ContextMenuProps, Mark, MarkProps, TextInputProps, TreeNode, context_menu, mark, text_input,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
 use crate::snapshot::SnapshotReview;
 use crate::state::WorkshopState;
-use crate::strings::{
-    self, CLEAR_SEARCH, NO_MATCHES, NO_PREVIEWS, PREVIEWS, SEARCH, SNAPSHOT_DRIFT,
-};
+use crate::strings::{self, CLEAR_SEARCH, NO_MATCHES, NO_PREVIEWS, SEARCH, SNAPSHOT_DRIFT};
+use listing::Listing;
+use preview_rows::{PreviewRowsProps, preview_rows};
 
 pub(crate) use model::{group_ids, groups_holding, listed};
 
-/// What fills the sidebar pane the shell sizes.
-pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// What the sidebar holds: the search field, which stays put, and the previews it narrows.
+pub(crate) struct Contents {
+    pub(crate) search: Children,
+    pub(crate) previews: Children,
+}
+
+pub(crate) fn contents(state: &WorkshopState) -> Contents {
     let panel = Rc::new(Panel::new(state));
     panel.reveal_matches();
-    panel.close_drawer_on_pick();
-    let items = panel.items;
-    let body_panel = panel.clone();
-    let asked = panel.asked;
+    let searched = panel.clone();
+    Contents {
+        search: Children::one(move || search_field(&searched)),
+        previews: Children::one(move || previews(&panel)),
+    }
+}
+
+fn previews(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let (items, asked) = (panel.items, panel.asked);
+    let listed = panel.clone();
     let body = context_menu(
         ContextMenuProps::props()
             .on_close(move || asked.set(None))
             .target(Children::one(move || {
-                let body_panel = body_panel.clone();
+                listed.listing.answers_keyboard();
+                let listed = listed.clone();
                 let body = Region::new(
-                    LayoutStyle::column().grow(1.0).min_height(0.0),
+                    LayoutStyle::column().grow(1.0),
                     move || items.with(Vec::is_empty),
                     move |is_empty| match is_empty {
-                        true => empty(&body_panel),
-                        false => tree(&body_panel),
+                        true => empty(&listed),
+                        false => rows(&listed),
                     },
                 )?;
                 Ok(box_item(body))
             }))
-            .children(context::rows(state, asked))
+            .children(context::rows(&panel.state, asked))
             .build(),
     )?;
-    telar::place_item(body.layout_node(), |style| style.grow(1.0).min_height(0.0))?;
-    let sidebar = Container::new(
-        LayoutStyle::column().grow(1.0).min_height(0.0),
-        vec![search_field_item(&panel)?, body],
-    )?;
-    Ok(box_item(sidebar))
+    telar::place_item(body.layout_node(), |style| style.grow(1.0))?;
+    Ok(body)
 }
 
 /// The detail a preview's row carries: "Drifted" while the last test run failed one of its snapshots, which a reader hears as the row's description, and nothing otherwise.
@@ -71,7 +80,8 @@ fn drift(review: &SnapshotReview, entry: &PreviewEntry) -> Option<String> {
 struct Panel {
     state: WorkshopState,
     items: Memo<Vec<TreeNode<Arc<str>>>>,
-    tree: Cell<Option<NodeId>>,
+    listing: Listing,
+    rows: Cell<Option<NodeId>>,
     /// The row a context menu was asked about, `None` for the space under the rows.
     asked: RwSignal<Option<TreeNode<Arc<str>>>>,
 }
@@ -84,11 +94,13 @@ impl Panel {
         let items = memo(move || {
             search.with(|query| model::tree(source.entries(), query, |entry| drift(&review, entry)))
         });
+        let asked = signal(None);
         Self {
             state: state.clone(),
             items,
-            tree: Cell::new(None),
-            asked: signal(None),
+            listing: Listing::new(state, asked),
+            rows: Cell::new(None),
+            asked,
         }
     }
 
@@ -106,39 +118,24 @@ impl Panel {
         });
     }
 
-    fn focus_tree(&self) {
-        if let Some(tree) = self.tree.get() {
-            focus::focus_first_in(tree);
+    fn focus_rows(&self) {
+        if let Some(rows) = self.rows.get() {
+            focus::focus_first_in(rows);
         }
     }
 
-    /// Selects the first preview the search finds and takes the keyboard to it in the tree; from the drawer, it shuts the drawer instead, so the canvas showing it is in view.
-    fn select_first_match(&self) {
+    /// Selects the first preview the search finds and takes the keyboard to its row; from the drawer, it shuts the drawer instead, so the canvas showing it is in view.
+    fn pick_first_match(&self) {
         let first = self
             .items
             .with(|items| first_leaf(items).map(|leaf| leaf.id.clone()));
         if let Some(id) = first {
-            let drawer = self.state.sidebar_drawer();
-            let in_drawer = drawer.peek();
-            self.state.select(&id);
-            if in_drawer {
-                drawer.set_if_changed(false);
-            } else {
-                self.focus_tree();
+            let in_drawer = self.state.sidebar().in_drawer();
+            self.state.pick(&id);
+            if !in_drawer {
+                self.listing.focus(&id);
             }
         }
-    }
-
-    /// Shuts the sidebar's drawer each time another preview is selected, so the canvas showing it is in view.
-    fn close_drawer_on_pick(&self) {
-        let (selection, drawer) = (self.state.selection(), self.state.sidebar_drawer());
-        let shown = Cell::new(selection.peek());
-        effect(move || {
-            let now = selection.get();
-            if shown.replace(now.clone()) != now {
-                drawer.set_if_changed(false);
-            }
-        });
     }
 }
 
@@ -149,7 +146,7 @@ fn first_leaf(nodes: &[TreeNode<Arc<str>>]) -> Option<&TreeNode<Arc<str>>> {
     })
 }
 
-fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn search_field(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keys = panel.clone();
     let submit = panel.clone();
     let search = panel.state.search();
@@ -165,15 +162,15 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
             }))
             .on_clear(|| {})
             .track_focus_id(focus)
-            .on_submit(move || submit.select_first_match())
+            .on_submit(move || submit.pick_first_match())
             .on_key(
                 move |key: Key, modifiers: telar::ModifiersState| match key {
                     Key::Named(NamedKey::ArrowDown) if modifiers.is_plain() => {
-                        keys.focus_tree();
+                        keys.focus_rows();
                         true
                     }
                     Key::Named(NamedKey::Escape) if search.with(String::is_empty) => {
-                        keys.focus_tree();
+                        keys.focus_rows();
                         true
                     }
                     _ => false,
@@ -187,15 +184,11 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
     if let Some(id) = focus.peek() {
         panel.state.set_search_field(id);
     }
-    let margin = Container::new(
-        LayoutStyle::column().shrink(0.0).pad(WORKBENCH_GRID),
-        children![field],
-    )?;
-    Ok(box_item(margin))
+    Ok(field)
 }
 
 fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    panel.tree.set(None);
+    panel.rows.set(None);
     let message_key = if panel.state.entries().is_empty() {
         NO_PREVIEWS
     } else {
@@ -236,50 +229,16 @@ fn empty(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(column))
 }
 
-/// A row of the tree: its label, then a group's count of previews, quiet, or a drifted preview's detail as a tag in the danger tone.
-fn row(node: TreeNode<Arc<str>>) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    let label = node.label.clone();
-    let text = Text::declaring(
-        move || label.to_string(),
-        LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
-        |text| text.with_text_wrap(TextWrap::NoWrap),
-    )?;
-    let mut drawn = vec![box_item(ClippedItem::new(box_item(text), Clip::both()))];
-    match (node.is_branch(), node.detail) {
-        (true, Some(count)) => drawn.push(box_item(Text::declaring(
-            move || count.to_string(),
-            LayoutStyle::new().shrink(0.0),
-            workbench_muted,
-        )?)),
-        (false, Some(drifted)) => drawn.push(tag(TagProps::props()
-            .label(drifted.to_string())
-            .tone(Tone::Danger)
-            .build())?),
-        (_, None) => {}
-    }
-    Ok(drawn)
-}
-
-fn tree(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let state = &panel.state;
-    let asked = panel.asked;
-    let drawer = state.sidebar_drawer();
-    let tree = tree_view(
-        TreeViewProps::props()
-            .items(panel.items)
-            .selection(state.selection())
-            .expanded(state.expanded())
-            .on_activate(move |_| {
-                drawer.set_if_changed(false);
-            })
-            .on_context(move |node| asked.set(Some(node)))
-            .select_branches(false)
-            .row(Template::new(row))
-            .label(Reactive::of(|| strings::text(PREVIEWS)))
+fn rows(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let items = panel.items;
+    let rows = preview_rows(
+        PreviewRowsProps::props()
+            .listing(panel.listing.clone())
+            .nodes(Reactive::of(move || items.get()))
             .build(),
     )?;
-    panel.tree.set(Some(tree.layout_node()));
-    Ok(tree)
+    panel.rows.set(Some(rows.layout_node()));
+    Ok(rows)
 }
 
 #[cfg(test)]

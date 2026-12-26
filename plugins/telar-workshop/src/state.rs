@@ -11,12 +11,12 @@ use telar::focus::{self, FocusId};
 use telar::preview::host::{Args, PreviewRequest, docs_key, docs_path, mount_preview, title_path};
 use telar::preview::{ActionLog, ArgValue, PreviewContext, PreviewEntry};
 use telar::{
-    Container, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, OwnerId, Route, RwSignal,
-    Size, batch, box_item, effect, hot_signal, owner_scope, signal, with_owner,
+    Container, LayoutError, LayoutItem, LayoutStyle, NestedCanvas, OwnerId, Route, RwSignal, Size,
+    batch, box_item, effect, hot_signal, owner_scope, signal, with_owner,
 };
-use telar_devtools::Inspection;
+use telar_components::SidebarContext;
+use telar_devtools::{Inspection, WORKBENCH_SIDEBAR_WIDTH};
 
-use crate::arrangement::Arrangement;
 use crate::interactions::Interactions;
 use crate::matrix::MatrixAxes;
 use crate::route::{Page, WorkshopRoute, cell_past};
@@ -33,7 +33,7 @@ pub(crate) mod keys {
     pub(crate) const SIDEBAR_EXPANDED: &str = "@workshop/sidebar.expanded";
     pub(crate) const SIDEBAR_RESTED: &str = "@workshop/sidebar.rested";
     pub(crate) const SIDEBAR_WIDTH: &str = "@workshop/sidebar.width";
-    pub(crate) const SIDEBAR_COLLAPSED: &str = "@workshop/sidebar.collapsed";
+    pub(crate) const SIDEBAR_OPEN: &str = "@workshop/sidebar.open";
     pub(crate) const PANEL_SIZE: &str = "@workshop/panel.size";
     pub(crate) const PANEL_COLLAPSED: &str = "@workshop/panel.collapsed";
     pub(crate) const PANEL_POSITION: &str = "@workshop/panel.position";
@@ -47,9 +47,6 @@ pub(crate) mod keys {
     pub(crate) const SNAPSHOT_MODE: &str = "@workshop/snapshot.mode";
 }
 
-pub(crate) const SIDEBAR_DEFAULT_WIDTH: f32 = 240.0;
-pub(crate) const SIDEBAR_MIN_WIDTH: f32 = 180.0;
-pub(crate) const SIDEBAR_MAX_WIDTH: f32 = 400.0;
 pub(crate) const PANEL_DEFAULT_SIZE: f32 = 240.0;
 pub(crate) const PANEL_MIN_SIZE: f32 = 160.0;
 pub(crate) const PANEL_MAX_FRACTION: f32 = 0.6;
@@ -133,7 +130,7 @@ pub(crate) struct WorkshopState {
     view: RwSignal<ViewMode>,
     search: RwSignal<String>,
     sidebar_width: RwSignal<f32>,
-    sidebar_collapsed: RwSignal<bool>,
+    sidebar_open: RwSignal<bool>,
     panel_size: RwSignal<f32>,
     panel_collapsed: RwSignal<bool>,
     panels_folded: RwSignal<FoldedViews>,
@@ -145,8 +142,7 @@ pub(crate) struct WorkshopState {
     matrix_axes: RwSignal<MatrixAxes>,
     matrix_focus: RwSignal<Option<String>>,
     remounts: RwSignal<u64>,
-    arrangement: Memo<Arrangement>,
-    sidebar_drawer: RwSignal<bool>,
+    sidebar: SidebarContext,
     actions: ActionLog,
     inspection: Inspection,
     interactions: Interactions,
@@ -212,13 +208,9 @@ impl WorkshopState {
             sidebar_width: keeper.kept(
                 keys::SIDEBAR_WIDTH,
                 store::keys::SIDEBAR_WIDTH,
-                SIDEBAR_DEFAULT_WIDTH,
+                WORKBENCH_SIDEBAR_WIDTH,
             ),
-            sidebar_collapsed: keeper.kept(
-                keys::SIDEBAR_COLLAPSED,
-                store::keys::SIDEBAR_COLLAPSED,
-                false,
-            ),
+            sidebar_open: keeper.kept(keys::SIDEBAR_OPEN, store::keys::SIDEBAR_OPEN, true),
             panel_size: keeper.kept(
                 keys::PANEL_SIZE,
                 store::keys::PANEL_SIZE,
@@ -246,8 +238,7 @@ impl WorkshopState {
             matrix_axes: hot_signal(keys::MATRIX_AXES, MatrixAxes::default()),
             matrix_focus: hot_signal(keys::MATRIX_FOCUS, None),
             remounts: signal(0),
-            arrangement: Arrangement::follow(),
-            sidebar_drawer: signal(false),
+            sidebar: SidebarContext::new(),
             actions: ActionLog::new(),
             inspection: Inspection::new(),
             interactions: Interactions::new(keeper.kept(
@@ -361,6 +352,15 @@ impl WorkshopState {
         listed
     }
 
+    /// [Selects](Self::select) the preview `id` from the sidebar, shutting its drawer so the canvas showing the preview is in view.
+    pub(crate) fn pick(&self, id: &str) -> bool {
+        let listed = self.select(id);
+        if listed && self.sidebar.in_drawer() {
+            self.sidebar.set_open(false);
+        }
+        listed
+    }
+
     /// The groups of the sidebar that are open, by the id the sidebar gives each. On a first run only the groups holding the selection are; a search opens the groups holding its matches for as long as it lasts.
     pub(crate) fn expanded(&self) -> RwSignal<HashSet<Arc<str>>> {
         self.expanded
@@ -376,31 +376,15 @@ impl WorkshopState {
 
     /// Takes the keyboard to the search field, opening the sidebar first if it is collapsed or in its drawer.
     pub(crate) fn focus_search(&self) {
-        match self.arrangement.get().sidebar_in_drawer() {
-            true => self.sidebar_drawer.set(true),
-            false => self.sidebar_collapsed.set(false),
-        }
+        self.sidebar.set_open(true);
         if let Some(field) = self.search_field.get() {
             focus::request(field);
         }
     }
 
-    /// Shows or hides the sidebar: its drawer while the window is narrow, its pane otherwise.
-    pub(crate) fn toggle_sidebar(&self) {
-        match self.arrangement.get().sidebar_in_drawer() {
-            true => self.sidebar_drawer.toggle(),
-            false => self.sidebar_collapsed.toggle(),
-        }
-    }
-
-    /// How the chrome is arranged for the window's width now. Tracked.
-    pub(crate) fn arrangement(&self) -> Memo<Arrangement> {
-        self.arrangement
-    }
-
-    /// Whether the sidebar's drawer is open. Only a narrow window shows the sidebar in a drawer, and it starts shut there.
-    pub(crate) fn sidebar_drawer(&self) -> RwSignal<bool> {
-        self.sidebar_drawer
+    /// How the sidebar stands: beside the workspace, or in a drawer over it in a narrow window.
+    pub(crate) fn sidebar(&self) -> SidebarContext {
+        self.sidebar
     }
 
     /// Names the field [`Self::focus_search`] takes the keyboard to.
@@ -408,14 +392,14 @@ impl WorkshopState {
         self.search_field.set(Some(field));
     }
 
-    /// In logical px. The shell keeps it within [`SIDEBAR_MIN_WIDTH`]..=[`SIDEBAR_MAX_WIDTH`] whatever it holds.
+    /// In logical px. The sidebar is drawn within its limits whatever it holds.
     pub(crate) fn sidebar_width(&self) -> RwSignal<f32> {
         self.sidebar_width
     }
 
-    /// Whether the sidebar is folded away. Its width is kept for when it opens again.
-    pub(crate) fn sidebar_collapsed(&self) -> RwSignal<bool> {
-        self.sidebar_collapsed
+    /// Whether the sidebar is open beside the workspace. Its width is kept for when it opens again.
+    pub(crate) fn sidebar_open(&self) -> RwSignal<bool> {
+        self.sidebar_open
     }
 
     /// The panels' height when they sit below the canvas and their width when they sit beside it, in logical px. The shell keeps it at least [`PANEL_MIN_SIZE`] and at most [`PANEL_MAX_FRACTION`] of the area it shares with the canvas.

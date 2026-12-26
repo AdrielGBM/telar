@@ -519,9 +519,9 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   name, that opens the command menu (`/` or Mod+K), which folds into a search button before the views when the window is too narrow for it; and the Canvas, Matrix and Docs views as icon tabs. On the
   desktop it is the window's title bar: the window opens without the system's decorations, the bar moves it and a
   double-click maximizes it, minimize, maximize and close sit at its end, and the window's borders resize it.
-- **Sidebar.** Search over the tree of group, component and preview, with a badge on a preview whose snapshot
-  failed. Groups are listed alphabetically, and a component's previews in the order they are written. Below 900 px it
-  becomes a drawer.
+- **Sidebar.** Search over the groups, components and previews, with a badge on a preview whose snapshot
+  failed. Groups are listed alphabetically, and a component's previews in the order they are written. The button
+  at the start of the top bar shows and hides it; below 900 px it opens as a drawer.
 - **Canvas.** One preview, mounted alone on a surface of its own, with its size, device frame, zoom, rulers, grid,
   outline and measure.
 - **Panels,** along the bottom or the right: Controls, Actions, Interactions, Layout, Accessibility, Snapshot.

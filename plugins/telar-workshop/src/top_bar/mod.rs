@@ -11,7 +11,9 @@ use telar::{
 };
 use telar::{ControlSize, ReadSignal};
 use telar_components::metrics::{control_height, control_pad_x};
-use telar_components::{ButtonProps, WindowControlsProps, window_controls};
+use telar_components::{
+    ButtonProps, SidebarTriggerProps, WindowControlsProps, sidebar_trigger, window_controls,
+};
 use telar_devtools::WORKBENCH_GRID;
 
 use crate::arrangement::FindPlacement;
@@ -139,35 +141,15 @@ fn held(control: Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError
     Ok(box_item(held))
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Start {
-    Sidebar,
-    Title,
-    Settings,
-}
-
-/// The sidebar's opener while the sidebar is a drawer, then the bold "Telar Workshop" label, then the preview settings.
+/// The button that shows and hides the sidebar, then the bold "Telar Workshop" label, then the preview settings.
 fn start(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let arrangement = state.arrangement();
-    let state = state.clone();
-    let start = ReactiveList::new(
+    let start = Container::new(
         group(),
-        move || {
-            let opener = arrangement
-                .get()
-                .sidebar_in_drawer()
-                .then_some(Start::Sidebar);
-            opener
-                .into_iter()
-                .chain([Start::Title, Start::Settings])
-                .collect()
-        },
-        |part: &Start| *part,
-        move |part| match part.peek() {
-            Start::Sidebar => held(sidebar_opener(&state)?),
-            Start::Title => preview_label(),
-            Start::Settings => held(canvas_toolbar::environment_menu(&state)?),
-        },
+        vec![
+            held(sidebar_opener(state)?)?,
+            preview_label()?,
+            held(canvas_toolbar::environment_menu(state)?)?,
+        ],
     )?;
     Ok(box_item(start))
 }
@@ -190,15 +172,13 @@ fn preview_label() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(boxed))
 }
 
-/// Opens the sidebar's drawer, as its shortcut does.
+/// Shows and hides the sidebar, as its shortcut does.
 fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let drawer = state.sidebar_drawer();
-    tool_button(
-        ButtonProps::props()
-            .icon(telar_icons::icon!("lucide:panel-left"))
+    sidebar_trigger(
+        SidebarTriggerProps::props()
+            .sidebar(state.sidebar())
             .label(strings::reactive(PREVIEWS))
             .shortcut(Action::ToggleSidebar.chords()[0])
-            .on_press(move |_| drawer.set(true))
             .build(),
     )
 }

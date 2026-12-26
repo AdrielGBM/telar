@@ -223,7 +223,7 @@ pub(crate) struct Keymap {
     state: WorkshopState,
     commands: RwSignal<bool>,
     shortcuts: RwSignal<bool>,
-    /// Whether the sidebar and the panels were folded before the canvas went fullscreen, to put them back as they were.
+    /// Whether the sidebar was open and the panels folded before the canvas went fullscreen, to put them back as they were.
     before_fullscreen: Rc<Cell<Option<(bool, bool)>>>,
 }
 
@@ -287,7 +287,7 @@ impl Keymap {
             Action::ShowCanvas => state.view().set(ViewMode::Canvas),
             Action::ShowMatrix => state.view().set(ViewMode::Matrix),
             Action::ShowDocs => state.view().set(ViewMode::Docs),
-            Action::ToggleSidebar => state.toggle_sidebar(),
+            Action::ToggleSidebar => state.sidebar().toggle(),
             Action::TogglePanels => state.panel_collapsed().update(|folded| *folded = !*folded),
             Action::MovePanels => state.panel_position().update(|position| {
                 *position = match position {
@@ -376,13 +376,13 @@ impl Keymap {
 
     /// Folds the sidebar and the panels away, or puts them back as they were.
     fn toggle_fullscreen(&self) {
-        let (sidebar, panels) = (self.state.sidebar_collapsed(), self.state.panel_collapsed());
-        let (shown_sidebar, shown_panels) = if sidebar.peek() && panels.peek() {
-            self.before_fullscreen.take().unwrap_or((false, false))
+        let (sidebar, panels) = (self.state.sidebar_open(), self.state.panel_collapsed());
+        let (shown_sidebar, shown_panels) = if !sidebar.peek() && panels.peek() {
+            self.before_fullscreen.take().unwrap_or((true, false))
         } else {
             self.before_fullscreen
                 .set(Some((sidebar.peek(), panels.peek())));
-            (true, true)
+            (false, true)
         };
         sidebar.set(shown_sidebar);
         panels.set(shown_panels);

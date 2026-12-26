@@ -86,9 +86,8 @@ pub(super) fn run(state: &WorkshopState, command: Command, node: Option<&TreeNod
     let id = node.map(|node| node.id.clone());
     match command {
         Command::Show(view) => {
-            if id.is_some_and(|id| state.select(&id)) {
+            if id.is_some_and(|id| state.pick(&id)) {
                 state.view().set(view);
-                state.sidebar_drawer().set_if_changed(false);
             }
         }
         Command::CopyLink => {

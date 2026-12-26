@@ -5,7 +5,7 @@ use telar::{
     LayoutStyle, RectStyle, ScopeProvider, ScopedTheme, TextStyle, ThemeTokens, follow_theme,
     provide_theme, use_resolved_scheme, use_theme_extension, use_theme_tokens,
 };
-use telar_components::ResizableTokens;
+use telar_components::{ResizableTokens, SidebarTokens};
 
 /// The font size of the workbench's text, in logical pixels.
 pub const WORKBENCH_TEXT_SIZE: f32 = 13.0;
@@ -13,6 +13,9 @@ pub const WORKBENCH_TEXT_SIZE: f32 = 13.0;
 pub const WORKBENCH_RADIUS: f32 = 6.0;
 /// The base spacing step of the workbench theme, in logical pixels, which the workshop's gaps and paddings are multiples of.
 pub const WORKBENCH_GRID: f32 = 8.0;
+
+/// How wide the workbench's sidebar stands until something resizes it, in logical pixels.
+pub const WORKBENCH_SIDEBAR_WIDTH: f32 = 240.0;
 
 const fn hex(rgb: u32) -> Color {
     Color::rgba(
@@ -145,6 +148,21 @@ pub struct WorkbenchTheme {
     /// The tokens of a resizable's splitter, its rule drawn in the workbench's subtle border.
     #[theme(extension)]
     pub resizable: ResizableTokens,
+    /// The tokens of a sidebar, narrow enough to leave the canvas its room.
+    #[theme(extension)]
+    pub sidebar: SidebarTokens,
+}
+
+fn sidebar() -> SidebarTokens {
+    SidebarTokens {
+        width: Some(WORKBENCH_SIDEBAR_WIDTH),
+        min_width: Some(180.0),
+        max_width: Some(400.0),
+        drawer_width: Some(WORKBENCH_SIDEBAR_WIDTH),
+        pad: Some(WORKBENCH_GRID),
+        breakpoint: Some(900.0),
+        ..SidebarTokens::default()
+    }
 }
 
 fn resizable(workbench: &WorkbenchTokens) -> ResizableTokens {
@@ -179,6 +197,7 @@ impl WorkbenchTheme {
             highlight_med: neutral(0.13),
             highlight_high: neutral(0.22),
             resizable: resizable(&workbench),
+            sidebar: sidebar(),
             workbench,
         }
     }
@@ -207,6 +226,7 @@ impl WorkbenchTheme {
             highlight_med: neutral(0.18),
             highlight_high: neutral(0.28),
             resizable: resizable(&workbench),
+            sidebar: sidebar(),
             workbench,
         }
     }

@@ -226,9 +226,9 @@ fn alt_s_a_and_d_fold_and_move_the_panes() {
     let mut workshop = Workshop::open(entries());
     let state = workshop.state().clone();
     workshop.alt('s');
-    assert!(state.sidebar_collapsed().get());
+    assert!(!state.sidebar_open().get());
     workshop.alt('s');
-    assert!(!state.sidebar_collapsed().get());
+    assert!(state.sidebar_open().get());
     workshop.alt('a');
     assert!(state.panel_collapsed().get());
     workshop.alt('a');
@@ -245,9 +245,9 @@ fn alt_f_takes_the_canvas_fullscreen_and_puts_the_panes_back_as_they_were() {
     let state = workshop.state().clone();
     workshop.alt('a');
     workshop.alt('f');
-    assert!(state.sidebar_collapsed().get() && state.panel_collapsed().get());
+    assert!(!state.sidebar_open().get() && state.panel_collapsed().get());
     workshop.alt('f');
-    assert!(!state.sidebar_collapsed().get());
+    assert!(state.sidebar_open().get());
     assert!(
         state.panel_collapsed().get(),
         "the panels were folded before"
@@ -499,7 +499,7 @@ fn no_shortcut_fires_while_a_field_in_the_chrome_has_the_caret() {
             ..ModifiersState::default()
         },
     );
-    assert!(!workshop.state().sidebar_collapsed().get());
+    assert!(workshop.state().sidebar_open().get());
     assert_eq!(workshop.settings(), CanvasSettings::default());
     assert_eq!(workshop.selected(), "button--primary");
     assert_eq!(workshop.state().view().get(), ViewMode::Canvas);

@@ -20,7 +20,7 @@ pub(crate) mod keys {
     pub(crate) const VIEW: &str = "workshop.view";
     pub(crate) const SIDEBAR_EXPANDED: &str = "workshop.sidebar.expanded";
     pub(crate) const SIDEBAR_WIDTH: &str = "workshop.sidebar.width";
-    pub(crate) const SIDEBAR_COLLAPSED: &str = "workshop.sidebar.collapsed";
+    pub(crate) const SIDEBAR_OPEN: &str = "workshop.sidebar.open";
     pub(crate) const PANEL_SIZE: &str = "workshop.panel.size";
     pub(crate) const PANEL_COLLAPSED: &str = "workshop.panel.collapsed";
     pub(crate) const PANEL_POSITION: &str = "workshop.panel.position";

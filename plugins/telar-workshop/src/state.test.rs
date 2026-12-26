@@ -50,7 +50,7 @@ fn the_hot_signal_keys_are_stable() {
     assert_eq!(keys::SIDEBAR_EXPANDED, "@workshop/sidebar.expanded");
     assert_eq!(keys::SIDEBAR_RESTED, "@workshop/sidebar.rested");
     assert_eq!(keys::SIDEBAR_WIDTH, "@workshop/sidebar.width");
-    assert_eq!(keys::SIDEBAR_COLLAPSED, "@workshop/sidebar.collapsed");
+    assert_eq!(keys::SIDEBAR_OPEN, "@workshop/sidebar.open");
     assert_eq!(keys::PANEL_SIZE, "@workshop/panel.size");
     assert_eq!(keys::PANEL_COLLAPSED, "@workshop/panel.collapsed");
     assert_eq!(keys::PANEL_POSITION, "@workshop/panel.position");
@@ -70,7 +70,7 @@ fn a_snapshot_carries_every_key() {
         keys::SIDEBAR_EXPANDED,
         keys::SIDEBAR_RESTED,
         keys::SIDEBAR_WIDTH,
-        keys::SIDEBAR_COLLAPSED,
+        keys::SIDEBAR_OPEN,
         keys::PANEL_SIZE,
         keys::PANEL_COLLAPSED,
         keys::PANEL_POSITION,
@@ -112,7 +112,7 @@ fn a_restored_selection_wins_over_the_request() {
     restore(&[
         (keys::SELECTION, "\"fake--field--empty\""),
         (keys::SIDEBAR_WIDTH, "320.0"),
-        (keys::SIDEBAR_COLLAPSED, "true"),
+        (keys::SIDEBAR_OPEN, "false"),
         (keys::PANEL_COLLAPSED, "true"),
         (keys::PANEL_POSITION, "\"Right\""),
         (keys::VIEW, "\"Docs\""),
@@ -121,7 +121,7 @@ fn a_restored_selection_wins_over_the_request() {
     let state = WorkshopState::new(entries(), &id(SECONDARY));
     assert_eq!(state.selection().peek().as_deref(), Some(FIELD));
     assert_eq!(state.sidebar_width().peek(), 320.0);
-    assert!(state.sidebar_collapsed().peek());
+    assert!(!state.sidebar_open().peek());
     assert!(state.panel_collapsed().peek());
     assert_eq!(state.panel_position().peek(), PanelPosition::Right);
     assert_eq!(state.view().peek(), ViewMode::Docs);
