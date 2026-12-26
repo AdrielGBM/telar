@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::document::{Block, BlockId, BlockKind, Blocks, Held, Words};
+use crate::document::{Block, BlockId, BlockKind, Blocks, Held, Link, Words};
 
 /// Where a footnote is first referred to: the words that do, and which of their runs.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,17 +28,22 @@ impl Note {
     }
 }
 
-/// The footnotes and the titles of a document.
+/// The footnotes, the titles and the sources of a document.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Outline {
     pub(crate) notes: Vec<Note>,
     numbers: HashMap<Arc<str>, usize>,
     titles: HashMap<BlockId, Arc<str>>,
+    cited: HashMap<Arc<str>, usize>,
 }
 
 impl Outline {
-    /// The outline of `blocks`, its titles named where `names_titles`.
-    pub(crate) fn of(blocks: &Blocks, names_titles: bool) -> Self {
+    /// The outline of `blocks`, its titles named where `names_titles`, with a number for each address a link that `is_cited`, told also what the titles are, goes to.
+    pub(crate) fn of(
+        blocks: &Blocks,
+        names_titles: bool,
+        is_cited: impl Fn(&Link, &Self) -> bool,
+    ) -> Self {
         let mut outline = Self::default();
         let mut written: Vec<(Arc<str>, Rc<Block>)> = Vec::new();
         let mut taken: HashMap<String, usize> = HashMap::new();
@@ -61,6 +66,7 @@ impl Outline {
         });
         for words in &said {
             outline.refer(words, &written);
+            outline.cite(words, &is_cited);
         }
         let mut read = 0;
         while let Some(note) = outline.notes.get(read) {
@@ -71,6 +77,7 @@ impl Outline {
             });
             for words in &said {
                 outline.refer(words, &written);
+                outline.cite(words, &is_cited);
             }
             read += 1;
         }
@@ -95,6 +102,23 @@ impl Outline {
                 self.add(label, block, Some(Reference { words, run }));
             }
         }
+    }
+
+    fn cite(&mut self, words: &Words, is_cited: &impl Fn(&Link, &Self) -> bool) {
+        for run in words.runs.iter() {
+            let Some(Held::Link(link)) = &run.held else {
+                continue;
+            };
+            if !self.cited.contains_key(&link.address) && is_cited(link, self) {
+                let number = self.cited.len() + 1;
+                self.cited.insert(Arc::clone(&link.address), number);
+            }
+        }
+    }
+
+    /// The number `link` is cited by, counted from one in the order the addresses are first cited.
+    pub(crate) fn cited(&self, link: &Link) -> Option<usize> {
+        self.cited.get(&link.address).copied()
     }
 
     fn add(&mut self, label: &Arc<str>, block: &Rc<Block>, first: Option<Reference>) {

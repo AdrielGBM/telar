@@ -1,6 +1,7 @@
 //! Where a link really goes, for words that read as an address of somewhere else.
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use telar::Uri;
 
@@ -31,6 +32,14 @@ pub(crate) fn elsewhere(text: &str, link: Range<usize>, uri: &Uri) -> Option<Str
     let mut read = names(&said).filter(|(range, _)| range.start < own.end && own.start < range.end);
     let misleads = is_reordered || read.any(|(_, name)| !place.is_read_in(name));
     misleads.then(|| place.shown())
+}
+
+/// The host `uri` goes to, for one that names a page of one.
+pub(crate) fn site(uri: &Uri) -> Option<Arc<str>> {
+    match Place::of(uri) {
+        Place::Host { host, .. } => Some(host.into()),
+        Place::Mail(_) | Place::Other(_) => None,
+    }
 }
 
 /// What makes the letters after it run the other way, so an address may be read that is not written.

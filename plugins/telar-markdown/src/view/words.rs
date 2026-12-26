@@ -6,11 +6,14 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, Destination, HeadingLevel, LayoutError, LayoutItem, LayoutStyle, PageAnchor, Props,
-    Reactive, ReadSignal, Role, Text, TextAlign, TextRun, TextWrap, Uri, box_item, use_theme_tokens,
+    Reactive, ReadSignal, Role, Text, TextAlign, TextRun, TextWrap, Uri, box_item, memo,
+    use_theme_tokens,
 };
 use telar_components::metrics;
 
 use crate::document::{Held, Link, Marks, Picture, Words};
+use crate::handed::Citation;
+use crate::view::citation_mark::{CitationMarkProps, citation_mark};
 use crate::view::drawing::{Drawing, declared};
 use crate::view::external_mark::{ExternalMarkProps, external_mark};
 use crate::view::reference_mark::{ReferenceMarkProps, reference_mark};
@@ -27,6 +30,11 @@ pub(crate) enum Piece {
     },
     /// The mark after a link that leaves the application, and where it goes when its words read as an address of somewhere else.
     Leaves { elsewhere: Option<String> },
+    /// A link the application draws, and the footnote that goes back to it, for the first reference to one.
+    Cites {
+        cited: Citation,
+        note: Option<usize>,
+    },
     /// The number of a footnote, and whether its note goes back to it.
     Reference { number: usize, is_first: bool },
 }
@@ -38,6 +46,7 @@ impl Piece {
             Self::Said { .. } => (0, 0),
             Self::Leaves { .. } => (1, 0),
             Self::Reference { number, .. } => (2, *number),
+            Self::Cites { .. } => (3, 0),
         }
     }
 }
@@ -48,6 +57,18 @@ pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
     for (place, run) in words.runs.iter().enumerate() {
         let to = link_of(run.held.as_ref()).and_then(|link| drawing.destination(&link));
         let said = &words.text[run.range.clone()];
+        if let (Some(Held::Link(link)), Some(to)) = (&run.held, &to) {
+            if let Some(Piece::Cites { cited, .. }) = pieces.last_mut()
+                && cited.link == *link
+            {
+                cited.words = format!("{}{said}", cited.words).into();
+                continue;
+            }
+            if let Some(cited) = drawing.citation(link, said, to) {
+                pieces.push(Piece::Cites { cited, note: None });
+                continue;
+            }
+        }
         let number = match &run.held {
             Some(Held::Footnote(label)) => drawing.outline.with(|outline| {
                 let number = outline.number(label)?;
@@ -56,7 +77,13 @@ pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
             _ => None,
         };
         pieces.push(match (number, &run.held) {
-            (Some((number, is_first)), _) => Piece::Reference { number, is_first },
+            (Some((number, is_first)), _) => match drawing.footnote_citation(said, number) {
+                Some(cited) => Piece::Cites {
+                    cited,
+                    note: is_first.then_some(number),
+                },
+                None => Piece::Reference { number, is_first },
+            },
             (None, Some(Held::Picture(picture))) if said.is_empty() => Piece::Said {
                 text: picture.address.to_string(),
                 marks: run.marks,
@@ -209,7 +236,7 @@ pub(crate) fn paragraph(props: ParagraphProps) -> Result<Box<dyn LayoutItem>, La
 
 /// The run that draws `piece`, and follows it while it stays of its kind.
 fn run(piece: ReadSignal<(usize, Piece)>, drawing: &Drawing) -> Result<Vec<TextRun>, LayoutError> {
-    let run = match piece.peek().1 {
+    let run = match piece.peek().1.clone() {
         Piece::Said { .. } => TextRun::new(move || {
             piece.with(|(_, piece)| match piece {
                 Piece::Said { text, .. } => text.clone(),
@@ -241,6 +268,22 @@ fn run(piece: ReadSignal<(usize, Piece)>, drawing: &Drawing) -> Result<Vec<TextR
                 })
             }));
             TextRun::holding(external_mark(props.build())?)
+        }
+        Piece::Cites { cited, .. } => {
+            let now = memo(move || match piece.get().1 {
+                Piece::Cites { cited, .. } => cited,
+                _ => cited.clone(),
+            });
+            let props = CitationMarkProps::props()
+                .cited(now)
+                .note(Reactive::of(move || {
+                    piece.with(|(_, piece)| match piece {
+                        Piece::Cites { note, .. } => *note,
+                        _ => None,
+                    })
+                }))
+                .drawing(drawing.clone());
+            TextRun::holding(citation_mark(props.build())?)
         }
         Piece::Reference { number, .. } => {
             let props = ReferenceMarkProps::props()

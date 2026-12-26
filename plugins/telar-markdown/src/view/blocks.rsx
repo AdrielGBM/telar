@@ -51,8 +51,8 @@ col align:stretch min_width:0 gap:(if $props.tight { $tokens.item_gap() } else {
                                 anchor:(drawing.outline.with(|outline| outline.title(id).cloned()).unwrap_or_else(|| Arc::from("")))
                     else
                         paragraph words:$words heading:(drawing.level($level)) drawing:(drawing.clone())
-                BlockKind::Code { info, code, .. }
-                    code_block info:$info code:$code drawing:(drawing.clone())
+                BlockKind::Code { info, code, closed }
+                    code_block info:$info code:$code closed:$closed drawing:(drawing.clone())
                 BlockKind::Quote { alert, blocks }
                     quoted alert:$alert blocks:$blocks depth:depth drawing:(drawing.clone())
                 BlockKind::List { first, loose, items }

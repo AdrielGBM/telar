@@ -113,6 +113,28 @@ Emphasis beside Chinese, Japanese and Korean words is read though no space parts
 Not read, and shown as it is written: front matter, attributes on titles, math, definition lists and wiki links.
 Quotes and dashes are left as they were typed.
 
+## Drawing a piece your own way
+
+Three pieces of a document can be the application's: each is handed what the text says, and follows it while the text
+arrives.
+
+```rsx
+markdown source:$reply streaming:$writing is_own_code_block:(|info| info.starts_with("chart"))
+    hover_card slot:"citation" with:cited label:(site_of(&$cited))
+        link slot:"trigger" label:(site_of(&$cited)) to:(LinkTarget::of(move || cited.with(|cited| cited.destination.clone())))
+        text "{$cited.words}"
+    chart slot:"code_block" with:block data:($block.code.to_string())
+    button slot:"code_action" with:block label:"Run" on_press:(move |_| run(&block.peek().code))
+```
+
+- `citation` stands among the words in place of a link, on the line of the word before it. `is_citation:` says which
+  links are citations, every one that leaves the application by default, and a footnote's reference is asked about by
+  the address `^label`. `Citation::site` is the host it goes to, which is what to show of a text that is not yours: its
+  words are whatever its author wrote.
+- `code_block` is drawn in place of a block of code, of the ones `is_own_code_block:` takes by what follows their
+  fence, and the rest stay a `code_view`.
+- `code_action` stands beside the copy button of each `code_view`.
+
 ## Text that is not yours
 
 - **Raw HTML is words.** It is never interpreted, and never dropped in silence. Two exceptions have one plain meaning:

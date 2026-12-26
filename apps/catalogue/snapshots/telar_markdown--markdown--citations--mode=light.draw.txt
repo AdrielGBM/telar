@@ -1,0 +1,179 @@
+frame 720x240 lang=en
+element group
+  rect 0,0 720x240 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,16,16
+                    text 0,0 420x52.4 "The bridge opened in 1931 ￼, a year after the road did ￼, and both were widened once ￼.￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..26[] span=26..29[] box=128.11x16.8@13.49 span=29..57[] span=57..60[] box=123.67x16.8@13.49 span=60..89[] span=89..92[] box=128.11x16.8@13.49 span=92..93[] span=93..96[] box=7.28x12.6@10.12
+                  end
+                  element group
+                    element group
+                      element group
+                        element link
+                          element group
+                            element group
+                              matrix 1,0,0,1,194,16
+                                text 0,0 108.11x16.8 "archive.example" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,306,16
+                                matrix 1,0,0,1,3,3
+                                  path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#3d51c3ff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element link
+                          rect 74,34 124x17 fill=#0000000a radius=6
+                          element group
+                            element group
+                              matrix 1,0,0,1,74,34
+                                text 0,0 104x16.8 "survey.example" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,182,34
+                                matrix 1,0,0,1,3,3
+                                  path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#3d51c3ff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element link
+                          element group
+                            element group
+                              matrix 1,0,0,1,16,51
+                                text 0,0 108.11x16.8 "archive.example" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,128,51
+                                matrix 1,0,0,1,3,3
+                                  path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#3d51c3ff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element link
+                    matrix 1,0,0,1,0,-4.72
+                      element group
+                      end
+                      element group
+                        matrix 1,0,0,1,150,54
+                          text 0,0 4.28x12.6 "1" size=10.5 family=sans-serif weight=400 color=#4261edff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element namedgroup
+              element separator
+                rect 16,82 420x1 fill=#dbdeedff
+              end
+              element list
+                element listitem
+                  element group
+                    matrix 1,0,0,1,16,97
+                      text 0,0 9x14.7 "1." size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,33,97
+                            text 0,0 153.09x14.7 "Work stopped for a winter." size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en span=0..26[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element link
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,194,97
+                              matrix 1,0,0,1,2,4
+                                path M0,5 L5,0 L10,5 stroke=1.5 stroke-color=#3d51c3ff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,72,59
+            rect 0,0 128x41 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element scrollarea
+                  clip 0,10 128x21
+                    matrix 1,0,0,1,0,10
+                      element group
+                        element group
+                          matrix 1,0,0,1,12,2
+                            text 0,0 104x16.8 "survey.example" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

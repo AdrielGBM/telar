@@ -1,8 +1,11 @@
 [logic]
+use crate::handed::{Citation, CodeBlock};
 use crate::strings;
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, HeadingLevel, Link, Role};
-use telar_components::{ButtonProps, button, metrics};
+use telar::{ControlSize, HeadingLevel, Link, LinkTarget, Role};
+use telar_components::{
+    ButtonProps, HoverCardProps, HoverTokens, LinkProps, button, hover_card, link, metrics,
+};
 
 const NOTE: &str = "The export takes **two steps**: group the layers, then run `atlas export`. See [the guide](https://example.com/guide) for the formats.\n";
 
@@ -17,6 +20,23 @@ const TABLE: &str = "| Plan | Seats | What it adds |\n| :--- | ---: | :--- |\n| 
 const ARABIC: &str = "## خطة الإصدار\n\nينتهي **التجميد** يوم الأحد، ثم نشغّل `atlas export` ونراجع [الدليل](https://example.com/guide).\n\n1. تجميد النصوص\n2. توقيع الحزم\n\n> [!NOTE]\n> ما زالت الصيغة القديمة تُفتح.\n\nThis paragraph is in English, and keeps to the left.\n\n- قائمة\n  - وما فيها\n\n```rust\nlet ready = true;\n```\n\n| الخطة | المقاعد |\n| --- | ---: |\n| فريق | 10 |\n";
 
 const STRANGER: &str = "Pay at [atlas.example](https://atlas.example.invalid/pay) or at [atlas.example/pay](https://atlas.example/pay).\n\nA link of a scheme nobody opens is words: [run this](javascript:alert(1)).\n\n<img src=\"https://example.com/seen.gif\">\n";
+
+const SOURCES: &str = "The bridge opened in 1931 [the archive](https://archive.example/bridge), a year after the road did [a survey of the valley](https://survey.example/roads), and both were widened once [the archive](https://archive.example/bridge).[^late]\n\n[^late]: Work stopped for a winter.\n";
+
+const CHART: &str = "Exports by format:\n\n```chart\nPNG 60\nSVG 30\nPDF 10\n```\n\n```rust\nlet scale = 2;\n```\n";
+
+/// The place a citation goes to, as an application names it.
+fn site_of(cited: &Citation) -> String {
+    cited.site.as_deref().unwrap_or(&cited.words).to_owned()
+}
+
+/// The name and the share of each line of a chart.
+fn bars(block: &CodeBlock) -> Vec<(String, f32)> {
+    let lines = block.code.lines().filter_map(|line| line.split_once(' '));
+    lines
+        .filter_map(|(name, share)| Some((name.to_owned(), share.parse().ok()?)))
+        .collect()
+}
 
 /// Twelve sections of a title, a paragraph and a list, longer than any window.
 fn long_document() -> String {
@@ -106,6 +126,37 @@ col width:520
 [play]
 canvas.expect(by_role(Role::Link(Link::default())).named("atlas.example/pay"))?;
 canvas.expect_absent(by_role(Role::Link(Link::default())).named("run this"))?;
+canvas.expect_accessible()?;
+
+[preview "Citations" matrix:themes viewport:720x240]
+col width:420
+    markdown source:SOURCES
+        hover_card slot:"citation" with:cited label:(site_of(&$cited))
+            link slot:"trigger" label:(site_of(&$cited)) to:(LinkTarget::of(move || cited.with(|cited| cited.destination.clone())))
+            text "{site_of(&$cited)}"
+
+[play]
+let first = by_role(Role::Link(Link::default())).named("survey.example (external link)");
+canvas.expect(first.clone())?;
+canvas.hover(first)?;
+canvas.advance(canvas.within(HoverTokens::current).open_delay())?;
+canvas.expect(by_role(Role::Dialog).named("survey.example"))?;
+canvas.expect_accessible()?;
+
+[preview "A chart in place of its code" matrix:themes viewport:560x420]
+col width:420
+    markdown source:CHART is_own_code_block:(|info| &*info == "chart")
+        col slot:"code_block" with:block gap:(metrics::gap_sm(ControlSize::Regular))
+            for bar in bars(&$block) key bar.0.clone()
+                row align:center gap:(metrics::gap_md(ControlSize::Regular))
+                    text "{$bar.0}" width:48 shrink:0
+                    box height:8 radius:full width:($bar.1 * 4.0) fill:$theme.primary
+        button slot:"code_action" with:block label:"Run" variant:ghost size:small on_press:(move |_| actions.log("run", vec![block.peek().code.to_string()]))
+
+[play]
+canvas.expect_text("SVG")?;
+canvas.expect_no_text("SVG 30")?;
+canvas.expect(by_role(Role::Button).named("Run"))?;
 canvas.expect_accessible()?;
 
 [preview "Code" matrix:themes viewport:560x900]

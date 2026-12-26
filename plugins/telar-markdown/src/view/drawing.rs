@@ -6,12 +6,13 @@ use std::sync::Arc;
 
 use telar::focus::SetPosition;
 use telar::{
-    Color, ControlSize, Declared, Destination, Direction, FontStyle, Handler, HeadingLevel,
-    LinkTarget, Memo, NodeId, ReadSignal, use_theme_tokens,
+    Children, Color, ControlSize, Declared, Destination, Direction, FontStyle, Handler,
+    HeadingLevel, LinkTarget, Memo, NodeId, ReadSignal, Template, use_theme_tokens,
 };
 use telar_components::{Grammars, metrics};
 
 use crate::document::{BlockKind, Blocks, Held, Link, Marks, TaskMarker};
+use crate::handed::{Citation, CodeBlock, FOOTNOTE};
 use crate::view::outline::{Outline, words_of};
 
 /// The geometry of a [`markdown`](crate::markdown), which an application's theme supplies through a `#[theme(extension)]` field.
@@ -39,6 +40,74 @@ pub struct MarkdownTokens {
 /// A code's share of the size of the words around it: a monospace face looks larger than another at the same size.
 const CODE_RATIO: f32 = 0.9;
 
+/// Which links the application draws itself, and with what.
+#[derive(Clone, Copy)]
+pub(crate) struct Citations {
+    pub(crate) template: Template<Memo<Citation>>,
+    pub(crate) is_citation: Option<Handler<fn(Link) -> bool>>,
+}
+
+impl Citations {
+    /// Whether `link`, which goes to `destination`, is one: every link that leaves the application, where it does not say which are.
+    pub(crate) fn take(&self, link: &Link, destination: &Destination) -> bool {
+        self.template.is_handed()
+            && match &self.is_citation {
+                Some(is_citation) => is_citation.run(link.clone()),
+                None => matches!(destination, Destination::External(_)),
+            }
+    }
+}
+
+/// Which blocks of code the application draws itself, with what, and what it adds to the others.
+#[derive(Clone, Copy)]
+pub(crate) struct Fences {
+    pub(crate) template: Template<Memo<CodeBlock>>,
+    pub(crate) is_own: Option<Handler<fn(Arc<str>) -> bool>>,
+    pub(crate) action: Template<Memo<CodeBlock>>,
+}
+
+impl Fences {
+    /// Whether the application draws a block whose fence says `info`.
+    pub(crate) fn take(&self, info: &Arc<str>) -> bool {
+        let is_own = |is_own: &Handler<fn(Arc<str>) -> bool>| is_own.run(Arc::clone(info));
+        self.template.is_handed() && self.is_own.as_ref().is_none_or(is_own)
+    }
+
+    /// The controls it adds to `block`, not handed where it adds none.
+    pub(crate) fn action_of(&self, block: Memo<CodeBlock>) -> Children {
+        let action = self.action;
+        match action.is_handed() {
+            true => Children::new(move || action.build(block)),
+            false => Children::default(),
+        }
+    }
+}
+
+/// What the application says of where a link goes.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Resolve(pub(crate) Option<Handler<fn(Link) -> Option<Destination>>>);
+
+impl Resolve {
+    /// Where `link` goes: where the application says, a title of the document `has_title` knows, or an outside address. `None` where it goes nowhere the application opens.
+    pub(crate) fn destination(
+        self,
+        link: &Link,
+        has_title: impl FnOnce(&str) -> bool,
+    ) -> Option<Destination> {
+        let resolved = self.0.and_then(|resolve| resolve.run(link.clone()));
+        let read = || match link.address.strip_prefix('#') {
+            Some(name) => has_title(name).then(|| Destination::page_anchor(name)),
+            None => link.uri().map(Destination::External),
+        };
+        let destination = resolved.or_else(read)?;
+        let is_open = match &destination {
+            Destination::External(uri) => telar::surface_uri_schemes().check(uri).is_ok(),
+            _ => true,
+        };
+        is_open.then_some(destination)
+    }
+}
+
 /// What a document is drawn with, wherever in it.
 #[derive(Clone)]
 pub(crate) struct Drawing {
@@ -49,8 +118,9 @@ pub(crate) struct Drawing {
     pub(crate) heading_level: HeadingLevel,
     /// Whether a title is a place on the page.
     pub(crate) anchors: bool,
-    /// What the application says of where a link goes, asked before the address is read.
-    pub(crate) resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
+    pub(crate) resolve: Resolve,
+    pub(crate) citations: Citations,
+    pub(crate) fences: Fences,
     pub(crate) on_task: Option<Handler<fn(TaskMarker)>>,
     pub(crate) outline: Memo<Rc<Outline>>,
     /// The box the document is drawn in, which tells its footnotes from those of another document on the page.
@@ -64,23 +134,49 @@ impl Drawing {
         HeadingLevel::new(shifted).unwrap_or(HeadingLevel::Six)
     }
 
-    /// Where `link` goes: where the application says, a title of this document it names, or an outside address. `None` where it goes nowhere the application opens.
+    /// Where `link` goes, as [`Resolve::destination`] says.
     pub(crate) fn destination(&self, link: &Link) -> Option<Destination> {
-        let resolved = self.resolve.and_then(|resolve| resolve.run(link.clone()));
-        let destination = resolved.or_else(|| self.read_destination(link))?;
-        let is_open = match &destination {
-            Destination::External(uri) => telar::surface_uri_schemes().check(uri).is_ok(),
-            _ => true,
-        };
-        is_open.then_some(destination)
+        let has_title = |name: &str| self.outline.with(|outline| outline.has_title(name));
+        self.resolve.destination(link, has_title)
     }
 
-    fn read_destination(&self, link: &Link) -> Option<Destination> {
-        if let Some(name) = link.address.strip_prefix('#') {
-            let is_here = self.outline.with(|outline| outline.has_title(name));
-            return is_here.then(|| Destination::page_anchor(name));
+    /// `link`, which goes to `destination`, as the citation its `words` are, where the application draws it as one.
+    pub(crate) fn citation(
+        &self,
+        link: &Link,
+        words: &str,
+        destination: &Destination,
+    ) -> Option<Citation> {
+        if !self.citations.take(link, destination) {
+            return None;
         }
-        link.uri().map(Destination::External)
+        let number = self.outline.with(|outline| outline.cited(link))?;
+        Some(self.cited(link.clone(), words, number, destination.clone()))
+    }
+
+    /// The reference to the footnote of `label`, numbered `number`, as a citation, where the application draws it as one.
+    pub(crate) fn footnote_citation(&self, label: &str, number: usize) -> Option<Citation> {
+        let link = Link {
+            address: format!("{FOOTNOTE}{label}").into(),
+            title: None,
+        };
+        let destination = Destination::page_anchor(&*self.note_name(number));
+        let is_one = self.citations.take(&link, &destination);
+        is_one.then(|| self.cited(link, label, number, destination))
+    }
+
+    fn cited(&self, link: Link, words: &str, number: usize, destination: Destination) -> Citation {
+        let site = match &destination {
+            Destination::External(uri) => crate::view::true_address::site(uri),
+            _ => None,
+        };
+        Citation {
+            link,
+            words: words.into(),
+            number,
+            destination,
+            site,
+        }
     }
 
     /// The name the footnote of `number` is reached by.

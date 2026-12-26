@@ -396,3 +396,6 @@ fn a_text_of_any_nesting_is_drawn() {
 
 #[path = "markdown.links.test.rs"]
 mod links;
+
+#[path = "markdown.handed.test.rs"]
+mod handed;

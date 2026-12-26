@@ -41,6 +41,7 @@
 #![warn(missing_docs)]
 
 pub mod document;
+pub mod handed;
 mod strings;
 
 use std::rc::Rc;

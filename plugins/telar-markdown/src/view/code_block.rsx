@@ -1,4 +1,5 @@
 [logic]
+use crate::handed::CodeBlock;
 use crate::strings;
 use crate::view::diff::{self, DIFF};
 use crate::view::drawing::Drawing;
@@ -12,6 +13,8 @@ pub(crate) struct Props {
     pub info: Reactive<Arc<str>>,
     #[props(into)]
     pub code: Reactive<Arc<str>>,
+    #[props(into)]
+    pub closed: Reactive<bool>,
     pub drawing: Drawing,
 }
 
@@ -32,6 +35,18 @@ fn language(name: &str, languages: &Grammars) -> CodeLanguage {
 }
 
 let code = props.code.clone();
+let block = {
+    let (info, code, closed) = (props.info.clone(), props.code.clone(), props.closed.clone());
+    memo(move || CodeBlock {
+        info: info.get(),
+        code: code.get(),
+        closed: closed.get(),
+    })
+};
+let is_own = {
+    let (info, fences) = (props.info.clone(), props.drawing.fences);
+    memo(move || fences.take(&info.get()))
+};
 let drawing = props.drawing.clone();
 let named = {
     let info = props.info.clone();
@@ -39,11 +54,15 @@ let named = {
 };
 
 [view]
-match $named as named key named.clone()
-    named
-        if named.peek().is_empty()
-            code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &drawing.languages))
-                    line_numbers:(drawing.line_numbers)
-        else
-            code_view label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
-                    code:($code.to_string()) language:(language(&named.peek(), &drawing.languages)) line_numbers:(drawing.line_numbers)
+if $is_own
+    children drawing.fences.template with:block
+else
+    match $named as named key named.clone()
+        named
+            if named.peek().is_empty()
+                code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &drawing.languages))
+                        line_numbers:(drawing.line_numbers) action:(drawing.fences.action_of(block))
+            else
+                code_view label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
+                        code:($code.to_string()) language:(language(&named.peek(), &drawing.languages)) line_numbers:(drawing.line_numbers)
+                        action:(drawing.fences.action_of(block))

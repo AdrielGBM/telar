@@ -1,12 +1,14 @@
 [logic]
 use crate::MarkdownDocument;
 use crate::document::{Block, BlockKind, Link, TaskMarker};
+use crate::handed::{Citation, CodeBlock};
 use crate::view::blocks::{BlocksProps, blocks};
-use crate::view::drawing::{Drawing, MarkdownTokens};
+use crate::view::drawing::{Citations, Drawing, Fences, MarkdownTokens, Resolve};
 use crate::view::notes::{NotesProps, notes};
 use crate::view::outline::Outline;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 use telar::Destination;
 use telar_components::Grammars;
 
@@ -41,6 +43,21 @@ pub struct Props {
     /// Says where a link or a picture goes, asked before its address is read: the page of the application a relative path is, a route of its own. `None`, from it or in its place, leaves the address to be read: a title of the text where `anchors` is on, or an outside address of a scheme the application [opens](telar::UriSchemes). What goes nowhere is drawn as words. An answer that joins the address to one of the application's own still follows what the text wrote, which may name another host.
     #[props(some, default)]
     pub resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
+    /// Drawn among the words in place of a link that is a source of what they say, on the line of the word before it: a site's name in a badge, a number with a card over it. It is handed the [`Citation`], which follows what the text says while the piece stays, so a card opened over one is still open as the next arrive. A copy takes the link's words.
+    #[props(default)]
+    pub citation: Template<Memo<Citation>>,
+    /// Which links [`citation`](Self::citation) draws, of those that go somewhere: `None` (the default) is every one that leaves the application. A footnote's reference is asked about too, by the address `^label`, and is a link to its note unless this takes it.
+    #[props(some, default)]
+    pub is_citation: Option<Handler<fn(Link) -> bool>>,
+    /// Drawn in place of a block of code: a chart, a diagram, a change side by side. It is handed the [`CodeBlock`], which grows as the text arrives.
+    #[props(default)]
+    pub code_block: Template<Memo<CodeBlock>>,
+    /// Which blocks [`code_block`](Self::code_block) draws, by what follows their opening fence, `rust` or `chart title="Sales"`: every one by default. The others are drawn in a [`code_view`](telar_components::code_view).
+    #[props(some, default)]
+    pub is_own_code_block: Option<Handler<fn(Arc<str>) -> bool>>,
+    /// Controls beside the copy button of each block of code drawn in a [`code_view`](telar_components::code_view), handed the [`CodeBlock`]: "Run", "Insert at the cursor".
+    #[props(default)]
+    pub code_action: Template<Memo<CodeBlock>>,
     /// Runs when a person presses the box of a task, with its marker: the place of the `[ ]` or `[x]` in [`source`](Self::source), and whether the text has it ticked. The box shows what the text says, so it is ticked once the application writes the other into its place. `None` (the default) leaves every box to be read and not pressed.
     #[props(some, default)]
     pub on_task: Option<Handler<fn(TaskMarker)>>,
@@ -61,14 +78,31 @@ let document = {
 };
 let anchors = props.anchors;
 let root: RwSignal<Option<telar::NodeId>> = signal(None);
+let resolve = Resolve(props.resolve);
+let citations = Citations {
+    template: props.citation,
+    is_citation: props.is_citation,
+};
+let is_cited = move |link: &Link, outline: &Outline| {
+    let destination = resolve.destination(link, |name| outline.has_title(name));
+    destination.is_some_and(|destination| citations.take(link, &destination))
+};
 let drawing = Drawing {
     languages: Rc::new(props.languages.clone()),
     line_numbers: props.line_numbers,
     heading_level: props.heading_level,
     anchors,
-    resolve: props.resolve,
+    resolve,
+    citations,
+    fences: Fences {
+        template: props.code_block,
+        is_own: props.is_own_code_block,
+        action: props.code_action,
+    },
     on_task: props.on_task,
-    outline: memo(move || document.with(|blocks| Rc::new(Outline::of(blocks, anchors)))),
+    outline: memo(move || {
+        document.with(|blocks| Rc::new(Outline::of(blocks, anchors, is_cited)))
+    }),
     root: root.read_only(),
 };
 let has_notes = drawing.outline;

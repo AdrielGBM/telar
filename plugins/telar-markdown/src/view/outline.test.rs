@@ -2,7 +2,7 @@ use super::*;
 use crate::MarkdownDocument;
 
 fn outline(source: &str) -> Outline {
-    Outline::of(MarkdownDocument::parse(source).blocks(), true)
+    Outline::of(MarkdownDocument::parse(source).blocks(), true, |_, _| false)
 }
 
 fn labels_in_order(source: &str) -> Vec<String> {
@@ -34,7 +34,7 @@ fn a_title_is_named_by_its_words_and_told_from_one_that_says_the_same() {
     let document = MarkdownDocument::parse(
         "# What's *new*, in 2.4?\n\n> ## Ícono_uno\n\n## Setup\n\n## Setup\n",
     );
-    let outline = Outline::of(document.blocks(), true);
+    let outline = Outline::of(document.blocks(), true, |_, _| false);
     for name in ["whats-new-in-24", "ícono_uno", "setup", "setup-1"] {
         assert!(outline.has_title(name), "{name}");
     }
@@ -42,5 +42,5 @@ fn a_title_is_named_by_its_words_and_told_from_one_that_says_the_same() {
         outline.title(document.blocks()[0].id).map(|name| &**name),
         Some("whats-new-in-24")
     );
-    assert!(!Outline::of(document.blocks(), false).has_title("setup"));
+    assert!(!Outline::of(document.blocks(), false, |_, _| false).has_title("setup"));
 }
