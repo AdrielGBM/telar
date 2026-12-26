@@ -23,7 +23,7 @@ use crate::text::{name_range, utf16_to_byte};
 /// The types a handle is held as, whichever way it reads or writes.
 const HANDLE_TYPES: [&str; 5] = ["RwSignal", "ReadSignal", "Memo", "Reactive", "Binding"];
 
-/// The calls, beside `signal` and `memo`, whose result is a handle.
+/// The calls whose result is a handle.
 const HANDLE_CONSTRUCTORS: [&str; 4] = ["signal", "memo", "Reactive::of", "Reactive::follow"];
 
 /// Where a name is bound, which tells two bindings of the same name apart.
