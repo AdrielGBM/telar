@@ -107,3 +107,11 @@ fn a_reading_longer_than_its_base_is_written_smaller_and_tighter() {
     assert!(css.starts_with("font-size:0.46em;"), "{css}");
     assert!(css.contains("letter-spacing:-"), "{css}");
 }
+
+#[test]
+fn a_run_with_a_ground_of_its_own_is_written_with_it_behind() {
+    let spans = [Span::new(4..8, Declared::default()).with_fill(Color::rgb(1.0, 1.0, 0.0))];
+    let runs = runs("the docs here", &spans);
+    assert!(runs[1].css.contains("background-color:"), "{}", runs[1].css);
+    assert!(runs[0].css.is_empty() && runs[2].css.is_empty());
+}

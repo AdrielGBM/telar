@@ -242,7 +242,7 @@ impl Shaped for Span {
                 fold(
                     fold_shape(
                         fold(
-                            fold_fields!(shape_named("Span"), Span { range, over }),
+                            fold_fields!(shape_named("Span"), Span { range, over, fill }),
                             b"link",
                         ),
                         LINK_SHAPE,
@@ -261,6 +261,7 @@ impl Wire for Span {
     fn put(&self, w: &mut Writer) {
         self.range.put(w);
         self.over.put(w);
+        self.fill.put(w);
         put_link(w, self.link.as_ref());
         self.ruby.put(w);
         self.inline.put(w);
@@ -269,6 +270,7 @@ impl Wire for Span {
         Ok(Span {
             range: Wire::take(r)?,
             over: Wire::take(r)?,
+            fill: Wire::take(r)?,
             link: take_link(r)?,
             ruby: Wire::take(r)?,
             inline: Wire::take(r)?,

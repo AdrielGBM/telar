@@ -1,6 +1,7 @@
 //! [`Text`]: the measured text leaf, optically centered in the box its parent gave it.
 
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -8,7 +9,7 @@ use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle};
 use platform_core::{Delivery, Event, PointerButton, PointerSource};
 use reactive_core::{Timer, effect, run_after, untrack};
-use renderer_core::{Gradient, InlineBox, Paint, RectStyle, ShapeStyle, Span, TextStyle};
+use renderer_core::{Color, Gradient, InlineBox, Paint, RectStyle, ShapeStyle, Span, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::mark_dirty;
@@ -47,6 +48,7 @@ fn extent_of(span: Span) -> Span {
             decoration_color: None,
             ..span.over
         },
+        fill: None,
         link: None,
         ..span
     }
@@ -669,15 +671,27 @@ impl Text {
         }
     }
 
-    /// The band behind what of the text is selected, laid out as `text` is drawn in `drawn_in`.
-    fn selection_band(
+    /// What is drawn under the words of `text`, laid out as they are drawn in `drawn_in`: the grounds of its spans, and over them the band behind what is selected. A document draws both itself.
+    fn grounds(
         &self,
         text: &str,
         spans: Option<&[Span]>,
         style: &TextStyle,
         drawn_in: Rect,
     ) -> Option<RenderNode> {
-        let range = self.paragraph.selected_in(text)?;
+        let selected = self
+            .paragraph
+            .selected_in(text)
+            .map(|range| (range, theme_core::use_theme_tokens().selection()));
+        let filled = spans
+            .filter(|_| !ui_tree::element_capture())
+            .into_iter()
+            .flat_map(|spans| renderer_core::span_segments(text, spans))
+            .filter_map(|segment| Some((segment.range, segment.span?.1.fill?)));
+        let grounds: Vec<(Range<usize>, Color)> = filled.chain(selected).collect();
+        if grounds.is_empty() {
+            return None;
+        }
         let laid = crate::text_selection::Laid::new(
             text.to_string(),
             spans.map(<[Span]>::to_vec),
@@ -686,12 +700,13 @@ impl Text {
             (drawn_in.x, drawn_in.y),
             drawn_in.height,
         );
-        let fill = RectStyle::default().with_fill(theme_core::use_theme_tokens().selection());
-        Some(RenderNode::group(
-            laid.bands(range)
-                .into_iter()
-                .map(|band| RenderNode::rect(band, fill)),
-        ))
+        Some(RenderNode::group(grounds.into_iter().flat_map(
+            |(range, fill)| {
+                let fill = RectStyle::default().with_fill(fill);
+                let bands = laid.bands(range).into_iter();
+                bands.map(move |band| RenderNode::rect(band, fill))
+            },
+        )))
     }
 }
 
@@ -743,7 +758,7 @@ impl Component for Text {
             width: r.width,
             height: line_height,
         };
-        let band = self.selection_band(&text, spans.as_deref(), &style, drawn_in);
+        let grounds = self.grounds(&text, spans.as_deref(), &style, drawn_in);
         let style = match &self.gradient {
             Some(across) => style.with_color(Paint::Gradient(across(drawn_in))),
             None => style,
@@ -761,10 +776,10 @@ impl Component for Text {
         };
         let text = RenderNode::spanned_text(text, spans, drawn_in, style);
         let (under, over) = ring.unzip();
-        let drawn = match (band, under, over) {
+        let drawn = match (grounds, under, over) {
             (None, None, None) => text,
-            (band, under, over) => {
-                let under = band.into_iter().chain(under);
+            (grounds, under, over) => {
+                let under = grounds.into_iter().chain(under);
                 RenderNode::group(under.chain([text]).chain(over))
             }
         };

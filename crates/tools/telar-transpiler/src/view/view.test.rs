@@ -3749,3 +3749,19 @@ fn a_box_says_while_what_changes_in_it_is_not_announced() {
     assert!(code.contains("move || writing.get()"), "{code}");
     assert!(code.contains(".silent(|| true)"), "{code}");
 }
+
+#[test]
+fn a_span_is_drawn_on_the_color_its_fill_names() {
+    let src = "[logic]\nlet found = signal(None::<Color>);\n[view]\ntext\n    span \"a\" fill:#ffff00\n    span \"b\" fill:$found\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert_eq!(code.matches(".fill(").count(), 2, "{code}");
+    assert!(code.contains("found.get()"), "{code}");
+
+    let gradient = "[view]\ntext\n    span \"x\" fill:linear(#ff0000, #0000ff)\n";
+    let code = crate::transpile_source(gradient, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains("takes one color"), "{code}");
+}

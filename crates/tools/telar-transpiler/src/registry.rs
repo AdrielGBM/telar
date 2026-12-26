@@ -1560,9 +1560,12 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend([SELECTABLE, COPIES]);
             specs
         }
-        // A run of a paragraph: the text properties it restyles itself with, where it links and the reading set above it. It is laid out as part of its `text`, so it takes no layout keys.
+        // A run of a paragraph: the text properties it restyles itself with, the ground it is drawn on, where it links and the reading set above it. It is laid out as part of its `text`, so it takes no layout keys.
         "span" => {
             let mut specs = INHERITABLE_TEXT_ATTRS.to_vec();
+            specs.push(AttrSpec::color("fill").doc(
+                "Draws the run on a ground of its own, across the height of each line it takes: what was searched for, words set apart. One color, or an `Option` of one for a ground shown only sometimes; a run takes no gradient there.",
+            ));
             specs.push(AttrSpec::free("to").doc(
                 "Makes the run a link inside its paragraph: a typed route, `page_anchor(\"name\")` or `external(\"https://…\")`. An `<a href>` in a document; followed on a tap elsewhere.",
             ));

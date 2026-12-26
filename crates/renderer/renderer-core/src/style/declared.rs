@@ -2,6 +2,8 @@
 
 use geometry_core::Size;
 
+use crate::Color;
+
 use super::{
     DecorationLength, DecorationStyle, FontFamily, FontFeatures, FontStyle, FontVariations,
     LineHeight, Paint, Raster, TextAlign, TextCase, TextLength, TextShadow, TextStyle, TextWrap,
@@ -311,6 +313,8 @@ pub struct Span {
     pub range: std::ops::Range<u32>,
     /// What the range declares over the paragraph's style.
     pub over: Declared,
+    /// The ground its words are drawn on, across the height of each line they take: a search match, a terminal's reversed text. A native text draws it as rects under its words and a document as the background of the range.
+    pub fill: Option<Color>,
     /// Where the range takes the reader when activated: a link inside a paragraph. Each target makes it one its own way, as it does for a box (see `Destination`).
     pub link: Option<semantics_core::Destination>,
     /// The reading set above the range, its ruby: the range is the reading's base and stays on one line, and the paragraph's [`RubyStyle`](super::RubyStyle) sizes the reading.
@@ -320,15 +324,22 @@ pub struct Span {
 }
 
 impl Span {
-    /// A span over `range` declaring `over`, with no link, reading or box.
+    /// A span over `range` declaring `over`, with no ground, link, reading or box.
     pub fn new(range: std::ops::Range<u32>, over: Declared) -> Self {
         Self {
             range,
             over,
+            fill: None,
             link: None,
             ruby: None,
             inline: None,
         }
+    }
+
+    /// This range drawn on a ground of `fill`.
+    pub fn with_fill(mut self, fill: impl Into<Option<Color>>) -> Self {
+        self.fill = fill.into();
+        self
     }
 
     /// This range as a link to `destination`.

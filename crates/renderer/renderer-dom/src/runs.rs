@@ -85,6 +85,9 @@ pub(crate) fn runs_of(
             }
             let mut css = String::new();
             crate::paint::span_style(&span.over, root_font_size, &mut css);
+            if let Some(fill) = span.fill {
+                crate::paint::span_ground(fill, &mut css);
+            }
             let link = link_of(index).map(|link| RunLink {
                 href: platform_core::address_of(link.destination),
                 external: matches!(link.destination, Destination::External(_)),

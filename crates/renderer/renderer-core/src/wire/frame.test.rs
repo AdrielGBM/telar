@@ -105,7 +105,9 @@ fn spans() -> Arc<[Span]> {
                 .with_decoration_color(gradient()),
         )
         .linking_to(Destination::Route(route)),
-        Span::new(4..9, Declared::default()).linking_to(Destination::page_anchor("intro")),
+        Span::new(4..9, Declared::default())
+            .with_fill(RED)
+            .linking_to(Destination::page_anchor("intro")),
         Span::new(9..12, Declared::default())
             .linking_to(Destination::Locale(semantics_core::locale_tag!("de"))),
         Span::new(12..14, Declared::default()).linking_to(Destination::External(

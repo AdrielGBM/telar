@@ -65,6 +65,8 @@ pub const CASE_AND_UNDERLINE: Page = Page {
             "A span inside a text carries an underline of its own, in a color of its own.";
         text/case_and_underline/strikethrough(StrikethroughProps) "Strike-through" =>
             "strikethrough draws a line through the glyphs, alone or beside the underline, in the underline's color and thickness; a span strikes its own run, and a value read from state switches it.";
+        text/case_and_underline/filled_run(FilledRunProps) "A run on a ground of its own" =>
+            "fill on a span draws a color behind its words, as a search marks what it found; an Option of one, or a value read from state, shows it only sometimes.";
     ],
 };
 

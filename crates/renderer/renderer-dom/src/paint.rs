@@ -432,6 +432,11 @@ pub fn reading_style(fit: &renderer_core::RubyFit, base_size: f32, out: &mut Str
     }
 }
 
+/// The ground a run of a paragraph is drawn on.
+pub(crate) fn span_ground(fill: renderer_core::Color, out: &mut String) {
+    declare(out, "background-color", &color(fill));
+}
+
 /// The declarations a run of a paragraph adds over the paragraph: only what its span says, since everything else it inherits from the element around it. A size in pixels is in `rem` of a root of `root_font_size`, as [`text_style`] writes the paragraph's.
 pub fn span_style(over: &renderer_core::Declared, root_font_size: f32, out: &mut String) {
     match over.font_size {

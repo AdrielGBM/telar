@@ -1235,3 +1235,53 @@ fn a_text_grown_by_less_than_a_pixel_is_drawn_at_its_new_width() {
         );
     }
 }
+
+/// The rects drawn in `fill` and whether each is under the words that follow it.
+fn grounds(node: &RenderNode, fill: Color) -> Vec<Rect> {
+    match node {
+        RenderNode::Primitive(renderer_core::DrawCommand::Rect { rect, style, .. }) => {
+            let is_filled = style.fill == Some(Paint::Solid(fill));
+            is_filled.then_some(*rect).into_iter().collect()
+        }
+        RenderNode::Transform { children, .. }
+        | RenderNode::Group { children }
+        | RenderNode::Element { children, .. } => children
+            .iter()
+            .flat_map(|child| grounds(child, fill))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+#[test]
+fn a_run_with_a_fill_is_drawn_on_it_and_follows_what_it_reads() {
+    reset_layout_runtime();
+    let marked = signal(Some(Color::WHITE));
+    let (text, _built) = OwnedBuild::run(|| {
+        Text::runs(
+            vec![
+                TextRun::new(|| "found ".to_string()),
+                TextRun::new(|| "here".to_string()).fill(move || marked.get()),
+                TextRun::new(|| " and not there".to_string()),
+            ],
+            LayoutStyle::new(),
+            |_| TextStyle::new(16.0, Color::BLACK),
+        )
+        .unwrap()
+    });
+    compute_layout(
+        text.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    let line = drawn_line(&text.view()).unwrap();
+    let drawn = grounds(&text.view(), Color::WHITE);
+    assert_eq!(drawn.len(), 1);
+    assert_eq!((drawn[0].y, drawn[0].height), (line.y, line.height));
+    assert!(drawn[0].x > line.x && drawn[0].width < line.width / 2.0);
+
+    marked.set(None);
+
+    assert_eq!(grounds(&text.view(), Color::WHITE), []);
+}

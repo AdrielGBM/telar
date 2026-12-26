@@ -7,7 +7,7 @@ use std::rc::Rc;
 use layout_core::{LayoutError, NodeId};
 use platform_core::{Destination, IntoDestination};
 use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, signal, without_state};
-use renderer_core::{Declared, InlineBox, Span};
+use renderer_core::{Color, Declared, InlineBox, Span};
 
 use crate::disposal::retire;
 use crate::keyed_values::{KeyedValues, RowItem};
@@ -18,7 +18,7 @@ use crate::markup::{
 use crate::row_keys::{Occurrences, hash_key, index_by_key};
 use crate::serial::Serial;
 
-/// One run of a paragraph built with [`Text::runs`](crate::Text::runs): its string, what it declares over the paragraph's style, where it links, and the reading set above it; a box set among the words in its place; or a group of runs that follows a list.
+/// One run of a paragraph built with [`Text::runs`](crate::Text::runs): its string, what it declares over the paragraph's style, the ground it is drawn on, where it links, and the reading set above it; a box set among the words in its place; or a group of runs that follows a list.
 pub struct TextRun(Said);
 
 enum Said {
@@ -30,6 +30,7 @@ enum Said {
 struct Run {
     content: Rc<dyn Fn() -> String>,
     over: Option<Rc<dyn Fn() -> Declared>>,
+    fill: Option<Rc<dyn Fn() -> Option<Color>>>,
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     ruby: Option<Rc<dyn Fn() -> Option<String>>>,
 }
@@ -39,13 +40,14 @@ impl Run {
         Self {
             content: Rc::new(content),
             over: None,
+            fill: None,
             link: None,
             ruby: None,
         }
     }
 
     fn is_plain(&self) -> bool {
-        self.over.is_none() && self.link.is_none() && self.ruby.is_none()
+        self.over.is_none() && self.fill.is_none() && self.link.is_none() && self.ruby.is_none()
     }
 
     fn declared(&self) -> Declared {
@@ -59,7 +61,7 @@ impl TextRun {
         Self(Said::Run(Run::new(content)))
     }
 
-    /// A box set among the paragraph's words in place of a run of text, as one unit no line breaks inside: it stands on its line's baseline, by the first line of text inside it or else by its bottom edge, and moves to the next line whole where it does not fit. It keeps its own behaviour, so a control in it is pressed, hovered and focused as anywhere else. A reader meets it where it stands in the sentence and the keyboard reaches it there in Tab order; a selection steps over it as one character and copies the words it [says](crate::Selectable::copies) or shows in its place, or nothing for a control or a box that does neither. What [`declaring`](Self::declaring) says of the run sizes the line around the box as the run's text would; a link or a reading has nothing to go on and is not used.
+    /// A box set among the paragraph's words in place of a run of text, as one unit no line breaks inside: it stands on its line's baseline, by the first line of text inside it or else by its bottom edge, and moves to the next line whole where it does not fit. It keeps its own behaviour, so a control in it is pressed, hovered and focused as anywhere else. A reader meets it where it stands in the sentence and the keyboard reaches it there in Tab order; a selection steps over it as one character and copies the words it [says](crate::Selectable::copies) or shows in its place, or nothing for a control or a box that does neither. What [`declaring`](Self::declaring) says of the run sizes the line around the box as the run's text would; a ground, a link or a reading has nothing to go on and is not used.
     pub fn holding(item: impl LayoutItem + 'static) -> Self {
         let stand_in = Run::new(|| renderer_core::OBJECT_REPLACEMENT.to_string());
         Self(Said::Box(stand_in, box_item(item)))
@@ -67,7 +69,7 @@ impl TextRun {
 
     /// The runs of a list, where they stand among the others: `source` reads its items, `key` gives each its identity, and `build` makes the runs of one from a signal of the item now under its key. The citations of an answer that arrive while it is written, a name that is a link once it is known.
     ///
-    /// The paragraph stays one text through it: an item whose key stays keeps the boxes it built, their nodes and what they hold, an open hover card or a focused control, and its runs follow what it now carries; one that arrives is built where it stands among the others, and one that is gone leaves with its boxes at once. A run built this way may be a list in turn. What [`declaring`](Self::declaring), [`to`](Self::to) and [`ruby`](Self::ruby) say has no run of its own to go on here and is not used.
+    /// The paragraph stays one text through it: an item whose key stays keeps the boxes it built, their nodes and what they hold, an open hover card or a focused control, and its runs follow what it now carries; one that arrives is built where it stands among the others, and one that is gone leaves with its boxes at once. A run built this way may be a list in turn. What [`declaring`](Self::declaring), [`fill`](Self::fill), [`to`](Self::to) and [`ruby`](Self::ruby) say has no run of its own to go on here and is not used.
     pub fn each<Item, Key>(
         source: impl Fn() -> Vec<Item> + 'static,
         key: impl Fn(&Item) -> Key + 'static,
@@ -128,6 +130,11 @@ impl TextRun {
     /// Restyles the run: what `over` declares wins over the paragraph's style for its stretch, re-read when what it reads changes.
     pub fn declaring(self, over: impl Fn() -> Declared + 'static) -> Self {
         self.amended(|run| run.over = Some(Rc::new(over)))
+    }
+
+    /// Draws the run on a ground of its own, re-read when what it reads changes, across the height of each line it takes: what was searched for, words set apart. A color, or an `Option` of one for a ground shown only sometimes.
+    pub fn fill<C: Into<Option<Color>>>(self, fill: impl Fn() -> C + 'static) -> Self {
+        self.amended(|run| run.fill = Some(Rc::new(move || fill().into())))
     }
 
     /// Makes the run a link, the way [`StyledContainer::to`](crate::StyledContainer::to) makes a box one: a route, an anchor or an external URI, or an `Option` of one for a link with nowhere to go right now.
@@ -258,6 +265,7 @@ impl Runs {
                 spans.push(span.holding(InlineBox::default()));
             } else if !run.is_plain() {
                 let mut span = Span::new(start..at, run.declared());
+                span.fill = run.fill.as_ref().and_then(|fill| fill());
                 span.link = run.link.as_ref().and_then(|link| link());
                 span.ruby = run.ruby.as_ref().and_then(|ruby| ruby()).map(Into::into);
                 spans.push(span);

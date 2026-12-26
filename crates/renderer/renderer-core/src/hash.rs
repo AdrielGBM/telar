@@ -37,6 +37,10 @@ pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
                     for span in spans.iter() {
                         span.range.hash(h);
                         hash_declared(&span.over).hash(h);
+                        if let Some(fill) = span.fill {
+                            11u8.hash(h);
+                            [fill.r, fill.g, fill.b, fill.a].map(f32::to_bits).hash(h);
+                        }
                         span.link.hash(h);
                         span.ruby.hash(h);
                     }
@@ -168,3 +172,7 @@ pub fn hash_pod_slice<T: bytemuck::Pod>(data: &[T]) -> u64 {
     bytes.hash(&mut hasher);
     hasher.finish()
 }
+
+#[cfg(test)]
+#[path = "hash.test.rs"]
+mod tests;

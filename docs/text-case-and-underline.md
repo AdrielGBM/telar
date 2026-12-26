@@ -31,6 +31,19 @@ underlined and struck is drawn the same everywhere. In Rust they are `TextCase` 
 `TextStyle` (`.with_text_case(…)`, `.with_underline(true)`, `.with_strikethrough(true)`,
 `.with_underline_offset(4.0)`, …) and the same builders on `Declared`.
 
+## A run on a ground of its own
+
+```rsx
+text "A search for "
+    span "render" fill:$theme.primary.with_alpha(0.3)
+    span " finds the renderer."
+```
+
+A `span`'s `fill:` is a color drawn behind its words across the height of each line they take, under the band of a
+selection: what a search found, a word called out. It is one color, never a gradient, and takes an `Option` of one for a
+ground shown only sometimes. In Rust it is `TextRun::fill`, or `Span::with_fill`. A document writes it as the run's
+`background-color`, which reaches as high as its letters do rather than the whole line; a terminal colors the cells.
+
 ## The case is applied where the text is measured
 
 A case is not a paint: `STRASSE` is wider than `straße`, so the string a target measures and the string it

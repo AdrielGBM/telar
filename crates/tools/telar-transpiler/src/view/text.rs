@@ -171,7 +171,7 @@ impl ViewGen<'_> {
         runs
     }
 
-    /// A `span`, one run of the paragraph whose runs are being written: its string, restyled by the text properties it names, made a link by `to:` and read by `ruby:`.
+    /// A `span`, one run of the paragraph whose runs are being written: its string, restyled by the text properties it names, drawn on the ground `fill:` gives it, made a link by `to:` and read by `ruby:`.
     pub(super) fn emit_span(&mut self, span: &Element) -> ChildEmit {
         let pad = self.indent_str();
         let allowed = crate::registry::tag_attr_keys("span");
@@ -207,6 +207,15 @@ impl ViewGen<'_> {
                 run,
                 ".declaring({})",
                 self.owning(&raw_reactive_values(span_attrs), &closure)
+            );
+        }
+        if let Some(fill) = span_attrs.iter().find(|a| a.key == "fill") {
+            let color = self.color_expr(fill.value.text(), Some(fill.value_start));
+            let closure = format!("move || {color}");
+            let _ = write!(
+                run,
+                ".fill({})",
+                self.owning(&[fill.value.text()], &closure)
             );
         }
         if let Some(to) = span_attrs.iter().find(|a| a.key == "to") {
