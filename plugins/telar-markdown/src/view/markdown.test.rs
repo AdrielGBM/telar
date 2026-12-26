@@ -3,8 +3,8 @@ use std::collections::HashMap;
 
 use telar::testing::{center, counted_press, moved, press, release};
 use telar::{
-    AccessNode, Destination, Direction, DrawCommand, Event, HeadingLevel, Key, PressCount, Role,
-    RwSignal, Size, SurfaceCanvas, signal,
+    AccessNode, Destination, Direction, DrawCommand, Event, HeadingLevel, Key, PressCount,
+    Role, RwSignal, Size, SurfaceCanvas, SurfaceEnv, UriSchemes, signal,
 };
 use telar_components::{Grammar, Grammars};
 
@@ -35,12 +35,21 @@ struct Shown(SurfaceCanvas);
 
 impl Shown {
     fn new(props: MarkdownProps) -> Self {
+        Self::on(UriSchemes::default(), props)
+    }
+
+    /// A text on a surface whose links go to `uri_schemes`.
+    fn on(uri_schemes: UriSchemes, props: MarkdownProps) -> Self {
         telar::testing::install_test_face();
         telar::reset_layout_runtime();
         telar::set_clipboard(std::sync::Arc::new(ThreadClipboard));
         telar::set_locale(telar::locale_tag!("en"));
+        let env = SurfaceEnv {
+            uri_schemes,
+            ..SurfaceEnv::default()
+        };
         let size = Size::new(600.0, 4_000.0);
-        let shown = Self(SurfaceCanvas::new(size, || markdown(props)).unwrap());
+        let shown = Self(SurfaceCanvas::new_in(size, &env, || markdown(props)).unwrap());
         shown.0.resize(size);
         shown.settle();
         shown
@@ -347,12 +356,14 @@ fn what_is_selected_while_a_text_arrives_is_still_selected_once_it_is_whole() {
 }
 
 #[test]
-fn all_of_a_text_selected_copies_its_words_without_its_marks_or_the_marks_of_its_lists() {
-    let shown = Shown::of("# Plan\n\n1. One **more**[^1]\n2. Two\n\n[^1]: A note.\n");
+fn all_of_a_text_selected_copies_its_words_without_its_marks_the_marks_of_its_lists_or_the_names_of_its_languages()
+ {
+    let shown =
+        Shown::of("# Plan\n\n1. One **more**[^1]\n2. Two\n\n```sh\nls\n```\n\n[^1]: A note.\n");
     let title = shown.node(Role::Heading(HeadingLevel::Two), "Plan");
     shown.click(&title);
     shown.press_with_primary('a');
-    assert_eq!(shown.copied(), "Plan\nOne more\nTwo\nA note.");
+    assert_eq!(shown.copied(), "Plan\nOne more\nTwo\nls\nA note.");
 }
 
 #[test]

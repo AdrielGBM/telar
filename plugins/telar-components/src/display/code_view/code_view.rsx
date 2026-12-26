@@ -332,7 +332,7 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
         row align:center gap:(shared::gap_md(size)) pad_x:($look.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
                 if let Some(title) = props.title.clone()
-                    text "{$title}" max_lines:1 ellipsis
+                    text "{$title}" max_lines:1 ellipsis selectable:false
             row align:center gap:(shared::gap_xs(size))
                 children props.action
                 if props.copyable
