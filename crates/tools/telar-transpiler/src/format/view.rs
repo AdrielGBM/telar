@@ -1,9 +1,11 @@
 //! The `[view]` and preview zones, re-emitted from the AST at four spaces a level.
 
-use crate::{ArgKind, Attr, Element, NamedView, Preview, PreviewsMeta, StyleProp, Value, ViewNode};
+use telar_parser::{
+    ArgKind, Attr, Element, NamedView, Preview, PreviewsMeta, StyleProp, Value, ViewNode,
+};
 
-use super::INDENT;
 use super::logic::format_rust_zone;
+use super::{INDENT, LeftZone};
 
 pub(super) fn format_view_section(nodes: &[ViewNode]) -> String {
     view_under("[view]".to_string(), nodes)
@@ -243,7 +245,7 @@ pub(super) fn format_previews_meta(meta: &PreviewsMeta) -> String {
 }
 
 /// Re-emits a `[preview "Name" signals(…) args(…) key:value flag …]` section: the header, its body formatted like a `[view]` tree, and its `[play]` zone.
-pub(super) fn format_preview_section(preview: &Preview) -> String {
+pub(super) fn format_preview_section(preview: &Preview, left: &mut Vec<LeftZone>) -> String {
     let mut header = format!("[preview \"{}\"", escape_rsx_string(&preview.name));
     for (key, kind) in [("signals", ArgKind::Signal), ("args", ArgKind::Value)] {
         let declared: Vec<String> = preview
@@ -278,7 +280,12 @@ pub(super) fn format_preview_section(preview: &Preview) -> String {
     };
     if let Some(play) = &preview.play {
         out.push_str("\n\n");
-        out.push_str(&format_rust_zone("[play]", &play.source));
+        out.push_str(&format_rust_zone(
+            "[play]",
+            &play.source,
+            play.start_line,
+            left,
+        ));
     }
     out
 }

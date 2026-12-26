@@ -6451,9 +6451,7 @@ dependencies = [
 name = "telar-parser"
 version = "0.2.4"
 dependencies = [
- "proc-macro2",
  "telar-geometry-core",
- "telar-test-generated",
  "thiserror 2.0.24",
 ]
 
@@ -6908,6 +6906,7 @@ dependencies = [
  "telar-project",
  "telar-renderer-core",
  "telar-semantics-core",
+ "telar-test-generated",
  "thiserror 2.0.24",
  "toml",
 ]

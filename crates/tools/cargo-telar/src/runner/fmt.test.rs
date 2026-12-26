@@ -64,3 +64,32 @@ fn only_the_sources_cargo_compiles_are_collected() {
     );
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn what_cannot_be_formatted_is_told_and_the_rest_of_the_file_is_formatted() {
+    let root = std::env::temp_dir().join(format!("cargo_telar_fmt_told_{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let format = |source: &str| {
+        let path = root.join("page.rsx");
+        std::fs::write(&path, source).unwrap();
+        let outcome = format_file(&path, false);
+        let written = std::fs::read_to_string(&path).unwrap();
+        (written, outcome)
+    };
+
+    let (written, outcome) = format("[logic]\nlet = 1;\n\n[view]\ncol   gap:8\n");
+    assert_eq!(written, "[logic]\nlet = 1;\n\n[view]\ncol gap:8\n");
+    assert!(outcome.changed);
+    assert!(
+        matches!(&outcome.faults[..], [fault] if fault.contains("`[logic]` at line 2") && fault.contains("expected pattern")),
+        "{:?}",
+        outcome.faults
+    );
+
+    let no_document = "stray text\n[view]\ncol   gap:8\n";
+    let (written, outcome) = format(no_document);
+    assert_eq!(written, no_document);
+    assert!(!outcome.changed);
+    assert_eq!(outcome.faults.len(), 1, "{:?}", outcome.faults);
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -294,8 +294,10 @@ fn what_the_formatter_writes_generates_the_code_of_what_it_was_given() {
         for file in transpile_project(project) {
             let source = std::fs::read_to_string(&file.rsx_path).expect("the file just transpiled");
             let given = on_one_line(&source);
-            let written = telar_parser::format::format_document(&given)
-                .unwrap_or_else(|| panic!("{} is formatted", file.rsx_path.display()));
+            let written = telar_transpiler::format::format_document(&given)
+                .unwrap_or_else(|e| panic!("{}: {e}", file.rsx_path.display()));
+            assert_eq!(written.left, [], "{}", file.rsx_path.display());
+            let written = written.source;
             broken += usize::from(written.lines().count() > given.lines().count());
             for flavor in [BuildFlavor::Plain, BuildFlavor::Hot] {
                 let [given, written] = [&given, &written].map(|source| {

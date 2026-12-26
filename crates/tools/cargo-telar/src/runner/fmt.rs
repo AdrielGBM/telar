@@ -1,8 +1,10 @@
 //! `cargo telar fmt` — formats a project's `.rsx` and `.rs` files.
 //!
-//! Two formatters behind one command, because a Telar project is two languages. `.rsx` goes through [`telar_parser::format`], the same function the language server serves `textDocument/formatting` from, so a file formatted from a terminal and one formatted on save come out identical. `.rs` goes to `rustfmt`, one file at a time — which is the whole reason this command exists, since `cargo fmt` walks the module tree from the crate root and a telar crate declares that tree from a macro `cargo fmt` cannot expand.
+//! Two formatters behind one command, because a Telar project is two languages. `.rsx` goes through [`telar_transpiler::format`], the same function the language server serves `textDocument/formatting` from, so a file formatted from a terminal and one formatted on save come out identical. `.rs` goes to `rustfmt`, one file at a time — which is the whole reason this command exists, since `cargo fmt` walks the module tree from the crate root and a telar crate declares that tree from a macro `cargo fmt` cannot expand.
 
 use std::path::{Path, PathBuf};
+
+use telar_transpiler::format::{format_document, rustfmt_stdin};
 
 use super::cli::FmtArgs;
 
@@ -20,27 +22,27 @@ pub(crate) fn run_fmt_cmd(args: FmtArgs) {
     sources.sort();
     sources.dedup();
 
-    let (mut changed, mut failed) = (Vec::new(), Vec::new());
+    let (mut changed, mut failed) = (Vec::new(), 0);
     for path in &sources {
-        match format_file(path, args.check) {
-            Ok(true) => changed.push(path.clone()),
-            Ok(false) => {}
-            Err(e) => failed.push((path.clone(), e)),
+        let outcome = format_file(path, args.check);
+        if outcome.changed {
+            changed.push(path.clone());
+        }
+        failed += usize::from(!outcome.faults.is_empty());
+        for fault in &outcome.faults {
+            eprintln!("[cargo-telar] {}: {fault}", display(path));
         }
     }
 
-    for (path, error) in &failed {
-        eprintln!("[cargo-telar] {}: {error}", display(path));
-    }
     if args.check {
         for path in &changed {
             println!("{}", display(path));
         }
-        let verdict = match (changed.len(), failed.len()) {
+        let verdict = match (changed.len(), failed) {
             (0, 0) => return println!("[cargo-telar] {} files already formatted", sources.len()),
             (n, 0) => format!("{n} file(s) need formatting"),
-            (0, f) => format!("{f} file(s) could not be read"),
-            (n, f) => format!("{n} file(s) need formatting, {f} could not be read"),
+            (0, f) => format!("{f} file(s) could not be formatted"),
+            (n, f) => format!("{n} file(s) need formatting, {f} could not be formatted"),
         };
         eprintln!("[cargo-telar] {verdict}");
         std::process::exit(1);
@@ -50,7 +52,7 @@ pub(crate) fn run_fmt_cmd(args: FmtArgs) {
         changed.len(),
         sources.len()
     );
-    if !failed.is_empty() {
+    if failed > 0 {
         std::process::exit(1);
     }
 }
@@ -133,16 +135,34 @@ fn source_roots(package: &Path) -> Vec<PathBuf> {
     roots
 }
 
-/// Formats one file, reporting whether it changed. `check` reads and compares without writing.
-fn format_file(path: &Path, check: bool) -> Result<bool, String> {
+/// What formatting a file came to.
+#[derive(Default)]
+struct Outcome {
+    changed: bool,
+    /// Why the file, or a part of it, was left as it was written.
+    faults: Vec<String>,
+}
+
+/// Formats one file. `check` reads and compares without writing.
+fn format_file(path: &Path, check: bool) -> Outcome {
+    let mut outcome = Outcome::default();
+    match write_formatted(path, check, &mut outcome.faults) {
+        Ok(changed) => outcome.changed = changed,
+        Err(fault) => outcome.faults.push(fault),
+    }
+    outcome
+}
+
+/// Formats what `path` holds and answers whether that changed it, with each part of it that could not be formatted told to `faults`.
+fn write_formatted(path: &Path, check: bool, faults: &mut Vec<String>) -> Result<bool, String> {
     let source = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let formatted = match path.extension().and_then(|e| e.to_str()) {
-        // A document that does not parse is left exactly as it is, which is what every formatter does with a file it cannot read — the error belongs to the compiler, not to the formatter.
-        Some("rsx") => match telar_parser::format::format_document(&source) {
-            Some(formatted) => formatted,
-            None => return Ok(false),
-        },
-        _ => telar_parser::format::rustfmt_stdin(&source)?,
+        Some("rsx") => {
+            let formatted = format_document(&source).map_err(|e| e.to_string())?;
+            faults.extend(formatted.left.iter().map(ToString::to_string));
+            formatted.source
+        }
+        _ => rustfmt_stdin(&source)?,
     };
     if formatted == source {
         return Ok(false);

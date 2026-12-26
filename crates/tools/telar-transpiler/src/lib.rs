@@ -14,6 +14,8 @@ mod edges;
 #[cfg(feature = "transpile")]
 mod error;
 #[cfg(feature = "transpile")]
+pub mod format;
+#[cfg(feature = "transpile")]
 mod gradient;
 #[cfg(feature = "transpile")]
 mod lexer;

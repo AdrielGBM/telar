@@ -9,9 +9,14 @@ use std::thread;
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use test_generated::{Just, Strategy, any, collection, law, prop_oneof};
 
+use telar_parser::{
+    ArgKind, RsxDocument, Section, SyntaxKind, highlight_rsx, line_sections, match_arm_lines,
+};
+
+use super::logic::attributes_and_comments;
+use super::tests::formatted;
 use super::*;
-use crate::highlight::{SyntaxKind, rust_attributes_and_comments};
-use crate::{ArgKind, RsxDocument, Section, highlight_rsx, line_sections, match_arm_lines};
+use crate::declaration::struct_declaration;
 
 type Pick = usize;
 
@@ -259,7 +264,7 @@ fn holding(source: &str, statements: &[Statement]) -> String {
 }
 
 /// Rust as `rustfmt` does not leave it, for each of the ways it does more than lay code out.
-const REWRITTEN: [&str; 24] = [
+const REWRITTEN: [&str; 26] = [
     "use b::B;\nuse a::{C, self, A, A};\nuse {f};\nuse g::{h as h};\nuse i::{};",
     "mod held {\n    pub(in crate) mod b;\n    mod a;\n    extern crate d;\n    extern crate c;\n}",
     "let held = |text: &str| { if text.is_empty() { a } else { b } };",
@@ -284,6 +289,8 @@ const REWRITTEN: [&str; 24] = [
     "macro_rules! held { () => (a); ($a:expr) => [b] }",
     "macro_rules! held { ($a:expr) => { $a } }",
     "let held = a.0 .1;\nlet held = a.0. 1;",
+    "pub struct Props { pub a: u8  =  1, pub b: Vec<u8>=vec!(1, 2,), c: Handler = |_| { held(a_first_argument, a_second_argument, a_third) } }\nlet  held = 1;",
+    "struct Props { #[props(into)] /* a */ a /* b */ : /* c */ u8 /* d */ = /* e */ 1 /* f */, /* g */ }",
 ];
 
 /// The tokens of `rust` in order, or all of it where it is no Rust, but for what `rustfmt` adds, drops or moves with the settings it is run with, each left out here however it was written:
@@ -673,7 +680,7 @@ fn words(source: &str) -> Vec<String> {
         .filter(|(_, section)| !is_rust(section));
     let zones = zones(source);
     let notes = zones.iter().flat_map(|zone| {
-        let stretches = rust_attributes_and_comments(zone).into_iter();
+        let stretches = attributes_and_comments(zone).into_iter();
         stretches
             .filter(|(_, kind)| *kind == SyntaxKind::Comment)
             .map(|(note, _)| &zone[note])
@@ -722,12 +729,47 @@ fn lines_and_whether_in_a_text(rust: &str) -> Vec<(&str, bool)> {
     lines.collect()
 }
 
+/// The [`tokens`] of `rust` without the spaces the lines of a string begin with, which `rustfmt` changes in the body of some macros.
+fn tokens_wherever_they_stand(rust: &str) -> Vec<String> {
+    let tokens = tokens(rust).into_iter();
+    let moved = tokens.map(|token| {
+        token
+            .lines()
+            .map(str::trim_start)
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
+    moved.collect()
+}
+
+/// `zone` without `Props` where a prop of it has an inline default, which is no Rust and `rustfmt` alone leaves as it was.
+fn without_defaulted_props(zone: &str) -> String {
+    let props = struct_declaration(zone, "Props");
+    let props = props.filter(|props| {
+        props
+            .fields(zone)
+            .iter()
+            .any(|field| field.default.is_some())
+    });
+    let Some((first, last)) = props.map(|props| props.lines) else {
+        return zone.to_owned();
+    };
+    let kept = zone
+        .lines()
+        .enumerate()
+        .filter(|(at, _)| !(first..=last).contains(at));
+    kept.map(|(_, line)| line).collect::<Vec<_>>().join("\n")
+}
+
 /// The lines `rustfmt` makes of a zone of Rust on its own, without the spaces they begin with, or `None` where there is a reason to leave the zone as it was written: it is no Rust, a token of it would change, or a part of it is given up on.
 fn formatted_alone(zone: &str) -> Option<Vec<String>> {
     let wrapped = format!("fn alone() {{\n{zone}\n}}\n");
     let formatted = rustfmt_stdin(&wrapped).ok()?;
     let is_one_function = formatted.parse::<TokenStream>().ok()?.into_iter().count() == 4;
-    if zone.trim().is_empty() || !is_one_function || tokens(&formatted) != tokens(&wrapped) {
+    if zone.trim().is_empty()
+        || !is_one_function
+        || tokens_wherever_they_stand(&formatted) != tokens_wherever_they_stand(&wrapped)
+    {
         return None;
     }
     let within = formatted
@@ -809,8 +851,15 @@ fn is_faithful(source: &str, reached: &Reaches, format: impl Fn(&str) -> Option<
             continue;
         };
         reached.push(Reached::ARustZoneFormatted);
+        let is = without_defaulted_props(&is);
         let lines: Vec<&str> = is.trim_end().lines().map(str::trim_start).collect();
-        assert_eq!(lines, formatted, "Rust left as it was:\n{}", shown());
+        let formatted = without_defaulted_props(&formatted.join("\n"));
+        assert_eq!(
+            lines,
+            formatted.trim_end().lines().collect::<Vec<_>>(),
+            "Rust left as it was:\n{}",
+            shown()
+        );
     }
     let twice = format(&once);
     assert_eq!(twice.as_deref(), Some(&*once), "unsteady:\n{}", shown());
@@ -857,7 +906,7 @@ fn whatever_parses_is_formatted_into_the_same_tree_with_no_word_lost_and_stays_s
         512,
         &STATES_OF_MARKUP,
         |edited| apply(edited, &markup),
-        format_document,
+        formatted,
     );
 }
 
@@ -868,7 +917,7 @@ fn with_their_rust() -> impl Fn(&Edited) -> String {
 
 #[test]
 fn a_file_with_its_rust_is_formatted_as_faithfully_and_no_text_in_it_changes() {
-    judge(48, &STATES_WITH_RUST, with_their_rust(), format_document);
+    judge(48, &STATES_WITH_RUST, with_their_rust(), formatted);
 }
 
 #[test]
@@ -884,13 +933,9 @@ fn a_string_of_any_kind_is_kept_wherever_it_is_written_and_the_rust_around_it_fo
             text,
             zone: 0,
         };
-        is_faithful(&holding("", &[statement]), &reached, format_document);
-        // `rustfmt` moves the lines of a string in a macro whose body is no Rust, so what holds one stays as it is.
-        let is_moved = ["sql!", "html!"]
-            .iter()
-            .any(|macro_name| around.contains(macro_name));
+        is_faithful(&holding("", &[statement]), &reached, formatted);
         let is_left = reached.borrow().contains(&Reached::ARustZoneLeftAsItWas);
-        assert_eq!(is_left, is_moved, "{around} with {quotes:?}");
+        assert!(!is_left, "{around} with {quotes:?}");
     };
     thread::scope(|scope| {
         for around in AROUND {
@@ -904,12 +949,8 @@ fn whatever_rustfmt_does_to_rust_besides_laying_it_out_is_no_change() {
     let reached = Reaches::default();
     for rust in REWRITTEN {
         let source = format!("[logic]\n{rust}\n");
-        is_faithful(&source, &reached, format_document);
-        assert_ne!(
-            format_document(&source),
-            Some(source),
-            "it was left as it was"
-        );
+        is_faithful(&source, &reached, formatted);
+        assert_ne!(formatted(&source), Some(source), "it was left as it was");
     }
     assert!(!reached.borrow().contains(&Reached::ARustZoneLeftAsItWas));
 }
@@ -922,7 +963,7 @@ fn every_file_of_the_repository_is_formatted_faithfully_as_it_is() {
         for share in files.chunks(files.len().div_ceil(threads)) {
             scope.spawn(move || {
                 for file in share {
-                    is_faithful(&file.source, &Reaches::default(), format_document);
+                    is_faithful(&file.source, &Reaches::default(), formatted);
                 }
             });
         }
@@ -938,7 +979,7 @@ fn a_formatter_that_forgets_the_notes_is_refuted() {
         &STATES_OF_MARKUP,
         |edited| apply(edited, &markup),
         |source| {
-            let formatted = format_document(source)?;
+            let formatted = formatted(source)?;
             let kept = formatted
                 .lines()
                 .filter(|line| !line.trim_start().starts_with("//"));
@@ -947,9 +988,9 @@ fn a_formatter_that_forgets_the_notes_is_refuted() {
     );
 }
 
-/// [`format_document`], with each zone of Rust of what it makes put through `change`, which is given what the zone was as well.
+/// [`formatted`], with each zone of Rust of what it makes put through `change`, which is given what the zone was as well.
 fn with_zones(source: &str, change: impl Fn(&str, &str) -> String) -> Option<String> {
-    let mut formatted = format_document(source)?;
+    let mut formatted = formatted(source)?;
     for (was, is) in zones(source).iter().zip(zones(&formatted)) {
         let (was, is) = (was.trim_end(), is.trim_end());
         if !is.is_empty() {

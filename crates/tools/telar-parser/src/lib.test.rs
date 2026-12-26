@@ -756,10 +756,6 @@ fn args_are_read_as_values_beside_the_live_signals() {
         [("tone", ArgKind::Value), ("agree", ArgKind::Signal)]
     );
     assert!(src[doc.previews[0].args[0].default_start..].starts_with("Tone::Ink)"));
-    assert_eq!(
-        crate::format::format_document(src).unwrap(),
-        "[preview \"Mixed\" signals(agree:false) args(tone:Tone::Ink) matrix:themes]\nbox\n"
-    );
 }
 
 #[test]

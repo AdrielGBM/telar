@@ -156,32 +156,6 @@ fn whole(
     all
 }
 
-/// The bytes of every attribute and comment of the Rust `source`, in order, each with which of the two it is.
-pub(crate) fn rust_attributes_and_comments(source: &str) -> Vec<(Range<usize>, SyntaxKind)> {
-    let mut found = whole(source, read_rust);
-    found.retain(|(_, kind)| matches!(kind, SyntaxKind::Attribute | SyntaxKind::Comment));
-    found
-}
-
-/// The bytes of every string and character literal of the Rust `source`, quotes and prefix included, in order: those of its attributes as well, which are colored whole.
-pub(crate) fn rust_strings(source: &str) -> Vec<Range<usize>> {
-    let mut scan = Scan::new(source, &[], Vec::new());
-    scan.rust(0, source.len(), Until::End, Context::Rust);
-    let mut strings = Vec::new();
-    while let Some((found, kind)) = scan.out.pop() {
-        match kind {
-            SyntaxKind::String => strings.push(found),
-            SyntaxKind::Attribute => {
-                let within = found.start + "#[".len();
-                scan.rust(within, found.end, Until::End, Context::Rust);
-            }
-            _ => {}
-        }
-    }
-    strings.sort_unstable_by_key(|string| string.start);
-    strings
-}
-
 /// How a run of lines is read.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Zone {
@@ -203,7 +177,7 @@ impl Zone {
 }
 
 /// The bytes of each line of `source`, as [`str::lines`] splits it: without its newline or a carriage return before one.
-pub(crate) fn line_ranges(source: &str) -> Vec<Range<usize>> {
+fn line_ranges(source: &str) -> Vec<Range<usize>> {
     let mut start = 0;
     source
         .split_inclusive('\n')

@@ -19,13 +19,9 @@
 //! The parser records *which of the five forms* it read — bare, quoted, `t"…"` for a lookup, a closure, a parenthesized spec — in [`Value`], and does not learn what any of them mean. Meaning belongs to the key schema in `telar-transpiler`'s `registry`, which also holds the closed keyword sets: a value outside one is a build error on the attribute's own line rather than a property silently dropped.
 //!
 //! A value's form is settled here, once, so the transpiler, the analyzer and the formatter never re-derive it from the text and cannot disagree about it.
-//!
-//! [`format::format_document`] is the inverse: it re-serializes that AST into canonical source. It lives beside the parser rather than with the language server so anything holding a `.rsx` file can reach it — the editor through the LSP, `cargo telar fmt` from a terminal — and both give the same answer by construction.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
-
-pub mod format;
 
 mod ast;
 mod error;

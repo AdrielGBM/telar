@@ -43,6 +43,10 @@ pub struct FieldDeclaration {
     pub ty: String,
     /// What an inline `= expr` after its type gives it, as written.
     pub(crate) default: Option<String>,
+    /// Past its type.
+    pub(crate) ty_end: usize,
+    /// Past its type and what an inline `= expr` gives it.
+    pub(crate) end: usize,
     /// The attributes above it, its doc comment among them.
     pub(crate) attributes: Vec<WrittenAttribute>,
 }
@@ -85,6 +89,8 @@ impl StructDeclaration {
                 .map(|field| FieldDeclaration {
                     name: field.name.to_string(),
                     at: body.start + field.name.span().byte_range().start,
+                    ty_end: body.start + field.ty.end,
+                    end: body.start + field.default.as_ref().unwrap_or(&field.ty).end,
                     ty: on_one_line(&written[field.ty]),
                     default: field.default.map(|value| written[value].to_string()),
                     attributes: written_attributes(&field.attributes, written, body.start),

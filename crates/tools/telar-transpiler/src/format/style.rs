@@ -1,6 +1,6 @@
 //! The `[style]` zone, re-emitted from the AST: its class imports first, then one class per block, one blank line between them.
 
-use crate::{RsxDocument, StyleClass, StyleImport, StyleImportItems};
+use telar_parser::{RsxDocument, StyleClass, StyleImport, StyleImportItems};
 
 use super::INDENT;
 

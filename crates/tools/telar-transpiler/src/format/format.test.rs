@@ -1,10 +1,15 @@
 use super::rustfmt::find_rustfmt;
 use super::*;
 
+/// `source` as the formatter writes it, or `None` where it does not parse.
+pub(super) fn formatted(source: &str) -> Option<String> {
+    format_document(source).ok().map(|written| written.source)
+}
+
 #[test]
 fn normalizes_view_indentation_and_token_order() {
     let src = "[view]\ncol @card\n        text \"Hi\" size:14 color:dark\n        row gap:8\n                btn \"+\" fill:primary on_press:(|| count.update(|n| *n += 1))\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[view]\ncol @card\n    text \"Hi\" size:14 color:dark\n    row gap:8\n        btn \"+\" fill:primary on_press:(|| count.update(|n| *n += 1))\n";
     assert_eq!(out, expected);
 }
@@ -12,14 +17,14 @@ fn normalizes_view_indentation_and_token_order() {
 // Dropping the `key <expr>` clause turns a reactive list into a compile error on the next save. A backslash must be escaped on re-emit, and formatting must be idempotent, or every save mangles the value.
 #[test]
 fn escapes_string_values_and_is_idempotent() {
-    let out = format_document("[view]\ntext r\"a\\b\"\n").unwrap();
+    let out = formatted("[view]\ntext r\"a\\b\"\n").unwrap();
     assert!(
         out.contains("\"a\\\\b\""),
         "backslash escaped on re-emit:\n{out}"
     );
     assert_eq!(
         out,
-        format_document(&out).unwrap(),
+        formatted(&out).unwrap(),
         "re-formatting is a fixed point"
     );
 }
@@ -27,7 +32,7 @@ fn escapes_string_values_and_is_idempotent() {
 #[test]
 fn preserves_reactive_for_key_clause() {
     let src = "[view]\ncol\n    for todo in $todos key todo.id\n        text \"{todo.label}\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("for todo in $todos key todo.id"),
         "the key clause must survive formatting:\n{out}"
@@ -38,13 +43,13 @@ fn preserves_reactive_for_key_clause() {
 fn preserves_reactive_for_gap_clause() {
     // Round-trips alongside `key`.
     let src = "[view]\nrow\n    for id in $ids key *id gap:6\n        text \"{id}\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("for id in $ids key *id gap:6"),
         "the gap clause must survive formatting:\n{out}"
     );
     let keyless =
-        format_document("[view]\nrow\n    for id in $ids gap:4\n        text \"{id}\"\n").unwrap();
+        formatted("[view]\nrow\n    for id in $ids gap:4\n        text \"{id}\"\n").unwrap();
     assert!(
         keyless.contains("for id in $ids gap:4"),
         "a keyless gap clause must survive:\n{keyless}"
@@ -54,7 +59,7 @@ fn preserves_reactive_for_gap_clause() {
 #[test]
 fn inline_style_class_becomes_multiline() {
     let src = "[style]\n@badge: pad_x:6  pad_y:2  radius:6\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[style]\n@badge\n    pad_x: 6\n    pad_y: 2\n    radius: 6\n";
     assert_eq!(out, expected);
 }
@@ -62,7 +67,7 @@ fn inline_style_class_becomes_multiline() {
 #[test]
 fn preserves_quoted_and_flag_attrs() {
     let src = "[view]\nbtn \"Reset\" ghost label:\"x\" on_press:(|| reset())\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[view]\nbtn \"Reset\" ghost label:\"x\" on_press:(|| reset())\n";
     assert_eq!(out, expected);
 }
@@ -70,7 +75,7 @@ fn preserves_quoted_and_flag_attrs() {
 #[test]
 fn if_else_and_for_blocks_reindent() {
     let src = "[view]\ncol\n  if count > 0\n      text \"positive\"\n  else\n      text \"zero\"\n  for item in items\n      text \"{item}\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[view]\ncol\n    if count > 0\n        text \"positive\"\n    else\n        text \"zero\"\n    for item in items\n        text \"{item}\"\n";
     assert_eq!(out, expected);
 }
@@ -78,8 +83,8 @@ fn if_else_and_for_blocks_reindent() {
 #[test]
 fn is_idempotent_for_ast_sections() {
     let src = "[style]\n@card\n    width: 240\n\n[view]\ncol @card\n    text \"Hi\" size:14 color:theme.dark\n";
-    let once = format_document(src).unwrap();
-    let twice = format_document(&once).unwrap();
+    let once = formatted(src).unwrap();
+    let twice = formatted(&once).unwrap();
     assert_eq!(once, twice);
 }
 
@@ -91,18 +96,18 @@ fn an_expression_survives_formatting_byte_for_byte() {
         "col gap:(spacing() * 2.0) pad:$theme.gutter\n",
         "    btn \"Save\" on_press:(|| save(&draft, /* keep */ true)) fill:linear(horizontal, $theme.primary, #3d78fa)\n",
     );
-    assert_eq!(format_document(src).unwrap(), src);
+    assert_eq!(formatted(src).unwrap(), src);
 }
 
 #[test]
 fn empty_document_stays_empty() {
-    assert_eq!(format_document("").unwrap(), "");
+    assert_eq!(formatted("").unwrap(), "");
 }
 
 #[test]
 fn invalid_document_is_left_untouched() {
     assert!(
-        format_document("stray text\n[view]\ncol\n").is_none(),
+        formatted("stray text\n[view]\ncol\n").is_none(),
         "a document that does not parse is left exactly as it was"
     );
 }
@@ -113,7 +118,7 @@ fn logic_is_reordered_when_rustfmt_available() {
         return;
     }
     let src = "[logic]\nuse telar::widgets::Button;\nuse telar::prelude::*;\nlet count = signal(0i32);\n[view]\ncol\n\n[preview \"Default\"]\ncounter\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let prelude = out.find("use telar::prelude::*;").unwrap();
     let button = out.find("use telar::widgets::Button;").unwrap();
     assert!(prelude < button, "imports should be reordered:\n{out}");
@@ -129,52 +134,52 @@ fn logic_is_reordered_when_rustfmt_available() {
 #[test]
 fn a_move_closure_attribute_keeps_its_parens() {
     let src = "[view]\nicon name:(move || label()) tint:(|| fg()) size:16\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("name:(move || label())") && out.contains("tint:(|| fg())"),
         "a closure keeps the parens it needs to hold its spaces:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 /// An attribute must come back in the form it was written in, because the form is what it means: a `t"…"` re-emitted with a colon becomes one attribute followed by a run of stray flags, and a catalog lookup re-emitted as a plain literal turns into its own key. Both were possible while the spelling was guessed from the text rather than read off the value.
 #[test]
 fn a_directive_and_a_lookup_survive_a_round_trip() {
     let src = "[view]\nbox transition(fill 250ms ease_out)\n    btn label:t!(\"buttons.save\")\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert_eq!(out, src);
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 /// Losing the `virtual` clause would turn a list that builds ten rows into one that builds ten thousand, silently, on the next format.
 #[test]
 fn a_virtual_for_keeps_its_clause() {
     let src = "[view]\nscroll\n    for row in $rows key row.id virtual row_height:32\n        text \"a\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("for row in $rows key row.id virtual row_height:32\n"),
         "the clause comes back:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 /// Both `for` clauses change behavior, so neither may be lost on a round trip: `key` decides what reconciles, and `gap` is what the transparent fragment spaces its items by.
 #[test]
 fn a_for_keeps_its_key_and_gap_clauses() {
     let src = "[view]\ncol\n    for x in $items key x.id gap:8\n        text \"a\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("for x in $items key x.id gap:8\n"),
         "both clauses come back:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 /// A `match` header carries two optional clauses, and both change behavior: dropping `key` silently downgrades reconciliation to the variant, dropping `as` breaks the key that reads the binding.
 #[test]
 fn a_match_header_survives_a_round_trip() {
     let src = "[view]\ncol\n    match $state as s key s.id()\n        Ready(svg)\n            text \"ok\"\n        _\n            text \"…\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("match $state as s key s.id()\n"),
         "both clauses come back:\n{out}"
@@ -183,38 +188,108 @@ fn a_match_header_survives_a_round_trip() {
         out.contains("        Ready(svg)\n"),
         "arms keep their indent:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 /// An `else if` chain parses to a nested `if` inside the else-branch, and re-emitting it as that nesting would rewrite the author's spelling on every format.
 #[test]
 fn an_else_if_chain_survives_a_round_trip() {
     let src = "[view]\ncol\n    if n > 1\n        text \"many\"\n    else if n > 0\n        text \"one\"\n    else\n        text \"none\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("    else if n > 0\n"),
         "the chain comes back as a chain:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and is idempotent");
 }
 
-/// The inline prop-default sugar (`field: Type = expr`) is not valid Rust, so rustfmt echoes the struct untouched and exits 0. Formatting must leave it exactly as written rather than unindent it — the fault compounds, so a file formatted twice loses two levels and eventually reads as a flat block.
 #[test]
-fn a_props_struct_with_inline_defaults_keeps_its_indentation() {
-    if find_rustfmt().is_none() {
-        return;
+fn a_prop_with_an_inline_default_is_laid_out_as_any_other_rust() {
+    let src = concat!(
+        "[logic]\n",
+        "use b::B;\nuse a::A;\n",
+        "#[derive(Clone,Debug)]\n",
+        "pub struct Props<T:Clone=u8>{\n",
+        "  /// What it says.\n",
+        "  #[props(into,default)] pub text:   Box<dyn Fn()->String>=Box::new(String::new), // why\n",
+        "      pub muted : bool=false,\n",
+        "  pub(crate) lines: Vec<&'static str> = vec![\"the first of the lines\", \"the second of the lines\", \"the third\"],\n",
+        "  pub items:Vec<T>,\n",
+        "  pub on_change: Handler = Handler::new(|change|{ if change.is_empty() { return; } told(change) }),\n",
+        "  pub query: &'static str = \"select\n     name\"\n",
+        "}\n",
+        "let  held = 1;\n",
+    );
+    let expected = concat!(
+        "[logic]\n",
+        "use a::A;\nuse b::B;\n",
+        "#[derive(Clone, Debug)]\n",
+        "pub struct Props<T: Clone = u8> {\n",
+        "    /// What it says.\n",
+        "    #[props(into, default)]\n",
+        "    pub text: Box<dyn Fn() -> String> = Box::new(String::new), // why\n",
+        "    pub muted: bool = false,\n",
+        "    pub(crate) lines: Vec<&'static str> = vec![\n",
+        "        \"the first of the lines\",\n",
+        "        \"the second of the lines\",\n",
+        "        \"the third\",\n",
+        "    ],\n",
+        "    pub items: Vec<T>,\n",
+        "    pub on_change: Handler = Handler::new(|change| {\n",
+        "        if change.is_empty() {\n",
+        "            return;\n",
+        "        }\n",
+        "        told(change)\n",
+        "    }),\n",
+        "    pub query: &'static str = \"select\n     name\",\n",
+        "}\n",
+        "let held = 1;\n",
+    );
+    assert_eq!(formatted(src).as_deref(), Some(expected));
+    assert_eq!(formatted(expected).as_deref(), Some(expected));
+}
+
+/// A zone is read one level in from where it stands, so all of its Rust fills 96 columns, and a default with it.
+#[test]
+fn a_default_fills_its_line_to_the_last_column() {
+    for head in ["pub a: u8", "pub(crate) held: u8", "asked: u8"] {
+        let of = |width: usize| {
+            let room = width - format!("    {head} = ;").len();
+            format!(
+                "[logic]\nstruct Props {{\n    {head} = {},\n}}\n",
+                "c".repeat(room)
+            )
+        };
+        assert_eq!(formatted(&of(96)), Some(of(96)), "{head}");
+        let broken = formatted(&of(97)).expect("it parses");
+        assert!(broken.lines().count() > of(97).lines().count(), "{broken}");
     }
-    let src = "[logic]\npub struct Props {\n    pub text: Box<dyn Fn() -> String> = Box::new(String::new),\n    pub muted: bool = false,\n}\n\n[view]\ntext \"x\"\n";
-    let once = format_document(src).unwrap();
-    assert!(
-        once.contains("    pub text: Box<dyn Fn() -> String> = Box::new(String::new),"),
-        "the field keeps its indent:\n{once}"
-    );
+}
+
+#[test]
+fn a_zone_rustfmt_refuses_keeps_its_text_and_is_told_with_the_reason() {
+    let src =
+        "[logic]\n\nlet = 1;\n\n[view]\ncol   gap:8\n\n[preview \"A\"]\ncol\n\n[play]\nheld(;\n";
+    let written = format_document(src).unwrap();
     assert_eq!(
-        format_document(&once).unwrap(),
-        once,
-        "and formatting is idempotent"
+        written.source,
+        src.replace("col   gap", "col gap")
+            .replace("[logic]\n\n", "[logic]\n")
     );
+    let left: Vec<_> = written
+        .left
+        .iter()
+        .map(|zone| (zone.header, zone.line))
+        .collect();
+    assert_eq!(left, [("[logic]", 3), ("[play]", 12)]);
+    assert!(
+        written.left[0].reason.starts_with("expected pattern"),
+        "{:?}",
+        written.left
+    );
+
+    let whole = "[logic]\nlet held = 1;\n\n[view]\ncol\n";
+    assert_eq!(format_document(whole).unwrap().left, []);
 }
 
 const PREVIEWS_EXAMPLE: &str = r#"[logic]
@@ -240,18 +315,18 @@ canvas.expect_text("agree · true")?;
 
 #[test]
 fn preview_sections_survive_a_round_trip() {
-    let out = format_document(PREVIEWS_EXAMPLE).unwrap();
+    let out = formatted(PREVIEWS_EXAMPLE).unwrap();
     assert_eq!(out, PREVIEWS_EXAMPLE, "canonical source is a fixed point");
 }
 
 #[test]
 fn preview_headers_are_normalized_and_idempotent() {
     let src = "[previews   \"T\"    layout:centered]\n\n\nProse.\n\n\n[preview  \"Bound\"   layout:centered signals(  agree:false   label:r\"a\\b\"  )]\n        box\n            text \"x\"\n[play]\n\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
-    let once = format_document(src).unwrap();
+    let once = formatted(src).unwrap();
     let expected = "[previews \"T\" layout:centered]\nProse.\n\n[preview \"Bound\" signals(agree:false label:\"a\\\\b\") layout:centered]\nbox\n    text \"x\"\n\n[play]\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
     assert_eq!(once, expected);
     assert_eq!(
-        format_document(&once).unwrap(),
+        formatted(&once).unwrap(),
         once,
         "re-formatting is a fixed point"
     );
@@ -263,28 +338,28 @@ fn a_play_zone_is_formatted_like_logic() {
         return;
     }
     let src = "[preview \"A\"]\nbox\n\n[play]\ncanvas.click( by_role(Role::Button) )?;\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.ends_with("[play]\ncanvas.click(by_role(Role::Button))?;\n"),
         "rustfmt reaches the play zone:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out);
+    assert_eq!(formatted(&out).unwrap(), out);
 }
 
 /// Class imports come first, as written in Rust, and a shared class keeps its `pub`.
 #[test]
 fn style_imports_and_pub_classes_round_trip() {
     let src = "[style]\nuse   crate::styles::{ mono , line as rule };\nuse super::shared::*;\npub   @card\n        gap: 4\n@local: gap:2\n[view]\ncol @card\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[style]\nuse crate::styles::{mono, line as rule};\nuse super::shared::*;\n\npub @card\n    gap: 4\n\n@local\n    gap: 2\n\n[view]\ncol @card\n";
     assert_eq!(out, expected);
-    assert_eq!(out, format_document(&out).unwrap());
+    assert_eq!(out, formatted(&out).unwrap());
 }
 
 #[test]
 fn a_match_keeps_the_swap_it_ends_in() {
     let src = "[view]\nmatch $form as f key f.side swap\n    _\n        text \"a\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(out.contains("match $form as f key f.side swap\n"), "{out}");
 }
 
@@ -292,14 +367,14 @@ fn a_match_keeps_the_swap_it_ends_in() {
 #[test]
 fn a_measured_virtual_for_keeps_its_options() {
     let src = "[view]\nscroll\n    for row in $rows key row.id gap:0 virtual estimated_height:48 overscan:200 rows:handle copies:\"{row.id}\\t{row.name}\"\n        text \"a\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains(
             "for row in $rows key row.id gap:0 virtual estimated_height:48 overscan:200 rows:handle copies:\"{row.id}\\t{row.name}\"\n"
         ),
         "every option comes back:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 #[test]
@@ -322,23 +397,23 @@ fn continuation_lines_keep_their_split_two_levels_in() {
         "        glyph size:2\n",
         "        text \"a\"\n",
     );
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert_eq!(out, expected);
-    assert_eq!(format_document(&out).unwrap(), out, "a fixed point");
+    assert_eq!(formatted(&out).unwrap(), out, "a fixed point");
 }
 
 #[test]
 fn a_header_opened_bare_keeps_every_attribute_on_its_line() {
     let src = "[view]\nbox\n    fill:accent\n    hover_style(fill:$theme.accent_hover) wide\n    text \"a\"\n";
     let expected = "[view]\nbox\n        fill:accent\n        hover_style(fill:$theme.accent_hover) wide\n    text \"a\"\n";
-    assert_eq!(format_document(src).unwrap(), expected);
+    assert_eq!(formatted(src).unwrap(), expected);
 }
 
 #[test]
 fn content_and_classes_on_a_continuation_line_move_to_the_header() {
     let src = "[preview \"Default\"]\nText size:12\n        color:muted @lead \"hi\"\n";
     let expected = "[preview \"Default\"]\nText @lead \"hi\" size:12\n        color:muted\n";
-    assert_eq!(format_document(src).unwrap(), expected);
+    assert_eq!(formatted(src).unwrap(), expected);
 }
 
 #[test]
@@ -346,41 +421,41 @@ fn writes_what_a_named_view_is_handed_one_way() {
     let src = "[view]\nview card with:(1, 2)\n\n[view \"card\"   with:( a:u8 ,b :  Vec<(u8, u8)> , )]\nrow\n";
     let expected =
         "[view]\nview card with:(1, 2)\n\n[view \"card\" with:(a: u8, b: Vec<(u8, u8)>)]\nrow\n";
-    let once = format_document(src).unwrap();
+    let once = formatted(src).unwrap();
     assert_eq!(once, expected);
-    assert_eq!(format_document(&once).unwrap(), once);
+    assert_eq!(formatted(&once).unwrap(), once);
 }
 
 #[test]
 fn keeps_named_views_after_the_view() {
     let src = "[view]\ncol\n        view card\n\n[view \"card\"]\nrow gap:8\n        text \"Hi\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     let expected = "[view]\ncol\n    view card\n\n[view \"card\"]\nrow gap:8\n    text \"Hi\"\n";
     assert_eq!(out, expected);
-    assert_eq!(out, format_document(&out).unwrap());
+    assert_eq!(out, formatted(&out).unwrap());
 }
 
 #[test]
 fn a_preview_s_controls_survive_formatting_after_its_args() {
     let src = "[preview  \"Default\"  controls(opacity:range(0, 1).step(0.01))   signals(opacity:0.4f32) layout:centered]\nslider value:opacity\n";
-    let once = format_document(src).unwrap();
+    let once = formatted(src).unwrap();
     assert_eq!(
         once,
         "[preview \"Default\" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01)) layout:centered]\nslider value:opacity\n"
     );
-    assert_eq!(format_document(&once).unwrap(), once);
+    assert_eq!(formatted(&once).unwrap(), once);
 }
 
 /// A note on its own line above an arm stays above that arm, rather than becoming an arm of its own.
 #[test]
 fn a_note_above_a_match_arm_stays_above_it() {
     let src = "[view]\ncol\n    match $state\n        Ready(svg)\n            text \"ok\"\n        // Until the picture arrives.\n        _\n            text \"…\"\n";
-    let out = format_document(src).unwrap();
+    let out = formatted(src).unwrap();
     assert!(
         out.contains("        // Until the picture arrives.\n        _\n"),
         "the note stays where it was written:\n{out}"
     );
-    assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
+    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
 }
 
 #[test]
@@ -389,23 +464,23 @@ fn a_note_after_an_else_stays_there() {
         "[view]\nif $on // shown\n    row\nelse // hidden\n    // why\n    col\n",
         "[view]\nif $on\n    row\nelse // hidden\n    if $off\n        col\n",
     ] {
-        assert_eq!(format_document(src).as_deref(), Some(src));
+        assert_eq!(formatted(src).as_deref(), Some(src));
     }
     let close = "[view]\nif $on\n    row\nelse//hidden\n    col\n";
     let apart = close.replace("else//", "else //");
-    assert_eq!(format_document(close), Some(apart));
+    assert_eq!(formatted(close), Some(apart));
 }
 
 #[test]
 fn a_looked_up_text_stays_one() {
     let src = "[view]\ntext t\"home.title\" size:12\n";
-    assert_eq!(format_document(src).as_deref(), Some(src));
+    assert_eq!(formatted(src).as_deref(), Some(src));
 }
 
 #[test]
 fn a_text_over_several_lines_keeps_its_own_spaces() {
     let src = "[logic]\nlet query = \"select\n        name\";\n";
-    assert_eq!(format_document(src).as_deref(), Some(src));
+    assert_eq!(formatted(src).as_deref(), Some(src));
 }
 
 #[test]
@@ -421,7 +496,7 @@ fn a_text_over_several_lines_inside_a_macro_is_left_as_it_was_written() {
             format!("[logic]\n{held}\n\n[view]\ncol\n"),
             format!("[preview \"A\"]\ncol\n\n[play]\n{held}\n"),
         ] {
-            assert_eq!(format_document(&src).as_deref(), Some(&*src));
+            assert_eq!(formatted(&src).as_deref(), Some(&*src));
         }
     }
 }
@@ -429,7 +504,7 @@ fn a_text_over_several_lines_inside_a_macro_is_left_as_it_was_written() {
 #[test]
 fn a_brace_too_many_in_the_logic_takes_no_code_away() {
     let src = "[logic]\nlet shown = true;\n}\nfn after() {\n\n[view]\ncol\n";
-    assert_eq!(format_document(src).as_deref(), Some(src));
+    assert_eq!(formatted(src).as_deref(), Some(src));
 }
 
 #[test]
@@ -446,7 +521,7 @@ fn a_quote_in_an_attribute_leaves_the_strings_after_it_alone() {
                 "[logic]\n{attribute}\nfn held() {{}}\nlet{space}first = \"one ]\n        two\";\nlet last = \"three\n        four\";\n"
             )
         };
-        assert_eq!(format_document(&of("  ")), Some(of(" ")));
+        assert_eq!(formatted(&of("  ")), Some(of(" ")));
     }
 }
 
@@ -467,12 +542,12 @@ fn rust_whose_strings_are_moved_or_spelled_out_is_formatted() {
         let second = format!("    #[cfg(feature = \"b\")]\n    {second}\n");
         let held = |uses: String| format!("[logic]\nmod held {{\n{uses}}}\n");
         assert_eq!(
-            format_document(&held(format!("{second}{first}"))),
+            formatted(&held(format!("{second}{first}"))),
             Some(held(format!("{first}{second}")))
         );
     }
 
-    let named = format_document("[logic]\nextern fn  held() {}\n");
+    let named = formatted("[logic]\nextern fn  held() {}\n");
     assert_eq!(
         named.as_deref(),
         Some("[logic]\nextern \"C\" fn held() {}\n")
@@ -480,13 +555,23 @@ fn rust_whose_strings_are_moved_or_spelled_out_is_formatted() {
 }
 
 #[test]
-fn rust_whose_strings_formatting_would_exchange_is_left_as_it_is() {
+fn strings_formatting_would_exchange_keep_each_its_own_spaces() {
     let src = "[logic]\nif held {\n    held! { one => \"x\n            y\", }\n    if deeper {\n    held! { two => \"x\n        y\", }\n    }\n}\n";
-    assert_eq!(format_document(src).as_deref(), Some(src));
+    let expected = src.replace("    held! { two", "        held! { two");
+    assert_eq!(formatted(src), Some(expected));
 }
 
 #[test]
 fn code_with_a_note_before_an_operator_stays_where_it_was_written() {
     let src = "[logic]\nlet shown = {\n    held.get()\n        // Or asked for from outside.\n        || asked.get()\n};\n";
-    assert_eq!(format_document(src).as_deref(), Some(src));
+    assert_eq!(formatted(src).as_deref(), Some(src));
+}
+
+#[test]
+fn the_args_of_a_preview_are_written_after_its_live_signals() {
+    let src = "[preview \"Mixed\" args(tone:Tone::Ink) signals(agree:false) matrix:themes]\nbox\n";
+    assert_eq!(
+        formatted(src).as_deref(),
+        Some("[preview \"Mixed\" signals(agree:false) args(tone:Tone::Ink) matrix:themes]\nbox\n")
+    );
 }

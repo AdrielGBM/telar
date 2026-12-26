@@ -528,7 +528,7 @@ fn a_pattern_the_formatter_breaks_generates_the_code_it_did_on_one_line() {
         let given = format!(
             "[logic]\n{pattern}\n\n[view]\ncol\n    number_input transaction:{long} on_change:change\n    text \"{{{long}}} {{change}}\"\n"
         );
-        let written = telar_parser::format::format_document(&given).unwrap();
+        let written = crate::format::format_document(&given).unwrap().source;
         assert!(
             written.lines().count() > given.lines().count(),
             "the formatter breaks it:\n{written}"
@@ -552,7 +552,7 @@ fn a_pattern_the_formatter_breaks_generates_the_code_it_did_on_one_line() {
 #[test]
 fn a_prop_the_formatter_breaks_generates_the_code_it_did_on_one_line() {
     let given = "[logic]\n#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, std::fmt::Debug, serde::Serialize)] pub struct Props { #[props(into, extend = a_function_with_a_long_name_that_answers_the_rest_of_the_options)] #[allow(dead_code)] pub title: Reactive<String>, pub(crate) pick: Handler<(crate::ports::PortOfTheNode, crate::ports::EdgeOfTheNode, crate::ports::Side)>, }\n\n[view]\ntext \"x\"\n";
-    let written = telar_parser::format::format_document(given).unwrap();
+    let written = crate::format::format_document(given).unwrap().source;
     assert!(
         written.lines().count() > given.lines().count() + 8,
         "the formatter breaks it:\n{written}"

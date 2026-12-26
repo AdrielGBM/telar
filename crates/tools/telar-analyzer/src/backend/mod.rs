@@ -18,6 +18,7 @@ use crate::analysis::definition::goto_definition;
 use crate::analysis::hover::hover_info;
 use crate::analysis::preview_target::{PreviewHost, PreviewTarget, Workshop, WorkshopsParams};
 use crate::analysis::semantic_tokens::AdoptedLegend;
+use crate::format::format_document;
 use crate::index::WorkspaceIndex;
 use crate::position::{Section, find_section_at};
 use crate::project::ProjectInfo;
@@ -615,17 +616,7 @@ impl Backend {
         &self,
         params: DocumentRangeFormattingParams,
     ) -> Option<Vec<TextEdit>> {
-        let uri = &params.text_document.uri;
-        let source = {
-            let store = self.store.read().await;
-            store.latest_source(uri).cloned()
-        }?;
-        let to_format = source.clone();
-        let formatted =
-            tokio::task::spawn_blocking(move || crate::format::format_document(&to_format))
-                .await
-                .ok()
-                .flatten()?;
+        let (source, formatted) = self.formatted(&params.text_document.uri).await?;
         if formatted == source {
             return Some(vec![]);
         }
@@ -741,21 +732,7 @@ impl Backend {
     }
 
     pub async fn formatting(&self, params: DocumentFormattingParams) -> Option<Vec<TextEdit>> {
-        let uri = &params.text_document.uri;
-
-        // The live buffer, not the last good parse: if the current text does not parse, no edit is emitted and the file is left untouched.
-        let source = {
-            let store = self.store.read().await;
-            store.latest_source(uri).cloned()
-        }?;
-
-        // rustfmt is spawned synchronously, so format off the async runtime thread.
-        let to_format = source.clone();
-        let formatted =
-            tokio::task::spawn_blocking(move || crate::format::format_document(&to_format))
-                .await
-                .ok()
-                .flatten()?;
+        let (source, formatted) = self.formatted(&params.text_document.uri).await?;
         if formatted == source {
             return Some(vec![]);
         }
@@ -764,6 +741,28 @@ impl Backend {
             range: full_document_range(&source),
             new_text: formatted,
         }])
+    }
+
+    /// The live buffer, not the last good parse, and what the formatter makes of it: if the current text does not parse, no edit is emitted and the file is left untouched.
+    async fn formatted(&self, uri: &Uri) -> Option<(String, String)> {
+        let source = {
+            let store = self.store.read().await;
+            store.latest_source(uri).cloned()
+        }?;
+
+        // rustfmt is spawned synchronously, so format off the async runtime thread.
+        let to_format = source.clone();
+        let formatted = tokio::task::spawn_blocking(move || format_document(&to_format))
+            .await
+            .ok()?
+            .ok()?;
+        for zone in &formatted.left {
+            self.outgoing.log_message(
+                MessageType::WARNING,
+                format!("telar-analyzer: {}: {zone}", uri.as_str()),
+            );
+        }
+        Some((source, formatted.source))
     }
 
     /// `textDocument/documentColor`: inline swatches for color literals in `[style]`/`[view]`.

@@ -1,8 +1,8 @@
 //! Range formatting for the language server.
 //!
-//! The formatter itself is [`telar_parser::format`] — whole-document, and shared with `cargo telar fmt` so the editor and the command line cannot disagree. What is left here is the LSP-shaped half: turning that whole document into the line hunks "Format Selection" and format-on-paste ask for.
+//! The formatter itself is [`telar_transpiler::format`] — whole-document, and shared with `cargo telar fmt` so the editor and the command line cannot disagree. What is left here is the LSP-shaped half: turning that whole document into the line hunks "Format Selection" and format-on-paste ask for.
 
-pub use telar_parser::format::format_document;
+pub use telar_transpiler::format::format_document;
 
 /// Whole-line edits that turn `source` into its formatted form, restricted to the hunks overlapping `range`. The formatter is whole-document, so "Format Selection" / format-on-paste reuse it: we diff the formatted output against the source line-by-line and emit only the changed hunks that touch the requested range, leaving the rest of the file untouched.
 pub fn range_edits(
