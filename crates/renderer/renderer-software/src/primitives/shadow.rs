@@ -35,6 +35,7 @@ pub(crate) fn render_shadow_pixmap(
     let mut pixmap = tiny_skia::Pixmap::new(width, height)?;
     draw_fn(&mut pixmap);
     let sigma = renderer_core::blur_sigma(blur_radius);
+    blur_scratch.resize(pixmap.data().len(), 0);
     gaussian_blur(pixmap.data_mut(), width, height, sigma, blur_scratch);
     Some(pixmap)
 }
@@ -207,7 +208,7 @@ pub(crate) fn gaussian_blur(
     width: u32,
     height: u32,
     sigma: f32,
-    scratch: &mut Vec<u8>,
+    scratch: &mut [u8],
 ) {
     if sigma < 0.5 || width == 0 || height == 0 {
         return;
@@ -216,7 +217,6 @@ pub(crate) fn gaussian_blur(
     let r = (((4.0 * sigma * sigma + 1.0).sqrt() - 1.0) / 2.0)
         .round()
         .max(1.0) as u32;
-    scratch.resize(data.len(), 0);
     let w = width as usize;
     let h = height as usize;
     for _ in 0..3 {

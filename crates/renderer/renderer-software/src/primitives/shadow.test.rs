@@ -14,7 +14,13 @@ fn blurred_edge(sigma: f32) -> Vec<u8> {
             data[(row + x) * 4..(row + x) * 4 + 4].fill(255);
         }
     }
-    gaussian_blur(&mut data, WIDTH, HEIGHT, sigma, &mut Vec::new());
+    gaussian_blur(
+        &mut data,
+        WIDTH,
+        HEIGHT,
+        sigma,
+        &mut [0; (WIDTH * HEIGHT * 4) as usize],
+    );
     let row = (HEIGHT as usize / 2) * WIDTH as usize;
     (0..WIDTH as usize)
         .map(|x| data[(row + x) * 4 + 3])

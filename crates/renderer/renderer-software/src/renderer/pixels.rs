@@ -5,7 +5,7 @@ use geometry_core::Rect;
 use renderer_core::culling::{PaintBounds, command_visual_rect};
 use renderer_core::{DrawCommand, DrawState, FontMetrics, transform_clip_rect};
 use rustc_hash::FxHasher;
-use tiny_skia::PixmapMut;
+use tiny_skia::{Pixmap, PixmapMut, PixmapRef};
 
 #[cfg(target_endian = "big")]
 compile_error!(
@@ -335,3 +335,38 @@ pub(super) fn copy_region(src: &[u32], dst: &mut [u32], width: usize, height: us
         dst[span.clone()].copy_from_slice(&src[span])
     });
 }
+
+/// Keeps only as much of `layer` as `source` covers, with `source` lying at `origin` in it: multiplied by its alpha where the two overlap, cleared where it drew nothing.
+pub(super) fn show_through(layer: &mut Pixmap, source: PixmapRef<'_>, origin: (i32, i32)) {
+    let stride = layer.width() as usize * 4;
+    let source_stride = source.width() as usize * 4;
+    let (left, first) = (
+        (i64::from(origin.0) * 4).clamp(0, stride as i64) as usize,
+        i64::from(origin.1),
+    );
+    let skipped = (-i64::from(origin.0) * 4).clamp(0, source_stride as i64) as usize;
+    let covered = (stride - left).min(source_stride - skipped);
+    for (y, row) in layer.data_mut().chunks_exact_mut(stride).enumerate() {
+        let source_row = usize::try_from(y as i64 - first)
+            .ok()
+            .and_then(|y| source.data().chunks_exact(source_stride).nth(y));
+        let Some(source_row) = source_row else {
+            row.fill(0);
+            continue;
+        };
+        row[..left].fill(0);
+        row[left + covered..].fill(0);
+        let (shown, _) = row[left..left + covered].as_chunks_mut::<4>();
+        let (coverage, _) = source_row[skipped..skipped + covered].as_chunks::<4>();
+        for (pixel, [.., alpha]) in shown.iter_mut().zip(coverage) {
+            let alpha = u16::from(*alpha);
+            for channel in pixel {
+                *channel = ((u16::from(*channel) * alpha + 255) >> 8) as u8;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "pixels.test.rs"]
+mod tests;

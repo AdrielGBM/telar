@@ -19,6 +19,16 @@ pub const GPU_TEXTURE_IDLE: Duration = Duration::from_secs(1);
 /// How long tessellated geometry may sit unused before it is dropped.
 pub const GPU_GEOMETRY_IDLE: Duration = Duration::from_secs(2);
 
+/// How many of the last frames a scratch buffer is kept for, the current one included.
+///
+/// In frames, unlike every horizon above: a layer that changes size on each frame leaves one buffer behind every time, so a horizon in time would hold as many as fit in it, more the faster the surface is drawn. Three, so that whole frames and small repaints can take turns, or two animations of different layers, without either making its buffers again.
+pub const SCRATCH_FRAMES: u64 = 3;
+
+/// How long a surface goes without a frame before the buffers only a frame in flight needs are freed.
+///
+/// Past every cadence a live interface repaints at, a seconds clock at 1 Hz or a caret blinking at about 2, with room for jitter, so a window still changing never gives up what its next frame needs. Past it, making them again costs at most one frame per idle stretch.
+pub const IDLE_RELEASE: Duration = Duration::from_secs(2);
+
 /// Composed strings rasterized to premultiplied RGBA, at the size and color they were drawn.
 ///
 /// Renderers usually cache glyphs rather than a composed line, and composite the line from an atlas, which on a GPU is a handful of nearly-free blits. The CPU backend composites glyph by glyph with alpha blending, so keeping the finished line does buy something the GPU backends would not need. What it must not do is keep text that repeats zero times, which is what admission is for.

@@ -1,6 +1,8 @@
-//! One cache, and one place where its bounds are written down.
+//! One cache and one pool of scratch buffers, and one place where their bounds are written down.
 //!
 //! Every renderer cache is a [`Cache`] — a weight-budgeted LRU that also evicts by idle age and can require a second sighting before it keeps anything — parameterized by a [`Policy`] and a weigh function rather than specialized per backend, so each backend keeps one copy of what it draws and every copy has a byte bound. The bounds themselves live in [`limits`], together, because they can only be judged against each other.
+//!
+//! What a frame is drawn through rather than drawn from, such as a layer's texture or a blur's scratch, comes from a [`ScratchPool`], which keeps what the last few frames used and nothing else.
 //!
 //! ```
 //! use telar_renderer_cache::{Cache, limits};
@@ -17,7 +19,9 @@
 mod cache;
 pub mod limits;
 mod policy;
+mod pool;
 pub mod registry;
 
 pub use cache::{Cache, CacheStat, Fetched};
 pub use policy::Policy;
+pub use pool::ScratchPool;

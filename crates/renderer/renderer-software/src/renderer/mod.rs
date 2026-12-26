@@ -15,6 +15,7 @@ use std::num::NonZeroU32;
 use std::sync::mpsc;
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use renderer_cache::ScratchPool;
 use renderer_core::dirty::FrameDiff;
 use renderer_core::perf::{self, Phase};
 use renderer_core::{Color, DrawCommand, RendererError};
@@ -52,8 +53,8 @@ pub struct SoftwareRenderer<D: HasDisplayHandle, W: HasWindowHandle> {
     // Read off the shaper by `ensure_caches` so dirty-rect computation does not under-estimate the text region. Holds conservative defaults until then.
     font_metrics: renderer_core::FontMetrics,
     blur_scratch: Vec<u8>,
-    pixmap_pool: Vec<tiny_skia::Pixmap>,
-    mask_pool: Vec<ClipMask>,
+    pixmap_pool: ScratchPool<(u32, u32), Pixmap>,
+    mask_pool: ScratchPool<(u32, u32), ClipMask>,
     // Surface-sized, so allocated on the first draw that needs one and dropped when the window goes idle.
     clip_mask: Option<ClipMask>,
     // Masks every unclipped draw on the surface too: tiny-skia blends an unmasked draw through a pipeline that rounds differently, and a repaint has to match the frame it patches pixel for pixel.
@@ -172,8 +173,8 @@ where
                 alpha,
             },
             blur_scratch: Vec::new(),
-            pixmap_pool: Vec::new(),
-            mask_pool: Vec::new(),
+            pixmap_pool: ScratchPool::new(),
+            mask_pool: ScratchPool::new(),
             clip_mask: None,
             damage_mask: None,
             draw_state: renderer_core::DrawState::new(),
@@ -229,8 +230,8 @@ where
                 alpha: None,
             },
             blur_scratch: Vec::new(),
-            pixmap_pool: Vec::new(),
-            mask_pool: Vec::new(),
+            pixmap_pool: ScratchPool::new(),
+            mask_pool: ScratchPool::new(),
             clip_mask: None,
             damage_mask: None,
             draw_state: renderer_core::DrawState::new(),
@@ -276,8 +277,8 @@ where
     fn release_idle_buffers(&mut self) -> Option<std::time::Duration> {
         self.clip_mask = None;
         self.damage_mask = None;
-        self.mask_pool = Vec::new();
-        self.pixmap_pool = Vec::new();
+        self.mask_pool.clear();
+        self.pixmap_pool.clear();
         self.blur_scratch = Vec::new();
         #[cfg(target_os = "linux")]
         if let Some(alpha) = &mut self.target.alpha

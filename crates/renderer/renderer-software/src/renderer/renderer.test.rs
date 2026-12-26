@@ -582,7 +582,8 @@ fn frosted(radius: f32, inside: &[DrawCommand]) -> Vec<DrawCommand> {
 
 fn blurred_crop(pixels: &[u8], width: u32, area: (u32, u32, u32, u32), sigma: f32) -> Vec<u8> {
     let mut crop = cropped(pixels, width, area);
-    crate::primitives::gaussian_blur(&mut crop, area.2, area.3, sigma, &mut Vec::new());
+    let mut scratch = vec![0; crop.len()];
+    crate::primitives::gaussian_blur(&mut crop, area.2, area.3, sigma, &mut scratch);
     crop
 }
 

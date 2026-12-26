@@ -40,8 +40,8 @@ impl ClipMask {
         })
     }
 
-    pub(super) fn fits(&self, width: u32, height: u32) -> bool {
-        self.mask.width() == width && self.mask.height() == height
+    pub(super) fn size(&self) -> (u32, u32) {
+        (self.mask.width(), self.mask.height())
     }
 
     // `origin` is where the mask's first pixel sits in window space; `within`, in the mask's own pixels, is the only area the shape may cover. `ancestors` are the clips `shape` is nested in, outermost first: their rects are already folded into its own, but their rounded corners have to cut it too.

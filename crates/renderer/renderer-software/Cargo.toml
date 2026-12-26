@@ -58,6 +58,10 @@ name = "border_sides"
 path = "src/border_sides.test.rs"
 
 [[test]]
+name = "buffers"
+path = "src/buffers.test.rs"
+
+[[test]]
 name = "headless"
 path = "src/headless.test.rs"
 

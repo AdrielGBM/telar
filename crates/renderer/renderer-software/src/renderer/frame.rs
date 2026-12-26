@@ -17,14 +17,11 @@ use super::SoftwareRenderer;
 use super::clip::{ClipMask, ClipShape};
 use super::pixels::{
     LayerBounds, apply_scroll_blit, clamp_to_pixels, compute_layer_bounds, cull_bounds,
-    fill_region, hash_commands_with_dimensions,
+    fill_region, hash_commands_with_dimensions, show_through,
 };
 use super::present::FrameOp;
 
 pub(super) type Regions = SmallVec<[Rect; 8]>;
-
-// Past every cadence a live UI repaints at — a seconds clock at 1 Hz, a caret blinking at about 2 Hz — with room for jitter, so a window that is still changing never gives up its second buffer and masks only to allocate them again a frame later. Past it, what they cost to make again is one copy of the frame on screen, at most once per idle stretch.
-const IDLE_RELEASE: std::time::Duration = std::time::Duration::from_secs(2);
 
 enum FrameAction {
     Present(FrameOp),
@@ -117,12 +114,6 @@ fn on_pixels(rects: impl IntoIterator<Item = Rect>, width: u32, height: u32) -> 
 
 fn repaints(damage: Option<&[Rect]>, rect: Rect) -> bool {
     damage.is_none_or(|regions| regions.iter().any(|region| region.overlaps(rect)))
-}
-
-fn take_mask(pool: &mut Vec<ClipMask>, width: u32, height: u32) -> Option<ClipMask> {
-    pool.pop()
-        .filter(|mask| mask.fits(width, height))
-        .or_else(|| ClipMask::new(width, height))
 }
 
 impl<D, W> SoftwareRenderer<D, W>
@@ -265,6 +256,8 @@ where
         let taken = std::mem::take(&mut self.expanded_commands_cache);
         self.run_commands(&taken.as_ref().unwrap().1, damage.as_deref(), &layer_boxes);
         self.expanded_commands_cache = taken;
+        self.pixmap_pool.end_frame();
+        self.mask_pool.end_frame();
         perf::record_since(Phase::Interpret, interpret_start);
         frame_op
     }
@@ -344,7 +337,11 @@ where
                 let mask = match shape {
                     Some(shape) if open_clips > *clip_depth => {
                         if mask.is_none() {
-                            *mask = take_mask(&mut self.mask_pool, pixmap.width(), pixmap.height());
+                            let size = (pixmap.width(), pixmap.height());
+                            *mask = self
+                                .mask_pool
+                                .take(&size)
+                                .or_else(|| ClipMask::new(size.0, size.1));
                         }
                         // The clips the layer was pushed under mask its composite instead, so they are the parent canvas's to apply.
                         let ancestors = &self.clip_shapes[*clip_depth..open_clips - 1];
@@ -386,16 +383,24 @@ where
     }
 
     fn take_pixmap(&mut self, width: u32, height: u32) -> Option<Pixmap> {
-        let mut pixmap = match self
-            .pixmap_pool
-            .iter()
-            .position(|p| p.width() == width && p.height() == height)
-        {
-            Some(at) => self.pixmap_pool.swap_remove(at),
-            None => Pixmap::new(width, height)?,
-        };
-        pixmap.fill(tiny_skia::Color::TRANSPARENT);
-        Some(pixmap)
+        match self.pixmap_pool.take(&(width, height)) {
+            Some(mut pixmap) => {
+                pixmap.fill(tiny_skia::Color::TRANSPARENT);
+                Some(pixmap)
+            }
+            None => Pixmap::new(width, height),
+        }
+    }
+
+    fn give_pixmap(&mut self, pixmap: Pixmap) {
+        self.pixmap_pool
+            .give((pixmap.width(), pixmap.height()), pixmap);
+    }
+
+    fn give_mask(&mut self, mask: Option<ClipMask>) {
+        if let Some(mask) = mask {
+            self.mask_pool.give(mask.size(), mask);
+        }
     }
 
     fn open_layer(&mut self, bounds: LayerBounds, opacity: f32, blend: BlendMode) -> Option<Layer> {
@@ -403,6 +408,7 @@ where
         let mut pixmap = self.take_pixmap(width, height)?;
         if let Some(((bx, by, bw, bh), radius)) = bounds.backdrop {
             let mut blurred = self.take_pixmap(bw, bh)?;
+            let mut scratch = self.take_pixmap(bw, bh)?;
             let top;
             let (parent, (parent_x, parent_y)): (PixmapRef<'_>, _) = match self.layer_stack.last() {
                 Some(parent) => (parent.pixmap.as_ref(), parent.origin),
@@ -430,7 +436,7 @@ where
                 bw,
                 bh,
                 renderer_core::blur_sigma(radius),
-                &mut self.blur_scratch,
+                scratch.data_mut(),
             );
             pixmap.draw_pixmap(
                 bx - x,
@@ -440,7 +446,8 @@ where
                 tiny_skia::Transform::identity(),
                 None,
             );
-            self.pixmap_pool.push(blurred);
+            self.give_pixmap(blurred);
+            self.give_pixmap(scratch);
         }
         Some(Layer {
             pixmap,
@@ -452,35 +459,6 @@ where
             role: LayerMask::None,
             source: None,
         })
-    }
-
-    /// Keeps only as much of `layer` as `source`, placed at `origin`, covers: multiplied by its alpha where the two overlap, cleared where it drew nothing.
-    fn show_through(&mut self, layer: &mut Layer, source: &Pixmap, origin: (i32, i32)) {
-        let (width, height) = (layer.pixmap.width(), layer.pixmap.height());
-        let Some(mut placed) = self
-            .pixmap_pool
-            .pop()
-            .filter(|p| p.width() == width && p.height() == height)
-            .or_else(|| Pixmap::new(width, height))
-        else {
-            return;
-        };
-        placed.fill(tiny_skia::Color::TRANSPARENT);
-        placed.draw_pixmap(
-            origin.0 - layer.origin.0,
-            origin.1 - layer.origin.1,
-            source.as_ref(),
-            &tiny_skia::PixmapPaint {
-                opacity: 1.0,
-                blend_mode: tiny_skia::BlendMode::Source,
-                quality: tiny_skia::FilterQuality::Nearest,
-            },
-            tiny_skia::Transform::identity(),
-            None,
-        );
-        let coverage = tiny_skia::Mask::from_pixmap(placed.as_ref(), tiny_skia::MaskType::Alpha);
-        layer.pixmap.apply_mask(&coverage);
-        self.pixmap_pool.push(placed);
     }
 
     fn run_commands(
@@ -687,7 +665,7 @@ where
                                 self.pending_mask = Some(MaskSource::Empty);
                             }
                             if let Some(MaskSource::Drawn(pixmap, _)) = source {
-                                self.pixmap_pool.push(pixmap);
+                                self.give_pixmap(pixmap);
                             }
                             skipped_layers = 1;
                         }
@@ -698,13 +676,17 @@ where
                         continue;
                     };
                     if layer.role == LayerMask::Source {
-                        self.mask_pool.extend(layer.mask);
+                        self.give_mask(layer.mask);
                         self.pending_mask = Some(MaskSource::Drawn(layer.pixmap, layer.origin));
                         continue;
                     }
                     if let Some((source, origin)) = layer.source.take() {
-                        self.show_through(&mut layer, &source, origin);
-                        self.pixmap_pool.push(source);
+                        show_through(
+                            &mut layer.pixmap,
+                            source.as_ref(),
+                            (origin.0 - layer.origin.0, origin.1 - layer.origin.1),
+                        );
+                        self.give_pixmap(source);
                     }
                     if let Some(mut canvas) = self.canvas(damage) {
                         canvas.pixmap.draw_pixmap(
@@ -720,8 +702,8 @@ where
                             canvas.mask,
                         );
                     }
-                    self.pixmap_pool.push(layer.pixmap);
-                    self.mask_pool.extend(layer.mask);
+                    self.give_pixmap(layer.pixmap);
+                    self.give_mask(layer.mask);
                 }
                 // Structure, for a backend whose output is a document. Every command inside carries the position it was laid out at, so skipping the markers draws the same frame.
                 DrawCommand::PushElement { .. }
@@ -757,7 +739,7 @@ where
     }
 
     fn idle_release_after(&self) -> Option<std::time::Duration> {
-        Some(IDLE_RELEASE)
+        Some(renderer_cache::limits::IDLE_RELEASE)
     }
 
     fn release_idle_buffers(&mut self) -> Option<std::time::Duration> {

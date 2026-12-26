@@ -1,6 +1,6 @@
 # telar-renderer-cache
 
-One byte-budgeted cache with admission and idle eviction, shared by every Telar renderer backend.
+One byte-budgeted cache with admission and idle eviction, and one pool of the buffers a frame is drawn through, shared by every Telar renderer backend.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
 language, reactive signals and a self-contained renderer.
