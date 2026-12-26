@@ -261,7 +261,8 @@ rather than inheriting one) when the spans are found by scanning the text and th
 
 Runs that touch and go to the same destination are one link, as a link with a word in bold is written: one stop, one
 link a reader is told of, one `<a>` around its words, and a press on one run released on another follows it. Another
-destination, or anything between the two, a space or a box, makes two.
+destination, or anything between the two, a space or a box, makes two. Two links written side by side to one place,
+with nothing between them, read as one.
 
 Each link is a stop of its own on every target, where it stands among the words: Tab goes through the links of a
 paragraph and the boxes set among them in the order they are read. The keyboard's ring goes around its words, one on
