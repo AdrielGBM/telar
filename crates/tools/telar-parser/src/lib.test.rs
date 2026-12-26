@@ -58,6 +58,15 @@ fn parses_logic_zone_verbatim() {
 }
 
 #[test]
+fn a_file_that_starts_with_a_blank_line_is_read_as_one_that_does_not() {
+    let doc = parse("\n\n[logic]\nlet count = signal(0);\n\n[view]\ntext \"{$count}\"\n")
+        .expect("the blank lines say nothing");
+    assert_eq!(doc.logic.source, "let count = signal(0);");
+    assert_eq!(doc.logic.start_line, 4);
+    assert_eq!(doc.view.nodes.len(), 1);
+}
+
+#[test]
 fn closure_attribute_requires_parenthesized_form() {
     // The colon form ran to end of line and swallowed the attributes after it, so it is rejected outright.
     let err = parse("[view]\nbtn \"x\" on_press:|| f() foo:bar\n").unwrap_err();

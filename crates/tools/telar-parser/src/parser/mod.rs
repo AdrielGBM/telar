@@ -50,6 +50,11 @@ impl Parser {
                 message: "`[view]` comes before the named views and the previews: under one of them its lines would be read as part of it".into(),
             });
         }
+        self.pos = self
+            .lines
+            .iter()
+            .take_while(|line| line.section == Section::Unknown)
+            .count();
         let logic = self.parse_logic();
         let style = self.parse_style()?;
         let view = self.parse_view()?;
