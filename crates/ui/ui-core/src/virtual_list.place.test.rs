@@ -121,7 +121,7 @@ impl Shape {
             })
             .unwrap();
             let scroll = match self.follows_end {
-                true => scroll.follow_end(),
+                true => scroll.follow_end(|| true),
                 false => scroll,
             };
             compute_layout(

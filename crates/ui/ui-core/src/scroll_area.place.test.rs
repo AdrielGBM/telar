@@ -180,7 +180,9 @@ fn named(key: u32) -> String {
 #[test]
 fn a_transcript_opened_at_its_end_keeps_its_latest_row_in_view_as_rows_arrive() {
     fresh();
-    let log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     assert_eq!(log.last_shown(), named(9), "it opens at the end");
     assert!(log.viewport.following());
     log.append(10..12);
@@ -200,7 +202,7 @@ fn a_transcript_opened_at_its_end_keeps_its_latest_row_in_view_as_rows_arrive() 
 #[test]
 fn a_transcript_that_starts_empty_follows_its_rows_past_the_bottom_edge() {
     fresh();
-    let log = transcript(Vec::new(), LayoutScrollArea::follow_end);
+    let log = transcript(Vec::new(), |area| area.follow_end(|| true));
     assert!(
         log.viewport.following(),
         "with nothing to scroll, the start is the end"
@@ -214,7 +216,9 @@ fn a_transcript_that_starts_empty_follows_its_rows_past_the_bottom_edge() {
 #[test]
 fn the_wheel_back_lets_go_and_rows_arriving_leave_the_view_where_the_reader_put_it() {
     fresh();
-    let mut log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let mut log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     log.wheel(-120.0);
     assert!(
         !log.viewport.following(),
@@ -233,7 +237,9 @@ fn the_wheel_back_lets_go_and_rows_arriving_leave_the_view_where_the_reader_put_
 #[test]
 fn reaching_the_end_again_takes_following_up_again() {
     fresh();
-    let mut log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let mut log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     log.wheel(-120.0);
     log.append(10..12);
     log.wheel(10_000.0);
@@ -248,7 +254,9 @@ fn reaching_the_end_again_takes_following_up_again() {
 #[test]
 fn a_jump_asked_for_lets_go_and_a_scroll_to_the_end_takes_it_up() {
     fresh();
-    let log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     log.viewport.scroll_to(0.0, 0.0);
     log.settle();
     assert!(!log.viewport.following());
@@ -265,7 +273,9 @@ fn a_jump_asked_for_lets_go_and_a_scroll_to_the_end_takes_it_up() {
 #[test]
 fn a_hand_on_the_view_holds_it_and_letting_go_at_the_end_catches_up() {
     fresh();
-    let mut log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let mut log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     log.press();
     let shown = log.shown();
     log.append(10..12);
@@ -287,7 +297,7 @@ fn a_hand_on_the_view_holds_it_and_letting_go_at_the_end_catches_up() {
 fn following_is_bound_both_ways() {
     fresh();
     let live = signal(false);
-    let mut log = transcript(rows(0..10), |area| area.follow_end().following(live));
+    let mut log = transcript(rows(0..10), |area| area.follow_end(|| true).following(live));
     assert!(
         !live.get(),
         "opened at the start of rows that overflow, it is not at the end"
@@ -316,12 +326,34 @@ fn following_is_bound_both_ways() {
 #[test]
 fn a_view_that_shrinks_while_following_keeps_the_end_in_view() {
     fresh();
-    let log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     let area = log.viewport.area();
     set_layout_style(area, LayoutStyle::new().width(VIEW).height(120.0));
     log.settle();
     assert_eq!(log.last_shown(), named(9));
     assert_eq!(log.top_of(9) + ROW, 120.0);
+}
+
+#[test]
+fn a_view_follows_its_end_only_while_it_is_told_to() {
+    fresh();
+    let live = signal(true);
+    let log = transcript(rows(0..10), |area| {
+        area.follow_end(move || live.get()).open_at(OpenAt::End)
+    });
+    live.set(false);
+    assert!(!log.viewport.following());
+    log.append(10..12);
+    assert_eq!(log.last_shown(), named(9), "the view stays where it was");
+
+    log.viewport.scroll_to_end();
+    log.settle();
+    live.set(true);
+    assert!(log.viewport.following(), "told to follow while at the end");
+    log.append(12..14);
+    assert_eq!(log.last_shown(), named(13));
 }
 
 #[test]
@@ -404,7 +436,7 @@ fn a_scroll_opens_with_the_place_it_is_told_at_its_top() {
 fn a_place_near_the_end_opens_the_view_at_the_end_and_following() {
     fresh();
     let log = transcript(rows(0..10), |area| {
-        area.follow_end().open_at(OpenAt::from("row-8"))
+        area.follow_end(|| true).open_at(OpenAt::from("row-8"))
     });
     assert_eq!(
         log.last_shown(),
@@ -574,7 +606,9 @@ impl Transcript {
 fn a_document_is_asked_for_the_end_while_following_and_hears_the_reader_let_go() {
     let _document = AsADocument::new();
     fresh();
-    let mut log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
+    let mut log = transcript(rows(0..10), |area| {
+        area.follow_end(|| true).open_at(OpenAt::End)
+    });
     assert_eq!(
         log.asked_of_document(),
         Some(renderer_core::ScrollTo::at(0.0, 300.0)),

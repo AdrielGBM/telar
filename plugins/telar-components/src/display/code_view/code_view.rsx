@@ -10,7 +10,7 @@ use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
 use crate::strings;
 use telar::{
-    Announcement, Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
+    Announcement, Color, ControlSize, Handler, OpenAt, SizeDimension, TextStyle, Timer, Tone,
     measure_text, run_after, use_inherited_text_style, use_theme_tokens,
 };
 
@@ -105,6 +105,8 @@ pub struct CodeViewTokens {
 ///
 /// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`notes`](Self::notes) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
+/// Its code is a block a person [selects](telar::Selectable::selectable), or part of the one around it. A line is copied as it is written, tabs included; its number, its sign and what a checker said of it are not, so all of it selected is what the copy button copies.
+///
 /// Its actions, whatever [`action`](Self::action) holds and the copy button after it, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
 pub struct Props {
     /// The code, as written.
@@ -129,12 +131,14 @@ pub struct Props {
     pub first_line: u32 = 1,
     /// Shows the line numbers. A reader does not hear them.
     pub line_numbers: bool = true,
+    /// Opens at the last line and stays at the end as the code grows, until the reader scrolls away from it, for output held to a height: what a `scroll follow_end` around the block would do, with its header and its buttons left in place.
+    pub follow_end: bool = false,
     /// Wraps a long line at the block's width instead of scrolling it sideways, keeping one number for it: for a tool's output and error messages.
     #[props(into, default)]
     pub wrap: Reactive<bool>,
     /// Shows the button that copies the code.
     pub copyable: bool = true,
-    /// Fired with the code the copy button put on the clipboard.
+    /// Fired with what the copy button put on the clipboard: the lines as they are written, tabs included, without the end of the last.
     #[props(some, default)]
     pub on_copy: Option<Handler<fn(String)>>,
     /// What a reader calls the block, beyond its text: "Copy as CSS", "Build output".
@@ -255,9 +259,9 @@ let said = signal(Announcement::default());
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
 let copy_tokens = memo(CopyTokens::current);
 let copy = {
-    let (code, on_copy) = (props.code.clone(), props.on_copy.clone());
+    let (lines, on_copy) = (lines.clone(), props.on_copy.clone());
     move |_: Press| {
-        let text = code.get();
+        let text = lines.written();
         telar::set_clipboard_text(&text);
         if let Some(on_copy) = &on_copy {
             on_copy.run(text);
@@ -294,10 +298,11 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                 if props.copyable
                     button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
-    scroll shrink:1 min_height:0 a11y_label:$props.label
+    scroll shrink:1 min_height:0 a11y_label:$props.label selectable follow_end:(props.follow_end)
+            open_at:(if props.follow_end { OpenAt::End } else { OpenAt::Start })
         col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
                 pad_y:($look.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
-            for index in (0..$count) key *index virtual estimated_height:(line_estimate(size))
+            for index in (0..$count) key *index virtual estimated_height:(line_estimate(size)) copies:(lines.line(*index))
                 let row = lines.row(index.peek())
                 row role:listitem positioned:(listing::place(index.peek(), $count)) gap:(shared::gap_lg(size)) pad_start:($look.pad(size)) align:start
                         pad_end:($look.pad(size) + if headed { 0.0 } else { $floating_room.width + shared::gap_sm(size) })
@@ -306,12 +311,12 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                     if props.line_numbers
                         col width:$gutter shrink:0
                             text "{row.get().number.map(|number| number.to_string()).unwrap_or_default()}"
-                                    text_align:end text_wrap:nowrap a11y:hidden
+                                    text_align:end text_wrap:nowrap a11y:hidden selectable:false
                                     color:(shared::readable_on(shared::muted(), listing::row_ground(row.get().line, ground($props.tone))))
                     if $signed
                         col width:$sign_width shrink:0
                             text "{row.get().line.and_then(LineMark::sign).filter(|_| row.get().number.is_some()).unwrap_or_default()}"
-                                    text_wrap:nowrap
+                                    text_wrap:nowrap selectable:false
                                     color:(listing::tone_ink(row.get().line.map_or(Tone::Neutral, LineMark::tone), listing::row_ground(row.get().line, ground($props.tone))))
                                     a11y_label:(match row.get().line.filter(|_| row.get().number.is_some()) {
                                         Some(LineMark::Added) => strings::text(strings::ADDED),
@@ -320,11 +325,11 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                                     })
                     if $props.wrap
                         text "{row.get().text}" spans:(listing::row_spans(&row.get(), styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:1 min_width:0
-                                text_wrap:wrap
+                                text_wrap:wrap selectable:(row.get().message.is_none())
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
                     else
                         text "{row.get().text}" spans:(listing::row_spans(&row.get(), styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:0 min_width:$widest
-                                text_wrap:nowrap
+                                text_wrap:nowrap selectable:(row.get().message.is_none())
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
     if !headed && (props.copyable || props.action.is_handed())
         row absolute inset_top:(shared::gap_sm(size)) inset_end:(shared::gap_sm(size)) align:center gap:(shared::gap_xs(size))

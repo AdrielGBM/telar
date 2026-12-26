@@ -727,25 +727,36 @@ impl ViewGen<'_> {
         })
     }
 
-    /// The closure pairing the key of each row of `block`, or its place without a `key`, with `words`, what the row copies, read over the item as the `key` is.
+    /// The closure pairing the key of each row of `block`, or its place without a `key`, with `words`, what the row copies, read over the item as the `key` is. A row whose words are `None` copies nothing.
     fn copied_rows(&self, block: &ForBlock, words: &Value, reading: bool) -> String {
         let iterable = block.iterable.trim();
         let pattern = block.pattern.trim();
         let items = loop_items(iterable, reading, self.theme_access);
-        let read = match words {
-            Value::Quoted(text) => match self.interpolation(text, None, false) {
-                Interpolated::Literal(text) => format!("{text:?}"),
-                Interpolated::Formatted { format, .. } => format,
-            },
-            words => substitute_reads(words.text(), self.theme_access),
-        };
         let (numbered, bound, key) = match row_key(block) {
             Some(key) => ("", pattern.to_string(), key),
             None => (".enumerate()", format!("(__at, {pattern})"), "__at"),
         };
-        let closure = format!(
-            "move || ({items}).iter(){numbered}.map(|{bound}| ({key}, ::std::string::ToString::to_string(&({read})))).collect::<::std::vec::Vec<_>>()"
-        );
+        let row = |read: &str| format!("({key}, ::std::string::ToString::to_string(&({read})))");
+        let said = match words {
+            Value::Quoted(quoted) => {
+                let read = match self.interpolation(quoted, None, false) {
+                    Interpolated::Literal(literal) => format!("{literal:?}"),
+                    Interpolated::Formatted { format, .. } => format,
+                };
+                format!("map(|{bound}| {})", row(&read))
+            }
+            words => {
+                let words = words.text().trim();
+                let words = super::redundant_parens(words).unwrap_or(words);
+                format!(
+                    "filter_map(|{bound}| ::telar::__markup::Handed(::std::clone::Clone::clone(&({}))).declared().map(|__words| {}))",
+                    substitute_reads(words, self.theme_access),
+                    row("__words")
+                )
+            }
+        };
+        let closure =
+            format!("move || ({items}).iter(){numbered}.{said}.collect::<::std::vec::Vec<_>>()");
         let shadowed = pattern_idents(pattern);
         let held = read_as_text(words);
         let held = held.iter().map(|read| (read.as_str(), &*shadowed));

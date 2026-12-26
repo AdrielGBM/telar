@@ -2153,14 +2153,16 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows, or a view that shrinks, leaves the end in view. Anything that moves the view away from the end lets go, whether the reader moved it (the wheel, a finger, the scroll keys, the bar, a selection dragged past the edge) or the app did ([`ScrollViewport::scroll_to`], a reveal); reaching the end again, or [`ScrollViewport::scroll_to_end`], takes it up again. While a hand is on the view, a press held on it or on its bar, the view stays where the reader holds it, and catches up once let go at the end. Whether it is following is [`ScrollViewport::following`], or bound with [`following`](Self::following). Off by default.
-    pub fn follow_end(self) -> Self {
+    /// Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows, or a view that shrinks, leaves the end in view. Anything that moves the view away from the end lets go, whether the reader moved it (the wheel, a finger, the scroll keys, the bar, a selection dragged past the edge) or the app did ([`ScrollViewport::scroll_to`], a reveal); reaching the end again, or [`ScrollViewport::scroll_to_end`], takes it up again. While a hand is on the view, a press held on it or on its bar, the view stays where the reader holds it, and catches up once let go at the end. Whether it is following is [`ScrollViewport::following`], or bound with [`following`](Self::following).
+    ///
+    /// While `follows` reads false the view stays where it is, as one that never followed.
+    pub fn follow_end(self, follows: impl Fn() -> bool + 'static) -> Self {
         let viewport = self.viewport.clone();
-        viewport.place().declare_follows();
         let offset = self.core.scroll_y;
         effect(move || {
-            let y = offset.get();
+            let (follows, y) = (follows(), offset.get());
             reactive_core::untrack(|| {
+                viewport.place().set_follows(follows);
                 if viewport.place().opened()
                     && let Some((_, down)) = viewport.placed_travels()
                 {

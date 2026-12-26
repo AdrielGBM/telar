@@ -1578,8 +1578,8 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::written("track_snap_count").doc(
                     "Writes how many snap points the view has into a signal of `usize`, named bare: `track_snap_count:pages`. Items that come to rest at the same place count once, so a row whose last items fit in the view together has fewer points than items.",
                 ),
-                AttrSpec::flag("follow_end").doc(
-                    "Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows leaves the end in view. Anything that moves the view away from the end lets go, the reader's wheel, finger, keys, bar or selection as much as a jump the app asks for; reaching the end again takes it up again. While a press is held on the view, content arriving does not move it.",
+                AttrSpec::boolean("follow_end").doc(
+                    "Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows leaves the end in view. Anything that moves the view away from the end lets go, the reader's wheel, finger, keys, bar or selection as much as a jump the app asks for; reaching the end again takes it up again. While a press is held on the view, content arriving does not move it. `follow_end:(…)` follows only while what it reads is true.",
                 ),
                 AttrSpec::bound("following").doc(
                     "Binds whether the view follows its end to a signal of `bool` named bare (`following:live`) or any `Binding<bool>`: written as it takes it up and lets it go, and the view taken to the end when `true` is written there, as a button to the latest line does. Needs `follow_end`.",

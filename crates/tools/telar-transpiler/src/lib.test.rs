@@ -392,7 +392,7 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     };
     let plain = emitted("[view]\nscroll\n    text \"x\"\n");
     for call in [
-        ".follow_end()",
+        ".follow_end(",
         ".following(",
         ".open_at(",
         ".track_page_anchors(",
@@ -405,9 +405,15 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     );
     assert!(
         log.contains(
-            ".follow_end().following(live.clone()).open_at(::telar::OpenAt::End).track_page_anchors(seen.clone())"
+            ".follow_end(|| true).following(live.clone()).open_at(::telar::OpenAt::End).track_page_anchors(seen.clone())"
         ),
         "{log}"
+    );
+
+    let live = emitted("[view]\nscroll follow_end:$arriving\n    text \"x\"\n");
+    assert!(
+        live.contains(".follow_end({ let arriving = arriving.clone(); move || arriving.get() })"),
+        "{live}"
     );
 
     let turn = emitted("[view]\nscroll open_at:(last_turn())\n    text \"x\"\n");
@@ -1284,8 +1290,8 @@ fn a_virtual_loop_hands_its_rows_the_words_each_copies() {
 
     let keyless = of("virtual row_height:32 copies:(row.name.clone())");
     assert!(
-        keyless.contains(".enumerate().map(|(__at, row)| (__at, "),
-        "a row with no key goes by its place:\n{keyless}"
+        keyless.contains(".enumerate().filter_map(|(__at, row)| ::telar::__markup::Handed(::std::clone::Clone::clone(&(row.name.clone()))).declared().map(|__words| (__at, "),
+        "a row with no key goes by its place, and one whose words are `None` copies nothing:\n{keyless}"
     );
 }
 

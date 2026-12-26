@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use telar::focus::SetPosition;
 use telar::{
-    Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, Span, Tone, memo,
+    Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, Span, Tone, memo, untrack,
     use_theme_tokens,
 };
 
@@ -334,6 +334,22 @@ impl Listing {
         self.rows.get(index).map(|listed| &listed.row)
     }
 
+    /// The line drawn on the row at `index` as it is written, or `None` for a message's row.
+    pub(crate) fn line(&self, index: usize) -> Option<&str> {
+        let number = self.row(index)?.number?;
+        let line = (number - self.first_line) as usize;
+        Some(line_at(&self.written.code, &self.starts, line))
+    }
+
+    /// Every line as it is written, one after another.
+    pub(crate) fn written(&self) -> String {
+        let lines = 0..self.first_rows.len();
+        let lines: Vec<&str> = lines
+            .map(|line| line_at(&self.written.code, &self.starts, line))
+            .collect();
+        lines.join("\n")
+    }
+
     /// The row of the most characters.
     pub(crate) fn widest(&self) -> Option<&SharedRow> {
         self.row(self.rows.last()?.widest)
@@ -438,9 +454,7 @@ impl Listing {
         }
         for index in line..lines {
             let start = self.starts[index];
-            let next = self.starts.get(index + 1).map(|next| next - 1);
-            let line = &written.code[start..next.unwrap_or(written.code.len())];
-            let line = line.strip_suffix('\r').unwrap_or(line);
+            let line = line_at(&written.code, &self.starts, index);
             let end = start + line.len();
             while let Some(at) = unopened.next_if(|&at| runs[at].range.start < end) {
                 open.push(at);
@@ -490,6 +504,13 @@ impl Listing {
         };
         self.rows.push(listed);
     }
+}
+
+/// The line at `index` of `code`, whose lines start at `starts`, without its end.
+fn line_at<'a>(code: &'a str, starts: &[usize], index: usize) -> &'a str {
+    let next = starts.get(index + 1).map(|next| next - 1);
+    let line = &code[starts[index]..next.unwrap_or(code.len())];
+    line.strip_suffix('\r').unwrap_or(line)
 }
 
 /// How many bytes `was` and `now` start with alike.
@@ -638,6 +659,19 @@ impl Lines {
     /// The row of the most characters.
     pub(crate) fn widest(&self) -> Memo<SharedRow> {
         self.read(|extent| extent.widest.clone())
+    }
+
+    /// The line drawn on the row at `index` as it is written, or `None` for a message's row, read without following it.
+    pub(crate) fn line(&self, index: usize) -> Option<String> {
+        untrack(|| {
+            self.extent
+                .with(|_| self.listing.borrow().line(index).map(str::to_owned))
+        })
+    }
+
+    /// Every line as it is written, one after another, read without following them.
+    pub(crate) fn written(&self) -> String {
+        untrack(|| self.extent.with(|_| self.listing.borrow().written()))
     }
 
     /// The row at `index`, whoever reads it woken only when that row changes.

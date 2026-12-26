@@ -46,7 +46,11 @@ impl ViewGen<'_> {
         let tail = format!(
             "{arrival}{fade}{drags}{bare}{sideways}{}{}",
             self.snap_calls(el),
-            place_calls(el, self.theme_access)
+            place_calls(
+                el,
+                &self.predicate_call(el, "follow_end"),
+                self.theme_access
+            )
         );
         let bind = viewport.as_deref().unwrap_or("_");
         let build = |content: &str| match (&keep, &viewport) {
@@ -220,17 +224,13 @@ impl ViewGen<'_> {
     }
 }
 
-/// What a scroll's `follow_end`, `following:`, `open_at:` and `track_page_anchors:` chain onto it: following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.
-fn place_calls(el: &Element, theme: crate::theme_access::ThemeAccess) -> String {
+/// What a scroll's `follow_end`, `following:`, `open_at:` and `track_page_anchors:` chain onto it: `follow_end`, the call following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.
+fn place_calls(el: &Element, follow_end: &str, theme: crate::theme_access::ThemeAccess) -> String {
     let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
-    let follows = find("follow_end").is_some();
-    let mut calls = String::new();
-    if follows {
-        calls.push_str(".follow_end()");
-    }
+    let mut calls = follow_end.to_string();
     if let Some(attr) = find("following") {
         let call = match (
-            follows,
+            !follow_end.is_empty(),
             super::signals::written_handle("following", attr.value.text()),
         ) {
             (false, _) => format!(

@@ -442,7 +442,7 @@ The rows of a `virtual` loop are part of the block while they are built. Say wha
 loop (`VirtualRows::copies` in Rust), and all of them are, built or not: a selection dragged from a row and
 stretched with Shift to one a thousand below takes every row between, and `Mod+A` all there are, without building
 any. A row taken from its first word to its last copies what the loop says of it, and one a selection starts or ends
-inside copies what it shows from there. The rows a selection starts and ends in stay built while it lasts, however
+inside copies what it shows from there; one whose words are `None` copies nothing, not even an empty line. The rows a selection starts and ends in stay built while it lasts, however
 far they are scrolled away.
 
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere

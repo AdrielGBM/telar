@@ -143,8 +143,12 @@ impl ScrollPlace {
         *self.asked.borrow_mut() = Some(OpenAt::End);
     }
 
-    pub(crate) fn declare_follows(&self) {
-        self.follows.set(true);
+    /// Says whether the view follows its end at all, letting go of it where it no longer does.
+    pub(crate) fn set_follows(&self, follows: bool) {
+        self.follows.set(follows);
+        if !follows {
+            self.following.set_if_changed(false);
+        }
     }
 
     pub(crate) fn follows(&self) -> bool {

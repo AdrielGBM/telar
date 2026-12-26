@@ -263,13 +263,14 @@ A scroll can follow the end of its content down the view, for a log, a terminal,
 
 ```rust
 let area = LayoutScrollArea::new_with(style, content)?
-    .follow_end()               // while at the end, content that grows stays in view
+    .follow_end(|| true)        // while at the end, content that grows stays in view
     .following(live)            // whether it follows, both ways
     .open_at(OpenAt::End);      // and it opens there
 viewport.scroll_to_end();       // or asked for from the viewport
 ```
 
-In a view: `scroll follow_end following:live open_at:end`.
+In a view: `scroll follow_end following:live open_at:end`, and `follow_end:(…)` follows only while what it reads is
+true.
 
 - **While at the end.** Content that grows, or a view that shrinks (a keyboard coming up), leaves the end
   in view. Content that fits is at its end, so a transcript that starts empty follows its first rows past

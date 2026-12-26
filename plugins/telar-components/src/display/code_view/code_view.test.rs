@@ -203,6 +203,20 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
     assert_eq!(spans[2].over.decoration_color, Some(danger));
 }
 
+/// What a copy takes of the row at each index: the line as it is written, or nothing where the row is a message.
+#[test]
+fn a_line_is_copied_as_it_is_written_and_a_message_is_not() {
+    let mut listing = Listing::new(7);
+    listing.follow(Written {
+        code: "\tlet a;\r\n\nx\tb\n".into(),
+        notes: vec![CodeNote::new(7, 2..5).message("unused")],
+        ..Written::default()
+    });
+    let lines: Vec<Option<&str>> = (0..listing.len()).map(|at| listing.line(at)).collect();
+    assert_eq!(lines, [Some("\tlet a;"), None, Some(""), Some("x\tb")]);
+    assert_eq!(listing.written(), "\tlet a;\n\nx\tb");
+}
+
 struct Mounted {
     tree: Scoped<ComponentList>,
     node: telar::NodeId,
@@ -578,7 +592,7 @@ fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
     let mut mounted =
         Mounted::with_copy_sink(|sink| source_props().maybe_on_copy(Some(sink)).build());
     mounted.press("Copy");
-    assert_eq!(*mounted.copied.borrow(), [SOURCE]);
+    assert_eq!(*mounted.copied.borrow(), [SOURCE.trim_end()]);
     assert!(mounted.button("Copied").is_some());
     let heard = mounted.heard();
     assert!(
@@ -1481,4 +1495,147 @@ fn a_language_of_the_application_s_own_colors_a_block() {
             ("vast".to_string(), vec!["vast".to_string()]),
         ]
     );
+}
+
+/// A clipboard for each thread, since tests share the process.
+struct ThreadClipboard;
+
+thread_local! {
+    static HELD: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+impl telar::Clipboard for ThreadClipboard {
+    fn text(&self) -> Option<String> {
+        HELD.with_borrow(Clone::clone)
+    }
+
+    fn set_text(&self, text: &str) {
+        HELD.set(Some(text.to_owned()));
+    }
+}
+
+/// A block on a surface of its own, worked as a window works it.
+struct Shown(telar::SurfaceCanvas);
+
+impl Shown {
+    fn new(props: CodeViewProps) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_clipboard(std::sync::Arc::new(ThreadClipboard));
+        telar::set_locale(telar::locale_tag!("en"));
+        let size = telar::Size::new(600.0, 400.0);
+        let shown = Self(telar::SurfaceCanvas::new(size, || code_view(props)).unwrap());
+        shown.0.resize(size);
+        shown.settle();
+        shown
+    }
+
+    fn settle(&self) {
+        for _ in 0..3 {
+            self.0.relayout_if_dirty();
+        }
+    }
+
+    fn send(&self, event: &Event) {
+        telar::backend::observe_pointer(event);
+        self.0.dispatch_own(event);
+        self.settle();
+    }
+
+    fn node(&self, role: Role, name: &str) -> telar::AccessNode {
+        let heard = self.0.access_snapshot();
+        let mut heard = heard.into_iter();
+        heard
+            .find(|node| node.role == role && node.name.contains(name))
+            .unwrap_or_else(|| panic!("a {role:?} {name:?}"))
+    }
+
+    fn click(&self, (x, y): (f64, f64)) {
+        self.send(&moved(x, y));
+        self.send(&press(x, y));
+        self.send(&release(x, y));
+    }
+
+    fn press_with_primary(&self, letter: &str) {
+        let held = telar::ModifiersState::parse("Mod", telar::keyboard_convention()).unwrap();
+        let key = telar::Key::Char(letter.chars().next().unwrap());
+        self.send(&telar::testing::key_with(key, held));
+    }
+
+    fn copied(&self) -> Option<String> {
+        HELD.take()
+    }
+}
+
+#[test]
+fn all_of_the_code_selected_is_what_the_copy_button_copies() {
+    let shown = Shown::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code("\tlet a;\r\n\n\tlet b;\n")
+            .notes(vec![CodeNote::new(1, 2..5).message("unused")])
+            .line_marks(vec![(3, LineMark::Added)])
+            .title("a.rs")
+            .build(),
+    );
+    shown.click(center(shown.node(Role::Button, "Copy").rect));
+    let button = shown.copied().expect("the button copies");
+    assert_eq!(button, "\tlet a;\n\n\tlet b;");
+
+    let line = shown.node(Role::Label, "let b;").rect;
+    shown.click((line.x as f64 + 40.0, line.y as f64 + 5.0));
+    shown.press_with_primary("a");
+    shown.press_with_primary("c");
+
+    assert_eq!(shown.copied(), Some(button));
+}
+
+#[test]
+fn a_line_a_checker_says_something_of_is_selected_without_its_number_its_sign_or_what_is_said() {
+    let shown = Shown::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code("let a;\nlet b;\nlet c;")
+            .notes(vec![CodeNote::new(1, 5..6).message("unused")])
+            .line_marks(vec![(1, LineMark::Removed)])
+            .build(),
+    );
+    let first = shown.node(Role::Label, "let a;").rect;
+    let last = shown.node(Role::Label, "let b;").rect;
+    let from = (first.x, first.y + 5.0);
+    let to = (590.0, last.y + 5.0);
+
+    shown.send(&moved(from.0, from.1));
+    shown.send(&press(from.0, from.1));
+    shown.send(&moved(to.0, to.1));
+    shown.send(&release(to.0, to.1));
+    shown.press_with_primary("c");
+
+    assert_eq!(shown.copied().as_deref(), Some("let a;\nlet b;"));
+}
+
+#[test]
+fn a_block_that_follows_its_end_shows_the_last_line_as_output_arrives_until_it_is_scrolled_away() {
+    let output = signal(tall_code());
+    let mut block = Mounted::placed(
+        CodeViewProps::props()
+            .label("Output")
+            .code(output)
+            .title("Terminal")
+            .follow_end(true)
+            .build(),
+        |style| style.max_height(120.0),
+    );
+    let last = |block: &Mounted| block.items().last().unwrap().1;
+    let count = |block: &Mounted| block.items().last().unwrap().2;
+    assert_eq!(last(&block), count(&block), "it opens at its last line");
+
+    output.update(|code| code.push_str("arrived\n"));
+    block.settle();
+    assert!(block.drawn().iter().any(|text| text == "arrived"));
+    assert!(block.drawn().iter().any(|text| text == "Terminal"));
+
+    block.wheel(0.0, 200.0);
+    output.update(|code| code.push_str("later\n"));
+    block.settle();
+    assert!(!block.drawn().iter().any(|text| text == "later"));
 }
