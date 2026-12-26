@@ -90,7 +90,7 @@ fn signals() -> [RwSignal<bool>; 3] {
     [signal(false), signal(false), signal(false)]
 }
 
-/// Tab from a menu of the bar goes on past the bar, as from the bar itself, and the menu shuts as the keyboard leaves it.
+/// Tab from a menu of the bar goes on past the bar, as from the bar itself, and shuts the menu.
 #[test]
 fn tab_from_an_open_menu_shuts_it_and_goes_on_past_the_bar() {
     let open = signals();
@@ -99,9 +99,8 @@ fn tab_from_an_open_menu_shuts_it_and_goes_on_past_the_bar() {
     press(&mut tree, NamedKey::ArrowDown);
     assert!(open[0].get(), "Down opens the menu under the cursor");
 
-    focus::focus_next();
-    settle(&tree);
-    assert!(!open[0].get(), "the keyboard leaving the menu shuts it");
+    press(&mut tree, NamedKey::Tab);
+    assert!(!open[0].get(), "Tab shuts it");
     assert_eq!(
         focused(&tree),
         Some((Role::Button, "Canvas".to_string())),

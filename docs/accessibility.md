@@ -723,7 +723,8 @@ lands on what the layer holds or on nothing. In a document each box of the layer
 otherwise go on to scroll the page.
 
 Menus are included on purpose. WAI-ARIA's menu button does not make the page inert, and a browser's own menus do
-not, but a Telar menu traps focus (Tab stays in it) and its backdrop takes every press outside it. What the
+not, but a Telar menu holds the keyboard until it closes, as Tab closes it, and its backdrop takes every press
+outside it. What the
 keyboard and the pointer cannot reach while it is open, a reader is not offered either: one rule for every layer
 that traps, rather than a page a reader can wander through and nothing else can.
 

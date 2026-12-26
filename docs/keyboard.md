@@ -66,8 +66,8 @@ State adjusts it (`ui_core::focus::focusable_of`):
 - A control inside a modal that holds focus also keeps Tab, because stepping inside the trap is Telar's.
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
   re-read every render. A menu button keeps only Down, Space and Enter, which open its menu; the open menu
-  takes focus, and its list keeps the arrows, Home, End, Space, Enter, Escape and the characters it finds a
-  row by. A select keeps Up/Down, Home, End, Space, Enter and the characters it finds a row by, with Alt+Down
+  takes focus, and its list keeps the arrows, Home, End, Space, Enter, Escape, the characters it finds a
+  row by, and Tab, which closes the menu and moves on from its button. A select keeps Up/Down, Home, End, Space, Enter and the characters it finds a row by, with Alt+Down
   while its list is shut, which opens it, and Alt+Up, Escape and Tab while it is open, which choose or shut it.
   Its trigger keeps those while the open list holds the keyboard in a trap, since the trap was opened from it.
   The toolbar keeps Enter for every item and Space only while its cursor

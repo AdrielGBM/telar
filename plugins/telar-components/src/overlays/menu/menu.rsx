@@ -63,7 +63,7 @@ impl MenuTokens {
 
 /// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu, and the menu called what it is.
 ///
-/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `open` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
+/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button, while Tab closes it and moves on from the button, back with Shift. Its `open` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 ///
 /// In a [`menubar`](crate::menubar) it is one of the bar's menus: its trigger is one of the bar's items, heard as a menu item and drawn held while the menu shows, Left and Right go on to the menu beside it where no submenu opens or shuts, the pointer reaching its trigger while another menu of the bar shows opens it at once, and it stands beside the page rather than over it, the page still heard and reached by the pointer, a press elsewhere or the keyboard leaving it for anywhere but the bar shutting it.
 pub struct Props<K: RowKey = NoKey> {
@@ -266,6 +266,7 @@ let panel = {
             tone: tone.clone(),
             close: close.clone(),
             across: across.clone(),
+            tab: menu_panel::TabKey::MovesOn,
         });
         let least = MenuTokens::current().width(size);
         let offset = memo(move || MenuTokens::current().offset(size));

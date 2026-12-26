@@ -439,7 +439,7 @@ let on_key = {
                 true
             }
             (Key::Named(NamedKey::Tab), Some(_)) => {
-                dropped.tab_on(modifiers.is_shift);
+                dropped.tab_on();
                 dropped.open.set(false);
                 true
             }

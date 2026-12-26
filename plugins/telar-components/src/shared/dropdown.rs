@@ -132,11 +132,29 @@ pub(crate) struct Dropped<T: RowKey> {
     tabbed: RwSignal<Option<Tabbed>>,
 }
 
-/// Which way Tab took the keyboard from a control whose list it shut.
+/// Which way Tab takes the keyboard on from a control whose list or menu it shut.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Tabbed {
+pub(crate) enum Tabbed {
     Forward,
     Backward,
+}
+
+impl Tabbed {
+    /// The way the Tab being answered goes: back with Shift.
+    pub(crate) fn pressed() -> Self {
+        match telar::modifiers().is_shift {
+            true => Self::Backward,
+            false => Self::Forward,
+        }
+    }
+
+    /// Moves the keyboard that way once what is shutting has given it back to the control, since while it is up it holds Tab.
+    pub(crate) fn go_on(self) {
+        telar::after_settle(move || match self {
+            Self::Backward => telar::focus::focus_previous(),
+            Self::Forward => telar::focus::focus_next(),
+        });
+    }
 }
 
 impl<T: RowKey> Dropped<T> {
@@ -150,12 +168,9 @@ impl<T: RowKey> Dropped<T> {
         }
     }
 
-    /// Has Tab, Shift+Tab when `backward`, move the keyboard on that way once the open list is shut, since while it is up it holds Tab on the control. The caller shuts it.
-    pub(crate) fn tab_on(&self, backward: bool) {
-        self.tabbed.set(Some(match backward {
-            true => Tabbed::Backward,
-            false => Tabbed::Forward,
-        }));
+    /// Has the Tab being answered move the keyboard on once the open list is shut. The caller shuts it.
+    pub(crate) fn tab_on(&self) {
+        self.tabbed.set(Some(Tabbed::pressed()));
     }
 }
 
@@ -439,10 +454,7 @@ pub(crate) fn drop_list<T: RowKey>(
         if !open.get() {
             if let Some(way) = tabbed.peek() {
                 tabbed.set(None);
-                telar::after_settle(move || match way {
-                    Tabbed::Backward => telar::focus::focus_previous(),
-                    Tabbed::Forward => telar::focus::focus_next(),
-                });
+                way.go_on();
             }
             if list.peek().is_some() {
                 list.set(None);
@@ -545,7 +557,7 @@ pub(crate) fn list_box<T: RowKey>(
                 }
                 key if steer(&options, key) => {}
                 Key::Named(NamedKey::Tab) => {
-                    dropped.tab_on(mods.is_shift);
+                    dropped.tab_on();
                     press_cursor(ConsumedKeys::ENTER);
                 }
                 Key::Named(NamedKey::Enter) => press_cursor(ConsumedKeys::ENTER),

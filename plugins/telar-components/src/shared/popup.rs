@@ -111,6 +111,7 @@ pub(crate) struct Opened {
 /// What a menu's list keeps on top of its role's keys: Left and Right, which open a submenu and go back from one, Escape, which closes one or the menu, and the characters it finds a row by.
 const MENU_KEYS: ConsumedKeys = ConsumedKeys::HORIZONTAL_ARROWS
     .with(ConsumedKeys::ESCAPE)
+    .with(ConsumedKeys::TAB)
     .with(ConsumedKeys::CHARACTERS);
 
 /// A panel holding what `content` builds in the view its rows scroll in, set where `place` says: as tall as the rows are up to the room it has there, and never wider than that room.

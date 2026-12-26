@@ -137,7 +137,9 @@ fn a_press_on_the_panel_keeps_it_open_and_one_away_closes_it() {
     assert!(open.get(), "a press on the panel's edge keeps it open");
 
     route(&mut tree, &press(395.0, 395.0));
-    assert!(!open.get(), "a press away from it closes it");
+    assert!(open.get(), "a press away may still be taken back");
+    route(&mut tree, &release(395.0, 395.0));
+    assert!(!open.get(), "let go away from it, it closes it");
 }
 
 /// Where an open popover's panel and its trigger's label are drawn, the trigger `trigger_at` down an app root 200 wide and `root_height` tall, on an 800×600 surface.

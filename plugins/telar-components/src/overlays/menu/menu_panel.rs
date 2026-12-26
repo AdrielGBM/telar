@@ -28,6 +28,7 @@ use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
     DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
 };
+use crate::shared::dropdown::Tabbed;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
@@ -66,6 +67,17 @@ pub(crate) struct Config {
     pub(crate) close: Handler,
     /// Moves to the menu beside this one in a bar of menus, toward where a line reads on when told `true` and back when told `false`, answering whether there was one: what the arrows along the line do where no submenu opens or shuts. `None` for a menu that stands alone.
     pub(crate) across: Option<Handler<fn(bool) -> bool>>,
+    /// What Tab does.
+    pub(crate) tab: TabKey,
+}
+
+/// What Tab does in an open menu, whose rows are one stop between them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TabKey {
+    /// Shuts it with its submenus and moves the keyboard on from what it opened from, Shift+Tab back: a menu dropped over the page.
+    MovesOn,
+    /// Stays in it, the one stop of the dialog it stands in.
+    Stays,
 }
 
 impl Config {
@@ -398,6 +410,9 @@ impl<K: RowKey> Menu<K> {
     }
 
     fn on_key(self: &Rc<Self>, key: &Key) -> bool {
+        if *key == Key::Named(NamedKey::Tab) {
+            return self.on_tab();
+        }
         if shared::walk_chord(key, telar::modifiers()) {
             return false;
         }
@@ -456,6 +471,17 @@ impl<K: RowKey> Menu<K> {
             self.state.put_cursor(&rows[i].id);
         }
         true
+    }
+
+    fn on_tab(&self) -> bool {
+        match self.config.tab {
+            TabKey::MovesOn => {
+                self.config.close.run();
+                Tabbed::pressed().go_on();
+                true
+            }
+            TabKey::Stays => false,
+        }
     }
 
     /// Moves to the menu beside this one in its bar, as [`Config::across`] says.

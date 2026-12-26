@@ -182,6 +182,7 @@ let panel = {
             tone: Reactive::default_to(|| Tone::Ink),
             close: close.clone(),
             across: None,
+            tab: menu_panel::TabKey::MovesOn,
         });
         let offset = memo(move || MenuTokens::current().offset(size));
         let kept_in = within.clone();

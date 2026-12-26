@@ -641,17 +641,87 @@ fn an_open_menu_takes_the_keyboard_into_its_list() {
         telar::focus::active_descendant_state(list).is_some(),
         "the list points at the row its cursor is on"
     );
-    telar::focus::focus_next();
-    assert_eq!(
-        telar::focus::current(),
-        Some(list),
-        "Tab stays in the menu, the one stop it has"
-    );
 }
 
-/// A menu is called what the button opening it is and a submenu what its row is, and while a submenu shows it holds the menu's keyboard and is its one Tab stop, so Tab keeps the keyboard where the arrows walk.
+/// A window holding `menu` between a button called "Before" and one called "After".
+fn beside_buttons(menu: Box<dyn LayoutItem>) -> ComponentList {
+    let around = |label: &'static str| {
+        crate::button(crate::ButtonProps::props().label(label).build()).unwrap()
+    };
+    let window = telar::Container::column(vec![around("Before"), menu, around("After")]).unwrap();
+    lay_out_in_window(window.layout_node());
+    let tree = ComponentList::new(window);
+    settle(&tree);
+    tree
+}
+
+fn focused_name(tree: &ComponentList) -> Option<String> {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.focused)
+        .map(|node| node.name)
+}
+
+/// Tab in an open menu, from a submenu as from its first panel, shuts all of it and goes on from the button it dropped from; Shift+Tab goes back.
 #[test]
-fn a_menu_is_named_by_its_button_a_submenu_by_its_row_the_deepest_the_one_stop() {
+fn tab_shuts_a_menu_with_its_submenus_and_moves_on_from_its_button() {
+    for (shift, in_submenu, lands) in [
+        (false, false, "After"),
+        (true, false, "Before"),
+        (false, true, "After"),
+        (true, true, "Before"),
+    ] {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let open = signal(false);
+        let rows = markup(|rows| {
+            let export = SubmenuProps::props()
+                .label("Export as")
+                .children(labelled(&["PNG", "SVG"]))
+                .build();
+            MarkupCall::call(rows, export, submenu)
+        });
+        let mut tree = telar::testing::scoped(|| {
+            beside_buttons(
+                menu(
+                    MenuProps::props()
+                        .open(telar::OverlayOpen::from(open))
+                        .trigger(crate::test_support::menu_trigger("File"))
+                        .children(rows)
+                        .build(),
+                )
+                .unwrap(),
+            )
+        });
+        telar::focus::focus_next();
+        telar::focus::focus_next();
+        route(&mut tree, &named(NamedKey::ArrowDown));
+        settle(&tree);
+        if in_submenu {
+            route(&mut tree, &named(NamedKey::ArrowRight));
+            settle(&tree);
+        }
+        let tab = telar::testing::key_with(
+            telar::Key::Named(NamedKey::Tab),
+            telar::ModifiersState {
+                is_shift: shift,
+                ..Default::default()
+            },
+        );
+        route(&mut tree, &tab);
+        settle(&tree);
+        assert!(!open.get());
+        assert_eq!(
+            focused_name(&tree).as_deref(),
+            Some(lands),
+            "shift {shift}, in a submenu {in_submenu}"
+        );
+    }
+}
+
+/// A menu is called what the button opening it is and a submenu what its row is, and while a submenu shows it holds the menu's keyboard.
+#[test]
+fn a_menu_is_named_by_its_button_and_a_submenu_by_its_row_the_deepest_holding_the_keyboard() {
     use telar::focus::Role;
 
     crate::test_support::fresh_layout_runtime();
@@ -700,21 +770,12 @@ fn a_menu_is_named_by_its_button_a_submenu_by_its_row_the_deepest_the_one_stop()
     settle(&tree);
     let in_submenu = Some((Role::Menu, "Export as".to_string(), "PNG".to_string()));
     assert_eq!(held(&tree), in_submenu);
-    telar::focus::focus_next();
-    settle(&tree);
-    assert_eq!(
-        held(&tree),
-        in_submenu,
-        "Tab keeps the keyboard on the submenu"
-    );
     route(&mut tree, &named(NamedKey::ArrowLeft));
-    settle(&tree);
-    telar::focus::focus_next();
     settle(&tree);
     assert_eq!(
         held(&tree),
         Some((Role::Menu, "File".to_string(), "Export as".to_string())),
-        "with the submenu shut, the menu is the stop again"
+        "with the submenu shut, the menu holds it again"
     );
 }
 

@@ -151,6 +151,7 @@ let body = {
             tone: tone.clone(),
             close: dismiss.clone(),
             across: None,
+            tab: menu_panel::TabKey::Stays,
         });
         let spec = Spec {
             rows: rows.clone(),
