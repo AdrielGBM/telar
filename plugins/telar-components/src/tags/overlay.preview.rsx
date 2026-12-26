@@ -4,7 +4,7 @@ use telar::preview::{by_role, by_text};
 
 [previews "Built-in tags/overlay" layout:centered viewport:480x320]
 
-[preview "Default" signals(open:true) matrix:themes]
+[preview "Default" signals(open:true) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 col
     button label:"Open" on_press:(move |_| open.set(true))
     if $open

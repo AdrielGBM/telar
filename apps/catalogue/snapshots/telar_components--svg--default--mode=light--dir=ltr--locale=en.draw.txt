@@ -1,0 +1,17 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element drawing
+          matrix 1,0,0,1,376,276
+            path M25.66,4.36 C24.61,3.88 23.39,3.88 22.34,4.36 L5.2,12.16 C4.47,12.48 4.01,13.2 4.01,13.99 C4.01,14.78 4.47,15.5 5.2,15.82 L22.36,23.64 C23.41,24.12 24.63,24.12 25.68,23.64 L42.84,15.84 C43.57,15.52 44.03,14.8 44.03,14.01 C44.03,13.22 43.57,12.5 42.84,12.18 Z stroke=4 stroke-color=#171a2eff cap=round join=round
+            path M4,24 C4,24.78 4.45,25.49 5.16,25.82 L22.36,33.64 C23.41,34.11 24.61,34.11 25.66,33.64 L42.82,25.84 C43.54,25.51 44.01,24.79 44,24 stroke=4 stroke-color=#171a2eff cap=round join=round
+            path M4,34 C4,34.78 4.45,35.49 5.16,35.82 L22.36,43.64 C23.41,44.11 24.61,44.11 25.66,43.64 L42.82,35.84 C43.54,35.51 44.01,34.79 44,34 stroke=4 stroke-color=#171a2eff cap=round join=round
+          end
+        end
+      end
+    end
+  end
+end

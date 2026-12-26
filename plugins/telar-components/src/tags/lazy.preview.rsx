@@ -4,7 +4,7 @@ use telar::preview::{by_role, by_text};
 
 [previews "Built-in tags/lazy" layout:centered]
 
-[preview "Default" signals(open:false name:String::new())]
+[preview "Default" signals(open:false name:String::new()) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 col gap:12 width:240
     switch selected:open label:"Show the inspector"
     lazy when:$open

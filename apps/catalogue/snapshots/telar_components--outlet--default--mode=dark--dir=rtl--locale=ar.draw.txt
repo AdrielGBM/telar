@@ -1,0 +1,64 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element switch
+              element group
+                element group
+                  element group
+                    rect 524,268 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                    element group
+                      rect 542,270 16x16 fill=#ebedf5ff radius=8
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,395,262
+                        text 0,8 121x16.8 "Beside the canvas" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element checkbox
+                  element group
+                    element group
+                      element group
+                        rect 544,314 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                        element drawing
+                          matrix 1,0,0,1,548,318
+                            matrix 1,0,0,1,0,0
+                              path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,443,306
+                            text 0,8 93x16.8 "Lock the layer" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,20 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element drawing
+          matrix 1,0,0,1,304,252
+            rect 0,0 16x96 fill=#3366e64d
+            rect 32,0 16x96 fill=#3366e66a
+            rect 64,0 16x96 fill=#3366e688
+            rect 96,0 16x96 fill=#3366e6a6
+            rect 128,0 16x96 fill=#3366e6c4
+            rect 160,0 16x96 fill=#3366e6e1
+          end
+        end
+      end
+    end
+  end
+end

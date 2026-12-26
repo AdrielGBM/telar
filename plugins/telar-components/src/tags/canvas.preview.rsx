@@ -25,7 +25,7 @@ fn stripes(count: usize) -> impl Fn(Rect) -> RenderNode {
 
 [previews "Built-in tags/canvas" layout:centered]
 
-[preview "Default"]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 canvas paint:(stripes(6)) width:192 height:96 a11y_label:"Canvas"
 
 [preview "Following state" signals(count:4.0f32)]

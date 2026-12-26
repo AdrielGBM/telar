@@ -12,8 +12,8 @@ fn layers() -> Arc<SvgData> {
 
 [previews "Built-in tags/svg" layout:centered]
 
-[preview "Default"]
-svg src:(layers()) a11y_label:"Svg" width:48 height:48
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+svg src:(layers()) color:$theme.ink a11y_label:"Svg" width:48 height:48
 
 [preview "In the ink of the theme" matrix:themes]
 row gap:16

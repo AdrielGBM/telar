@@ -1,6 +1,6 @@
 [previews "Built-in tags/path" layout:centered]
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 path d:"M4 20 L12 4 L20 20 Z" view_box:"0 0 24 24" fill:$theme.primary width:64 height:64 a11y_label:"Path"
 
 [preview "Strokes and their ends"]

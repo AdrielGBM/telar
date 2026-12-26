@@ -8,7 +8,7 @@ fn lock() -> Result<Movable, LayoutError> {
 
 [previews "Built-in tags/outlet" layout:centered]
 
-[preview "Default" signals(beside:true)]
+[preview "Default" signals(beside:true) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 let panel = lock()?
 col gap:12 width:320
     switch selected:beside label:"Beside the canvas"

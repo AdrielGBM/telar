@@ -1,0 +1,24 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element drawing
+          layer mask=source
+            element group
+              matrix 1,0,0,1,260,252
+                text 0,0 280x96 "Mask" size=80 family=sans-serif weight=900 color=#ebedf5ff align=center dir=rtl lang=ar
+              end
+            end
+          end
+          layer mask=apply
+            element group
+              rect 260,252 280x96 fill=linear(260,300>540,300;#7394ffff@0;#6badfaff@0.5;#4dc78cff@1)
+            end
+          end
+        end
+      end
+    end
+  end
+end
