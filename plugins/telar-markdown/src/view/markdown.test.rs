@@ -258,6 +258,18 @@ fn drawn(source: &str, amend: impl FnOnce(MarkdownProps) -> MarkdownProps) -> Ve
 }
 
 #[test]
+fn code_shows_the_numbers_of_its_lines_only_where_it_is_asked_to() {
+    let source = "```\nfirst\nsecond\n```\n";
+    let is_number = |text: &String| text.trim().parse::<u32>().is_ok();
+    assert!(!drawn(source, |props| props).iter().any(is_number));
+    let numbered = drawn(source, |props| MarkdownProps {
+        line_numbers: true,
+        ..props
+    });
+    assert!(numbered.contains(&"2".to_owned()), "{numbered:?}");
+}
+
+#[test]
 fn an_output_is_drawn_as_a_terminal_does_where_that_language_is_handed_in() {
     let source = "```ansi\n\u{1b}[31mfailed\u{1b}[0m\n```\n";
     let handed = drawn(source, |props| MarkdownProps {

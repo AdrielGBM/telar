@@ -1,7 +1,7 @@
 [logic]
 use crate::strings;
 use crate::view::diff::{self, DIFF};
-use std::rc::Rc;
+use crate::view::drawing::Drawing;
 use std::sync::Arc;
 use telar_components::{CodeLanguage, CodeViewProps, Grammar, Grammars, code_view};
 
@@ -12,7 +12,7 @@ pub(crate) struct Props {
     pub info: Reactive<Arc<str>>,
     #[props(into)]
     pub code: Reactive<Arc<str>>,
-    pub languages: Rc<Grammars>,
+    pub drawing: Drawing,
 }
 
 /// The language `info` names: its first word, as far as anything that is no part of a name.
@@ -32,7 +32,7 @@ fn language(name: &str, languages: &Grammars) -> CodeLanguage {
 }
 
 let code = props.code.clone();
-let languages = props.languages.clone();
+let drawing = props.drawing.clone();
 let named = {
     let info = props.info.clone();
     memo(move || language_named(&info.get()).to_owned())
@@ -42,7 +42,8 @@ let named = {
 match $named as named key named.clone()
     named
         if named.peek().is_empty()
-            code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &languages))
+            code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &drawing.languages))
+                    line_numbers:(drawing.line_numbers)
         else
             code_view label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
-                    code:($code.to_string()) language:(language(&named.peek(), &languages))
+                    code:($code.to_string()) language:(language(&named.peek(), &drawing.languages)) line_numbers:(drawing.line_numbers)

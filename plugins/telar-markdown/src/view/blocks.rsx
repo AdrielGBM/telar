@@ -6,7 +6,6 @@ use crate::view::drawing::{Drawing, MarkdownTokens, direction};
 use crate::view::list_items::{ListItemsProps, list_items};
 use crate::view::quoted::{QuotedProps, quoted};
 use crate::view::words::{ParagraphProps, paragraph, words_for};
-use std::rc::Rc;
 use std::sync::Arc;
 use telar_components::{SeparatorProps, separator};
 
@@ -53,7 +52,7 @@ col align:stretch min_width:0 gap:(if $props.tight { $tokens.item_gap() } else {
                     else
                         paragraph words:$words heading:(drawing.level($level)) drawing:(drawing.clone())
                 BlockKind::Code { info, code, .. }
-                    code_block info:$info code:$code languages:(Rc::clone(&drawing.languages))
+                    code_block info:$info code:$code drawing:(drawing.clone())
                 BlockKind::Quote { alert, blocks }
                     quoted alert:$alert blocks:$blocks depth:depth drawing:(drawing.clone())
                 BlockKind::List { first, loose, items }

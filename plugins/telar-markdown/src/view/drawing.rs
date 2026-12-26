@@ -43,6 +43,8 @@ const CODE_RATIO: f32 = 0.9;
 #[derive(Clone)]
 pub(crate) struct Drawing {
     pub(crate) languages: Rc<Grammars>,
+    /// Whether code shows the numbers of its lines.
+    pub(crate) line_numbers: bool,
     /// What a title of the first level is drawn and heard as.
     pub(crate) heading_level: HeadingLevel,
     /// Whether a title is a place on the page.

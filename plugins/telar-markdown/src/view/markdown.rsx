@@ -29,6 +29,8 @@ pub struct Props {
     /// The languages code is colored in, by the name after its fence. [`Grammars::default`] knows Rust and `.rsx`, and [`Grammar::terminal`](telar_components::Grammar::terminal) added to it draws a fence named `ansi` as a terminal's output; a change, `diff`, is always told by its lines. Code in any other is drawn plain.
     #[props(default)]
     pub languages: Grammars,
+    /// Whether code shows the numbers of its lines, which no reader hears and no copy takes. Off by default.
+    pub line_numbers: bool = false,
     /// Whether the text can be selected and copied, as one with whatever `selectable` box it stands in.
     #[props(into)]
     pub selectable: Reactive<bool> = Reactive::default_to(|| true),
@@ -57,6 +59,7 @@ let anchors = props.anchors;
 let root: RwSignal<Option<telar::NodeId>> = signal(None);
 let drawing = Drawing {
     languages: Rc::new(props.languages.clone()),
+    line_numbers: props.line_numbers,
     heading_level: props.heading_level,
     anchors,
     on_task: props.on_task,
