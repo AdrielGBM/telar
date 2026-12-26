@@ -111,6 +111,8 @@ where
                 // Recycled for the UI thread to refill; a send failure just drops it.
                 let _ = ret_tx.send(msg.commands);
             }
+            // Kept warm, it may not draw again for as long as the app is out of sight.
+            renderer.release_idle_buffers();
             // `hint_session` drops here, on this thread, before it exits. The renderer is returned so `on_suspend` can reclaim it and keep warm caches across resume.
             renderer
         })

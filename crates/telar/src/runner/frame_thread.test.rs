@@ -337,6 +337,19 @@ fn an_idle_render_thread_releases_its_buffers_before_it_sweeps_and_each_once() {
 }
 
 #[test]
+fn a_render_thread_that_ends_gives_back_a_renderer_with_its_buffers_released() {
+    let (backend, _rendered, seen, _) = stub_watching_bind(false);
+    let releases = Arc::clone(&backend.releases);
+    let (tx, _ret_rx, join) = spawn_render_thread(backend);
+
+    tx.send(frame(100, 50, 1.0, Duration::ZERO)).unwrap();
+    seen.recv_timeout(Duration::from_secs(5)).unwrap();
+    drop(tx);
+    join.join().unwrap();
+    assert_eq!(releases.lock().unwrap().len(), 1);
+}
+
+#[test]
 fn an_idle_release_that_asks_to_be_retried_runs_again_until_it_is_done() {
     let (mut backend, _rendered, seen, _) = stub_watching_bind(false);
     backend.idle_release_after = Some(Duration::from_millis(20));

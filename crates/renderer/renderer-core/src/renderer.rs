@@ -43,7 +43,7 @@ pub trait RenderBackend {
         None
     }
 
-    /// Frees the surface-sized memory only a frame in flight needs, such as a second present buffer or scratch masks, keeping what shows the last frame. Called on the render thread once [`idle_release_after`](Self::idle_release_after) has elapsed with no frame; the next frame re-creates what it needs, drawing the same pixels. Returns how long to wait before calling again when something it would free is still in use, such as a buffer the compositor has not released yet; `None` ends the idle stretch's releases.
+    /// Frees the surface-sized memory only a frame in flight needs, such as a second present buffer or scratch masks, keeping what shows the last frame. Called on the render thread once [`idle_release_after`](Self::idle_release_after) has elapsed with no frame, and when that thread ends; the next frame re-creates what it needs, drawing the same pixels. Returns how long to wait before calling again when something it would free is still in use, such as a buffer the compositor has not released yet; `None` ends the idle stretch's releases.
     fn release_idle_buffers(&mut self) -> Option<std::time::Duration> {
         None
     }
