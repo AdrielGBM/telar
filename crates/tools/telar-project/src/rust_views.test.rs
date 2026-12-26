@@ -107,6 +107,8 @@ const NOT_OF_A_VIEW: &[&str] = &[
     "SurfaceRoot",
     "SurfaceScaffold",
     "T",
+    "Tools",
+    "UnderHandles",
     "WindowRoot",
 ];
 
