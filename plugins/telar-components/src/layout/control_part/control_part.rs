@@ -1,7 +1,12 @@
 //! [`ControlPartContext`]: the membership a control gives the buttons it builds inside itself, which a reader reaches as parts of it rather than as Tab stops of their own; and [`PartMember`], how a control reads it, the cell of a grid's row it joins in a row's `action`, or the toolbar whose cursor walks it.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use telar::focus::{FocusId, ReachedBy};
-use telar::{ItemCursor, Membership, NodeId, RwSignal, use_membership};
+
+use telar::{
+    Axis, ConsumedKeys, ItemCursor, Key, MemberId, Membership, NodeId, RwSignal, use_membership,
+};
 
 use crate::shared::row_cells::ActionCellContext;
 
@@ -15,11 +20,14 @@ pub struct ControlPartContext;
 ///
 /// - **A part of a control.** Built with [`ControlPartContext`], it is [reached by that control](ReachedBy::Control): a reader finds it by its name and presses it, while the keyboard stays with the control.
 /// - **A cell of a grid's row.** Set in the `action` of a [`list`](crate::list)'s `item` or of a [`tree_view`](crate::tree_view), it is a cell of its own of the row, which the grid's cursor rests on: the arrows reach it and Enter or Space press it while the grid keeps the keyboard, and a reader moving to it moves the cursor onto it. A hint around it shows while the cursor rests on it, as it does while a control holds focus ([`shows_cursor_within`](Self::shows_cursor_within)).
-/// - **An item of a toolbar.** A [`button`](crate::button) in a [`toolbar`](crate::toolbar) claims its place among the items itself, through the toolbar's [`ItemCursor`]; a hint around it shows while that cursor rests on it, as in a grid.
+/// - **An item of a toolbar.** In a [`toolbar`](crate::toolbar), or among the items of a [`toggle_group`](crate::toggle_group), it is what the [`ItemCursor`] walks: the arrows reach it and Enter or Space press it while the toolbar keeps the keyboard, and it says when it is [pressed](Self::pressed), which brings the keyboard there. A hint around it shows while that cursor rests on it, as in a grid.
 ///
-/// Anywhere else it is a Tab stop of its own, and a hint around it shows for focus alone. A control that holds the keyboard to type or to walk keys of its own, a text field, a slider or a select, does not read it: in a row's `action` it is a cell the grid's cursor rests on and Enter hands the keyboard to, its hint showing while the cursor rests on that cell.
+/// Anywhere else it is a Tab stop of its own, and a hint around it shows for focus alone. A control that holds the keyboard to type or to walk keys of its own, a text field, a slider or a select, does not read it: in a row's `action` it is a cell the grid's cursor rests on and Enter hands the keyboard to, its hint showing while the cursor rests on that cell, and one drawn in an [`input_frame`](crate::input_frame) is an item of a toolbar the same way.
 #[derive(Clone)]
-pub struct PartMember(Reach);
+pub struct PartMember {
+    reach: Reach,
+    item: Rc<Cell<Option<MemberId>>>,
+}
 
 #[derive(Clone)]
 enum Reach {
@@ -34,26 +42,64 @@ impl PartMember {
     pub fn find() -> Self {
         let reach = if use_membership::<ControlPartContext>().is_some() {
             Reach::Control
-        } else if let Some(row) = use_membership::<ActionCellContext>() {
-            Reach::Cell(row)
+        } else if let Some(toolbar) = use_membership::<ItemCursor>() {
+            Reach::Item(toolbar)
         } else {
-            use_membership::<ItemCursor>().map_or(Reach::Alone, Reach::Item)
+            use_membership::<ActionCellContext>().map_or(Reach::Alone, Reach::Cell)
         };
-        Self(reach)
+        Self {
+            reach,
+            item: Rc::default(),
+        }
     }
 
-    /// How the control whose focus id is written into `held` is reached, for its `reached_by:`: by the control it is a part of, by the cursor of the grid whose row's cell it becomes, or `None`, a Tab stop of its own, which a toolbar's item answers too, since a `button` claims its place through the toolbar's [`ItemCursor`] itself. Call it once, as the control builds.
-    pub fn reached_by(&self, held: RwSignal<Option<FocusId>>) -> Option<ReachedBy> {
-        match &self.0 {
-            Reach::Alone | Reach::Item(_) => None,
+    /// How the control whose focus id is written into `held` is reached, for its `reached_by:`: by the control it is a part of, by the cursor of the grid whose row's cell it becomes or of the toolbar whose item it becomes, or `None`, a Tab stop of its own. A toolbar's cursor passes over it while `available` reads false, as while it is disabled. Call it once, as the control builds.
+    pub fn reached_by(
+        &self,
+        held: RwSignal<Option<FocusId>>,
+        available: impl Fn() -> bool + 'static,
+    ) -> Option<ReachedBy> {
+        match &self.reach {
+            Reach::Alone => None,
             Reach::Control => Some(ReachedBy::Control),
             Reach::Cell(row) => Some(row.claim(held)),
+            Reach::Item(toolbar) => {
+                let (toolbar, item) = (toolbar.clone(), toolbar.claim(available, held));
+                self.item.set(Some(item));
+                Some(ReachedBy::from(move || toolbar.reach(item)))
+            }
+        }
+    }
+
+    /// The control was pressed: an item of a toolbar takes the toolbar's cursor and brings it the keyboard, without a ring. Say it from its `on_press`, before anything else the press does; nothing anywhere else.
+    pub fn pressed(&self) {
+        if let (Reach::Item(toolbar), Some(item)) = (&self.reach, self.item.get()) {
+            toolbar.select(item);
+        }
+    }
+
+    /// Lets the control answer the keys `keeps` reads through `answer`, which says whether it took the key, while a toolbar's cursor rests on it ([`ItemCursor::hears`]): the downward arrow of a button that opens a menu. Nothing anywhere else, where the control's own `on_key:` hears them.
+    pub fn hears(
+        &self,
+        answer: impl Fn(&Key) -> bool + 'static,
+        keeps: impl Fn() -> ConsumedKeys + 'static,
+    ) {
+        if let (Reach::Item(toolbar), Some(item)) = (&self.reach, self.item.get()) {
+            toolbar.hears(item, answer, keeps);
+        }
+    }
+
+    /// The way the items of the toolbar the control stands in run; `None` anywhere else.
+    pub fn axis(&self) -> Option<Axis> {
+        match &self.reach {
+            Reach::Item(toolbar) => Some(toolbar.axis()),
+            Reach::Alone | Reach::Control | Reach::Cell(_) => None,
         }
     }
 
     /// Whether the cursor of the grid whose row the control joined, or of the toolbar it stands in, rests on a control at or inside `node` while the grid or the toolbar holds the keyboard and shows it: what a hint around a control shows for as well as for focus within it. Reactive; never outside a grid's row or a toolbar.
     pub fn shows_cursor_within(&self, node: NodeId) -> bool {
-        match &self.0 {
+        match &self.reach {
             Reach::Cell(row) => row.shows_cursor_within(node),
             Reach::Item(toolbar) => toolbar.shows_cursor_within(node),
             Reach::Alone | Reach::Control => false,

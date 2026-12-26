@@ -387,8 +387,8 @@ struct Focusable {
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
     roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
-    // Set by `entered`: what hands the keyboard back to the control around the box, which a box going while the keyboard is inside it runs too.
-    entered: Option<KeptHandler>,
+    // Set by `entered`, whose mark is withdrawn as the box goes.
+    entered: bool,
     // What was declared about the control before the box was registered as one, run with its id once it is, so a declaration does not depend on coming after the role.
     pending: Vec<Box<dyn FnOnce(FocusId)>>,
 }
@@ -433,6 +433,8 @@ pub struct StyledContainer {
     pointer: PointerHooks,
     // A GLOBAL shortcut handler, not focused text input: key events carry no pointer position, so they are broadcast to every widget.
     on_key: Option<KeyTable>,
+    // Hears a key the control holding the keyboard inside the box left. Set by `walks`.
+    on_key_left: Option<Box<dyn Fn(&Key) -> bool>>,
     focusable: Focusable,
     // A focusable inside this box whose ring this box draws, for a frame around a control that is not one itself.
     frames_focus_of: Option<Box<dyn Fn() -> Option<FocusId>>>,
@@ -535,6 +537,7 @@ impl StyledContainer {
             away: None,
             pointer: PointerHooks::default(),
             on_key: None,
+            on_key_left: None,
             focusable: Focusable::default(),
             frames_focus_of: None,
             ringed_by_frame: None,
@@ -1584,6 +1587,11 @@ impl StyledContainer {
             .is_some_and(|by_frame| by_frame())
     }
 
+    pub(crate) fn on_key_left(mut self, left: impl Fn(&Key) -> bool + 'static) -> Self {
+        self.on_key_left = Some(Box::new(left));
+        self
+    }
+
     /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn presses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
         self.press.pass_on(KeptHandler::from(move |press: Press| {
@@ -1707,24 +1715,8 @@ impl StyledContainer {
     /// Hands the keyboard back with `leave`, which makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
     #[track_caller]
     pub fn on_leave(mut self, leave: impl Into<KeptHandler>) -> Self {
-        let leave: KeptHandler = leave.into();
-        let node = self.node;
-        focus::mark_entered(node, leave.clone());
-        let escape: Rc<Cell<Option<crate::DismissRegistration>>> = Rc::default();
-        effect({
-            let (escape, leave) = (Rc::clone(&escape), leave.clone());
-            move || {
-                let inside = focus::use_holds_within(node);
-                let leave = leave.clone();
-                escape.set(inside.then(|| {
-                    crate::DismissRegistration::within(node, move |_: crate::CloseRequest| {
-                        leave.run()
-                    })
-                }));
-            }
-        });
-        reactive_core::on_cleanup(move || drop(escape.take()));
-        self.focusable.entered = Some(leave);
+        focus::keep_entered(self.node, leave);
+        self.focusable.entered = true;
         self
     }
 
@@ -2727,7 +2719,13 @@ impl StyledContainer {
                 {
                     return EventResult::Handled;
                 }
-                self.dispatch_children(event)
+                let taken = self.dispatch_children(event);
+                match &self.on_key_left {
+                    Some(left) if taken == EventResult::Ignored && left(key) => {
+                        EventResult::Handled
+                    }
+                    _ => taken,
+                }
             }
             _ => self.dispatch_children(event),
         }
@@ -2749,7 +2747,7 @@ impl Drop for StyledContainer {
             if let Some(scope) = self.focusable.scope {
                 focus::unregister_scope(scope);
             }
-            if self.focusable.entered.take().is_some() {
+            if std::mem::take(&mut self.focusable.entered) {
                 focus::unmark_entered(self.node);
             }
             for registration in self.joined_registrations.drain(..) {

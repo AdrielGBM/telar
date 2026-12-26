@@ -117,6 +117,7 @@ let context = ToggleGroupContext(Rc::new(Group {
     });
 }
 let note: RwSignal<Option<NodeId>> = signal(None);
+let toolbar = use_membership::<ItemCursor>();
 let set = {
     let (children, member, unavailable, label) = (
         FieldMember::slot(&props.children),
@@ -125,7 +126,9 @@ let set = {
         props.label.clone(),
     );
     Children::one(move || {
-        let bar = ItemCursor::new(orientation);
+        let bar = toolbar
+            .clone()
+            .unwrap_or_else(|| ItemCursor::new(orientation));
         let items = {
             let (children, context) = (children.clone(), context.clone());
             Children::new(move || children.build_with_membership(context.clone()))
@@ -164,10 +167,12 @@ let set = {
             true => stop.joins(Joined::new(orientation)),
             false => stop,
         };
+        let stop = match toolbar.is_some() {
+            true => stop.role(Role::Group).oriented(orientation),
+            false => stop.stop(Role::Group).walks(bar),
+        };
         let stop = stop
             .styled_by(layout)
-            .stop(Role::Group)
-            .walks(bar)
             .disabled(move || unavailable())
             .described(described)
             .described_by(move || note.get())

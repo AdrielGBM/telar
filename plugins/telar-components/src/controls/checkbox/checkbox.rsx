@@ -89,13 +89,16 @@ let state = {
         false => Toggled::from(selected.get()),
     }
 };
+let part = PartMember::find();
 let press = {
-    let (selected, indeterminate, on_toggle) = (
+    let (part, selected, indeterminate, on_toggle) = (
+        part.clone(),
         selected.clone(),
         props.indeterminate.clone(),
         props.on_toggle.clone(),
     );
     move || {
+        part.pressed();
         let next = indeterminate.get() || !selected.get();
         selected.set(next);
         if let Some(on_toggle) = &on_toggle {
@@ -150,7 +153,10 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
-let reach = PartMember::find().reached_by(held);
+let reach = part.reached_by(held, {
+    let disabled = disabled.clone();
+    move || !disabled()
+});
 
 [view]
 if has_caption

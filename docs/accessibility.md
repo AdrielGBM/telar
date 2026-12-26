@@ -589,7 +589,7 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 | --- | --- | --- |
 | `tabs` | `tablist`, named by `label` | each `tab`, named by its `label`, `selected` while chosen |
 | `radio_group` | `radiogroup`, named by `label`, described by its `field` after "Required" while the field is required | each `radio`, named by its `label`, `checked` while chosen, described by the `control_card` it stands in |
-| `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, so the arrows move it without pressing |
+| `toggle_group` | `group`, named by `label` | each `toggle_item`, a `button` named by its `label`, `pressed` while pressed; walked by a cursor, as a toolbar's items are, or by the cursor of the toolbar it stands in, so the arrows move it without pressing |
 
 What a tab shows is its own children, its panel, which `tabs` draws after the bar. The panel shown is a
 `tabpanel` called by its tab's name, holding what it shows, and the chosen tab `controls` it, so a reader can go

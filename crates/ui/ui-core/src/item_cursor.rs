@@ -6,7 +6,7 @@ use std::rc::Rc;
 use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{Axis, ConsumedKeys, Key, NamedKey};
-use reactive_core::{RwSignal, signal};
+use reactive_core::{RwSignal, effect, signal, untrack};
 use renderer_core::RectStyle;
 use services_core::{AsMembership, Provided};
 
@@ -41,6 +41,8 @@ struct Item {
     enabled: Rc<dyn Fn() -> bool>,
     focus_id: RwSignal<Option<FocusId>>,
     keys: Rc<RefCell<Option<ItemKeys>>>,
+    /// The box of an item that holds the keyboard itself once entered.
+    entered: Option<RwSignal<Option<NodeId>>>,
 }
 
 /// The keys an item answers of its own while the cursor rests on it.
@@ -81,11 +83,49 @@ impl ItemCursor {
                 enabled: Rc::new(enabled),
                 focus_id,
                 keys: Rc::default(),
+                entered: None,
             },
         );
-        let cursor = self.clone();
-        focus::show_cursor_on(focus_id, move || cursor.shows_cursor_at(member));
+        self.draw_cursor_on(focus_id, member);
         member
+    }
+
+    /// Makes the item being built a control that keeps the keyboard for keys of its own, a field typed into or a select, held in the box `around` names: the cursor rests on it as on any item, and Enter hands it the keyboard, opening what it opens, as a press on it does. While the keyboard is inside, the keys the control leaves that would walk the cursor walk it on from there, and Escape hands the keyboard back to the walking box ([`focus::mark_entered`]). `enabled` and `focus_id` are as [`claim`](Self::claim) says.
+    pub fn claim_entered(
+        &self,
+        enabled: impl Fn() -> bool + 'static,
+        focus_id: RwSignal<Option<FocusId>>,
+        around: RwSignal<Option<NodeId>>,
+    ) -> MemberId {
+        let member = self.0.items.claim(
+            focus_id,
+            Item {
+                enabled: Rc::new(enabled),
+                focus_id,
+                keys: Rc::default(),
+                entered: Some(around),
+            },
+        );
+        self.draw_cursor_on(focus_id, member);
+        let cursor = self.clone();
+        effect(move || {
+            let Some(node) = around.get() else { return };
+            let leave = cursor.clone();
+            focus::keep_entered(node, move || leave.reach(member));
+            reactive_core::on_cleanup(move || focus::unmark_entered(node));
+            let arrived = cursor.clone();
+            effect(move || {
+                if focus::holds_focus_within(node) {
+                    arrived.0.cursor.set_if_changed(Some(member));
+                }
+            });
+        });
+        member
+    }
+
+    fn draw_cursor_on(&self, control: RwSignal<Option<FocusId>>, member: MemberId) {
+        let cursor = self.clone();
+        focus::show_cursor_on(control, move || cursor.shows_cursor_at(member));
     }
 
     /// Lets `item` answer the keys `keeps` reads while the cursor rests on it, through `answer`, after the cursor's own keys: a button that opens a menu opens it on the downward arrow along a bar walked across, as it does where it holds focus of its own. `answer` says whether it took the key.
@@ -195,8 +235,45 @@ impl ItemCursor {
     }
 
     fn press(&self, key: ConsumedKeys) -> bool {
-        self.cursor_item()
-            .is_some_and(|id| focus::press_with_key(id, key))
+        let entered = self
+            .resolved_cursor()
+            .and_then(|at| self.0.items.get(at)?.entered)
+            .and_then(|around| around.peek());
+        let Some(control) = self
+            .cursor_item()
+            .filter(|&id| focus::keys_pressing(id).contains(key))
+        else {
+            return false;
+        };
+        let handed = entered.is_some_and(focus::enter);
+        focus::press_with_key(control, key) || handed
+    }
+
+    /// Walks on from the item the keyboard has entered, for a key the control holding it left: `false` where the keyboard is in none, the control keeps the key or shows what it opens, or the key walks nothing.
+    fn on_key_left(&self, key: &Key) -> bool {
+        let Some(control) = untrack(focus::current) else {
+            return false;
+        };
+        let entered = self.0.items.drawn().into_iter().find(|&item| {
+            self.0
+                .items
+                .get(item)
+                .and_then(|item| item.entered?.peek())
+                .is_some_and(focus::holds_within)
+        });
+        let Some(item) = entered else { return false };
+        let walks = match key {
+            Key::Named(named) => named_keys(self.0.axis).contains(named),
+            Key::Char(_) => false,
+        };
+        if !walks
+            || untrack(|| focus::expanded_state(control)) == Some(true)
+            || !crate::keyboard::modifiers().is_plain()
+        {
+            return false;
+        }
+        self.reach(item);
+        self.walk_key(key)
     }
 
     /// What the item under the cursor answers of its own, where it said ([`hears`](Self::hears)).
@@ -242,8 +319,26 @@ impl ItemCursor {
     }
 }
 
+/// The keys that walk a cursor along `axis`, whichever way each goes.
+fn named_keys(axis: Axis) -> [NamedKey; 4] {
+    match axis {
+        Axis::Vertical => [
+            NamedKey::ArrowUp,
+            NamedKey::ArrowDown,
+            NamedKey::Home,
+            NamedKey::End,
+        ],
+        Axis::Horizontal => [
+            NamedKey::ArrowLeft,
+            NamedKey::ArrowRight,
+            NamedKey::Home,
+            NamedKey::End,
+        ],
+    }
+}
+
 impl StyledContainer {
-    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, the keys an item [hears](ItemCursor::hears) go to the item under it after those, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Written before or after the box is made a control alike.
+    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, the keys an item [hears](ItemCursor::hears) go to the item under it after those, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. A key left by an item [holding the keyboard](ItemCursor::claim_entered) walks the cursor on from it. Written before or after the box is made a control alike.
     pub fn walks(self, cursor: ItemCursor) -> Self {
         let keys = match cursor.0.axis {
             Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
@@ -251,6 +346,7 @@ impl StyledContainer {
         }
         .with(ConsumedKeys::EDGES);
         cursor.0.node.set(Some(self.layout_node()));
+        let left_cursor = cursor.clone();
         let (keys_cursor, key_cursor, focus_cursor, read_cursor, known_cursor) = (
             cursor.clone(),
             cursor.clone(),
@@ -263,6 +359,7 @@ impl StyledContainer {
             .consumes_keys(move || keys.with(keys_cursor.kept_keys()))
             .active_descendant(move || read_cursor.cursor_item())
             .on_key(move |key| key_cursor.on_key(key))
+            .on_key_left(move |key| left_cursor.on_key_left(key))
             .on_focus(move |focused| {
                 if focused {
                     focus_cursor.0.focus_id.set(focus::current());

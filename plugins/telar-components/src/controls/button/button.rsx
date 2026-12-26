@@ -11,8 +11,7 @@ use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy, Role};
 use telar::{
-    Axis, Binding, ControlSize, Handler, ItemCursor, KeySequence, LinkTarget, Tone, Variant,
-    use_membership,
+    Axis, Binding, ControlSize, Handler, KeySequence, LinkTarget, Tone, Variant, use_membership,
 };
 
 /// A button's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -109,32 +108,25 @@ let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 opener.claim(held);
 let unavailable = opener.disabled(props.disabled.clone());
-let item = use_membership::<ItemCursor>().map(|toolbar| {
+let part = PartMember::find();
+let reach = part.reached_by(held, {
     let unavailable = unavailable.clone();
-    let member = toolbar.claim(move || !unavailable(), held);
-    (toolbar, member)
+    move || !unavailable()
 });
-let hint_side = side_beside_items(
-    item.as_ref()
-        .map_or(Axis::Horizontal, |(toolbar, _)| toolbar.axis()),
-);
+let hint_side = side_beside_items(part.axis().unwrap_or(Axis::Horizontal));
 let caret = !square && opener.caret();
 let chevron = !square && opener.discloses();
 let answer = opener.on_key();
 let kept = opener.consumes();
-if let (Some((toolbar, member)), Some(answer)) = (&item, answer.clone()) {
+if let Some(answer) = answer.clone() {
     let kept = kept.clone();
-    toolbar.hears(*member, answer, move || kept().unwrap_or_default());
+    part.hears(answer, move || kept().unwrap_or_default());
 }
 let role = opener.role(Role::Button);
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
 }
-let reach = item
-    .clone()
-    .map(|(toolbar, member)| ReachedBy::from(move || toolbar.reach(member)))
-    .or_else(|| PartMember::find().reached_by(held));
 let form = props.submit.then(use_membership::<FormContext>).flatten();
 let press = {
     let (loading, on_press, on_toggle, toggle, opener, form) = (
@@ -146,9 +138,7 @@ let press = {
         form,
     );
     move |pressed: Press| {
-        if let Some((toolbar, member)) = &item {
-            toolbar.select(*member);
-        }
+        part.pressed();
         if loading.get() {
             return;
         }

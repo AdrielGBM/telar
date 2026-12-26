@@ -731,3 +731,252 @@ fn an_item_that_opens_a_menu_opens_it_on_the_downward_arrow() {
         "the arrow opens the menu of the item under the cursor"
     );
 }
+
+/// What `mixed_bar` binds: a switch, the options of a toggle group, a select's choice and a field's text.
+#[derive(Clone, Copy)]
+struct Mixed {
+    snaps: RwSignal<bool>,
+    marks: RwSignal<Vec<&'static str>>,
+    zoom: RwSignal<Option<u32>>,
+    query: RwSignal<String>,
+}
+
+/// A toolbar 900 wide between two buttons, holding one of each kind of control: a button, a group of two toggles, a link, a switch, a select, a field and a button that opens a menu.
+fn mixed_bar() -> (Scoped<ComponentList>, Mixed) {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let bound = Mixed {
+        snaps: signal(false),
+        marks: signal(Vec::new()),
+        zoom: signal(None),
+        query: signal(String::new()),
+    };
+    let children = Children::new(move || {
+        let marks = crate::toggle_group(
+            crate::ToggleGroupProps::props()
+                .label("Marks")
+                .label_hidden(true)
+                .value(bound.marks)
+                .children(Children::new(|| {
+                    let item = |value, label: &'static str| {
+                        let props = crate::ToggleItemProps::props().value(value).label(label);
+                        crate::toggle_item(props.build())
+                    };
+                    Ok(vec![item("b", "Bold")?, item("i", "Italic")?])
+                }))
+                .build(),
+        )?;
+        let zoom = crate::select(
+            crate::SelectProps::props()
+                .label("Zoom")
+                .label_hidden(true)
+                .value(bound.zoom)
+                .children(telar::__markup::markup(|rows| {
+                    for (percent, label) in [(50u32, "Half"), (100, "Full")] {
+                        let option = crate::OptionProps::props().value(percent).label(label);
+                        telar::__markup::MarkupCall::call(rows, option.build(), crate::option)?;
+                    }
+                    Ok(())
+                }))
+                .build(),
+        )?;
+        Ok(vec![
+            button(labeled("Undo", |_| {}))?,
+            marks,
+            crate::link(crate::LinkProps::props().label("Help").to(docs()).build())?,
+            crate::switch(
+                crate::SwitchProps::props()
+                    .label("Snap")
+                    .selected(bound.snaps)
+                    .build(),
+            )?,
+            zoom,
+            crate::text_input(
+                crate::TextInputProps::props()
+                    .label("Find")
+                    .label_hidden(true)
+                    .value(bound.query)
+                    .build(),
+            )?,
+            crate::menu(
+                crate::MenuProps::props()
+                    .trigger(crate::test_support::menu_trigger("More"))
+                    .children(crate::test_support::menu_items(&["Duplicate"]))
+                    .build(),
+            )?,
+        ])
+    });
+    telar::backend::set_surface_size(telar::Size::new(1000.0, 600.0));
+    let tree = telar::testing::scoped(|| {
+        let bar = toolbar(
+            ToolbarProps::props()
+                .label("Tools")
+                .children(children)
+                .build(),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::new().flex_column().width(1000.0).height(600.0),
+            vec![
+                button(labeled("Before", |_| {})).unwrap(),
+                bar,
+                button(labeled("After", |_| {})).unwrap(),
+            ],
+        )
+        .unwrap();
+        telar::testing::lay_out(root.layout_node(), 1000.0, 600.0);
+        ComponentList::new(box_item(root))
+    });
+    settled(&tree);
+    (tree, bound)
+}
+
+fn settled(tree: &ComponentList) {
+    for _ in 0..3 {
+        telar::relayout_if_dirty();
+        let _ = tree.commands();
+    }
+}
+
+fn keyed(tree: &mut ComponentList, key: NamedKey) {
+    route(tree, &named(key));
+    settled(tree);
+}
+
+/// The name of what holds the keyboard, or of the item a walking box that holds it points a reader at.
+fn at_the_keyboard(tree: &ComponentList) -> String {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let held = nodes
+        .iter()
+        .find(|node| node.focused)
+        .expect("something holds the keyboard");
+    match held.active_descendant {
+        Some(item) => nodes
+            .iter()
+            .find(|node| node.id == Some(item))
+            .expect("the item pointed at is read")
+            .name
+            .clone(),
+        None => held.name.clone(),
+    }
+}
+
+/// The keyboard on the item of `mixed_bar` called `name`, reached with the arrows.
+fn walked_to(tree: &mut ComponentList, name: &str) {
+    focus::focus_next();
+    focus::focus_next();
+    settled(tree);
+    for _ in 0..8 {
+        if at_the_keyboard(tree) == name {
+            return;
+        }
+        keyed(tree, NamedKey::ArrowRight);
+    }
+    panic!("no item called {name}");
+}
+
+#[test]
+fn every_kind_of_control_in_a_toolbar_is_an_item_of_its_one_tab_stop() {
+    let (mut tree, bound) = mixed_bar();
+    focus::focus_next();
+    focus::focus_next();
+    settled(&tree);
+    let mut walked = vec![at_the_keyboard(&tree)];
+    for _ in 0..7 {
+        keyed(&mut tree, NamedKey::ArrowRight);
+        walked.push(at_the_keyboard(&tree));
+    }
+    assert_eq!(
+        walked,
+        [
+            "Undo", "Bold", "Italic", "Help", "Snap", "Zoom", "Find", "More"
+        ]
+    );
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "Undo", "and round to the first");
+
+    keyed(&mut tree, NamedKey::ArrowRight);
+    keyed(&mut tree, NamedKey::Enter);
+    assert_eq!(bound.marks.get(), ["b"]);
+
+    focus::focus_next();
+    settled(&tree);
+    assert_eq!(at_the_keyboard(&tree), "After");
+    focus::focus_previous();
+    settled(&tree);
+    assert_eq!(
+        at_the_keyboard(&tree),
+        "Bold",
+        "back where the cursor rested"
+    );
+}
+
+#[test]
+fn a_press_on_any_item_of_a_toolbar_leaves_the_cursor_there() {
+    let (mut tree, bound) = mixed_bar();
+    let snap = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Switch)
+        .expect("the switch");
+    let (x, y) = center(snap.rect);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    settled(&tree);
+    assert!(bound.snaps.get());
+    assert_eq!(at_the_keyboard(&tree), "Snap");
+    keyed(&mut tree, NamedKey::ArrowLeft);
+    assert_eq!(at_the_keyboard(&tree), "Help");
+}
+
+/// Enter hands a field the keyboard, its arrows with it; Escape brings it back to the toolbar with the cursor on the field, and Tab from the field leaves the toolbar.
+#[test]
+fn a_field_in_a_toolbar_keeps_the_arrows_while_it_is_typed_into() {
+    let (mut tree, bound) = mixed_bar();
+    walked_to(&mut tree, "Find");
+    route(
+        &mut tree,
+        &telar::testing::key_with(telar::Key::Char('x'), Default::default()),
+    );
+    assert_eq!(bound.query.get(), "", "the cursor rests on it, no more");
+
+    keyed(&mut tree, NamedKey::Enter);
+    for c in ['a', 'b'] {
+        route(
+            &mut tree,
+            &telar::testing::key_with(telar::Key::Char(c), Default::default()),
+        );
+    }
+    keyed(&mut tree, NamedKey::ArrowLeft);
+    route(
+        &mut tree,
+        &telar::testing::key_with(telar::Key::Char('c'), Default::default()),
+    );
+    settled(&tree);
+    assert_eq!(bound.query.get(), "acb", "the arrow moved the caret");
+
+    keyed(&mut tree, NamedKey::Escape);
+    assert_eq!(at_the_keyboard(&tree), "Find");
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "More", "the toolbar walks again");
+
+    keyed(&mut tree, NamedKey::ArrowLeft);
+    keyed(&mut tree, NamedKey::Enter);
+    keyed(&mut tree, NamedKey::Tab);
+    assert_eq!(at_the_keyboard(&tree), "After");
+}
+
+/// Enter opens a select from the toolbar; the arrows walk its list while it shows, and along the toolbar again once it is shut.
+#[test]
+fn a_select_in_a_toolbar_opens_from_it_and_the_arrows_walk_on_from_it() {
+    let (mut tree, bound) = mixed_bar();
+    walked_to(&mut tree, "Zoom");
+    keyed(&mut tree, NamedKey::Enter);
+    keyed(&mut tree, NamedKey::ArrowRight);
+    keyed(&mut tree, NamedKey::End);
+    keyed(&mut tree, NamedKey::Enter);
+    telar::testing::settle_motion();
+    settled(&tree);
+    assert_eq!(bound.zoom.get(), Some(100));
+    keyed(&mut tree, NamedKey::ArrowRight);
+    assert_eq!(at_the_keyboard(&tree), "Find");
+}

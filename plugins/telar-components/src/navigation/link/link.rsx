@@ -5,7 +5,7 @@ use crate::look::ToneLook;
 use crate::shared::{self, IconContent, IconContentProps, IconContentSize, Mark, icon_content};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{BoxText, ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
+use telar::{BoxText, ControlSize, Handler, LinkTarget, Press, Tone, Variant, use_membership};
 
 /// A link's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -76,7 +76,15 @@ let laid = signal(telar::Rect::default());
 let around = signal(BoxText::initial());
 let in_text = move || IconContentSize::InText(Reactive::of(move || around.get().em));
 let held: RwSignal<Option<FocusId>> = signal(None);
-let reach = PartMember::find().reached_by(held);
+let part = PartMember::find();
+let reach = part.reached_by(held, || true);
+let on_press = props.on_press.clone();
+let press = move |press: Press| {
+    part.pressed();
+    if let Some(on_press) = &on_press {
+        on_press.run(press);
+    }
+};
 if let Some(frame) = &framed {
     frame.stands(move || laid.get().height);
 }
@@ -85,7 +93,7 @@ if let Some(frame) = &framed {
 tooltip text:hint names_trigger
     row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid track_text:around
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-            role:link to:props.to current:$props.current on_press:props.on_press track_focus_id:held reached_by:reach
+            role:link to:props.to current:$props.current on_press:press track_focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading

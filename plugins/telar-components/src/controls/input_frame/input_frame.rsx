@@ -3,7 +3,10 @@ use crate::TextInputTokens;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::shared::row_cells::ActionCellContext;
-use telar::{BoxText, ControlSize, Direction, FocusId, Rect, SizeDimension};
+use telar::{
+    BoxText, ControlSize, Direction, FocusId, ItemCursor, NodeId, Rect, SizeDimension, effect,
+    use_membership,
+};
 
 /// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
 ///
@@ -120,8 +123,22 @@ let width = move || match (&preferred, filling()) {
     _ => SizeDimension::Auto,
 };
 let tokens = memo(TextInputTokens::current);
-// What the frame holds is worked once the field's cell of a grid is entered, as the field is, so none of it is a cell of the grid's own.
-let apart = |content: &Children| content.without_membership::<ActionCellContext>();
+let frame_node: RwSignal<Option<NodeId>> = signal(None);
+if let Some(toolbar) = use_membership::<ItemCursor>() {
+    let entry: RwSignal<Option<FocusId>> = signal(None);
+    effect(move || {
+        entry.set_if_changed(held.get());
+    });
+    let disabled = props.disabled.clone();
+    toolbar.claim_entered(move || !disabled.get(), entry, frame_node);
+}
+// What the frame holds is worked once the field's cell of a grid or its place in a toolbar is entered, as the field is, so none of it is a cell or an item of its own.
+let apart = |content: &Children| {
+    content
+        .without_membership::<ActionCellContext>()
+        .without_membership::<ItemCursor>()
+};
+let lines_held = props.children.without_membership::<ItemCursor>();
 let (leading, trailing) = (apart(&props.leading), apart(&props.trailing));
 let (header, footer) = (apart(&props.header), apart(&props.footer));
 
@@ -130,7 +147,7 @@ col align:stretch
         width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
         min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
-        surface:props.style frames_focus_of:(framed())
+        surface:props.style track_node_id:frame_node frames_focus_of:(framed())
         presses:(framed())
         disabled:(disabled.get()) color:(if disabled.get() { shared::muted() } else { $text.ink })
     if heads
@@ -146,7 +163,7 @@ col align:stretch
         if leads
             row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center dir:auto
                 children leading member_of:leading_edge
-        children props.children
+        children lines_held
         if trails
             row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center dir:auto
                     margin_start:(room_before_trailing(size, standing(&trailing_edge)))

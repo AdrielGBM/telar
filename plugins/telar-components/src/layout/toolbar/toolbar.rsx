@@ -4,7 +4,7 @@ use telar::{Axis, ControlSize, ItemCursor};
 
 /// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one, and Enter alone follows one that is a link.
 ///
-/// Every [`button`](crate::button) inside it is one of its items, whether drawn as words or as an icon, and one with a `to` is announced as a link; a button in a menu or a popover opened from one of them is not. The arrows walk the items in the order they are drawn, one an `if` adds in the middle included, and skip one that is disabled or hidden.
+/// Every control a person presses inside it is one of its items: a [`button`](crate::button), drawn as words or as an icon, one that opens a [`menu`](crate::menu) included, a [`link`](crate::link), a [`switch`](crate::switch), a [`checkbox`](crate::checkbox), a filter [`tag`](crate::tag) and each item of a [`toggle_group`](crate::toggle_group); a control in a menu or a popover opened from one of them is not. A field, such as a [`text_input`](crate::text_input) or a [`select`](crate::select), is an item too, which keeps keys of its own: the cursor rests on it, Enter hands it the keyboard, opening a select, and so does a press on it, the arrows it uses are its own from then on, the others walk on from it, and Escape brings the keyboard back to the toolbar. The arrows walk the items in the order they are drawn, one an `if` adds in the middle included, and skip one that is disabled or hidden.
 pub struct Props {
     /// What the toolbar is for, the name a reader hears it by: "Formatting", "Canvas".
     #[props(into)]

@@ -469,26 +469,34 @@ empties it as Escape does, builds that button with `build_with_membership(Contro
 the control's slots is no part of it and keeps its own Tab stop, since nothing in the control does what it does.
 
 The `action` of a `list`'s `item` or of a `tree_view` is built as cells of the grid the rows make, one cell for each
-control written there. Every control a person presses reads both through one `PartMember`, found once as it builds,
+control written there, and a `toolbar` and a `toggle_group` walk the controls written in them as items of one
+`ItemCursor`. Every control a person presses reads all three through one `PartMember`, found once as it builds,
 as `switch` does:
 
 ```rsx
 [logic]
 let held: RwSignal<Option<FocusId>> = signal(None);
-let reach = PartMember::find().reached_by(held);
+let part = PartMember::find();
+let reach = part.reached_by(held, move || !disabled.get());
+let press = move || {
+    part.pressed();
+    on.update(|on| *on = !*on);
+};
 
 [view]
-col role:switch track_focus_id:held reached_by:reach toggled:(on.get()) on_press:(move |_| press())
+col role:switch track_focus_id:held reached_by:reach toggled:(on.get()) disabled:$disabled on_press:(move |_| press())
     text "{$props.label}"
 ```
 
-`reached_by(held)` answers how the control whose focus id is written into `held` is reached: built as a part of a
+`reached_by(held, available)` answers how the control whose focus id is written into `held` is reached: built as a part of a
 control, by that control (`ReachedBy::Control`), so it is no Tab stop, and a reader finds it by its name and presses
 it while the keyboard stays with the control; set in a row's `action`, by the grid's cursor, so it is a cell the
 arrows reach and Enter or Space press, and a reader moving to it moves the cursor onto its cell; anywhere else
 `None`, a Tab stop of its own. A box that holds two such controls in one `action` slot is refused as the row builds,
-since each is a cell of its own. A `button` in a `toolbar` claims its item there through the toolbar's
-`ItemCursor` before reading `PartMember`. A hint the control draws around itself shows while the grid's or the
+since each is a cell of its own. In a toolbar it is an item its arrows reach, passed over while `available` reads
+false; `pressed()`, said as the control is pressed, brings the toolbar the keyboard with its cursor there, and
+`hears(answer, keeps)` lets the control answer keys of its own while the cursor rests on it, as a button that opens a
+menu answers Down. A hint the control draws around itself shows while the grid's or the
 toolbar's cursor rests on it as it does for focus, which the catalog's `tooltip` reads through
 `shows_cursor_within(node)` (`ItemCursor::shows_cursor_within` for a box of a plugin's own that walks items).
 
@@ -499,7 +507,9 @@ stops while the keyboard is outside it; `focus::enter(node)` hands the keyboard 
 order that is a stop, as Enter and F2 on the cell do; and Escape runs `leave`, through the field's own Escape
 (`focus::hand_back`) or a dismiss registration held while the keyboard is inside, so a list the control opened
 closes first. So a plugin's field joins a grid as the catalog's do, and its own buttons built in an `input_frame`
-slot stay parts of the field, cut from the row's membership, rather than cells beside it. One box holding a control
+slot stay parts of the field, cut from the row's membership, rather than cells beside it. In a toolbar the
+`input_frame` itself joins as an item the keyboard is handed into (`ItemCursor::claim_entered`), so a field drawn in
+one needs nothing of its own there either. One box holding a control
 the grid presses beside one that keeps the keyboard is refused as the row builds.
 
 ### Controls that open what a component shows

@@ -76,7 +76,9 @@ State adjusts it (`ui_core::focus::focusable_of`):
   button keeps Down, which opens its menu. A `menubar` is walked the same way, its items the buttons its menus drop
   from, Down, Enter and Space opening the menu under the cursor; F10, pressed anywhere on the surface, brings the
   keyboard to its first item, while Shift+F10 stays a context menu's.
-  It presses the item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
+  An item that holds the keyboard itself, a field or a `select` in the toolbar, is handed it by Enter or a press; the
+  arrows it uses are its own from then on, those it leaves walk on from it, and Escape brings the keyboard back.
+  It presses an item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
   press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
   way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 - A drawer's handle (`handle:true`), a splitter, keeps only the two arrows along the way its panel moves, Home

@@ -268,7 +268,11 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
-let reach = PartMember::find().reached_by(held);
+let part = PartMember::find();
+let reach = part.reached_by(held, {
+    let disabled = Rc::clone(&disabled);
+    move || !disabled()
+});
 if label_follows {
     member.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
@@ -295,7 +299,10 @@ let track = {
 };
 let press = {
     let (selected, on_toggle) = (selected.clone(), props.on_toggle.clone());
-    move || shared::flip(&selected, on_toggle.as_ref())
+    move || {
+        part.pressed();
+        shared::flip(&selected, on_toggle.as_ref());
+    }
 };
 
 [view]

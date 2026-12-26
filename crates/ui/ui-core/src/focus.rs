@@ -2782,6 +2782,25 @@ pub fn mark_entered(node: NodeId, leave: impl Into<KeptHandler>) {
     layers_changed();
 }
 
+/// [`mark_entered`], with Escape running `leave` as well while the keyboard is inside, once whatever layer was opened since it came in is put away. Belongs to the owner in force, which withdraws the dismissal with it; the mark itself is withdrawn with [`unmark_entered`].
+#[track_caller]
+pub(crate) fn keep_entered(node: NodeId, leave: impl Into<KeptHandler>) {
+    let leave: KeptHandler = leave.into();
+    mark_entered(node, leave.clone());
+    let escape: Rc<Cell<Option<crate::DismissRegistration>>> = Rc::default();
+    reactive_core::effect({
+        let escape = Rc::clone(&escape);
+        move || {
+            let inside = use_holds_within(node);
+            let leave = leave.clone();
+            escape.set(inside.then(|| {
+                crate::DismissRegistration::within(node, move |_: crate::CloseRequest| leave.run())
+            }));
+        }
+    });
+    reactive_core::on_cleanup(move || drop(escape.take()));
+}
+
 /// Withdraws a mark made with [`mark_entered`], as the box goes. Should the keyboard be inside it then, its `leave` runs once the batch settles, unless the keyboard went somewhere else meanwhile: the controls going with the box would otherwise leave it nowhere. A control inside such a box going while it holds the keyboard does the same.
 pub fn unmark_entered(node: NodeId) {
     let (withdrawn, inside) = with_focus(|s| (s.entered.remove(&node), s.inside.contains(&node)));

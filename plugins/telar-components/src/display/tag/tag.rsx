@@ -91,7 +91,12 @@ let filter = shared::toggle_state(&props.selected, &props.on_toggle);
 let toggle = filter.clone().filter(|_| !opener.opens());
 let pressable = filter.is_some() || opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
-let reach = PartMember::find().reached_by(held);
+let unavailable = opener.disabled(props.disabled.clone());
+let part = PartMember::find();
+let reach = part.reached_by(held, {
+    let unavailable = unavailable.clone();
+    move || pressable && !unavailable()
+});
 let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 let action = TriggerMember::slot(&props.action);
@@ -137,8 +142,9 @@ let action_end = {
     }
 };
 let press = pressable.then(|| {
-    let (toggle, opener) = (toggle.clone(), opener.clone());
+    let (part, toggle, opener) = (part.clone(), toggle.clone(), opener.clone());
     Handler::from(move |_: Press| {
+        part.pressed();
         if let Some(selected) = &toggle {
             shared::flip(selected, on_toggle.as_ref());
         }
@@ -150,7 +156,10 @@ let caret = opener.caret();
 let chevron = opener.discloses();
 let answer = opener.on_key();
 let kept = opener.consumes();
-let unavailable = opener.disabled(props.disabled.clone());
+if let Some(answer) = answer.clone() {
+    let kept = kept.clone();
+    part.hears(answer, move || kept().unwrap_or_default());
+}
 let ink = {
     let (look, unavailable) = (look.clone(), unavailable.clone());
     move |around: Color| match unavailable() {
