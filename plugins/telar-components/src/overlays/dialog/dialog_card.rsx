@@ -154,7 +154,7 @@ let close_pressed = props
 
 [view]
 col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
-        pad_start:($props.pad + $props.clear.start) pad_end:($props.pad + $props.clear.end)
+        pad_start:($props.clear.start) pad_end:($props.clear.end)
         fill:(painted.then(shared::surface)) stroke:(painted.then(shared::border))
         stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
@@ -165,7 +165,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
         presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
     if props.handle.is_handed() && !props.handle_last
         children props.handle
-    col gap:(shared::gap_sm(size)) track_rect:top
+    col gap:(shared::gap_sm(size)) pad_x:$props.pad track_rect:top
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()
                 icon_tile icon:icon tone:(props.tone.clone()) size:size
@@ -178,14 +178,15 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                 if let Some(description) = $props.description
                     text "{$description}" color:(shared::muted()) a11y:hidden
     if props.header.is_handed()
-        col autofocus:fallback track_rect:head
+        col pad_x:$props.pad autofocus:fallback track_rect:head
             children props.header
     if props.children.is_handed()
-        scroll shrink:1 a11y_label:$props.title
+        // As wide as the card, so its bar stands in the padding rather than over the ends of the rows.
+        scroll shrink:1 pad_x:$props.pad a11y_label:$props.title
             col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held
                 children props.children
     if props.footer.is_handed()
-        row justify:end wrap gap:(shared::gap_md(size)) autofocus:fallback track_rect:foot
+        row justify:end wrap gap:(shared::gap_md(size)) pad_x:$props.pad autofocus:fallback track_rect:foot
             children props.footer
     if props.handle.is_handed() && props.handle_last
         children props.handle

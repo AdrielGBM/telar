@@ -59,11 +59,11 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 32,165 176x34
-                    matrix 1,0,0,1,32,165
+                  clip 16,165 208x34
+                    matrix 1,0,0,1,16,165
                       element group
                         element group
-                          matrix 1,0,0,1,0,0
+                          matrix 1,0,0,1,16,0
                             text 0,0 176x33.6 "This dialog stays inside the canvas." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end

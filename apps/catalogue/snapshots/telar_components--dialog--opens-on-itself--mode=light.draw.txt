@@ -59,28 +59,28 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 193,250 414x100
-                    matrix 1,0,0,1,193,250
+                  clip 177,250 446x100
+                    matrix 1,0,0,1,177,250
                       element group
                         element group
-                          matrix 1,0,0,1,0,0
+                          matrix 1,0,0,1,16,0
                             text 0,0 414x33.6 "Frames can now be nested inside one another, and their layers move with them." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,0,45
+                              matrix 1,0,0,1,16,45
                                 text 0,2 55.14x14.28 "Feedback" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                               end
                             end
                           end
                           element group
-                            rect 0,68 414x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                            rect 2,70 410x28 border=1 border-color=#ffffffff radius=8
+                            rect 16,68 414x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                            rect 18,70 410x28 border=1 border-color=#ffffffff radius=8
                             element group
                               element textbox
-                                matrix 1,0,0,1,12,68
+                                matrix 1,0,0,1,28,68
                                   clip 0,0 390x32
                                     text 0,8 390x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                                     rect 0,8 1.5x16.8 fill=#171a2eff

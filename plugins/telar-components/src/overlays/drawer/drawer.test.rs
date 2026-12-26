@@ -545,3 +545,13 @@ fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
         ["open", "body", "close", "open", "body", "close"]
     );
 }
+
+#[test]
+fn the_bar_of_a_tall_body_stands_beside_its_lines() {
+    let tree = open_drawer_in(
+        (400.0, 400.0),
+        crate::test_support::tall_body(40),
+        DrawerProps::props().title("Filters").build(),
+    );
+    crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
+}

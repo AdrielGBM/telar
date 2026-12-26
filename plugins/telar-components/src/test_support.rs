@@ -456,6 +456,22 @@ pub(crate) fn tall_body(lines: usize) -> telar::Children {
     })
 }
 
+/// Checks that the scroll holding a [`tall_body`] is wider than its lines by the bar's width at least, so the bar stands beside them.
+pub(crate) fn assert_the_bar_stands_beside_the_lines(tree: &telar::ComponentList) {
+    telar::relayout_if_dirty();
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let end = |found: Option<&telar::AccessNode>| {
+        let rect = found.expect("a tall body in a scroll is drawn").rect;
+        rect.x + rect.width
+    };
+    let scroll = end(nodes
+        .iter()
+        .find(|node| node.role == telar::Role::ScrollArea));
+    let line = end(nodes.iter().find(|node| node.name == "Line 0"));
+    let bar = telar::use_theme_tokens().scrollbar_width();
+    assert!(scroll - line >= bar, "{scroll} past {line}, a bar of {bar}");
+}
+
 /// One [`option`](crate::option) per choice, standing for its value and called by its label: the choices of a select.
 pub(crate) fn options<T: crate::RowKey, L: Into<String>>(
     choices: impl IntoIterator<Item = (T, L)>,

@@ -61,8 +61,8 @@ element group
         end
       end
       element scrollarea
-        clip 16,60 248x170
-          matrix 1,0,0,1,16,60
+        clip 0,60 280x170
+          matrix 1,0,0,1,0,60
             element group
               element navigation
                 element group
@@ -71,14 +71,14 @@ element group
                       element button
                         element group
                           element group
-                            matrix 1,0,0,1,0,8
+                            matrix 1,0,0,1,16,8
                               text 0,0 224x16.8 "Product" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
                             end
                           end
                         end
                         element group
                           element drawing
-                            matrix 1,0,0,1,232,10
+                            matrix 1,0,0,1,248,10
                               matrix 1,0,0,1,2,5
                                 path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
                               end
@@ -93,7 +93,7 @@ element group
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,8,44
+                                matrix 1,0,0,1,24,44
                                   text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                                 end
                               end
@@ -104,7 +104,7 @@ element group
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,8,76
+                                matrix 1,0,0,1,24,76
                                   text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                                 end
                               end
@@ -116,18 +116,18 @@ element group
                   end
                   element group
                     element heading
-                      rect 0,109 248x36 border=1,0,0,0 border-color=#dbdeedff
+                      rect 16,109 248x36 border=1,0,0,0 border-color=#dbdeedff
                       element button
                         element group
                           element group
-                            matrix 1,0,0,1,0,117
+                            matrix 1,0,0,1,16,117
                               text 0,0 224x16.8 "Resources" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                             end
                           end
                         end
                         element group
                           element drawing
-                            matrix 1,0,0,1,232,119
+                            matrix 1,0,0,1,248,119
                               matrix 1,0,0,1,2,5
                                 path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                               end
@@ -143,7 +143,7 @@ element group
                 element link
                   element group
                     element group
-                      matrix 1,0,0,1,0,153
+                      matrix 1,0,0,1,16,153
                         text 0,0 46x16.8 "Pricing" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
                       end
                     end

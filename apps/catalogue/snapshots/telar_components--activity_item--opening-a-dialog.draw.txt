@@ -77,11 +77,11 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 248,302 304x17
-                    matrix 1,0,0,1,248,302
+                  clip 232,302 336x17
+                    matrix 1,0,0,1,232,302
                       element group
                         element group
-                          matrix 1,0,0,1,0,0
+                          matrix 1,0,0,1,16,0
                             text 0,0 304x16.8 "Removed 24 files from “dist”." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end

@@ -54,17 +54,17 @@ element group
         end
       end
       element scrollarea
-        clip 536,60 248x143
-          matrix 1,0,0,1,536,60
+        clip 520,60 280x143
+          matrix 1,0,0,1,520,60
             element group
               element switch
                 element group
                   element group
                     element group
-                      rect 0,6 36x20 fill=#7394ffff radius=10
+                      rect 16,6 36x20 fill=#7394ffff radius=10
                       element group
                         matrix 1,0,0,1,16,0
-                          rect 2,8 16x16 fill=#0d0f1fff radius=8
+                          rect 18,8 16x16 fill=#0d0f1fff radius=8
                         end
                       end
                     end
@@ -72,7 +72,7 @@ element group
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,44,0
+                        matrix 1,0,0,1,60,0
                           text 0,8 44x16.8 "Visible" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                         end
                       end
@@ -81,21 +81,21 @@ element group
                 end
               end
               element switch
-                rect 0,44 248x32 border=2 border-color=#ebedf5ff
-                rect 2,46 244x28 border=1 border-color=#1c1f29ff
+                rect 16,44 248x32 border=2 border-color=#ebedf5ff
+                rect 18,46 244x28 border=1 border-color=#1c1f29ff
                 element group
                   element group
                     element group
-                      rect 0,50 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                      rect 16,50 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                       element group
-                        rect 2,52 16x16 fill=#ebedf5ff radius=8
+                        rect 18,52 16x16 fill=#ebedf5ff radius=8
                       end
                     end
                   end
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,44,44
+                        matrix 1,0,0,1,60,44
                           text 0,8 48.42x16.8 "Locked" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                         end
                       end
@@ -106,16 +106,16 @@ element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,0,88
+                    matrix 1,0,0,1,16,88
                       text 0,2 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
                 end
                 element group
-                  rect 0,111 248x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+                  rect 16,111 248x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                   element group
                     element textbox
-                      matrix 1,0,0,1,12,111
+                      matrix 1,0,0,1,28,111
                         clip 0,0 224x32
                           text 0,8 224x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                         end

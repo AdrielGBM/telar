@@ -836,3 +836,10 @@ fn work_belongs_to_where_its_handler_is_written_the_dialog_or_the_page_that_open
     }
     assert_eq!((previewed.peek(), exported.peek()), (0, 1));
 }
+
+#[test]
+fn the_bar_of_a_tall_body_stands_beside_its_lines() {
+    plain_theme(None);
+    let tree = open_dialog_with(tall_body(40), (600.0, 400.0));
+    crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
+}

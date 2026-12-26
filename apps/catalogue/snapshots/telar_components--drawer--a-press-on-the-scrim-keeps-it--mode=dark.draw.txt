@@ -54,23 +54,23 @@ element group
         end
       end
       element scrollarea
-        clip 536,60 248x55
-          matrix 1,0,0,1,536,60
+        clip 520,60 280x55
+          matrix 1,0,0,1,520,60
             element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,0,0
+                    matrix 1,0,0,1,16,0
                       text 0,2 55x14.28 "Comment" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
                 end
                 element group
-                  rect 0,23 248x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                  rect 2,25 244x28 border=1 border-color=#1c1f29ff radius=8
+                  rect 16,23 248x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                  rect 18,25 244x28 border=1 border-color=#1c1f29ff radius=8
                   element group
                     element textbox
-                      matrix 1,0,0,1,12,23
+                      matrix 1,0,0,1,28,23
                         clip 0,0 224x32
                           text -5.83,8 228.33x16.8 "The logo sits too close to the edge" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           rect 222.5,8 1.5x16.8 fill=#ebedf5ff

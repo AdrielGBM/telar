@@ -107,6 +107,7 @@ let panel = {
             PopoverBodyProps::props()
                 .label(label.clone())
                 .description(description.clone())
+                .pad(Reactive::of(move || tokens.get().pad(size)))
                 .size(size)
                 .children({
                     let children = children.clone();
@@ -116,7 +117,7 @@ let panel = {
         )?;
         let dialog_box = move || {
             LayoutStyle::column()
-                .pad(tokens.get().pad(size))
+                .pad_y(tokens.get().pad(size))
                 .shrink(1.0)
                 .min_height(0.0)
         };

@@ -41,23 +41,23 @@ element group
         end
       end
       element scrollarea
-        clip 16,53 248x76
-          matrix 1,0,0,1,16,53
+        clip 0,53 280x76
+          matrix 1,0,0,1,0,53
             element group
               element switch
                 element group
                   element group
                     element group
-                      rect 0,6 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                      rect 16,6 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                       element group
-                        rect 2,8 16x16 fill=#ebedf5ff radius=8
+                        rect 18,8 16x16 fill=#ebedf5ff radius=8
                       end
                     end
                   end
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,44,0
+                        matrix 1,0,0,1,60,0
                           text 0,8 131.45x16.8 "Include background" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                         end
                       end
@@ -69,16 +69,16 @@ element group
                 element group
                   element group
                     element group
-                      rect 0,50 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                      rect 16,50 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                       element group
-                        rect 2,52 16x16 fill=#ebedf5ff radius=8
+                        rect 18,52 16x16 fill=#ebedf5ff radius=8
                       end
                     end
                   end
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,44,44
+                        matrix 1,0,0,1,60,44
                           text 0,8 127x16.8 "Export every frame" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                         end
                       end

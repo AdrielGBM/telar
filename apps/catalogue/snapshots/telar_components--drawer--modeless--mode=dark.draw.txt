@@ -67,20 +67,20 @@ element group
       end
     end
     element scrollarea
-      clip 576,60 208x55
-        matrix 1,0,0,1,576,60
+      clip 560,60 240x55
+        matrix 1,0,0,1,560,60
           element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,0,0
+                  matrix 1,0,0,1,16,0
                     text 0,2 33x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                   end
                 end
               end
               element group
-                rect 0,23 168x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                rect 2,25 164x28 border=1 border-color=#1c1f29ff radius=8
+                rect 16,23 168x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                rect 18,25 164x28 border=1 border-color=#1c1f29ff radius=8
                 element group
                   element group
                     element group
@@ -88,7 +88,7 @@ element group
                         element group
                           element button
                             element drawing
-                              matrix 1,0,0,1,10,33
+                              matrix 1,0,0,1,26,33
                                 matrix 1,0,0,1,2,2
                                   path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
                                 end
@@ -100,7 +100,7 @@ element group
                     end
                   end
                   element spinbutton
-                    matrix 1,0,0,1,32,23
+                    matrix 1,0,0,1,48,23
                       clip 0,0 104x32
                         text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                         rect 77.78,8 1.5x16.8 fill=#ebedf5ff
@@ -113,7 +113,7 @@ element group
                         element group
                           element button
                             element drawing
-                              matrix 1,0,0,1,146,33
+                              matrix 1,0,0,1,162,33
                                 matrix 1,0,0,1,2,2
                                   path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
                                 end

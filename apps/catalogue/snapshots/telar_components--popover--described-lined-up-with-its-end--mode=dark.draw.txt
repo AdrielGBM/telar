@@ -34,28 +34,28 @@ element group
             element group
               element dialog
                 element scrollarea
-                  clip 12,12 301x119
-                    matrix 1,0,0,1,12,12
+                  clip 0,12 325x119
+                    matrix 1,0,0,1,0,12
                       element group
                         element group
-                          matrix 1,0,0,1,0,0
+                          matrix 1,0,0,1,12,0
                             text 0,0 301x16.8 "Choose the format the selection is saved in." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                           end
                         end
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,0,25
+                              matrix 1,0,0,1,12,25
                                 text 0,1 54.16x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                               end
                             end
                           end
                           element group
-                            rect 0,47 301x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                            rect 2,49 297x28 border=1 border-color=#1c1f29ff radius=8
+                            rect 12,47 301x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                            rect 14,49 297x28 border=1 border-color=#1c1f29ff radius=8
                             element group
                               element textbox
-                                matrix 1,0,0,1,12,47
+                                matrix 1,0,0,1,24,47
                                   clip 0,0 277x32
                                     text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                                     rect 0,8 1.5x16.8 fill=#ebedf5ff
@@ -69,16 +69,16 @@ element group
                           element group
                             element group
                               element group
-                                rect 0,93 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                                rect 12,93 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                                 element group
-                                  rect 2,95 16x16 fill=#ebedf5ff radius=8
+                                  rect 14,95 16x16 fill=#ebedf5ff radius=8
                                 end
                               end
                             end
                             element group
                               element group
                                 element group
-                                  matrix 1,0,0,1,44,87
+                                  matrix 1,0,0,1,56,87
                                     text 0,8 141.03x16.8 "Include hidden layers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end

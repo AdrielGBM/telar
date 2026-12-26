@@ -10,6 +10,9 @@ pub(crate) struct Props {
     /// Drawn quiet over what the panel holds. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
+    /// Space between the panel's sides and what it holds, where the bar of its scroll stands.
+    #[props(into, default)]
+    pub pad: Reactive<f32>,
     /// How large the space between what it holds is.
     #[props(default)]
     pub size: ControlSize,
@@ -21,7 +24,7 @@ pub(crate) struct Props {
 let size = props.size;
 
 [view]
-scroll shrink:1 min_height:0 a11y_label:$props.label
+scroll shrink:1 min_height:0 pad_x:$props.pad a11y_label:$props.label
     col gap:(shared::gap_md(size))
         if let Some(description) = $props.description
             text "{$description}" color:(shared::muted()) a11y:hidden

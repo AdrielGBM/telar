@@ -49,23 +49,23 @@ element group
             element group
               element dialog
                 element scrollarea
-                  clip 12,12 110x32
-                    matrix 1,0,0,1,12,12
+                  clip 0,12 134x32
+                    matrix 1,0,0,1,0,12
                       element group
                         element switch
                           element group
                             element group
                               element group
-                                rect 0,6 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                                rect 12,6 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                                 element group
-                                  rect 2,8 16x16 fill=#ebedf5ff radius=8
+                                  rect 14,8 16x16 fill=#ebedf5ff radius=8
                                 end
                               end
                             end
                             element group
                               element group
                                 element group
-                                  matrix 1,0,0,1,44,0
+                                  matrix 1,0,0,1,56,0
                                     text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
