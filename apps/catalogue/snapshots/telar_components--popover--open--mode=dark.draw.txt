@@ -32,23 +32,23 @@ element group
             element group
               element dialog
                 element scrollarea
-                  clip 0,12 325x95
-                    matrix 1,0,0,1,0,12
+                  clip 0,10 325x99
+                    matrix 1,0,0,1,0,10
                       element group
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,12,0
+                              matrix 1,0,0,1,12,2
                                 text 0,2 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                               end
                             end
                           end
                           element group
-                            rect 12,23 301x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                            rect 14,25 297x28 border=1 border-color=#1c1f29ff radius=8
+                            rect 12,25 301x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                            rect 14,27 297x28 border=1 border-color=#1c1f29ff radius=8
                             element group
                               element textbox
-                                matrix 1,0,0,1,24,23
+                                matrix 1,0,0,1,24,25
                                   clip 0,0 277x32
                                     text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                                     rect 0,8 1.5x16.8 fill=#ebedf5ff
@@ -62,16 +62,16 @@ element group
                           element group
                             element group
                               element group
-                                rect 12,69 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                                rect 12,71 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
                                 element group
-                                  rect 14,71 16x16 fill=#ebedf5ff radius=8
+                                  rect 14,73 16x16 fill=#ebedf5ff radius=8
                                 end
                               end
                             end
                             element group
                               element group
                                 element group
-                                  matrix 1,0,0,1,56,63
+                                  matrix 1,0,0,1,56,65
                                     text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end

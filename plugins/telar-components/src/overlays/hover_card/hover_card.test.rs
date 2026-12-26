@@ -566,3 +566,29 @@ fn a_pointer_drawing_nearer_the_card_slowly_keeps_it_and_one_that_stops_does_not
         }
     }
 }
+
+#[test]
+fn a_card_taller_than_the_window_scrolls_what_it_holds_and_the_keyboard_reaches_it() {
+    let mut mounted = Mounted::holding(
+        WIDE,
+        signal(true),
+        Side::Below,
+        false,
+        crate::test_support::tall_body(60),
+    );
+    let card = mounted.card().expect("the card shows");
+    assert!(
+        card.y >= 0.0 && card.y + card.height <= WIDE.1 as f32,
+        "{card:?}"
+    );
+    crate::test_support::assert_the_bar_stands_beside_the_lines(&mounted.tree);
+
+    let first = |mounted: &Mounted| {
+        telar::testing::drawn_text(&mounted.tree, "Line 0").map(|drawn| drawn.rect.y)
+    };
+    let before = first(&mounted);
+    mounted.tab();
+    mounted.tab();
+    mounted.send(&[named(NamedKey::End)]);
+    assert_ne!(first(&mounted), before, "the keyboard scrolls the card");
+}

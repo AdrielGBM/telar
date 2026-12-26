@@ -3,6 +3,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::layout::control_part::control_part::PartMember;
+use crate::overlays::popover::popover_body::{PopoverBodyProps, panel_pad_y, popover_body};
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
@@ -41,7 +42,7 @@ impl HoverCardTokens {
 
 /// A card of rich content about its `trigger`, a person behind a [`link`](crate::link) or an [`avatar`](crate::avatar), the page a link leads to, shown beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), or the keyboard on a control inside it for as long. The trigger's own press still does what it does: the card only previews it. Use a [`tooltip`](crate::tooltip) for words alone and a [`popover`](crate::popover) for controls opened by a press.
 ///
-/// The pointer crossing from the trigger into the card keeps it, and so does the pointer coming back within the theme's [`HoverTokens::leave_delay`] after it left both for anywhere else; with one card shown, the pointer reaching another card's trigger on the same surface shows that one at once in its place, as [`HoverTokens`] times it. A menu or another layer opened from a control in the card keeps it until it is put away. The card leaves the page usable and the keyboard where it is. While it shows, Tab from the trigger goes into it, the controls it holds coming right after the trigger's, and it stays while the keyboard is inside it. Escape puts it away while the keyboard is on the trigger or inside it, as does a press anywhere else; it comes back once the pointer and the keyboard have left and return.
+/// The pointer crossing from the trigger into the card keeps it, and so does the pointer coming back within the theme's [`HoverTokens::leave_delay`] after it left both for anywhere else; with one card shown, the pointer reaching another card's trigger on the same surface shows that one at once in its place, as [`HoverTokens`] times it. A menu or another layer opened from a control in the card keeps it until it is put away. The card leaves the page usable and the keyboard where it is. While it shows, Tab from the trigger goes into it, the controls it holds coming right after the trigger's, and it stays while the keyboard is inside it. Escape puts it away while the keyboard is on the trigger or inside it, as does a press anywhere else; it comes back once the pointer and the keyboard have left and return. It scrolls what it holds where the window is too short for it.
 ///
 /// Touch has no hover: a tap does what the trigger does, and a long press shows the card and holds it, as a press away from it then puts it away. `held_open` holds it open from outside the same way.
 ///
@@ -146,22 +147,28 @@ let card = {
     Children::one(move || {
         let body_box = move || {
             LayoutStyle::column()
-                .gap(shared::gap_md(size))
-                .pad(tokens.get().pad(size))
+                .pad_y(panel_pad_y(tokens.get().pad(size)))
                 .shrink(1.0)
                 .min_height(0.0)
         };
-        let (named, children, pointer) = (label.clone(), children.clone(), pointer.clone());
+        let held = popover_body(
+            PopoverBodyProps::props()
+                .label(label.clone())
+                .pad(Reactive::of(move || tokens.get().pad(size)))
+                .size(size)
+                .children({
+                    let children = children.clone();
+                    Children::new(move || children.build_with(OnPanel))
+                })
+                .build(),
+        )?;
+        let (named, pointer) = (label.clone(), pointer.clone());
         let body = Movable::new(move || {
-            let body = StyledContainer::new(
-                body_box(),
-                |_| RectStyle::default(),
-                children.build_with(OnPanel)?,
-            )?
-            .styled_by(body_box)
-            .role(Role::Dialog)
-            .a11y_label(move || named.get())
-            .on_hover(move |over| pointer.over_panel(over));
+            let body = StyledContainer::new(body_box(), |_| RectStyle::default(), vec![held])?
+                .styled_by(body_box)
+                .role(Role::Dialog)
+                .a11y_label(move || named.get())
+                .on_hover(move |over| pointer.over_panel(over));
             panel.set(Some(body.layout_node()));
             Ok(box_item(body))
         })?;

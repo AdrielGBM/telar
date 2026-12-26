@@ -51,46 +51,54 @@ element group
             rect 0,0 269x130 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
             element group
               element dialog
-                element group
-                  element drawing
-                    element group
-                      clip 12,12 40x40 radius=20
-                        rect 12,12 40x40 fill=#00806cff radius=20
+                element scrollarea
+                  clip 0,10 269x110
+                    matrix 1,0,0,1,0,10
+                      element group
                         element group
                           element drawing
-                            matrix 1,0,0,1,12,12
-                              clip 0,0 40x40
-                                image 0,0 40x40 source=64x64
+                            element group
+                              clip 12,2 40x40 radius=20
+                                rect 12,2 40x40 fill=#00806cff radius=20
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,12,2
+                                      clip 0,0 40x40
+                                        image 0,0 40x40 source=64x64
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,64,4
+                                text 0,0 165x16.8 "Mira Okafor" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,64,23
+                                text 0,0 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                               end
                             end
                           end
                         end
-                      end
-                    end
-                  end
-                  element group
-                    element group
-                      matrix 1,0,0,1,64,14
-                        text 0,0 165x16.8 "Mira Okafor" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,64,33
-                        text 0,0 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                  end
-                end
-                element group
-                  matrix 1,0,0,1,12,60
-                    text 0,0 245.44x33.6 "Leads the brand refresh. Edited Logo and Frame 1 this week." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                  end
-                end
-                element link
-                  element group
-                    element group
-                      matrix 1,0,0,1,12,102
-                        text 0,0 87x16.8 "See her edits" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none underline=font underline-offset=font lang=en
+                        element group
+                          matrix 1,0,0,1,12,50
+                            text 0,0 245.44x33.6 "Leads the brand refresh. Edited Logo and Frame 1 this week." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element link
+                          element group
+                            element group
+                              matrix 1,0,0,1,12,92
+                                text 0,0 87x16.8 "See her edits" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                        end
                       end
                     end
                   end

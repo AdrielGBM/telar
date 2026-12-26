@@ -33,14 +33,22 @@ element group
             rect 501,0 219x66 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
             element group
               element dialog
-                element group
-                  matrix 1,0,0,1,513,12
-                    text 0,0 195.3x16.8 "A component used in 4 files." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
-                  end
-                end
-                element group
-                  matrix 1,0,0,1,513,37
-                    text 0,0 195.3x16.8 "Last changed by Mira Okafor." size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=en
+                element scrollarea
+                  clip 501,10 219x46
+                    matrix 1,0,0,1,501,10
+                      element group
+                        element group
+                          matrix 1,0,0,1,12,2
+                            text 0,0 195.3x16.8 "A component used in 4 files." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,12,27
+                            text 0,0 195.3x16.8 "Last changed by Mira Okafor." size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=en
+                          end
+                        end
+                      end
+                    end
                   end
                 end
               end

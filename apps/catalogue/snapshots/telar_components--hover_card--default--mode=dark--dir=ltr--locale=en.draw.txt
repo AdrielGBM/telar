@@ -32,9 +32,17 @@ element group
             rect 0,0 251x41 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
             element group
               element dialog
-                element group
-                  matrix 1,0,0,1,12,12
-                    text 0,0 227x16.8 "What the link leads to, at a glance." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                element scrollarea
+                  clip 0,10 251x21
+                    matrix 1,0,0,1,0,10
+                      element group
+                        element group
+                          matrix 1,0,0,1,12,2
+                            text 0,0 227x16.8 "What the link leads to, at a glance." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                          end
+                        end
+                      end
+                    end
                   end
                 end
               end
