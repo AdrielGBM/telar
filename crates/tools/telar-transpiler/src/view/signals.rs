@@ -5,6 +5,7 @@ use std::fmt::Write;
 use telar_parser::{Attr, Element, StyleClass, Value, ViewNode};
 
 use crate::lexer::contains_ident;
+use crate::rust::{arm_bindings, condition_bindings};
 use crate::theme_access::{ThemeAccess, TokensRead};
 
 use super::{ViewGen, expr_marker};
@@ -58,31 +59,6 @@ pub(super) fn parse_interpolation(content: &str) -> Vec<Segment> {
         segments.push(Segment::Literal(literal));
     }
     segments
-}
-
-/// Extracts the binding identifiers from a `for` pattern, ignoring tuple punctuation and the `_` wildcard. `(i, item)` -> `["i", "item"]`.
-pub(super) fn pattern_idents(pattern: &str) -> Vec<String> {
-    let mut idents = Vec::new();
-    let mut current = String::new();
-    for c in pattern.chars() {
-        if c == '_' || c.is_ascii_alphanumeric() {
-            current.push(c);
-        } else if !current.is_empty() {
-            idents.push(std::mem::take(&mut current));
-        }
-    }
-    if !current.is_empty() {
-        idents.push(current);
-    }
-    idents
-        .into_iter()
-        .filter(|i| {
-            i != "_"
-                && i.chars()
-                    .next()
-                    .is_some_and(|c| c == '_' || c.is_ascii_alphabetic())
-        })
-        .collect()
 }
 
 /// An [`expr_marker`] for a verbatim closure attribute value (one beginning with `|`), or an empty string otherwise. The value is emitted byte-for-byte after `move `, so the span maps directly.
@@ -754,7 +730,7 @@ fn collect_snippets(
         if !matches!(node, ViewNode::Element(_))
             && let Some(pattern) = super::component::block_binding(node)
         {
-            scope.extend(pattern_idents(pattern));
+            scope.extend(arm_bindings(pattern));
         }
         match node {
             ViewNode::Element(el) => {
@@ -768,7 +744,7 @@ fn collect_snippets(
                 }
                 let binding = super::component::template_binding(el);
                 if let Some(pattern) = binding {
-                    scope.extend(pattern_idents(pattern));
+                    scope.extend(arm_bindings(pattern));
                 }
                 for attr in &el.attributes {
                     if binding.is_some() && attr.key == crate::registry::WITH_ATTR {
@@ -815,7 +791,7 @@ fn collect_snippets(
             }
             ViewNode::IfBlock(block) => {
                 out.push(ScopedSnippet::new(block.condition.clone(), scope));
-                scope.extend(if_let_bindings(&block.condition));
+                scope.extend(condition_bindings(&block.condition));
                 collect_snippets(&block.then_branch, scope, out, classes);
                 // The branches are separate blocks: a `let` in one is not in scope in the other.
                 scope.truncate(depth);
@@ -825,7 +801,7 @@ fn collect_snippets(
             }
             ViewNode::ForBlock(block) => {
                 out.push(ScopedSnippet::new(block.iterable.clone(), scope));
-                let pattern = pattern_idents(&block.pattern);
+                let pattern = arm_bindings(&block.pattern);
                 if let Some(key) = &block.key_expr {
                     let keyed: Vec<String> = scope.iter().chain(&pattern).cloned().collect();
                     out.push(ScopedSnippet::new(key.clone(), &keyed));
@@ -856,7 +832,7 @@ fn collect_snippets(
                     out.push(ScopedSnippet::new(key.clone(), &keyed));
                 }
                 for arm in &block.arms {
-                    scope.extend(pattern_idents(&arm.pattern));
+                    scope.extend(arm_bindings(&arm.pattern));
                     collect_snippets(&arm.body, scope, out, classes);
                     scope.truncate(depth);
                 }
@@ -898,16 +874,11 @@ fn box_states(el: &telar_parser::Element) -> usize {
     }
 }
 
-/// The names a view `let` binds, falling back to a scan of its pattern text when the statement does not parse — half-written mid-keystroke, or holding macro tokens.
-fn let_bound_names(source: &str) -> Vec<String> {
-    crate::rust::let_bindings(source).unwrap_or_else(|| {
-        source
-            .trim()
-            .strip_prefix("let ")
-            .and_then(|rest| rest.split('=').next())
-            .map(pattern_idents)
-            .unwrap_or_default()
-    })
+/// The names a view `let` binds.
+fn let_bound_names(source: &str) -> impl Iterator<Item = String> {
+    let declared = crate::logic::view_let(source);
+    let names = declared.into_iter().flat_map(|declared| declared.names);
+    names.map(|bound| bound.name)
 }
 
 /// Assembles a `&[(pos, color)]` gradient stops expression from the resolved `from`, `to`, and optional `mid`/`mid_pos` values. Keys that contribute to a container's paint (`RectStyle`) rather than its layout. Used to pick which class props to merge into an element's paint attributes.
@@ -1110,14 +1081,4 @@ pub(super) fn publish_id(target: &str, id: &str, pad: &str) -> String {
          {pad}{target}.set(__id.clone());\n\
          {pad}on_cleanup(move || if {target}.peek() == __id {{ {target}.set(None); }});\n"
     )
-}
-
-/// What an `if let` condition's pattern binds for its `then` branch; nothing for a plain condition.
-fn if_let_bindings(condition: &str) -> Vec<String> {
-    condition
-        .trim()
-        .strip_prefix("let ")
-        .and_then(|rest| rest.split_once(" = "))
-        .map(|(pattern, _)| pattern_idents(pattern))
-        .unwrap_or_default()
 }

@@ -732,7 +732,7 @@ fn never_absent(arg: &str) -> bool {
 
 /// What a component binds that its classes may read on its own elements and nowhere else: its `[logic]` statements' bindings, `props`, and its view's `let`s.
 pub fn component_scope(doc: &telar_parser::RsxDocument) -> Vec<String> {
-    let mut scope = crate::signal_scan::scan_locals(&doc.logic.source);
+    let mut scope = crate::logic::logic_bindings(&doc.logic.source);
     for name in crate::view::view_let_names(&doc.view.nodes) {
         if !scope.contains(&name) {
             scope.push(name);

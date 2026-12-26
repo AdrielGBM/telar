@@ -37,18 +37,17 @@ fn text_that_is_not_an_expression_says_so_instead_of_guessing() {
     assert_eq!(idents("12px"), Vec::<String>::new());
 }
 
-/// What the clone prelude has to leave alone: a view `let` declares inside the closure being wrapped, so its names are the closure's own rather than captures from around it.
 #[test]
-fn a_let_reports_the_names_it_binds() {
-    assert_eq!(
-        let_bindings("let rect = chip_rect(&rects, m)").unwrap(),
-        ["rect"]
-    );
-    assert_eq!(
-        let_bindings("let (a, mut b): (u8, u8) = pair;").unwrap(),
-        ["a", "b"]
-    );
-    assert_eq!(let_bindings("chip_rect(&rects, m)"), None);
+fn a_condition_and_an_arm_bind_each_name_of_their_patterns_once() {
+    let chained = "let Some(Edit { a, .. }) = $edit && $open && let Some(b) = a.next";
+    assert_eq!(condition_bindings(chained), ["a", "b"]);
+    assert_eq!(&chained[condition_value(chained).unwrap()..][..6], " $edit");
+    assert_eq!(condition_bindings("$open && a == b"), Vec::<String>::new());
+    assert_eq!(condition_value("$open && a == b"), None);
+
+    assert_eq!(arm_bindings("(Some(a), b) | (b, Some(a))"), ["a", "b"]);
+    assert_eq!(arm_bindings("Point { x, y: _ } if x > $low"), ["x"]);
+    assert_eq!(arm_bindings("Some("), Vec::<String>::new());
 }
 
 #[test]

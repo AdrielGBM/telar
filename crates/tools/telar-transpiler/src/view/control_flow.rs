@@ -6,8 +6,7 @@ use telar_parser::{ForBlock, IfBlock, MatchBlock, StyleClass, Value, ViewNode, V
 
 use super::interp::Interpolated;
 use super::signals::{
-    Hoisted, RECLONE, ScopedSnippet, pattern_idents, read_as_text, scoped_snippets,
-    substitute_reads,
+    Hoisted, RECLONE, ScopedSnippet, read_as_text, scoped_snippets, substitute_reads,
 };
 use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
@@ -206,7 +205,8 @@ impl ViewGen<'_> {
     /// The region a view `if` is: one branch per side its condition takes, or, where it binds from a reading, one that goes on following what it binds.
     fn if_region<'a>(&mut self, block: &'a IfBlock) -> RegionParts<'a> {
         let condition = block.condition.trim();
-        let Some(bound) = crate::rust::condition_bindings(condition) else {
+        let bound = crate::rust::condition_bindings(condition);
+        if bound.is_empty() {
             let read = substitute_reads(condition, self.theme_access);
             let answer = self.unheld(&read, Region::Branch);
             let source = self.region_source(
@@ -221,7 +221,7 @@ impl ViewGen<'_> {
                 written: Region::Branch,
                 body: RegionBody::If(block),
             };
-        };
+        }
         if !condition.contains('$') {
             return self.rerun_region(
                 ViewNode::IfBlock(block.clone()),
@@ -310,7 +310,7 @@ impl ViewGen<'_> {
         };
         let _ = writeln!(code, "{pad}if {read} {{");
         self.indent += 1;
-        let bound = crate::rust::condition_bindings(cond).unwrap_or_default();
+        let bound = crate::rust::condition_bindings(cond);
         self.with_bindings(bound, |g| {
             g.emit_branch_into_children(&block.then_branch, code)
         });
@@ -356,7 +356,7 @@ impl ViewGen<'_> {
             let amarker = expr_marker(arm.pattern_start, arm.pattern.len());
             let _ = writeln!(code, "{apad}{amarker}{} => {{", arm.pattern);
             self.indent += 1;
-            let bound = crate::rust::arm_bindings(&arm.pattern).unwrap_or_default();
+            let bound = crate::rust::arm_bindings(&arm.pattern);
             self.with_bindings(bound, |g| g.emit_branch_into_children(&arm.body, code));
             self.indent -= 1;
             let _ = writeln!(code, "{apad}}}");
@@ -377,7 +377,7 @@ impl ViewGen<'_> {
             .arms
             .iter()
             .map(|arm| {
-                let bound = crate::rust::arm_bindings(&arm.pattern).unwrap_or_default();
+                let bound = crate::rust::arm_bindings(&arm.pattern);
                 HeldArm::new(bound, &arm.body, self.classes)
             })
             .collect();
@@ -503,7 +503,7 @@ impl ViewGen<'_> {
         self.indent += 1;
         // Loop variables are often borrowed, but widget closures need `'static` captures, so bind owned copies.
         let body_pad = self.indent_str();
-        let idents = pattern_idents(&block.pattern);
+        let idents = crate::rust::arm_bindings(&block.pattern);
         for ident in &idents {
             let _ = writeln!(code, "{body_pad}let {ident} = {ident}.to_owned();");
         }
@@ -775,7 +775,7 @@ impl ViewGen<'_> {
         };
         let closure =
             format!("move || ({items}).iter(){numbered}.{said}.collect::<::std::vec::Vec<_>>()");
-        let shadowed = pattern_idents(pattern);
+        let shadowed = crate::rust::arm_bindings(pattern);
         let held = read_as_text(words);
         let held = held.iter().map(|read| (read.as_str(), &*shadowed));
         let read: Vec<(&str, &[String])> = [(iterable, &[][..])].into_iter().chain(held).collect();
@@ -929,11 +929,11 @@ impl RowItem {
         if pattern == "_" || telar_project::is_plain_identifier(pattern) {
             return Self {
                 parameter: pattern.to_string(),
-                bound: pattern_idents(pattern),
+                bound: crate::rust::arm_bindings(pattern),
                 readings: Vec::new(),
             };
         }
-        let bound = crate::rust::arm_bindings(pattern).unwrap_or_else(|| pattern_idents(pattern));
+        let bound = crate::rust::arm_bindings(pattern);
         let readings: Vec<String> = used_in(&bound, &block.body, classes)
             .into_iter()
             .map(|name| {

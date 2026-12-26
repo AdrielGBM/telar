@@ -323,6 +323,17 @@ fn a_defaulted_type_parameter_keeps_its_default_on_the_struct_alone() {
     );
 }
 
+#[test]
+fn a_const_parameter_is_handed_on_by_its_name() {
+    let code = transpiled(
+        "[logic]\npub struct Props<const N: usize = 2, T: From<[u8; 2]>> {\n    pub on_pick: [T; N],\n}\n\n[view]\ntext \"x\"\n",
+    );
+    assert!(
+        code.contains("pub fn demo<const N: usize, T: From<[u8; 2]>>(props: DemoProps<N, T>)"),
+        "{code}"
+    );
+}
+
 /// The struct's own `#[props(layer)]` is read by the derive, so the derive goes above it and below the doc comment.
 #[test]
 fn a_props_struct_attribute_follows_the_derive_it_belongs_to() {
@@ -396,7 +407,9 @@ fn a_context_without_braces_ends_at_its_semicolon() {
         let code = &out.rust_code;
         let renamed = declared.replace("Context", "DemoContext");
         assert!(
-            code.contains(&format!("#[derive(::telar::Context)]\n{renamed}\n")),
+            code.contains(&format!(
+                "#[derive(::telar::Context)]\n#[derive(Clone)]\n{renamed}\n"
+            )),
             "{code}"
         );
         assert_eq!(origin_of(&out, "let shown"), Some(3), "{code}");

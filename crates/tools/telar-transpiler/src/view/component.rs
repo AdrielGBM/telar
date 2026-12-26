@@ -183,7 +183,7 @@ impl ViewGen<'_> {
         self.indent += 2;
         let inner_pad = self.indent_str();
         let bound = binding.map_or_else(Vec::new, |binding| {
-            super::signals::pattern_idents(&binding.pattern)
+            crate::rust::arm_bindings(&binding.pattern)
         });
         let sink = match binding {
             Some(_) => {

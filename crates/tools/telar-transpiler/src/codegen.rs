@@ -1,11 +1,18 @@
 //! The codegen engine: turns a parsed [`RsxDocument`] into compilable Rust source, wiring the `[logic]`, `[style]`, `[view]`, and `[preview]` zones together with a per-line source map.
 
+use syn::spanned::Spanned;
 use telar_parser::RsxDocument;
 
-use crate::declaration::{StructBody, StructDeclaration, struct_declaration};
+use crate::declaration::{
+    AttributeKind, FieldDeclaration, StructBody, StructDeclaration, WrittenAttribute, line_of,
+    start_of_line, struct_declaration,
+};
 use crate::error::TranspileError;
-use crate::lexer::{code_bytes, contains_ident, literal_or_comment_end, without_comments};
-use crate::signal_scan::scan_locals;
+use crate::lexer::{
+    bracket_delta_and_last_byte, code_bytes, contains_ident, on_one_line, statement_end,
+};
+use crate::logic::{logic_bindings, with_kept_signals};
+use crate::rust::Fallback;
 use crate::source_map::{ExprSpan, ShadowBinding};
 use crate::style::{class_errors, component_scope};
 use crate::style_import::ResolvedImports;
@@ -15,73 +22,6 @@ use crate::view::ViewGen;
 use telar_parser::StyleClass;
 use telar_project::naming::{to_pascal_case, to_snake_case};
 use telar_project::{AssetContext, PreludeEntry};
-
-/// A parsed `Props` field: its name, its type, and any inline default expression (the `name: Type = expr` sugar). Whether it is `Option<...>` is not decided here: the builder's `some` attribute answers that in the callee's own declaration.
-struct ParsedField {
-    name: String,
-    ty: String,
-    default: Option<String>,
-    /// Doc lines the author wrote above the field, carried through verbatim so the derive can read them as `#[doc]`.
-    docs: String,
-    /// Attribute lines the author wrote above the field, carried through verbatim.
-    attrs: String,
-}
-
-/// Finds the byte index of the top-level `=` that separates a field type from an inline default expression (`name: Type = expr`), or `None`. Skips `=` inside angle brackets and the `==`/`=>`/`<=`/`>=`/`!=` operators, and treats `->` as an arrow (not a generic close) so a type like `Box<dyn Fn() -> T>` keeps correct bracket depth.
-fn find_default_sep(s: &str) -> Option<usize> {
-    let b = s.as_bytes();
-    let mut depth = 0i32;
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'<' => depth += 1,
-            b'>' if i > 0 && b[i - 1] == b'-' => {}
-            b'>' => depth = (depth - 1).max(0),
-            b'=' if depth == 0 => {
-                let prev = if i > 0 { b[i - 1] } else { 0 };
-                let next = if i + 1 < b.len() { b[i + 1] } else { 0 };
-                if !matches!(prev, b'=' | b'<' | b'>' | b'!') && !matches!(next, b'=' | b'>') {
-                    return Some(i);
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
-}
-
-/// Splits a struct body into field chunks on top-level commas, so a comma inside a default expression (e.g. `= Color::rgba(1.0, 0.0, 0.0, 1.0)`) or a generic (`Vec<A, B>`) does not split a field.
-///
-/// Comments and string literals are skipped whole. A field's own doc comment is prose, and prose has commas in it — counting those split the field away from its type and dropped it from the struct without a word, which surfaced much later as a missing field at the first call site.
-fn split_top_level_commas(body: &str) -> Vec<String> {
-    let mut chunks = Vec::new();
-    let mut depth = 0i32;
-    let mut start = 0;
-    let b = body.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        let c = b[i];
-        if let Some(next) = literal_or_comment_end(body, i) {
-            i = next;
-            continue;
-        }
-        match c {
-            b'(' | b'[' | b'{' | b'<' => depth += 1,
-            b')' | b']' | b'}' => depth = (depth - 1).max(0),
-            b'>' if i > 0 && b[i - 1] == b'-' => {}
-            b'>' => depth = (depth - 1).max(0),
-            b',' if depth == 0 => {
-                chunks.push(body[start..i].to_string());
-                start = i + 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    chunks.push(body[start..].to_string());
-    chunks
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ItemKind {
@@ -99,6 +39,7 @@ struct HoistedItem {
 
 /// The kind of item `line` declares, or `None` for a statement. Only column 0 is asked, so an item nested in a `fn` or a block stays where its author put it.
 fn item_kind(line: &str) -> Option<ItemKind> {
+    let line = after_attributes(line);
     if line.starts_with("macro_rules!") {
         return Some(ItemKind::Macro);
     }
@@ -129,6 +70,23 @@ fn item_kind(line: &str) -> Option<ItemKind> {
             return None;
         }
     }
+}
+
+/// `line` past the attributes it opens with, empty where one of them goes on to the next line.
+fn after_attributes(line: &str) -> &str {
+    let mut rest = line;
+    while rest.starts_with("#[") {
+        let mut depth = 0;
+        let closing = code_bytes(rest, 1).find(|&(_, byte)| {
+            depth += i32::from(byte == b'[') - i32::from(byte == b']');
+            depth == 0
+        });
+        let Some((at, _)) = closing else {
+            return "";
+        };
+        rest = rest[at + 1..].trim_start();
+    }
+    rest
 }
 
 /// The names the logic zone's top-level items declare as values, which a sibling of the component fn sees as well as its body.
@@ -181,7 +139,11 @@ fn hoisted_items(logic: &str) -> Vec<HoistedItem> {
 }
 
 fn is_item_preamble(line: &str) -> bool {
-    (line.starts_with("#[") || line.starts_with("//")) && !line.starts_with("//!")
+    let rest = after_attributes(line);
+    match line.starts_with("#[") {
+        true => rest.is_empty() || rest.starts_with("//"),
+        false => line.starts_with("//") && !line.starts_with("//!"),
+    }
 }
 
 fn attribute_end(lines: &[&str], start: usize) -> usize {
@@ -198,64 +160,51 @@ fn attribute_end(lines: &[&str], start: usize) -> usize {
     lines.len()
 }
 
-/// The author's `#[props(…)]` with their inline `= expr` folded in, so a prop carrying both keeps one attribute that holds its default.
-fn merged_attrs(attrs: &str, default: Option<&str>) -> String {
-    let Some(expr) = default else {
-        return attrs.to_string();
-    };
-    attrs
-        .lines()
-        .map(
-            |line| match line.contains("#[props(") && !line.contains("default") {
-                true => format!(
-                    "{}\n",
-                    line.replacen("#[props(", &format!("#[props(default = {expr}, "), 1)
-                ),
-                false => format!("{line}\n"),
-            },
-        )
-        .collect()
-}
-
-/// Extracts a `Props` field from a `[pub] name: Type[ = default]` chunk, keeping its `///` lines and skipping other comments.
-fn parse_field(chunk: &str) -> Option<ParsedField> {
-    let docs: String = chunk
-        .lines()
-        .filter(|l| {
-            let t = l.trim_start();
-            t.starts_with("///") && !t.starts_with("////")
-        })
-        .map(|l| format!("    {}\n", l.trim()))
-        .collect();
-    let attrs: String = chunk
-        .lines()
-        .filter(|l| l.trim_start().starts_with("#["))
-        .map(|l| format!("    {}\n", l.trim()))
-        .collect();
-    let cleaned = without_comments(chunk)
-        .lines()
-        .filter(|l| !l.trim_start().starts_with("#["))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let t = cleaned.trim();
-    let t = t.strip_prefix("pub ").unwrap_or(t).trim_start();
-    let colon = t.find(':')?;
-    let name = t[..colon].trim();
-    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return None;
+/// Writes `field` as the derive reads it: its doc, its attributes with an inline `= expr` made the `default` of its `#[props(…)]`, its name and its type. With `is_defaulted` a field that says nothing of its own may be left out.
+fn write_field(
+    lifted: &mut LiftedStruct,
+    logic: &str,
+    field: &FieldDeclaration,
+    is_defaulted: bool,
+) {
+    let written = |attribute: &WrittenAttribute| format!("    {}", &logic[attribute.at.clone()]);
+    let (docs, attributes): (Vec<_>, Vec<_>) = field
+        .attributes
+        .iter()
+        .partition(|attribute| attribute.kind == AttributeKind::Doc);
+    for doc in docs {
+        lifted.injected(&written(doc));
     }
-    let rest = t[colon + 1..].trim_start();
-    let (ty, default) = match find_default_sep(rest) {
-        Some(i) => (rest[..i].trim(), Some(rest[i + 1..].trim().to_string())),
-        None => (rest.trim(), None),
-    };
-    Some(ParsedField {
-        name: name.to_string(),
-        ty: ty.to_string(),
-        default,
-        docs,
-        attrs,
-    })
+    let has_options = attributes
+        .iter()
+        .any(|attribute| matches!(attribute.kind, AttributeKind::Props { .. }));
+    match &field.default {
+        _ if has_options => {}
+        Some(value) => lifted.injected(&format!("    #[props(default = {value})]")),
+        None if is_defaulted => lifted.injected("    #[props(default)]"),
+        None => {}
+    }
+    for attribute in attributes {
+        // The derive reads one `#[props]` of a field, so a prop with both keeps one, which holds its default.
+        let text = match (&attribute.kind, &field.default) {
+            (
+                AttributeKind::Props {
+                    options,
+                    has_default: false,
+                },
+                Some(value),
+            ) => {
+                let (opening, rest) = (attribute.at.start..*options, *options..attribute.at.end);
+                format!("    {}default = {value}, {}", &logic[opening], &logic[rest])
+            }
+            _ => written(attribute),
+        };
+        lifted.injected(&text);
+    }
+    lifted.line(
+        &format!("    pub {}: {},", field.name, field.ty),
+        Some(line_of(logic, field.at)),
+    );
 }
 
 /// Input to a single transpilation: the parsed document plus the desired component function name (typically derived from the source file stem).
@@ -382,11 +331,6 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     let context = struct_declaration(&doc.logic.source, "Context").map(|declared| {
         LiftedStruct::context(&doc.logic.source, &declared, &context_type_name(&fn_name))
     });
-    // A view declaring no props still gets an empty props type, so every call site can write `XProps::props().build()` unconditionally.
-    let props_struct = match &props {
-        Some(props) => &props.code,
-        None => &format!("#[derive(::telar::Props)]\npub struct {props_type} {{}}"),
-    };
     // Ascending, because the line-number reconstruction below restores them one after another.
     let mut lifted: Vec<&LiftedFrom> = props
         .iter()
@@ -419,7 +363,7 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     }
     let scope = component_scope(doc);
 
-    let locals = scan_locals(logic_source);
+    let locals = logic_bindings(logic_source);
     let view_locals_bind_scheme = locals.iter().any(|name| name == "scheme");
     let items = logic_item_names(logic_source);
     let mut view_gen = ViewGen::new(&classes, input.assets)
@@ -435,8 +379,6 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         );
     let view_body = view_gen.generate_root(&doc.view.nodes);
     let scheme_line = scheme_binding(&view_body, view_locals_bind_scheme);
-
-    let logic = logic_source.trim_end().to_string();
 
     let ret = "Result<Box<dyn LayoutItem>, LayoutError>";
     // One signature for every component removes the need for a registry describing each callee's arity: whatever a caller hands it, children included, is a prop.
@@ -481,13 +423,12 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         .iter()
         .flat_map(|item| item.start..item.end)
         .collect();
-    let logic_lines: Vec<&str> = logic_source.lines().collect();
     let signal_key = input.hot_reload.then_some(fn_name.as_str());
+    let logic = with_kept_signals(logic_source.trim_end(), signal_key);
+    let logic_lines: Vec<&str> = logic.lines().collect();
     let push_logic_line = |code: &mut Code, j: usize| {
         let src = Some(logic_line_src(j));
-        let line = crate::signal_scan::rewrite_signal_decl(logic_lines[j], signal_key)
-            .unwrap_or_else(|| logic_lines[j].to_string());
-        code.push(&line, src);
+        code.push(logic_lines[j], src);
         code.push("\n", src);
     };
     for item in hoisted.iter().filter(|item| item.kind == ItemKind::Use) {
@@ -555,7 +496,11 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     // At file scope, so the type is reachable from the signature and from other crate files.
     match &props {
         Some(props) => props.push(&mut code, logic_start0),
-        None => code.push(&format!("{props_struct}\n\n"), None),
+        // A view declaring no props still gets an empty props type, so every call site can write `XProps::props().build()` unconditionally.
+        None => code.push(
+            &format!("#[derive(::telar::Props)]\npub struct {props_type} {{}}\n\n"),
+            None,
+        ),
     }
 
     if context.is_some() {
@@ -575,8 +520,9 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     }
 
     // The component is called by its function, so the function carries the doc its props struct was given.
-    for line in component_doc(props_struct, &props_type) {
-        code.push(&line, None);
+    for line in props.iter().flat_map(|props| &props.docs) {
+        // A `Self::` link names a prop of the struct, and the function has no `Self`.
+        code.push(&line.replace("Self::", &format!("{props_type}::")), None);
         code.push("\n", None);
     }
     code.push("#[allow(dead_code, unused_variables, unused_mut)]\n", None);
@@ -594,8 +540,6 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
                 after_hoisted = true;
             } else if !line.is_empty() {
                 after_hoisted = false;
-                let line = crate::signal_scan::rewrite_signal_decl(line, signal_key)
-                    .unwrap_or_else(|| line.to_string());
                 code.push(&format!("    {line}\n"), Some(logic_line_src(j)));
             } else if !after_hoisted {
                 code.push("\n", Some(logic_line_src(j)));
@@ -665,58 +609,6 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     })
 }
 
-/// Net change in bracket depth for `line` — `(`/`[`/`{` open, `)`/`]`/`}` close — and the last code byte on it, with literals and comments skipped.
-fn bracket_delta_and_last_byte(line: &str) -> (i32, Option<u8>) {
-    let bytes = line.as_bytes();
-    let mut depth = 0i32;
-    let mut last = None;
-    let mut i = 0;
-    while i < bytes.len() {
-        if let Some(end) = literal_or_comment_end(line, i) {
-            if bytes[i] != b'/' {
-                last = Some(b'"');
-            }
-            i = end;
-            continue;
-        }
-        match bytes[i] {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth -= 1,
-            _ => {}
-        }
-        if !bytes[i].is_ascii_whitespace() {
-            last = Some(bytes[i]);
-        }
-        i += 1;
-    }
-    (depth, last)
-}
-
-/// Index one past the last line of the Rust statement beginning at `lines[start]`. A line comment is a unit of its own. A statement ends on a line that leaves every bracket closed and finishes with `;` or `}`, unless the next code line continues it (`.method()`, `?`, `else`). A formatter is free to break `let x =` from its value or a method chain across lines.
-fn statement_end(lines: &[&str], start: usize) -> usize {
-    if lines[start].trim_start().starts_with("//") {
-        return start + 1;
-    }
-    let mut depth = 0i32;
-    for (k, line) in lines.iter().enumerate().skip(start) {
-        let (delta, last) = bracket_delta_and_last_byte(line);
-        depth += delta;
-        if depth > 0 || !matches!(last, Some(b';' | b'}')) {
-            continue;
-        }
-        let next = lines[k + 1..]
-            .iter()
-            .map(|l| l.trim_start())
-            .find(|l| !l.is_empty());
-        let continues =
-            next.is_some_and(|l| l.starts_with('.') || l.starts_with('?') || l.starts_with("else"));
-        if !continues {
-            return k + 1;
-        }
-    }
-    lines.len()
-}
-
 /// A struct of `[logic]` lifted to file scope under the component's own name for it.
 struct LiftedStruct {
     code: String,
@@ -729,6 +621,8 @@ struct LiftedStruct {
     named: String,
     /// Its `where` clause, which the component fn repeats.
     bounds: String,
+    /// The lines of its doc comment.
+    docs: Vec<String>,
 }
 
 /// The lines of `[logic]` a lifted struct stood on.
@@ -768,10 +662,8 @@ impl LiftedStruct {
     /// The component's `Props`, renamed, with the inline defaults of its fields made attributes and the builder every call site writes derived.
     fn props(logic: &str, declared: &StructDeclaration, renamed: &str) -> Self {
         match &declared.body {
-            StructBody::Named(body) => {
-                Self::props_with(logic, declared, renamed, &logic[body.clone()])
-            }
-            StructBody::Unit => Self::props_with(logic, declared, renamed, ""),
+            StructBody::Named(body) => Self::props_with(logic, declared, renamed, body.start - 1),
+            StructBody::Unit => Self::props_with(logic, declared, renamed, declared.end - 1),
             StructBody::Tuple => Self::derived(logic, declared, renamed, "Props"),
         }
     }
@@ -790,16 +682,23 @@ impl LiftedStruct {
                 .clone()
                 .map(|bounds| format!("{} ", &logic[bounds]))
                 .unwrap_or_default(),
+            docs: declared
+                .attributes
+                .iter()
+                .filter(|attribute| attribute.kind == AttributeKind::Doc)
+                .flat_map(|doc| logic[doc.at.clone()].lines().map(str::to_string))
+                .collect(),
         }
     }
 
     /// The struct as written, under `renamed` and with `derive` above it.
     fn derived(logic: &str, declared: &StructDeclaration, renamed: &str, derive: &str) -> Self {
         let mut lifted = Self::new(logic, declared);
-        let code = renamed_struct(logic, declared, renamed, declared.end);
-        let declared_on = logic[..declared.name].matches('\n').count();
+        let above = &logic[start_of_line(logic, declared.lines.0)..declared.name];
+        let code = renamed_struct(above, logic, declared, renamed, declared.end);
+        let derive_at = derive_line(logic, declared);
         for (line, text) in (declared.lines.0..).zip(code.lines()) {
-            if line == declared_on {
+            if line == derive_at {
                 lifted.line(&format!("#[derive(::telar::{derive})]"), None);
             }
             lifted.line(text, Some(line));
@@ -807,60 +706,29 @@ impl LiftedStruct {
         lifted
     }
 
-    fn props_with(logic: &str, declared: &StructDeclaration, renamed: &str, body: &str) -> Self {
+    /// The `Props` whose fields, if it has any, open at `opens`.
+    fn props_with(logic: &str, declared: &StructDeclaration, renamed: &str, opens: usize) -> Self {
         let mut lifted = Self::new(logic, declared);
         let (start, end) = declared.lines;
-        let opens = match &declared.body {
-            StructBody::Named(body) => body.start - 1,
-            _ => declared.end - 1,
-        };
-        let header = renamed_struct(logic, declared, renamed, opens);
-        let declared_on = logic[..declared.name].matches('\n').count();
-        let parsed: Vec<ParsedField> = split_top_level_commas(body)
-            .iter()
-            .filter_map(|c| parse_field(c))
-            .collect();
-
         // A derived `Default` meant "every prop may be omitted", which `#[props(default)]` now says per field. Keeping it would demand a `Default` of every field type the builder does not need.
-        let derived_default = header.contains("Default");
-        let kept: Vec<(usize, String)> = (start..)
-            .zip(header.lines())
-            .filter_map(|(at, line)| strip_default_from_derive(line).map(|line| (at, line)))
-            .collect();
-        // Below the author's doc comment and above the struct's own `#[props(…)]`, which the derive has to be in scope for.
-        let derive_at = kept
-            .iter()
-            .find(|(at, line)| *at == declared_on || line.trim_start().starts_with("#[props("))
-            .map(|(at, _)| *at);
-        for (at, line) in &kept {
-            if Some(*at) == derive_at {
+        let (above, is_defaulted) = without_derived_default(logic, declared);
+        let header = renamed_struct(&above, logic, declared, renamed, opens);
+        let derive_at = derive_line(logic, declared);
+        for (at, line) in (start..).zip(header.lines()) {
+            if at == derive_at {
                 lifted.line("#[derive(::telar::Props)]", None);
             }
-            lifted.line(line.trim_end(), Some(*at));
+            if !line.trim().is_empty() {
+                lifted.line(line.trim_end(), Some(at));
+            }
         }
         // On a line of its own where the author put it on one, since what stands before it there may end in a comment.
         match logic[declared.name..opens].contains('\n') {
             true => lifted.line("{", None),
             false => lifted.code.insert_str(lifted.code.len() - 1, " {"),
         }
-        let lines: Vec<&str> = logic.lines().collect();
-        for f in &parsed {
-            // A `#[props(into)]` the author wrote is the one thing this cannot infer. `= expr` is merged rather than dropped: the derive reads one `#[props]` per field, so a prop with both went out as required.
-            let written = merged_attrs(&f.attrs, f.default.as_deref());
-            lifted.injected(&f.docs);
-            match (&f.default, derived_default, f.attrs.contains("#[props(")) {
-                (_, _, true) => {}
-                (Some(expr), _, _) => {
-                    lifted.injected(&format!("    #[props(default = {expr})]"));
-                }
-                (None, true, _) => lifted.injected("    #[props(default)]"),
-                (None, false, _) => {}
-            }
-            lifted.injected(&written);
-            lifted.line(
-                &format!("    pub {}: {},", f.name, f.ty),
-                field_line(&lines[start..=end], &f.name).map(|k| start + k),
-            );
+        for field in declared.fields(logic) {
+            write_field(&mut lifted, logic, &field, is_defaulted);
         }
         lifted.line("}", Some(end));
         lifted
@@ -888,26 +756,56 @@ impl LiftedStruct {
     }
 }
 
-/// The declaration from its first line up to `until`, under the name `renamed`.
+/// The line of `declared` its derive goes above: below the author's doc comment, and above any `#[props(…)]` of its own, which the derive has to be in scope for.
+fn derive_line(logic: &str, declared: &StructDeclaration) -> usize {
+    let mut attributes = declared.attributes.iter();
+    let first = attributes.find(|attribute| attribute.kind != AttributeKind::Doc);
+    line_of(logic, first.map_or(declared.name, |it| it.at.start))
+}
+
+/// The declaration up to `until`, under the name `renamed`, with `above` for what is written before its name.
 fn renamed_struct(
+    above: &str,
     logic: &str,
     declared: &StructDeclaration,
     renamed: &str,
     until: usize,
 ) -> String {
-    let first: usize = logic
-        .split_inclusive('\n')
-        .take(declared.lines.0)
-        .map(str::len)
-        .sum();
     let after_name = logic[declared.name..]
         .find(|c: char| !(c.is_alphanumeric() || c == '_'))
         .map_or(logic.len(), |len| declared.name + len);
-    format!(
-        "{}{renamed}{}",
-        &logic[first..declared.name],
-        &logic[after_name..until]
-    )
+    format!("{above}{renamed}{}", &logic[after_name..until])
+}
+
+/// What is written before the name of `declared` with no `Default` among what it derives, each line where it was, and whether there was one.
+fn without_derived_default(logic: &str, declared: &StructDeclaration) -> (String, bool) {
+    let first = start_of_line(logic, declared.lines.0);
+    let mut above = logic[first..declared.name].to_string();
+    let mut is_defaulted = false;
+    for attribute in declared.attributes.iter().rev() {
+        let AttributeKind::Derive(traits) = &attribute.kind else {
+            continue;
+        };
+        let kept: Vec<&str> = traits
+            .iter()
+            .map(String::as_str)
+            .filter(|path| path.rsplit("::").next() != Some("Default"))
+            .collect();
+        if kept.len() == traits.len() {
+            continue;
+        }
+        is_defaulted = true;
+        let derive = match kept.is_empty() {
+            true => String::new(),
+            false => format!("#[derive({})]", kept.join(", ")),
+        };
+        let lines = logic[attribute.at.clone()].matches('\n').count();
+        above.replace_range(
+            attribute.at.start - first..attribute.at.end - first,
+            &(derive + &"\n".repeat(lines)),
+        );
+    }
+    (above, is_defaulted)
 }
 
 fn context_type_name(fn_name: &str) -> String {
@@ -935,66 +833,34 @@ fn without_lifted(logic: &str, lifted: &[&LiftedFrom]) -> String {
 
 /// The type parameters written between the `<` and the `>` of `Props`, as the component fn takes them: `("<T: Clone + 'static>", "<T>")`. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets; a default stays on the struct alone, where the builder starts at it, since a function takes none.
 fn type_parameters(generics: &str) -> (String, String) {
-    let params: Vec<String> = split_top_level_commas(generics)
-        .iter()
-        .map(|param| {
-            let param = param.trim();
-            match find_default_sep(param) {
-                Some(at) => param[..at].trim_end().to_string(),
-                None => param.to_string(),
+    let written = format!("<{generics}>");
+    let read = Fallback::forced(|| {
+        let generics = syn::parse_str::<syn::Generics>(&written).ok()?;
+        let parameter = |parameter: &syn::GenericParam| {
+            let mut at = parameter.span().byte_range();
+            let (name, default) = match parameter {
+                syn::GenericParam::Type(ty) => {
+                    (ty.ident.to_string(), ty.default.as_ref().map(|it| it.0))
+                }
+                syn::GenericParam::Const(value) => (
+                    value.ident.to_string(),
+                    value.default.as_ref().map(|it| it.0),
+                ),
+                syn::GenericParam::Lifetime(life) => (life.lifetime.to_string(), None),
+            };
+            if let Some(default) = default {
+                at.end = default.span().byte_range().start;
             }
-        })
-        .filter(|param| !param.is_empty())
-        .collect();
-    let names: Vec<&str> = params
-        .iter()
-        .map(|param| param.split(':').next().unwrap_or(param).trim())
-        .collect();
-    (
-        format!("<{}>", params.join(", ")),
-        format!("<{}>", names.join(", ")),
-    )
-}
-
-/// The `///` lines written above a props struct, which document the component itself. A `Self::` link there names a prop of the struct, and the function the lines are copied onto has no `Self`, so it is spelled through `props_type`.
-fn component_doc<'a>(
-    struct_code: &'a str,
-    props_type: &'a str,
-) -> impl Iterator<Item = String> + 'a {
-    struct_code
-        .lines()
-        .take_while(|line| !line.trim_start().starts_with("pub"))
-        .filter(|line| line.trim_start().starts_with("///"))
-        .map(move |line| line.replace("Self::", &format!("{props_type}::")))
-}
-
-/// Removes `Default` from a `#[derive(...)]` attribute line (returning `None` if the derive becomes empty, so the caller drops the line); any non-derive line passes through unchanged.
-fn strip_default_from_derive(line: &str) -> Option<String> {
-    let t = line.trim();
-    if !t.starts_with("#[derive(") {
-        return Some(line.to_string());
-    }
-    let inner_start = t.find('(')? + 1;
-    let inner_end = t.rfind(')')?;
-    let items: Vec<&str> = t[inner_start..inner_end]
-        .split(',')
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty() && *s != "Default")
-        .collect();
-    if items.is_empty() {
-        return None;
-    }
-    Some(format!("#[derive({})]", items.join(", ")))
-}
-
-/// The line within a struct declaration that declares `name`, so a rebuilt field still points at the one the author wrote rather than at wherever it happened to land in the rebuild.
-fn field_line(lines: &[&str], name: &str) -> Option<usize> {
-    let wanted = format!("{name}:");
-    lines.iter().position(|l| {
-        l.trim_start()
-            .trim_start_matches("pub ")
-            .starts_with(&wanted)
-    })
+            (on_one_line(&written[at]), name)
+        };
+        let (declared, names): (Vec<String>, Vec<String>) =
+            generics.params.iter().map(parameter).unzip();
+        Some((
+            format!("<{}>", declared.join(", ")),
+            format!("<{}>", names.join(", ")),
+        ))
+    });
+    read.unwrap_or_else(|| (written.clone(), written))
 }
 
 /// The module a `*.preview.rsx` compiles to: previews of a component written elsewhere, beside it, under the component's name.

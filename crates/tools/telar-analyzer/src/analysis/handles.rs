@@ -13,7 +13,8 @@ use telar_parser::{
 };
 use telar_project::naming::is_ident;
 use telar_transpiler::{
-    StructBody, arm_bindings, condition_bindings, let_bindings, scan_signals, struct_declaration,
+    LetStatement, arm_bindings, condition_bindings, condition_value, let_statements,
+    struct_declaration, view_let,
 };
 
 use super::preview_header::{self, ArgList, TokenKind};
@@ -23,7 +24,7 @@ use crate::text::{name_range, utf16_to_byte};
 const HANDLE_TYPES: [&str; 5] = ["RwSignal", "ReadSignal", "Memo", "Reactive", "Binding"];
 
 /// The calls, beside `signal` and `memo`, whose result is a handle.
-const HANDLE_CONSTRUCTORS: [&str; 2] = ["Reactive::of", "Reactive::follow"];
+const HANDLE_CONSTRUCTORS: [&str; 4] = ["signal", "memo", "Reactive::of", "Reactive::follow"];
 
 /// Where a name is bound, which tells two bindings of the same name apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -436,7 +437,7 @@ impl Walk<'_, '_> {
         self.leave_scopes_above(line);
         let indent = indent_of(line);
         if self.document.arms[li as usize] {
-            let names = arm_bindings(content).unwrap_or_default();
+            let names = arm_bindings(content);
             if !self.is_matching_a_reading() {
                 self.hide(indent + 1, names);
                 return;
@@ -453,7 +454,7 @@ impl Walk<'_, '_> {
                 let Ok(header) = parse_for_header(rest) else {
                     return self.scan(li, line, 0..line.len());
                 };
-                let names = arm_bindings(&header.pattern).unwrap_or_default();
+                let names = arm_bindings(&header.pattern);
                 match header.item() {
                     LoopItem::Signal => self.bind(li, indent + 1, names.clone()),
                     LoopItem::Value => self.hide(indent + 1, names.clone()),
@@ -478,18 +479,23 @@ impl Walk<'_, '_> {
             }
             "if" | "else" => {
                 let condition = rest.strip_prefix("if ").unwrap_or(rest);
-                let names = condition_bindings(condition).unwrap_or_default();
+                let names = condition_bindings(condition);
                 let reads = condition.contains('$');
-                self.scan_around_pattern(li, line, |walk| match reads {
+                let from = line.len() - line.trim_start().len() + content.len() - condition.len();
+                let value = condition_value(condition).map_or(0, |at| from + at);
+                self.scan_around_pattern(li, line, value, |walk| match reads {
                     true => walk.bind(li, indent + 1, names),
                     false => walk.hide(indent + 1, names),
                 });
             }
             "let" => {
-                let bare = content.replace('$', "");
-                let names = let_bindings(&bare).unwrap_or_default();
-                let handle = is_handle_let(&bare);
-                self.scan_around_pattern(li, line, |walk| match handle {
+                let Some(declared) = view_let(content) else {
+                    return self.scan(li, line, 0..line.len());
+                };
+                let value = declared.value.map_or(line.len(), |at| indent + at);
+                let handle = is_handle_let(&declared);
+                let names = declared.names.into_iter().map(|bound| bound.name).collect();
+                self.scan_around_pattern(li, line, value, |walk| match handle {
                     true => walk.bind(li, indent, names),
                     false => walk.hide(indent, names),
                 });
@@ -545,12 +551,17 @@ impl Walk<'_, '_> {
         }
     }
 
-    /// Scans a line that binds what it names before its `=`: what it names after is resolved in the scope around it, the pattern in the scope `bind` opens.
-    fn scan_around_pattern(&mut self, li: u32, line: &str, bind: impl FnOnce(&mut Self)) {
-        let pattern_end = assignment_at(line).unwrap_or(0);
-        self.scan(li, line, pattern_end..line.len());
+    /// Scans a line that binds what it names before byte `value`: what it names after is resolved in the scope around it, the pattern in the scope `bind` opens.
+    fn scan_around_pattern(
+        &mut self,
+        li: u32,
+        line: &str,
+        value: usize,
+        bind: impl FnOnce(&mut Self),
+    ) {
+        self.scan(li, line, value..line.len());
         bind(self);
-        self.scan(li, line, 0..pattern_end);
+        self.scan(li, line, 0..value);
     }
 
     /// Reads the part of a line that sees what its own pattern took for each of `names`, not the reading the body under it gets.
@@ -763,109 +774,53 @@ fn field_after(rest: &str) -> Option<&str> {
 
 /// The names `logic` binds to a handle, at whatever depth.
 fn logic_handles(logic: &str) -> Vec<String> {
-    let mut names: Vec<String> = scan_signals(logic).into_iter().map(|s| s.name).collect();
-    for line in logic.lines() {
-        let statement = line.trim();
-        if let Some(name) = let_name(statement).filter(|_| is_handle_let(statement))
-            && !names.contains(&name)
-        {
-            names.push(name);
+    let mut names = Vec::new();
+    for declared in let_statements(logic).iter().filter(|it| is_handle_let(it)) {
+        for bound in &declared.names {
+            if !names.contains(&bound.name) {
+                names.push(bound.name.clone());
+            }
         }
     }
     names
 }
 
-/// Whether a `let` statement binds a handle: a constructor that returns one, or a handle type written on the binding.
-fn is_handle_let(statement: &str) -> bool {
-    if !scan_signals(statement).is_empty() {
-        return true;
-    }
-    let Some((binding, value)) = let_parts(statement) else {
-        return false;
-    };
-    let annotated = binding
-        .split_once(':')
-        .is_some_and(|(_, written)| holds_handle(written));
-    annotated
-        || HANDLE_CONSTRUCTORS.iter().any(|name| {
-            value
-                .strip_prefix(name)
-                .is_some_and(|call| call.starts_with('(') || call.starts_with("::<"))
-        })
-}
-
-/// The one name a `let` binds, when it binds a single one.
-fn let_name(statement: &str) -> Option<String> {
-    let (binding, _) = let_parts(statement)?;
-    let pattern = binding.split(':').next()?.trim();
-    let name = pattern.strip_prefix("mut ").unwrap_or(pattern).trim();
-    is_ident(name).then(|| name.to_string())
-}
-
-/// A `let` statement's pattern, with its type, and the value it is given: split at the first `=` outside the type's brackets.
-fn let_parts(statement: &str) -> Option<(&str, &str)> {
-    let rest = statement.strip_prefix("let ")?;
-    let at = assignment_at(rest)?;
-    Some((rest[..at].trim(), rest[at + 1..].trim()))
-}
-
-/// The byte index of the first `=` that assigns, outside brackets and a type's angle brackets: not part of `==`, `=>`, `<=`, `>=` or `!=`.
-fn assignment_at(text: &str) -> Option<usize> {
-    let bytes = text.as_bytes();
-    let mut depth = 0i32;
-    for (i, &b) in bytes.iter().enumerate() {
-        match b {
-            b'<' | b'(' | b'[' => depth += 1,
-            b'>' if i > 0 && bytes[i - 1] == b'-' => {}
-            b'>' | b')' | b']' => depth -= 1,
-            b'=' if depth == 0
-                && !matches!(bytes.get(i + 1), Some(b'=' | b'>'))
-                && !(i > 0 && matches!(bytes[i - 1], b'=' | b'!' | b'<' | b'>')) =>
-            {
-                return Some(i);
-            }
-            _ => {}
-        }
-    }
-    None
+/// Whether a `let` binds one name to a handle: a constructor that returns one, or a handle type written on it.
+fn is_handle_let(declared: &LetStatement) -> bool {
+    let is_annotated = declared.annotation.as_deref().is_some_and(holds_handle);
+    let is_constructed = declared
+        .call
+        .as_ref()
+        .is_some_and(|call| HANDLE_CONSTRUCTORS.contains(&call.function.as_str()));
+    declared.is_one_name && (is_annotated || is_constructed)
 }
 
 /// The props declared with a handle type: the fields of the `struct Props` in the Rust of `[logic]`, with where each is declared.
 fn reactive_props(lines: &[&str], sections: &[Section], logic: &str) -> Vec<Prop> {
-    let Some(StructBody::Named(body)) =
-        struct_declaration(logic, "Props").map(|declared| declared.body)
-    else {
-        return Vec::new();
-    };
+    let declared = struct_declaration(logic, "Props");
+    let fields = declared.map(|declared| declared.fields(logic));
+    let mut handles = fields.unwrap_or_default();
+    handles.retain(|field| holds_handle(&field.ty));
     let mut next = 0;
     lines
         .iter()
         .zip(sections)
         .enumerate()
         .filter(|(_, (_, section))| is_logic(**section))
-        .filter_map(|(i, (line, _))| {
+        .flat_map(|(i, (line, _))| {
             let from = next;
             next += line.len() + 1;
-            let column = body.start.saturating_sub(from);
-            let declared = line.get(column..line.len().min(body.end.saturating_sub(from)))?;
-            let field = without_visibility(declared.trim_start());
-            let (name, written) = field.split_once(':')?;
-            let written = written.split(['=', ',']).next().unwrap_or_default();
-            let name = name.trim();
-            (is_ident(name) && holds_handle(written)).then(|| Prop {
-                name: name.to_string(),
+            let here = handles
+                .iter()
+                .filter(|field| (from..=from + line.len()).contains(&field.at));
+            here.map(|field| Prop {
+                name: field.name.clone(),
                 line: i as u32,
-                start: column + declared.len() - field.len(),
+                start: field.at - from,
             })
+            .collect::<Vec<_>>()
         })
         .collect()
-}
-
-fn without_visibility(line: &str) -> &str {
-    ["pub(crate) ", "pub(super) ", "pub "]
-        .iter()
-        .find_map(|visibility| line.strip_prefix(visibility))
-        .unwrap_or(line)
 }
 
 /// Whether a written type holds a handle: one of [`HANDLE_TYPES`], by any path, or an `Option` of one.

@@ -18,6 +18,8 @@ mod gradient;
 #[cfg(feature = "transpile")]
 mod lexer;
 #[cfg(feature = "transpile")]
+mod logic;
+#[cfg(feature = "transpile")]
 mod package;
 #[cfg(feature = "transpile")]
 mod preview;
@@ -27,8 +29,6 @@ mod reading_advice;
 mod registry;
 #[cfg(feature = "transpile")]
 mod rust;
-#[cfg(feature = "transpile")]
-mod signal_scan;
 #[cfg(feature = "transpile")]
 mod source_map;
 #[cfg(feature = "transpile")]
@@ -52,9 +52,11 @@ mod view;
 #[cfg(feature = "transpile")]
 pub use codegen::{TranspiledSource, transpile_module_root, transpile_source};
 #[cfg(feature = "transpile")]
-pub use declaration::{StructBody, StructDeclaration, struct_declaration};
+pub use declaration::{FieldDeclaration, StructBody, StructDeclaration, struct_declaration};
 #[cfg(feature = "transpile")]
 pub use error::TranspileError;
+#[cfg(feature = "transpile")]
+pub use logic::{BoundName, HeadCall, LetStatement, let_statements, logic_bindings, view_let};
 #[cfg(feature = "transpile")]
 pub use package::{
     GeneratedFile, PackageError, PackageErrors, PackageOptions, build_index, transpile_buffer,
@@ -72,9 +74,7 @@ pub use registry::{
     role_variant, tag_attr_keys, tag_attr_specs, value_kind,
 };
 #[cfg(feature = "transpile")]
-pub use rust::{arm_bindings, condition_bindings, let_bindings};
-#[cfg(feature = "transpile")]
-pub use signal_scan::{SignalInfo, scan_locals, scan_signals};
+pub use rust::{arm_bindings, condition_bindings, condition_value};
 #[cfg(feature = "transpile")]
 pub use source_map::{ExprSpan, RsxSpan, SourceMap, nth_line};
 #[cfg(feature = "transpile")]

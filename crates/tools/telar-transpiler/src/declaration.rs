@@ -2,9 +2,16 @@
 
 use std::ops::Range;
 
+use proc_macro2::{Ident, TokenTree};
+use syn::Token;
+use syn::ext::IdentExt;
+use syn::parse::discouraged::Speculative;
+use syn::parse::{Parse, ParseStream};
+use syn::spanned::Spanned;
 use telar_project::naming::is_ident_byte;
 
-use crate::lexer::code_bytes;
+use crate::lexer::{code_bytes, on_one_line};
+use crate::rust::Fallback;
 
 /// A struct declared at the top level of a `[logic]` zone, in byte offsets of that zone.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +28,70 @@ pub struct StructDeclaration {
     pub(crate) where_clause: Option<Range<usize>>,
     /// Past its closing `}` or its `;`.
     pub(crate) end: usize,
+    /// The attributes above it, its doc comment among them.
+    pub(crate) attributes: Vec<WrittenAttribute>,
+}
+
+/// A field declared with a name, in byte offsets of the `[logic]` zone it is in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FieldDeclaration {
+    /// Its name.
+    pub name: String,
+    /// Where its name starts.
+    pub at: usize,
+    /// Its type, on one line.
+    pub ty: String,
+    /// What an inline `= expr` after its type gives it, as written.
+    pub(crate) default: Option<String>,
+    /// The attributes above it, its doc comment among them.
+    pub(crate) attributes: Vec<WrittenAttribute>,
+}
+
+/// An attribute or a line of a doc comment, and the bytes it is written on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct WrittenAttribute {
+    pub(crate) at: Range<usize>,
+    pub(crate) kind: AttributeKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AttributeKind {
+    Doc,
+    /// `#[derive(…)]`, with the path of each trait it names.
+    Derive(Vec<String>),
+    /// `#[props(…)]`, with where its options start and whether `default` is one of them.
+    Props {
+        options: usize,
+        has_default: bool,
+    },
+    Other,
+}
+
+impl StructDeclaration {
+    /// The named fields of the struct, declared in `logic`, in the order they are written.
+    ///
+    /// A field still being written keeps the text of what does not parse as its type or its value, so the compiler answers for it; one without so much as a name and a colon is passed over.
+    pub fn fields(&self, logic: &str) -> Vec<FieldDeclaration> {
+        let StructBody::Named(body) = &self.body else {
+            return Vec::new();
+        };
+        let written = &logic[body.clone()];
+        Fallback::forced(|| {
+            let Ok(Fields(fields)) = syn::parse_str(written) else {
+                return Vec::new();
+            };
+            fields
+                .into_iter()
+                .map(|field| FieldDeclaration {
+                    name: field.name.to_string(),
+                    at: body.start + field.name.span().byte_range().start,
+                    ty: on_one_line(&written[field.ty]),
+                    default: field.default.map(|value| written[value].to_string()),
+                    attributes: written_attributes(&field.attributes, written, body.start),
+                })
+                .collect()
+        })
+    }
 }
 
 /// What a declared struct holds.
@@ -37,22 +108,36 @@ pub enum StructBody {
 /// The struct `name` declared at the top level of `logic`, read as Rust: a brace in a text, a comment or a bound is none of its own, and one declared inside a function or a module is not it. `None` when there is none, or the one there is never ends.
 pub fn struct_declaration(logic: &str, name: &str) -> Option<StructDeclaration> {
     let mut depth = 0i32;
-    let named = code_bytes(logic, 0).find_map(|(at, byte)| {
+    let mut item = None;
+    let (item, named) = code_bytes(logic, 0).find_map(|(at, byte)| {
+        if !byte.is_ascii_whitespace() {
+            item.get_or_insert(at);
+        }
         match byte {
             b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth = (depth - 1).max(0),
+            b')' | b']' | b'}' => {
+                depth = (depth - 1).max(0);
+                if depth == 0 && byte == b'}' {
+                    item = None;
+                }
+            }
+            b';' if depth == 0 => item = None,
             b's' if depth == 0 && word_at(logic, at) == "struct" => {
                 let named = next_code(logic, at + "struct".len())?;
-                return (word_at(logic, named) == name).then_some(named);
+                return (word_at(logic, named) == name).then_some((item.unwrap_or(at), named));
             }
             _ => {}
         }
         None
     })?;
-    read_from_name(logic, named, name.len())
+    // What comes before a `struct` and is neither an attribute nor `pub` is a statement above it that was left without its end.
+    let is_its_own = logic[item..].starts_with('#') || word_at(logic, item) == "pub";
+    let first = line_above(logic, if is_its_own { item } else { named });
+    read_from_name(logic, first, named, name.len())
 }
 
-fn read_from_name(logic: &str, name: usize, len: usize) -> Option<StructDeclaration> {
+/// The struct whose name, `len` long, starts at `name`, and whose attributes and comments start on the line `first`.
+fn read_from_name(logic: &str, first: usize, name: usize, len: usize) -> Option<StructDeclaration> {
     let bytes = logic.as_bytes();
     let mut at = next_code(logic, name + len)?;
     let generics = match bytes[at] {
@@ -86,16 +171,150 @@ fn read_from_name(logic: &str, name: usize, len: usize) -> Option<StructDeclarat
         _ => return None,
     };
     Some(StructDeclaration {
-        lines: (line_above(logic, name), line_of(logic, last)),
+        lines: (first, line_of(logic, last)),
         body,
         name,
         generics,
         where_clause,
         end: last + 1,
+        attributes: attributes_above(logic, start_of_line(logic, first)..name),
     })
 }
 
-fn line_of(logic: &str, at: usize) -> usize {
+/// The attributes at the start of `above`, what is written up to the name of a struct.
+fn attributes_above(logic: &str, above: Range<usize>) -> Vec<WrittenAttribute> {
+    struct Above(Vec<syn::Attribute>);
+    impl Parse for Above {
+        fn parse(input: ParseStream) -> syn::Result<Self> {
+            let attributes = input.call(syn::Attribute::parse_outer)?;
+            input.parse::<proc_macro2::TokenStream>()?;
+            Ok(Self(attributes))
+        }
+    }
+    let written = &logic[above.clone()];
+    Fallback::forced(|| {
+        syn::parse_str::<Above>(written)
+            .map(|read| written_attributes(&read.0, written, above.start))
+            .unwrap_or_default()
+    })
+}
+
+/// `attributes`, parsed from `code`, which starts at byte `from`.
+fn written_attributes(
+    attributes: &[syn::Attribute],
+    code: &str,
+    from: usize,
+) -> Vec<WrittenAttribute> {
+    let kind = |attribute: &syn::Attribute| {
+        let path = attribute.path();
+        let options = match &attribute.meta {
+            _ if path.is_ident("doc") => return AttributeKind::Doc,
+            syn::Meta::List(options) => options,
+            _ => return AttributeKind::Other,
+        };
+        if path.is_ident("derive") {
+            let traits = syn::punctuated::Punctuated::<syn::Path, Token![,]>::parse_terminated;
+            let traits = options.parse_args_with(traits).unwrap_or_default();
+            let named = traits.iter().map(|path| path.span().byte_range());
+            return AttributeKind::Derive(named.map(|at| on_one_line(&code[at])).collect());
+        }
+        if path.is_ident("props") {
+            let mut words = options.tokens.clone().into_iter();
+            return AttributeKind::Props {
+                options: from + options.delimiter.span().open().byte_range().end,
+                has_default: words
+                    .any(|word| matches!(word, TokenTree::Ident(word) if word == "default")),
+            };
+        }
+        AttributeKind::Other
+    };
+    attributes
+        .iter()
+        .map(|attribute| {
+            let at = attribute.span().byte_range();
+            WrittenAttribute {
+                at: from + at.start..from + at.end,
+                kind: kind(attribute),
+            }
+        })
+        .collect()
+}
+
+/// The fields between the braces of a struct, any of them maybe half-written.
+struct Fields(Vec<Field>);
+
+struct Field {
+    attributes: Vec<syn::Attribute>,
+    name: Ident,
+    ty: Range<usize>,
+    default: Option<Range<usize>>,
+}
+
+impl Parse for Fields {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let mut fields = Vec::new();
+        while !input.is_empty() {
+            let ahead = input.fork();
+            if let Ok(field) = ahead.parse() {
+                input.advance_to(&ahead);
+                fields.push(field);
+            }
+            while !input.is_empty() && input.parse::<Option<Token![,]>>()?.is_none() {
+                input.parse::<TokenTree>()?;
+            }
+        }
+        Ok(Self(fields))
+    }
+}
+
+impl Parse for Field {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let attributes = input.call(syn::Attribute::parse_outer)?;
+        input.parse::<syn::Visibility>()?;
+        let name = input.call(Ident::parse_any)?;
+        input.parse::<Token![:]>()?;
+        let ty = bytes_of::<syn::Type>(input, |rest| rest.peek(Token![=]))?;
+        let default = match input.parse::<Option<Token![=]>>()? {
+            Some(_) => Some(bytes_of::<syn::Expr>(input, |_| false)?),
+            None => None,
+        };
+        Ok(Self {
+            attributes,
+            name,
+            ty,
+            default,
+        })
+    }
+}
+
+/// Reads a `T` that ends at a comma, at what `ends` finds or at the end of `input`, and answers the bytes it is written on: those up to the first such place where no `T` is.
+fn bytes_of<T: Parse>(
+    input: ParseStream,
+    ends: impl Fn(ParseStream) -> bool,
+) -> syn::Result<Range<usize>> {
+    let ends = |rest: ParseStream| rest.is_empty() || rest.peek(Token![,]) || ends(rest);
+    let ahead = input.fork();
+    let is_whole = ahead.parse::<T>().is_ok() && ends(&ahead);
+    let start = input.span().byte_range().start;
+    let mut bytes = start..start;
+    while !input.is_empty()
+        && match is_whole {
+            true => input.cursor() != ahead.cursor(),
+            false => !ends(input),
+        }
+    {
+        bytes.end = input.parse::<TokenTree>()?.span().byte_range().end;
+    }
+    Ok(bytes)
+}
+
+/// The byte line `line` starts at.
+pub(crate) fn start_of_line(logic: &str, line: usize) -> usize {
+    let above = logic.split_inclusive('\n').take(line);
+    above.map(str::len).sum()
+}
+
+pub(crate) fn line_of(logic: &str, at: usize) -> usize {
     logic[..at].matches('\n').count()
 }
 

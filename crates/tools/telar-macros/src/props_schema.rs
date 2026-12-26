@@ -139,9 +139,9 @@ fn number(expr: &Expr) -> Result<f64, syn::Error> {
 
 /// A doc text from `#[doc]` attributes: the literal lines unindented and joined, and any computed one (`#[doc = include_str!(…)]`) spliced in by `concat!`.
 pub fn doc_of(attrs: &[Attribute]) -> TokenStream2 {
-    enum Part {
+    enum Part<'a> {
         Lines(Vec<String>),
-        Computed(Expr),
+        Computed(&'a Expr),
     }
     let mut parts: Vec<Part> = Vec::new();
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("doc")) {
@@ -163,7 +163,7 @@ pub fn doc_of(attrs: &[Attribute]) -> TokenStream2 {
                     _ => parts.push(Part::Lines(lines)),
                 }
             }
-            computed => parts.push(Part::Computed(computed.clone())),
+            computed => parts.push(Part::Computed(computed)),
         }
     }
 

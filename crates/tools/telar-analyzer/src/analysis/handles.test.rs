@@ -58,6 +58,31 @@ row a:open b:twice c:selected d:shade e:total f:line g:maybe h:plain i:reactive_
 }
 
 #[test]
+fn a_handle_is_one_however_many_lines_declare_it() {
+    let src = "\
+[logic]
+pub struct Props {
+    #[props(into)] pub shown:
+        Reactive<bool>, pub picked: RwSignal<
+        u8,
+    >,
+}
+let open: RwSignal<bool>
+    = make();
+let twice =
+    memo(move || 2);
+let (
+    open_at,
+    plain,
+) = pair();
+[view]
+row a:open b:twice c:props.shown d:props.picked e:plain
+";
+    let names: Vec<&str> = handles(src).into_iter().map(|(_, text)| text).collect();
+    assert_eq!(names, vec!["open", "twice", "props.shown", "props.picked"]);
+}
+
+#[test]
 fn a_prop_is_a_handle_by_its_declared_type_and_only_in_the_component_views() {
     let src = "\
 [logic]

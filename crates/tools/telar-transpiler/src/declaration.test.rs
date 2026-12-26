@@ -44,6 +44,70 @@ fn a_struct_takes_the_comments_and_attributes_directly_above_it() {
 }
 
 #[test]
+fn an_attribute_above_a_struct_is_its_own_over_several_lines_and_a_statement_with_no_end_is_not() {
+    for (logic, lines) in [
+        (
+            "use a::B;\n#[derive(\n    Clone,\n    Debug,\n)]\npub struct Props;\n",
+            (1, 5),
+        ),
+        ("#[derive(Clone)] pub struct Props;\n", (0, 0)),
+        ("let half = 1\n#[derive(Clone)]\nstruct Props;\n", (1, 2)),
+    ] {
+        let declared = struct_declaration(logic, "Props").expect("it is declared");
+        assert_eq!(declared.lines, lines, "{logic}");
+        assert!(
+            matches!(&declared.attributes[..], [WrittenAttribute { kind: AttributeKind::Derive(traits), .. }] if traits[0] == "Clone"),
+            "{logic}: {:?}",
+            declared.attributes
+        );
+    }
+}
+
+#[test]
+fn a_field_half_written_keeps_its_text_and_hides_no_other() {
+    let fields = |body: &str| {
+        let logic = format!("pub struct Props {{ {body} }}");
+        let declared = struct_declaration(&logic, "Props").expect("it is declared");
+        let fields = declared.fields(&logic).into_iter();
+        fields
+            .map(|field| {
+                assert!(logic[field.at..].starts_with(&field.name), "{logic}");
+                (field.name, field.ty, field.default)
+            })
+            .collect::<Vec<_>>()
+    };
+    let field = |name: &str, ty: &str, default: Option<&str>| {
+        (
+            name.to_string(),
+            ty.to_string(),
+            default.map(str::to_string),
+        )
+    };
+    let last = || field("b", "u8", None);
+    for (written, first) in [
+        (
+            "a: HashMap<u8, Vec<u8>> = x::<u8, u8>()",
+            Some(field("a", "HashMap<u8, Vec<u8>>", Some("x::<u8, u8>()"))),
+        ),
+        ("a:", Some(field("a", "", None))),
+        ("a: Vec<", Some(field("a", "Vec<", None))),
+        ("a: u8 =", Some(field("a", "u8", Some("")))),
+        ("a: u8 = 1 +", Some(field("a", "u8", Some("1 +")))),
+        ("a: u8 c: u8", Some(field("a", "u8 c: u8", None))),
+        ("pub type: u8", Some(field("type", "u8", None))),
+        ("a", None),
+        ("#[props(into)]", None),
+    ] {
+        let expected: Vec<_> = first.into_iter().chain([last()]).collect();
+        assert_eq!(
+            fields(&format!("{written}, pub b: u8")),
+            expected,
+            "{written}"
+        );
+    }
+}
+
+#[test]
 fn another_struct_whose_name_starts_the_same_is_not_it() {
     assert_eq!(read("struct PropsBag { }\nstruct MyProps;", "Props"), None);
 }

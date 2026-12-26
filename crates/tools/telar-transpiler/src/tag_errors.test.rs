@@ -359,8 +359,34 @@ fn a_word_only_a_text_attribute_has_says_so_and_how_a_prop_would_be_written() {
     );
 }
 
+/// The module the words are in is ours: a name the author forgot to declare says so in terms of the file it is missing from.
 #[test]
-fn a_name_no_attribute_has_and_an_error_about_anything_else_keep_rustc_s_words() {
+fn a_word_that_names_nothing_says_what_the_prop_takes_or_where_a_name_is_declared() {
+    let unknown = |line: &str, word: &str| {
+        explained(
+            line,
+            &format!("kw::{word}"),
+            word,
+            "E0425",
+            &format!("cannot find value `{word}` in module `::telar::__markup::kw`"),
+        )
+    };
+    assert_eq!(
+        unknown("button transaction:edit", "edit").as_deref(),
+        Some(
+            "`edit` is no value of `transaction`, and the view sees nothing of that name: declare it with a `let` in `[logic]` or in the view above the call, or bring it in with a `use`"
+        )
+    );
+    assert_eq!(
+        unknown("button size:medium", "medium").as_deref(),
+        Some(
+            "`medium` is no value of `size`, and the view sees nothing of that name: `size` takes small, regular, large"
+        )
+    );
+}
+
+#[test]
+fn a_prop_no_component_has_and_an_error_about_anything_else_keep_rustc_s_words() {
     assert_eq!(
         explained(
             "button labl:12",
@@ -368,16 +394,6 @@ fn a_name_no_attribute_has_and_an_error_about_anything_else_keep_rustc_s_words()
             "labl",
             "E0599",
             &no_setter("labl", "ButtonProps")
-        ),
-        None
-    );
-    assert_eq!(
-        explained(
-            "button flavor:mild",
-            "kw::mild",
-            "mild",
-            "E0425",
-            "cannot find value `mild` in module `::telar::__markup::kw`"
         ),
         None
     );

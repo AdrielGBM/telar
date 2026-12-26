@@ -9,8 +9,8 @@
 #[allow(unused_imports)] use crate::*;
 
 // What a call site nests inside the panel is built where `children` stands, so it reads the panel's theme and its `Context` exactly as a child written inline would.
-#[derive(Clone, Copy)]
 #[derive(::telar::Context)]
+#[derive(Clone, Copy)]
 pub struct ThemedPanelContext {
     pub mode: &'static str,
 }

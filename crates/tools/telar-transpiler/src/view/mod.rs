@@ -245,7 +245,7 @@ pub struct ViewGen<'a> {
     classes: &'a [StyleClass],
     /// Per-widget-type variable counters, keyed by the descriptive prefix.
     counters: HashMap<String, usize>,
-    /// Identifiers the `[logic]` zone binds: what the closures the view emits capture, and so may have to copy rather than move — see [`crate::signal_scan::scan_locals`].
+    /// Identifiers the `[logic]` zone binds: what the closures the view emits capture, and so may have to copy rather than move — see [`crate::logic::logic_bindings`].
     locals: Vec<String>,
     /// Indentation depth (in 4-space units) for the current emission scope.
     indent: usize,

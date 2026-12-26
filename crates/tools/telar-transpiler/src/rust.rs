@@ -29,10 +29,10 @@ pub(crate) fn free_idents(expr: &str) -> Option<Vec<String>> {
 /// The transpiler runs inside the `app!` proc macro, where proc-macro2 hands `parse_str` to *rustc's* lexer — and rustc reports a lexer error by emitting it, not by returning it. So a `.rsx` holding `stroke_width:'0 0 2 0'` or a sentence with an `I"` in it aborted the build with a diagnostic about the macro call, from a parse whose only purpose was to ask a question and accept "I don't know" for an answer. Forced to the fallback, the same parse returns `Err` and the caller takes its other branch.
 ///
 /// Restored on drop, so the generated code `app!` parses back at the end keeps the compiler's real spans.
-struct Fallback;
+pub(crate) struct Fallback;
 
 impl Fallback {
-    fn forced<T>(parse: impl FnOnce() -> T) -> T {
+    pub(crate) fn forced<T>(parse: impl FnOnce() -> T) -> T {
         let _guard = Fallback;
         proc_macro2::fallback::force();
         parse()
@@ -41,6 +41,8 @@ impl Fallback {
 
 impl Drop for Fallback {
     fn drop(&mut self) {
+        // Every text parsed is kept, for a span to say where it stands, until told that none will ask again.
+        proc_macro2::extra::invalidate_current_thread_spans();
         proc_macro2::fallback::unforce();
     }
 }
@@ -54,7 +56,7 @@ fn unraw(ident: &Ident) -> String {
 }
 
 /// Every name a pattern introduces. `syn` gives a `PatIdent` for each one, including inside tuples, slices and struct patterns, so the walk is the whole of it — short of a match guard, whose expression binds nothing. It gives one for a constant or a bare variant such as `None` too, told apart as the compiler's lints have everyone write them: by their capital.
-fn pattern_bindings(pat: &syn::Pat) -> Vec<&Ident> {
+pub(crate) fn pattern_bindings(pat: &syn::Pat) -> Vec<&Ident> {
     struct Binder<'ast>(Vec<&'ast Ident>);
     impl<'ast> Visit<'ast> for Binder<'ast> {
         fn visit_pat_ident(&mut self, pat: &'ast syn::PatIdent) {
@@ -72,23 +74,6 @@ fn pattern_bindings(pat: &syn::Pat) -> Vec<&Ident> {
     let mut binder = Binder(Vec::new());
     binder.visit_pat(pat);
     binder.0
-}
-
-/// The names a `[view]` `let` binds, or `None` when the text is not a `let` statement.
-///
-/// A view `let` declares *inside* the closure the clone pass wraps around it, so a `$rect` written under `let rect = …` names that binding — and a prelude that clones `rect` above the closure names something which is not there yet.
-pub fn let_bindings(source: &str) -> Option<Vec<String>> {
-    let source = source.trim().trim_end_matches(';');
-    let stmt: syn::Stmt = Fallback::forced(|| syn::parse_str(&format!("{source};"))).ok()?;
-    match stmt {
-        syn::Stmt::Local(local) => Some(
-            pattern_bindings(&local.pat)
-                .into_iter()
-                .map(Ident::to_string)
-                .collect(),
-        ),
-        _ => None,
-    }
 }
 
 /// The names `items` declares that an expression could name as a value: each `fn`, `const` and `static`, and each name a `use` brings in. Nothing when the text is not a run of items.
@@ -118,39 +103,66 @@ pub(crate) fn item_value_names(items: &str) -> Vec<String> {
     names
 }
 
-/// The names an `if` condition binds, `if let Some(note) = $props.note` binding `note`; `None` for a condition that binds none, or is no Rust once its reads are written bare.
-pub fn condition_bindings(condition: &str) -> Option<Vec<String>> {
-    fn collect(expr: &syn::Expr, names: &mut Vec<String>) {
+/// The names an `if` condition binds, `if let Some(note) = $props.note` binding `note`: none where it is no Rust once its reads are written bare.
+pub fn condition_bindings(condition: &str) -> Vec<String> {
+    in_condition(condition, |lets| {
+        let bound = lets
+            .iter()
+            .flat_map(|binding| pattern_bindings(&binding.pat));
+        each_once(bound)
+    })
+}
+
+/// Where what the first `let` of an `if` condition takes apart begins, past its `=`; `None` for a condition with none.
+pub fn condition_value(condition: &str) -> Option<usize> {
+    in_condition(condition, |lets| {
+        Some(lets.first()?.eq_token.span.byte_range().end)
+    })
+}
+
+/// What `read` makes of the `let`s `condition` chains.
+fn in_condition<T: Default>(condition: &str, read: impl FnOnce(&[&syn::ExprLet]) -> T) -> T {
+    fn collect<'a>(expr: &'a syn::Expr, lets: &mut Vec<&'a syn::ExprLet>) {
         match expr {
-            syn::Expr::Let(binding) => names.extend(
-                pattern_bindings(&binding.pat)
-                    .into_iter()
-                    .map(Ident::to_string),
-            ),
+            syn::Expr::Let(binding) => lets.push(binding),
             syn::Expr::Binary(chain) if matches!(chain.op, syn::BinOp::And(_)) => {
-                collect(&chain.left, names);
-                collect(&chain.right, names);
+                collect(&chain.left, lets);
+                collect(&chain.right, lets);
             }
             _ => {}
         }
     }
-    // A read is a `$` before a name, which is no Rust; the names it binds are the same without it.
-    let bare = condition.replace('$', "");
-    let expr: syn::Expr = Fallback::forced(|| syn::parse_str(&bare)).ok()?;
-    let mut names = Vec::new();
-    collect(&expr, &mut names);
-    (!names.is_empty()).then_some(names)
+    // A read is a `$` before a name, which is no Rust; a space for it keeps every byte where it was.
+    let bare = condition.replace('$', " ");
+    Fallback::forced(|| {
+        let Ok(expr) = syn::parse_str::<syn::Expr>(&bare) else {
+            return T::default();
+        };
+        let mut lets = Vec::new();
+        collect(&expr, &mut lets);
+        read(&lets)
+    })
 }
 
-/// The names a `match` arm's pattern binds, or `None` when the text is no pattern.
-pub fn arm_bindings(pattern: &str) -> Option<Vec<String>> {
-    let arm: syn::Arm = Fallback::forced(|| syn::parse_str(&format!("{pattern} => ()"))).ok()?;
-    let mut names: Vec<String> = pattern_bindings(&arm.pat)
-        .into_iter()
-        .map(Ident::to_string)
-        .collect();
-    names.dedup();
-    Some(names)
+/// The names of `idents`, each once, in the order they come.
+fn each_once<'a>(idents: impl Iterator<Item = &'a Ident>) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for ident in idents {
+        if !names.iter().any(|name| ident == name) {
+            names.push(ident.to_string());
+        }
+    }
+    names
+}
+
+/// The names the pattern of a `match` arm, a loop or a `with:` binds: none when the text is no pattern.
+pub fn arm_bindings(pattern: &str) -> Vec<String> {
+    let arm = format!("{} => ()", pattern.replace('$', " "));
+    Fallback::forced(|| {
+        syn::parse_str::<syn::Arm>(&arm)
+            .map(|arm| each_once(pattern_bindings(&arm.pat).into_iter()))
+            .unwrap_or_default()
+    })
 }
 
 /// Whether `expr` is a Rust expression that works its value out rather than writing it: any but a literal alone, whose suffix may be a misspelled unit.

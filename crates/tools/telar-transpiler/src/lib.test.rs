@@ -483,10 +483,10 @@ fn a_bare_name_is_the_binding_not_a_theme_token() {
 #[test]
 fn a_binding_nested_inside_a_fn_is_not_in_view_scope() {
     // `props` is always bound first, whether or not `[logic]` declares anything.
-    let locals = scan_locals("let outer = 1.0;\nfn helper() {\n    let inner = 2.0;\n}\n");
+    let locals = logic_bindings("let outer = 1.0;\nfn helper() {\n    let inner = 2.0;\n}\n");
     assert_eq!(locals, vec!["props".to_string(), "outer".to_string()]);
     assert_eq!(
-        scan_locals("let (a, b) = pair();\nlet mut c: f32 = 0.0;\n"),
+        logic_bindings("let (a, b) = pair();\nlet mut c: f32 = 0.0;\n"),
         vec![
             "props".to_string(),
             "a".to_string(),
@@ -495,6 +495,98 @@ fn a_binding_nested_inside_a_fn_is_not_in_view_scope() {
         ],
         "a destructuring pattern contributes every name it binds, and a type annotation none"
     );
+}
+
+/// Every pattern a `let` takes, each long enough for the formatter to break it, and the names it binds the view: the closures of the view copy them, and a call is handed them rather than a word of the markup.
+#[test]
+fn a_pattern_the_formatter_breaks_generates_the_code_it_did_on_one_line() {
+    let long = "a_transaction_with_a_long_name";
+    let patterns = [
+        format!(
+            "let PortEdit {{ {long}, change }} = port_edit(crate::ports::the_port_of_the_node(&props));"
+        ),
+        format!(
+            "let PortEdit {{ port: {long}, change: ref change, .. }} = port_edit(crate::ports::of(&props));"
+        ),
+        format!(
+            "let ({long}, mut change) = port_edit(crate::ports::the_port_of_the_node_that_is_shown(&props));"
+        ),
+        format!(
+            "let crate::ports::PortEdit({long}, (_, [change, ..])) = port_edit(crate::ports::of_the_node(&props));"
+        ),
+        format!(
+            "let {long} @ crate::ports::PortEdit {{ change, .. }} = port_edit(crate::ports::of_the_node(&props));"
+        ),
+        format!(
+            "let Some(({long}, change)) = port_edit(crate::ports::of_the_node(&props)) else {{ return empty(&props) }};"
+        ),
+        format!(
+            "let ({long}, change): (Transaction<Option<Port>>, Box<dyn Iterator<Item = Port>>) = port_edit(&props);"
+        ),
+    ];
+    for pattern in &patterns {
+        let given = format!(
+            "[logic]\n{pattern}\n\n[view]\ncol\n    number_input transaction:{long} on_change:change\n    text \"{{{long}}} {{change}}\"\n"
+        );
+        let written = telar_parser::format::format_document(&given).unwrap();
+        assert!(
+            written.lines().count() > given.lines().count(),
+            "the formatter breaks it:\n{written}"
+        );
+        for source in [&given, &written] {
+            let code = transpile_source(source, "demo", None, None)
+                .unwrap()
+                .rust_code;
+            assert!(!code.contains("__markup::kw::"), "{code}");
+            for name in [long, "change"] {
+                assert!(
+                    code.contains(&format!("{name} = {name}.clone();")),
+                    "{name}: {code}"
+                );
+            }
+        }
+    }
+}
+
+/// What a prop says over several lines, its attribute or its type, is what it says on one, and so is what `Props` derives.
+#[test]
+fn a_prop_the_formatter_breaks_generates_the_code_it_did_on_one_line() {
+    let given = "[logic]\n#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, std::fmt::Debug, serde::Serialize)] pub struct Props { #[props(into, extend = a_function_with_a_long_name_that_answers_the_rest_of_the_options)] #[allow(dead_code)] pub title: Reactive<String>, pub(crate) pick: Handler<(crate::ports::PortOfTheNode, crate::ports::EdgeOfTheNode, crate::ports::Side)>, }\n\n[view]\ntext \"x\"\n";
+    let written = telar_parser::format::format_document(given).unwrap();
+    assert!(
+        written.lines().count() > given.lines().count() + 8,
+        "the formatter breaks it:\n{written}"
+    );
+    for source in [given, &written] {
+        let code = transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        let words: String = code.split_whitespace().collect();
+        for said in [
+            "#[derive(Clone,PartialEq,Eq,PartialOrd,Ord,Hash,std::fmt::Debug,serde::Serialize)]",
+            "#[props(into,extend=a_function_with_a_long_name_that_answers_the_rest_of_the_options",
+            "#[allow(dead_code)]pubtitle:Reactive<String>,",
+            "#[props(default)]pubpick:Handler<(crate::ports::PortOfTheNode,crate::ports::EdgeOfTheNode,crate::ports::Side",
+        ] {
+            assert!(words.contains(said), "{said}\n{source}\n{code}");
+        }
+    }
+}
+
+/// `name: Type = expr` is no Rust, so the formatter leaves it as its author broke it.
+#[test]
+fn a_default_and_the_attribute_beside_it_are_read_whole_over_several_lines() {
+    let source = "[logic]\npub struct Props {\n    #[props(\n        into,\n    )]\n    pub tone:\n        Tone =\n        Tone::of(\n            \"a, b\", // the = first\n            [1, 2],\n        ),\n    pub(crate) wide: bool = 1 < 2, pub last: u8,\n}\n\n[view]\ntext \"x\"\n";
+    let code = transpile_source(source, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    let words: String = code.split_whitespace().collect();
+    for said in [
+        "#[props(default=Tone::of(\"a,b\",//the=first[1,2],),into,)]pubtone:Tone,",
+        "#[props(default=1<2)]pubwide:bool,publast:u8,}",
+    ] {
+        assert!(words.contains(said), "{said}\n{code}");
+    }
 }
 
 /// An unrecognized first word in the view is a component call, so a `//` note used to compile into a call to a component named `//`, with the words after it read as its attributes. It builds nothing now, and it is carried into the generated file — which is what a diagnostic points at.
@@ -2533,7 +2625,7 @@ fn a_context_struct_makes_an_rsx_component_compound() {
         "the type is renamed and lifted to module scope, so children in other files can name it:\n{code}"
     );
     assert!(
-        code.contains("#[derive(Clone)]\n#[derive(::telar::Context)]\npub struct PickerContext"),
+        code.contains("#[derive(::telar::Context)]\n#[derive(Clone)]\npub struct PickerContext"),
         "and made a context, so it is provided with `in:` and read with `use_context`, never as a membership:\n{code}"
     );
     assert!(

@@ -2,7 +2,8 @@
 
 use telar_parser::{LoopItem, RsxDocument, ViewNode};
 
-use crate::rust::{arm_bindings, condition_bindings, let_bindings};
+use crate::logic::view_let;
+use crate::rust::{arm_bindings, condition_bindings};
 
 /// The types rustc says such a name is held as.
 const READINGS: [&str; 2] = ["ReadSignal<", "Memo<"];
@@ -85,7 +86,7 @@ fn visit(nodes: &[ViewNode], scope: &mut Scope, source: &str, see: &mut impl FnM
             }
             ViewNode::IfBlock(block) => {
                 see(block.line, scope);
-                let names = condition_bindings(&block.condition).unwrap_or_default();
+                let names = condition_bindings(&block.condition);
                 inside(names, reading(&block.condition), scope, |scope| {
                     visit(&block.then_branch, scope, source, see);
                 });
@@ -95,7 +96,7 @@ fn visit(nodes: &[ViewNode], scope: &mut Scope, source: &str, see: &mut impl FnM
             }
             ViewNode::ForBlock(block) => {
                 see(block.line, scope);
-                let names = arm_bindings(&block.pattern).unwrap_or_default();
+                let names = arm_bindings(&block.pattern);
                 let stands_for = match block.item() {
                     LoopItem::Signal => Bound::Item,
                     LoopItem::Value => Bound::Value,
@@ -108,7 +109,7 @@ fn visit(nodes: &[ViewNode], scope: &mut Scope, source: &str, see: &mut impl FnM
                 see(block.line, scope);
                 for arm in &block.arms {
                     see(arm.line, scope);
-                    let names = arm_bindings(&arm.pattern).unwrap_or_default();
+                    let names = arm_bindings(&arm.pattern);
                     inside(names, reading(&block.scrutinee), scope, |scope| {
                         visit(&arm.body, scope, source, see);
                     });
@@ -123,8 +124,9 @@ fn visit(nodes: &[ViewNode], scope: &mut Scope, source: &str, see: &mut impl FnM
             }
             ViewNode::LetStmt(stmt) => {
                 see(source[..stmt.source_start].matches('\n').count() + 1, scope);
-                let names = let_bindings(&stmt.source.replace('$', "")).unwrap_or_default();
-                scope.extend(names.into_iter().map(|name| (name, Bound::Value)));
+                let names = view_let(&stmt.source).into_iter();
+                let names = names.flat_map(|declared| declared.names);
+                scope.extend(names.map(|bound| (bound.name, Bound::Value)));
             }
             ViewNode::Comment(_) => {}
         }
@@ -150,10 +152,9 @@ fn reading(read: &str) -> Bound {
 /// The first place `text` names `name` without its `$` and without taking the value out of it, with the field it goes on to: `todo.label`.
 fn bare_use(text: &str, name: &str) -> Option<String> {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let bound_here = match text.trim_start().starts_with("let ") {
-        true => text.find('=').unwrap_or(0),
-        false => 0,
-    };
+    let bound_here = view_let(text)
+        .and_then(|declared| declared.value)
+        .unwrap_or(0);
     let prose = prose_of(text);
     text.match_indices(name).find_map(|(at, _)| {
         if at < bound_here || prose.iter().any(|words| words.contains(&at)) {

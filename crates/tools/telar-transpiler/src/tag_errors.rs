@@ -268,7 +268,7 @@ pub fn tag_error_message(
     }
 }
 
-/// The key `key` on a call to `tag`, an attribute of a built-in tag that the component has no prop for (E0599), or `word`, given bare to it (E0425), which rustc refuses before it looks for the prop.
+/// The key `key` on a call to `tag`, an attribute of a built-in tag that the component has no prop for (E0599), or `word`, given bare to it (E0425), which rustc refuses before it looks for the prop and which is explained whatever the key.
 fn attribute_error(
     code: &str,
     tag: &str,
@@ -276,7 +276,11 @@ fn attribute_error(
     word: Option<&str>,
     message: &str,
 ) -> Option<String> {
-    let owner = attribute_owner(key)?;
+    let Some(owner) = attribute_owner(key) else {
+        return word
+            .filter(|_| code == "E0425")
+            .map(|word| unknown_word(key, word));
+    };
     let whose = match owner {
         AttributeOwner::Text => "text".to_string(),
         AttributeOwner::Box => "a box".to_string(),
@@ -307,6 +311,17 @@ fn attribute_error(
             ))
         }
         _ => None,
+    }
+}
+
+/// `word`, given bare to the prop `key` of a call, which is no word of the markup and which nothing in reach is called.
+fn unknown_word(key: &str, word: &str) -> String {
+    let unseen = format!("`{word}` is no value of `{key}`, and the view sees nothing of that name");
+    match telar_project::vocabulary_axis(key) {
+        Some(axis) => format!("{unseen}: `{key}` takes {}", axis.words.join(", ")),
+        None => format!(
+            "{unseen}: declare it with a `let` in `[logic]` or in the view above the call, or bring it in with a `use`"
+        ),
     }
 }
 

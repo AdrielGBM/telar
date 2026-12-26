@@ -77,6 +77,65 @@ pub(crate) fn without_comments(code: &str) -> String {
     kept
 }
 
+/// `code`, a type or a bound, as written but for its comments and its line breaks.
+pub(crate) fn on_one_line(code: &str) -> String {
+    let bare = without_comments(code);
+    let words: Vec<&str> = bare.split_whitespace().collect();
+    words.join(" ")
+}
+
+/// Net change in bracket depth for `line` — `(`/`[`/`{` open, `)`/`]`/`}` close — and the last code byte on it, with literals and comments skipped.
+pub(crate) fn bracket_delta_and_last_byte(line: &str) -> (i32, Option<u8>) {
+    let bytes = line.as_bytes();
+    let mut depth = 0i32;
+    let mut last = None;
+    let mut i = 0;
+    while i < bytes.len() {
+        if let Some(end) = literal_or_comment_end(line, i) {
+            if bytes[i] != b'/' {
+                last = Some(b'"');
+            }
+            i = end;
+            continue;
+        }
+        match bytes[i] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            _ => {}
+        }
+        if !bytes[i].is_ascii_whitespace() {
+            last = Some(bytes[i]);
+        }
+        i += 1;
+    }
+    (depth, last)
+}
+
+/// Index one past the last line of the Rust statement beginning at `lines[start]`. A line comment is a unit of its own. A statement ends on a line that leaves every bracket closed and finishes with `;` or `}`, unless the next code line continues it (`.method()`, `?`, `else`). A formatter is free to break `let x =` from its value or a method chain across lines.
+pub(crate) fn statement_end(lines: &[&str], start: usize) -> usize {
+    if lines[start].trim_start().starts_with("//") {
+        return start + 1;
+    }
+    let mut depth = 0i32;
+    for (k, line) in lines.iter().enumerate().skip(start) {
+        let (delta, last) = bracket_delta_and_last_byte(line);
+        depth += delta;
+        if depth > 0 || !matches!(last, Some(b';' | b'}')) {
+            continue;
+        }
+        let next = lines[k + 1..]
+            .iter()
+            .map(|l| l.trim_start())
+            .find(|l| !l.is_empty());
+        let continues =
+            next.is_some_and(|l| l.starts_with('.') || l.starts_with('?') || l.starts_with("else"));
+        if !continues {
+            return k + 1;
+        }
+    }
+    lines.len()
+}
+
 /// Whether `code` references `ident` as a whole-word identifier, skipping string/char literals and line comments (a name that appears only inside `"..."` or after `//` is not a reference).
 pub(crate) fn contains_ident(code: &str, ident: &str) -> bool {
     ident_positions(code, ident).next().is_some()

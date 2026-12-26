@@ -9,7 +9,9 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_transpiler::{GeneratedFile, RsxSpan, SourceMap, TranspiledSource};
+use proc_macro2::{TokenStream, TokenTree};
+use telar_project::BuildFlavor;
+use telar_transpiler::{GeneratedFile, PackageOptions, RsxSpan, SourceMap, TranspiledSource};
 
 /// One package whose `src/` tree the harness transpiles. The theme is not listed: it used to be, copied out of each `app!` invocation by hand, and a copy of the one thing that decides whether `use_theme::<T>()` is typed at all is a copy that can be wrong while every snapshot passes. It is resolved the same way the editor resolves it now.
 struct Project {
@@ -44,8 +46,12 @@ fn golden_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("golden")
 }
 
-/// Transpiles one package exactly the way `app!` does — the same walk, the same component names, the same baked artifact, the same theme and prelude — because it calls the same function the macro calls. Nothing is written: the snapshots are compared against what a build *would* produce, not against what one left behind.
-fn transpile_project(project: &Project) -> Vec<GeneratedFile> {
+/// What `run` makes of the options one package is built with: the same baked artifact, the same theme and prelude.
+fn with_options<R>(
+    project: &Project,
+    flavor: BuildFlavor,
+    run: impl FnOnce(&PackageOptions<'_>) -> R,
+) -> R {
     let manifest = workspace_root().join(project.manifest);
     let src_dir = manifest.join("src");
     let telar = telar_project::TelarManifest::load(&manifest)
@@ -65,14 +71,23 @@ fn transpile_project(project: &Project) -> Vec<GeneratedFile> {
         project.name
     );
 
-    let files = telar_transpiler::transpile_package(&telar_transpiler::PackageOptions {
+    run(&PackageOptions {
         src_dir: &src_dir,
         theme_type: theme_type.as_deref(),
         assets: Some(&assets),
         prelude: telar.prelude(),
         library: telar.library,
-        flavor: telar_project::BuildFlavor::Plain,
+        flavor,
     })
+}
+
+/// Transpiles one package exactly the way `app!` does — the same walk, the same component names and the same options — because it calls the same function the macro calls. Nothing is written: the snapshots are compared against what a build *would* produce, not against what one left behind.
+fn transpile_project(project: &Project) -> Vec<GeneratedFile> {
+    let files = with_options(
+        project,
+        BuildFlavor::Plain,
+        telar_transpiler::transpile_package,
+    )
     .unwrap_or_else(|e| panic!("{} failed to transpile: {e}", project.name));
     assert!(
         !files.is_empty(),
@@ -196,6 +211,118 @@ fn generated_rust_and_source_maps_match_the_snapshots() {
         "{} snapshot(s) drifted:\n\n{}",
         failures.len(),
         failures.join("\n\n")
+    );
+}
+
+/// `source` with each statement of its `[logic]` on one line, its attributes included: what an author writes before the formatter breaks it. One holding a comment or an open string stays as it is, since joined it would say something else.
+fn on_one_line(source: &str) -> String {
+    let mut out = String::new();
+    let mut statement: Vec<&str> = Vec::new();
+    let mut is_logic = false;
+    let flush = |statement: &mut Vec<&str>| {
+        let stays = |line: &&str| line.contains("//") || line.matches('"').count() % 2 == 1;
+        let text = match statement.len() == 1 || statement.iter().any(stays) {
+            true => statement.join("\n"),
+            false => {
+                let lines: Vec<&str> = statement.iter().map(|line| line.trim()).collect();
+                lines.join(" ")
+            }
+        };
+        statement.clear();
+        text
+    };
+    for line in source.lines() {
+        let is_attributed = statement
+            .first()
+            .is_some_and(|first| first.starts_with("#["))
+            && statement.last().is_some_and(|last| last.ends_with(']'));
+        let continues = is_logic
+            && !statement.is_empty()
+            && !line.is_empty()
+            && (is_attributed || line.starts_with([' ', '}', ')', ']', '>']));
+        if !continues && !statement.is_empty() {
+            out.push_str(&flush(&mut statement));
+            out.push('\n');
+        }
+        if line.starts_with('[') {
+            is_logic = line.trim_end() == "[logic]";
+        }
+        statement.push(line);
+    }
+    out.push_str(&flush(&mut statement));
+    out.push('\n');
+    out
+}
+
+/// The words of some Rust, with nothing of how they are laid out: neither the spaces, nor the comma the formatter leaves after the last item of a list it breaks, nor what a preview quotes of its source and where from.
+fn words(code: &str) -> Vec<String> {
+    fn walk(tokens: TokenStream, out: &mut Vec<String>) {
+        let mut tokens = tokens.into_iter().peekable();
+        while let Some(token) = tokens.next() {
+            match token {
+                TokenTree::Group(group) => {
+                    out.push(format!("{:?}", group.delimiter()));
+                    walk(group.stream(), out);
+                    out.push("end".to_string());
+                }
+                TokenTree::Punct(comma) if comma.as_char() == ',' && tokens.peek().is_none() => {}
+                token => out.push(token.to_string()),
+            }
+        }
+    }
+    let unplaced: Vec<&str> = code
+        .lines()
+        .filter(|line| {
+            let line = line.trim_start();
+            !line.starts_with(".location(") && !line.starts_with(".source(")
+        })
+        .collect();
+    let tokens = unplaced.join("\n").parse();
+    let mut out = Vec::new();
+    walk(
+        tokens.expect("the generated code is made of tokens"),
+        &mut out,
+    );
+    out
+}
+
+/// The formatter breaks what an author writes on one line, so a transpiler that read any of it by its lines would refuse, or build otherwise, a file it had compiled.
+#[test]
+fn what_the_formatter_writes_generates_the_code_of_what_it_was_given() {
+    let mut broken = 0;
+    for project in PROJECTS {
+        for file in transpile_project(project) {
+            let source = std::fs::read_to_string(&file.rsx_path).expect("the file just transpiled");
+            let given = on_one_line(&source);
+            let written = telar_parser::format::format_document(&given)
+                .unwrap_or_else(|| panic!("{} is formatted", file.rsx_path.display()));
+            broken += usize::from(written.lines().count() > given.lines().count());
+            for flavor in [BuildFlavor::Plain, BuildFlavor::Hot] {
+                let [given, written] = [&given, &written].map(|source| {
+                    with_options(project, flavor, |options| {
+                        telar_transpiler::transpile_buffer(&file.rsx_path, source, options)
+                    })
+                    .map(|out| words(&out.rust_code))
+                    .unwrap_or_else(|e| panic!("{}: {e}", file.rsx_path.display()))
+                });
+                let parted = given.iter().zip(&written).position(|(a, b)| a != b);
+                let from = |words: &[String]| {
+                    let rest = words.iter().skip(parted.unwrap_or(0)).take(12);
+                    rest.cloned().collect::<Vec<_>>().join(" ")
+                };
+                assert!(
+                    given == written,
+                    "{}: formatted, it generates `{}` where it was given `{}`",
+                    file.rsx_path.display(),
+                    from(&written),
+                    from(&given),
+                );
+            }
+        }
+    }
+    assert!(
+        broken >= 50,
+        "the formatter broke a line of only {broken} files, so little was put to the test"
     );
 }
 
