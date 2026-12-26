@@ -159,6 +159,44 @@ const AXIS_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
+/// How large a box is and where its sides are, along the way it lays out what it holds and across it.
+const ORIENTED_ATTRS: &[AttrSpec] = &[
+    AttrSpec::num("main_size").doc(
+        "How long the box is along its own `axis:`: the width of a `row`, the height of a `col`, so `axis:(props.orientation) main_size:200 cross_size:4` is one line of markup for a track lying either way. It and the other sides named by an axis stand over the same side named outright, and take the lengths `width` does.",
+    ),
+    AttrSpec::num("cross_size").doc(
+        "How thick the box is across its own `axis:`: the height of a `row`, the width of a `col`.",
+    ),
+    AttrSpec::num("min_main_size").doc("The least `main_size` may be."),
+    AttrSpec::num("min_cross_size").doc("The least `cross_size` may be."),
+    AttrSpec::num("max_main_size").doc("The most `main_size` may be."),
+    AttrSpec::num("max_cross_size").doc("The most `cross_size` may be."),
+    AttrSpec::num("inset_main_start").doc(
+        "Inset from the edge the box's own `axis:` starts from: `inset_start` on a `row`, which follows the writing direction, and `inset_top` on a `col`.",
+    ),
+    AttrSpec::num("inset_main_end").doc(
+        "Inset from the edge the box's own `axis:` runs toward: `inset_end` on a `row`, `inset_bottom` on a `col`.",
+    ),
+    AttrSpec::num("inset_cross_start").doc(
+        "Inset from the first edge across the box's own `axis:`: `inset_top` on a `row`, `inset_start` on a `col`.",
+    ),
+    AttrSpec::num("inset_cross_end").doc(
+        "Inset from the second edge across the box's own `axis:`: `inset_bottom` on a `row`, `inset_end` on a `col`.",
+    ),
+    AttrSpec::num("pad_main").doc(
+        "Padding at both ends of the box's own `axis:`: `pad_x` on a `row`, `pad_y` on a `col`.",
+    ),
+    AttrSpec::num("pad_cross").doc(
+        "Padding on both sides of the box's own `axis:`: `pad_y` on a `row`, `pad_x` on a `col`.",
+    ),
+    AttrSpec::num("pad_main_start").doc(
+        "Padding before what the box lays out along its own `axis:`: `pad_start` on a `row`, `pad_top` on a `col`, over `pad_main` whatever their order.",
+    ),
+    AttrSpec::num("pad_main_end").doc(
+        "Padding after what the box lays out along its own `axis:`: `pad_end` on a `row`, `pad_bottom` on a `col`, over `pad_main` whatever their order.",
+    ),
+];
+
 /// The room a box keeps between the boxes it holds.
 const GAP_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("gap"),
@@ -183,12 +221,13 @@ pub(crate) enum LayoutPart {
     Padding,
     Alignment,
     Axis,
+    Oriented,
     Gap,
     Wrap,
 }
 
 impl LayoutPart {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Clip,
         Self::Shown,
         Self::Size,
@@ -198,6 +237,7 @@ impl LayoutPart {
         Self::Padding,
         Self::Alignment,
         Self::Axis,
+        Self::Oriented,
         Self::Gap,
         Self::Wrap,
     ];
@@ -213,6 +253,7 @@ impl LayoutPart {
             Self::Padding => PADDING_ATTRS,
             Self::Alignment => ALIGNMENT_ATTRS,
             Self::Axis => AXIS_ATTRS,
+            Self::Oriented => ORIENTED_ATTRS,
             Self::Gap => GAP_ATTRS,
             Self::Wrap => WRAP_ATTRS,
         }
@@ -222,21 +263,22 @@ impl LayoutPart {
 /// What of a layout `tag` has, which decides the layout attributes it takes: a paragraph or a drawing is a box of its own with nothing inside to keep from its edges or to place, an `image` keeps its picture from its edges, a `scroll` or a `mask` holds one content it places nothing of, and an `overlay` is as large as the surface, with nothing beside it. Nothing for a tag that is not laid out by itself.
 fn layout_parts(tag: &str) -> &'static [LayoutPart] {
     use LayoutPart::{
-        Alignment, Aspect, Axis, Clip, Gap, Limit, Padding, Placement, Shown, Size, Wrap,
+        Alignment, Aspect, Axis, Clip, Gap, Limit, Oriented, Padding, Placement, Shown, Size, Wrap,
     };
     match tag {
         "box" | "row" | "col" => &[
-            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Gap, Wrap,
+            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Oriented, Gap,
+            Wrap,
         ],
         "lazy" => &[
-            Clip, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Gap, Wrap,
+            Clip, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Oriented, Gap, Wrap,
         ],
         "grid" => &[
             Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Gap,
         ],
         "mask" => &[Clip, Shown, Size, Limit, Aspect, Placement, Padding],
         "outlet" => &[
-            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis,
+            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis, Oriented,
         ],
         "scroll" => &[Shown, Size, Limit, Aspect, Placement, Padding],
         "overlay" | "layer" => &[Shown, Limit, Padding, Alignment, Axis, Gap, Wrap],
@@ -307,6 +349,12 @@ pub(crate) fn idle_layout_attr_error(tag: &str, key: &str) -> Option<String> {
         ),
         LayoutPart::Padding => format!(
             "`{key}:` keeps room around what a box holds, and `{tag}` holds nothing: write it on a `box` around it, or a `margin` on it to keep what is beside it away"
+        ),
+        LayoutPart::Oriented if tag == "overlay" || tag == "layer" => format!(
+            "`{key}:` sizes or places a box by its own axis, and `{tag}` is as large as the surface: write it on the box inside"
+        ),
+        LayoutPart::Oriented => format!(
+            "`{key}:` is read by the `axis:` a box lays out what it holds along, and `{tag}` has none: name the side itself, as `width:` or `inset_top:` do, or write it on a `row` or a `col`"
         ),
         LayoutPart::Axis | LayoutPart::Wrap if tag == "grid" => format!(
             "`{key}:` lays boxes out in a line, and a `grid` places what it holds in its `cols:`: write it on a `row` or a `col`"

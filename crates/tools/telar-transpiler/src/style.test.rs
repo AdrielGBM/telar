@@ -74,6 +74,10 @@ fn logical_edge_props_map_to_their_builder_calls() {
         ("pad_end", ".pad_end(12.0)"),
         ("margin_start", ".margin_start(12.0)"),
         ("inset_end", ".inset_end(12.0)"),
+        ("main_size", ".main_size(12.0)"),
+        ("min_cross_size", ".min_cross_size(12.0)"),
+        ("pad_main_start", ".pad_main_start(12.0)"),
+        ("inset_cross_end", ".inset_cross_end(12.0)"),
     ] {
         assert_eq!(call(key, "12").as_deref(), Some(expected), "{key}");
     }

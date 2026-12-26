@@ -91,6 +91,21 @@ fn padding_is_refused_on_a_tag_that_holds_nothing_and_taken_by_one_that_holds_so
 }
 
 #[test]
+fn a_side_named_by_the_axis_is_taken_where_an_axis_is_and_refused_naming_the_side_elsewhere() {
+    for key in ["main_size", "inset_cross_end", "pad_main"] {
+        for tag in ["box", "row", "col", "lazy", "outlet"] {
+            assert_eq!(refused(tag, key), [None, None], "`{tag} {key}:`");
+        }
+        for tag in ["text", "grid", "scroll", "canvas"] {
+            for why in refused(tag, key) {
+                let why = why.unwrap_or_else(|| panic!("`{tag} {key}:` is taken"));
+                assert!(why.contains("name the side itself"), "{why}");
+            }
+        }
+    }
+}
+
+#[test]
 fn every_layout_attribute_is_taken_or_refused_saying_why() {
     let keys: std::collections::BTreeSet<&str> = builtin_tags()
         .iter()

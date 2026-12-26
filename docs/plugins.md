@@ -397,6 +397,23 @@ side alone has the other worked out through the ratio, as an `image` does. A com
 dialog or a notice, says `#[props(layer)]` on its props struct, and a call that places it is a compile error. From
 Rust, `telar::place_item(item.layout_node(), |s| …)?` places an item the same way. A component that passes on children it was handed can have for its root a loop or a reading `if` or `match` written among them, a box that takes no part in layout: a call placing it with anything but `shown:` is an error when it is built.
 
+### Laying out along an axis the caller chooses
+
+A component that lies along either axis, a slider or a split pane, sizes itself along the way it runs and across it,
+and `axis:(props.axis)` says which way that is. The keys of the
+main axis follow it, where `width` and `height` would have to be chosen between:
+
+| Key | Along or across |
+| --- | --- |
+| `main_size`, `min_main_size`, `max_main_size` | the size along the axis |
+| `cross_size`, `min_cross_size`, `max_cross_size` | the size across it |
+| `pad_main`, `pad_main_start`, `pad_main_end`, `pad_cross` | the padding |
+| `inset_main_start`, `inset_main_end`, `inset_cross_start`, `inset_cross_end` | the place of a box out of the flow, along the axis and across it of its own `axis:` |
+
+The start along a row, and across a column, is the side the text starts from; down the surface it is the top. A row
+laid out in reverse keeps its start where the text starts. A box with no axis to run along, a `grid`, a `text` or a
+picture, refuses them, and a side named outright (`width`, `pad_top`) gives way to one named by the axis.
+
 ### Controls joined into one shape
 
 A box that lays controls edge to edge as one shape, a split button or a field with an action beside it, says

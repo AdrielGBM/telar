@@ -82,6 +82,102 @@ fn an_axis_lays_children_as_the_row_or_the_column_along_it() {
 
 /// The point of keeping the style a node was built from: a logical edge resolves against whichever direction is current, from the intent, rather than being un-swapped from a physical edge that no longer says which one it was.
 #[test]
+fn a_size_or_a_side_named_by_the_axis_is_the_one_it_is_on_a_box_laid_out_that_way() {
+    use crate::Axis::{Horizontal, Vertical};
+    type Declare = fn(LayoutStyle) -> LayoutStyle;
+    let cases: [(Declare, Declare, Declare); 14] = [
+        (|s| s.main_size(9.0), |s| s.width(9.0), |s| s.height(9.0)),
+        (|s| s.cross_size(9.0), |s| s.height(9.0), |s| s.width(9.0)),
+        (
+            |s| s.min_main_size(9.0),
+            |s| s.min_width(9.0),
+            |s| s.min_height(9.0),
+        ),
+        (
+            |s| s.min_cross_size(9.0),
+            |s| s.min_height(9.0),
+            |s| s.min_width(9.0),
+        ),
+        (
+            |s| s.max_main_size(9.0),
+            |s| s.max_width(9.0),
+            |s| s.max_height(9.0),
+        ),
+        (
+            |s| s.max_cross_size(9.0),
+            |s| s.max_height(9.0),
+            |s| s.max_width(9.0),
+        ),
+        (|s| s.pad_main(9.0), |s| s.pad_x(9.0), |s| s.pad_y(9.0)),
+        (|s| s.pad_cross(9.0), |s| s.pad_y(9.0), |s| s.pad_x(9.0)),
+        (
+            |s| s.pad_main_start(9.0),
+            |s| s.pad_start(9.0),
+            |s| s.pad_top(9.0),
+        ),
+        (
+            |s| s.pad_main_end(9.0),
+            |s| s.pad_end(9.0),
+            |s| s.pad_bottom(9.0),
+        ),
+        (
+            |s| s.inset_main_start(9.0),
+            |s| s.inset_start(9.0),
+            |s| s.inset_top(9.0),
+        ),
+        (
+            |s| s.inset_main_end(9.0),
+            |s| s.inset_end(9.0),
+            |s| s.inset_bottom(9.0),
+        ),
+        (
+            |s| s.inset_cross_start(9.0),
+            |s| s.inset_top(9.0),
+            |s| s.inset_start(9.0),
+        ),
+        (
+            |s| s.inset_cross_end(9.0),
+            |s| s.inset_bottom(9.0),
+            |s| s.inset_end(9.0),
+        ),
+    ];
+    let kept = |style: LayoutStyle| style.accepted_by(Holds::default()).unwrap();
+    for (at, (oriented, along_a_row, along_a_column)) in cases.into_iter().enumerate() {
+        for (axis, outright) in [(Horizontal, along_a_row), (Vertical, along_a_column)] {
+            let expected = kept(outright(LayoutStyle::new().flex_axis(axis)));
+            for style in [
+                oriented(LayoutStyle::new()).flex_axis(axis),
+                oriented(LayoutStyle::new().flex_axis(axis)),
+            ] {
+                assert!(kept(style) == expected, "case {at} along {axis:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_side_named_by_the_axis_stands_over_both_sides_and_over_the_side_named_outright() {
+    let kept = |style: LayoutStyle| {
+        let style = style.accepted_by(Holds::default()).unwrap();
+        style.resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT)
+    };
+    let one_side = |px: f32| LengthPercentage::length(px);
+    let column = kept(
+        LayoutStyle::column()
+            .pad_main_start(2.0)
+            .pad_main(9.0)
+            .pad_y(5.0),
+    );
+    assert_eq!(column.padding.top, one_side(2.0));
+    assert_eq!(column.padding.bottom, one_side(9.0));
+    let row = kept(LayoutStyle::row().pad_main_end(2.0).pad_main(9.0));
+    assert_eq!(
+        (row.padding.left, row.padding.right),
+        (one_side(9.0), one_side(2.0))
+    );
+}
+
+#[test]
 fn a_logical_edge_resolves_to_the_side_the_direction_chose() {
     let style = LayoutStyle::new().margin_start(4.0);
     let ltr = style

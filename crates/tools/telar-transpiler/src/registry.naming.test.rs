@@ -140,8 +140,8 @@ fn a_key_takes_one_kind_of_value() {
     );
 }
 
-/// The keys that name an edge of a measure no key sets on every edge at once: a box in the flow has no use for either.
-const NO_EVERY_EDGE: &[&str] = &["margin", "inset"];
+/// The keys that name an edge of a measure no key sets on every edge at once: a box in the flow has no use for any.
+const NO_EVERY_EDGE: &[&str] = &["margin", "inset", "inset_main", "inset_cross"];
 
 /// The keys whose `_x` and `_y` are an offset or a factor along an axis, not an edge.
 const ALONG_AN_AXIS: &[&str] = &["shadow", "scale", "translate", "snap"];

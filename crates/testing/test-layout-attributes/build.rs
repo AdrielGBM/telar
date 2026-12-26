@@ -36,6 +36,10 @@ fn written(key: &str) -> Written {
         "height" | "min_height" => (&["110"], "", Col),
         "max_width" => (&["12"], "align:end", Row),
         "max_height" => (&["8"], "", Col),
+        "main_size" | "min_main_size" => (&["110"], "axis:row", Row),
+        "cross_size" | "min_cross_size" => (&["110"], "axis:col", Row),
+        "max_main_size" => (&["12"], "axis:row", Row),
+        "max_cross_size" => (&["12"], "axis:col", Row),
         "aspect" => (&["2", "0.5"], "width:110", Col),
         "shown" => (&["(false)"], "", Row),
         "basis" => (&["110"], "", Row),
@@ -45,11 +49,11 @@ fn written(key: &str) -> Written {
         "margin_start" | "margin_end" => (&["9"], "", Row),
         "margin_top" | "margin_bottom" => (&["9"], "", Col),
         "absolute" => (&["", "fill"], "", Row),
-        "inset_start" | "inset_end" | "inset_top" | "inset_bottom" => (&["9"], "absolute", Row),
+        "inset_start" | "inset_end" | "inset_top" | "inset_bottom" | "inset_main_start"
+        | "inset_main_end" | "inset_cross_start" | "inset_cross_end" => (&["9"], "absolute", Row),
         "sticky" => (&[""], "inset_top:0", Scroll),
-        "pad" | "pad_x" | "pad_y" | "pad_start" | "pad_end" | "pad_top" | "pad_bottom" => {
-            (&["9"], ROOM, Row)
-        }
+        "pad" | "pad_x" | "pad_y" | "pad_start" | "pad_end" | "pad_top" | "pad_bottom"
+        | "pad_main" | "pad_cross" | "pad_main_start" | "pad_main_end" => (&["9"], ROOM, Row),
         "align" => (&["start", "center", "end", "stretch"], ROOM, Row),
         "justify" => (&["start", "center", "end", "between"], ROOM, Row),
         "axis" => (&["row", "col", "row_reverse"], ROOM, Row),

@@ -512,9 +512,8 @@ impl LayoutEngine {
         self.childless(style, Holds::Scrolled)
     }
 
-    fn childless(&mut self, mut style: LayoutStyle, holds: Holds) -> Result<NodeId, LayoutError> {
-        style.refuse_idle(holds)?;
-        style.logical.holds = holds;
+    fn childless(&mut self, style: LayoutStyle, holds: Holds) -> Result<NodeId, LayoutError> {
+        let style = style.accepted_by(holds)?;
         let node = self.tree.new_leaf(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             style.arrangement(),
@@ -527,11 +526,10 @@ impl LayoutEngine {
     /// Adds a leaf whose size comes from `measure`, such as text, and returns its id.
     pub fn new_measured_leaf(
         &mut self,
-        mut style: LayoutStyle,
+        style: LayoutStyle,
         measure: MeasureFn,
     ) -> Result<NodeId, LayoutError> {
-        style.refuse_idle(Holds::Nothing)?;
-        style.logical.holds = Holds::Nothing;
+        let style = style.accepted_by(Holds::Nothing)?;
         let node = self.tree.new_measured_leaf(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
             style.arrangement(),
@@ -555,11 +553,10 @@ impl LayoutEngine {
     pub fn new_container_holding(
         &mut self,
         occupancy: Occupancy,
-        mut style: LayoutStyle,
+        style: LayoutStyle,
         children: &[NodeId],
     ) -> Result<NodeId, LayoutError> {
-        style.logical.holds = Holds::Boxes(occupancy);
-        style.refuse_idle(style.logical.holds)?;
+        let style = style.accepted_by(Holds::Boxes(occupancy))?;
         for &child in children {
             self.leave_parent(child);
         }
@@ -599,7 +596,8 @@ impl LayoutEngine {
                 .or(previous.logical.leading_margin);
             style.logical.direction = previous.logical.direction;
         }
-        style.refuse_idle(style.logical.holds)?;
+        let holds = style.logical.holds;
+        let style = style.accepted_by(holds)?;
         if self.styles.get(&node) == Some(&style) {
             return Ok(false);
         }

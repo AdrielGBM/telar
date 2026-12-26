@@ -240,6 +240,91 @@ impl Slot {
     }
 }
 
+/// A size or a side of a box named by the way the box lays out what it holds, so one style serves a box that may lie along either axis: the main axis runs across the surface for a row and down it for a column. A side across the surface starts where the text does, and one down it starts at the top, in a reversed row too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Oriented {
+    MainSize,
+    CrossSize,
+    MinMainSize,
+    MinCrossSize,
+    MaxMainSize,
+    MaxCrossSize,
+    PadMain,
+    PadCross,
+    PadMainStart,
+    PadMainEnd,
+    InsetMainStart,
+    InsetMainEnd,
+    InsetCrossStart,
+    InsetCrossEnd,
+}
+
+impl Oriented {
+    /// The name of the builder that declares it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::MainSize => "main_size",
+            Self::CrossSize => "cross_size",
+            Self::MinMainSize => "min_main_size",
+            Self::MinCrossSize => "min_cross_size",
+            Self::MaxMainSize => "max_main_size",
+            Self::MaxCrossSize => "max_cross_size",
+            Self::PadMain => "pad_main",
+            Self::PadCross => "pad_cross",
+            Self::PadMainStart => "pad_main_start",
+            Self::PadMainEnd => "pad_main_end",
+            Self::InsetMainStart => "inset_main_start",
+            Self::InsetMainEnd => "inset_main_end",
+            Self::InsetCrossStart => "inset_cross_start",
+            Self::InsetCrossEnd => "inset_cross_end",
+        }
+    }
+
+    /// Whether it names both sides of an axis, which one naming a single side is put over.
+    fn is_both_sides(self) -> bool {
+        matches!(self, Self::PadMain | Self::PadCross)
+    }
+
+    /// Declares `size` on `style` as the size or the side it is on a box that lays out along `main`.
+    fn put(self, style: LayoutStyle, main: crate::Axis, size: SizeDimension) -> LayoutStyle {
+        use crate::Axis::{Horizontal, Vertical};
+        match (self, main) {
+            (Self::MainSize, Horizontal) | (Self::CrossSize, Vertical) => style.width(size),
+            (Self::MainSize, Vertical) | (Self::CrossSize, Horizontal) => style.height(size),
+            (Self::MinMainSize, Horizontal) | (Self::MinCrossSize, Vertical) => {
+                style.min_width(size)
+            }
+            (Self::MinMainSize, Vertical) | (Self::MinCrossSize, Horizontal) => {
+                style.min_height(size)
+            }
+            (Self::MaxMainSize, Horizontal) | (Self::MaxCrossSize, Vertical) => {
+                style.max_width(size)
+            }
+            (Self::MaxMainSize, Vertical) | (Self::MaxCrossSize, Horizontal) => {
+                style.max_height(size)
+            }
+            (Self::PadMain, Horizontal) | (Self::PadCross, Vertical) => style.pad_x(size),
+            (Self::PadMain, Vertical) | (Self::PadCross, Horizontal) => style.pad_y(size),
+            (Self::PadMainStart, Horizontal) => style.pad_start(size),
+            (Self::PadMainStart, Vertical) => style.pad_top(size),
+            (Self::PadMainEnd, Horizontal) => style.pad_end(size),
+            (Self::PadMainEnd, Vertical) => style.pad_bottom(size),
+            (Self::InsetMainStart, Horizontal) | (Self::InsetCrossStart, Vertical) => {
+                style.inset_start(size)
+            }
+            (Self::InsetMainStart, Vertical) | (Self::InsetCrossStart, Horizontal) => {
+                style.inset_top(size)
+            }
+            (Self::InsetMainEnd, Horizontal) | (Self::InsetCrossEnd, Vertical) => {
+                style.inset_end(size)
+            }
+            (Self::InsetMainEnd, Vertical) | (Self::InsetCrossEnd, Horizontal) => {
+                style.inset_bottom(size)
+            }
+        }
+    }
+}
+
 /// A grid track list, which a fraction of the surface has to be written into again on every resolution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrackSlot {
@@ -352,6 +437,8 @@ enum Part {
     Lines,
     /// The columns and rows it places them in.
     Tracks,
+    /// Its size and its sides by the way it lays them out, along it and across.
+    Oriented,
 }
 
 /// What a node holds, which decides what of a style means anything on it.
@@ -433,6 +520,8 @@ pub struct LayoutStyle {
     pub(crate) logical: LogicalStyle,
     /// Every physical length as written, which [`resolve`](Self::resolve) puts against the surface and on its grid; [`inner`](Self::inner) holds them unsnapped, and a placeholder for a fraction of the surface.
     lengths: Vec<(Slot, SizeDimension)>,
+    /// The sizes and sides named by the way the box lays out what it holds, as written: which edges they are is known once the axis is, so [`accepted_by`](Self::accepted_by) puts them there and a node's style holds none.
+    oriented: Vec<(Oriented, SizeDimension)>,
     /// The grid track lists naming a fraction of the surface, kept as written for the same reason as [`surface`](Self::surface).
     tracks: Vec<(TrackSlot, Vec<TemplateTrack>)>,
     /// The room [`max_size_within`](Self::max_size_within) caps the box to, over the max it declares; `None` for a box capped by its own max alone.
@@ -453,6 +542,7 @@ impl LayoutStyle {
             },
             logical: LogicalStyle::default(),
             lengths: Vec::new(),
+            oriented: Vec::new(),
             tracks: Vec::new(),
             room: None,
         }
@@ -472,6 +562,12 @@ impl LayoutStyle {
         self.lengths.retain(|(held, _)| *held != slot);
         self.lengths.push((slot, d));
         slot.write(&mut self.inner, d);
+    }
+
+    fn put_oriented(mut self, named: Oriented, size: SizeDimension) -> Self {
+        self.oriented.retain(|(held, _)| *held != named);
+        self.oriented.push((named, size));
+        self
     }
 
     /// Sets a definite width, or `auto` when `None`, exactly as given: what the engine fills a root with is the space it was handed, already on the grid.
@@ -507,6 +603,7 @@ impl LayoutStyle {
     pub fn is_surface_relative(&self) -> bool {
         let logical = &self.logical;
         self.lengths.iter().any(|(_, d)| d.is_surface_relative())
+            || self.oriented.iter().any(|(_, d)| d.is_surface_relative())
             || !self.tracks.is_empty()
             || [
                 logical.padding_start,
@@ -521,8 +618,23 @@ impl LayoutStyle {
             .any(SizeDimension::is_surface_relative)
     }
 
+    /// The style as a node holding what `holds` says keeps it: every size and side named by the box's own axis put on the edge it is there. Refused where it declares what such a node has nothing to apply it to.
+    pub(crate) fn accepted_by(mut self, holds: Holds) -> Result<Self, LayoutError> {
+        self.logical.holds = holds;
+        self.refuse_idle(holds)?;
+        let main = match self.inner.flex_direction {
+            FlexDirection::Row | FlexDirection::RowReverse => crate::Axis::Horizontal,
+            FlexDirection::Column | FlexDirection::ColumnReverse => crate::Axis::Vertical,
+        };
+        let mut oriented = std::mem::take(&mut self.oriented);
+        oriented.sort_by_key(|(named, _)| !named.is_both_sides());
+        Ok(oriented
+            .into_iter()
+            .fold(self, |style, (named, size)| named.put(style, main, size)))
+    }
+
     /// Refuses a style that declares what a node holding what `holds` says, laid out as the style itself says, has nothing to apply it to.
-    pub(crate) fn refuse_idle(&self, holds: Holds) -> Result<(), LayoutError> {
+    fn refuse_idle(&self, holds: Holds) -> Result<(), LayoutError> {
         let idle = self
             .declared()
             .into_iter()
@@ -563,11 +675,13 @@ impl LayoutStyle {
             Part::Between => holds == Holds::Boxes(Occupancy::Many) && display != Display::Block,
             Part::Lines => holds == Holds::Boxes(Occupancy::Many) && display == Display::Flex,
             Part::Tracks => arranges && display == Display::Grid,
+            Part::Oriented => arranges && display == Display::Flex,
         }
     }
 
     /// The kind of node a declaration about a `part` it has not got was given to, and what to write in its place.
     fn why_idle(&self, holds: Holds, part: Part) -> (&'static str, &'static str) {
+        const NO_AXIS: &str = "it lays nothing out along an axis for this to be read by, so name the side itself, as `width` or `inset_top` do";
         match (holds, part) {
             (Holds::Nothing, Part::Contents) => {
                 ("a leaf", "it holds no box to be laid out in its place")
@@ -576,6 +690,14 @@ impl LayoutStyle {
                 "a box with `contents`",
                 "it takes no part in layout, so give this to the box around it, which lays out what it holds",
             ),
+            (Holds::Nothing, Part::Oriented) => ("a leaf", NO_AXIS),
+            (Holds::Scrolled, Part::Oriented) => ("a scroll", NO_AXIS),
+            (Holds::Boxes(Occupancy::Filling), Part::Oriented) => {
+                ("a box its picture fills", NO_AXIS)
+            }
+            (Holds::Boxes(_), Part::Oriented) if self.inner.display == Display::Grid => {
+                ("a grid", NO_AXIS)
+            }
             (Holds::Nothing, _) => (
                 "a leaf",
                 "it holds no box, so give this to the container around it",
@@ -725,6 +847,11 @@ impl LayoutStyle {
         .filter_map(|(name, part, declared)| declared.then_some((name, part)))
         .collect();
         declared.extend(self.lengths.iter().map(|(slot, _)| slot.speaks_of()));
+        declared.extend(
+            self.oriented
+                .iter()
+                .map(|(named, _)| (named.name(), Part::Oriented)),
+        );
         declared
     }
 
@@ -931,6 +1058,36 @@ impl LayoutStyle {
         self
     }
 
+    /// How long the box is along the way it lays out what it holds: the [`width`](Self::width) of a row, the [`height`](Self::height) of a column. This and every other size or side named by the main or the cross axis is read once the style is given to a node, whichever order the axis was set in, and stands over the same side named outright. On a style that lays nothing out in a line, a block, a grid, a leaf or a scroll, it is refused ([`LayoutError::Idle`]).
+    pub fn main_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::MainSize, size.into())
+    }
+
+    /// How thick the box is across the way it lays out what it holds: the [`height`](Self::height) of a row, the [`width`](Self::width) of a column.
+    pub fn cross_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::CrossSize, size.into())
+    }
+
+    /// The least [`main_size`](Self::main_size) may be.
+    pub fn min_main_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::MinMainSize, size.into())
+    }
+
+    /// The least [`cross_size`](Self::cross_size) may be.
+    pub fn min_cross_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::MinCrossSize, size.into())
+    }
+
+    /// The most [`main_size`](Self::main_size) may be.
+    pub fn max_main_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::MaxMainSize, size.into())
+    }
+
+    /// The most [`cross_size`](Self::cross_size) may be.
+    pub fn max_cross_size(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::MaxCrossSize, size.into())
+    }
+
     /// Caps the box at `room` on each axis on top of the [`max_width`](Self::max_width) and [`max_height`](Self::max_height) it declares, the smaller winning; a max written as a fraction of the parent cannot be compared before layout, so the room takes its place.
     pub fn max_size_within(mut self, room: Size) -> Self {
         self.room = Some(room);
@@ -1022,6 +1179,26 @@ impl LayoutStyle {
         self
     }
 
+    /// Padding at both ends of the way the box lays out what it holds: [`pad_x`](Self::pad_x) on a row, [`pad_y`](Self::pad_y) on a column. Read as [`main_size`](Self::main_size) is.
+    pub fn pad_main(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::PadMain, size.into())
+    }
+
+    /// Padding on both sides of the way the box lays out what it holds: [`pad_y`](Self::pad_y) on a row, [`pad_x`](Self::pad_x) on a column.
+    pub fn pad_cross(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::PadCross, size.into())
+    }
+
+    /// Padding before the first box it holds: [`pad_start`](Self::pad_start) on a row, [`pad_top`](Self::pad_top) on a column, over the [`pad_main`](Self::pad_main) of both ends.
+    pub fn pad_main_start(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::PadMainStart, size.into())
+    }
+
+    /// Padding after the last box it holds: [`pad_end`](Self::pad_end) on a row, [`pad_bottom`](Self::pad_bottom) on a column.
+    pub fn pad_main_end(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::PadMainEnd, size.into())
+    }
+
     /// All four margins at once, named by axis rather than by side so they follow the writing direction.
     pub fn margin(self, m: Margin) -> Self {
         self.margin_top(m.block_start)
@@ -1075,6 +1252,26 @@ impl LayoutStyle {
     pub fn inset_end(mut self, size: impl Into<SizeDimension>) -> Self {
         self.logical.inset_end = Some(size.into());
         self
+    }
+
+    /// Inset from the edge the box starts laying out what it holds from, for a node taken out of flow or made [`sticky`](Self::sticky): [`inset_start`](Self::inset_start) on a row, [`inset_top`](Self::inset_top) on a column. Read as [`main_size`](Self::main_size) is.
+    pub fn inset_main_start(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::InsetMainStart, size.into())
+    }
+
+    /// Inset from the edge it lays them out toward: [`inset_end`](Self::inset_end) on a row, [`inset_bottom`](Self::inset_bottom) on a column.
+    pub fn inset_main_end(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::InsetMainEnd, size.into())
+    }
+
+    /// Inset from the first of the two edges beside them: [`inset_top`](Self::inset_top) on a row, [`inset_start`](Self::inset_start) on a column.
+    pub fn inset_cross_start(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::InsetCrossStart, size.into())
+    }
+
+    /// Inset from the second of the two edges beside them: [`inset_bottom`](Self::inset_bottom) on a row, [`inset_end`](Self::inset_end) on a column.
+    pub fn inset_cross_end(self, size: impl Into<SizeDimension>) -> Self {
+        self.put_oriented(Oriented::InsetCrossEnd, size.into())
     }
 
     /// Reserves the room a painted stroke takes on a surface that draws it in whole cells.

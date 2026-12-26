@@ -141,6 +141,20 @@ fn a_virtual_list_stacks_its_rows_and_refuses_whatever_would_move_one_from_its_p
 }
 
 #[test]
+fn a_side_named_by_the_main_axis_is_refused_where_nothing_is_laid_out_along_one() {
+    let mut engine = LayoutEngine::new();
+    let named = || LayoutStyle::new().main_size(40.0);
+    assert_eq!(idle(engine.new_leaf(named())), Some("main_size"));
+    assert_eq!(idle(engine.new_scroll(named())), Some("main_size"));
+    assert_eq!(idle(engine.new_container(named(), &[])), Some("main_size"));
+    let grid = named().display_grid().cols(2);
+    assert_eq!(idle(engine.new_container(grid, &[])), Some("main_size"));
+    for style in [named().flex_row(), named().flex_column()] {
+        assert_eq!(idle(engine.new_container(style, &[])), None);
+    }
+}
+
+#[test]
 fn a_box_its_picture_fills_takes_padding_and_refuses_every_way_to_place_it() {
     let mut engine = LayoutEngine::new();
     let mut filled = |style| idle(engine.new_container_holding(Occupancy::Filling, style, &[]));
