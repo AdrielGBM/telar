@@ -452,3 +452,34 @@ fn a_standalone_canvas_takes_the_boundary_its_environment_states_and_a_nested_on
     let nested = NestedCanvas::new(CANVAS, two_focusables([first, second])).unwrap();
     assert!(leaves_at_the_last_stop(&nested));
 }
+
+/// How many times each of `count` texts, every one in a box that declares a color for what it holds, is asked for its style while a canvas of them is built.
+fn styles_read_per_text(count: u32) -> f32 {
+    let read = Rc::new(Cell::new(0));
+    let boxes = |read: &Rc<Cell<u32>>| -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let one = |_| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            let read = Rc::clone(read);
+            let words = crate::Text::declaring(
+                || "words".to_owned(),
+                LayoutStyle::new(),
+                move |inherited| {
+                    read.set(read.get() + 1);
+                    inherited
+                },
+            )?;
+            let held = Container::new(LayoutStyle::new(), vec![Box::new(words)])?;
+            let black = || renderer_core::Declared::default().with_color(Color::BLACK);
+            Ok(Box::new(held.declaring(black)))
+        };
+        let held = (0..count).map(one).collect::<Result<_, _>>()?;
+        Ok(Box::new(Container::new(fill(), held)?))
+    };
+    let _canvas = SurfaceCanvas::new(Size::new(100.0, 100.0), || boxes(&read)).unwrap();
+    read.get() as f32 / count as f32
+}
+
+#[test]
+fn a_text_of_a_long_canvas_is_styled_as_few_times_as_one_of_a_short_one() {
+    reset_layout_runtime();
+    assert_eq!(styles_read_per_text(200), styles_read_per_text(5));
+}

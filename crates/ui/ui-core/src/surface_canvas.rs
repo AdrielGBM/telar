@@ -168,8 +168,10 @@ impl SurfaceCanvas {
                 crate::focus::set_boundary(FocusBoundary::Release);
             }
             let _scope = root_scope();
-            let (component, root) = build()?;
-            Ok::<_, LayoutError>((ComponentList::new(UnderHandles(component)), root, signals))
+            reactive_core::batch(|| {
+                let (component, root) = build()?;
+                Ok::<_, LayoutError>((ComponentList::new(UnderHandles(component)), root, signals))
+            })
         })?;
         let (size, safe_area, scale) = signals;
         Ok(Self {

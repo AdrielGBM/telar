@@ -55,7 +55,8 @@ pub fn mount<L: LayoutItem + 'static>(
     height: u32,
 ) -> Scoped<ComponentList> {
     ui_core::set_surface_size(geometry_core::Size::new(width as f32, height as f32));
-    let mut tree = scoped(|| ComponentList::new(WindowRoot::new(Box::new(build()))));
+    let mut tree =
+        scoped(|| crate::batch(|| ComponentList::new(WindowRoot::new(Box::new(build())))));
     crate::batch(|| tree.on_event(&platform_core::Event::WindowResized { width, height }));
     tree
 }
