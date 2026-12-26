@@ -385,6 +385,7 @@ Two exceptions. [`cargo-telar`](crates/tools/cargo-telar) is a binary you instal
 | [`telar-components`](plugins/telar-components) | The widget catalog, every widget in every build. No default features; `icons` draws icon ids through `telar-icons` |
 | [`telar-navigate`](plugins/telar-navigate) | The page stack: `Navigator`, the host that animates between pages, per-tab stacks |
 | [`telar-markdown`](plugins/telar-markdown) | Markdown drawn in the catalog's look, whole or as it arrives: `markdown`; and read into blocks an application can walk: `MarkdownDocument` |
+| [`telar-grammars`](plugins/telar-grammars) | Languages for `code_view` and the code of a `markdown` to color: `common`, `all`, or one at a time, linked only where they are named |
 | [`telar-watch`](plugins/telar-watch) | Filesystem watching delivered on the UI thread: `watch_path` |
 | [`telar-dynamic`](plugins/telar-dynamic) | Decoders and transports for assets that arrive at run time, one feature each |
 | [`telar-icons`](plugins/telar-icons) | The `icon` tag for Iconify `set:name` ids, baked from local sets, your own SVGs or a provider you name, with each set's license recorded; feature `runtime` resolves ids as the app runs |

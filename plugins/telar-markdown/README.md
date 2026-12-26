@@ -33,8 +33,8 @@ letters would take away, and what is already drawn stays as it was. Colors, face
 
 - `heading_level:` is what a title of the first level is on the page: the second by default, under the page's own.
 - `languages:` are those code is colored in, by the name after its fence. Rust, `.rsx` and `diff` are built in; any
-  other is drawn plain unless a `Grammar` is given for it. `Grammars::default().with(Grammar::terminal())` adds a terminal's
-  output, by the name `ansi`.
+  other is drawn plain unless a `Grammar` is given for it, which [`telar-grammars`](../telar-grammars) has for most.
+  `Grammars::default().with(Grammar::terminal())` adds a terminal's output, by the name `ansi`.
 - `line_numbers:true` shows the numbers of the lines of code.
 - `announced:true` tells a reader each block once, as more text changes it no longer: its words, and how much there is
   of code or a table ("rust code, 12 lines"). Without it the text is read where it stands; either way nothing is heard

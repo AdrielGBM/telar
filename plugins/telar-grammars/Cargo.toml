@@ -1,0 +1,22 @@
+[package]
+name = "telar-grammars"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Languages for Telar's code_view and markdown to color: the common ones, or some two hundred."
+keywords = ["telar", "syntax", "highlighting", "ui", "gui"]
+categories = ["gui", "text-processing"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+include = ["/README.md", "/LICENSES.md", "/src/**", "/syntaxes/**"]
+
+[dependencies]
+telar-components = { workspace = true }
+
+fancy-regex = { version = "0.16.2" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+serde_json = { workspace = true }
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "dump-load", "regex-fancy"] }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
