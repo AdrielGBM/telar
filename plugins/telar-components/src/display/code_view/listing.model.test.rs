@@ -9,7 +9,6 @@ enum Change {
     Insert(u8, String),
     Remove(u8, u8),
     Spans(Vec<(u8, u8, bool)>),
-    Tokens(Vec<(u8, u8, bool)>),
     Notes(Vec<(u32, u32, bool)>),
     LineMarks(Vec<(u32, bool)>),
 }
@@ -49,7 +48,6 @@ fn made(written: &mut Written, change: &Change) {
             written.code.drain(from.min(to)..from.max(to));
         }
         Change::Spans(runs) => written.spans = spans_in(&written.code, runs),
-        Change::Tokens(runs) => written.tokens = spans_in(&written.code, runs),
         Change::Notes(notes) => {
             written.notes = notes
                 .iter()
@@ -99,8 +97,7 @@ fn changes() -> Vec<Change> {
         Change::Remove(128, 255),
         Change::Spans(vec![(0, 255, true)]),
         Change::Spans(vec![(128, 48, false), (64, 128, true)]),
-        Change::Tokens(vec![(32, 80, false), (32, 32, true)]),
-        Change::Tokens(vec![(200, 255, true)]),
+        Change::Spans(vec![(200, 255, true)]),
         Change::Notes(vec![(3, 2, true), (4, 1, false), (3, 1, true)]),
         Change::Notes(vec![(5, 9, true)]),
         Change::LineMarks(vec![(4, true), (4, false)]),
@@ -137,14 +134,14 @@ fn follows_as_built_at_once(code: &str, changes: &[&Change]) {
         code: code.into(),
         ..Written::default()
     };
-    let mut listing = Listing::new(3);
-    listing.follow(written.clone());
+    let mut listing = Listing::new(3, &CodeLanguage::Rust);
+    listing.follow(written.clone(), true);
     for change in changes {
         made(&mut written, change);
-        listing.follow(written.clone());
+        listing.follow(written.clone(), true);
     }
-    let mut at_once = Listing::new(3);
-    at_once.follow(written);
+    let mut at_once = Listing::new(3, &CodeLanguage::Rust);
+    at_once.follow(written, true);
     assert_eq!(
         shown(&listing),
         shown(&at_once),

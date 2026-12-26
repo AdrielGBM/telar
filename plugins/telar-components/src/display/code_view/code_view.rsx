@@ -103,7 +103,7 @@ pub struct CodeViewTokens {
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
 ///
-/// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`notes`](Self::notes) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
+/// Its [`language`](Self::language) colors the code's tokens, read again only from where the code changed and, for a long one, some lines a frame, plain until then, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`notes`](Self::notes) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
 /// Its code is a block a person [selects](telar::Selectable::selectable), or part of the one around it. A line is copied as it is written, tabs included; its number, its sign and what a checker said of it are not, so all of it selected is what the copy button copies.
 ///
@@ -216,14 +216,6 @@ fn frame(tone: Tone) -> Color {
 
 let size = props.size;
 let first_line = props.first_line.max(1);
-let language = props.language;
-let tokens = {
-    let code = props.code.clone();
-    memo(move || match &language {
-        CodeLanguage::Plain => Vec::new(),
-        language => language.spans(&code.get()),
-    })
-};
 let lines = {
     let (code, spans, notes, line_marks) = (
         props.code.clone(),
@@ -231,10 +223,9 @@ let lines = {
         props.notes.clone(),
         props.line_marks.clone(),
     );
-    Lines::following(first_line, move || Written {
+    Lines::following(first_line, &props.language, move || Written {
         code: code.get(),
         spans: spans.get(),
-        tokens: tokens.get(),
         notes: notes.get(),
         line_marks: line_marks.get(),
     })

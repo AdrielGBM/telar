@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use telar::highlight::{SyntaxKind, SyntaxStep};
 
+use crate::display::code_view::coloring::{Colored, Coloring};
 use crate::display::code_view::listing::{CodeSpan, TokenKind};
 
 /// Reads the tokens of a language, for a [`Grammar`] to color code with.
@@ -21,7 +22,12 @@ pub trait Highlighter: 'static {
     /// What reading remembers at the start of the code.
     fn start(&self) -> Self::State;
 
+    /// How many lines it reads a frame: as many as take it some 4 ms in a browser. A code of no more is colored as it is drawn; a longer one is drawn plain and colored that many lines at a time. Counted in lines, the same code is colored in the same frames on every target.
+    fn lines_per_frame(&self) -> usize;
+
     /// Reads `code` from byte `at` in `state`, telling `out` each token in order and, as often as it can, a place reading may start again from. Ends with [`Reading::Continue`] at the end of the code; [`Tokens::resume`] answers [`Reading::Break`] when it has read enough, and `?` hands that back.
+    ///
+    /// It may also stop by itself, with [`Reading::Break`] after telling a place, and is read on from there the next frame. One with something costly to ready before it reads does a part of it, tells the place it was handed and stops, as many frames as that takes.
     fn read(
         &self,
         code: &str,
@@ -39,7 +45,12 @@ pub type Reading = ControlFlow<()>;
 pub struct Tokens<State> {
     spans: Vec<CodeSpan>,
     places: Vec<(usize, State)>,
+    /// The byte from which a place is far enough to stop at, `None` for a reading of all there is.
+    enough: Option<usize>,
 }
+
+/// What one reading found: its tokens, the places it told, and where it stopped, `None` at the end of the code.
+pub(crate) type Found<State> = (Vec<CodeSpan>, Vec<(usize, State)>, Option<(usize, State)>);
 
 impl<State: Clone + 'static> Tokens<State> {
     /// What `highlighter` finds in the whole of `code`: what a block colors, and what a grammar's own tests compare. A token that overlaps one told before it, that runs past the end of the code or that splits a character is left out.
@@ -47,10 +58,44 @@ impl<State: Clone + 'static> Tokens<State> {
         let mut read = Self {
             spans: Vec::new(),
             places: Vec::new(),
+            enough: None,
         };
-        let _ = highlighter.read(code, 0, highlighter.start(), &mut read);
-        let mut colored = 0;
-        read.spans.retain(|span| {
+        let mut from = (0, highlighter.start());
+        while let Reading::Break(()) = highlighter.read(code, from.0, from.1, &mut read) {
+            let Some(stopped) = read.places.last() else {
+                break;
+            };
+            from = stopped.clone();
+        }
+        read.keep_fitting(code, 0);
+        read
+    }
+
+    /// What `highlighter` finds in `code` from byte `at` in `state`, stopping at the first place it tells from byte `enough` on.
+    pub(crate) fn read(
+        highlighter: &impl Highlighter<State = State>,
+        code: &str,
+        at: usize,
+        state: State,
+        enough: Option<usize>,
+    ) -> Found<State> {
+        let mut read = Self {
+            spans: Vec::new(),
+            places: Vec::new(),
+            enough,
+        };
+        let stopped = match highlighter.read(code, at, state, &mut read) {
+            Reading::Break(()) => read.places.last().cloned(),
+            Reading::Continue(()) => None,
+        };
+        read.keep_fitting(code, at);
+        (read.spans, read.places, stopped)
+    }
+
+    /// Leaves out the tokens that start before `from` or before one told earlier ends, that run past the end of `code` or that split a character.
+    fn keep_fitting(&mut self, code: &str, from: usize) {
+        let mut colored = from;
+        self.spans.retain(|span| {
             let fits = span.range.start >= colored
                 && span.range.start < span.range.end
                 && code.is_char_boundary(span.range.start)
@@ -60,7 +105,6 @@ impl<State: Clone + 'static> Tokens<State> {
             }
             fits
         });
-        read
     }
 
     /// Tells the token at `range` of the code.
@@ -68,10 +112,13 @@ impl<State: Clone + 'static> Tokens<State> {
         self.spans.push(CodeSpan::new(range, kind));
     }
 
-    /// Tells that reading may start again from byte `at` in `state` and find the rest just the same, and is answered whether to read on now.
+    /// Tells that reading may start again from byte `at` in `state` and find the rest just the same, whatever comes to be written below the line `at` is on, and is answered whether to read on now.
     pub fn resume(&mut self, at: usize, state: State) -> Reading {
         self.places.push((at, state));
-        Reading::Continue(())
+        match self.enough.is_some_and(|enough| at >= enough) {
+            true => Reading::Break(()),
+            false => Reading::Continue(()),
+        }
     }
 
     /// The tokens, in order.
@@ -88,7 +135,7 @@ impl<State: Clone + 'static> Tokens<State> {
 /// A [`Highlighter`] with its state put away, so languages of every kind are held alike.
 trait AnyHighlighter {
     fn names(&self) -> &[&str];
-    fn spans(&self, code: &str) -> Vec<CodeSpan>;
+    fn coloring(self: Rc<Self>) -> Box<dyn Coloring>;
 }
 
 impl<H: Highlighter> AnyHighlighter for H {
@@ -96,8 +143,8 @@ impl<H: Highlighter> AnyHighlighter for H {
         Highlighter::names(self)
     }
 
-    fn spans(&self, code: &str) -> Vec<CodeSpan> {
-        Tokens::of(self, code).spans
+    fn coloring(self: Rc<Self>) -> Box<dyn Coloring> {
+        Box::new(Colored::new(self))
     }
 }
 
@@ -151,14 +198,14 @@ impl CodeLanguage {
         Grammars::default().of_path(path)
     }
 
-    /// The runs of `code` this language colors, by byte range of `code`.
-    pub(crate) fn spans(&self, code: &str) -> Vec<CodeSpan> {
-        match self {
-            Self::Plain => Vec::new(),
-            Self::Rust => AnyHighlighter::spans(&RUST, code),
-            Self::Rsx => AnyHighlighter::spans(&RSX, code),
-            Self::Grammar(grammar) => grammar.0.spans(code),
-        }
+    /// What colors a code in this language, with none of it read, or `None` where nothing does.
+    pub(crate) fn coloring(&self) -> Option<Box<dyn Coloring>> {
+        Some(match self {
+            Self::Plain => return None,
+            Self::Rust => Rc::new(RUST).coloring(),
+            Self::Rsx => Rc::new(RSX).coloring(),
+            Self::Grammar(grammar) => Rc::clone(&grammar.0).coloring(),
+        })
     }
 
     fn goes_by(&self, name: &str) -> bool {
@@ -234,6 +281,10 @@ impl Highlighter for OwnSource {
     }
 
     fn start(&self) {}
+
+    fn lines_per_frame(&self) -> usize {
+        2_000
+    }
 
     fn read(&self, code: &str, at: usize, (): (), out: &mut Tokens<()>) -> Reading {
         (self.read)(code, at, &mut |found, at| {

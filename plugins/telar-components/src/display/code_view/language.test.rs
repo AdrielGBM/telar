@@ -12,6 +12,10 @@ impl Highlighter for Says {
 
     fn start(&self) {}
 
+    fn lines_per_frame(&self) -> usize {
+        1_000
+    }
+
     fn read(&self, code: &str, _: usize, (): (), out: &mut Tokens<()>) -> Reading {
         for (range, kind) in &self.1 {
             out.token(range.clone(), *kind);
@@ -96,16 +100,12 @@ fn the_block_s_own_languages_tell_where_reading_may_start_again() {
     let whole = Tokens::of(&RUST, code);
     let places: Vec<usize> = whole.places().iter().map(|(at, ())| *at).collect();
     assert_eq!(places, [11, 22]);
-    let mut rest = Tokens {
-        spans: Vec::new(),
-        places: Vec::new(),
-    };
-    let _ = Highlighter::read(&RUST, code, 11, (), &mut rest);
+    let (rest, ..) = Tokens::read(&RUST, code, 11, (), None);
     let after: Vec<_> = whole
         .spans()
         .iter()
         .filter(|span| span.range.start >= 11)
         .cloned()
         .collect();
-    assert_eq!(rest.spans(), after);
+    assert_eq!(rest, after);
 }

@@ -1,18 +1,21 @@
 //! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked or its language colors, and the messages its marks carry on rows of their own.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::ops::{Deref, Range};
 use std::rc::Rc;
 
 use telar::focus::SetPosition;
+use telar::motion::Tickable;
 use telar::{
-    Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, Span, Tone, memo, untrack,
-    use_theme_tokens,
+    Color, Declared, DecorationStyle, FontStyle, Handler, Memo, Paint, RwSignal, Span, Tone, memo,
+    signal, untrack, use_theme_tokens,
 };
 
 use crate::display::code_view::code_view::CodeViewTokens;
+use crate::display::code_view::coloring::{Coloring, Share};
+use crate::display::code_view::language::CodeLanguage;
 use crate::shared::{self, Wash};
 
 const TAB_WIDTH: usize = 4;
@@ -267,23 +270,13 @@ impl Deref for SharedRow {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Written {
     pub code: String,
-    /// The runs its caller marked, which color their text over `tokens`.
+    /// The runs its caller marked, which color their text over what its language says of it.
     pub spans: Vec<CodeSpan>,
-    /// The runs its language colors.
-    pub tokens: Vec<CodeSpan>,
     pub notes: Vec<CodeNote>,
     pub line_marks: Vec<(u32, LineMark)>,
 }
 
 impl Written {
-    /// The runs that lie in the code and start and end between its characters, in the order they win in.
-    fn runs(&self) -> impl Iterator<Item = &CodeSpan> {
-        self.spans
-            .iter()
-            .chain(&self.tokens)
-            .filter(|span| self.holds(span))
-    }
-
     fn holds(&self, span: &CodeSpan) -> bool {
         span.range.start < span.range.end
             && span.range.end <= self.code.len()
@@ -294,10 +287,11 @@ impl Written {
 
 /// The rows a block draws, numbered from its first line: one per line of the code, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a note on it carries, in the order of their columns.
 ///
-/// Told again what the block is handed, it keeps the rows of every line above the first that differs, so code that grows costs what was added to it.
+/// Told again what the block is handed, it keeps the rows of every line above the first that differs, so code that grows costs what was added to it. Its language reads a share of what changed then, and the rest as it is told to [color on](Self::color_on).
 pub(crate) struct Listing {
     first_line: u32,
     written: Written,
+    coloring: Option<Box<dyn Coloring>>,
     /// Where each line of the code starts, the empty one after a closing newline included.
     starts: Vec<usize>,
     /// The row each line drawn starts at.
@@ -316,10 +310,11 @@ struct Listed {
 }
 
 impl Listing {
-    pub(crate) fn new(first_line: u32) -> Self {
+    pub(crate) fn new(first_line: u32, language: &CodeLanguage) -> Self {
         Self {
             first_line,
             written: Written::default(),
+            coloring: language.coloring(),
             starts: vec![0],
             first_rows: Vec::new(),
             rows: Vec::new(),
@@ -365,9 +360,66 @@ impl Listing {
         self.first_line + self.first_rows.len().max(1) as u32 - 1
     }
 
-    /// Brings the rows in line with `now`, building again those from the first line it changes on.
-    pub(crate) fn follow(&mut self, now: Written) {
+    /// Whether its language read all of the code.
+    pub(crate) fn is_colored(&self) -> bool {
+        self.coloring
+            .as_ref()
+            .is_none_or(|coloring| coloring.is_finished())
+    }
+
+    /// Lets its language read on, and answers whether that changed how a row is drawn.
+    pub(crate) fn color_on(&mut self, share: Share) -> bool {
+        let Some(bytes) = self.read_on(share) else {
+            return false;
+        };
+        let lines = self.line_at_byte(bytes.start)..self.line_at_byte(bytes.end - 1) + 1;
+        let from = self.starts[lines.start];
+        let covering = Covering::of(self.runs(from), &self.written.code, &self.starts);
+        let recolored: Vec<(usize, Row)> = covering
+            .over(lines.start.min(self.first_rows.len())..lines.end.min(self.first_rows.len()))
+            .filter_map(|(line, runs)| {
+                let at = self.first_rows[line];
+                let row = &*self.rows[at].row;
+                let drawn = Drawn::of(line_at(&self.written.code, &self.starts, line));
+                let tokens = drawn.runs(runs);
+                (tokens != row.tokens).then(|| (at, Row { tokens, ..row.clone() }))
+            })
+            .collect();
+        let changed = !recolored.is_empty();
+        for (at, row) in recolored {
+            self.rows[at].row = SharedRow(Rc::new(row));
+        }
+        changed
+    }
+
+    fn read_on(&mut self, share: Share) -> Option<Range<usize>> {
+        let coloring = self.coloring.as_mut()?;
+        coloring.read_on(&self.written.code, &self.starts, share)
+    }
+
+    /// The runs that color the code from byte `from` on, in the order they win in: those that lie in the code and start and end between its characters.
+    fn runs(&self, from: usize) -> Vec<&CodeSpan> {
+        let tokens = self.coloring.as_ref().map_or(&[][..], |coloring| {
+            let spans = coloring.spans();
+            &spans[spans.partition_point(|span| span.range.end <= from)..]
+        });
+        self.written
+            .spans
+            .iter()
+            .chain(tokens)
+            .filter(|run| run.range.end > from && self.written.holds(run))
+            .collect()
+    }
+
+    /// The line the byte `at` is on.
+    fn line_at_byte(&self, at: usize) -> usize {
+        self.starts.partition_point(|&start| start <= at) - 1
+    }
+
+    /// Brings the rows in line with `now`, building again those from the first line it changes on, and lets its language read a share of the code where that changed and it is told to.
+    pub(crate) fn follow(&mut self, now: Written, reads: bool) {
         let same = shared_start(&self.written.code, &now.code);
+        let recoded = self.written.code.len() != same || now.code.len() != same;
         let line = match self.rows.is_empty() {
             true => 0,
             false => match self.first_line_changed(&now, same) {
@@ -385,6 +437,14 @@ impl Listing {
                 .map(|(at, _)| same + at + 1),
         );
         self.written = now;
+        if recoded && let Some(coloring) = &mut self.coloring {
+            coloring.changed(same, &self.starts);
+        }
+        let recolored = match reads && recoded {
+            true => self.read_on(Share::Frame),
+            false => None,
+        };
+        let line = recolored.map_or(line, |bytes| line.min(self.line_at_byte(bytes.start)));
         let kept = self
             .first_rows
             .get(line)
@@ -404,7 +464,6 @@ impl Listing {
         let revalued = recoded.and_then(|same| {
             now.spans
                 .iter()
-                .chain(&now.tokens)
                 .filter(|span| span.range.end > same && was.holds(span) != now.holds(span))
                 .map(start)
                 .min()
@@ -413,7 +472,6 @@ impl Listing {
             recoded,
             revalued,
             first_changed(&was.spans, &now.spans, start),
-            first_changed(&was.tokens, &now.tokens, start),
         ]
         .into_iter()
         .flatten()
@@ -435,50 +493,35 @@ impl Listing {
 
     /// Adds the rows of every line from `line` on.
     fn build_from(&mut self, line: usize) {
-        let written = std::mem::take(&mut self.written);
+        let written = &self.written;
         let lines = match written.code.ends_with('\n') {
             true => self.starts.len() - 1,
             false => self.starts.len(),
         };
         let from = self.starts.get(line).copied().unwrap_or(written.code.len());
-        // In the order they win in, so where two runs cover the same text the earlier one colors it.
-        let runs: Vec<&CodeSpan> = written.runs().filter(|run| run.range.end > from).collect();
-        let mut by_start: Vec<usize> = (0..runs.len()).collect();
-        by_start.sort_by_key(|&at| runs[at].range.start);
-        let mut unopened = by_start.into_iter().peekable();
-        let mut open: Vec<usize> = Vec::new();
         let marks: HashMap<u32, LineMark> = written.line_marks.iter().copied().collect();
         let mut notes: HashMap<u32, Vec<&CodeNote>> = HashMap::new();
         for note in &written.notes {
             notes.entry(note.line).or_default().push(note);
         }
-        for index in line..lines {
-            let start = self.starts[index];
-            let line = line_at(&written.code, &self.starts, index);
-            let end = start + line.len();
-            while let Some(at) = unopened.next_if(|&at| runs[at].range.start < end) {
-                open.push(at);
-            }
-            open.retain(|&at| runs[at].range.end > start);
-            open.sort_unstable();
-            let covering = open.iter().map(|&at| runs[at]).filter_map(|run| {
-                let covered = run.range.start.max(start)..run.range.end.min(end);
-                (covered.start < covered.end)
-                    .then(|| (covered.start - start..covered.end - start, run.kind))
-            });
-            let number = self.first_line + index as u32;
+        let covering = Covering::of(self.runs(from), &written.code, &self.starts);
+        let built: Vec<Vec<Row>> = covering
+            .over(line..lines)
+            .map(|(line, runs)| {
+                let number = self.first_line + line as u32;
+                line_rows(
+                    line_at(&written.code, &self.starts, line),
+                    runs,
+                    notes.get(&number).map_or(&[], Vec::as_slice),
+                    number,
+                    marks.get(&number).copied(),
+                )
+            })
+            .collect();
+        for rows in built {
             self.first_rows.push(self.rows.len());
-            for row in line_rows(
-                line,
-                covering,
-                notes.get(&number).map_or(&[], Vec::as_slice),
-                number,
-                marks.get(&number).copied(),
-            ) {
-                self.push(row);
-            }
+            rows.into_iter().for_each(|row| self.push(row));
         }
-        self.written = written;
     }
 
     fn push(&mut self, row: Row) {
@@ -503,6 +546,47 @@ impl Listing {
             },
         };
         self.rows.push(listed);
+    }
+}
+
+/// The bytes of a line a run covers, and what kind of token it is.
+type LineRun = (Range<usize>, TokenKind);
+
+/// The runs of a code, told line by line.
+struct Covering<'a> {
+    /// In the order they win in, so where two cover the same text the earlier one colors it.
+    runs: Vec<&'a CodeSpan>,
+    code: &'a str,
+    starts: &'a [usize],
+}
+
+impl<'a> Covering<'a> {
+    fn of(runs: Vec<&'a CodeSpan>, code: &'a str, starts: &'a [usize]) -> Self {
+        Self { runs, code, starts }
+    }
+
+    /// Each of `lines` with the runs on it, by their bytes in the line.
+    fn over(self, lines: Range<usize>) -> impl Iterator<Item = (usize, Vec<LineRun>)> {
+        let Self { runs, code, starts } = self;
+        let mut by_start: Vec<usize> = (0..runs.len()).collect();
+        by_start.sort_by_key(|&at| runs[at].range.start);
+        let mut unopened = by_start.into_iter().peekable();
+        let mut open: Vec<usize> = Vec::new();
+        lines.map(move |line| {
+            let start = starts[line];
+            let end = start + line_at(code, starts, line).len();
+            while let Some(at) = unopened.next_if(|&at| runs[at].range.start < end) {
+                open.push(at);
+            }
+            open.retain(|&at| runs[at].range.end > start);
+            open.sort_unstable();
+            let covering = open.iter().map(|&at| runs[at]).filter_map(|run| {
+                let covered = run.range.start.max(start)..run.range.end.min(end);
+                (covered.start < covered.end)
+                    .then(|| (covered.start - start..covered.end - start, run.kind))
+            });
+            (line, covering.collect())
+        })
     }
 }
 
@@ -541,15 +625,13 @@ fn first_changed<T: PartialEq, P: Ord>(was: &[T], now: &[T], place: impl Fn(&T) 
 /// The rows of one line: the line as it is drawn, `covering` the runs on it, then the message of each of its `notes`.
 fn line_rows<'a>(
     written: &str,
-    covering: impl Iterator<Item = (Range<usize>, TokenKind)>,
+    runs: Vec<LineRun>,
     notes: &[&'a CodeNote],
     number: u32,
     line: Option<LineMark>,
 ) -> Vec<Row> {
     let drawn = Drawn::of(written);
-    let tokens = covering
-        .map(|(range, kind)| (drawn.at(range.start)..drawn.at(range.end), kind))
-        .collect();
+    let tokens = drawn.runs(runs);
     let mut on_line: Vec<(Range<usize>, &'a CodeNote)> = notes
         .iter()
         .map(|note| (drawn.columns(written, &note.columns), *note))
@@ -604,24 +686,80 @@ struct Extent {
     widest: SharedRow,
 }
 
+/// A listing whose language reads on a share each frame until it has read all of the code.
+struct Painted {
+    listing: RefCell<Listing>,
+    /// Counts each time reading on changed a row.
+    recolored: RwSignal<u64>,
+    /// Whether this frame's share was read already, by a change to the code.
+    has_read: Cell<bool>,
+    ticker: u64,
+}
+
+impl Painted {
+    fn follow(self: &Rc<Self>, written: Written) {
+        let mut listing = self.listing.borrow_mut();
+        let was_colored = listing.is_colored();
+        let reads = was_colored || !self.has_read.get();
+        listing.follow(written, reads);
+        if !listing.is_colored() {
+            self.has_read.set(true);
+            let painted: Rc<dyn Tickable> = Rc::clone(self) as _;
+            telar::motion::register(self.ticker, Rc::downgrade(&painted));
+        }
+    }
+}
+
+impl Tickable for Painted {
+    fn tick(&self, _: web_time::Instant, scale: f32) {
+        let share = match scale > 0.0 {
+            true => Share::Frame,
+            false => Share::Rest,
+        };
+        if self.has_read.replace(false) && share == Share::Frame {
+            return;
+        }
+        if self.listing.borrow_mut().color_on(share) {
+            self.recolored.update(|count| *count += 1);
+        }
+    }
+
+    fn is_settled(&self) -> bool {
+        self.listing.borrow().is_colored()
+    }
+
+    /// Coloring is no motion: a person who asked for less of it reads the same code, colored as gently.
+    fn reducible(&self) -> bool {
+        false
+    }
+}
+
 /// A [`Listing`] that follows what its block reads, each row read on its own.
 #[derive(Clone)]
 pub(crate) struct Lines {
-    listing: Rc<RefCell<Listing>>,
+    painted: Rc<Painted>,
     extent: Memo<Extent>,
 }
 
 impl Lines {
-    /// The rows of what `written` reads, numbered from `first_line`.
-    pub(crate) fn following(first_line: u32, written: impl Fn() -> Written + 'static) -> Self {
-        let listing = Rc::new(RefCell::new(Listing::new(first_line)));
-        let followed = std::cell::Cell::new(0);
+    /// The rows of what `written` reads, in `language` and numbered from `first_line`.
+    pub(crate) fn following(
+        first_line: u32,
+        language: &CodeLanguage,
+        written: impl Fn() -> Written + 'static,
+    ) -> Self {
+        let painted = Rc::new(Painted {
+            listing: RefCell::new(Listing::new(first_line, language)),
+            recolored: signal(0),
+            has_read: Cell::new(false),
+            ticker: telar::motion::next_id(),
+        });
+        let followed = Cell::new(0);
         let extent = {
-            let listing = Rc::clone(&listing);
+            let painted = Rc::clone(&painted);
             memo(move || {
-                let written = written();
-                let mut listing = listing.borrow_mut();
-                listing.follow(written);
+                painted.follow(written());
+                let listing = painted.listing.borrow();
                 followed.set(followed.get() + 1);
                 Extent {
                     followed: followed.get(),
@@ -632,7 +770,7 @@ impl Lines {
                 }
             })
         };
-        Self { listing, extent }
+        Self { painted, extent }
     }
 
     fn read<T: Clone + PartialEq + 'static>(
@@ -665,19 +803,30 @@ impl Lines {
     pub(crate) fn line(&self, index: usize) -> Option<String> {
         untrack(|| {
             self.extent
-                .with(|_| self.listing.borrow().line(index).map(str::to_owned))
+                .with(|_| self.painted.listing.borrow().line(index).map(str::to_owned))
         })
     }
 
     /// Every line as it is written, one after another, read without following them.
     pub(crate) fn written(&self) -> String {
-        untrack(|| self.extent.with(|_| self.listing.borrow().written()))
+        untrack(|| {
+            self.extent
+                .with(|_| self.painted.listing.borrow().written())
+        })
     }
 
     /// The row at `index`, whoever reads it woken only when that row changes.
     pub(crate) fn row(&self, index: usize) -> Memo<SharedRow> {
-        let listing = Rc::clone(&self.listing);
-        self.read(move |_| listing.borrow().row(index).cloned().unwrap_or_default())
+        let painted = Rc::clone(&self.painted);
+        self.read(move |_| {
+            painted.recolored.get();
+            painted
+                .listing
+                .borrow()
+                .row(index)
+                .cloned()
+                .unwrap_or_default()
+        })
     }
 }
 
@@ -731,6 +880,13 @@ impl Drawn {
 
     fn at(&self, written: usize) -> usize {
         self.moved[written.min(self.moved.len() - 1)]
+    }
+
+    /// `runs` of the line as written, where the line as drawn has them.
+    fn runs(&self, runs: Vec<LineRun>) -> Vec<LineRun> {
+        runs.into_iter()
+            .map(|(range, kind)| (self.at(range.start)..self.at(range.end), kind))
+            .collect()
     }
 
     /// The bytes of the drawn line that 1-based character `columns` of `written` cover, both ends held to the line.

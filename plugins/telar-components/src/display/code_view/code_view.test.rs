@@ -30,8 +30,8 @@ fn spans() -> Vec<CodeSpan> {
 }
 
 fn listed(first_line: u32, written: Written) -> Vec<Row> {
-    let mut listing = Listing::new(first_line);
-    listing.follow(written);
+    let mut listing = Listing::new(first_line, &CodeLanguage::Plain);
+    listing.follow(written, true);
     all(&listing)
 }
 
@@ -206,12 +206,13 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
 /// What a copy takes of the row at each index: the line as it is written, or nothing where the row is a message.
 #[test]
 fn a_line_is_copied_as_it_is_written_and_a_message_is_not() {
-    let mut listing = Listing::new(7);
-    listing.follow(Written {
+    let mut listing = Listing::new(7, &CodeLanguage::Plain);
+    let written = Written {
         code: "\tlet a;\r\n\nx\tb\n".into(),
         notes: vec![CodeNote::new(7, 2..5).message("unused")],
         ..Written::default()
-    });
+    };
+    listing.follow(written, true);
     let lines: Vec<Option<&str>> = (0..listing.len()).map(|at| listing.line(at)).collect();
     assert_eq!(lines, [Some("\tlet a;"), None, Some(""), Some("x\tb")]);
     assert_eq!(listing.written(), "\tlet a;\n\nx\tb");
@@ -1434,6 +1435,10 @@ impl Highlighter for Initials {
 
     fn start(&self) {}
 
+    fn lines_per_frame(&self) -> usize {
+        3
+    }
+
     fn read(&self, code: &str, at: usize, (): (), out: &mut Tokens<()>) -> Reading {
         let mut start = at;
         for line in code[at..].split_inclusive('\n') {
@@ -1638,4 +1643,25 @@ fn a_block_that_follows_its_end_shows_the_last_line_as_output_arrives_until_it_i
     output.update(|code| code.push_str("later\n"));
     block.settle();
     assert!(!block.drawn().iter().any(|text| text == "later"));
+}
+
+#[test]
+fn a_long_block_is_drawn_plain_at_once_and_colored_from_the_top_as_frames_pass() {
+    let mut mounted = Mounted::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code("over\n".repeat(8))
+            .language(CodeLanguage::Grammar(Grammar::new(Initials)))
+            .line_numbers(false)
+            .copyable(false)
+            .build(),
+    );
+    assert_eq!(mounted.drawn().len(), 8);
+    assert_eq!(drawn_runs(&mounted), ["over Operator"; 3]);
+
+    telar::testing::settle_motion();
+    mounted.settle();
+
+    assert_eq!(drawn_runs(&mounted), ["over Operator"; 8]);
+    assert!(!telar::motion::has_active());
 }

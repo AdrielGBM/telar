@@ -6240,6 +6240,7 @@ dependencies = [
  "telar-dynamic",
  "telar-i18n",
  "telar-icons",
+ "telar-test-generated",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
