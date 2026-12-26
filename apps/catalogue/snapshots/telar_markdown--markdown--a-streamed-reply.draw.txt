@@ -350,10 +350,12 @@ element group
                           text 0,0 520x16.8 "More in the guide￼." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..8[] span=8..17[color=#4261edff underline=font underline-offset=font] span=17..20[] box=15x12@12 span=20..21[]
                         end
                         element group
-                          element drawing
-                            matrix 1,0,0,1,119,428
-                              matrix 1,0,0,1,2,2
-                                path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,119,428
+                                matrix 1,0,0,1,2,2
+                                  path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                                end
                               end
                             end
                           end

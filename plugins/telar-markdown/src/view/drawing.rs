@@ -49,6 +49,8 @@ pub(crate) struct Drawing {
     pub(crate) heading_level: HeadingLevel,
     /// Whether a title is a place on the page.
     pub(crate) anchors: bool,
+    /// What the application says of where a link goes, asked before the address is read.
+    pub(crate) resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
     pub(crate) on_task: Option<Handler<fn(TaskMarker)>>,
     pub(crate) outline: Memo<Rc<Outline>>,
     /// The box the document is drawn in, which tells its footnotes from those of another document on the page.
@@ -62,8 +64,18 @@ impl Drawing {
         HeadingLevel::new(shifted).unwrap_or(HeadingLevel::Six)
     }
 
-    /// Where `link` goes: a title of this document it names, or an outside address. `None` where it goes nowhere an application may.
+    /// Where `link` goes: where the application says, a title of this document it names, or an outside address. `None` where it goes nowhere the application opens.
     pub(crate) fn destination(&self, link: &Link) -> Option<Destination> {
+        let resolved = self.resolve.and_then(|resolve| resolve.run(link.clone()));
+        let destination = resolved.or_else(|| self.read_destination(link))?;
+        let is_open = match &destination {
+            Destination::External(uri) => telar::surface_uri_schemes().check(uri).is_ok(),
+            _ => true,
+        };
+        is_open.then_some(destination)
+    }
+
+    fn read_destination(&self, link: &Link) -> Option<Destination> {
         if let Some(name) = link.address.strip_prefix('#') {
             let is_here = self.outline.with(|outline| outline.has_title(name));
             return is_here.then(|| Destination::page_anchor(name));

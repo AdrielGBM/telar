@@ -1,0 +1,66 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,16,16
+                    text 0,0 520x16.8 "Pay at atlas.example￼ or at atlas.example/pay￼." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..7[] span=7..20[color=#4261edff underline=font underline-offset=font] span=20..23[] box=143.45x14.28@11.47 span=23..30[] span=30..47[color=#4261edff underline=font underline-offset=font] span=47..50[] box=15x12@12 span=50..51[]
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,155,18
+                          text 0,0 125.45x14.28 "(atlas.example.invalid)" size=11.9 family=sans-serif weight=400 color=#4261edff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,283,19
+                          matrix 1,0,0,1,2,2
+                            path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,456,17
+                          matrix 1,0,0,1,2,2
+                            path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,45
+                    text 0,0 520x16.8 "A link of a scheme nobody opens is words: run this." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..42[] span=42..50[] span=50..51[]
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,74
+                    text 0,0 520x16.8 "<img src=\"https://example.com/seen.gif\">" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..40[]
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

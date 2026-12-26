@@ -84,10 +84,12 @@ element group
                                         text 0,0 155x33.6 "Sign-in through your own provider￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..16[] span=16..33[color=#4261edff underline=font underline-offset=font] span=33..36[] box=15x12@12
                                       end
                                       element group
-                                        element drawing
-                                          matrix 1,0,0,1,439,190
-                                            matrix 1,0,0,1,2,2
-                                              path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,439,190
+                                              matrix 1,0,0,1,2,2
+                                                path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                                              end
                                             end
                                           end
                                         end

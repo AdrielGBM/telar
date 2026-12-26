@@ -21,10 +21,12 @@ element group
                     text 0,0 520x16.8 "ينتهي التجميد يوم الأحد، ثم نشغ\u{651}ل atlas export ونراجع الدليل￼." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar span=0..11[] span=11..25[weight=600] span=25..62[] span=62..74[size=12.6 family="DejaVu Sans Mono",monospace] span=74..88[] span=88..100[color=#4261edff underline=font underline-offset=font] span=100..103[] box=15x12@12 span=103..104[]
                   end
                   element group
-                    element drawing
-                      matrix 1,0,0,1,86,50
-                        matrix 1,0,0,1,2,2
-                          path M4.8,0 L0,0 L0,4.8 M0,0 L8,8 stroke=1.5 stroke-color=#4261edff
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,86,50
+                          matrix 1,0,0,1,2,2
+                            path M4.8,0 L0,0 L0,4.8 M0,0 L8,8 stroke=1.5 stroke-color=#4261edff
+                          end
                         end
                       end
                     end

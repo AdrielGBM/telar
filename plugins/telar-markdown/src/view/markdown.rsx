@@ -1,12 +1,13 @@
 [logic]
 use crate::MarkdownDocument;
-use crate::document::{Block, BlockKind, TaskMarker};
+use crate::document::{Block, BlockKind, Link, TaskMarker};
 use crate::view::blocks::{BlocksProps, blocks};
 use crate::view::drawing::{Drawing, MarkdownTokens};
 use crate::view::notes::{NotesProps, notes};
 use crate::view::outline::Outline;
 use std::cell::RefCell;
 use std::rc::Rc;
+use telar::Destination;
 use telar_components::Grammars;
 
 /// A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help, what a person wrote.
@@ -14,7 +15,7 @@ use telar_components::Grammars;
 /// Each block is drawn as what it is and stays while it is there, so a text that grows, or is edited, keeps the reader's place and what they selected, and only what changed is drawn again. It takes the ink, the face and the size of the text around it, and the width it is given.
 ///
 /// - **What it is drawn with**: titles, paragraphs, quotes and lists, a [`table`](telar_components::table) that scrolls sideways once its columns have no more room to give, a [`code_view`](telar_components::code_view) for a block of code, a [`checkbox`](telar_components::checkbox) for a task. An alert is a quote in its tone, under its name. Footnotes stand at the end, each with a link back to the words that refer to it.
-/// - **Raw HTML** is shown as it is written, never interpreted, and a picture is a link to it: nothing is fetched because a text names it.
+/// - **Raw HTML** is shown as it is written, never interpreted, and a picture is a link to it: nothing is fetched because a text names it. A link whose words read as an address of another place than the one it goes to has that place written after them.
 /// - **Direction**: each block reads in that of its first letter that has one, and in that of the page where none does. Code reads left to right.
 /// - **To a reader** it is a document: titles at their level, lists of so many items, tables with their headers, quotes and alerts by their name. The marks of a list are drawn and not heard, and no selection takes them.
 pub struct Props {
@@ -37,6 +38,9 @@ pub struct Props {
     /// Whether each title is a place on the page, reached by its words in lower case with a hyphen for each space (`#getting-started`), and a link in the text to one goes there. Off by default, since a page may hold several texts with the same titles.
     #[props(default)]
     pub anchors: bool,
+    /// Says where a link or a picture goes, asked before its address is read: the page of the application a relative path is, a route of its own. `None`, from it or in its place, leaves the address to be read: a title of the text where `anchors` is on, or an outside address of a scheme the application [opens](telar::UriSchemes). What goes nowhere is drawn as words. An answer that joins the address to one of the application's own still follows what the text wrote, which may name another host.
+    #[props(some, default)]
+    pub resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
     /// Runs when a person presses the box of a task, with its marker: the place of the `[ ]` or `[x]` in [`source`](Self::source), and whether the text has it ticked. The box shows what the text says, so it is ticked once the application writes the other into its place. `None` (the default) leaves every box to be read and not pressed.
     #[props(some, default)]
     pub on_task: Option<Handler<fn(TaskMarker)>>,
@@ -62,6 +66,7 @@ let drawing = Drawing {
     line_numbers: props.line_numbers,
     heading_level: props.heading_level,
     anchors,
+    resolve: props.resolve,
     on_task: props.on_task,
     outline: memo(move || document.with(|blocks| Rc::new(Outline::of(blocks, anchors)))),
     root: root.read_only(),

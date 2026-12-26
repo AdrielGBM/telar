@@ -32,8 +32,8 @@ letters would take away, and what is already drawn stays as it was. Colors, face
 `MarkdownTokens` holds the spaces.
 
 - `heading_level:` is what a title of the first level is on the page: the second by default, under the page's own.
-- `languages:` are those code is colored in, by the name after its fence. Rust, `.rsx` and `diff` are built in; any other
-  is drawn plain unless a `Grammar` is given for it. `Grammars::default().with(Grammar::terminal())` adds a terminal's
+- `languages:` are those code is colored in, by the name after its fence. Rust, `.rsx` and `diff` are built in; any
+  other is drawn plain unless a `Grammar` is given for it. `Grammars::default().with(Grammar::terminal())` adds a terminal's
   output, by the name `ansi`.
 - `line_numbers:true` shows the numbers of the lines of code.
 - `on_task:` runs when a person presses the box of a task, with the place of its marker in the text to write the other
@@ -119,6 +119,14 @@ Quotes and dashes are left as they were typed.
   `<br>` breaks the line, and a comment is left out.
 - **An address is as it is written.** `Link::uri()` gives the `Uri` it is, and nothing for one no application may
   open, such as `javascript:`, or one relative to something else.
+- **A link goes only where the application lets it.** One of a scheme the application does not open is drawn as words:
+  see [`UriSchemes`](../../docs/links.md). `resolve:` is asked first, with the `Link`, for what the text means by an
+  address of its own: the page a relative path is, a route of the application's. Its answer is held to the same schemes.
+- **A link says where it goes when its words say otherwise.** `[bank.example](https://other.example)` is drawn as
+  "bank.example (other.example)": words that read as an address of another host have the one the link goes to written
+  after them, in the text and not in a card, so it is seen without hovering and heard. Letters of other alphabets that
+  look like Latin ones, marks that turn the order of the letters around and names of a host written in the part before
+  an `@` are all told apart. A link whose words are no address keeps them alone.
 - **Nothing is fetched.** A picture is its address and the words that describe it, drawn as a link.
 - **A text cannot exhaust the stack.** Lists and quotes nested past 16 levels are read as plain words.
 

@@ -21,10 +21,12 @@ element group
                     text 0,0 520x31.92 "An earlier draft said Friday, then Monday 2.4.0-rc1, and the notes￼ say why.￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..3[] span=3..10[style=italic] span=10..22[] span=22..28[weight=600] span=28..35[] span=35..41[strikethrough=font] span=41..42[] span=42..51[size=12.6 family="DejaVu Sans Mono",monospace] span=51..57[] span=57..66[color=#4261edff underline=font underline-offset=font] span=66..69[] box=15x12@12 span=69..78[] span=78..81[] box=7.28x12.6@10.12
                   end
                   element group
-                    element drawing
-                      matrix 1,0,0,1,460,54
-                        matrix 1,0,0,1,2,2
-                          path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,460,54
+                          matrix 1,0,0,1,2,2
+                            path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                          end
                         end
                       end
                     end
@@ -347,10 +349,12 @@ element group
                     text 0,0 520x16.8 "A poster of the release￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..23[color=#4261edff underline=font underline-offset=font] span=23..26[] box=15x12@12
                   end
                   element group
-                    element drawing
-                      matrix 1,0,0,1,170,509
-                        matrix 1,0,0,1,2,2
-                          path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,170,509
+                          matrix 1,0,0,1,2,2
+                            path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                          end
                         end
                       end
                     end

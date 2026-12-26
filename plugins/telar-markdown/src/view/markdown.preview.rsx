@@ -1,7 +1,7 @@
 [logic]
 use crate::strings;
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, HeadingLevel, Role};
+use telar::{ControlSize, HeadingLevel, Link, Role};
 use telar_components::{ButtonProps, button, metrics};
 
 const NOTE: &str = "The export takes **two steps**: group the layers, then run `atlas export`. See [the guide](https://example.com/guide) for the formats.\n";
@@ -15,6 +15,8 @@ const CODE: &str = "A command, in no language a block colors:\n\n```sh\natlas ex
 const TABLE: &str = "| Plan | Seats | What it adds |\n| :--- | ---: | :--- |\n| Free | 1 | Three projects, and *every* format |\n| Team | 10 | Shared palettes, `atlas.toml` in the repository, and a history of thirty days for each file |\n| Studio | 200 | Sign-in through [your own provider](https://example.com/sso) |\n\nMore columns than there is room for scroll sideways:\n\n| Monday the first | Tuesday the second | Wednesday the third | Thursday the fourth | Friday the fifth |\n| --- | --- | --- | --- | --- |\n| Layers | Palettes | Export | Signing | Release |\n";
 
 const ARABIC: &str = "## خطة الإصدار\n\nينتهي **التجميد** يوم الأحد، ثم نشغّل `atlas export` ونراجع [الدليل](https://example.com/guide).\n\n1. تجميد النصوص\n2. توقيع الحزم\n\n> [!NOTE]\n> ما زالت الصيغة القديمة تُفتح.\n\nThis paragraph is in English, and keeps to the left.\n\n- قائمة\n  - وما فيها\n\n```rust\nlet ready = true;\n```\n\n| الخطة | المقاعد |\n| --- | ---: |\n| فريق | 10 |\n";
+
+const STRANGER: &str = "Pay at [atlas.example](https://atlas.example.invalid/pay) or at [atlas.example/pay](https://atlas.example/pay).\n\nA link of a scheme nobody opens is words: [run this](javascript:alert(1)).\n\n<img src=\"https://example.com/seen.gif\">\n";
 
 /// Twelve sections of a title, a paragraph and a list, longer than any window.
 fn long_document() -> String {
@@ -95,6 +97,15 @@ for _ in 0..60 {
 canvas.expect(by_role(Role::Table))?;
 canvas
     .expect(by_role(Role::NamedGroup).named(canvas.within(|| strings::text(strings::TIP))))?;
+canvas.expect_accessible()?;
+
+[preview "Written by a stranger"]
+col width:520
+    markdown source:STRANGER
+
+[play]
+canvas.expect(by_role(Role::Link(Link::default())).named("atlas.example/pay"))?;
+canvas.expect_absent(by_role(Role::Link(Link::default())).named("run this"))?;
 canvas.expect_accessible()?;
 
 [preview "Code" matrix:themes viewport:560x900]

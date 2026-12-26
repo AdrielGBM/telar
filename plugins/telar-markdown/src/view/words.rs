@@ -1,11 +1,12 @@
 //! The words of a block, drawn as one paragraph: its marks as styles, its links as links, and its references to footnotes as marks among them.
 
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
     Accessible, Destination, HeadingLevel, LayoutError, LayoutItem, LayoutStyle, PageAnchor, Props,
-    Reactive, ReadSignal, Role, Text, TextAlign, TextRun, TextWrap, box_item, use_theme_tokens,
+    Reactive, ReadSignal, Role, Text, TextAlign, TextRun, TextWrap, Uri, box_item, use_theme_tokens,
 };
 use telar_components::metrics;
 
@@ -13,6 +14,7 @@ use crate::document::{Held, Link, Marks, Picture, Words};
 use crate::view::drawing::{Drawing, declared};
 use crate::view::external_mark::{ExternalMarkProps, external_mark};
 use crate::view::reference_mark::{ReferenceMarkProps, reference_mark};
+use crate::view::true_address::{HELD, elsewhere};
 
 /// One stretch of a paragraph, drawn alike.
 #[derive(Clone, Debug, PartialEq)]
@@ -23,8 +25,8 @@ pub(crate) enum Piece {
         marks: Marks,
         to: Option<Destination>,
     },
-    /// The mark after a link that leaves the application.
-    Leaves,
+    /// The mark after a link that leaves the application, and where it goes when its words read as an address of somewhere else.
+    Leaves { elsewhere: Option<String> },
     /// The number of a footnote, and whether its note goes back to it.
     Reference { number: usize, is_first: bool },
 }
@@ -34,7 +36,7 @@ impl Piece {
     fn kind(&self) -> (u8, usize) {
         match self {
             Self::Said { .. } => (0, 0),
-            Self::Leaves => (1, 0),
+            Self::Leaves { .. } => (1, 0),
             Self::Reference { number, .. } => (2, *number),
         }
     }
@@ -43,15 +45,8 @@ impl Piece {
 /// `words` cut into what is drawn alike.
 pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
     let mut pieces = Vec::with_capacity(words.runs.len());
-    let mut leaving: Option<Destination> = None;
     for (place, run) in words.runs.iter().enumerate() {
         let to = link_of(run.held.as_ref()).and_then(|link| drawing.destination(&link));
-        if leaving.is_some() && leaving != to {
-            pieces.push(Piece::Leaves);
-        }
-        leaving = to
-            .clone()
-            .filter(|to| matches!(to, Destination::External(_)));
         let said = &words.text[run.range.clone()];
         let number = match &run.held {
             Some(Held::Footnote(label)) => drawing.outline.with(|outline| {
@@ -74,10 +69,48 @@ pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
             },
         });
     }
-    if leaving.is_some() {
-        pieces.push(Piece::Leaves);
+    with_marks(pieces)
+}
+
+/// `pieces` with the mark of each link that leaves the application after the last of its words.
+fn with_marks(pieces: Vec<Piece>) -> Vec<Piece> {
+    let text: String = pieces
+        .iter()
+        .map(|piece| match piece {
+            Piece::Said { text, .. } => text.as_str(),
+            _ => HELD,
+        })
+        .collect();
+    let mut marked = Vec::with_capacity(pieces.len());
+    let mut leaving: Option<(Uri, Range<usize>)> = None;
+    let mut at = 0;
+    for piece in pieces {
+        let (length, to) = match &piece {
+            Piece::Said { text, to, .. } => (text.len(), to.as_ref()),
+            _ => (HELD.len(), None),
+        };
+        let uri = to.and_then(|to| match to {
+            Destination::External(uri) => Some(uri.clone()),
+            _ => None,
+        });
+        let is_same = leaving.as_ref().map(|(to, _)| to) == uri.as_ref();
+        if !is_same {
+            marked.extend(leaving.take().map(|link| mark_of(&text, link)));
+        }
+        if let Some(uri) = uri {
+            leaving.get_or_insert((uri, at..at)).1.end = at + length;
+        }
+        at += length;
+        marked.push(piece);
     }
-    pieces
+    marked.extend(leaving.map(|link| mark_of(&text, link)));
+    marked
+}
+
+fn mark_of(text: &str, (uri, words): (Uri, Range<usize>)) -> Piece {
+    Piece::Leaves {
+        elsewhere: elsewhere(text, words, &uri),
+    }
 }
 
 /// Where what a run holds goes: a picture that is no link of its own, to itself.
@@ -200,7 +233,15 @@ fn run(piece: ReadSignal<(usize, Piece)>, drawing: &Drawing) -> Result<Vec<TextR
                 _ => None,
             })
         }),
-        Piece::Leaves => TextRun::holding(external_mark(ExternalMarkProps::props().build())?),
+        Piece::Leaves { .. } => {
+            let props = ExternalMarkProps::props().elsewhere(Reactive::of(move || {
+                piece.with(|(_, piece)| match piece {
+                    Piece::Leaves { elsewhere } => elsewhere.clone(),
+                    _ => None,
+                })
+            }));
+            TextRun::holding(external_mark(props.build())?)
+        }
         Piece::Reference { number, .. } => {
             let props = ReferenceMarkProps::props()
                 .number(number)

@@ -393,3 +393,6 @@ fn a_text_of_any_nesting_is_drawn() {
         assert!(!Shown::of(&source).heard().is_empty());
     }
 }
+
+#[path = "markdown.links.test.rs"]
+mod links;
