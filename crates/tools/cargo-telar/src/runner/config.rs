@@ -146,6 +146,36 @@ fn find_package_dir_in_workspace(workspace_root: &Path, package_name: &str) -> O
         })
 }
 
+/// What a command run without `-p` is about.
+pub(crate) enum Here {
+    /// The package the current directory is in.
+    Package(PathBuf),
+    /// The root of a workspace that has no package of its own.
+    Workspace(PathBuf),
+}
+
+impl Here {
+    pub(crate) fn find() -> Self {
+        Self::at(find_package_dir(&[]))
+    }
+
+    fn at(dir: PathBuf) -> Self {
+        let is_virtual = CargoManifest::read(&dir)
+            .is_some_and(|manifest| manifest.is_workspace() && manifest.package_name().is_none());
+        match is_virtual {
+            true => Self::Workspace(dir),
+            false => Self::Package(dir),
+        }
+    }
+}
+
+/// The package called `name` in the workspace of the current directory, or that directory's own when it is a lone package.
+pub(crate) fn package_named(name: &str) -> Option<PathBuf> {
+    let here = find_package_dir(&[]);
+    let root = telar_project::find_workspace_root(&here).unwrap_or(here);
+    find_package_dir_in_workspace(&root, name)
+}
+
 pub(crate) fn find_package_dir(args: &[String]) -> PathBuf {
     if let Some(name) = selected_package(args) {
         let cwd = std::env::current_dir().unwrap_or_default();

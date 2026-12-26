@@ -87,6 +87,9 @@ pub(super) struct Index {
 struct IndexEntry {
     group: &'static str,
     name: String,
+    /// The path of a component, which tells it from another of its name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
     doc: String,
 }
 
@@ -199,14 +202,15 @@ impl Reference {
 
     pub(super) fn index(&self) -> Index {
         let mut entries = Vec::new();
-        let mut add = |group, name: &str, doc: &str| {
+        let mut add = |group, name: &str, path: Option<&str>, doc: &str| {
             let entry = IndexEntry {
                 group,
                 name: name.to_string(),
+                path: path.map(str::to_string),
                 doc: first_sentence(doc),
             };
             if entries.last().is_none_or(|last: &IndexEntry| {
-                (last.group, last.name.as_str()) != (entry.group, entry.name.as_str())
+                (last.group, &last.name, &last.path) != (entry.group, &entry.name, &entry.path)
             }) {
                 entries.push(entry);
             }
@@ -217,25 +221,30 @@ impl Reference {
         ] {
             forms
                 .iter()
-                .for_each(|form| add(group, form.name, form.doc));
+                .for_each(|form| add(group, form.name, None, form.doc));
         }
         self.tags
             .iter()
-            .for_each(|tag| add(TAGS_TITLE, tag.name, tag.doc));
+            .for_each(|tag| add(TAGS_TITLE, tag.name, None, tag.doc));
         for (group, attributes) in [
             (ATTRIBUTES_TITLE, &self.attributes),
             (CALL_KEYS_TITLE, &self.call_keys),
         ] {
             attributes
                 .iter()
-                .for_each(|attribute| add(group, attribute.name, attribute.doc));
+                .for_each(|attribute| add(group, attribute.name, None, attribute.doc));
         }
         self.preview_options
             .iter()
-            .for_each(|option| add(PREVIEW_OPTIONS_TITLE, option.name, option.doc));
-        self.components
-            .iter()
-            .for_each(|component| add(COMPONENTS_TITLE, &component.name, &component.doc));
+            .for_each(|option| add(PREVIEW_OPTIONS_TITLE, option.name, None, option.doc));
+        self.components.iter().for_each(|component| {
+            add(
+                COMPONENTS_TITLE,
+                &component.name,
+                Some(&component.path),
+                &component.doc,
+            );
+        });
         Index { entries }
     }
 
@@ -309,9 +318,16 @@ impl Index {
                     if out.is_empty() { "" } else { "\n" }
                 );
             }
+            let alike = |other: &&IndexEntry| other.group == group && other.name == entry.name;
+            let place = match &entry.path {
+                Some(path) if self.entries.iter().filter(alike).count() > 1 => {
+                    format!(" (`{path}`)")
+                }
+                _ => String::new(),
+            };
             let _ = match entry.doc.is_empty() {
-                true => writeln!(out, "- `{}`", entry.name),
-                false => writeln!(out, "- `{}`: {}", entry.name, entry.doc),
+                true => writeln!(out, "- `{}`{place}", entry.name),
+                false => writeln!(out, "- `{}`{place}: {}", entry.name, entry.doc),
             };
         }
         out

@@ -70,3 +70,7 @@ path = "src/bake.test.rs"
 [[test]]
 name = "artifact_paths"
 path = "src/artifact_paths.test.rs"
+
+[[test]]
+name = "virtual_root"
+path = "src/virtual_root.test.rs"

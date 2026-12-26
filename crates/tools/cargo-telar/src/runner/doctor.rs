@@ -1,5 +1,6 @@
 //! `cargo telar doctor`: what this machine has, and what a build or a bundle would still need.
 
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use telar_project::protocol::RendererChoice;
@@ -7,8 +8,8 @@ use telar_project::{MANIFEST_FILENAME, TelarManifest, TelarSection};
 
 use super::android::{android_sdk_root, installed_android_platforms, resolve_ndk_root};
 use super::config::{
-    PackageError, ResolvedPackage, WEB_PROFILE_TOML, find_package_dir, has_web_profile,
-    missing_devtools_note, missing_workshop, moved_features_hint_for, resolve_package,
+    Here, PackageError, ResolvedPackage, WEB_PROFILE_TOML, has_web_profile, missing_devtools_note,
+    missing_workshop, moved_features_hint_for, resolve_package_in,
 };
 
 struct Doctor {
@@ -81,6 +82,132 @@ fn rustup_has_target(target: &str) -> Option<bool> {
     Some(text.lines().any(|line| line.trim() == target))
 }
 
+/// The package the current directory is in, or every one that uses telar at the root of a workspace that has no package of its own.
+fn checked_packages() -> Vec<PathBuf> {
+    match Here::find() {
+        Here::Package(dir) => vec![dir],
+        Here::Workspace(root) => telar_project::workspace_member_dirs(&root)
+            .into_iter()
+            .filter(|member| {
+                member.join(MANIFEST_FILENAME).exists()
+                    || !telar_project::find_rsx_files(&member.join("src")).is_empty()
+            })
+            .collect(),
+    }
+}
+
+fn report_package(
+    doc: &mut Doctor,
+    package_dir: &Path,
+    resolved: &Result<ResolvedPackage, PackageError>,
+) {
+    let resolved = match resolved {
+        Ok(resolved) => {
+            doc.section(&format!("Package `{}`", resolved.name));
+            Some(resolved)
+        }
+        Err(error) => {
+            doc.section("Package");
+            doc.fail("package", &error.to_string());
+            None
+        }
+    };
+    let telar_toml = package_dir.join(MANIFEST_FILENAME);
+    if telar_toml.exists() {
+        doc.ok(MANIFEST_FILENAME, &telar_toml.display().to_string());
+    } else {
+        doc.info(MANIFEST_FILENAME, "not found (using defaults)");
+    }
+    let config = match TelarManifest::load(package_dir) {
+        Ok(manifest) => manifest.telar,
+        Err(e) => {
+            doc.fail("configuration", &e.to_string());
+            TelarSection::default()
+        }
+    };
+    match telar_project::prelude_problems(package_dir) {
+        Ok(problems) if !problems.is_empty() => {
+            for problem in problems {
+                let declaration = &problem.declaration;
+                doc.fail(
+                    "[telar] prelude",
+                    &format!(
+                        "{}:{}: {} — {}",
+                        declaration.file.display(),
+                        declaration.line,
+                        problem.message,
+                        problem.help
+                    ),
+                );
+            }
+        }
+        Ok(_) => match telar_project::resolve_prelude(package_dir) {
+            Ok(prelude) if !prelude.is_empty() => {
+                let entries: Vec<String> = prelude.iter().map(ToString::to_string).collect();
+                doc.ok("[telar] prelude", &entries.join(", "));
+            }
+            _ => doc.info("[telar] prelude", "none"),
+        },
+        Err(_) => {}
+    }
+    if let Some(hint) = moved_features_hint_for(package_dir) {
+        doc.warn("moved telar features", &hint.replace('\n', "\n      "));
+    }
+    // A library is run and previewed by the applications that take it.
+    if let Some(resolved) = resolved.filter(|_| !config.library) {
+        if telar_project::declares_tooling_dependency(
+            &resolved.package_dir,
+            telar_project::DEVTOOLS_PACKAGE,
+        ) {
+            doc.ok(
+                "devtools overlay",
+                "`telar-devtools` is declared with its feature, which `cargo telar dev` and `cargo telar preview` turn on",
+            );
+        } else {
+            doc.warn("devtools overlay", &missing_devtools_note(&resolved.name));
+        }
+        match missing_workshop(resolved) {
+            None => doc.ok(
+                "preview workshop",
+                "`telar-workshop` is declared with its feature, which `cargo telar preview` turns on",
+            ),
+            Some(problem) => doc.warn("preview workshop", &problem),
+        }
+    }
+    match telar_project::previews_include_problems(package_dir) {
+        Ok(problems) if !problems.is_empty() => {
+            for problem in problems {
+                let declaration = &problem.declaration;
+                doc.fail(
+                    "[telar.previews] include",
+                    &format!(
+                        "{}:{}: {} — {}",
+                        declaration.file.display(),
+                        declaration.line,
+                        problem.message,
+                        problem.help
+                    ),
+                );
+            }
+        }
+        Ok(_) if !config.previews.include().is_empty() => {
+            let entries: Vec<String> = config
+                .previews
+                .include()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            doc.ok("[telar.previews] include", &entries.join(", "));
+        }
+        Ok(_) | Err(_) => {}
+    }
+    let backend = config
+        .backend
+        .map(RendererChoice::as_str)
+        .unwrap_or("auto (default)");
+    doc.info("configured backend", backend);
+}
+
 pub(crate) fn run_doctor_cmd() -> ! {
     let mut doc = Doctor::new();
     println!("cargo telar doctor");
@@ -111,114 +238,19 @@ pub(crate) fn run_doctor_cmd() -> ! {
         Some(root) => doc.info("workspace root", &root.display().to_string()),
         None => doc.info("workspace root", "none (standalone package)"),
     }
-    let package_dir = find_package_dir(&[]);
-    let telar_toml = package_dir.join(MANIFEST_FILENAME);
-    if telar_toml.exists() {
-        doc.ok(MANIFEST_FILENAME, &telar_toml.display().to_string());
-    } else {
-        doc.info(MANIFEST_FILENAME, "not found (using defaults)");
-    }
-    let config = match TelarManifest::load(&package_dir) {
-        Ok(manifest) => manifest.telar,
-        Err(e) => {
-            doc.fail("configuration", &e.to_string());
-            TelarSection::default()
-        }
-    };
+    let packages: Vec<(PathBuf, Result<ResolvedPackage, PackageError>)> = checked_packages()
+        .into_iter()
+        .map(|dir| (dir.clone(), resolve_package_in(dir)))
+        .collect();
     doc.info(
         "config precedence",
         "CLI flags > the package's telar.toml > the workspace's telar.toml > defaults",
     );
-    match telar_project::prelude_problems(&package_dir) {
-        Ok(problems) if !problems.is_empty() => {
-            for problem in problems {
-                let declaration = &problem.declaration;
-                doc.fail(
-                    "[telar] prelude",
-                    &format!(
-                        "{}:{}: {} — {}",
-                        declaration.file.display(),
-                        declaration.line,
-                        problem.message,
-                        problem.help
-                    ),
-                );
-            }
-        }
-        Ok(_) => match telar_project::resolve_prelude(&package_dir) {
-            Ok(prelude) if !prelude.is_empty() => {
-                let entries: Vec<String> = prelude.iter().map(ToString::to_string).collect();
-                doc.ok("[telar] prelude", &entries.join(", "));
-            }
-            _ => doc.info("[telar] prelude", "none"),
-        },
-        Err(_) => {}
-    }
-    if let Some(hint) = moved_features_hint_for(&package_dir) {
-        doc.warn("moved telar features", &hint.replace('\n', "\n      "));
-    }
-    let resolved = match resolve_package(&[]) {
-        Ok(resolved) => Some(resolved),
-        Err(PackageError::NoPackage { path }) => {
-            doc.info(
-                "package",
-                &format!("{} declares no `[package]`", path.display()),
-            );
-            None
-        }
-        Err(error) => {
-            doc.fail("package", &error.to_string());
-            None
-        }
-    };
-    if let Some(resolved) = &resolved {
-        if telar_project::declares_tooling_dependency(
-            &resolved.package_dir,
-            telar_project::DEVTOOLS_PACKAGE,
-        ) {
-            doc.ok(
-                "devtools overlay",
-                "`telar-devtools` is declared with its feature, which `cargo telar dev` and `cargo telar preview` turn on",
-            );
-        } else {
-            doc.warn("devtools overlay", &missing_devtools_note(&resolved.name));
-        }
-        match missing_workshop(resolved) {
-            None => doc.ok(
-                "preview workshop",
-                "`telar-workshop` is declared with its feature, which `cargo telar preview` turns on",
-            ),
-            Some(problem) => doc.warn("preview workshop", &problem),
-        }
-    }
-    match telar_project::previews_include_problems(&package_dir) {
-        Ok(problems) if !problems.is_empty() => {
-            for problem in problems {
-                let declaration = &problem.declaration;
-                doc.fail(
-                    "[telar.previews] include",
-                    &format!(
-                        "{}:{}: {} — {}",
-                        declaration.file.display(),
-                        declaration.line,
-                        problem.message,
-                        problem.help
-                    ),
-                );
-            }
-        }
-        Ok(_) if !config.previews.include().is_empty() => {
-            let entries: Vec<String> = config
-                .previews
-                .include()
-                .iter()
-                .map(ToString::to_string)
-                .collect();
-            doc.ok("[telar.previews] include", &entries.join(", "));
-        }
-        Ok(_) | Err(_) => {}
-    }
-    if let Some(resolved) = resolved.filter(ResolvedPackage::targets_web) {
+    let web = packages
+        .iter()
+        .filter_map(|(_, resolved)| resolved.as_ref().ok())
+        .find(|resolved| resolved.targets_web());
+    if let Some(resolved) = web {
         if has_web_profile(&resolved.workspace_root) {
             doc.ok("[profile.web]", "present");
         } else {
@@ -232,13 +264,14 @@ pub(crate) fn run_doctor_cmd() -> ! {
             );
         }
     }
+    if packages.is_empty() {
+        doc.info("packages", "none of the workspace's uses telar");
+    }
+    for (dir, resolved) in &packages {
+        report_package(&mut doc, dir, resolved);
+    }
 
     doc.section("Desktop");
-    let backend = config
-        .backend
-        .map(RendererChoice::as_str)
-        .unwrap_or("auto (default)");
-    doc.info("configured backend", backend);
     doc.info("software renderer", "always available");
     doc.info(
         "hardware renderer",

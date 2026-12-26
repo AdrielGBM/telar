@@ -6,18 +6,30 @@ mod components;
 mod reference;
 
 use super::cli::{DocsArgs, DocsFormat};
+use super::config::{Here, package_named};
 use reference::Reference;
 
 pub(super) fn run_docs_cmd(args: DocsArgs) {
-    let package = args
-        .package
-        .iter()
-        .flat_map(|name| ["-p".to_string(), name.clone()])
-        .collect::<Vec<_>>();
-    let dir = super::config::find_package_dir(&package);
-    let found = components::components_of(&dir);
+    let found = match &args.package {
+        Some(name) => match package_named(name) {
+            Some(dir) => components::components_of(&dir),
+            None => {
+                eprintln!("[cargo-telar] error: no package here is named `{name}`");
+                std::process::exit(2);
+            }
+        },
+        None => match Here::find() {
+            Here::Package(dir) => components::components_of(&dir),
+            Here::Workspace(root) => components::components_of_workspace(&root),
+        },
+    };
     for problem in &found.problems {
         eprintln!("[cargo-telar] {problem}");
+    }
+    if found.components.is_empty() {
+        eprintln!(
+            "[cargo-telar] warning: no component is described, only the language: neither the sources read nor the crates their `[telar] prelude` names have one"
+        );
     }
     let everything = Reference::of(found.components);
     let reference = match everything.only(&args.names) {

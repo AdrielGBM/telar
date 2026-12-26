@@ -1,6 +1,9 @@
 use std::path::Path;
 
-use super::{ComponentDoc, Found, PartDoc, SlotDoc, components_of, read_package};
+use super::{
+    ComponentDoc, Found, PartDoc, Reader, SlotDoc, components_of, components_of_workspace,
+    read_package,
+};
 
 const CARD: &str = r#"
 [logic]
@@ -44,7 +47,11 @@ fn package(files: &[(&str, &str)]) -> tempfile::TempDir {
 
 fn exported(dir: &Path) -> Vec<String> {
     let mut found = Found::default();
-    read_package(dir, Some("kit"), &mut found);
+    read_package(dir, Reader::Dependent("kit"), &mut found);
+    paths(found)
+}
+
+fn paths(found: Found) -> Vec<String> {
     assert_eq!(found.problems, Vec::<String>::new());
     found
         .components
@@ -202,4 +209,68 @@ box
         "Goes under a `card`, as `title` says; see [`the guide`](https://example.com/cards)."
     );
     assert_eq!(note.props[0].doc, "Read by a `card`.");
+}
+
+const WORKSPACE: &str = "[workspace]\nmembers = [\"apps/*\", \"kit\"]\n";
+const DESK: &str = "[package]\nname = \"desk-app\"\n";
+const PHONE: &str = "[package]\nname = \"phone\"\n";
+const KIT: &str = "[package]\nname = \"kit\"\n";
+const TAKES_KIT: &str = "[telar]\nprelude = [\"kit\"]\n";
+
+#[test]
+fn a_workspace_tells_each_component_once_by_the_package_it_is_in() {
+    let view = "[view]\nbox\n";
+    let dir = package(&[
+        ("Cargo.toml", WORKSPACE),
+        ("apps/desk/Cargo.toml", DESK),
+        ("apps/desk/telar.toml", TAKES_KIT),
+        ("apps/desk/src/card.rsx", view),
+        ("apps/phone/Cargo.toml", PHONE),
+        ("apps/phone/telar.toml", TAKES_KIT),
+        ("apps/phone/src/card.rsx", view),
+        ("kit/Cargo.toml", KIT),
+        (
+            "kit/src/lib.rs",
+            "pub use shelf::shelf;\nmod shelf;\nmod inner;\n",
+        ),
+        ("kit/src/shelf.rsx", view),
+        ("kit/src/inner.rsx", view),
+        ("kit/src/inner/shelf.rsx", view),
+    ]);
+    let mut told = paths(components_of_workspace(dir.path()));
+    told.sort();
+    assert_eq!(
+        told,
+        [
+            "desk_app::card::card",
+            "kit::inner::inner",
+            "kit::inner::shelf::shelf",
+            "kit::shelf::shelf",
+            "phone::card::card"
+        ]
+    );
+}
+
+#[test]
+fn a_member_that_writes_no_markup_is_described_only_by_what_it_exports_to_one_that_does() {
+    let gauge = "pub struct Level;\n/// Draws a gauge.\n#[component]\npub fn gauge(level: f32) -> Built { todo!() }\n#[component]\nfn needle() -> Built { todo!() }\n";
+    let dir = package(&[
+        ("Cargo.toml", WORKSPACE),
+        (
+            "apps/desk/Cargo.toml",
+            "[package]\nname = \"desk-app\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[dependencies]\nkit = { path = \"../../kit\" }\n",
+        ),
+        ("apps/desk/telar.toml", TAKES_KIT),
+        ("apps/desk/src/lib.rs", ""),
+        ("apps/desk/src/card.rsx", "[view]\nbox\n"),
+        (
+            "kit/Cargo.toml",
+            "[package]\nname = \"kit\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("kit/src/lib.rs", gauge),
+    ]);
+    assert_eq!(
+        paths(components_of_workspace(dir.path())),
+        ["desk_app::card::card", "kit::gauge"]
+    );
 }

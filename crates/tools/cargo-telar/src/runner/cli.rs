@@ -144,7 +144,7 @@ pub(crate) struct DocsArgs {
     /// Tags, attributes, statements, sections, preview options or components to describe, by name; without one, everything
     #[arg(value_name = "NAME")]
     pub(crate) names: Vec<String>,
-    /// Package whose components are described; defaults to the package in the current directory
+    /// Package whose components are described; defaults to the package in the current directory, or to every package at the root of a workspace that has none of its own
     #[arg(short = 'p', long)]
     pub(crate) package: Option<String>,
     /// Only the name of each entry and the first sentence about it

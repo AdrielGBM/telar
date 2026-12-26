@@ -9,7 +9,7 @@ use syn::{Fields, FnArg, Item, Pat, Type, UseTree, Visibility};
 use telar_project::props::{
     Doc, PropDeclaration, argument_of, draws_on_a_layer, expr_text, type_text,
 };
-use telar_project::{BuildFlavor, ResolvedFeatures, TelarManifest};
+use telar_project::{BuildFlavor, CargoManifest, ResolvedFeatures, TelarManifest};
 use telar_transpiler::PackageOptions;
 
 /// The prop a call hands its bare children through.
@@ -68,49 +68,79 @@ pub(super) struct Found {
 /// Every component of the package at `package_dir`, then what each crate of its `prelude` and of its `[telar.previews] include` exports.
 pub(super) fn components_of(package_dir: &Path) -> Found {
     let mut found = Found::default();
-    read_package(package_dir, None, &mut found);
+    read_package(package_dir, Reader::Itself, &mut found);
+    let root = telar_project::find_workspace_root(package_dir)
+        .unwrap_or_else(|| package_dir.to_path_buf());
+    let crates = crates_named_by(package_dir, &mut found);
+    read_crates(&root, crates, &mut found);
+    found
+}
+
+/// Every component of each package of the workspace at `root` that writes `.rsx`, then what the other crates they name export, each once however many of them name it.
+pub(super) fn components_of_workspace(root: &Path) -> Found {
+    let mut found = Found::default();
+    let mut members = Vec::new();
+    let mut crates = Vec::new();
+    for member in telar_project::workspace_member_dirs(root) {
+        if telar_project::find_rsx_files(&member.join("src")).is_empty() {
+            continue;
+        }
+        let Some(name) = CargoManifest::read(&member)
+            .and_then(|manifest| Some(manifest.package_name()?.replace('-', "_")))
+        else {
+            continue;
+        };
+        read_package(&member, Reader::Workspace(&name), &mut found);
+        crates.extend(crates_named_by(&member, &mut found));
+        members.push(name);
+    }
+    crates.retain(|name| !members.contains(name));
+    read_crates(root, crates, &mut found);
+    found
+}
+
+/// The crates the package takes components from without a `use`, or shows the previews of.
+fn crates_named_by(package_dir: &Path, found: &mut Found) -> Vec<String> {
     let telar = match TelarManifest::load(package_dir) {
         Ok(manifest) => manifest.telar,
         Err(error) => {
             found.problems.push(error.to_string());
-            return found;
+            return Vec::new();
         }
     };
-    let prelude = telar_project::resolve_prelude(package_dir).unwrap_or_default();
-    let mut crates: Vec<String> = Vec::new();
-    let named = prelude.iter().map(|entry| entry.root_crate()).chain(
-        telar
-            .previews
-            .include()
-            .iter()
-            .map(|entry| entry.crate_name()),
-    );
-    for name in named {
-        if !crates.iter().any(|known| known == name) {
-            crates.push(name.to_string());
-        }
-    }
+    let taken = telar.prelude().iter().map(|entry| entry.root_crate());
+    let shown = telar.previews.include().iter();
+    taken
+        .chain(shown.map(|entry| entry.crate_name()))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Adds what each of `crates` exports, once each.
+fn read_crates(root: &Path, crates: Vec<String>, found: &mut Found) {
     if crates.is_empty() {
-        return found;
+        return;
     }
-    let root = telar_project::find_workspace_root(package_dir)
-        .unwrap_or_else(|| package_dir.to_path_buf());
-    let Some(metadata) = telar_project::cargo_metadata(&root, ResolvedFeatures::All) else {
+    let Some(metadata) = telar_project::cargo_metadata(root, ResolvedFeatures::All) else {
         found.problems.push(
-            "`cargo metadata` failed, so only the package's own components are described"
+            "`cargo metadata` failed, so only the project's own components are described"
                 .to_string(),
         );
-        return found;
+        return;
     };
+    let mut read = Vec::new();
     for name in crates {
+        if read.contains(&name) {
+            continue;
+        }
         match crate_dir(&metadata, &name) {
-            Some(dir) => read_package(&dir, Some(&name), &mut found),
+            Some(dir) => read_package(&dir, Reader::Dependent(&name), found),
             None => found
                 .problems
                 .push(format!("`{name}` is not among the crates cargo resolves")),
         }
+        read.push(name);
     }
-    found
 }
 
 fn crate_dir(metadata: &serde_json::Value, crate_name: &str) -> Option<PathBuf> {
@@ -124,8 +154,19 @@ fn crate_dir(metadata: &serde_json::Value, crate_name: &str) -> Option<PathBuf> 
         .map(Path::to_path_buf)
 }
 
-/// Adds the components of one package: all of them for the project's own, and what its root exports for `library`, a crate it depends on.
-fn read_package(package_dir: &Path, library: Option<&str>, found: &mut Found) {
+/// Who a package's components are told to, which decides the ones there are and the path of each.
+#[derive(Clone, Copy)]
+enum Reader<'a> {
+    /// The package itself, which reaches all it has.
+    Itself,
+    /// The workspace the crate of this name is in: all it has, each named as another package would, by the module it is in where the root does not export it.
+    Workspace(&'a str),
+    /// A package that depends on the crate of this name, which reaches what its root exports.
+    Dependent(&'a str),
+}
+
+/// Adds the components of the package at `package_dir` that `reader` is told.
+fn read_package(package_dir: &Path, reader: Reader<'_>, found: &mut Found) {
     let src_dir = package_dir.join("src");
     let telar = TelarManifest::load(package_dir)
         .map(|manifest| manifest.telar)
@@ -166,27 +207,34 @@ fn read_package(package_dir: &Path, library: Option<&str>, found: &mut Found) {
             sources.read(&path, &text);
         }
     }
-    let exports = library.map(|_| Exports::of(&src_dir));
+    let exports = Exports::of(&src_dir);
+    let reaches =
+        |function: &Function| exports.reach(&module_of(&function.path, &src_dir), &function.name);
+    let shares_its_name = |function: &Function| {
+        sources.functions.iter().any(|other| {
+            other.name == function.name && other.path != function.path && reaches(other)
+        })
+    };
     let mut components: Vec<ComponentDoc> = sources
         .functions
         .iter()
-        .filter(|function| {
-            exports.as_ref().is_none_or(|exports| {
-                exports.reach(&module_of(&function.path, &src_dir), &function.name)
-            })
-        })
         .filter_map(|function| {
             let props = function.props(&sources.structs)?;
-            Some(props.component(
-                function,
-                match library {
-                    Some(name) => format!("{name}::{}", function.name),
-                    None => own_path(&function.path, &src_dir, &function.name),
-                },
-            ))
+            let (module, name) = (module_of(&function.path, &src_dir), &function.name);
+            let exported = reaches(function);
+            let path = match reader {
+                Reader::Itself => path_in("crate", &module, name),
+                Reader::Dependent(root) if exported => path_in(root, &[], name),
+                Reader::Workspace(root) if exported && !shares_its_name(function) => {
+                    path_in(root, &[], name)
+                }
+                Reader::Workspace(root) => path_in(root, &module, name),
+                Reader::Dependent(_) => return None,
+            };
+            Some(props.component(function, path))
         })
         .collect();
-    components.sort_by(|a, b| a.name.cmp(&b.name));
+    components.sort_by(|a, b| (&a.name, &a.path).cmp(&(&b.name, &b.path)));
     components.dedup_by(|a, b| a.path == b.path);
     found.components.extend(components);
 }
@@ -217,10 +265,9 @@ fn module_of(path: &Path, src_dir: &Path) -> Vec<String> {
     module
 }
 
-fn own_path(path: &Path, src_dir: &Path, name: &str) -> String {
-    let mut segments = vec!["crate".to_string()];
-    segments.extend(module_of(path, src_dir));
-    segments.push(name.to_string());
+fn path_in(root: &str, module: &[String], name: &str) -> String {
+    let within = module.iter().map(String::as_str);
+    let segments: Vec<&str> = [root].into_iter().chain(within).chain([name]).collect();
     segments.join("::")
 }
 

@@ -100,3 +100,22 @@ fn an_index_holds_the_first_sentence_about_each_entry() {
     let read: serde_json::Value = serde_json::from_str(&json(&index)).expect("it is JSON");
     assert_eq!(read["entries"][0]["name"], "card");
 }
+
+#[test]
+fn two_components_of_one_name_are_both_listed_by_where_they_are() {
+    let elsewhere = ComponentDoc {
+        path: "studio::card::card".into(),
+        doc: "Another card.".into(),
+        ..card()
+    };
+    let both = Reference::of(vec![card(), elsewhere]);
+    let list = both.index().markdown();
+    assert!(
+        list.contains("- `card` (`crate::card::card`): A card."),
+        "{list}"
+    );
+    assert!(
+        list.contains("- `card` (`studio::card::card`): Another card."),
+        "{list}"
+    );
+}
