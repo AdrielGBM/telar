@@ -116,9 +116,9 @@ impl<T: Clone + 'static> Reactive<T> {
     /// What `read` yields, followed only when working it out read state: a constant when it read none, so a value that cannot change is held as itself. What `read` returns is anything that reads as a `T` ([`IntoReactive`]), so a reading built to be kept (`Reactive::of(…)`, a signal) arrives as it was made.
     #[cfg_attr(debug_assertions, track_caller)]
     pub fn follow<U: IntoReactive<T>>(read: impl Fn() -> U + 'static) -> Self {
-        match crate::reads_state(&read) {
-            (first, false) => first.into_reactive(),
-            (_, true) => Self::of(move || match read().into_source() {
+        match crate::without_state(&read) {
+            Some(first) => first.into_reactive(),
+            None => Self::of(move || match read().into_source() {
                 ReactiveSource::Constant(value) => value,
                 ReactiveSource::Reading(reading) => reading.get(),
             }),

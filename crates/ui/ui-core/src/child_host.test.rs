@@ -1,8 +1,9 @@
 use super::*;
 use crate::container::Container;
 use crate::context::{compute_layout, layout_signal, reset_layout_runtime};
+use crate::{MarkupFlow, Selectable};
 use layout_core::{AvailableSpace, LayoutStyle};
-use reactive_core::signal;
+use reactive_core::{reads_state, signal};
 use ui_tree::Component;
 
 fn leaf10() -> Box<dyn LayoutItem> {
@@ -912,5 +913,44 @@ fn an_edited_item_wakes_only_its_own_row_of_a_fragment() {
         items.update(|rows| rows[40].1 = 7);
 
         assert_eq!(runs.take(), 1, "by key: {by_key}");
+    }
+}
+
+/// What follows state by itself is nobody else's to follow: a value holding one never changes with what it reads.
+#[test]
+fn building_what_follows_state_by_itself_is_not_reading_state() {
+    type Builds = (&'static str, fn(RwSignal<bool>));
+    let parts: [Builds; 4] = [
+        ("a branch", |on| {
+            let _ = branches(move || (on.get(), ()), |_| Ok(vec![])).unwrap();
+        }),
+        ("a run of text", |on| {
+            let _ = crate::text_runs(|runs| runs.branch(move || (on.get(), ()), |_, _| Ok(())));
+        }),
+        ("a selectable box", |on| {
+            let _ = Container::new(LayoutStyle::new(), vec![])
+                .unwrap()
+                .selectable(move || on.get());
+        }),
+        ("a picture sized by its artwork", |on| {
+            let artwork = move || {
+                on.get();
+                crate::ImageSource::Failed
+            };
+            let _ = crate::Image::new(
+                LayoutStyle::new().width(10.0),
+                artwork,
+                String::new,
+                Default::default,
+                Default::default,
+            )
+            .unwrap();
+        }),
+    ];
+    for (part, build) in parts {
+        reset_layout_runtime();
+        let on = signal(true);
+        let ((_, read), _built) = crate::OwnedBuild::run(|| reads_state(|| build(on)));
+        assert!(!read, "{part}");
     }
 }

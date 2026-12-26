@@ -21,6 +21,12 @@ pub fn reads_state<R>(f: impl FnOnce() -> R) -> (R, bool) {
     runtime::reads_state(f)
 }
 
+/// What `f` works out when nothing it read can ever change it, and `None` when it read state: the value is let go, for whoever asked works it out again each time it is needed. What it read is nobody else's to follow, so it counts for no [`reads_state`] around it.
+pub fn without_state<R>(f: impl FnOnce() -> R) -> Option<R> {
+    let (value, read) = runtime::untracked(|| runtime::reads_state(f));
+    (!read).then_some(value)
+}
+
 #[cfg(test)]
 #[path = "effect.test.rs"]
 mod tests;

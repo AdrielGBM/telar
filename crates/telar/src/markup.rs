@@ -12,7 +12,7 @@ pub use markup_number::{Float, Int, PropNumber};
 pub use markup_option::{PropOption, prop_kind, prop_shape};
 pub use markup_placement::{InFlow, in_flow};
 #[cfg(feature = "runtime")]
-pub use reactive_core::{Leased, reads_state};
+pub use reactive_core::{Leased, reads_state, without_state};
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     ChildrenSink, LoopAlone, LoopBeside, Markup, MarkupCall, MarkupCallKeys, MarkupEach,

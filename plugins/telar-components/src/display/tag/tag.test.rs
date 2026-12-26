@@ -578,6 +578,27 @@ fn a_color_read_from_state_is_followed() {
     assert_eq!(solid(first_painted(&tree).fill), teal);
 }
 
+/// A tone written as a reading of its own, `tone:(Reactive::follow(move || …))`, is drawn at each change and leaves nothing behind.
+#[test]
+fn a_tone_followed_in_the_call_is_drawn_at_each_change_and_piles_nothing_up() {
+    let color = |load: u8| Color::rgba(f32::from(load) / 100.0, 0.2, 0.7, 1.0);
+    let load = telar::signal(0u8);
+    let (tree, _) = mounted(
+        TagProps::props()
+            .label("Load")
+            .__follow_tone(move || telar::Reactive::<Tone>::follow(move || color(load.get())))
+            .variant(Variant::Solid)
+            .build(),
+    );
+    let held: [_; 3] = crate::test_support::held_each_round(|| {
+        for step in 0..50 {
+            load.set(step);
+            assert_eq!(solid(first_painted(&tree).fill), color(step));
+        }
+    });
+    assert_eq!(held, [held[0]; 3]);
+}
+
 /// A caller's color is worked out as a named tone is, in every variant and every state of a filter.
 #[test]
 fn a_color_tone_derives_every_state_and_a_legible_ink() {

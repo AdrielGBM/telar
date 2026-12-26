@@ -27,7 +27,7 @@ pub use clock::{
     advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event, event_time,
     thread_clock_now,
 };
-pub use effect::{effect, reads_state, untrack};
+pub use effect::{effect, reads_state, untrack, without_state};
 pub use kept::{KEEP_GIVES, Kept};
 pub use leased::{Leased, WeakLeased};
 pub use memo::{Memo, memo};

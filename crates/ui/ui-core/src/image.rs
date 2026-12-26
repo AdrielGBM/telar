@@ -171,7 +171,7 @@ impl Image {
             let look = Rc::clone(&look);
             // A new picture is a new leaf, since its fitted rect is worked out from the picture.
             Region::filled(
-                picture_box.style(),
+                picture_box.initial_style(),
                 move || source(),
                 move |shown| {
                     let item: Box<dyn LayoutItem> = match shown {

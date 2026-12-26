@@ -85,6 +85,28 @@ fn a_reactive_prop_follows_what_its_value_read() {
     assert_eq!(props.level.get(), 6.0);
 }
 
+/// A reading written out in the call, `level:(Reactive::follow(move || …))`: the prop is that reading, not one that makes it again on each change.
+#[test]
+fn a_reactive_prop_handed_a_reading_keeps_the_one_it_was_handed() {
+    telar::testing::reset_runtime();
+    let load = telar::signal(0.0f32);
+    let props = ReadingProps::props()
+        .__follow_level(move || telar::Reactive::<f32>::follow(move || load.get() * 2.0))
+        .build();
+    let held = || {
+        (
+            telar::testing::live_signal_count(),
+            telar::testing::live_cell_count(),
+        )
+    };
+    let before = held();
+    for step in 0..100u8 {
+        load.set(f32::from(step));
+        assert_eq!(props.level.get(), f32::from(step) * 2.0);
+    }
+    assert_eq!(held(), before);
+}
+
 #[test]
 fn a_plain_prop_takes_a_value_that_read_nothing() {
     telar::testing::reset_runtime();

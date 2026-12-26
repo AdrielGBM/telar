@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, MeasureInput, NodeId};
-use reactive_core::{ReadSignal, reads_state};
+use reactive_core::{ReadSignal, untrack, without_state};
 use renderer_core::{Role, Semantics};
 use ui_tree::RenderNode;
 
@@ -181,15 +181,20 @@ impl PictureBox {
         })
     }
 
+    /// The style to make a node of the box with, which [`follow_picture`](Self::follow_picture) keeps up from there: what it reads is the box's to follow and not whoever builds it.
+    pub(crate) fn initial_style(&self) -> LayoutStyle {
+        untrack(|| self.style())
+    }
+
     /// The style a node drawn in the box is laid out by.
-    pub(crate) fn style(&self) -> LayoutStyle {
+    fn style(&self) -> LayoutStyle {
         let declared = Rc::clone(&self.declared.borrow());
         resolve_intrinsic_size(declared(), &self.natural_size)
     }
 
     /// Restyles `node` whenever what the box read of the picture's size changes: a box that read no state keeps the style it was built with, and costs no effect.
     pub(crate) fn follow_picture(self: &Rc<Self>, node: NodeId) {
-        if reads_state(|| self.style()).1 {
+        if without_state(|| self.style()).is_none() {
             self.follow(node);
         }
     }

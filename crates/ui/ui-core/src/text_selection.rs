@@ -18,7 +18,7 @@ use platform_core::{
     DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace, TextWay,
     keyboard_convention,
 };
-use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, memo, reads_state, signal};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, memo, signal, without_state};
 use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
@@ -120,7 +120,7 @@ pub trait Selectable: LayoutItem + Sized {
             owner: current_owner(),
         };
         mark(self.layout_node(), said, |s| &mut s.marks);
-        if reads_state(|| selects()).1 {
+        if without_state(|| selects()).is_none() {
             let is_first = Cell::new(true);
             reactive_core::effect(move || {
                 selects();

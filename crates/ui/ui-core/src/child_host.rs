@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal, effect, reads_state, signal};
+use reactive_core::{ReadSignal, RwSignal, effect, signal, without_state};
 use ui_tree::{EventResult, RenderNode};
 
 use crate::context::{container_is_row, set_children, set_leading_margin};
@@ -175,9 +175,9 @@ where
     Which: Hash + 'static,
     Held: RowItem,
 {
-    match reads_state(&source) {
-        (_, true) => Ok(vec![fragment_branches(outgoing, source, build)]),
-        ((_, held), false) => build(signal(held).read_only()),
+    match without_state(&source) {
+        None => Ok(vec![fragment_branches(outgoing, source, build)]),
+        Some((_, held)) => build(signal(held).read_only()),
     }
 }
 

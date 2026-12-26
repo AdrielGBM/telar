@@ -34,9 +34,9 @@ fn observed_by<R>(probe: Option<bool>, f: impl FnOnce() -> R) -> (R, Option<bool
             let hidden = std::mem::take(&mut self.hidden);
             RUNTIME.with(|rt| {
                 let mut rt = rt.borrow_mut();
+                // A value worked out from one that read state read it too, so an inner probe's read reaches the one around it; an untracked read reaches none, nor does one an effect between the two asked for.
+                let read = self.probing && hidden.is_empty() && rt.probe.get() == Some(true);
                 rt.observer_stack = hidden;
-                // A value worked out from one that read state read it too, so an inner probe's read reaches the one around it; an untracked read reaches none.
-                let read = self.probing && rt.probe.get() == Some(true);
                 rt.probe
                     .set(self.outer.map(|outer_read| outer_read || read));
             });

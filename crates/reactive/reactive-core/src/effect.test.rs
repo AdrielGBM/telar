@@ -51,6 +51,22 @@ fn a_value_worked_out_from_one_that_read_state_read_it_too() {
     assert_eq!((value, read), (2, true));
 }
 
+/// What an effect reads is the effect's to follow, however it asks.
+#[test]
+fn a_value_that_starts_an_effect_did_not_read_what_the_effect_does() {
+    reset_runtime();
+    let count = signal(1);
+    let start = move || {
+        effect(move || {
+            count.get();
+        });
+        effect(move || {
+            let _ = reads_state(|| count.get());
+        });
+    };
+    assert_eq!(reads_state(start), ((), false));
+}
+
 #[test]
 fn reading_state_to_answer_does_not_subscribe_the_effect_around_it() {
     reset_runtime();

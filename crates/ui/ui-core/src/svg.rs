@@ -37,7 +37,7 @@ impl Svg {
             let data = Rc::clone(&data);
             PictureBox::new(layout_style, move || data().intrinsic_size())
         };
-        let leaf = LayoutLeaf::register(picture_box.style())?;
+        let leaf = LayoutLeaf::register(picture_box.initial_style())?;
         picture_box.follow_picture(leaf.node);
         Ok(Self {
             data,

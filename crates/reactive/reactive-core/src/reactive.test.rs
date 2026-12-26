@@ -107,6 +107,41 @@ fn a_reading_built_to_be_kept_arrives_as_it_was_made() {
     assert_eq!(handed.get(), 8, "a signal handed over is followed");
 }
 
+/// A reading written where a reading is taken, as `tone:(Reactive::follow(…))` is, is the one it was made: working out what it reads is not reading it.
+#[test]
+fn a_reading_followed_by_another_is_made_once_and_read_as_itself() {
+    reset_runtime();
+    let load = signal(0i32);
+    let reading = Reactive::<i32>::follow(move || Reactive::<i32>::follow(move || load.get() * 10));
+    assert_eq!(reading.get(), 0);
+    let before = live_cell_count();
+    for read in 1..100 {
+        load.set(read);
+        assert_eq!(reading.get(), read * 10);
+    }
+    assert_eq!(live_cell_count(), before);
+}
+
+#[test]
+fn an_effect_or_a_memo_that_makes_a_reading_does_not_follow_what_it_reads() {
+    reset_runtime();
+    let count = signal(1i32);
+    let runs = std::rc::Rc::new(std::cell::Cell::new(0));
+    let ran = std::rc::Rc::clone(&runs);
+    crate::effect(move || {
+        ran.set(ran.get() + 1);
+        let _ = Reactive::<i32>::follow(move || count.get());
+    });
+    let ran = std::rc::Rc::clone(&runs);
+    let made = memo(move || {
+        ran.set(ran.get() + 1);
+        Reactive::<i32>::follow(move || count.get()).constant_value()
+    });
+    assert_eq!(made.get(), None);
+    count.set(2);
+    assert_eq!((made.get(), runs.get()), (None, 2));
+}
+
 /// What a component is handed most often costs its owner nothing to hold.
 #[test]
 fn a_literal_a_default_a_number_a_flag_and_a_signal_keep_nothing() {

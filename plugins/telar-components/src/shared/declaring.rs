@@ -4,7 +4,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::hash::Hash;
 use std::rc::Rc;
 
-use telar::__markup::{Leased, lease_branch, lease_rows, reads_state};
+use telar::__markup::{Leased, lease_branch, lease_rows, without_state};
 use telar::{
     LayoutError, Memo, OwnerId, ReadSignal, RowItem, RwSignal, memo, owner_in_force, owner_within,
     running_tasks, signal, with_owner,
@@ -107,14 +107,15 @@ impl<D: 'static> Piece<D> {
         source: impl Fn() -> (Which, Value) + 'static,
         declare: impl Fn(ReadSignal<Value>) -> Result<Vec<Self>, LayoutError> + 'static,
     ) -> Self {
-        let ((_, value), reads) = reads_state(&source);
-        let held = match reads {
-            true => Region::Following(lease_branch(source, move |value| {
-                Block::new(0, declare(value))
-            })),
-            false => Region::Fixed(Leased::new(|| {
-                Block::new(0, declare(signal(value).read_only()))
-            })),
+        let (held, reads) = match without_state(&source) {
+            None => {
+                let following = lease_branch(source, move |value| Block::new(0, declare(value)));
+                (Region::Following(following), true)
+            }
+            Some((_, value)) => {
+                let fixed = Leased::new(|| Block::new(0, declare(signal(value).read_only())));
+                (Region::Fixed(fixed), false)
+            }
         };
         Self::Region {
             shifting: shifting(reads),

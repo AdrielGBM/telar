@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, NodeId};
 use platform_core::{Destination, IntoDestination};
-use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, reads_state, signal};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, signal, without_state};
 use renderer_core::{Declared, InlineBox, Span};
 
 use crate::disposal::retire;
@@ -435,7 +435,7 @@ impl MarkupFlow for TextRuns {
         source: impl Fn() -> (Which, Value) + 'static,
         body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        if let ((_, held), false) = reads_state(&source) {
+        if let Some((_, held)) = without_state(&source) {
             return body(self, signal(held).read_only());
         }
         let values = KeyedValues::new();
