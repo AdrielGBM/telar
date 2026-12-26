@@ -250,6 +250,10 @@ runtime = [
     "dep:libc",
 ]
 
+## The date it is where the user is and when the next one begins, for a native platform outside telar to
+## report, as `telar::backend::LocalDay`. It links a time zone database; telar's own platforms bring theirs.
+local-day = ["runtime", "platform-core/local-day"]
+
 ## Shaping glyphs out of font files, which is what a backend drawing its own text needs and what one
 ## handing text to somebody else's engine does not. Split out of `runtime` because it is the heaviest
 ## thing in a build that never uses it: cosmic-text, swash, skrifa and `fontdb` come with it, and a

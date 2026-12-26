@@ -1,17 +1,24 @@
 //! The other side of an application: what a platform, a renderer or a tool drawn over the app implements, and what whoever drives one by hand calls each frame. An out-of-tree [`Platform`] or [`RendererFactory`] drives a full app through [`run_with_platform`] without a dependency on the crates behind this one.
 //!
+//! A platform installs [`set_loop_waker`] once at startup, before its first surface resumes: a scroll, a guest and a thread of the app's ask for a frame through it. Everything else it answers through [`Window`], or tells its [`EventHandler`] as it happens.
+//!
 //! An application implements [`App`](crate::App) and needs none of it.
 
 use crate::Event;
 
+#[cfg(feature = "local-day")]
+pub use platform_core::LocalDay;
+pub use platform_core::accessibility::transcript;
 pub use platform_core::build_report::{
     BuildError, BuildNote, BuildReport, NoteKind, SourceExcerpt, SourceSpot,
 };
 pub use platform_core::guest::{GuestPanic, GuestStop};
 pub use platform_core::{
-    EventHandler, Ime, ImeTarget, MultiSurfacePlatform, Platform, PlatformError, SurfaceId,
-    TextDeletion, TextWay, Window, receive_location_history, system_locales_from_env,
-    take_window_commands,
+    AccessAction, ActionSupport, EventHandler, Ime, ImeTarget, KeptKeys, Live,
+    MultiSurfacePlatform, Platform, PlatformError, Positioning, SetPosition, SurfaceId, TabLeaves,
+    TextDeletion, TextSelection, TextWay, ToggleKind, Window, logical_extent, platform_locales,
+    receive_location_history, set_loop_waker, system_locales_from_env, take_window_commands,
+    window_waker,
 };
 pub use preferences_core::set_system_preferences;
 pub use raw_window_handle::{RawDisplayHandle, RawWindowHandle};

@@ -6,7 +6,7 @@ use std::path::Path;
 use syn::{Attribute, Ident, Item, UseTree, Visibility};
 
 /// Every name `tree` brings in, with the path it is reached by.
-fn named(tree: &UseTree, path: &str, names: &mut BTreeMap<String, String>) {
+pub(crate) fn named(tree: &UseTree, path: &str, names: &mut BTreeMap<String, String>) {
     let under = |ident: &Ident| format!("{path}{ident}");
     match tree {
         UseTree::Path(step) => named(&step.tree, &format!("{}::", under(&step.ident)), names),
@@ -31,7 +31,7 @@ fn is_hidden(attributes: &[Attribute]) -> bool {
 }
 
 /// Every name the root in `source` exports in some build with the path behind it, `#[doc(hidden)]` ones left out.
-fn exports_of(source: &str) -> BTreeMap<String, String> {
+pub(crate) fn exports_of(source: &str) -> BTreeMap<String, String> {
     let file = syn::parse_file(source).expect("the crate root parses");
     let mut names = BTreeMap::new();
     for item in &file.items {

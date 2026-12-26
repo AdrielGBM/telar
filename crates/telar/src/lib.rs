@@ -137,6 +137,10 @@ mod previews_gate_tests;
 mod root_exports;
 
 #[cfg(test)]
+#[path = "backend_exports.test.rs"]
+mod backend_exports_tests;
+
+#[cfg(test)]
 #[path = "ambient_reads.test.rs"]
 mod ambient_reads_tests;
 
