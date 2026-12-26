@@ -6,8 +6,8 @@ plugin, a crate the application adds to its own `Cargo.toml`. The README says ho
 
 A plugin is either
 
-- a **Rust crate** that depends on `telar` and follows the component protocol below, as `telar-components` and
-  `telar-navigate` do, or
+- a **Rust crate** that depends on `telar` and follows the component protocol below, as `telar-components`,
+  `telar-markdown` and `telar-navigate` do, or
 - a **`.rsx` library**, a package whose `telar.toml` says `library = true`, published with `cargo telar publish`.
 
 Both reach an application the same way: `cargo add`, then one line in the application's `telar.toml`. Neither

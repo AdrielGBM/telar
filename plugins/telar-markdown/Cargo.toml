@@ -1,0 +1,34 @@
+[package]
+name = "telar-markdown"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Markdown for Telar: a text read into blocks an application can walk, search and draw."
+keywords = ["telar", "markdown", "commonmark", "ui", "gui"]
+categories = ["gui", "text-processing"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+# A `[telar] library`: its transpiled `.rsx` ships in `.telar/`, which cargo leaves out of a package unless it is listed.
+include = [
+    "/README.md",
+    "/telar.toml",
+    "/src/**",
+    "!/src/**/.telar/modules-hot.rs",
+    "/.telar/build/**",
+    "/.telar/build.json",
+    "/.telar/i18n.rs",
+    "/.telar/i18n.json",
+    "/.telar/assets.rs",
+    "/.telar/assets.json",
+]
+
+[dependencies]
+telar = { workspace = true, features = ["runtime"] }
+
+linkify = { version = "0.12.0" }
+pulldown-cmark = { version = "0.13.6", default-features = false }
+
+[dev-dependencies]
+telar = { workspace = true, features = ["previews"] }
+test-generated = { workspace = true }

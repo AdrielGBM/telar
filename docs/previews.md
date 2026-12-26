@@ -502,8 +502,8 @@ A `.rsx` library carries its previews in the one artifact it ships, since a libr
 gets the Plain artifact. They compile to nothing unless `telar/previews` is on, so a library's consumers pay for
 them only in preview and test builds. See [Shipping previews](plugins.md#shipping-previews).
 
-The first-party suite is the previews of `telar-components`, `telar-navigate` and `telar-devtools`, shown through
-`apps/catalogue`, an ordinary app that includes them: `cargo telar preview -p catalogue`.
+The first-party suite is the previews of `telar-components`, `telar-markdown`, `telar-navigate` and `telar-devtools`,
+shown through `apps/catalogue`, an ordinary app that includes them: `cargo telar preview -p catalogue`.
 
 ## The workshop
 

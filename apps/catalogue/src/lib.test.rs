@@ -107,9 +107,14 @@ fn every_component_host_and_tool_opens_on_a_default_shown_both_ways() {
     let entries: Vec<PreviewEntry> = crate::__telar_app_previews()
         .into_iter()
         .filter(|entry| {
-            ["telar_components--", "telar_navigate--", "telar_devtools--"]
-                .iter()
-                .any(|package| entry.id.starts_with(package))
+            [
+                "telar_components--",
+                "telar_markdown--",
+                "telar_navigate--",
+                "telar_devtools--",
+            ]
+            .iter()
+            .any(|package| entry.id.starts_with(package))
         })
         .collect();
     let mut titles: Vec<&str> = entries.iter().map(|entry| entry.title).collect();

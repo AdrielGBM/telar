@@ -1,0 +1,68 @@
+# telar-markdown
+
+Markdown for Telar: a text read into blocks an application can walk, search and draw.
+
+Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
+language, reactive signals and a self-contained renderer.
+
+**An application depends on this crate directly**, alongside the [`telar`](https://crates.io/crates/telar)
+facade, so one that shows no Markdown compiles no parser.
+
+```toml
+# Cargo.toml
+telar-markdown = "0.2.4"
+```
+
+Then list it in the app's `telar.toml`, so every `.rsx` file sees `MarkdownDocument` without a `use`:
+
+```toml
+[telar]
+prelude = ["telar_markdown"]
+```
+
+`MarkdownDocument::parse(text)` reads a whole text, and its `blocks()` are what the text holds: paragraphs, titles,
+lists, quotes, tables, code, pictures and footnotes, each with the bytes it was read from. It is a value of the
+application's own: nothing is drawn, so a table of contents, a search or a view of your own reads the same blocks.
+
+```rust
+use telar_markdown::MarkdownDocument;
+use telar_markdown::document::BlockKind;
+
+let document = MarkdownDocument::parse("# Guide\n\nRead *this* first.\n\n## Setup");
+let titles: Vec<&str> = document
+    .blocks()
+    .iter()
+    .filter_map(|block| match &block.kind {
+        BlockKind::Heading { words, .. } => Some(&*words.text),
+        _ => None,
+    })
+    .collect();
+assert_eq!(titles, ["Guide", "Setup"]);
+```
+
+## What it reads
+
+CommonMark, with tables, task lists, strike-through, footnotes, alerts (`> [!NOTE]`) and bare addresses as links.
+Emphasis beside Chinese, Japanese and Korean words is read though no space parts it from them: `**「重要」**です`.
+
+Not read, and shown as it is written: front matter, attributes on titles, math, definition lists and wiki links.
+Quotes and dashes are left as they were typed.
+
+## Text that is not yours
+
+- **Raw HTML is words.** It is never interpreted, and never dropped in silence. Two exceptions have one plain meaning:
+  `<br>` breaks the line, and a comment is left out.
+- **An address is as it is written.** `Link::uri()` gives the `Uri` it is, and nothing for one no application may
+  open, such as `javascript:`, or one relative to something else.
+- **Nothing is fetched.** A picture is its address and the words that describe it.
+- **A text cannot exhaust the stack.** Lists and quotes nested past 64 levels are read as plain words.
+
+Keep it on the same version as `telar` — the same lockstep `telar` and `telar-macros` already have, and for
+the same reason.
+
+- API documentation: <https://docs.rs/telar-markdown>
+- The framework, and where to start: <https://github.com/AdrielGBM/telar>
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](../../LICENSE-APACHE) or [MIT license](../../LICENSE-MIT) at your option.
