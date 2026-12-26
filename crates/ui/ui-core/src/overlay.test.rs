@@ -979,16 +979,19 @@ fn dialog_around(children: Vec<Box<dyn crate::LayoutItem>>) -> crate::StyledCont
     .takes_focus(crate::focus::Role::Dialog)
 }
 
-/// A box that takes focus is where a dismissable overlay hands the keyboard in when no box marks the start, over a stop that reads before everything else, as a dialog's Close does; it is no stop itself, and Tab from it goes on to the first stop inside it.
+/// A box that takes focus is where a dismissable overlay hands the keyboard in when the box marking the start holds no stop, over a stop that reads before everything else, as a dialog's Close does; it is no stop itself, and Tab from it goes on to the first stop inside it.
 #[test]
-fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothing_marks_the_start()
-{
+fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_the_marked_start_holds_no_stop()
+ {
     use crate::focus;
 
     reset_layout_runtime();
     let close = plain_stop();
     let close_id = close.focus_id();
-    let dialog = dialog_around(vec![Box::new(close)]);
+    let words = crate::Container::new(LayoutStyle::new(), vec![])
+        .unwrap()
+        .autofocus_fallback();
+    let dialog = dialog_around(vec![Box::new(close), Box::new(words)]);
     let dialog_id = dialog.focus_id();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
@@ -1012,6 +1015,44 @@ fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothi
         close_id,
         "and Tab goes on to the first stop inside it"
     );
+}
+
+/// Where the keyboard goes as a dismissable overlay marking no start opens around a dialog holding `stop`, beside the dialog's own id.
+fn landing_with_no_marked_start(
+    stop: Option<crate::StyledContainer>,
+) -> (Option<crate::focus::FocusId>, Option<crate::focus::FocusId>) {
+    let held = stop
+        .into_iter()
+        .map(|stop| Box::new(stop) as Box<dyn crate::LayoutItem>)
+        .collect();
+    let dialog = dialog_around(held);
+    let dialog_id = dialog.focus_id();
+    let _overlay = Overlay::dismissable(
+        LayoutStyle::new(),
+        |_: crate::CloseRequest| {},
+        Modality::Modal,
+        PressAway::DismissesOnRelease,
+        || Ok(vec![Box::new(dialog)]),
+    )
+    .unwrap();
+    (crate::focus::current(), dialog_id)
+}
+
+#[test]
+fn where_nothing_marks_the_start_the_first_stop_wins_over_a_box_that_takes_focus() {
+    reset_layout_runtime();
+    let stop = plain_stop();
+    let stop_id = stop.focus_id();
+    let (landed, _) = landing_with_no_marked_start(Some(stop));
+    assert_eq!(landed, stop_id);
+}
+
+#[test]
+fn a_box_that_takes_focus_holds_the_keyboard_where_its_layer_holds_no_stop() {
+    reset_layout_runtime();
+    let (landed, dialog) = landing_with_no_marked_start(None);
+    assert!(landed.is_some());
+    assert_eq!(landed, dialog);
 }
 
 /// A stop inside a box marked as where the keyboard starts is taken over a box that takes focus around it.
@@ -1052,7 +1093,7 @@ fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
     let first = plain_stop();
     let last = plain_stop();
     let last_id = last.focus_id();
-    let dialog = dialog_around(vec![Box::new(first), Box::new(last)]);
+    let dialog = dialog_around(vec![Box::new(first), Box::new(last)]).autofocus(|| true);
     let dialog_id = dialog.focus_id();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),

@@ -2618,7 +2618,7 @@ pub fn stops_in(node: NodeId) -> Vec<FocusId> {
 
 /// Moves focus into `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was anywhere to move to.
 ///
-/// It goes, of what is in reach inside `node`, into a box inside it [marked to take the keyboard](mark_autofocus) while its mark reads true, one inside another such box winning over it and the first in reading order among the rest: onto that box itself where it is [registered as given](register_given), and otherwise inside it as the rest of this rule lands in `node`. Where no such box holds anything in reach, it goes to the first stop in reading order inside a box inside `node` marked with [`mark_start`]; failing that to the first box registered as given, such as a dialog holding nothing to start on; failing that to the first stop. Where the last press was a finger's and that would land on a text field, which would raise the on-screen keyboard unasked, a box registered as given takes it instead.
+/// It goes, of what is in reach inside `node`, into a box inside it [marked to take the keyboard](mark_autofocus) while its mark reads true, one inside another such box winning over it and the first in reading order among the rest: onto that box itself where it is [registered as given](register_given), and otherwise inside it as the rest of this rule lands in `node`. Where no such box holds anything in reach, it goes to the first stop in reading order inside a box inside `node` marked with [`mark_start`]. Where the boxes so marked hold none, it goes to the first box registered as given, such as a dialog holding nothing to start on, and failing that to the first stop; where none is marked, to the first stop, and failing that to the first box registered as given. Where the last press was a finger's and that would land on a text field, which would raise the on-screen keyboard unasked, a box registered as given takes it instead.
 pub fn pass_to_first_in(node: NodeId) -> bool {
     let inside: Vec<TabStop> = tab_order()
         .into_iter()
@@ -2717,10 +2717,13 @@ fn landing_in(
         .iter()
         .find(|candidate| held_in(candidate.node, region))
         .cloned();
+    let first = inside.first();
     let chosen = marked
-        .cloned()
-        .or_else(|| given.clone())
-        .or(inside.into_iter().next())?;
+        .or(match starts.is_empty() {
+            true => first.or(given.as_ref()),
+            false => given.as_ref().or(first),
+        })
+        .cloned()?;
     let raises_keyboard = with_focus_ref(|s| s.text_entries.contains(&chosen.id));
     match by_finger && raises_keyboard {
         true => given.or(Some(chosen)),

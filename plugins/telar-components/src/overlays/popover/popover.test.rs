@@ -328,3 +328,45 @@ fn a_popover_inside_a_right_to_left_region_lays_out_right_to_left() {
         "a reader is told it reads right to left"
     );
 }
+
+/// A panel holding nothing the keyboard can stop on takes it itself, and gives it back to the trigger as it closes.
+#[test]
+fn a_popover_with_nothing_to_focus_takes_the_keyboard_itself() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let open = signal(false);
+    let tree = telar::testing::mount(
+        move || {
+            popover(
+                PopoverProps::props()
+                    .open(open)
+                    .label("About")
+                    .trigger(crate::test_support::menu_trigger("Info"))
+                    .children(text_body("Version 3"))
+                    .build(),
+            )
+            .expect("the popover builds")
+        },
+        800,
+        600,
+    );
+    let focused = || {
+        relayout_if_dirty();
+        telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| (node.role, node.name))
+    };
+    telar::focus::focus_next();
+    assert_eq!(focused(), Some((telar::Role::Button, "Info".to_string())));
+    open.set(true);
+    assert_eq!(focused(), Some((telar::Role::Dialog, "About".to_string())));
+    open.set(false);
+    assert_eq!(focused(), Some((telar::Role::Button, "Info".to_string())));
+}
+
+#[test]
+fn the_bar_of_a_tall_body_stands_beside_its_lines() {
+    let tree = opened_in(crate::test_support::tall_body(60), |item| item());
+    crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
+}

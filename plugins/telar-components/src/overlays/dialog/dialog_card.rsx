@@ -96,7 +96,9 @@ pub(crate) struct Props {
 
 let size = props.size;
 let kind = props.kind;
-let panel_first = props.initial_focus == InitialFocus::Panel;
+let holds_nothing =
+    !props.header.is_handed() && !props.children.is_handed() && !props.footer.is_handed();
+let panel_first = holds_nothing || props.initial_focus == InitialFocus::Panel;
 let presence = props.presence;
 let painted = !props.bare;
 let style = props.style.clone().filter(|_| painted);

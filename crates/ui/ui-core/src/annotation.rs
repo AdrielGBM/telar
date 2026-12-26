@@ -339,7 +339,7 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
-    /// Makes this box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens, where no box inside the region is marked with [`autofocus`](Self::autofocus): its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region that [takes focus](crate::StyledContainer::takes_focus), and failing that to the region's first control. For a dialog whose Close comes first in reading order and is not where an answer starts.
+    /// Makes this box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens, where no box inside the region is marked with [`autofocus`](Self::autofocus): its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where such boxes hold none, the keyboard goes to the first box inside the region that [takes focus](crate::StyledContainer::takes_focus), and where no box is so marked to the region's first control; to the other of the two where the first is not there. For a dialog whose Close comes first in reading order and is not where an answer starts.
     fn autofocus_fallback(self) -> Self {
         let node = self.layout_node();
         crate::focus::mark_start(node);

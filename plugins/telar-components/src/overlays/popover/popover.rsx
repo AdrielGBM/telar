@@ -126,7 +126,7 @@ let panel = {
             let dialog =
                 StyledContainer::new(dialog_box(), |_| RectStyle::default(), vec![body])?
                     .styled_by(dialog_box)
-                    .role(Role::Dialog)
+                    .takes_focus(Role::Dialog)
                     .described(described)
                     .a11y_label(move || named.get());
             Ok(box_item(dialog))
