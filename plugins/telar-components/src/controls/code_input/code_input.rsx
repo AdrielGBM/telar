@@ -249,7 +249,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 characters:(props.characters) text_kind:kind max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit
                 described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
-        row gap:(shared::gap_sm(size)) align:center a11y:hidden
+        row gap:(shared::gap_sm(size)) align:center dir:ltr a11y:hidden
                 on_press:({ let (disabled, pick) = (Rc::clone(&disabled), pick); move |_| if !disabled() { pick.run(length) } })
             for (at, group) in cells.clone().into_iter().enumerate()
                 if at > 0

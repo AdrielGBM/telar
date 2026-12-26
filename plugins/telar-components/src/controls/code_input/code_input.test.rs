@@ -120,7 +120,11 @@ fn every_whole_code_the_person_leaves_is_told_and_none_the_app_writes() {
     code.type_char('9');
     code.value.set("000000".to_string());
     code.settle();
-    assert_eq!(code.completed.borrow().len(), 2, "the same code, or the app's");
+    assert_eq!(
+        code.completed.borrow().len(),
+        2,
+        "the same code, or the app's"
+    );
 }
 
 #[test]
@@ -156,4 +160,37 @@ fn the_ring_the_keyboard_brings_stands_outside_the_cell_whose_frame_keeps_its_to
         crate::test_support::ringed_around(&mounted.tree, cell),
         "and ringed round"
     );
+}
+
+/// A code runs left to right on a page that reads right to left, its first character in the leftmost cell, where a press types it.
+#[test]
+fn a_code_runs_left_to_right_whichever_way_the_page_reads() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let value = signal("123".to_string());
+    let tree = scoped(|| {
+        let item = code_input(
+            CodeInputProps::props()
+                .label("Verification code")
+                .value(value)
+                .build(),
+        )
+        .unwrap();
+        let page =
+            telar::Container::new(telar::LayoutStyle::new().width(600.0), vec![item]).unwrap();
+        let page = telar::Accessible::dir(page, telar::Direction::Rtl);
+        lay_out(telar::LayoutItem::layout_node(&page), 600.0, 200.0);
+        ComponentList::new(page)
+    });
+    for _ in 0..2 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+    let at = |digit: &str| {
+        telar::testing::drawn_text(&tree, digit)
+            .unwrap_or_else(|| panic!("{digit} is drawn"))
+            .rect
+            .x
+    };
+    assert!(at("1") < at("2") && at("2") < at("3"));
 }
