@@ -26,12 +26,15 @@ mod paths;
 mod prelude;
 mod prerender;
 mod previews;
+#[cfg(feature = "props")]
+pub mod props;
 pub mod protocol;
 mod relative;
 mod rust_source;
 mod rust_views;
 #[cfg(test)]
 mod test_support;
+pub mod text;
 mod theme;
 pub mod theme_tokens;
 mod vocabulary;

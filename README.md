@@ -115,6 +115,7 @@ cargo telar test       # build, play, a11y-check and snapshot every preview and 
 cargo telar test --update-snapshots   # write the goldens under snapshots/ that are missing or changed
 cargo telar check      # type-check, with .rsx errors on the lines you wrote
 cargo telar build --format deb   # appimage | deb | dmg | nsis | apk | dir
+cargo telar docs       # the language and the components you can call, as text
 cargo telar doctor     # check the toolchain
 ```
 

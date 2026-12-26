@@ -3,7 +3,8 @@
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 use syn::spanned::Spanned;
-use syn::{Data, DeriveInput, Expr, Field, Fields, GenericArgument, PathArguments, Type};
+use syn::{Data, DeriveInput, Expr, Field, Fields};
+use telar_project::props::argument_of;
 
 struct Fallback {
     expr: Expr,
@@ -41,27 +42,12 @@ fn parse_fallback(field: &Field) -> syn::Result<Option<Fallback>> {
     }
 }
 
-fn option_inner(ty: &Type) -> Option<&Type> {
-    let Type::Path(path) = ty else { return None };
-    let segment = path.path.segments.last()?;
-    if segment.ident != "Option" {
-        return None;
-    }
-    let PathArguments::AngleBracketed(args) = &segment.arguments else {
-        return None;
-    };
-    match args.args.first()? {
-        GenericArgument::Type(inner) => Some(inner),
-        _ => None,
-    }
-}
-
 fn getter(field: &Field) -> syn::Result<Option<TokenStream2>> {
     let Some(fallback) = parse_fallback(field)? else {
         return Ok(None);
     };
     let name = field.ident.as_ref().expect("named fields are checked");
-    let Some(held) = option_inner(&field.ty) else {
+    let Some(held) = argument_of(&field.ty, "Option") else {
         return Err(syn::Error::new(
             field.ty.span(),
             "a field answered by a fallback is an `Option`: `None` is where the fallback applies",

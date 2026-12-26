@@ -42,6 +42,8 @@ pub(crate) enum TelarCommand {
     Package(PackageArgs),
     /// Publish a `[telar] library` with the transpiled artifact a dependency is compiled from, after the same checks as `package`; the gitignored artifact does not make `cargo publish` refuse it, and `--workspace` publishes every publishable member in one cargo call
     Publish(PublishArgs),
+    /// Print the reference of the `.rsx` language and of every component the project can call, read from their sources without building them
+    Docs(DocsArgs),
     /// Check the development environment
     Doctor,
     /// Format every `.rsx` and `.rs` file in the project
@@ -135,6 +137,31 @@ pub(crate) struct FmtArgs {
     pub(crate) check: bool,
     /// Directories or files to format; defaults to the current package or workspace
     pub(crate) paths: Vec<std::path::PathBuf>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct DocsArgs {
+    /// Tags, attributes, statements, sections, preview options or components to describe, by name; without one, everything
+    #[arg(value_name = "NAME")]
+    pub(crate) names: Vec<String>,
+    /// Package whose components are described; defaults to the package in the current directory
+    #[arg(short = 'p', long)]
+    pub(crate) package: Option<String>,
+    /// Only the name of each entry and the first sentence about it
+    #[arg(long)]
+    pub(crate) list: bool,
+    /// How the reference is written
+    #[arg(long, value_enum, default_value_t)]
+    pub(crate) format: DocsFormat,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub(crate) enum DocsFormat {
+    /// Markdown, for a person or an agent to read.
+    #[default]
+    Markdown,
+    /// JSON, for another program to read.
+    Json,
 }
 
 #[derive(clap::Args, Clone)]

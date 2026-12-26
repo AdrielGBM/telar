@@ -17,6 +17,7 @@ mod check;
 mod cli;
 mod config;
 mod diagnostics;
+mod docs;
 mod doctor;
 mod editor;
 mod fmt;
@@ -43,6 +44,7 @@ use cli::{
     TelarCommand, WebRenderer,
 };
 use config::{TelarSection, load_config, missing_workshop, resolve_package};
+use docs::run_docs_cmd;
 use doctor::run_doctor_cmd;
 use fmt::run_fmt_cmd;
 use library::{run_package_cmd, run_publish_cmd};
@@ -73,6 +75,7 @@ pub fn run(args: Vec<String>) {
         command,
         TelarCommand::New(_)
             | TelarCommand::Init(_)
+            | TelarCommand::Docs(_)
             | TelarCommand::Doctor
             | TelarCommand::Fmt(_)
             | TelarCommand::Bake
@@ -109,6 +112,7 @@ pub fn run(args: Vec<String>) {
         }
         TelarCommand::Package(args) => run_package_cmd(args),
         TelarCommand::Publish(args) => run_publish_cmd(args),
+        TelarCommand::Docs(args) => run_docs_cmd(args),
         TelarCommand::Doctor => run_doctor_cmd(),
         TelarCommand::Fmt(args) => run_fmt_cmd(args),
     }

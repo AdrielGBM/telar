@@ -902,7 +902,8 @@ impl PreviewOption {
             })
     }
 
-    fn example(self) -> &'static str {
+    /// The option as a header writes it.
+    pub fn example(self) -> &'static str {
         match self {
             Self::Layout => "layout:centered",
             Self::Viewport => "viewport:390x844",

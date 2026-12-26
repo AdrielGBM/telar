@@ -4,11 +4,12 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
-use syn::{Data, DeriveInput, Expr, ExprLit, Fields, Ident, Lit, Type};
+use syn::{Data, DeriveInput, Expr, Fields, Ident, Type};
+use telar_project::props::{Doc, PropDeclaration, argument_of, draws_on_a_layer};
 
 use crate::props_schema::{self, Control};
 
-/// One prop: whether omitting it is legal and whether its setter coerces, for the builder, and its doc and control, for the schema.
+/// A [`PropDeclaration`] with what the builder and the schema work out from it: its control, checked, and the closure or the template its setter takes.
 pub struct Prop {
     pub name: Ident,
     pub ty: Type,
@@ -21,7 +22,7 @@ pub struct Prop {
     /// Its `maybe_<name>` and a `.rsx` call naming a value take the `Option` too, so a component hands on one it holds without deciding for the callee whether it was given.
     pub some: bool,
     /// `#[props(doc = …)]`, or else the field's doc comment.
-    pub doc: TokenStream2,
+    pub doc: Doc,
     pub control: Option<Control>,
     /// What a field holding a `Handler<fn(…)>`, or with `some` an `Option` of one, is called with: its setter takes a closure of those arguments.
     pub callback: Option<Callback>,
@@ -518,7 +519,10 @@ fn template_of(
     into: bool,
 ) -> Result<Option<Type>, syn::Error> {
     let key = name.unraw();
-    if option_inner(ty).as_ref().and_then(template_value).is_some() {
+    if option_inner(ty)
+        .as_ref()
+        .is_some_and(|inner| argument_of(inner, "Template").is_some())
+    {
         return Err(syn::Error::new(
             ty.span(),
             format!(
@@ -526,7 +530,7 @@ fn template_of(
             ),
         ));
     }
-    let Some(value) = template_value(ty) else {
+    let Some(value) = argument_of(ty, "Template").cloned() else {
         return Ok(None);
     };
     if some || into {
@@ -540,36 +544,9 @@ fn template_of(
     Ok(Some(value))
 }
 
-/// `T` when `ty` is a `Template<T>`, written by any path that ends in it.
-fn template_value(ty: &Type) -> Option<Type> {
-    let Type::Path(path) = ty else { return None };
-    let last = path.path.segments.last()?;
-    if last.ident != "Template" {
-        return None;
-    }
-    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
-        return None;
-    };
-    args.args.iter().find_map(|arg| match arg {
-        syn::GenericArgument::Type(inner) => Some(inner.clone()),
-        _ => None,
-    })
-}
-
 /// `T` when `ty` is a `Reactive<T>`, written by any path that ends in it.
 fn reactive_inner(ty: &Type) -> Option<Type> {
-    let Type::Path(path) = ty else { return None };
-    let last = path.path.segments.last()?;
-    if last.ident != "Reactive" {
-        return None;
-    }
-    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
-        return None;
-    };
-    args.args.iter().find_map(|arg| match arg {
-        syn::GenericArgument::Type(inner) => Some(inner.clone()),
-        _ => None,
-    })
+    argument_of(ty, "Reactive").cloned()
 }
 
 /// Whether `ty` is a primitive number, whose setter also takes the [`Int`](telar::__markup::Int) or [`Float`](telar::__markup::Float) a `.rsx` literal is handed over as. Only these: a Rust literal reaching the setter still has the one integer or float type to be.
@@ -1342,12 +1319,7 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         }
     });
 
-    let schema = props_schema::expand(
-        name,
-        &input.generics,
-        &props_schema::doc_of(&input.attrs),
-        &props,
-    );
+    let schema = props_schema::expand(name, &input.generics, &Doc::of(&input.attrs), &props);
     let actions = preview_actions(
         name,
         &builder,
@@ -1573,73 +1545,39 @@ fn check_exclusions(props: &[Prop]) -> Result<(), syn::Error> {
     Ok(())
 }
 
-/// Reads a field and its `#[props(…)]`: `default`, `default = expr`, `into`, `some`, `retypes`, `doc = "…"` and `control = …`, in any combination and across any number of attributes. No attribute at all means a required prop whose setter takes its type exactly.
 fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
-    let name = field.ident.clone().expect("named fields have idents");
-    let key = name.unraw().to_string();
-    if let Some(does) = telar_project::call_keys::kept_by_the_call(&key) {
-        return Err(syn::Error::new(
-            name.span(),
-            format!(
-                "a component takes no prop named `{key}`: `{key}:` on a call {does}, so it never reaches a prop; name this one for what it means to the component"
-            ),
-        ));
-    }
-    let (mut default, mut into, mut some, mut doc, mut control) = (None, false, false, None, None);
-    let mut excludes = Vec::new();
-    let mut retypes = false;
-    for attr in field.attrs.iter().filter(|a| a.path().is_ident("props")) {
-        attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("into") {
-                into = true;
-            } else if meta.path.is_ident("some") {
-                some = true;
-            } else if meta.path.is_ident("retypes") {
-                retypes = true;
-            } else if meta.path.is_ident("default") {
-                default = Some(match meta.input.peek(syn::Token![=]) {
-                    true => Some(meta.value()?.parse::<Expr>()?),
-                    false => None,
-                });
-            } else if meta.path.is_ident("doc") {
-                doc = Some(match meta.value()?.parse::<Expr>()? {
-                    Expr::Lit(ExprLit {
-                        lit: Lit::Str(text),
-                        ..
-                    }) => text.value().trim().to_token_stream(),
-                    computed => computed.to_token_stream(),
-                });
-            } else if meta.path.is_ident("control") {
-                control = Some(Control::parse(&meta.value()?.parse::<Expr>()?)?);
-            } else if meta.path.is_ident("excludes") {
-                meta.parse_nested_meta(|excluded| {
-                    let ident = excluded.path.get_ident().cloned().ok_or_else(|| excluded.error("`excludes` names props"))?;
-                    excludes.push(ident);
-                    Ok(())
-                })?;
-            } else {
-                return Err(meta.error(
-                    "the prop attributes are `default`, `into`, `some`, `retypes`, `doc`, `control` and `excludes`",
-                ));
-            }
-            Ok(())
-        })?;
-    }
-    let callback = callback_of(&name, &field.ty, some, into, default.is_some())?;
-    let template = template_of(&name, &field.ty, some, into)?;
-    Ok(Prop {
+    let name = field.ident.as_ref().expect("named fields have idents");
+    let PropDeclaration {
         name,
-        ty: field.ty.clone(),
+        ty,
         default,
         into,
         some,
-        doc: doc.unwrap_or_else(|| props_schema::doc_of(&field.attrs)),
+        retypes,
+        doc,
+        control,
+        excludes,
+    } = PropDeclaration::read(name, &field.ty, &field.attrs)?;
+    let control = control.as_ref().map(Control::parse).transpose()?;
+    let callback = callback_of(&name, &ty, some, into, default.is_some())?;
+    let template = template_of(&name, &ty, some, into)?;
+    Ok(Prop {
+        name,
+        ty,
+        default,
+        into,
+        some,
+        doc,
         control,
         callback,
         excludes,
         template,
         retypes,
     })
+}
+
+fn option_inner(ty: &Type) -> Option<Type> {
+    argument_of(ty, "Option").cloned()
 }
 
 /// `on_press` -> `OnPress`, so a marker type reads as a type rather than as a field name.
@@ -1651,36 +1589,4 @@ fn pascal(name: &Ident) -> String {
             None => String::new(),
         })
         .collect()
-}
-
-/// The `T` of an `Option<T>`, or `None` when the type is not one.
-fn option_inner(ty: &Type) -> Option<Type> {
-    let Type::Path(path) = ty else { return None };
-    let last = path.path.segments.last()?;
-    if last.ident != "Option" {
-        return None;
-    }
-    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
-        return None;
-    };
-    args.args.iter().find_map(|arg| match arg {
-        syn::GenericArgument::Type(inner) => Some(inner.clone()),
-        _ => None,
-    })
-}
-
-/// Whether the struct says `#[props(layer)]`: its component draws on a layer of its own, a dialog or a notice, not where its call stands, so a call has nothing to place.
-fn draws_on_a_layer(attrs: &[syn::Attribute]) -> Result<bool, syn::Error> {
-    let mut layer = false;
-    for attr in attrs.iter().filter(|a| a.path().is_ident("props")) {
-        attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("layer") {
-                layer = true;
-                Ok(())
-            } else {
-                Err(meta.error("the props struct's own attribute is `layer`"))
-            }
-        })?;
-    }
-    Ok(layer)
 }

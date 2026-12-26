@@ -18,7 +18,7 @@ renderer-dom = { workspace = true }
 telar-baker = { workspace = true }
 telar-diagnostics = { workspace = true }
 telar-parser = { workspace = true }
-telar-project = { workspace = true }
+telar-project = { workspace = true, features = ["props"] }
 telar-transpiler = { workspace = true, features = ["transpile"] }
 
 brotli = { version = "9.1.6", default-features = false, features = ["std"] }
@@ -30,6 +30,7 @@ getrandom = "0.4.4"
 notify = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+syn = { workspace = true }
 tempfile = { workspace = true }
 toml = { workspace = true }
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }

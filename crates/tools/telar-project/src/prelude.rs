@@ -41,6 +41,11 @@ impl PreludeEntry {
     pub fn path(&self) -> &str {
         &self.0
     }
+
+    /// The crate the path starts at, as Rust names it.
+    pub fn root_crate(&self) -> &str {
+        self.0.split_once("::").map_or(&self.0, |(root, _)| root)
+    }
 }
 
 impl TryFrom<String> for PreludeEntry {
@@ -70,14 +75,6 @@ pub fn resolve_prelude(package_dir: &Path) -> Result<Vec<PreludeEntry>, crate::M
 /// One `[telar] prelude` entry, and the `telar.toml` line that declares it.
 pub type PreludeDeclaration = DeclaredEntry<PreludeEntry>;
 
-impl DeclaredEntry<PreludeEntry> {
-    /// The crate the entry's path starts at, as Rust names it.
-    pub fn root_crate(&self) -> &str {
-        let path = self.entry.path();
-        path.split_once("::").map_or(path, |(root, _)| root)
-    }
-}
-
 /// A `[telar] prelude` entry generated code would glob-import and the package cannot reach, said about the line that declares it.
 pub type PreludeProblem = EntryProblem<PreludeEntry>;
 
@@ -98,9 +95,9 @@ pub fn prelude_problems(package_dir: &Path) -> Result<Vec<PreludeProblem>, crate
     };
     Ok(declarations
         .into_iter()
-        .filter(|declaration| !dependencies.reaches(declaration.root_crate()))
+        .filter(|declaration| !dependencies.reaches(declaration.entry.root_crate()))
         .map(|declaration| {
-            let root = declaration.root_crate().to_string();
+            let root = declaration.entry.root_crate().to_string();
             PreludeProblem {
                 message: format!(
                     "`[telar] prelude` entry `{}` names `{root}`, which is not a dependency of `{}`",

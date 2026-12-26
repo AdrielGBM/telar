@@ -66,7 +66,7 @@ pub fn dedent(text: &str) -> String {
     };
     let rest: Vec<&str> = lines.collect();
     let mut out = first.trim_end().to_string();
-    for line in crate::text::dedent(&rest) {
+    for line in telar_project::text::dedent(&rest) {
         out.push('\n');
         out.push_str(line);
     }

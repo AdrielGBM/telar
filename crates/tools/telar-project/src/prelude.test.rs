@@ -99,7 +99,7 @@ fn each_entry_knows_the_line_and_columns_that_declare_it() {
     assert_eq!(declarations[0].line, 4);
     assert_eq!(declarations[0].columns, (4, 22));
     assert_eq!(declarations[1].line, 5);
-    assert_eq!(declarations[1].root_crate(), "my_plugin");
+    assert_eq!(declarations[1].entry.root_crate(), "my_plugin");
 }
 
 #[test]

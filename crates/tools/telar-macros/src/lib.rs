@@ -21,7 +21,6 @@ mod props_schema;
 mod provided;
 mod rsx_source;
 mod t_macro;
-mod text;
 mod theme_tokens;
 mod vocabulary;
 use app_input::{AppInput, preview_const_ident};

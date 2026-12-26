@@ -18,11 +18,10 @@ proc-macro = true
 hot-reload = []
 
 [dependencies]
-telar-project = { workspace = true }
+telar-project = { workspace = true, features = ["props"] }
 
-prettyplease = "0.3.0"
 proc-macro2 = { workspace = true }
-quote = "1"
+quote = { workspace = true }
 syn = { workspace = true }
 
 [[test]]

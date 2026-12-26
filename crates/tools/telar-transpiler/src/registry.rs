@@ -635,6 +635,13 @@ const COMPONENT_INSTANCE_ATTRS: &[AttrSpec] = &[
     ),
 ];
 
+/// Every key a component call may write beside the component's own props: what it says of the item the component returns and where it places it, then the keys that hand a child or a class through a prop.
+pub fn component_call_attrs() -> Vec<AttrSpec> {
+    let mut attrs = component_instance_attrs();
+    attrs.extend([SLOT, WITH, PART_STYLE]);
+    attrs
+}
+
 /// The roles a component call may say about the item the component returns: the spellings of [`ROLE_VALUES`] whose role `Role::is_annotatable` accepts, those that describe a box from outside and ask nothing of what it holds.
 pub const COMPONENT_ROLE_VALUES: &[(&str, &str)] = &[
     ("group", "Group"),

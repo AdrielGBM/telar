@@ -202,6 +202,7 @@ lsp-types = "0.97"
 notify = "9.0.1"
 pollster = "1.0.3"
 proc-macro2 = "1.0.107"
+quote = "1"
 raw-window-handle = "0.6"
 rustc-hash = "2.1.5"
 # With `ring`, given to each agent by name: `ureq`'s own choice is a larger C library that needs CMake on some targets.

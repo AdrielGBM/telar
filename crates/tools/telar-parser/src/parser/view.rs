@@ -397,16 +397,23 @@ pub enum ControlFlowKeyword {
 }
 
 impl ControlFlowKeyword {
+    /// Every keyword.
+    pub const ALL: [Self; 5] = [Self::If, Self::Else, Self::For, Self::Match, Self::Let];
+
+    /// How a line writes it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::If => "if",
+            Self::Else => "else",
+            Self::For => "for",
+            Self::Match => "match",
+            Self::Let => "let",
+        }
+    }
+
     /// The keyword `word` is, if it is one.
     pub fn of(word: &str) -> Option<Self> {
-        match word {
-            "if" => Some(Self::If),
-            "else" => Some(Self::Else),
-            "for" => Some(Self::For),
-            "match" => Some(Self::Match),
-            "let" => Some(Self::Let),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|keyword| keyword.word() == word)
     }
 }
 

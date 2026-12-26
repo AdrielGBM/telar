@@ -857,6 +857,7 @@ dependencies = [
  "serde",
  "serde_json",
  "socket2",
+ "syn 3.0.10",
  "telar-baker",
  "telar-diagnostics",
  "telar-fs-atomic",
@@ -6409,7 +6410,6 @@ dependencies = [
 name = "telar-macros"
 version = "0.2.4"
 dependencies = [
- "prettyplease",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -6598,8 +6598,12 @@ dependencies = [
 name = "telar-project"
 version = "0.2.4"
 dependencies = [
+ "prettyplease",
+ "proc-macro2",
+ "quote",
  "serde",
  "serde_json",
+ "syn 3.0.10",
  "telar-fs-atomic",
  "telar-icons-core",
  "telar-platform-core",
