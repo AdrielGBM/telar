@@ -76,6 +76,7 @@ fn line(tag: &str, key: &str, value: &str) -> String {
             "row\n    {}",
             element.replacen("children", "children props.children", 1)
         ),
+        "outlet" => element.replacen("outlet", "outlet panel", 1),
         "view" => element.replacen("view", "view part", 1),
         "mask" => format!("{element}\n    text \"x\"\n    text \"y\""),
         _ => element,

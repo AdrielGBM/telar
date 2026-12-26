@@ -11,6 +11,7 @@ mod look;
 mod mask;
 mod media;
 pub(crate) mod named;
+mod outlet;
 mod path;
 mod scroll;
 mod signals;
@@ -556,6 +557,7 @@ impl<'a> ViewGen<'a> {
                 "input" => "input",
                 "path" => "path",
                 "canvas" => "canvas",
+                "outlet" => "outlet",
                 _ => "node",
             },
         };
@@ -725,7 +727,8 @@ impl<'a> ViewGen<'a> {
         el.attributes
             .iter()
             .filter(|attr| !allowed.contains(&attr.key.as_str()))
-            .filter(|attr| !(el.tag == "children" && component::is_placeholder_operand(attr)))
+            .filter(|attr| !(matches!(el.tag.as_str(), "children" | "outlet")
+                && component::is_placeholder_operand(attr)))
             .filter(|attr| attr.key != crate::registry::WITH_ATTR)
             .map(|attr| {
                 let message = match attr.key.as_str() {
@@ -1022,6 +1025,7 @@ impl ViewGen<'_> {
             "layer" => self.emit_layer(el),
             "lazy" => self.emit_lazy(el),
             "mask" => self.emit_mask(el),
+            "outlet" => self.emit_outlet(el),
             "input" => self.emit_input(el),
             "path" => self.emit_path(el),
             "canvas" => self.emit_canvas(el),
@@ -1041,7 +1045,7 @@ impl ViewGen<'_> {
 /// The tags [`ViewGen::emit_element`] builds itself, besides the asset tags; every other tag is a component call.
 const BUILT_TAGS: &[&str] = &[
     "text", "span", "col", "row", "grid", "box", "overlay", "layer", "lazy", "mask", "input",
-    "path", "canvas", "scroll", "children", "view",
+    "path", "canvas", "scroll", "outlet", "children", "view",
 ];
 
 /// Whether `tag` is a component call rather than a tag the view builds itself.

@@ -330,7 +330,7 @@ impl ViewGen<'_> {
             _ if !lays_out => "LayoutStyle::new()".to_string(),
             "row" => "LayoutStyle::new().flex_row()".to_string(),
             // Regression: `lazy` became flex only as a side effect of `set_display(true)` forcing `Display::Flex`, which stopped once that call began restoring the node's declared display.
-            "col" | "box" | "overlay" | "layer" | "lazy" => {
+            "col" | "box" | "overlay" | "layer" | "lazy" | "outlet" => {
                 "LayoutStyle::new().flex_column()".to_string()
             }
             _ => "LayoutStyle::new()".to_string(),

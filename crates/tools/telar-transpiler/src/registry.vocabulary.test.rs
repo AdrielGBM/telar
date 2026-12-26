@@ -140,6 +140,7 @@ fn minimal_use(tag: &str) -> String {
         "lazy" => "lazy when:true\n    text \"x\"".to_string(),
         "image" => "image src:(data) alt:\"\"".to_string(),
         "grid" => "grid cols:2\n    text \"x\"".to_string(),
+        "outlet" => "outlet panel".to_string(),
         _ => format!("{tag}\n    text \"x\""),
     }
 }

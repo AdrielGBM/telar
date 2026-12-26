@@ -946,6 +946,29 @@ Everything else a named view reads, it reads from the component: it is no compon
 box of its own. A name placed nowhere, a placement naming no view or handing other values than its header names, and a
 view placed inside itself are errors on their line.
 
+A named view is built again where it is placed again. What has to go from one place to another as it is, with its
+scroll, its focus and what was typed in it, is a `Movable`: `[logic]` makes one of what the component was handed, and
+an `outlet` shows it. It is built once, and the newest `outlet` alive has it:
+
+```rsx
+[logic]
+let content = Movable::of(props.children)?;
+
+[view]
+match $narrow swap
+    true
+        col
+            text "{$props.label}"
+            outlet content grow:1
+    false
+        row
+            text "{$props.label}"
+            outlet content grow:1
+```
+
+An `outlet` is a box of its own, laid out by the keys written on it, that paints nothing and holds nothing else. A
+slot handed a `Movable` shows it the same way: `col slot:"floating" with:panel` over `outlet panel`.
+
 ### Package and publish
 
 ```sh

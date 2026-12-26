@@ -8,10 +8,12 @@ use platform_core::Event;
 use reactive_core::{Kept, RwSignal, batch, on_cleanup, signal, with_owner};
 use ui_tree::{Component, EventResult, RenderNode};
 
+use crate::children::Children;
+use crate::container::Container;
 use crate::context::{new_container, new_container_holding, set_children};
 use crate::disposal::retire;
 use crate::focus;
-use crate::layout_item::{BuildPass, Child, LayoutItem};
+use crate::layout_item::{BuildPass, Child, LayoutItem, box_item};
 use crate::pointer::dispatch_container_event;
 use crate::surface_context::HomeSurface;
 
@@ -88,6 +90,18 @@ impl Movable {
             })
         });
         Ok(movable)
+    }
+
+    /// What a component was handed, built once: the one box `children` is, or a column of those it is several of. What its `[logic]` makes of a `Children` prop an `outlet` shows.
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn of(children: Children) -> Result<Self, LayoutError> {
+        Self::new(|| {
+            let mut built = children.build()?;
+            match built.len() {
+                1 => Ok(built.remove(0)),
+                _ => Ok(box_item(Container::column(built)?)),
+            }
+        })
     }
 
     /// A box laid out with `style` that shows the subtree from now on, taking it from whichever outlet showed it before. Dropped or disposed, it hands the subtree back to the newest outlet still alive.

@@ -15,10 +15,11 @@ fn refused(tag: &str, key: &str) -> Vec<Option<String>> {
         value => format!("{key}:{value}"),
     };
     let holds = match tag {
-        "text" | "image" | "svg" | "path" | "canvas" | "input" => "",
+        "text" | "image" | "svg" | "path" | "canvas" | "input" | "outlet" => "",
         _ => "    text \"a\"\n    text \"b\"\n",
     };
     let needs = match tag {
+        "outlet" => "panel",
         "grid" => "cols:2",
         "lazy" => "when:true",
         "path" => "d:\"M0 0 L1 1\"",
@@ -29,7 +30,7 @@ fn refused(tag: &str, key: &str) -> Vec<Option<String>> {
     let mut sources = vec![format!("[view]\n{tag} {needs} {inline}\n{holds}")];
     if !value.is_empty() {
         sources.push(format!(
-            "[style]\n@probe\n    {key}: {value}\n[view]\n{tag} @probe {needs}\n{holds}"
+            "[style]\n@probe\n    {key}: {value}\n[view]\n{tag} {needs} @probe\n{holds}"
         ));
     }
     sources
@@ -82,6 +83,7 @@ fn padding_is_refused_on_a_tag_that_holds_nothing_and_taken_by_one_that_holds_so
         }
         for tag in [
             "box", "row", "col", "grid", "scroll", "layer", "overlay", "mask", "lazy", "image",
+            "outlet",
         ] {
             assert_eq!(refused(tag, key), [None, None], "`{tag} {key}:`");
         }

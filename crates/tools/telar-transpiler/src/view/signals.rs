@@ -780,7 +780,7 @@ fn collect_snippets(
                     }
                 }
                 // A placeholder's positional expression parses as a flag, whose key is the source a rebuilding closure around it has to clone in.
-                if el.tag == "children" {
+                if matches!(el.tag.as_str(), "children" | "outlet") {
                     for operand in el.attributes.iter().filter(|a| a.value.is_flag()) {
                         out.push(ScopedSnippet::new(operand.key.clone(), scope));
                     }

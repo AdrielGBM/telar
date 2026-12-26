@@ -106,6 +106,8 @@ fn subject(tag: &str, filled: bool) -> (&'static [&'static str], &'static [&'sta
                 "box fill:#d02020 width:30 height:20",
             ],
         ),
+        "outlet" if filled => (&["filling"], &[]),
+        "outlet" => (&["standing"], &[]),
         "text" => (&["\"Two words\"", "color:#d02020"], &[]),
         "input" => (&["value:(typed())", "color:#d02020", "width:60"], &[]),
         "image" => (&["src:(picture())", "alt:\"\"", "fit:fill"], &[]),
@@ -180,7 +182,11 @@ fn source(tag: &str, key: &str, value: Option<&str>) -> String {
             .for_each(|line| line.insert_str(0, "    "));
         around.insert(0, "scroll width:200 height:120 bars_hidden".to_string());
     }
-    format!("[view]\n{}\n", around.join("\n"))
+    let made = match tag {
+        "outlet" => "[logic]\nlet standing = standing()?;\nlet filling = filling()?;\n\n",
+        _ => "",
+    };
+    format!("{made}[view]\n{}\n", around.join("\n"))
 }
 
 /// The components written so far, by what they were written from.

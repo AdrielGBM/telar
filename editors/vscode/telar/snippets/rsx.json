@@ -118,6 +118,13 @@
     ],
     "description": "A subtree of the component's view, placed with `view name with:(…)`"
   },
+  "Outlet": {
+    "prefix": "outlet",
+    "body": [
+      "outlet ${1:content} grow:${2:1}"
+    ],
+    "description": "Shows a `Movable` made in the logic section, moved here as it is"
+  },
   "Match, swapping its arms": {
     "prefix": "match-swap",
     "body": [

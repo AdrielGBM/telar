@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use telar::{
-    Color, ImageData, LayoutError, LayoutItem, Rect, RectStyle, RenderNode, RwSignal, SvgData,
-    signal,
+    Children, Color, ImageData, LayoutError, LayoutItem, LayoutStyle, Movable, Rect, RectStyle,
+    RenderNode, RwSignal, SizeDimension, StyledContainer, SvgData, signal,
 };
 
 /// A small application's worth of boxes, as it is written and as it is built.
@@ -56,6 +56,43 @@ fn disc(rect: Rect) -> RenderNode {
         Rect::new(0.0, 0.0, rect.width + 6.0, rect.height),
         RectStyle::filled(Color::from_rgb_u8(208, 32, 32), 0.0),
     )
+}
+
+/// Three boxes that leave room to stand elsewhere in.
+fn standing() -> Result<Movable, LayoutError> {
+    Movable::of(Children::new(|| {
+        [(208, 32, 32), (32, 160, 32), (32, 32, 208)]
+            .into_iter()
+            .map(|(red, green, blue)| {
+                painted(
+                    LayoutStyle::new().width(30.0).height(20.0),
+                    red,
+                    green,
+                    blue,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+    }))
+}
+
+/// One box that takes all there is.
+fn filling() -> Result<Movable, LayoutError> {
+    let all = SizeDimension::Percent(1.0);
+    Movable::new(|| painted(LayoutStyle::new().width(all).height(all), 208, 32, 32))
+}
+
+fn painted(
+    style: LayoutStyle,
+    red: u8,
+    green: u8,
+    blue: u8,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let fill = RectStyle::filled(Color::from_rgb_u8(red, green, blue), 0.0);
+    Ok(Box::new(StyledContainer::new(
+        style,
+        move |_| fill,
+        vec![],
+    )?))
 }
 
 #[cfg(test)]

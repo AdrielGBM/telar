@@ -10,7 +10,6 @@ use renderer_core::{Declared, DrawCommand, ElementId, RectStyle};
 use ui_tree::{ComponentList, SegmentRoot};
 
 use super::*;
-use crate::container::Container;
 use crate::context::{
     compute_layout, layout_signal, live_node_count, relayout_if_dirty, remove_node,
     reset_layout_runtime, set_surface_size,
@@ -18,7 +17,6 @@ use crate::context::{
 use crate::fixed_layer::FixedLayer;
 use crate::focus::{FocusId, Role};
 use crate::inherit::{context, declare};
-use crate::layout_item::box_item;
 use crate::region::Region;
 use crate::styled_container::StyledContainer;
 use crate::surface_context::Surface;
@@ -895,6 +893,38 @@ fn a_dialog_inside_a_parked_subtree_cannot_be_dismissed_until_it_is_shown_again(
     assert_eq!(depth.get(), 1, "shown again, it counts again");
     assert!(dismiss_top(crate::CloseCause::Escape));
     assert_eq!(closed.get(), 1);
+}
+
+/// However many boxes a call nested, they are one subtree, built once and moved whole.
+#[test]
+fn the_children_of_a_call_move_as_one_subtree() {
+    for boxes in [0, 1, 3] {
+        reset_layout_runtime();
+        let builds = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&builds);
+        let ((first, shown, page), _built) = crate::OwnedBuild::run(move || {
+            let movable = Movable::of(Children::new(move || {
+                counted.set(counted.get() + 1);
+                (0..boxes)
+                    .map(|_| {
+                        let style = LayoutStyle::new().width(10.0).height(10.0);
+                        Ok(box_item(Container::new(style, vec![])?))
+                    })
+                    .collect::<Result<Vec<_>, LayoutError>>()
+            }))
+            .unwrap();
+            let first = movable.outlet(LayoutStyle::column()).unwrap();
+            let second = movable.outlet(LayoutStyle::column()).unwrap();
+            let shown = second.layout_node();
+            assert!(second.is_showing() && !first.is_showing());
+            let page = Container::new(LayoutStyle::column(), vec![box_item(second)]).unwrap();
+            (first, shown, page)
+        });
+        assert!(!first.is_showing());
+        lay_out(page.layout_node());
+        assert_eq!(rect(shown).height, boxes as f32 * 10.0, "{boxes} boxes");
+        assert_eq!(builds.get(), 1);
+    }
 }
 
 #[test]

@@ -28,6 +28,7 @@ pub fn builtin_tags() -> &'static [(&'static str, &'static str)] {
         ("layer", "FixedLayer::new"),
         ("lazy", "Lazy::new"),
         ("mask", "Mask::new"),
+        ("outlet", "Movable::outlet"),
         ("children", TAG_PLACEHOLDER),
         ("view", TAG_PLACEHOLDER),
     ]
@@ -44,6 +45,9 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
         }
         "children" => {
             "Places a `Children` prop where it stands: `children props.children` the call site's bare children, `children props.header` the ones it wrote with `slot:\"header\"`, each declared in `Props` as `#[props(default)] pub header: Children`. A `Template` prop is placed with the value it is built from, `children props.row with:node`. Each placement builds them there, so they see the `theme:` and contexts in force around it, and `in:ctx` provides one more. An indented body under it is placed instead where the call handed nothing for that prop."
+        }
+        "outlet" => {
+            "Shows a `Movable`, a subtree built once, where it stands: `outlet panel`, its box laid out by the attributes written on it. The movable is made in `[logic]` of what the call nested, `let panel = Movable::of(props.children)?;`, or named by a slot handed one, `with:panel`. The newest outlet on screen has the subtree, moved there with its state, its scroll and its focus, and the one before it takes it back when that goes."
         }
         "view" => {
             "Places a named view, the subtree of a `[view \"name\"]` section, where it stands: `view name`, with the values its header takes, `view name with:(\"H\", hue)`. Each placement builds its own, as if it were written there."
@@ -231,6 +235,9 @@ fn layout_parts(tag: &str) -> &'static [LayoutPart] {
             Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Gap,
         ],
         "mask" => &[Clip, Shown, Size, Limit, Aspect, Placement, Padding],
+        "outlet" => &[
+            Clip, Shown, Size, Limit, Aspect, Placement, Padding, Alignment, Axis,
+        ],
         "scroll" => &[Shown, Size, Limit, Aspect, Placement, Padding],
         "overlay" | "layer" => &[Shown, Limit, Padding, Alignment, Axis, Gap, Wrap],
         "text" | "path" | "canvas" | "svg" => &[Clip, Shown, Size, Limit, Aspect, Placement],
@@ -303,6 +310,9 @@ pub(crate) fn idle_layout_attr_error(tag: &str, key: &str) -> Option<String> {
         ),
         LayoutPart::Axis | LayoutPart::Wrap if tag == "grid" => format!(
             "`{key}:` lays boxes out in a line, and a `grid` places what it holds in its `cols:`: write it on a `row` or a `col`"
+        ),
+        _ if tag == "outlet" => format!(
+            "`{key}:` says how the boxes a box holds stand beside each other, and an `outlet` shows one subtree with nothing beside it: write it on the box around it, or on the one inside the subtree"
         ),
         _ if matches!(tag, "scroll" | "mask") => format!(
             "`{key}:` says how a box places the boxes it holds, and `{tag}` holds one content and places nothing in it: write it on the `col` or the `row` inside it"
@@ -1741,7 +1751,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ),
         ]),
         "lazy" => with(&[AttrSpec::free("when")]),
-        "mask" => with(&[]),
+        "mask" | "outlet" => with(&[]),
         // A `path`'s stroke is one plain width, not the four `crate::edges` collects for a box, and `fill_rule` is a keyword rather than paint.
         "path" => with(&[
             COPIES,
