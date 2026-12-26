@@ -3,6 +3,7 @@
 use test_generated::{Strategy, any, collection, law};
 
 use super::emphasis::DIVIDERS;
+use super::tests::parse;
 use super::*;
 
 /// What Markdown gives a meaning to, so most texts made of it read as something.
@@ -55,7 +56,7 @@ const PIECES: [&str; 46] = [
     "[!NOTE]",
 ];
 
-fn texts() -> impl Strategy<Value = String> {
+pub(super) fn texts() -> impl Strategy<Value = String> {
     let piece = any::<usize>().prop_map(|pick| PIECES[pick % PIECES.len()]);
     collection::vec(piece, 0..40).prop_map(|pieces| pieces.concat())
 }
@@ -112,13 +113,13 @@ fn check(blocks: &Blocks, within: Range<usize>, source: &str) {
 #[test]
 fn every_block_stands_inside_what_holds_it_and_its_runs_cover_its_words() {
     law(2_000, texts(), |source| {
-        check(&read(&source), 0..source.len(), &source);
+        check(&parse(&source), 0..source.len(), &source);
     });
 }
 
 #[test]
 fn a_text_reads_the_same_each_time() {
     law(200, texts(), |source| {
-        assert_eq!(read(&source), read(&source))
+        assert_eq!(parse(&source), parse(&source))
     });
 }

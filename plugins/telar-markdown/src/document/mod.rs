@@ -13,11 +13,14 @@ use std::sync::Arc;
 use telar::{HeadingLevel, Uri};
 
 mod bare_links;
+mod carry;
 mod emphasis;
+mod growth;
+mod names;
 mod reader;
 mod words;
 
-pub(crate) use reader::read;
+pub(crate) use growth::Growth;
 
 /// How many lists, quotes and footnotes may stand one inside another before the next is read as plain words.
 pub const MAX_NESTING: usize = 64;
@@ -25,7 +28,7 @@ pub const MAX_NESTING: usize = 64;
 /// Blocks in reading order, each shared, so a copy of a document costs nothing and two copies of one block are told equal without reading it.
 pub type Blocks = Rc<[Rc<Block>]>;
 
-/// Which block of a document a block is, unlike every other block, item and row of it.
+/// Which block of a document a block is, unlike every other block, item and row of it. The document [followed](crate::MarkdownDocument::follow) as its text changes gives a block that is still there the id it had, and no other block the id of one that went.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(u64);
 
@@ -36,6 +39,8 @@ pub struct Block {
     pub id: BlockId,
     /// The bytes of the Markdown it was read from.
     pub source: Range<usize>,
+    /// Whether more text written after what was read changes it no longer, but for the definition of a name it uses, as `[this]` is one of a link. The last block of a text is not settled, nor what it holds: a text that is whole has nothing more to wait for.
+    pub settled: bool,
     /// What it is, and what it holds.
     pub kind: BlockKind,
 }

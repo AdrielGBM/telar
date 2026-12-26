@@ -1,45 +1,196 @@
-//! A Markdown text read into blocks.
+//! A stretch of a Markdown text read into blocks.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use pulldown_cmark::{
-    Alignment, BlockQuoteKind, CodeBlockKind, CowStr, Event, Options, Parser, Tag, TagEnd,
+    Alignment, BlockQuoteKind, BrokenLink, BrokenLinkCallback, CodeBlockKind, CowStr, Event,
+    LinkType, Options, Parser, Tag, TagEnd,
 };
 use telar::HeadingLevel;
 
 use super::emphasis::Divided;
+use super::names::{Definition, Definitions, Known, Name};
 use super::words::{OpenWords, shown_html};
 use super::{
-    Alert, Block, BlockId, BlockKind, Blocks, CellAlign, Item, MAX_NESTING, Row, TaskMarker, Words,
+    Alert, Block, BlockId, BlockKind, Blocks, CellAlign, Item, Link, MAX_NESTING, Row, TaskMarker,
+    Words,
 };
 
-/// The blocks of `source`.
-pub(crate) fn read(source: &str) -> Blocks {
-    let divided = Divided::of(source);
+/// What a stretch of a text reads as.
+#[derive(Debug, Default)]
+pub(super) struct Reading {
+    pub(super) blocks: Vec<Rc<Block>>,
+    /// The links it names somewhere else, in no order.
+    pub(super) asked: Vec<Asked>,
+    pub(super) defined: Definitions,
+    /// How many of its blocks stand before the first table with more short rows than the parser fills, whose rest it reads by how much it filled.
+    pub(super) sound: usize,
+}
+
+/// A link written by its name, and what that was found to be.
+#[derive(Clone, Debug)]
+pub(super) struct Asked {
+    pub(super) at: usize,
+    pub(super) name: Name,
+    pub(super) answer: Option<Link>,
+}
+
+/// Reads what is `within` the text `source`, which starts and ends with a line, with what is `known` to be defined elsewhere in it. `given` counts the ids given.
+pub(super) fn read(
+    source: &str,
+    within: Range<usize>,
+    known: Known<'_>,
+    given: &mut u64,
+) -> Reading {
+    let stretch = &source[within.clone()];
+    let footnotes = known.footnotes_for(stretch);
+    let text = match footnotes.is_empty() {
+        true => Cow::Borrowed(stretch),
+        false => Cow::Owned(format!("{footnotes}{stretch}")),
+    };
+    let divided = Divided::of(&text);
+    let place = |range: Range<usize>| {
+        let range = divided.as_written(range);
+        let start = range.start.checked_sub(footnotes.len())?;
+        Some(within.start + start..within.start + range.end - footnotes.len())
+    };
+    let asked = RefCell::new(Vec::new());
+    let ask = |name: &str, range: Range<usize>, own: Option<Link>| {
+        let name = Name::of_link(&divided.undivided(name));
+        let answer = known.link(&name).cloned().or(own);
+        let at = place(range).map_or(within.start, |range| range.start);
+        let link = answer.clone();
+        asked.borrow_mut().push(Asked { at, name, answer });
+        link
+    };
+    let undefined = |link: BrokenLink<'_>| {
+        let link = ask(&link.reference, link.span, None)?;
+        let title = link.title.as_deref().unwrap_or_default().to_owned();
+        Some((link.address.to_string().into(), title.into()))
+    };
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_GFM;
-    let mut events = Parser::new_ext(&divided.text, options)
-        .into_offset_iter()
-        .map(|(event, range)| (undivided(event, &divided), divided.as_written(range)));
+    let parser = Parser::new_with_broken_link_callback(&divided.text, options, Some(undefined));
+    let mut defined = links_defined(&parser, &divided, &place);
+    let mut events = parser.into_offset_iter().filter_map(|(event, range)| {
+        let event = meaning(undivided(event, &divided), &range, &ask);
+        Some((event, place(range)?))
+    });
     let mut reader = Reader {
         source,
-        given: 0,
+        given: *given,
         blocks: Vec::new(),
         open: Vec::new(),
         paragraph: None,
         table: None,
+        footnotes: Vec::new(),
+        sound: None,
     };
     while let Some((event, range)) = events.next() {
         reader.read(event, range, &mut events);
     }
     reader.close_paragraph();
-    reader.blocks.into()
+    let footnotes = std::mem::take(&mut reader.footnotes).into_iter();
+    footnotes.for_each(|footnote| defined.add_footnote(footnote));
+    *given = reader.given;
+    let sound = reader.sound.unwrap_or(reader.blocks.len());
+    let blocks = reader.blocks;
+    drop(events);
+    Reading {
+        blocks,
+        asked: asked.into_inner(),
+        defined,
+        sound,
+    }
+}
+
+/// The links `parser` found defined, in the order they are written.
+fn links_defined<'e, F: BrokenLinkCallback<'e>>(
+    parser: &Parser<'e, F>,
+    divided: &Divided<'_>,
+    place: &impl Fn(Range<usize>) -> Option<Range<usize>>,
+) -> Definitions {
+    let links = parser.reference_definitions().iter();
+    let mut links: Vec<Definition<Link>> = links
+        .filter_map(|(name, link)| {
+            let title = link.title.as_deref().unwrap_or_default();
+            Some(Definition {
+                at: place(link.span.clone())?.start,
+                name: Name::of_link(&divided.undivided(name)),
+                says: link_to(&divided.undivided(&link.dest), &divided.undivided(title)),
+            })
+        })
+        .collect();
+    links.sort_by_key(|link| link.at);
+    let mut defined = Definitions::default();
+    links.into_iter().for_each(|link| defined.add_link(link));
+    defined
+}
+
+fn link_to(address: &str, title: &str) -> Link {
+    Link {
+        address: address.into(),
+        title: (!title.is_empty()).then(|| title.into()),
+    }
+}
+
+/// `event` with a link written by its name going where that name was first defined to go, which `ask` answers handed where the parser found it to.
+fn meaning<'e>(
+    event: Event<'e>,
+    range: &Range<usize>,
+    ask: &impl Fn(&str, Range<usize>, Option<Link>) -> Option<Link>,
+) -> Event<'e> {
+    let Event::Start(
+        Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        }
+        | Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        },
+    ) = &event
+    else {
+        return event;
+    };
+    if !matches!(
+        link_type,
+        LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
+    ) {
+        return event;
+    }
+    let own = link_to(dest_url, title);
+    let Some(link) = ask(id, range.clone(), Some(own)) else {
+        return event;
+    };
+    let (link_type, id) = (*link_type, id.clone());
+    let dest_url = link.address.to_string().into();
+    let title = link.title.as_deref().unwrap_or_default().to_owned().into();
+    Event::Start(match event {
+        Event::Start(Tag::Image { .. }) => Tag::Image {
+            link_type,
+            dest_url,
+            title,
+            id,
+        },
+        _ => Tag::Link {
+            link_type,
+            dest_url,
+            title,
+            id,
+        },
+    })
 }
 
 struct Reader<'a> {
@@ -51,6 +202,9 @@ struct Reader<'a> {
     open: Vec<Open>,
     paragraph: Option<OpenParagraph>,
     table: Option<OpenTable>,
+    footnotes: Vec<Definition<Arc<str>>>,
+    /// See [`Reading::sound`].
+    sound: Option<usize>,
 }
 
 /// Something being read that holds blocks, or items that do.
@@ -95,6 +249,12 @@ impl Reader<'_> {
         BlockId(self.given)
     }
 
+    /// How many blocks were read of the outermost level, those of what is open aside.
+    fn outermost_blocks(&self) -> usize {
+        let outermost = self.open.first();
+        outermost.map_or(self.blocks.len(), |open| open.before.len())
+    }
+
     /// Reads `event`, and from `after` what is read together with it.
     fn read<'e>(
         &mut self,
@@ -106,7 +266,8 @@ impl Reader<'_> {
             event,
             Event::Start(Tag::TableHead | Tag::TableRow | Tag::TableCell) | Event::End(_)
         );
-        if self.paragraph.is_none() && !goes_on {
+        if self.paragraph.is_none() && !goes_on && self.table.is_some() {
+            self.sound.get_or_insert(self.outermost_blocks());
             self.close_table(source.start);
         }
         match event {
@@ -155,6 +316,11 @@ impl Reader<'_> {
             }
             Tag::Item => self.open(OpenKind::Item(None), source, after),
             Tag::FootnoteDefinition(label) => {
+                self.footnotes.push(Definition {
+                    at: source.start,
+                    name: Name::of_footnote(&label),
+                    says: Arc::from(&*label),
+                });
                 self.open(OpenKind::Footnote(Arc::from(&*label)), source, after);
             }
             Tag::CodeBlock(kind) => {
@@ -303,6 +469,11 @@ impl Reader<'_> {
                 loose,
                 items,
             } => {
+                // The parser takes a list as far as the definitions of links under it, which are no part of it.
+                let end = items
+                    .last()
+                    .map_or(source.end, |last: &Item| last.source.end);
+                let source = source.start..end;
                 let items = items.into();
                 let list = BlockKind::List {
                     first,
@@ -334,7 +505,12 @@ impl Reader<'_> {
 
     fn push(&mut self, id: BlockId, source: Range<usize>, kind: BlockKind) {
         let source = self.within_lines(source);
-        self.blocks.push(Rc::new(Block { id, source, kind }));
+        self.blocks.push(Rc::new(Block {
+            id,
+            source,
+            settled: false,
+            kind,
+        }));
     }
 
     /// `source` without the end of its last line, nor the empty lines after it.

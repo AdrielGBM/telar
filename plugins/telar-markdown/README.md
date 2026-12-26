@@ -40,6 +40,27 @@ let titles: Vec<&str> = document
 assert_eq!(titles, ["Guide", "Setup"]);
 ```
 
+## A text that grows
+
+`follow(text)` reads a text in place of the one before, for a reply that arrives in pieces or a text being edited. Its
+blocks are the ones `parse` reads. Only what may have changed is read again, and a block that is still there keeps its
+`id`, and its `Rc` once it is settled and nothing in it changed, so a list keyed by `id` keeps what it had built.
+
+```rust
+use telar_markdown::MarkdownDocument;
+
+let mut reply = MarkdownDocument::default();
+reply.follow("# Guide\n\nRead *this* first.\n\n## Se");
+let title = reply.blocks()[0].clone();
+assert!(title.settled);
+
+reply.follow("# Guide\n\nRead *this* first.\n\n## Setup");
+assert!(std::rc::Rc::ptr_eq(&title, &reply.blocks()[0]));
+```
+
+A block is `settled` once more text changes it no longer, but for the definition of a name it uses, so that is when to
+do what is costly, such as coloring its code. The last block of a text is never settled.
+
 ## What it reads
 
 CommonMark, with tables, task lists, strike-through, footnotes, alerts (`> [!NOTE]`) and bare addresses as links.

@@ -36,25 +36,41 @@
 
 pub mod document;
 
-use document::Blocks;
+use document::{Blocks, Growth};
 
 /// A Markdown text read into blocks.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 pub struct MarkdownDocument {
-    blocks: Blocks,
+    read: Growth,
 }
+
+/// Two documents are equal when their blocks are, whatever text each was read from before.
+impl PartialEq for MarkdownDocument {
+    fn eq(&self, other: &Self) -> bool {
+        self.blocks() == other.blocks()
+    }
+}
+
+impl Eq for MarkdownDocument {}
 
 impl MarkdownDocument {
     /// Reads `source` whole. Any text is Markdown, so nothing is refused.
     pub fn parse(source: &str) -> Self {
-        Self {
-            blocks: document::read(source),
-        }
+        let mut document = Self::default();
+        document.follow(source);
+        document
+    }
+
+    /// Reads `source` in place of the text read before, for one that grows, as a reply being written does, or is edited. Its blocks are those [`parse`](Self::parse) reads.
+    ///
+    /// Only what may have changed is read again: of a text that grew, its last block and what defines something. A block still there keeps its [id](document::BlockId), and one nothing changed in is the same `Rc` as before.
+    pub fn follow(&mut self, source: &str) {
+        self.read.follow(source);
     }
 
     /// Its blocks, in the order they are written, a footnote's where it is defined.
     pub fn blocks(&self) -> &Blocks {
-        &self.blocks
+        self.read.blocks()
     }
 }
 

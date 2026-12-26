@@ -1,8 +1,9 @@
-use super::super::{BlockKind, Marks, read};
+use super::super::tests::parse;
+use super::super::{BlockKind, Marks};
 
 /// The words of `source`, each run that is strong or struck through between brackets.
 fn stressed(source: &str) -> String {
-    let blocks = read(source);
+    let blocks = parse(source);
     let BlockKind::Words(words) = &blocks[0].kind else {
         panic!("a paragraph: {blocks:?}");
     };
@@ -50,6 +51,6 @@ fn marks_that_are_no_emphasis_are_left_as_they_are_written() {
 #[test]
 fn what_is_read_is_found_where_it_was_written() {
     let source = "これは**「重要」**です\n\n次";
-    let blocks = read(source);
+    let blocks = parse(source);
     assert_eq!(&source[blocks[1].source.clone()], "次");
 }

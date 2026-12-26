@@ -3,14 +3,18 @@ use std::fmt::Write as _;
 use super::*;
 use crate::MarkdownDocument;
 
-fn parse(source: &str) -> Blocks {
+pub(super) fn parse(source: &str) -> Blocks {
     MarkdownDocument::parse(source).blocks().clone()
 }
 
 /// The document of `source`, a block a line, what is inside one set in under it.
 fn outline(source: &str) -> String {
+    outline_of(&parse(source))
+}
+
+pub(super) fn outline_of(blocks: &Blocks) -> String {
     let mut out = String::new();
-    outline_blocks(&parse(source), 0, &mut out);
+    outline_blocks(blocks, 0, &mut out);
     out.truncate(out.trim_end().len());
     out
 }
@@ -469,4 +473,11 @@ fn a_picture_with_no_words_ends_a_paragraph_after_a_space() {
         words.runs.last().unwrap().held,
         Some(Held::Picture(_))
     ));
+}
+
+#[test]
+fn a_list_ends_with_its_last_item_and_not_with_a_definition_under_it() {
+    let source = "- One\n- [Two]\n\n[Two]: /two\nMore";
+    let blocks = parse(source);
+    assert_eq!(&source[blocks[0].source.clone()], "- One\n- [Two]");
 }

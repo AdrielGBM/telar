@@ -1,5 +1,6 @@
 //! Texts written to be slow or deep to read. A reading that grew with the square of their length would not end here.
 
+use super::tests::parse;
 use super::*;
 
 const LENGTH: usize = 200_000;
@@ -12,7 +13,7 @@ fn a_text_of_one_mark_over_and_over_is_read() {
         "`a``", "|a", "[a][", "[a]: b\n", "> - ", "~~~\n", "# ", "\n", "が**「", "」**が",
     ] {
         let source = mark.repeat(LENGTH / mark.len());
-        let blocks = read(&source);
+        let blocks = parse(&source);
         assert!(blocks.iter().all(|block| block.source.end <= source.len()));
     }
 }
@@ -28,7 +29,7 @@ fn a_text_of_marks_that_open_and_never_close_is_read() {
     ] {
         let half = LENGTH / 2;
         let source = open.repeat(half / open.len()) + &close.repeat(half / close.len().max(1));
-        read(&source);
+        parse(&source);
     }
 }
 
@@ -41,7 +42,7 @@ fn a_table_of_short_rows_under_a_wide_head_is_read() {
         "|-".repeat(columns),
         "|b\n".repeat(columns)
     );
-    let blocks = read(&source);
+    let blocks = parse(&source);
     let [table, left_over, last] = &blocks[..] else {
         panic!("a table, its last rows as words, and what follows it");
     };
