@@ -1148,6 +1148,12 @@ pub(crate) fn perform_by(id: FocusId, action: AccessAction, by: PressedBy) -> bo
     }
 }
 
+/// Activates the control `id` for `by`, which focuses it first, as a tap does, reporting whether it did anything.
+pub(crate) fn press_by(id: FocusId, by: PressedBy) -> bool {
+    perform(id, AccessAction::Focus);
+    perform_by(id, AccessAction::Activate, by)
+}
+
 /// Brings `node`, or its `words` where only they are asked for, into view in the innermost scroll it sits in, then that scroll into view in the next one out, each moving no further than it has to.
 fn scroll_into_view(node: NodeId, words: Option<Rect>) -> bool {
     let mut words = words;
@@ -3077,6 +3083,16 @@ pub fn control_nodes() -> Vec<NodeId> {
             .filter(|e| e.role.is_control() && e.among_words.is_none())
             .filter_map(|e| e.node)
             .collect()
+    })
+}
+
+/// The control, or the row its owner walks, whose box `node` is, not one among the words of a paragraph it is.
+pub(crate) fn control_on(node: NodeId) -> Option<FocusId> {
+    with_focus_ref(|s| {
+        s.order
+            .iter()
+            .find(|e| e.node == Some(node) && e.among_words.is_none())
+            .map(|e| e.id)
     })
 }
 

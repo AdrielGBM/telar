@@ -2093,10 +2093,10 @@ fn surface_seen(surface: SurfaceKey, named: Option<SurfaceKey>) -> Option<Surfac
 /// A control of its own carries it out as it would for the app through [`focus::perform`], a press being [the reader's](PressedBy::Reader); one activated takes focus first, as one tapped does — a [presented](crate::StyledContainer::presented) one moves its owner's cursor onto itself instead. One of a nested surface is reached the way a box event for it is, as an [`Event::AccessAction`] inside [`Event::InSurface`], which the frames along the way pass on to the surface that drew it; one of a [foreign](crate::ForeignSurface) surface, which no frame here can enter, is handed to that surface directly, and its focus stop takes focus once focus is inside. What has to travel through the surface's tree is handed to `dispatch`.
 pub fn perform_action(id: AccessId, action: AccessAction, dispatch: impl FnOnce(&Event)) {
     let Some(surface) = id.surface else {
-        if action == AccessAction::Activate {
-            focus::perform(id.id, AccessAction::Focus);
-        }
-        focus::perform_by(id.id, action, PressedBy::Reader);
+        match action {
+            AccessAction::Activate => focus::press_by(id.id, PressedBy::Reader),
+            action => focus::perform_by(id.id, action, PressedBy::Reader),
+        };
         return;
     };
     match crate::foreign_surface::target(surface, id.id) {

@@ -291,6 +291,13 @@ with a cursor while it keeps the keyboard (`StyledContainer::presented`) never t
 its owner's cursor onto it and the owner keeps the keyboard, and `Activate` runs the row's press, so the next
 arrow key carries on from that row.
 
+A document (`web-dom`) is asked for no `AccessAction`: the browser answers the reader and says only what came of it.
+Focus arrives as `Event::BoxFocused`, and a press as a `click` no pointer and no key was behind, which is reported as
+`Event::BoxActivated` with `ActivatedBy::Reader` and does what `Activate` does. So `Press::by` is
+`PressedBy::Reader` there as well, with two limits a document cannot see past: a reader that moves the pointer to the
+control and presses, or taps the screen in the person's place, is that pointer (`PressedBy::Mouse` or
+`PressedBy::Touch`), and a script that clicks the element is a reader.
+
 In a view, `reached_by:` on a `box`, `col`, `row` or `grid` with a `role:` makes it such a row. It takes the way
 its owner reaches it, as an event takes its handler: a closure, a `Handler`, or an `Option<Handler>` a caller may
 leave unset, decided when the box is built. `Some` presents the box with its role, the handler being what `Focus`

@@ -18,13 +18,13 @@ use wire_core::{
 use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessOrigin, AccessPart, AccessRule,
-    AccessSeverity, AccessViolation, ActionSupport, AppId, ColorScheme, Cursor, Delivery,
-    DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData,
-    Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime,
-    ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate, LocationFormat, MimeType,
-    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
-    Representation, ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale,
-    TextSelection, TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    AccessSeverity, AccessViolation, ActionSupport, ActivatedBy, AppId, ColorScheme, Cursor,
+    Delivery, DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer,
+    DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode, HistoryStep,
+    HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate, LocationFormat,
+    MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource,
+    PressCount, Representation, ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion,
+    TextScale, TextSelection, TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -121,6 +121,11 @@ wire_enum!(LinkOpening {
 wire_enum!(FollowedBy {
     App(opening) = 0,
     Surface = 1
+});
+wire_enum!(ActivatedBy {
+    Pointer(count) = 0,
+    Key = 1,
+    Reader = 2
 });
 wire_enum!(PointerButton {
     Primary = 0,
@@ -247,7 +252,7 @@ wire_enum!(Event {
     BoxActivated {
         box_id,
         followed_by,
-        count
+        by
     } = 18,
     RunActivated {
         box_id,

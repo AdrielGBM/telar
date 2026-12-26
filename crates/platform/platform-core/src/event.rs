@@ -383,16 +383,16 @@ pub enum Event {
     ///
     /// Not a window losing focus ([`FocusChanged`](Self::FocusChanged)): there the box keeps the keyboard and gets it back on return. Here the person took it somewhere else.
     FocusLeftBoxes,
-    /// The surface activated a link by itself — a document whose `<a>` was clicked, pressed with Enter or activated by a reader — and this is the box it belongs to, and who goes where it points.
+    /// The surface activated a box by itself, and this is the box, what activated it, and who goes where it points if it is a link: a document whose `<a>` was clicked, pressed with Enter or activated by a reader, or any other control of it a reader pressed, which reaches a document as no pointer and no key.
     ///
-    /// A fact, like [`BoxFocused`](Self::BoxFocused): the activation is the box's, so the app runs what the box does when it is pressed and then, unless the surface already went there, follows its destination as the box's surface follows links.
+    /// A fact, like [`BoxFocused`](Self::BoxFocused): the activation is the box's, so the app runs what the box does when it is pressed and then, for a link the surface did not already follow, follows its destination as the box's surface follows links.
     BoxActivated {
-        /// The box the link belongs to.
+        /// The box activated.
         box_id: ElementId,
-        /// Who goes where the link points.
+        /// Who goes where the box points, for one that is a link.
         followed_by: crate::FollowedBy,
-        /// Which press of a run on the link activated it, as the surface counted them, or `None` where no press did: Enter, or a reader.
-        count: Option<PressCount>,
+        /// What activated it.
+        by: ActivatedBy,
     },
     /// The surface activated a link inside a text by itself — a document whose `<a>` for a run of a paragraph was clicked — and this is the text's box, which of its spans (see `Span::link`) it was, and who goes where it points.
     ///
@@ -534,6 +534,17 @@ impl Event {
             _ => None,
         }
     }
+}
+
+/// What activated a box a surface activated by itself, as [`Event::BoxActivated`] says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ActivatedBy {
+    /// A pointer, by this press of a run on the box as the surface counted them.
+    Pointer(PressCount),
+    /// A key.
+    Key,
+    /// Neither of them: an assistive technology.
+    Reader,
 }
 
 /// How far a pointer may travel from where it went down, in logical pixels, and still be a tap rather than a drag or a scroll: the touch slop Android documents for its views, 8 dp. One number for every layer that tells the two apart, a press, a scroll moving what was pressed and the document capturing the pointer alike, so no stroke is a scroll to one and a tap to another.

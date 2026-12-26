@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Destination, Event, EventHandler, FollowedBy, Location, Platform, PressCount,
-    WindowConfig, external,
+    ActivatedBy, Delivery, Destination, Event, EventHandler, FollowedBy, Location, Platform,
+    PressCount, WindowConfig, external,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -25,6 +25,7 @@ const WEB: u64 = 202;
 const MAIL: u64 = 203;
 const DISABLED: u64 = 204;
 const INVALID_EXTERNAL: u64 = 205;
+const BUTTON: u64 = 206;
 
 thread_local! {
     static RECORDED: RefCell<Vec<Event>> = const { RefCell::new(Vec::new()) };
@@ -121,6 +122,18 @@ fn link_without_a_destination(id: u64) -> Element {
     )
 }
 
+fn button(id: u64) -> Element {
+    Element::new(
+        ElementId(id),
+        Semantics::of(Role::Button).focusable(Focusable {
+            tab_stop: true,
+            consumes: Role::Button.consumed_keys(),
+        }),
+        "width:100px;height:20px",
+        Rect::new(0.0, 0.0, 100.0, 20.0),
+    )
+}
+
 fn render() {
     mount();
     let links = [
@@ -145,6 +158,7 @@ fn render() {
             true,
         ),
         link_without_a_destination(INVALID_EXTERNAL),
+        button(BUTTON),
     ];
     let mut commands = Vec::new();
     for element in links {
@@ -210,10 +224,14 @@ fn activate(kind: &str, target: &web_sys::HtmlElement, init: &web_sys::MouseEven
 }
 
 fn pointer(kind: &str, target: &web_sys::HtmlElement, x: i32) {
+    pointer_of(1, kind, target, x);
+}
+
+fn pointer_of(id: i32, kind: &str, target: &web_sys::HtmlElement, x: i32) {
     let init = web_sys::PointerEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
-    init.set_pointer_id(1);
+    init.set_pointer_id(id);
     init.set_pointer_type("mouse");
     init.set_is_primary(true);
     init.set_buttons(if kind == "pointerup" { 0 } else { 1 });
@@ -301,9 +319,18 @@ async fn a_click_on_a_route_link_is_handed_back_to_the_app_without_the_capture_t
     assert_eq!(activated(), vec![ROUTE]);
 }
 
-/// The count is the browser's own, and a click no press made, as Enter's is, reports none.
+fn key(kind: &str, target: &web_sys::HtmlElement) {
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_bubbles(true);
+    init.set_key("Enter");
+    let event =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict(kind, &init).expect("a key");
+    target.dispatch_event(&event).expect("dispatched");
+}
+
+/// The count is the browser's own, and a click no press made is the key's the browser is answering or, with none, an assistive technology's.
 #[wasm_bindgen_test]
-async fn an_activation_is_reported_with_the_press_of_a_run_the_browser_counted() {
+async fn an_activation_is_reported_with_what_made_it_and_the_press_of_a_run_the_browser_counted() {
     render();
     activated();
     for detail in [0, 1, 2] {
@@ -311,17 +338,30 @@ async fn an_activation_is_reported_with_the_press_of_a_run_the_browser_counted()
         init.set_detail(detail);
         click(&anchor(ROUTE), &init);
     }
+    key("keydown", &anchor(ROUTE));
+    click(&anchor(ROUTE), &web_sys::MouseEventInit::new());
     next_frames().await;
-    let counts: Vec<_> = RECORDED.with(|recorded| {
+    click(&anchor(ROUTE), &web_sys::MouseEventInit::new());
+    next_frames().await;
+    let by: Vec<_> = RECORDED.with(|recorded| {
         std::mem::take(&mut *recorded.borrow_mut())
             .into_iter()
             .filter_map(|event| match event {
-                Event::BoxActivated { count, .. } => Some(count),
+                Event::BoxActivated { by, .. } => Some(by),
                 _ => None,
             })
             .collect()
     });
-    assert_eq!(counts, [None, Some(PressCount::ONE), Some(PressCount::TWO)]);
+    assert_eq!(
+        by,
+        [
+            ActivatedBy::Reader,
+            ActivatedBy::Pointer(PressCount::ONE),
+            ActivatedBy::Pointer(PressCount::TWO),
+            ActivatedBy::Key,
+            ActivatedBy::Reader,
+        ]
+    );
 }
 
 #[wasm_bindgen_test]
@@ -641,4 +681,57 @@ async fn a_release_and_a_wheel_over_the_document_say_the_document_delivered_them
             ("wheel", Delivery::Document)
         ]
     );
+}
+
+#[wasm_bindgen_test]
+async fn a_press_no_pointer_and_no_key_made_activates_a_control_that_is_no_link() {
+    render();
+    activated();
+    let button = anchor(BUTTON);
+    button.click();
+    // What a browser may make up around such a press, which no pointing device is behind.
+    pointer_of(-1, "pointerdown", &button, 5);
+    pointer_of(-1, "pointerup", &button, 5);
+    button.click();
+    next_frames().await;
+    let events = RECORDED.with(|recorded| std::mem::take(&mut *recorded.borrow_mut()));
+    let pressed = Event::BoxActivated {
+        box_id: ElementId(BUTTON),
+        followed_by: FollowedBy::App(platform_core::LinkOpening::InPlace),
+        by: ActivatedBy::Reader,
+    };
+    assert_eq!(
+        events.iter().filter(|event| **event == pressed).count(),
+        2,
+        "{events:?}"
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::PointerPressed { .. })),
+        "no pointer pressed it: {events:?}"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn a_control_that_is_no_link_is_not_activated_again_for_a_press_told_as_input() {
+    render();
+    next_frames().await;
+    activated();
+    let button = anchor(BUTTON);
+    let counted = web_sys::MouseEventInit::new();
+    counted.set_detail(1);
+    pointer("pointerdown", &button, 5);
+    pointer("pointerup", &button, 5);
+    click(&button, &counted);
+    pointer("pointerdown", &button, 5);
+    pointer("pointerup", &button, 5);
+    button.click();
+    next_frames().await;
+    for kind in ["keydown", "keyup"] {
+        key(kind, &button);
+        button.click();
+        next_frames().await;
+    }
+    assert_eq!(activated(), Vec::<u64>::new());
 }

@@ -401,6 +401,9 @@ fn install_listeners(
             let Ok(event) = event.dyn_into::<web_sys::PointerEvent>() else {
                 return;
             };
+            if event.pointer_id() == NO_POINTER {
+                return;
+            }
             on_pointer(&window, &host, kind, delivery, &event);
         }));
     }
@@ -532,6 +535,9 @@ fn push_preferences(event: &web_sys::Event) {
         crate::time::event_instant(event),
     );
 }
+
+/// The `pointerId` of an event no pointing device made, as one made up for an assistive technology's press carries: what presses then is told by the `click` that comes with it.
+const NO_POINTER: i32 = -1;
 
 #[derive(Clone, Copy)]
 enum PointerKind {

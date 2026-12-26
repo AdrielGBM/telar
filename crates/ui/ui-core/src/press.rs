@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Destination, Event, FollowedBy, LinkOpening, PointerButton, PointerSource,
-    PressCount, TAP_SLOP,
+    ActivatedBy, Delivery, Destination, Event, FollowedBy, LinkOpening, PointerButton,
+    PointerSource, PressCount, TAP_SLOP,
 };
 use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
@@ -120,19 +120,29 @@ pub struct Press {
 /// What pressed a box, as [`Press::by`] says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PressedBy {
-    /// A mouse or another device that moves a cursor.
+    /// A mouse or another device that moves a cursor. An assistive technology that moves one to the control and presses with it says this as well.
     Mouse,
-    /// A finger or a pen on the screen.
+    /// A finger or a pen on the screen. An assistive technology that touches the screen in the person's place says this as well.
     Touch,
-    /// A key: Enter or Space on the control, or for an owner holding the keyboard on its behalf ([`focus::press_with_key`](crate::focus::press_with_key)). A link a document followed with no pointer says this as well, since it does not say whether a reader asked.
+    /// A key: Enter or Space on the control, or for an owner holding the keyboard on its behalf ([`focus::press_with_key`](crate::focus::press_with_key)).
     Key,
-    /// An assistive technology activating the control.
+    /// An assistive technology activating the control. In a document it is what no pointer and no key was behind, so a script that clicks the control says this as well.
     Reader,
     /// The app, through [`focus::perform`](crate::focus::perform).
     App,
 }
 
 impl PressedBy {
+    /// What `by`, told by the surface that activated the box, comes to: of a pointer it tells no more than its press, so which one it is is the one pointing now.
+    pub(crate) fn told(by: ActivatedBy) -> Self {
+        match (by, crate::pointer::pointing_now()) {
+            (ActivatedBy::Pointer(_), Pointing::Mouse) => Self::Mouse,
+            (ActivatedBy::Pointer(_), Pointing::Touch(_)) => Self::Touch,
+            (ActivatedBy::Key, _) => Self::Key,
+            (ActivatedBy::Reader, _) => Self::Reader,
+        }
+    }
+
     fn pointer(source: &PointerSource) -> Self {
         match source {
             PointerSource::Mouse => Self::Mouse,
@@ -220,16 +230,15 @@ impl PressGesture {
         delivery == Delivery::Document && self.primary.is_link()
     }
 
-    /// What an activation a surface made by itself and reported back fires ([`Event::BoxActivated`](platform_core::Event::BoxActivated)): what any other activation does, by a press the surface counted as `count`.
-    pub(crate) fn reported(&self) -> impl Fn(FollowedBy, Option<PressCount>) + 'static {
+    /// What an activation a surface made by itself and reported back fires ([`Event::BoxActivated`](platform_core::Event::BoxActivated)): what any other activation does, by what the surface says activated it.
+    pub(crate) fn reported(&self) -> impl Fn(FollowedBy, ActivatedBy) + 'static {
         let primary = Rc::clone(&self.primary);
-        move |followed_by, count| {
-            let by = match (count, crate::pointer::pointing_now()) {
-                (None, _) => PressedBy::Key,
-                (Some(_), Pointing::Mouse) => PressedBy::Mouse,
-                (Some(_), Pointing::Touch(_)) => PressedBy::Touch,
+        move |followed_by, by| {
+            let count = match by {
+                ActivatedBy::Pointer(count) => Some(count),
+                ActivatedBy::Key | ActivatedBy::Reader => None,
             };
-            primary.fire(followed_by, count, by);
+            primary.fire(followed_by, count, PressedBy::told(by));
         }
     }
 

@@ -6,17 +6,18 @@ use std::sync::Arc;
 
 use layout_core::NodeId;
 use platform_core::{
-    Destination, FollowedBy, LinkOpening, ModifiersState, PointerButton, PressCount, RouteAddress,
+    ActivatedBy, Destination, FollowedBy, LinkOpening, ModifiersState, PointerButton, RouteAddress,
 };
 use reactive_core::{SurfaceHandle, current_surface};
 use rustc_hash::FxHashMap;
 
+use crate::PressedBy;
 use crate::surface_context::HomeSurface;
 use crate::surface_links::{FollowedLink, LinkFollowing, surface_links};
 
 type Reveal = Rc<dyn Fn() -> bool>;
 type ReadDestination = Rc<dyn Fn() -> Option<Destination>>;
-type Activate = Rc<dyn Fn(FollowedBy, Option<PressCount>)>;
+type Activate = Rc<dyn Fn(FollowedBy, ActivatedBy)>;
 pub(crate) type ReadRun = Rc<dyn Fn(usize) -> Option<Destination>>;
 
 reactive_core::dropless_thread_local! {
@@ -273,11 +274,11 @@ impl Drop for PageAnchorRegistration {
     }
 }
 
-/// Activates the link on the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)), as any other activation does: the box's `on_press`, then its destination, followed as `followed_by` says. `count` is which press of a run activated it, or `None` where no press did. `false` when the box is gone, is no link, or has nowhere to go right now.
+/// Activates the box `box_id` names, for a surface that activated it by itself (see [`Event::BoxActivated`](platform_core::Event::BoxActivated)), as any other activation `by` the same does: its `on_press`, then, for a link, its destination, followed as `followed_by` says. A control that is no link takes focus first, as one tapped does. `false` when the box is gone, is out of reach, does nothing when pressed, or is a link with nowhere to go right now.
 pub fn activate_box(
     box_id: renderer_core::ElementId,
     followed_by: FollowedBy,
-    count: Option<PressCount>,
+    by: ActivatedBy,
 ) -> bool {
     let key = (current_surface(), NodeId::from(box_id.0));
     let link = LINKS.with(|links| {
@@ -287,11 +288,15 @@ pub fn activate_box(
             .map(|(_, read, activate)| (read.clone(), activate.clone()))
     });
     match link {
-        Some((read, activate)) if read().is_some() => {
-            activate(followed_by, count);
-            true
+        Some((read, activate)) => {
+            let leads_somewhere = read().is_some();
+            if leads_somewhere {
+                activate(followed_by, by);
+            }
+            leads_somewhere
         }
-        _ => false,
+        None => crate::focus::control_on(key.1)
+            .is_some_and(|control| crate::focus::press_by(control, PressedBy::told(by))),
     }
 }
 

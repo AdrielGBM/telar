@@ -102,7 +102,7 @@ on a surface whose app allows it.
 | `open_uri`, `UriOpener`, `set_uri_opener` | The `services-core` service that hands a `&Uri` to the system once the `UriSchemes` it is given allow it. Every runner installs its platform's; headless installs none, and a test installs its own. |
 | `page_anchor:`, `PageAnchor::page_anchor` on a box, `VirtualRows::page_anchors` on the rows of a long list | Names a place on the page; see [Anchors](#anchors). |
 | `register_page_anchor`, `PageAnchorRegistration::moved`, `reveal_page_anchor`, `has_page_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
-| `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it which press of a run the browser counted, and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
+| `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy`, `ActivatedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it what activated it (`ActivatedBy`: a pointer with the press of a run the browser counted, a key, or a reader), and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
 which scrolls the page a link sits on), and on a middle press, which opens it beside; it keeps no keys from a host

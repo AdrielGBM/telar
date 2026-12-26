@@ -7,7 +7,7 @@ use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::Uri;
 use platform_core::{
     Delivery, Event, IntoDestination, Key, Location, ModifiersState, NamedKey, PointerButton,
-    PointerSource, external, location_history, page_anchor, receive_location_history,
+    PointerSource, PressCount, external, location_history, page_anchor, receive_location_history,
 };
 use renderer_core::{Element, Link, RectStyle, Role};
 use services_core::UriOpener;
@@ -348,7 +348,7 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
     assert!(activate_box(
         renderer_core::ElementId(link.layout_node().into()),
         platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-        None,
+        ActivatedBy::Key,
     ));
     ui_tree::set_element_capture(was);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
@@ -363,7 +363,7 @@ fn a_box_that_is_gone_has_no_link_to_activate() {
     assert!(!activate_box(
         id,
         platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-        None,
+        ActivatedBy::Key,
     ));
 }
 
@@ -454,7 +454,7 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
             activate_box(
                 id,
                 platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-                None,
+                ActivatedBy::Key,
             ),
             "the box here still links where it did"
         );
@@ -464,7 +464,7 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
                 !activate_box(
                     id,
                     platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-                    None,
+                    ActivatedBy::Key,
                 ),
                 "and the one that left took its link along"
             );
@@ -490,7 +490,7 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
         activate_box(
             stale_id,
             platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-            None,
+            ActivatedBy::Key,
         ),
         "the new box still links where it did"
     );
@@ -498,7 +498,7 @@ fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
     assert!(!activate_box(
         stale_id,
         platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
-        None,
+        ActivatedBy::Key,
     ));
 }
 
@@ -798,7 +798,7 @@ fn a_link_a_document_activated_on_a_canvas_that_catches_its_links_is_caught_as_i
             canvas.dispatch_box_event(&Event::BoxActivated {
                 box_id,
                 followed_by: platform_core::FollowedBy::App(opening),
-                count: Some(PressCount::ONE),
+                by: ActivatedBy::Pointer(PressCount::ONE),
             }),
             EventResult::Handled
         );
@@ -894,16 +894,12 @@ impl PressedLink {
         }
     }
 
-    fn reported(
-        &self,
-        followed_by: platform_core::FollowedBy,
-        count: Option<PressCount>,
-    ) -> EventResult {
+    fn reported(&self, followed_by: platform_core::FollowedBy, by: ActivatedBy) -> EventResult {
         let box_id = renderer_core::ElementId(self.node.get().expect("built").into());
         self.canvas.dispatch_box_event(&Event::BoxActivated {
             box_id,
             followed_by,
-            count,
+            by,
         })
     }
 
@@ -979,7 +975,12 @@ fn a_link_s_on_press_is_told_whether_the_link_then_opens_in_place_or_beside() {
     let link = PressedLink::new(40.0, false);
     link.press((10.0, 10.0), PointerButton::Primary, Delivery::Direct);
     link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Direct);
-    in_document(|| link.reported(platform_core::FollowedBy::Surface, Some(PressCount::ONE)));
+    in_document(|| {
+        link.reported(
+            platform_core::FollowedBy::Surface,
+            ActivatedBy::Pointer(PressCount::ONE),
+        )
+    });
     let opens: Vec<_> = link
         .pressed
         .borrow()
@@ -1018,9 +1019,9 @@ fn a_link_s_on_press_is_told_which_press_of_a_run_it_is() {
             Delivery::Document,
             Some(PressCount::ONE),
         );
-        link.reported(IN_PLACE, Some(PressCount::ONE));
-        link.reported(IN_PLACE, Some(PressCount::TWO));
-        link.reported(IN_PLACE, None);
+        link.reported(IN_PLACE, ActivatedBy::Pointer(PressCount::ONE));
+        link.reported(IN_PLACE, ActivatedBy::Pointer(PressCount::TWO));
+        link.reported(IN_PLACE, ActivatedBy::Key);
     });
     let counts: Vec<_> = link
         .pressed
@@ -1070,7 +1071,7 @@ fn a_document_s_tap_on_a_link_s_element_does_it_once_and_follows_once_when_repor
         link.press((10.0, 10.0), PointerButton::Auxiliary, Delivery::Document);
         assert_eq!(link.activations(), (0, 0));
         assert_eq!(
-            link.reported(IN_PLACE, Some(PressCount::ONE)),
+            link.reported(IN_PLACE, ActivatedBy::Pointer(PressCount::ONE)),
             EventResult::Handled
         );
     });
@@ -1089,7 +1090,7 @@ fn a_document_s_enter_on_a_link_s_element_does_it_once_and_follows_once_when_rep
         );
         assert_eq!(link.activations(), (0, 0));
         assert_eq!(
-            link.reported(IN_PLACE, Some(PressCount::ONE)),
+            link.reported(IN_PLACE, ActivatedBy::Key),
             EventResult::Handled
         );
     });
@@ -1124,7 +1125,12 @@ fn a_link_activated_through_focus_in_a_document_does_it_once_and_follows_once() 
 #[test]
 fn a_link_the_browser_followed_itself_still_does_what_it_does_and_goes_nowhere_more() {
     let link = PressedLink::new(40.0, false);
-    in_document(|| link.reported(platform_core::FollowedBy::Surface, Some(PressCount::ONE)));
+    in_document(|| {
+        link.reported(
+            platform_core::FollowedBy::Surface,
+            ActivatedBy::Pointer(PressCount::ONE),
+        )
+    });
     assert_eq!(link.activations(), (1, 0));
 }
 
@@ -1140,4 +1146,49 @@ fn a_link_an_owner_presents_in_a_document_does_it_once_and_follows_once_when_act
     let link = PressedLink::new(40.0, true);
     in_document(|| assert!(link.performed()));
     assert_eq!(link.activations(), (1, 1));
+}
+
+#[test]
+fn a_control_a_document_says_a_reader_pressed_is_pressed_by_it_link_or_not() {
+    let link = PressedLink::new(40.0, false);
+    in_document(|| {
+        for by in [
+            ActivatedBy::Pointer(PressCount::ONE),
+            ActivatedBy::Key,
+            ActivatedBy::Reader,
+        ] {
+            link.reported(IN_PLACE, by);
+        }
+    });
+    let by: Vec<_> = link.pressed.borrow().iter().map(|press| press.by).collect();
+    use crate::PressedBy::{Key, Mouse, Reader};
+    assert_eq!(by, [Mouse, Key, Reader]);
+
+    reset_layout_runtime();
+    let pressed: Rc<RefCell<Vec<crate::Press>>> = Rc::default();
+    let heard = pressed.clone();
+    let button = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(40.0),
+        |_| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move |press| heard.borrow_mut().push(press))
+    .stop(Role::Button);
+    let box_id = renderer_core::ElementId(button.layout_node().into());
+    assert!(activate_box(box_id, IN_PLACE, ActivatedBy::Reader));
+    assert_eq!(
+        *pressed.borrow(),
+        [crate::Press {
+            opens: None,
+            count: None,
+            by: Reader,
+        }]
+    );
+    assert_eq!(focus::current(), button.focus_id(), "as a tap leaves it");
+
+    let button = button.disabled(|| true);
+    assert!(!activate_box(box_id, IN_PLACE, ActivatedBy::Reader));
+    assert_eq!(pressed.borrow().len(), 1);
+    drop(button);
 }

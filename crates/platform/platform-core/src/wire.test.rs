@@ -8,14 +8,15 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination,
-    DocumentSelection, DragActions, DragData, DragIcon, DragOutcome, DropAction, DropAnswer,
-    DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep,
-    HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link, LinkOpening, LocalDate, Location,
-    MimeType, ModifiersState, NamedKey, NumericValue, OutgoingDrag, PointerButton, PointerHover,
-    PointerSource, PressCount, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey,
-    SystemPreferences, TextDeletion, TextKind, TextPlace, TextScale, TextSelection, TextWay,
-    Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    ActionSupport, ActivatedBy, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery,
+    Destination, DocumentSelection, DragActions, DragData, DragIcon, DragOutcome, DropAction,
+    DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode, HasPopup,
+    HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link, LinkOpening,
+    LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue, OutgoingDrag,
+    PointerButton, PointerHover, PointerSource, PressCount, Role, ScrollDelta, SetPosition,
+    SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextKind, TextPlace, TextScale,
+    TextSelection, TextWay, Toggled, Value, WindowCommand, WindowConfig, WindowEdge,
+    WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -167,7 +168,17 @@ fn every_event() -> Vec<Event> {
         Event::BoxActivated {
             box_id: ElementId(4),
             followed_by: FollowedBy::App(LinkOpening::InPlace),
-            count: Some(PressCount::THREE),
+            by: ActivatedBy::Pointer(PressCount::THREE),
+        },
+        Event::BoxActivated {
+            box_id: ElementId(4),
+            followed_by: FollowedBy::App(LinkOpening::InPlace),
+            by: ActivatedBy::Key,
+        },
+        Event::BoxActivated {
+            box_id: ElementId(4),
+            followed_by: FollowedBy::App(LinkOpening::InPlace),
+            by: ActivatedBy::Reader,
         },
         Event::RunActivated {
             box_id: ElementId(5),
