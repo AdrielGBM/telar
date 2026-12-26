@@ -1,6 +1,8 @@
 //! The text the plugin draws itself, in the locales it ships, and the one way a part of a document asks for it.
 
-use telar::i18n::{Catalog, Entry, Message, Part, locale_tag, translate_with_override};
+use telar::i18n::{
+    Catalog, Entry, Message, Part, PluralCategory, locale_tag, translate_with_override,
+};
 
 const NAMESPACE: &str = "telar_markdown";
 
@@ -8,13 +10,18 @@ pub(crate) const BACK_TO_TEXT: &str = "back_to_text";
 pub(crate) const CAUTION: &str = "caution";
 pub(crate) const CODE: &str = "code";
 pub(crate) const CODE_IN: &str = "code_in";
+pub(crate) const CODE_SIZE: &str = "code_size";
+pub(crate) const COLUMNS: &str = "columns";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FOOTNOTE: &str = "footnote";
 pub(crate) const FOOTNOTES: &str = "footnotes";
 pub(crate) const IMPORTANT: &str = "important";
+pub(crate) const LINES: &str = "lines";
 pub(crate) const NOTE: &str = "note";
 pub(crate) const QUOTE: &str = "quote";
+pub(crate) const ROWS: &str = "rows";
 pub(crate) const TABLE: &str = "table";
+pub(crate) const TABLE_SIZE: &str = "table_size";
 pub(crate) const TASK: &str = "task";
 pub(crate) const TIP: &str = "tip";
 pub(crate) const WARNING: &str = "warning";
@@ -65,6 +72,71 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: CODE_SIZE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit("، "), Part::Arg("lines")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("lines")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("lines")]),
+                ),
+            ],
+        },
+        Entry {
+            key: COLUMNS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plural(&[
+                        (
+                            PluralCategory::Zero,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" عمود")]),
+                        ),
+                        (PluralCategory::One, Message::Plain("عمود واحد")),
+                        (PluralCategory::Two, Message::Plain("عمودان")),
+                        (
+                            PluralCategory::Few,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" أعمدة")]),
+                        ),
+                        (
+                            PluralCategory::Many,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" عمودًا")]),
+                        ),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" عمود")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 column")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" columns")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 columna")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" columnas")]),
+                        ),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: EXTERNAL_LINK,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("(رابط خارجي)")),
@@ -106,6 +178,54 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: LINES,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plural(&[
+                        (
+                            PluralCategory::Zero,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" سطر")]),
+                        ),
+                        (PluralCategory::One, Message::Plain("سطر واحد")),
+                        (PluralCategory::Two, Message::Plain("سطران")),
+                        (
+                            PluralCategory::Few,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" أسطر")]),
+                        ),
+                        (
+                            PluralCategory::Many,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" سطرًا")]),
+                        ),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" سطر")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 line")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" lines")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 línea")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" líneas")]),
+                        ),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: NOTE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("ملاحظة")),
@@ -122,11 +242,91 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: ROWS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plural(&[
+                        (
+                            PluralCategory::Zero,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" صف")]),
+                        ),
+                        (PluralCategory::One, Message::Plain("صف واحد")),
+                        (PluralCategory::Two, Message::Plain("صفان")),
+                        (
+                            PluralCategory::Few,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" صفوف")]),
+                        ),
+                        (
+                            PluralCategory::Many,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" صفًا")]),
+                        ),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" صف")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 row")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" rows")]),
+                        ),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plural(&[
+                        (PluralCategory::One, Message::Plain("1 fila")),
+                        (
+                            PluralCategory::Other,
+                            Message::Format(&[Part::Arg("count"), Part::Lit(" filas")]),
+                        ),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: TABLE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("جدول")),
                 (locale_tag!("en"), Message::Plain("Table")),
                 (locale_tag!("es"), Message::Plain("Tabla")),
+            ],
+        },
+        Entry {
+            key: TABLE_SIZE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("جدول، "),
+                        Part::Arg("columns"),
+                        Part::Lit("، "),
+                        Part::Arg("rows"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Table, "),
+                        Part::Arg("columns"),
+                        Part::Lit(", "),
+                        Part::Arg("rows"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Tabla, "),
+                        Part::Arg("columns"),
+                        Part::Lit(", "),
+                        Part::Arg("rows"),
+                    ]),
+                ),
             ],
         },
         Entry {
@@ -164,6 +364,11 @@ pub(crate) fn text(key: &str) -> String {
 /// [`text`] for a message with named placeholders, filled from `args`.
 pub(crate) fn text_with(key: &str, args: &[(&str, &str)]) -> String {
     translate_with_override(NAMESPACE, &CATALOG, key, args)
+}
+
+/// [`text`] for a message that says how many there are.
+pub(crate) fn counted(key: &str, count: usize) -> String {
+    text_with(key, &[("count", &count.to_string())])
 }
 
 /// [`text`] for a message with a `{number}`.

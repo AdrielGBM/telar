@@ -6,6 +6,7 @@ use crate::view::blocks::{BlocksProps, blocks};
 use crate::view::drawing::{Citations, Drawing, Fences, MarkdownTokens, Resolve};
 use crate::view::notes::{NotesProps, notes};
 use crate::view::outline::Outline;
+use crate::view::telling::Teller;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -40,6 +41,9 @@ pub struct Props {
     /// Whether each title is a place on the page, reached by its words in lower case with a hyphen for each space (`#getting-started`), and a link in the text to one goes there. Off by default, since a page may hold several texts with the same titles.
     #[props(default)]
     pub anchors: bool,
+    /// Whether a reader is told of each block once, as more text changes it no longer, for a reply that is watched as it arrives: its words, and how much there is of its code and its tables. What the text holds when it is first drawn whole is not said. Off (the default), it is read in its place. Either way nothing that is still arriving is announced letter by letter, in a `log` or not.
+    #[props(default)]
+    pub announced: bool,
     /// Says where a link or a picture goes, asked before its address is read: the page of the application a relative path is, a route of its own. `None`, from it or in its place, leaves the address to be read: a title of the text where `anchors` is on, or an outside address of a scheme the application [opens](telar::UriSchemes). What goes nowhere is drawn as words. An answer that joins the address to one of the application's own still follows what the text wrote, which may name another host.
     #[props(some, default)]
     pub resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
@@ -106,9 +110,25 @@ let drawing = Drawing {
     root: root.read_only(),
 };
 let has_notes = drawing.outline;
+let teller = props.announced.then(Teller::new);
+let said = teller.as_ref().map(|teller| teller.said());
+let is_silent = {
+    let (streaming, teller) = (props.streaming.clone(), teller.clone());
+    move || streaming.get() || teller.as_ref().is_some_and(|teller| teller.speaks())
+};
+if let Some(teller) = teller {
+    let (streaming, outline) = (props.streaming.clone(), drawing.outline);
+    effect(move || {
+        document.with(|blocks| {
+            outline.with(|outline| teller.follow(blocks, streaming.get(), outline));
+        });
+    });
+}
 
 [view]
-col align:stretch min_width:0 gap:$tokens.gap() selectable:$props.selectable track_node_id:root
+col align:stretch min_width:0 gap:$tokens.gap() selectable:$props.selectable track_node_id:root silent:(is_silent())
     blocks blocks:$document drawing:(drawing.clone())
     if $has_notes.notes.len() > 0
         notes drawing:(drawing.clone())
+    if let Some(said) = said
+        box role:status absolute announces:$said

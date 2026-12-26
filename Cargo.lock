@@ -6426,6 +6426,7 @@ dependencies = [
  "telar-components",
  "telar-test-generated",
  "unicase",
+ "web-time",
 ]
 
 [[package]]

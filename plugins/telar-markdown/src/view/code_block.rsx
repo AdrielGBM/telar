@@ -24,6 +24,14 @@ fn language_named(info: &str) -> &str {
     info.split(end).next().unwrap_or_default()
 }
 
+/// What a block of code whose fence says `info` is called.
+pub(crate) fn code_label(info: &str) -> String {
+    match language_named(info) {
+        "" => strings::text(strings::CODE),
+        name => strings::text_with(strings::CODE_IN, &[("language", name)]),
+    }
+}
+
 /// The language that goes by `name` among the application's, or a change's lines added and removed where none of them does.
 fn language(name: &str, languages: &Grammars) -> CodeLanguage {
     match languages.find(name) {
@@ -60,9 +68,9 @@ else
     match $named as named key named.clone()
         named
             if named.peek().is_empty()
-                code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &drawing.languages))
+                code_view label:(code_label("")) code:($code.to_string()) language:(language(&named.peek(), &drawing.languages))
                         line_numbers:(drawing.line_numbers) action:(drawing.fences.action_of(block))
             else
-                code_view label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
+                code_view label:(code_label(&$named)) title:"{$named}"
                         code:($code.to_string()) language:(language(&named.peek(), &drawing.languages)) line_numbers:(drawing.line_numbers)
                         action:(drawing.fences.action_of(block))

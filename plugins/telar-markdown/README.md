@@ -36,6 +36,9 @@ letters would take away, and what is already drawn stays as it was. Colors, face
   other is drawn plain unless a `Grammar` is given for it. `Grammars::default().with(Grammar::terminal())` adds a terminal's
   output, by the name `ansi`.
 - `line_numbers:true` shows the numbers of the lines of code.
+- `announced:true` tells a reader each block once, as more text changes it no longer: its words, and how much there is
+  of code or a table ("rust code, 12 lines"). Without it the text is read where it stands; either way nothing is heard
+  letter by letter while it arrives.
 - `on_task:` runs when a person presses the box of a task, with the place of its marker in the text to write the other
   into. Without it the boxes are read and not pressed.
 - `anchors:true` makes each title a place on the page, reached by its words (`#getting-started`).

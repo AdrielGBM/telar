@@ -36,7 +36,8 @@ fn mark_of(alert: Alert) -> Mark {
     }
 }
 
-fn name(alert: Option<Alert>) -> String {
+/// What a quote is called, by the alert it is.
+pub(crate) fn name(alert: Option<Alert>) -> String {
     strings::text(match alert {
         None => strings::QUOTE,
         Some(Alert::Note) => strings::NOTE,

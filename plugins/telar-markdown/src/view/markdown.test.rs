@@ -399,3 +399,6 @@ mod links;
 
 #[path = "markdown.handed.test.rs"]
 mod handed;
+
+#[path = "markdown.telling.test.rs"]
+mod telling;
