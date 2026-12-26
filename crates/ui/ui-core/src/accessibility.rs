@@ -254,6 +254,8 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 .map(|i| (i, &controls[i]))
                 .filter(|(i, (control, _))| !holds_what_it_draws(&control.role, named_controls[*i]))
                 .filter(|(_, (_, bounds))| contains(*bounds, piece.rect))
+                // A control called what the application says takes no name from what is drawn over it, so what it does not hold is read beside it rather than lost.
+                .filter(|(i, (control, _))| !named_controls[*i] || control.role.draws_its_value())
                 .filter(|(_, (control, _))| !piece.groups(control.node))
                 .filter(|(_, (control, _))| !piece.lies_under(control.node, &reading))
                 // A dialog centered over the button that opened it is drawn on the layer above it, and covers it rather than labels it.

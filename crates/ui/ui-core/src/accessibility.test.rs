@@ -805,6 +805,43 @@ fn read_on_its_own(nodes: &[AccessNode], name: &str) -> bool {
     nodes.iter().any(|n| n.id.is_none() && n.name == name)
 }
 
+/// `beside` laid over the end of `control`, in the box holding both.
+fn over_the_end_of(control: Box<dyn LayoutItem>, beside: Box<dyn LayoutItem>) -> Container {
+    let over = Container::new(
+        LayoutStyle::new().absolute().inset_top(0.0).inset_end(0.0),
+        vec![beside],
+    )
+    .unwrap();
+    Container::new(
+        LayoutStyle::new().flex_column().width(300.0),
+        vec![control, box_item(over)],
+    )
+    .unwrap()
+}
+
+/// A count laid over the end of a row that has a name of its own is no word of that name, and is read after the row.
+#[test]
+fn what_is_drawn_over_a_named_control_is_read_beside_it() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let row = drawing("Drafts").stop(Role::Button).a11y_label(|| "Drafts");
+    let count = named_box("3 unread", vec![box_item(caption("3"))]);
+    let nodes = snapshot_of(over_the_end_of(box_item(row), box_item(count)));
+    assert_eq!(names_of(&nodes, Role::Button), ["Drafts"]);
+    assert!(read_on_its_own(&nodes, "3 unread"), "{nodes:?}");
+}
+
+/// A control with no name of its own is still called by the words laid over it.
+#[test]
+fn what_is_drawn_over_an_unnamed_control_names_it() {
+    reset_layout_runtime();
+    focus::clear();
+    let face = drawing("").stop(Role::Button);
+    let nodes = snapshot_of(over_the_end_of(box_item(face), box_item(caption("Drafts"))));
+    assert_eq!(names_of(&nodes, Role::Button), ["Drafts"]);
+}
+
 /// A named box with a role of its own names itself and never a control inside it: a tab list of one tab still leaves that tab its own name.
 #[test]
 fn a_named_group_does_not_rename_the_control_inside_it() {
