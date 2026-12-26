@@ -1,5 +1,6 @@
 //! [`PreviewEntry`]: everything the runner, the test harness and the workshop know about one preview.
 
+use std::ops::Range;
 use std::rc::Rc;
 
 use reactive_core::RwSignal;
@@ -325,6 +326,8 @@ pub struct PreviewEntry {
     pub source: &'static str,
     /// The parts of `source` that belong to each preview written in it.
     pub source_spans: &'static [SourceSpan],
+    /// The bytes of `source` where its markup names a handle bare, with no `$` to tell it by. Empty for a Rust preview.
+    pub source_handles: &'static [Range<usize>],
     /// Free-form labels the workshop filters by.
     pub tags: &'static [&'static str],
     /// How the canvas places the preview.
@@ -378,6 +381,7 @@ impl PreviewEntry {
             line: 0,
             source: "",
             source_spans: &[],
+            source_handles: &[],
             tags: &[],
             layout: Layout::Padded,
             env: PreviewEnv::NONE,
@@ -421,6 +425,14 @@ impl PreviewEntry {
         Self {
             source,
             source_spans: spans,
+            ..self
+        }
+    }
+
+    /// This entry with `handles` as the places its source names a handle bare.
+    pub const fn source_handles(self, handles: &'static [Range<usize>]) -> Self {
+        Self {
+            source_handles: handles,
             ..self
         }
     }

@@ -5,6 +5,7 @@
 //! Writing is separate from transpiling ([`write_package`] from [`transpile_package`]) because the golden harness compares output it must never put on disk, and the macro needs the set of paths it wrote to tell live output from what a deleted `.rsx` left behind.
 
 use std::collections::HashSet;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use telar_project::{BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFlavor, BuildIndex, relative_slashed};
@@ -41,6 +42,8 @@ pub struct GeneratedFile {
     pub source_hash: String,
     /// Output path relative to the generated directory, mirroring the file's place under `src/`.
     pub rel_out: PathBuf,
+    /// Where the source names a handle bare, as [`crate::handles::bare_handles`] finds them.
+    pub handles: Vec<Range<usize>>,
     /// The generated Rust and its source map.
     pub source: TranspiledSource,
 }
@@ -208,6 +211,7 @@ fn transpile_one(
         rsx_path,
         source_hash,
         rel_out,
+        handles: crate::handles::bare_handles(&text),
         source,
     })
 }
@@ -367,6 +371,7 @@ pub fn build_index(
                     hash: file.source_hash.clone(),
                     output_hash: telar_project::content_hash(file.source.rust_code.as_bytes()),
                     previews: !file.source.preview_names.is_empty(),
+                    handles: file.handles.clone(),
                 })
             })
             .collect(),

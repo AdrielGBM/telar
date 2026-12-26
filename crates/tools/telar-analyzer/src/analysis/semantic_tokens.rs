@@ -3,10 +3,10 @@
 use lsp_types::{SemanticToken, SemanticTokenModifier, SemanticTokenType};
 use serde_json::Value;
 use telar_parser::{Section, SyntaxKind, highlight_rsx, line_sections};
+use telar_transpiler::handles::{self, Holds, Spelling};
 use telar_transpiler::is_builtin_tag;
+use telar_transpiler::preview_header::{self, TokenKind};
 
-use crate::analysis::handles::{self, Holds, Spelling};
-use crate::analysis::preview_header::{self, TokenKind};
 use crate::text::byte_to_utf16;
 
 /// A token type of the legend, in legend order.

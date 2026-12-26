@@ -1120,7 +1120,7 @@ impl Backend {
         } else if let Some(binding) =
             crate::analysis::handles::binding_at(&source, pos.line, pos.character)
         {
-            if binding.origin == crate::analysis::handles::Origin::Prop {
+            if binding.origin == telar_transpiler::handles::Origin::Prop {
                 return Err(self.rename_refused(&format!(
                     "`{}` is a prop, which every call to the component names as an attribute, so a rename in this file alone would leave those calls naming the old prop",
                     binding.name

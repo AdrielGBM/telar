@@ -19,6 +19,7 @@ mod preview_source;
 mod props;
 mod props_schema;
 mod provided;
+mod rsx_source;
 mod t_macro;
 mod text;
 mod theme_tokens;
@@ -259,6 +260,17 @@ pub fn derive_service(input: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn __baked_id(input: TokenStream) -> TokenStream {
     match syn::parse::<baked_id::BakedIdInput>(input).and_then(baked_id::expand) {
+        Ok(tokens) => tokens.into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// A `.rsx` file of the calling package as an `RsxSource`: its text, and where its markup names a handle bare, for a guide that shows the source of what it draws.
+///
+/// The file is named by the path of its module, `telar::rsx_source!(crate::features::layout::centered)` for `src/features/layout/centered.rsx`, and read from what `cargo telar transpile` left, so the two cannot disagree.
+#[proc_macro]
+pub fn rsx_source(input: TokenStream) -> TokenStream {
+    match rsx_source::expand(input.into()) {
         Ok(tokens) => tokens.into(),
         Err(e) => e.to_compile_error().into(),
     }
@@ -658,6 +670,18 @@ impl Wiring {
     }
 }
 
+/// The flavor the package in `dir` is wired in, for a macro that reads its artifact beside the one that wires it.
+fn wired_flavor(dir: &Path) -> Result<telar_project::BuildFlavor, telar_project::ManifestError> {
+    let library = telar_project::TelarManifest::load(dir)?.telar.library;
+    let shipped = telar_project::is_copied_by_cargo(dir);
+    Ok(Wiring::decide(library, is_primary_package(), shipped, build_flavor()).flavor)
+}
+
+/// Whether the command names the package being compiled, rather than reaching it as a dependency.
+fn is_primary_package() -> bool {
+    std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some()
+}
+
 /// The error a package is refused with before any of it is wired, ending with the sentence `cargo telar` tells it by: rustc goes on to resolve the crate without its modules, and only that sentence says why the errors it adds are no news.
 fn refuse(message: impl std::fmt::Display) -> TokenStream2 {
     let message = format!("rsx: {message}\n{}", telar_project::protocol::NOTHING_WIRED);
@@ -960,7 +984,7 @@ fn transpile_project(
     wire_package(
         manifest_dir,
         std::env::var("CARGO_PKG_NAME").unwrap_or_default(),
-        std::env::var_os("CARGO_PRIMARY_PACKAGE").is_some(),
+        is_primary_package(),
         build_flavor(),
         invocation,
         theme_type_str,

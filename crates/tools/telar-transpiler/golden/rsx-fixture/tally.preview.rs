@@ -49,6 +49,7 @@ pub const TALLY_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .title("Fixture/Tally")
         .docs("The tally written in Rust, previewed from `.rsx`.")
         .source("[preview \"Rsx bound\" signals(count:3u32) layout:padded]\ntally label:\"Plums\" count:count\n\n[play]\ncanvas.expect_text(\"Plums · 3\")?;", &[::telar::preview::SourceSpan::new(0, 130, 7)])
+        .source_handles(&[82..87])
         .play(tally_play_1)
         .props(<TallyProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("count").binding(::telar::preview::ArgBinding::Live).default("3"), ::telar::preview::ArgSpec::new("label").default("\"Plums\"")])

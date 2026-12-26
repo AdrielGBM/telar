@@ -174,6 +174,7 @@ fn transpiled(name: &str, prelude: &[&str], previews: bool) -> std::path::PathBu
             hash: telar_project::content_hash(source.as_bytes()),
             output_hash: telar_project::content_hash(output.as_bytes()),
             previews,
+            handles: Vec::new(),
         }],
     };
     telar_project::write_build_index(&root, flavor, &index).unwrap();

@@ -1,11 +1,12 @@
 //! Go-to-definition for the things `.rsx` names itself: classes, colors, named views and component tags.
 
-use crate::analysis::handles::{self, Origin, Spelling};
+use crate::analysis::handles::binding_at;
 use crate::analysis::util::{ViewToken, view_token_at};
 use crate::position::parser_line_to_lsp_range;
 use crate::project::ProjectInfo;
 use lsp_types::{GotoDefinitionResponse, Location, Uri};
 use telar_parser::RsxDocument;
+use telar_transpiler::handles::{self, Origin, Spelling};
 use telar_transpiler::{ResolvedImports, is_builtin_tag};
 
 /// Where the thing under the cursor is defined, for the names `.rsx` owns itself.
@@ -39,8 +40,8 @@ fn find_named_view(
     line: u32,
     character: u32,
 ) -> Option<GotoDefinitionResponse> {
-    let view = handles::binding_at(source, line, character)
-        .filter(|binding| binding.origin == Origin::View)?;
+    let view =
+        binding_at(source, line, character).filter(|binding| binding.origin == Origin::View)?;
     let header = handles::occurrences(source)
         .into_iter()
         .find(|named| named.binding == view && named.spelling == Spelling::Header)?;

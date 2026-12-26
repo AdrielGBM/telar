@@ -90,6 +90,14 @@ impl CodeSpan {
     pub fn new(range: Range<usize>, kind: TokenKind) -> Self {
         Self { range, kind }
     }
+
+    /// A run over each of the `handles` baked with a `.rsx` source, colored as a read of the state it names is.
+    pub fn handles(handles: &[Range<usize>]) -> Vec<Self> {
+        let handles = handles.iter().cloned();
+        handles
+            .map(|range| Self::new(range, TokenKind::Reactive))
+            .collect()
+    }
 }
 
 /// How a whole line is set apart: washed in a tone to call it out, or as a line a change added or removed, which also carries a `+` or `−` beside its number and is heard as added or removed.

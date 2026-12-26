@@ -1,5 +1,6 @@
 //! What the guide holds: its areas, the sections under each, and the concepts each section shows.
 
+use telar::highlight::RsxSource;
 use telar::{LayoutError, LayoutItem, Location, Route, t};
 use telar_navigate::Navigator;
 
@@ -18,7 +19,7 @@ pub struct Concept {
     pub about: &'static str,
     /// The example's file, relative to `src/features`.
     pub file: &'static str,
-    pub source: &'static str,
+    pub source: RsxSource,
     pub build: fn() -> Result<Box<dyn LayoutItem>, LayoutError>,
 }
 
@@ -35,16 +36,7 @@ macro_rules! concepts {
             title: $title,
             about: $about,
             file: concat!(stringify!($area), "/", stringify!($section), "/", stringify!($name), ".rsx"),
-            source: include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/src/features/",
-                stringify!($area),
-                "/",
-                stringify!($section),
-                "/",
-                stringify!($name),
-                ".rsx"
-            )),
+            source: telar::highlight::rsx_source!($crate::features::$area::$section::$name),
             build: || {
                 $crate::features::$area::$section::$name::$name(
                     <$crate::features::$area::$section::$name::$props>::props().build(),

@@ -1289,6 +1289,32 @@ fn a_rsx_source_is_drawn_with_each_token_in_its_kind_s_style() {
     );
 }
 
+#[test]
+fn the_handles_baked_with_a_source_are_drawn_as_a_read_of_state_is() {
+    let code = "[view]\ndialog open:open\n";
+    let start = code.rfind("open").expect("the sample hands a handle on");
+    let handle = start..start + "open".len();
+    let mounted = Mounted::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code(code)
+            .language(CodeLanguage::Rsx)
+            .spans(CodeSpan::handles(std::slice::from_ref(&handle)))
+            .line_numbers(false)
+            .copyable(false)
+            .build(),
+    );
+    assert_eq!(
+        drawn_runs(&mounted),
+        [
+            "[view] Section",
+            "dialog Tag",
+            "open Attribute",
+            "open Reactive"
+        ]
+    );
+}
+
 /// A source thousands of lines long is read as it is mounted and never again however far it is scrolled, and the lines the wheel brings into view far below are drawn in the kinds the section opened at its top gives them.
 #[test]
 fn a_long_source_is_read_once_and_its_far_rows_keep_their_kinds() {

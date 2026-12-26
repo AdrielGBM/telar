@@ -18,6 +18,8 @@ pub mod format;
 #[cfg(feature = "transpile")]
 mod gradient;
 #[cfg(feature = "transpile")]
+pub mod handles;
+#[cfg(feature = "transpile")]
 mod lexer;
 #[cfg(feature = "transpile")]
 mod logic;
@@ -25,6 +27,8 @@ mod logic;
 mod package;
 #[cfg(feature = "transpile")]
 mod preview;
+#[cfg(feature = "transpile")]
+pub mod preview_header;
 #[cfg(feature = "transpile")]
 mod reading_advice;
 #[cfg(feature = "transpile")]

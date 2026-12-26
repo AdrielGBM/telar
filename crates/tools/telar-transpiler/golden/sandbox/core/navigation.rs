@@ -147,6 +147,7 @@ pub const NAVIGATION_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .title("Sandbox/Navigation")
         .docs("The guide's contents: a link to every section, grouped by area, the one being read marked, narrowed by a search.")
         .source("[preview \"Navigation\" signals(query:String::new()) args(guide:Navigator::new(Section::Gradients)) tags:[stateful] matrix:(mode:[modern midnight])]\ncol gap:12 width:100%\n    text_input label:\"Search\" value:query\n    navigation guide:guide query:query\n\n[play]\nlet search = telar::preview::by_role(telar::Role::TextInput).named(\"Search\");\nlet link =\n    |name: &str| telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(name);\nlet gradients = link(\"Gradients\");\nlet ruby = link(\"Ruby\");\ncanvas.expect(link(\"Rows and columns\"))?;\ncanvas.expect_current(gradients, true)?;\ncanvas.type_text(search, \"furigana\")?;\ncanvas.expect(ruby.clone())?;\ncanvas.expect_absent(link(\"Rows and columns\"))?;\ncanvas.click(ruby)?;\ncanvas.expect_followed(Section::Ruby)?;", &[::telar::preview::SourceSpan::new(0, 765, 41)])
+        .source_handles(&[205..210, 244..249])
         .play(navigation_play_0)
         .props(<NavigationProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("query").binding(::telar::preview::ArgBinding::Live), ::telar::preview::ArgSpec::new("guide")])

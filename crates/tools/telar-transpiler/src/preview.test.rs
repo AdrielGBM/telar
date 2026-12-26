@@ -485,6 +485,17 @@ fn an_entry_carries_its_source_and_where_it_starts() {
 }
 
 #[test]
+fn an_entry_carries_where_its_source_names_a_handle_bare() {
+    let previews = "[preview \"One\"]\ncheckbox label:\"A\"\n\n[preview \"Two\" signals(agree:false)]\ncheckbox selected:agree label:\"{$agree}\"\n";
+    let code = code(previews);
+    let two = "[preview \"Two\" signals(agree:false)]\ncheckbox selected:agree";
+    let end = two.len();
+    let handles = format!(".source_handles(&[{}..{end}])", end - "agree".len());
+    assert_eq!(code.matches(".source_handles(").count(), 1, "{code}");
+    assert!(code.contains(&handles), "{code}");
+}
+
+#[test]
 fn an_entry_describes_its_component_by_the_files_props() {
     let code = code("[preview \"Default\"]\ncol\n");
     assert!(

@@ -1,11 +1,11 @@
 //! Hover: what a tag, a color, a class or a preview header's option says about itself.
 
 use crate::analysis::color::{hex_string, parse_hex, rgba};
-use crate::analysis::preview_header::{self, TokenKind};
 use crate::analysis::util::{ViewToken, view_token_at};
 use crate::project::ProjectInfo;
 use crate::text::utf16_to_byte;
 use lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind};
+use telar_transpiler::preview_header::{self, ArgList, TokenKind};
 use telar_transpiler::{PreviewOption, ValueKind, keyword_color_rgba};
 
 /// What the token under the cursor says about itself, for tags, colors, classes and preview header options.
@@ -35,12 +35,9 @@ fn hover_preview_option(source: &str, line: u32, character: u32) -> Option<Hover
         return None;
     }
     let declares = line_text[token.start + token.len..].starts_with('(');
-    let doc = match (declares, key) {
-        (true, "args") => preview_header::ARGS_DECL_DOC,
-        (true, "controls") => preview_header::CONTROLS_DECL_DOC,
-        (true, "signals") => preview_header::SIGNALS_DECL_DOC,
-        (true, _) => return None,
-        (false, _) => preview_header::doc(PreviewOption::parse(key).ok()?),
+    let doc = match declares {
+        true => ArgList::of(key)?.doc(),
+        false => PreviewOption::parse(key).ok()?.doc(),
     };
     Some(make_hover(format!("`{key}` — preview option\n\n{doc}")))
 }

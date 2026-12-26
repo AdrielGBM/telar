@@ -477,3 +477,12 @@ fn a_continuation_line_completes_the_attributes_of_its_element() {
         "a child still opens with a tag"
     );
 }
+
+#[test]
+fn completing_a_preview_option_writes_its_own_key() {
+    for item in preview_option_items(HeaderKind::Variant) {
+        let written = item.insert_text.expect("an option inserts text");
+        let key = item.label.trim_end_matches("(…)");
+        assert!(written.starts_with(key), "`{key}` inserts `{written}`");
+    }
+}

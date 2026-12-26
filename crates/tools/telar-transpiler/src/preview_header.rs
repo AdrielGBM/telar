@@ -2,7 +2,7 @@
 //!
 //! The parser keeps options raw and refuses a malformed header outright, so it cannot answer for a header still being typed; this reads the same grammar leniently, from the text alone.
 
-use telar_transpiler::PreviewOption;
+use crate::preview::PreviewOption;
 
 /// Which preview header a line opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,91 +12,6 @@ pub enum HeaderKind {
     /// `[previews "Group/Title" …]`, the file's meta section.
     Meta,
 }
-
-/// What `option` does, shown where it is completed and hovered.
-pub fn doc(option: PreviewOption) -> &'static str {
-    describe(option).0
-}
-
-/// What completing `option`'s key inserts, as a snippet.
-pub fn snippet(option: PreviewOption) -> &'static str {
-    describe(option).1
-}
-
-fn describe(option: PreviewOption) -> (&'static str, &'static str) {
-    match option {
-        PreviewOption::Layout => (
-            "How the canvas places the preview: `padded`, `centered` or `fullscreen`.",
-            "layout:",
-        ),
-        PreviewOption::Viewport => (
-            "The canvas size in logical px, `WIDTHxHEIGHT`.",
-            "viewport:${1:390}x${2:844}",
-        ),
-        PreviewOption::Bg => ("The canvas background, a hex color.", "bg:#${1:202020}"),
-        PreviewOption::Mode => (
-            "The theme mode the canvas renders in, by the id it is registered under.",
-            "mode:${1:dark}",
-        ),
-        PreviewOption::Locale => (
-            "The locale the canvas renders in, a BCP 47 language tag.",
-            "locale:${1:en}",
-        ),
-        PreviewOption::Dir => (
-            "The canvas's writing direction, `ltr` or `rtl`, whatever the locale's own.",
-            "dir:",
-        ),
-        PreviewOption::SafeArea => (
-            "How far in from each edge the system keeps the canvas for itself, as a device's notch and home indicator do: `TOP,RIGHT,BOTTOM,LEFT` in logical px. A device the workshop shows the canvas as brings its own.",
-            "safe_area:${1:47},${2:0},${3:34},${4:0}",
-        ),
-        PreviewOption::Tags => (
-            "Free-form labels the workshop filters by: `tags:[stateful slow]`.",
-            "tags:[${1:name}]",
-        ),
-        PreviewOption::Matrix => (
-            "Renders the preview once per cell: a matrix named in `[telar.previews.matrices]` or the built-in `themes`, or its axes written out, `matrix:(mode:[light dark] size:[12 16])`.",
-            "matrix:",
-        ),
-        PreviewOption::Decorator => (
-            "A fn that wraps the preview's tree, by its path: `decorator:frames::card`.",
-            "decorator:${1:path}",
-        ),
-        PreviewOption::Fixture => (
-            "A fn called before the preview builds, by its path: `fixture:seed_state`.",
-            "fixture:${1:path}",
-        ),
-        PreviewOption::Surface => (
-            "Mounts the preview as a surface of this size, `WIDTHxHEIGHT`, the way a compositor would.",
-            "surface:${1:360}x${2:240}",
-        ),
-        PreviewOption::Animate => (
-            "A flag beside `surface:`: plays the root's enter transition.",
-            "animate",
-        ),
-        PreviewOption::Snapshot => (
-            "Which moments of the preview's play its snapshots keep: `end`, as the play leaves the canvas (the default), `start`, as it opens, or `both`.",
-            "snapshot:",
-        ),
-        PreviewOption::Args => (
-            "`args:none` keeps the root's literal attributes fixed rather than turning each into an arg.",
-            "args:",
-        ),
-        PreviewOption::Props => (
-            "The props type the docs describe, for a component generic over a type its call infers: `props:(SelectProps<&'static str>)`.",
-            "props:(${1:Type})",
-        ),
-    }
-}
-
-/// What `signals(…)` does, shown where it is completed and hovered.
-pub const SIGNALS_DECL_DOC: &str = "Declares live, preview-scoped signals, read in the body as `$name` or handed over as `name`: `signals(agree:false)`. Each gets a control in the workshop.";
-
-/// What `controls(…)` does, shown where it is completed and hovered.
-pub const CONTROLS_DECL_DOC: &str = "Refines the workshop's control of args the preview declares or writes on its root, in the vocabulary of `#[props(control = …)]`: `controls(opacity:range(0, 1).step(0.01).slider)`, `range` keeping a number field within its ends and `slider` drawing it as a slider. A name that is no arg of the preview is refused.";
-
-/// What `args(…)` does, shown where it is completed and hovered.
-pub const ARGS_DECL_DOC: &str = "Declares preview-scoped values, read in the body bare, as `name`: `args(tone:Tone::Ink)`. Each gets a control in the workshop, and a change builds the preview again, so a prop that takes a plain value can take one.";
 
 /// A name in a header that means something on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,12 +36,35 @@ pub enum ArgList {
 }
 
 impl ArgList {
-    fn of(key: &str) -> Option<Self> {
-        match key {
-            "signals" => Some(Self::Signals),
-            "args" => Some(Self::Args),
-            "controls" => Some(Self::Controls),
-            _ => None,
+    /// Every list, in the order a header writes them.
+    pub const ALL: [Self; 3] = [Self::Signals, Self::Args, Self::Controls];
+
+    /// The word that opens it.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Signals => "signals",
+            Self::Args => "args",
+            Self::Controls => "controls",
+        }
+    }
+
+    /// The list `key` opens.
+    pub fn of(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|list| list.key() == key)
+    }
+
+    /// What the list does.
+    pub fn doc(self) -> &'static str {
+        match self {
+            Self::Signals => {
+                "Declares live, preview-scoped signals, read in the body as `$name` or handed over as `name`: `signals(agree:false)`. Each gets a control in the workshop."
+            }
+            Self::Args => {
+                "Declares preview-scoped values, read in the body bare, as `name`: `args(tone:Tone::Ink)`. Each gets a control in the workshop, and a change builds the preview again, so a prop that takes a plain value can take one."
+            }
+            Self::Controls => {
+                "Refines the workshop's control of args the preview declares or writes on its root, in the vocabulary of `#[props(control = …)]`: `controls(opacity:range(0, 1).step(0.01).slider)`, `range` keeping a number field within its ends and `slider` drawing it as a slider. A name that is no arg of the preview is refused."
+            }
         }
     }
 }
@@ -134,8 +72,11 @@ impl ArgList {
 /// A [`TokenKind`] and the bytes of the line it spans.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeaderToken {
+    /// What it is.
     pub kind: TokenKind,
+    /// The byte of the line it starts at.
     pub start: usize,
+    /// How many bytes it spans.
     pub len: usize,
 }
 

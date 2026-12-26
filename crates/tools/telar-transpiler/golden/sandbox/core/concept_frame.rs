@@ -30,7 +30,7 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let concept = props.concept;
     let example = Children::one(concept.build);
-    let long = concept.source.lines().count() > CAPPED_LINES;
+    let long = concept.source.text.lines().count() > CAPPED_LINES;
     let expanded = telar::signal_auto!(false);
 
     let __node_0 = {
@@ -68,13 +68,13 @@ pub fn concept_frame(props: ConceptFrameProps) -> Result<Box<dyn LayoutItem>, La
                                     }
                                     }
                                 );
-                                ::telar::__markup::MarkupCallKeys::call_with_keys(__m, ::telar::__markup::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
+                                ::telar::__markup::MarkupCallKeys::call_with_keys(__m, ::telar::__markup::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source.text }).__forward_language(CodeLanguage::Rsx).__follow_spans({ let concept = concept.clone(); move || CodeSpan::handles(concept.source.handles) }).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
                             place_item(__node_1.layout_node(), { let expanded = expanded.clone(); move |__style: LayoutStyle| __style.declaring_if((&::telar::__markup::Handed(if expanded.get() { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })).declared(), |__s, __v| __s.max_height(__v)) })?;
                                 Ok(__node_1)
                             } })?;
                             }
                         } else {
-                            ::telar::__markup::MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
+                            ::telar::__markup::MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source.text }).__forward_language(CodeLanguage::Rsx).__follow_spans({ let concept = concept.clone(); move || CodeSpan::handles(concept.source.handles) }).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
                         }
                         Ok(())
                     },

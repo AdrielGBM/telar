@@ -1,7 +1,5 @@
 //! Completion: what may be written at the cursor, decided from the `.rsx` section it is in.
 
-use crate::analysis::handles;
-use crate::analysis::preview_header::{self, HeaderKind, Place, TokenKind};
 use crate::position::{Section, find_section_at};
 use crate::project::ProjectInfo;
 use crate::text::utf16_to_byte;
@@ -14,6 +12,8 @@ use std::path::Path;
 use telar_parser::{ControlFlowKeyword, RsxDocument, ViewNode, continued_element_line};
 use telar_project::naming::to_pascal_case;
 use telar_transpiler::PreviewOption;
+use telar_transpiler::handles;
+use telar_transpiler::preview_header::{self, ArgList, HeaderKind, Place, TokenKind};
 use telar_transpiler::{color_attr_keys, color_keywords, is_builtin_tag};
 
 /// What may be written at the cursor: an element name, an attribute key, a color, a class, a signal, the name after `$theme.`, or a preview header's option, its value, or an inline matrix's axis or value.
@@ -403,13 +403,35 @@ pub fn signal_items(source: &str, line: u32) -> Vec<CompletionItem> {
         .collect()
 }
 
+/// What completing `option`'s key inserts, as a snippet.
+fn option_snippet(option: PreviewOption) -> &'static str {
+    match option {
+        PreviewOption::Layout => "layout:",
+        PreviewOption::Viewport => "viewport:${1:390}x${2:844}",
+        PreviewOption::Bg => "bg:#${1:202020}",
+        PreviewOption::Mode => "mode:${1:dark}",
+        PreviewOption::Locale => "locale:${1:en}",
+        PreviewOption::Dir => "dir:",
+        PreviewOption::SafeArea => "safe_area:${1:47},${2:0},${3:34},${4:0}",
+        PreviewOption::Tags => "tags:[${1:name}]",
+        PreviewOption::Matrix => "matrix:",
+        PreviewOption::Decorator => "decorator:${1:path}",
+        PreviewOption::Fixture => "fixture:${1:path}",
+        PreviewOption::Surface => "surface:${1:360}x${2:240}",
+        PreviewOption::Animate => "animate",
+        PreviewOption::Snapshot => "snapshot:",
+        PreviewOption::Args => "args:",
+        PreviewOption::Props => "props:(${1:Type})",
+    }
+}
+
 /// The options a preview header takes, and on a variant, `signals(…)`.
 pub fn preview_option_items(kind: HeaderKind) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> = PreviewOption::ALL
         .into_iter()
         .map(|option| {
-            let snippet = preview_header::snippet(option);
-            let mut item = snippet_item(option.key(), snippet, preview_header::doc(option));
+            let snippet = option_snippet(option);
+            let mut item = snippet_item(option.key(), snippet, option.doc());
             if snippet.ends_with(':') {
                 item.command = Some(trigger_suggest());
             }
@@ -417,21 +439,17 @@ pub fn preview_option_items(kind: HeaderKind) -> Vec<CompletionItem> {
         })
         .collect();
     if kind == HeaderKind::Variant {
-        items.push(snippet_item(
-            "signals(…)",
-            "signals(${1:name}:${2:default})",
-            preview_header::SIGNALS_DECL_DOC,
-        ));
-        items.push(snippet_item(
-            "args(…)",
-            "args(${1:name}:${2:default})",
-            preview_header::ARGS_DECL_DOC,
-        ));
-        items.push(snippet_item(
-            "controls(…)",
-            "controls(${1:name}:${2:range(0, 1)})",
-            preview_header::CONTROLS_DECL_DOC,
-        ));
+        items.extend(ArgList::ALL.map(|list| {
+            let value = match list {
+                ArgList::Signals | ArgList::Args => "default",
+                ArgList::Controls => "range(0, 1)",
+            };
+            snippet_item(
+                &format!("{}(…)", list.key()),
+                &format!("{}(${{1:name}}:${{2:{value}}})", list.key()),
+                list.doc(),
+            )
+        }));
     }
     items
 }

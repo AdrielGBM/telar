@@ -10,6 +10,7 @@
 //! A `[play]` zone is part of its preview's source and is also compiled, into a `{component}_play_{i}` fn the entry's `.play(…)` runs against the mounted preview.
 
 use std::fmt::Write;
+use std::ops::Range;
 
 use semantics_core::LocaleTag;
 use telar_parser::{
@@ -81,6 +82,7 @@ pub(crate) fn emit_variants(code: &mut Code, previews: &Previews<'_>) -> Mapped 
         return mapped;
     }
 
+    let handles = crate::handles::bare_handles(previews.source);
     let mut entries = Vec::new();
     for (index, preview) in doc.previews.iter().enumerate() {
         let header = format!("[preview {:?}]", preview.name);
@@ -174,6 +176,7 @@ pub(crate) fn emit_variants(code: &mut Code, previews: &Previews<'_>) -> Mapped 
                 preview,
                 index,
                 suffix: &suffix,
+                handles: &handles,
                 meta: doc.previews_meta.as_ref(),
                 options: &options,
                 root,
@@ -348,6 +351,8 @@ struct Entry<'e> {
     preview: &'e Preview,
     index: usize,
     suffix: &'e str,
+    /// Where the whole file names a handle bare.
+    handles: &'e [Range<usize>],
     meta: Option<&'e PreviewsMeta>,
     options: &'e Options,
     root: Option<&'e Element>,
@@ -388,6 +393,16 @@ impl Entry<'_> {
             source.len(),
             preview.line
         ));
+        let start = line_offset(self.previews.source, preview.line);
+        let handles: Vec<String> = self
+            .handles
+            .iter()
+            .filter(|handle| start <= handle.start && handle.end <= start + source.len())
+            .map(|handle| format!("{}..{}", handle.start - start, handle.end - start))
+            .collect();
+        if !handles.is_empty() {
+            push(format!("source_handles(&[{}])", handles.join(", ")));
+        }
         if has_play(preview) {
             push(format!("play({component}_play_{})", self.index));
         }
@@ -784,6 +799,48 @@ impl PreviewOption {
         Self::Args,
         Self::Props,
     ];
+
+    /// What the option does.
+    pub fn doc(self) -> &'static str {
+        match self {
+            Self::Layout => {
+                "How the canvas places the preview: `padded`, `centered` or `fullscreen`."
+            }
+            Self::Viewport => "The canvas size in logical px, `WIDTHxHEIGHT`.",
+            Self::Bg => "The canvas background, a hex color.",
+            Self::Mode => "The theme mode the canvas renders in, by the id it is registered under.",
+            Self::Locale => "The locale the canvas renders in, a BCP 47 language tag.",
+            Self::Dir => {
+                "The canvas's writing direction, `ltr` or `rtl`, whatever the locale's own."
+            }
+            Self::SafeArea => {
+                "How far in from each edge the system keeps the canvas for itself, as a device's notch and home indicator do: `TOP,RIGHT,BOTTOM,LEFT` in logical px. A device the workshop shows the canvas as brings its own."
+            }
+            Self::Tags => "Free-form labels the workshop filters by: `tags:[stateful slow]`.",
+            Self::Matrix => {
+                "Renders the preview once per cell: a matrix named in `[telar.previews.matrices]` or the built-in `themes`, or its axes written out, `matrix:(mode:[light dark] size:[12 16])`."
+            }
+            Self::Decorator => {
+                "A fn that wraps the preview's tree, by its path: `decorator:frames::card`."
+            }
+            Self::Fixture => {
+                "A fn called before the preview builds, by its path: `fixture:seed_state`."
+            }
+            Self::Surface => {
+                "Mounts the preview as a surface of this size, `WIDTHxHEIGHT`, the way a compositor would."
+            }
+            Self::Animate => "A flag beside `surface:`: plays the root's enter transition.",
+            Self::Snapshot => {
+                "Which moments of the preview's play its snapshots keep: `end`, as the play leaves the canvas (the default), `start`, as it opens, or `both`."
+            }
+            Self::Args => {
+                "`args:none` keeps the root's literal attributes fixed rather than turning each into an arg."
+            }
+            Self::Props => {
+                "The props type the docs describe, for a component generic over a type its call infers: `props:(SelectProps<&'static str>)`."
+            }
+        }
+    }
 
     /// How a header writes the option.
     pub fn key(self) -> &'static str {

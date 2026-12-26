@@ -24,11 +24,34 @@ fn every_concept_shows_the_source_of_its_own_example() {
                 concept.file
             );
             assert!(
-                concept.source.contains("[view]"),
+                concept.source.text.contains("[view]"),
                 "{section:?}: {} has no view",
                 concept.file
             );
         }
+    }
+}
+
+#[test]
+fn a_concept_names_the_handles_its_source_hands_on() {
+    let concepts = Section::all().flat_map(|section| section.page().concepts);
+    let handles: Vec<&str> = concepts
+        .flat_map(|concept| {
+            let source = concept.source;
+            source
+                .handles
+                .iter()
+                .map(move |at| &source.text[at.clone()])
+        })
+        .collect();
+    assert!(!handles.is_empty());
+    for handle in handles {
+        assert!(
+            handle
+                .chars()
+                .all(|c| c.is_alphanumeric() || "._".contains(c)),
+            "`{handle}` is no name"
+        );
     }
 }
 

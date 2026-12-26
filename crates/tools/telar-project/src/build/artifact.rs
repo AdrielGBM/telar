@@ -5,6 +5,7 @@
 //! The index sits beside its directory ([`super::BuildFlavor::index_filename`]) rather than inside it, because [`crate::prune_stale_generated`] sweeps that directory and the artifact has to survive a sweep that finds no live output at all.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -13,7 +14,7 @@ use super::BuildFlavor;
 use crate::PreludeEntry;
 
 /// Bumped whenever the generated Rust changes shape in a way an older `telar-macros` cannot wire — an output path convention, a preview const's name or module, how a baked asset is read, how a component takes its props and children, how a loop hands each row its item. Any mismatch is refused with the command that rewrites it, as an artifact that no longer answers for its sources is.
-pub const BUILD_ARTIFACT_FORMAT: u32 = 41;
+pub const BUILD_ARTIFACT_FORMAT: u32 = 45;
 
 /// One `.rsx` the artifact was written from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +27,9 @@ pub struct BuildEntry {
     pub output_hash: String,
     /// Whether the file declared any `[preview]`, which is the only thing about its *content* the wiring needs to know.
     pub previews: bool,
+    /// The bytes of that `.rsx` where its markup names a handle bare, with no `$`: what telling from any other name takes a transpiler, baked for a build that shows its own source and has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub handles: Vec<Range<usize>>,
 }
 
 /// The index `.telar/build.json` (or `build-hot.json`) holds.

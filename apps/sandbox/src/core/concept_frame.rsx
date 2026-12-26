@@ -12,7 +12,7 @@ pub struct Props {
 
 let concept = props.concept;
 let example = Children::one(concept.build);
-let long = concept.source.lines().count() > CAPPED_LINES;
+let long = concept.source.text.lines().count() > CAPPED_LINES;
 let expanded = signal(false);
 
 [view]
@@ -20,10 +20,10 @@ card title:(concept.title) heading_level:HeadingLevel::Two description:(concept.
     col fill:$theme.background stroke:$theme.border radius:10 pad:20 gap:12
         children example
     if long
-        code_view code:(concept.source) language:(CodeLanguage::Rsx) label:(concept.file) title:(concept.file) max_height:(if $expanded { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })
+        code_view code:(concept.source.text) language:(CodeLanguage::Rsx) spans:(CodeSpan::handles(concept.source.handles)) label:(concept.file) title:(concept.file) max_height:(if $expanded { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })
             button slot:"footer" label:(if $expanded { t!("shell.show_less") } else { t!("shell.show_all") }) variant:ghost tone:ink size:small on_press:(move |_| expanded.toggle())
     else
-        code_view code:(concept.source) language:(CodeLanguage::Rsx) label:(concept.file) title:(concept.file)
+        code_view code:(concept.source.text) language:(CodeLanguage::Rsx) spans:(CodeSpan::handles(concept.source.handles)) label:(concept.file) title:(concept.file)
 
 [previews "Sandbox/Concept frame" layout:padded]
 A concept of the guide: its explanation over its live example, then the `.rsx` file that makes it.

@@ -108,13 +108,11 @@ fn finds_the_token_under_a_cursor() {
 }
 
 #[test]
-fn every_option_is_described_and_completes_its_own_key() {
+fn every_option_and_every_list_is_described() {
     for option in PreviewOption::ALL {
-        assert!(!doc(option).is_empty(), "{}", option.key());
-        assert!(
-            snippet(option).starts_with(option.key()),
-            "{}",
-            option.key()
-        );
+        assert!(!option.doc().is_empty(), "{}", option.key());
+    }
+    for list in ArgList::ALL {
+        assert!(!list.doc().is_empty(), "{}", list.key());
     }
 }
