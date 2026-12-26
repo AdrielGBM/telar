@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 use telar::{HeadingLevel, Uri};
 
+pub(crate) mod arriving;
 mod bare_links;
 mod carry;
 mod emphasis;

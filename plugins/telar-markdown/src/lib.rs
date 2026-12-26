@@ -36,12 +36,16 @@
 
 pub mod document;
 
-use document::{Blocks, Growth};
+use std::rc::Rc;
+
+use document::{Blocks, Growth, arriving};
 
 /// A Markdown text read into blocks.
 #[derive(Clone, Debug, Default)]
 pub struct MarkdownDocument {
     read: Growth,
+    /// The blocks of a text still arriving, where they are not just those read.
+    arriving: Option<Blocks>,
 }
 
 /// Two documents are equal when their blocks are, whatever text each was read from before.
@@ -65,12 +69,35 @@ impl MarkdownDocument {
     ///
     /// Only what may have changed is read again: of a text that grew, its last block and what defines something. A block still there keeps its [id](document::BlockId), and one nothing changed in is the same `Rc` as before.
     pub fn follow(&mut self, source: &str) {
+        self.arriving = None;
         self.read.follow(source);
+    }
+
+    /// Reads `source`, the start of a text the rest of which is still arriving, as much of it as says by itself what it is, so a reader never sees a mark the next letters take away.
+    ///
+    /// Emphasis, strong and struck-through words, code and links that `source` leaves open in its last block read as if they ended with it, a link going nowhere yet. What may still be anything is held back: the marks that open a block with nothing after them, the marks and the bare address it ends in, a table until the row under its head, a picture until its address is whole. Once the text is whole, [`follow`](Self::follow) reads it as [`parse`](Self::parse) does; an id lasts from one to the other.
+    pub fn stream(&mut self, source: &str) {
+        let mut text = arriving::decided(source);
+        self.read.follow(text);
+        if arriving::ends_in_code(self.read.blocks()) {
+            text = arriving::decided_code(source);
+            self.read.follow(text);
+        }
+        let open = Rc::clone(self.read.blocks());
+        let closed =
+            arriving::last_words_start(text, &open).and_then(|start| arriving::closed(text, start));
+        if let Some(closed) = closed {
+            self.read.follow(&closed);
+            if !arriving::is_closed_by(&open, self.read.blocks()) {
+                self.read.follow(text);
+            }
+        }
+        self.arriving = Some(arriving::ended_at(self.read.blocks(), text.len()));
     }
 
     /// Its blocks, in the order they are written, a footnote's where it is defined.
     pub fn blocks(&self) -> &Blocks {
-        self.read.blocks()
+        self.arriving.as_ref().unwrap_or_else(|| self.read.blocks())
     }
 }
 

@@ -58,6 +58,25 @@ reply.follow("# Guide\n\nRead *this* first.\n\n## Setup");
 assert!(std::rc::Rc::ptr_eq(&title, &reply.blocks()[0]));
 ```
 
+While the text is still arriving, `stream(text)` reads what there is of it so that no mark shows that the next letters
+would take away: emphasis, code and links left open end where the text does, and what may still be anything, a `#` alone
+or a table's first line, is held back until it is known. Once it is whole, `follow` reads it as `parse` does.
+
+```rust
+use telar_markdown::MarkdownDocument;
+use telar_markdown::document::BlockKind;
+
+let mut reply = MarkdownDocument::default();
+reply.stream("This is **impor");
+let BlockKind::Words(words) = &reply.blocks()[0].kind else {
+    panic!("a paragraph");
+};
+assert_eq!(&*words.text, "This is impor");
+assert!(words.runs[1].marks.strong);
+
+reply.follow("This is **important**.");
+```
+
 A block is `settled` once more text changes it no longer, but for the definition of a name it uses, so that is when to
 do what is costly, such as coloring its code. The last block of a text is never settled.
 
