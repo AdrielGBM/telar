@@ -563,7 +563,12 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Puts the cursor on `stop` without scrolling to it or touching the selection: a stop the pointer acted on.
     pub(crate) fn put_cursor(&self, stop: &C) {
-        self.cursor.set(Some(stop.clone()));
+        self.cursor.set_if_changed(Some(stop.clone()));
+    }
+
+    /// Takes the cursor off the entry it rests on, as before anything was pointed at.
+    pub(crate) fn lift_cursor(&self) {
+        self.cursor.set_if_changed(None);
     }
 
     /// Records the control that holds the keyboard for the whole component, once it is built.

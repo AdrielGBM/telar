@@ -6,8 +6,8 @@ use telar::focus::{Exposed, Role};
 use telar::testing::{Scoped, center, key_with, named, press, release, route};
 use telar::{
     AccessNode, AvailableSpace, ComponentList, Container, ControlSize, Key, LayoutItem,
-    LayoutStyle, ModifiersState, NamedKey, Toggled, compute_layout, inspect, layout_signal,
-    relayout_if_dirty, signal,
+    LayoutStyle, ModifiersState, NamedKey, RwSignal, Toggled, compute_layout, inspect,
+    layout_signal, relayout_if_dirty, signal,
 };
 
 use crate::test_support::{drawn, fresh_layout_runtime, options};
@@ -930,6 +930,90 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
         crate::test_support::drawn_at(&tree, options[2]),
         None,
         "a row neither chosen nor under the cursor paints nothing"
+    );
+}
+
+/// The rows of the open list drawn with a wash, by their place among those on screen.
+fn washed(tree: &ComponentList) -> Vec<usize> {
+    drawn(Role::Option)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, row)| {
+            crate::test_support::drawn_at(tree, *row).is_some_and(|drawn| drawn.fill.is_some())
+        })
+        .map(|(place, _)| place)
+        .collect()
+}
+
+/// The list marks the row Enter would pick and no other: the mouse takes the mark with it, an arrow takes it on from there though the mouse still rests on the row it left, and a finger, which points at nothing, leaves it.
+#[test]
+fn one_row_of_the_open_list_is_marked_whichever_moved_last() {
+    let value: RwSignal<Option<Size>> = signal(None);
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(sizes())
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let rows = drawn(Role::Option);
+    let (x, y) = center(rows[2]);
+    route(&mut tree, &telar::testing::moved(x, y));
+    settle(&tree);
+    assert_eq!((cursor(), washed(&tree)), (Some(2), vec![2]));
+
+    key(&mut tree, NamedKey::ArrowUp);
+    assert_eq!((cursor(), washed(&tree)), (Some(1), vec![1]));
+
+    route(&mut tree, &telar::testing::moved(x + 1.0, y));
+    settle(&tree);
+    assert_eq!(
+        (cursor(), washed(&tree)),
+        (Some(2), vec![2]),
+        "the mouse moving within the row it rests on takes it back"
+    );
+
+    let (x, y) = center(rows[0]);
+    route(&mut tree, &telar::testing::finger_press(x, y));
+    route(&mut tree, &telar::testing::finger_moved(x + 2.0, y));
+    settle(&tree);
+    assert_eq!(cursor(), Some(2), "a finger points at nothing");
+}
+
+/// A list scrolled under a mouse that stays still, which a browser reports as a move to where it already was, keeps its cursor.
+#[test]
+fn a_list_scrolled_under_a_still_mouse_keeps_its_cursor() {
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(signal(None::<u32>))
+            .children(numbered(25))
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let (x, y) = center(drawn(Role::Option)[2]);
+    route(&mut tree, &telar::testing::moved(x, y));
+    settle(&tree);
+    let pointed = telar::focus::active_descendant_state(combobox().id);
+    assert!(pointed.is_some());
+    route(
+        &mut tree,
+        &telar::Event::Scrolled {
+            x,
+            y,
+            delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+            delivery: telar::Delivery::Direct,
+        },
+    );
+    settle(&tree);
+    route(&mut tree, &telar::testing::moved(x, y));
+    settle(&tree);
+    assert_eq!(
+        telar::focus::active_descendant_state(combobox().id),
+        pointed
     );
 }
 

@@ -11,6 +11,22 @@ use telar::{
     run_after, signal, untrack, visible_rect,
 };
 
+/// Where the pointer last stood over the rows of a component whose cursor follows it, which tells a pointer that moved from rows that scrolled under a still one.
+pub(crate) struct PointerTrail(Cell<Option<(f32, f32)>>);
+
+impl PointerTrail {
+    /// A trail that starts where the pointer is, so rows shown under it are not pointed at until it moves.
+    pub(crate) fn from_here() -> Self {
+        Self(Cell::new(pointer_position()))
+    }
+
+    /// Whether the pointer stands elsewhere than when last asked.
+    pub(crate) fn moved(&self) -> bool {
+        let at = pointer_position();
+        self.0.replace(at) != at
+    }
+}
+
 /// The timing every hover in the catalog shares, which an application's theme supplies through a `#[theme(extension)]` field: a tooltip, a submenu and a resize handle wait, linger and pass on alike, and a plugin's own [`HoverIntent`] with them.
 ///
 /// Every field left `None` takes the time named beside it.

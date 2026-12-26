@@ -29,7 +29,7 @@ use crate::shared::declared_rows::{
     DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
 };
 use crate::shared::dropdown::Tabbed;
-use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens, PointerTrail};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
@@ -137,6 +137,7 @@ struct Menu<K: RowKey> {
     lists: RefCell<Vec<FocusId>>,
     /// Whether the menu's first panel stands on a sheet while the surface is narrow, and so does each submenu, on a sheet stacked over it; else every panel floats beside what opened it.
     follows_width: bool,
+    trail: PointerTrail,
 }
 
 /// One panel of a menu: the rows it shows, and where they stand.
@@ -280,6 +281,7 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
                 keyboards: signal(Vec::new()),
                 lists: RefCell::default(),
                 follows_width,
+                trail: PointerTrail::from_here(),
             });
             let root = Panel::new(0, size, top, places);
             menu.panels.borrow_mut().push(root.clone());
@@ -816,10 +818,6 @@ impl<K: RowKey> Menu<K> {
                 row_paint(lit.then(|| menu.highlight(&tone)))
             }
         };
-        let hover = {
-            let (menu, tone) = (self.clone(), tone);
-            move |_r| row_paint(Some(menu.highlight(&tone)))
-        };
         let ring = {
             let (menu, id) = (self.clone(), id.clone());
             move || {
@@ -838,13 +836,13 @@ impl<K: RowKey> Menu<K> {
             )
         };
         let rested = pointer.shown_when(move |rested| rested && !disabled.get());
-        effect({
+        let pointed = {
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
             move || {
-                if !rested.get() {
-                    return;
-                }
                 untrack(|| {
+                    if !rested.get() || !menu.trail.moved() {
+                        return;
+                    }
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
                     // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
@@ -856,6 +854,14 @@ impl<K: RowKey> Menu<K> {
                         false => menu.state.open_branch(level, &id),
                     }
                 });
+            }
+        };
+        effect({
+            let pointed = pointed.clone();
+            move || {
+                if rested.get() {
+                    pointed();
+                }
             }
         });
         if branch {
@@ -889,13 +895,15 @@ impl<K: RowKey> Menu<K> {
         };
         let built = StyledContainer::new(row_box(), rest, content)?
             .styled_by(row_box)
-            .hover_style(hover)
             .keyboard_cursor(ring)
             .on_hover({
                 let pointer = pointer.clone();
                 move |now| pointer.over_trigger(now)
             })
-            .on_pointer_move(move |_x, _y| pointer.moved())
+            .on_pointer_move(move |_x, _y| {
+                pointer.moved();
+                pointed();
+            })
             .disabled(move || disabled.get())
             .declaring(ink)
             .on_press(press)

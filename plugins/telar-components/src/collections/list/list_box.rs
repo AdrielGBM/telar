@@ -20,6 +20,7 @@ use crate::collections::list::list::{ItemProps, ListTokens, heading, lead_of, ro
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
+use crate::shared::hover::PointerTrail;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::rows::{
@@ -244,7 +245,7 @@ fn built<K: RowKey>(
 pub(crate) enum Host<K: 'static> {
     /// A list, which holds the keyboard itself: a press chooses the row as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its rows is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts.
     List(TriggerMember),
-    /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor's row wears the pointer's wash as well as the ring.
+    /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor goes where the mouse moves, its row wearing the pointer's wash as well as the ring.
     Dropped(Picking<K>),
 }
 
@@ -270,6 +271,7 @@ pub(crate) struct Options<K: RowKey> {
     tone: Reactive<Tone>,
     shape: Shape,
     columns: Rc<ActionColumns<Rc<Row<K>>>>,
+    trail: PointerTrail,
 }
 
 impl<K: RowKey> CellRows<Rc<Row<K>>> for Options<K> {
@@ -327,6 +329,7 @@ impl<K: RowKey> Options<K> {
             tone,
             shape,
             columns,
+            trail: PointerTrail::from_here(),
         })
     }
 
@@ -625,7 +628,7 @@ impl<K: RowKey> Options<K> {
         })
     }
 
-    /// How the row `id` is washed in `tint`: while it is chosen, and, unless it is `disabled`, while the pointer is over it, or the cursor in a list dropped from a control, where the cursor's row wears the pointer's wash.
+    /// How the row `id` is washed in `tint`: while it is chosen, and, unless it is `disabled`, while the pointer is over it, or, in a list dropped from a control, while the cursor is on it, which goes where the pointer does ([`follows_pointer`](Self::follows_pointer)), so one row is marked.
     fn wash(
         self: &Rc<Self>,
         id: &RowId<K>,
@@ -633,19 +636,57 @@ impl<K: RowKey> Options<K> {
         disabled: &Reactive<bool>,
         hovered: bool,
     ) -> impl Fn(Rect) -> RectStyle + 'static {
-        let washed = matches!(self.host, Host::Dropped(_));
+        let dropped = matches!(self.host, Host::Dropped(_));
         let (options, id, tint, disabled) = (self.clone(), id.clone(), *tint, *disabled);
         move |_| {
-            let cursor = washed && options.state.is_cursor(&RowCell::content(id.clone()));
+            let marked = match dropped {
+                true => options.state.is_cursor(&RowCell::content(id.clone())),
+                false => hovered,
+            };
             row_wash(
                 ListTokens::current().radius(),
                 &tint,
                 RowState {
                     selected: options.state.selection().is_selected(&id),
-                    hovered: (hovered || cursor) && !disabled.get(),
+                    hovered: marked && !disabled.get(),
                 },
             )
         }
+    }
+
+    /// `row` taking the cursor to `stop` as the mouse moves over it, in a list dropped from a control; one the list scrolls under a still mouse leaves the cursor where it was.
+    fn follows_pointer(
+        self: &Rc<Self>,
+        stop: &RowCell<RowId<K>>,
+        row: StyledContainer,
+    ) -> StyledContainer {
+        if matches!(self.host, Host::List(_)) {
+            return row;
+        }
+        let over = Rc::new(Cell::new(false));
+        let take = {
+            let (options, stop) = (self.clone(), stop.clone());
+            move || {
+                if options.trail.moved() {
+                    focus::pointer_took_over();
+                    options.state.put_cursor(&stop);
+                }
+            }
+        };
+        row.on_hover({
+            let (over, take) = (over.clone(), take.clone());
+            move |now| {
+                over.set(now);
+                if now {
+                    take();
+                }
+            }
+        })
+        .on_pointer_move(move |_x, _y| {
+            if over.get() {
+                take();
+            }
+        })
     }
 
     fn selected(self: &Rc<Self>, id: &RowId<K>) -> impl Fn() -> bool + Clone + 'static {
@@ -756,8 +797,8 @@ impl<K: RowKey> Options<K> {
                 }
             }
         };
-        self.claimed(stop, &built);
-        Ok(box_item(built))
+        self.claimed(stop.clone(), &built);
+        Ok(box_item(self.follows_pointer(&stop, built)))
     }
 
     /// The row of a grid: the cell of its content, which the cursor chooses the row from, named by its item's label, described by its detail, disabled with the item and holding the link of an item with a `to`, then, where the item has one, a cell for each control of its action, which a disabled item leaves as they are. The row itself is named by the label too, says whether it is chosen and where it stands among the grid's rows, and is washed as an option is.
@@ -841,7 +882,7 @@ impl<K: RowKey> Options<K> {
                 .a11y_label(move || named.get())
                 .positioned_by(move || grid_place(shown))
                 .toggled(self.selected(&id));
-        Ok(box_item(built))
+        Ok(box_item(self.follows_pointer(&stop, built)))
     }
 
     /// The link the content's cell of a row with `to` holds in a grid, around what the cell draws: named by `label` and by the word for a link that `leaves` the application, the current one of its set while its row is chosen, and a part of the grid rather than a Tab stop of its own, which a press chooses the row through before following it.
