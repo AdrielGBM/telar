@@ -1150,8 +1150,8 @@ fn a_double_press_is_the_pointers_alone() {
     .on_press(move |_| activations.set(activations.get() + 1))
     .on_double_press(move || count.set(count.get() + 1));
     let activate = card.press.activation();
-    activate();
-    activate();
+    activate(PressedBy::Key);
+    activate(PressedBy::Key);
     assert_eq!((activated.get(), doubled.get()), (2, 0));
 }
 

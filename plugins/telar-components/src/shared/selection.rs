@@ -3,7 +3,9 @@
 use std::collections::HashSet;
 use std::marker::PhantomData;
 
-use telar::{Binding, ConsumedKeys, Handler, Memo, ModifiersState, RwSignal, memo, signal};
+use telar::{
+    Binding, ConsumedKeys, Handler, Memo, ModifiersState, PressedBy, RwSignal, memo, signal,
+};
 
 use crate::shared::rows::RowKey;
 
@@ -13,7 +15,7 @@ use crate::shared::rows::RowKey;
 pub enum Selection<K: 'static> {
     /// One row, or none: a press, Enter or Space chooses the row in place of the one chosen before.
     One(Binding<Option<K>>),
-    /// Any number of rows. A press or Enter chooses the row alone; Ctrl with a press (Command on a Mac) or Space adds the row or takes it away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses every row from the active one; Ctrl+A (Command+A) chooses every row, or none once all are.
+    /// Any number of rows. A press or Enter chooses the row alone, but for a press by a finger or a pen, or a reader pressing the row, which adds the row or takes it away; Ctrl with a press (Command on a Mac) or Space adds the row or takes it away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses every row from the active one; Ctrl+A (Command+A) chooses every row, or none once all are.
     Many {
         /// The rows chosen, each once, in the order they were chosen.
         rows: Binding<Vec<K>>,
@@ -181,8 +183,8 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
         matches!(self.bound, Selection::Many { .. })
     }
 
-    /// What a press with `modifiers` held asks for: always the row alone in a [`Selection::One`].
-    pub(crate) fn gesture(&self, modifiers: ModifiersState) -> Gesture {
+    /// What a press `by` something with `modifiers` held asks for: always the row alone in a [`Selection::One`]. Among many, a finger and a reader hold no modifier to say so, so each press of theirs puts the row in or takes it out.
+    pub(crate) fn gesture(&self, by: PressedBy, modifiers: ModifiersState) -> Gesture {
         if !self.is_multiple() {
             return Gesture::Only;
         }
@@ -192,7 +194,10 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
         ) {
             (true, keep) => Gesture::Range { keep },
             (false, true) => Gesture::Toggle,
-            (false, false) => Gesture::Only,
+            (false, false) => match by {
+                PressedBy::Touch | PressedBy::Reader => Gesture::Toggle,
+                PressedBy::Mouse | PressedBy::Key | PressedBy::App => Gesture::Only,
+            },
         }
     }
 

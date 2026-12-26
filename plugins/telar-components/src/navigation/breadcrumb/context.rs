@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use telar::{
     Children, ControlSize, Handler, LinkOpening, LinkTarget, MemberId, Members, Membership, Memo,
-    NodeId, Press, Reactive, Rect, RwSignal, measure_text, memo, signal, untrack,
+    NodeId, Press, PressedBy, Reactive, Rect, RwSignal, measure_text, memo, signal, untrack,
     use_inherited_text_style,
 };
 
@@ -53,6 +53,7 @@ impl Crumb {
             on_press.run(Press {
                 opens: destination.is_some().then_some(LinkOpening::InPlace),
                 count: None,
+                by: PressedBy::App,
             });
         }
         if let Some(destination) = destination {

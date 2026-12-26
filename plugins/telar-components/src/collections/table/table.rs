@@ -9,9 +9,9 @@ use std::sync::Arc;
 use telar::{
     Accessible, Align, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys,
     Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList,
-    ReadSignal, Rect, RectStyle, Region, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
-    StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
+    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy, Props, Reactive,
+    ReactiveList, ReadSignal, Rect, RectStyle, Region, RwSignal, ScrollbarStyle, ShapeStyle, Size,
+    SortDirection, StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
     focus::{self, Role, SetPosition},
     layout_signal, memo, signal, untrack, use_direction_at,
 };
@@ -476,13 +476,13 @@ impl<K: RowKey> Table<K> {
     }
 
     /// What a press on the cell `at` of a grid does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a double press.
-    fn press(&self, at: &GridCell<K>) {
+    fn press(&self, at: &GridCell<K>, by: PressedBy) {
         let grid = self.grid();
         if at.row == Line::Head {
             grid.put_cursor(at);
             self.sort_by(at.column);
         }
-        grid.press(at, |rows, index, gesture| {
+        grid.press(at, by, |rows, index, gesture| {
             let chosen = grid.choose(rows, index, gesture);
             grid.put_cursor(at);
             chosen
@@ -909,7 +909,7 @@ fn presented_cell<K: RowKey>(
     };
     let press = {
         let (table, at) = (table.clone(), at.clone());
-        move || table.press(&at)
+        move |press: Press| table.press(&at, press.by)
     };
     let double_press = {
         let (table, at) = (table.clone(), at.clone());
@@ -923,7 +923,7 @@ fn presented_cell<K: RowKey>(
         .styled_by(shape)
         .keyboard_cursor(cursor)
         .presented(role, reach)
-        .on_press(move |_| press())
+        .on_press(press)
         .on_double_press(double_press);
     if let Some(focus_id) = cell.focus_id() {
         table.grid().built().track(at, focus_id);

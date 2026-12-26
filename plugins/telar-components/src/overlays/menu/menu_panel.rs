@@ -11,9 +11,9 @@ use telar::{
     Accessible, Align, AlignItems, Anchored, Binding, Border, Children, CloseRequest, Color,
     ConsumedKeys, Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key,
     KeySequence, LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint,
-    Press, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport,
-    ShapeStyle, Side, StyledContainer, Text, TextWrap, Tone, VirtualList, amend_surface, box_item,
-    effect,
+    Press, PressedBy, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RwSignal,
+    ScrollViewport, ShapeStyle, Side, StyledContainer, Text, TextWrap, Tone, VirtualList,
+    amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
     layout_signal, memo, on_cleanup, owner_in_force, signal, untrack, with_owner,
 };
@@ -537,8 +537,8 @@ impl<K: RowKey> Menu<K> {
         }
     }
 
-    /// Commits the row `id` of the panel at `level`, as a press on it does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
-    fn commit(&self, level: usize, id: &RowId<K>) {
+    /// Commits the row `id` of the panel at `level`, as a press on it by `by` does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
+    fn commit(&self, level: usize, id: &RowId<K>, by: PressedBy) {
         let entries = self.state.entries();
         let Some(row) = entries.iter().find(|row| &row.id == id) else {
             return;
@@ -548,12 +548,12 @@ impl<K: RowKey> Menu<K> {
         }
         match row.kind {
             RowKind::Branch => self.state.open_branch(level, id),
-            RowKind::Item => self.run(row),
+            RowKind::Item => self.run(row, by),
             RowKind::Heading | RowKind::Rule => {}
         }
     }
 
-    fn run(&self, row: &Row<K>) {
+    fn run(&self, row: &Row<K>, by: PressedBy) {
         let Some(item) = row.item() else {
             return;
         };
@@ -577,6 +577,7 @@ impl<K: RowKey> Menu<K> {
             on_press.run(Press {
                 opens: None,
                 count: None,
+                by,
             });
         }
     }
@@ -873,7 +874,7 @@ impl<K: RowKey> Menu<K> {
         }
         let press = {
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
-            move || menu.commit(level, &id)
+            move |press: Press| menu.commit(level, &id, press.by)
         };
         let reach = {
             let (menu, id) = (self.clone(), id.clone());
@@ -897,7 +898,7 @@ impl<K: RowKey> Menu<K> {
             .on_pointer_move(move |_x, _y| pointer.moved())
             .disabled(move || disabled.get())
             .declaring(ink)
-            .on_press(move |_| press())
+            .on_press(press)
             // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
             .presented(role, reach)
             .positioned_by(move || place(shown));

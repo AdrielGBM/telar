@@ -7,7 +7,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    ConsumedKeys, FocusRing, Handler, Memo, RwSignal, effect,
+    ConsumedKeys, FocusRing, Handler, Memo, PressedBy, RwSignal, effect,
     focus::{self, FocusId},
     memo, signal,
 };
@@ -769,10 +769,11 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         true
     }
 
-    /// What a press on `stop` does: `choose` its entry, answering whether it did, as the modifiers held ask, which a double press activates the entry after when both presses chose it alone; then the keyboard moved to the component. A press on the head chooses nothing.
+    /// What a press on `stop` by `by` does: `choose` its entry, answering whether it did, as what pressed it and the modifiers held ask, which a double press activates the entry after when both presses chose it alone; then the keyboard moved to the component. A press on the head chooses nothing.
     pub(crate) fn press(
         &self,
         stop: &C,
+        by: PressedBy,
         choose: impl FnOnce(&Collection<E>, usize, Gesture) -> bool,
     ) {
         match stop.line() {
@@ -780,7 +781,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             Line::Entry(key) => {
                 let entries = self.entries();
                 if let Some(index) = entries.position(key) {
-                    let gesture = self.selection.gesture(telar::modifiers());
+                    let gesture = self.selection.gesture(by, telar::modifiers());
                     let alone = choose(&entries, index, gesture) && gesture == Gesture::Only;
                     self.activation.press(alone.then(|| key.bound()).flatten());
                 }

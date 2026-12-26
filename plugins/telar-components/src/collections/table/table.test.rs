@@ -1024,6 +1024,30 @@ fn a_table_of_several_choices_is_multiselectable_and_each_row_says_if_it_is_chos
     assert!(!single.of_role(Role::Grid)[0].multiselectable);
 }
 
+#[test]
+fn a_finger_and_a_reader_put_a_row_of_several_in_or_take_it_out() {
+    let mut table = several();
+    let tap = |table: &mut Chosen, name: &str| {
+        let (x, y) = center(table.grid.find(Role::GridCell, name).rect);
+        for event in telar::testing::finger_tap(x, y) {
+            table.grid.send(event);
+        }
+    };
+    tap(&mut table, "beta.txt");
+    tap(&mut table, "Image");
+    assert_eq!(table.chosen(), ["b", "c"]);
+    tap(&mut table, "beta.txt");
+    assert_eq!(table.chosen(), ["c"]);
+
+    let cell = table.grid.find(Role::GridCell, "beta.txt");
+    table
+        .grid
+        .send(crate::test_support::activated_by_a_reader(&cell));
+    assert_eq!(table.chosen(), ["b", "c"]);
+    table.grid.click(Role::GridCell, "Alpha.rs");
+    assert_eq!(table.chosen(), ["a"], "a mouse's press");
+}
+
 /// Control+click and Shift+click are the pointer's, the modifier held alone saying nothing about the keyboard: the rows chosen with them show no ring, and Shift+Tab, a key pressed with the modifier, brings it back.
 #[test]
 fn choosing_rows_with_a_modifier_held_shows_no_ring() {

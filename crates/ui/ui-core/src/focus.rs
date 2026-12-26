@@ -20,7 +20,7 @@ use std::cell::{Cell, RefCell};
 use crate::roster::Roster;
 use ui_tree::EventResult;
 
-use crate::KeptHandler;
+use crate::{KeptHandler, PressedBy};
 
 /// Allocated with [`next_id`].
 pub use platform_core::FocusId;
@@ -225,7 +225,7 @@ type Assign = Rc<dyn Fn(&Value) -> bool>;
 /// The handlers a control registered for the actions it answers; an action with none does nothing.
 #[derive(Clone, Default)]
 struct Actions {
-    activate: Option<Rc<dyn Fn() -> bool>>,
+    activate: Option<Rc<dyn Fn(PressedBy) -> bool>>,
     step: Option<Rc<dyn Fn(Step) -> bool>>,
     assign: Option<Assign>,
     select: Option<Rc<dyn Fn(TextSelection) -> bool>>,
@@ -1034,9 +1034,9 @@ pub(crate) fn stop_while(id: FocusId, is_stop: impl Fn() -> bool + 'static) {
     roster_changed();
 }
 
-/// Declares what `id` does when it is [activated](AccessAction::Activate) without a pointer: the same code a tap on it runs, reporting whether there was anything to run.
-pub fn set_activation(id: FocusId, activate: impl Fn() -> bool + 'static) {
-    let activate: Rc<dyn Fn() -> bool> = Rc::new(activate);
+/// Declares what `id` does when it is [activated](AccessAction::Activate) without a pointer: the same code a tap on it runs, told what activated it and reporting whether there was anything to run.
+pub fn set_activation(id: FocusId, activate: impl Fn(PressedBy) -> bool + 'static) {
+    let activate: Rc<dyn Fn(PressedBy) -> bool> = Rc::new(activate);
     with_actions(id, |actions| actions.activate = Some(activate));
 }
 
@@ -1066,10 +1066,15 @@ fn with_actions(id: FocusId, change: impl FnOnce(&mut Actions)) {
     });
 }
 
-/// Asks the control `id` to carry out `action`, reporting whether it did. The one route every such request takes: a reader's, a selection the platform moved by itself, and an activation key the focused control's own handler left alone.
+/// Asks the control `id` to carry out `action` for the app, which is what presses a control it [activates](AccessAction::Activate) ([`PressedBy::App`]), reporting whether it did.
 ///
 /// A control out of reach — disabled, inside a closed region or behind a modal — does nothing, as it would not answer a tap; nor does one that registered no handler for `action`. [`Focus`](AccessAction::Focus) and [`ScrollIntoView`](AccessAction::ScrollIntoView) need none: every control takes focus as [`request`] gives it, and is brought into view in every scroll it sits in.
 pub fn perform(id: FocusId, action: AccessAction) -> bool {
+    perform_by(id, action, PressedBy::App)
+}
+
+/// [`perform`] for `by`, which is what pressed the control an activation presses. The one route every such request takes: a reader's, a selection the platform moved by itself, a label's and an activation key the focused control's own handler left alone.
+pub(crate) fn perform_by(id: FocusId, action: AccessAction, by: PressedBy) -> bool {
     let found = with_focus_ref(|s| s.entry(id).map(|e| (e.node, e.actions.clone())));
     let Some((node, actions)) = found else {
         return false;
@@ -1082,7 +1087,7 @@ pub fn perform(id: FocusId, action: AccessAction) -> bool {
             request(id);
             true
         }
-        AccessAction::Activate => actions.activate.is_some_and(|activate| activate()),
+        AccessAction::Activate => actions.activate.is_some_and(|activate| activate(by)),
         AccessAction::Increment => actions.step.is_some_and(|step| step(Step::Increment)),
         AccessAction::Decrement => actions.step.is_some_and(|step| step(Step::Decrement)),
         AccessAction::SetValue(value) => actions.assign.is_some_and(|assign| assign(&value)),
@@ -1567,7 +1572,7 @@ pub fn keys_pressing(id: FocusId) -> ConsumedKeys {
 
 /// Presses the control `id` as the activation key `key` does for an owner holding the keyboard on its behalf, a toolbar for its items or a list for the row under its cursor: through its [activation](perform), as a tap and a reader press it, when `key` is one of its [`keys_pressing`]. Reports whether it was pressed.
 pub fn press_with_key(id: FocusId, key: ConsumedKeys) -> bool {
-    keys_pressing(id).contains(key) && perform(id, AccessAction::Activate)
+    keys_pressing(id).contains(key) && perform_by(id, AccessAction::Activate, PressedBy::Key)
 }
 
 /// The keys and chords the control `id` keeps for itself now, as [`focusable_of`] reads them: what it declared for the state it is in ([`StyledContainer::consumes_keys`](crate::StyledContainer::consumes_keys)), or what its role keeps; and for a stop that hands its keyboard to a surface drawn behind it, what the control holding focus there keeps.

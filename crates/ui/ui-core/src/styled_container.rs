@@ -27,7 +27,7 @@ use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, ShownFollower, Stance, Transition};
-use crate::press::{Press, PressGesture};
+use crate::press::{Press, PressGesture, PressedBy};
 use crate::press_away::{AwayGesture, PressAway};
 use crate::surface_context::HomeSurface;
 use crate::{Handler, KeptHandler};
@@ -1586,9 +1586,9 @@ impl StyledContainer {
 
     /// Passes a tap on this box that no control inside it handles to the control `target` reads, as a label passes one to the control it names: the control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing.
     pub fn presses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
-        self.press.pass_on(KeptHandler::from(move |_: Press| {
+        self.press.pass_on(KeptHandler::from(move |press: Press| {
             if let Some(id) = target()
-                && !focus::perform(id, focus::AccessAction::Activate)
+                && !focus::perform_by(id, focus::AccessAction::Activate, press.by)
             {
                 focus::perform(id, focus::AccessAction::Focus);
             }
@@ -2723,7 +2723,7 @@ impl StyledContainer {
                     && focus::is_key_target(id)
                     && self.activated_by(id, key, *modifiers)
                     && (self.press.element_answered(*delivery)
-                        || focus::perform(id, focus::AccessAction::Activate))
+                        || focus::perform_by(id, focus::AccessAction::Activate, PressedBy::Key))
                 {
                     return EventResult::Handled;
                 }

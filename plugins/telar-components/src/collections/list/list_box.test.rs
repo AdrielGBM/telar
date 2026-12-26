@@ -343,6 +343,34 @@ fn a_reader_reaches_a_row_through_the_list_and_activating_it_chooses_it() {
     assert_eq!(mounted.pointed().as_deref(), Some("Blueberry"));
 }
 
+#[test]
+fn a_finger_and_a_reader_put_a_row_of_several_in_or_take_it_out_and_enter_chooses_one() {
+    let mut many = Mounted::many(fruit());
+    let tap = |many: &mut Mounted, name: &str| {
+        let (x, y) = telar::testing::center(many.option(name).rect);
+        for event in telar::testing::finger_tap(x, y) {
+            many.send(event);
+        }
+    };
+    tap(&mut many, "Cherry");
+    tap(&mut many, "Apple");
+    assert_eq!(many.chosen(), ["apple", "cherry"]);
+    tap(&mut many, "Cherry");
+    assert_eq!(many.chosen(), ["apple"]);
+
+    let cherry = many.option("Cherry");
+    many.send(crate::test_support::activated_by_a_reader(&cherry));
+    assert_eq!(many.chosen(), ["apple", "cherry"]);
+    many.key(NamedKey::Enter);
+    assert_eq!(many.chosen(), ["cherry"], "Enter chooses its row alone");
+    drop(many);
+
+    let mut one = Mounted::one(fruit(), 300.0);
+    tap(&mut one, "Cherry");
+    tap(&mut one, "Cherry");
+    assert_eq!(one.chosen(), ["cherry"], "a list of one keeps the row");
+}
+
 /// A list of `rows` choosing one, the whole of a window 240 by `height`, which hears what it is sent as a window does.
 fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
     crate::test_support::fresh_layout_runtime();

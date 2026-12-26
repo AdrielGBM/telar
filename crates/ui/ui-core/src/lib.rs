@@ -232,7 +232,7 @@ pub use pointer::{
     use_pointer_hover,
 };
 pub use presence::{Presence, Transition, exits_in_flight_signal};
-pub use press::Press;
+pub use press::{Press, PressedBy};
 pub use press_away::PressAway;
 pub use press_count::count_press;
 pub use reactive_list::ReactiveList;

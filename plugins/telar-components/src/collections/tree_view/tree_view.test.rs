@@ -818,6 +818,28 @@ fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary
 }
 
 #[test]
+fn a_finger_and_a_reader_put_a_row_of_several_in_or_take_it_out() {
+    let (mut tree, chosen, _) = several();
+    let tap = |tree: &mut Mounted, name: &str| {
+        let (x, y) = telar::testing::center(tree.row(name).rect);
+        for event in telar::testing::finger_tap(x, y) {
+            tree.send(event);
+        }
+    };
+    tap(&mut tree, "Ghost");
+    tap(&mut tree, "About");
+    assert_eq!(sorted(&chosen.get()), ["about", "button/ghost"]);
+    tap(&mut tree, "Ghost");
+    assert_eq!(sorted(&chosen.get()), ["about"]);
+
+    let ghost = tree.row("Ghost");
+    tree.send(crate::test_support::activated_by_a_reader(&ghost));
+    assert_eq!(sorted(&chosen.get()), ["about", "button/ghost"]);
+    tree.click("Primary");
+    assert_eq!(sorted(&chosen.get()), ["button/primary"], "a mouse's press");
+}
+
+#[test]
 fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
     let chosen = signal(Vec::<Arc<str>>::new());
     let mut tree = Mounted::focused(catalog(), move |props| {

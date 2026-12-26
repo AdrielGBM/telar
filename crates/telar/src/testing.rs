@@ -309,6 +309,8 @@ pub fn hold(is_shift: bool, is_alt: bool) -> ModifiersState {
 
 /// Dispatches like the runner does: a press is counted ([`count_press`](ui_core::count_press)), the keyboard and pointer registries hear the event first, then the overlays, and only what they ignore reaches the tree — but for a hover, the pointer's or a drag's, which reaches it [`covered`](ui_core::covered) so a box hovered under an overlay hears it go. A widget with an open panel is not reachable any other way — the panel is in the overlay layer, not under the root.
 ///
+/// A box event a window reports and a reader's action on a control ([`Event::AccessAction`]) are followed as the runner follows them.
+///
 /// The whole dispatch runs inside one batch, as the runner's does, so what the handlers write flushes once they have all let go of their widgets. Without it a list rebuilt from a handler re-renders while its widget is still borrowed, misses that render and loses its subscriptions with it.
 pub fn route(tree: &mut ComponentList, event: &Event) {
     let mut event = event.clone();
@@ -316,11 +318,16 @@ pub fn route(tree: &mut ComponentList, event: &Event) {
     let event = &event;
     crate::backend::observe_keyboard(event);
     crate::backend::observe_pointer(event);
-    crate::batch(|| {
+    let mut deliver = |event: &Event| {
         if !crate::backend::dispatch_overlays(event) {
             tree.on_event(event);
         } else if event.leaving().is_some() {
             ui_core::covered(|| tree.on_event(event));
+        }
+    };
+    crate::batch(|| {
+        if ui_core::follow_box_event(event, &mut deliver).is_none() {
+            deliver(event);
         }
     });
 }

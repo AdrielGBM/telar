@@ -11,6 +11,7 @@ use reactive_core::{RwSignal, signal, untrack};
 use renderer_core::{BorderRadius, RectStyle, ShapeStyle, Span, SpanLink, WordLinks, links_among};
 use ui_tree::{EventResult, RenderNode};
 
+use crate::PressedBy;
 use crate::focus::{self, AccessAction, AmongWords, FocusId, Role};
 use crate::surface_context::HomeSurface;
 use crate::text_selection::Paragraph;
@@ -100,7 +101,7 @@ impl TextLinks {
             at: Rc::clone(&at),
         });
         focus::register_among_words(id, self.node, Rc::clone(&words) as Rc<dyn AmongWords>);
-        focus::set_activation(id, move || words.go());
+        focus::set_activation(id, move |_| words.go());
         Stop { id, at }
     }
 
@@ -147,7 +148,7 @@ impl TextLinks {
             NamedKey::Tab if modifiers.is_shift => focus::focus_previous(),
             NamedKey::Tab => focus::focus_next(),
             _ if *delivery == Delivery::Document => {}
-            _ if focus::perform(id, AccessAction::Activate) => {}
+            _ if focus::perform_by(id, AccessAction::Activate, PressedBy::Key) => {}
             _ => return EventResult::Ignored,
         }
         EventResult::Handled

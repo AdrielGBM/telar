@@ -10,9 +10,9 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, ChildSlot, Clip, ClippedItem,
     ConsumedKeys, Container, Declared, Direction, DropPlace, FocusRing, Handler, JustifyContent,
-    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, Props,
-    Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, StyledContainer, Template,
-    Text, TextLength, TextWrap, Toggled, Tone, Transform, box_item, detached, effect,
+    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy,
+    Props, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, StyledContainer,
+    Template, Text, TextLength, TextWrap, Toggled, Tone, Transform, box_item, detached, effect,
     focus::{self, ReachedBy, Role, SetPosition},
     fragment_positional, layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_task,
     use_direction_at, with_owner,
@@ -786,11 +786,12 @@ impl<K: RowKey> Tree<K> {
     }
 
     /// What a press on the row `id` does: [`act`](Self::act) on it as the modifiers held ask, its node's cell taking the cursor.
-    fn press(&self, id: &K) {
+    fn press(&self, id: &K, by: PressedBy) {
         let stop = RowCell::content(id.clone());
         self.state.put_cursor(&stop);
-        self.state
-            .press(&stop, |rows, index, gesture| self.act(rows, index, gesture));
+        self.state.press(&stop, by, |rows, index, gesture| {
+            self.act(rows, index, gesture)
+        });
     }
 
     fn open(&self, id: &K) {
@@ -1449,7 +1450,7 @@ fn selected<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() -> bool + 'stati
 
 fn press<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn(Press) + 'static {
     let (tree, id) = (tree.clone(), id.clone());
-    move |_| tree.press(&id)
+    move |press: Press| tree.press(&id, press.by)
 }
 
 fn double_press<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {

@@ -656,13 +656,15 @@ impl<K: RowKey> Options<K> {
     /// What a press on the row `id` does: in a list, chooses it as the modifiers held ask, its content's cell taking the cursor, and opens or shuts what the component whose `trigger` slot the list stands in shows; in a list dropped from a control, picks it.
     fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn(Press) + 'static {
         let (options, id) = (self.clone(), id.clone());
-        move |_| match &options.host {
+        move |press| match &options.host {
             Host::List(opener) => {
                 let stop = RowCell::content(id.clone());
                 options.state.put_cursor(&stop);
-                options.state.press(&stop, |rows, index, gesture| {
-                    options.state.choose(rows, index, gesture)
-                });
+                options
+                    .state
+                    .press(&stop, press.by, |rows, index, gesture| {
+                        options.state.choose(rows, index, gesture)
+                    });
                 opener.press();
             }
             Host::Dropped(_) => options.pick(&id),

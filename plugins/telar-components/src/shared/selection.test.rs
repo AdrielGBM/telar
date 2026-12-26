@@ -41,10 +41,10 @@ fn held(shift: bool, ctrl: bool, meta: bool) -> ModifiersState {
 }
 
 #[test]
-fn a_press_asks_for_what_its_modifiers_say_and_one_row_only_in_a_selection_of_one() {
+fn a_press_asks_for_what_made_it_and_its_modifiers_say_and_one_row_only_in_a_selection_of_one() {
     let (many, ..) = several();
     crate::test_support::keyboard(KeyboardConvention::Pc);
-    let multiple = |modifiers| many.gesture(modifiers);
+    let multiple = |modifiers| many.gesture(PressedBy::Mouse, modifiers);
     assert_eq!(multiple(held(false, false, false)), Gesture::Only);
     assert_eq!(multiple(held(false, true, false)), Gesture::Toggle);
     assert_eq!(
@@ -63,9 +63,29 @@ fn a_press_asks_for_what_its_modifiers_say_and_one_row_only_in_a_selection_of_on
     crate::test_support::keyboard(KeyboardConvention::Mac);
     assert_eq!(multiple(held(false, false, true)), Gesture::Toggle);
     crate::test_support::keyboard(KeyboardConvention::Pc);
+    for (by, asked) in [
+        (PressedBy::Touch, Gesture::Toggle),
+        (PressedBy::Reader, Gesture::Toggle),
+        (PressedBy::Key, Gesture::Only),
+        (PressedBy::App, Gesture::Only),
+    ] {
+        assert_eq!(many.gesture(by, held(false, false, false)), asked, "{by:?}");
+    }
+    assert_eq!(
+        many.gesture(PressedBy::Touch, held(true, false, false)),
+        Gesture::Range { keep: false },
+        "a finger with Shift held on a keyboard beside it"
+    );
     let one = RowSelection::<Arc<str>>::new(Selection::own());
     assert!(!one.is_multiple(), "a selection left unbound takes one row");
-    assert_eq!(one.gesture(held(true, true, false)), Gesture::Only);
+    assert_eq!(
+        one.gesture(PressedBy::Mouse, held(true, true, false)),
+        Gesture::Only
+    );
+    assert_eq!(
+        one.gesture(PressedBy::Touch, held(false, false, false)),
+        Gesture::Only
+    );
 }
 
 #[test]

@@ -332,7 +332,7 @@ impl Input {
         focus::set_has_popup(id, focus::HasPopup::ListBox);
         focus::set_expanded(id, expanded);
         let activated = open.clone();
-        focus::set_activation(id, move || {
+        focus::set_activation(id, move |_| {
             focus::request(id);
             activated.run();
             true

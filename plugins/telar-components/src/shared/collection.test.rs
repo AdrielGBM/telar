@@ -414,20 +414,20 @@ fn a_double_press_activates_a_row_chosen_alone_and_never_the_head() {
     let choose = |rows: &Collection<Fruit>, index, gesture| state.choose(rows, index, gesture);
 
     let cherry = cell("cherry", 1);
-    state.press(&cherry, choose);
-    state.press(&cherry, choose);
+    state.press(&cherry, telar::PressedBy::Mouse, choose);
+    state.press(&cherry, telar::PressedBy::Mouse, choose);
     state.double_press(&cherry);
     assert_eq!(*heard.borrow(), ["cherry"]);
 
     let banana = cell("banana", 1);
-    state.press(&banana, choose);
-    state.press(&banana, choose);
+    state.press(&banana, telar::PressedBy::Mouse, choose);
+    state.press(&banana, telar::PressedBy::Mouse, choose);
     state.double_press(&banana);
     assert_eq!(*heard.borrow(), ["cherry"], "a disabled row is not chosen");
 
     let head = head(1);
-    state.press(&head, choose);
-    state.press(&cherry, choose);
+    state.press(&head, telar::PressedBy::Mouse, choose);
+    state.press(&cherry, telar::PressedBy::Mouse, choose);
     state.double_press(&cherry);
     state.double_press(&head);
     assert_eq!(

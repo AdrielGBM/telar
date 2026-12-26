@@ -113,6 +113,32 @@ pub struct Press {
     pub opens: Option<LinkOpening>,
     /// Which press of a run on the box it is, as a click event counts them: [`PressCount::ONE`] for a press on its own, [`PressCount::TWO`] for the second of a double press, each on the box. A handler whose second press does something in place of what the first did reads it here, where [`on_double_press`](crate::StyledContainer::on_double_press) runs as well as `on_press`. `None` where no pointer pressed the box: a key, a reader, a label passing its own press on, or the app activated it.
     pub count: Option<PressCount>,
+    /// What pressed the box: what a gesture that means one thing to a mouse and another to a finger or a reader reads, as a press on a row of several puts it in or takes it out by touch and chooses it alone by mouse.
+    pub by: PressedBy,
+}
+
+/// What pressed a box, as [`Press::by`] says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PressedBy {
+    /// A mouse or another device that moves a cursor.
+    Mouse,
+    /// A finger or a pen on the screen.
+    Touch,
+    /// A key: Enter or Space on the control, or for an owner holding the keyboard on its behalf ([`focus::press_with_key`](crate::focus::press_with_key)). A link a document followed with no pointer says this as well, since it does not say whether a reader asked.
+    Key,
+    /// An assistive technology activating the control.
+    Reader,
+    /// The app, through [`focus::perform`](crate::focus::perform).
+    App,
+}
+
+impl PressedBy {
+    fn pointer(source: &PointerSource) -> Self {
+        match source {
+            PointerSource::Mouse => Self::Mouse,
+            PointerSource::Touch { .. } => Self::Touch,
+        }
+    }
 }
 
 /// What a primary press fires: the box's own handler, then where its link goes.
@@ -126,8 +152,8 @@ struct Primary {
 }
 
 impl Primary {
-    /// The one way a box is activated, by any means: `on_press`, then the link, unless `followed_by` says the surface already went there. `count` is what [`Press::count`] tells the handler. Reports whether there was anything to fire, so a key that activated nothing is left for whoever else wants it.
-    fn fire(&self, followed_by: FollowedBy, count: Option<PressCount>) -> bool {
+    /// The one way a box is activated, by any means: `on_press`, then the link, unless `followed_by` says the surface already went there. `count` and `by` are what [`Press`] tells the handler. Reports whether there was anything to fire, so a key that activated nothing is left for whoever else wants it.
+    fn fire(&self, followed_by: FollowedBy, count: Option<PressCount>, by: PressedBy) -> bool {
         // Cloned out so no borrow is held while a handler runs and, say, gives the box a new handler.
         let on_press = self.on_press.borrow().clone();
         let follow = self.follow.borrow().clone();
@@ -143,7 +169,7 @@ impl Primary {
             FollowedBy::Surface => follow.is_some().then_some(LinkOpening::Beside),
         };
         if let Some(on_press) = &on_press {
-            on_press.run(Press { opens, count });
+            on_press.run(Press { opens, count, by });
         }
         if let (Some(watch), Some(opening)) = (self.watch.get(), opens) {
             watch.followed(opening);
@@ -181,11 +207,11 @@ impl PressGesture {
     }
 
     /// What activating the control without a pointer fires — from the keyboard, from assistive technology or from its owner — reporting whether there was anything to fire. It runs the handlers in place when it is called, so it can be taken before they are set.
-    pub(crate) fn activation(&self) -> impl Fn() -> bool + 'static {
+    pub(crate) fn activation(&self) -> impl Fn(PressedBy) -> bool + 'static {
         let primary = Rc::clone(&self.primary);
-        move || {
+        move |by| {
             let opening = LinkOpening::pressed(crate::modifiers(), PointerButton::Primary);
-            primary.fire(FollowedBy::App(opening), None)
+            primary.fire(FollowedBy::App(opening), None, by)
         }
     }
 
@@ -198,7 +224,12 @@ impl PressGesture {
     pub(crate) fn reported(&self) -> impl Fn(FollowedBy, Option<PressCount>) + 'static {
         let primary = Rc::clone(&self.primary);
         move |followed_by, count| {
-            primary.fire(followed_by, count);
+            let by = match (count, crate::pointer::pointing_now()) {
+                (None, _) => PressedBy::Key,
+                (Some(_), Pointing::Mouse) => PressedBy::Mouse,
+                (Some(_), Pointing::Touch(_)) => PressedBy::Touch,
+            };
+            primary.fire(followed_by, count, by);
         }
     }
 
@@ -371,7 +402,7 @@ impl PressGesture {
             y,
             button,
             delivery,
-            ..
+            source,
         } = event
         {
             if self.armed_button.as_ref() != Some(button) {
@@ -401,7 +432,11 @@ impl PressGesture {
                 };
                 if let Some(button) = armed_button.filter(|_| activates && !element_answers) {
                     let opening = LinkOpening::pressed(crate::modifiers(), button);
-                    self.primary.fire(FollowedBy::App(opening), armed_count);
+                    self.primary.fire(
+                        FollowedBy::App(opening),
+                        armed_count,
+                        PressedBy::pointer(source),
+                    );
                 }
                 if let (Some(on_double_press), Some(count)) = (&self.on_double_press, armed_count)
                     && armed_button == Some(PointerButton::Primary)

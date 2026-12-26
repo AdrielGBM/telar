@@ -764,3 +764,11 @@ pub(crate) fn held_each_round<const N: usize>(round: impl Fn()) -> [(usize, usiz
         )
     })
 }
+
+/// What a window hears as a screen reader activates the control `node` stands for.
+pub(crate) fn activated_by_a_reader(node: &telar::AccessNode) -> telar::Event {
+    telar::Event::AccessAction {
+        id: node.id.expect("the node can be acted on"),
+        action: telar::focus::AccessAction::Activate,
+    }
+}
