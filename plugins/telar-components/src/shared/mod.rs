@@ -496,9 +496,9 @@ pub(crate) fn landed(value: f32, base: f32, step: f32) -> f32 {
     ((f64::from(value) * scale).round() / scale) as f32
 }
 
-/// `value` with up to three decimals and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`. How a number input and a slider write a number their caller gave no `format` for.
-pub(crate) fn plain_number(value: f32) -> String {
-    let text = format!("{value:.3}");
+/// `value` with up to three decimals, or as many as its `step` is written with where that is more, and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`. How a number input and a slider write a number their caller gave no `format` for.
+pub(crate) fn plain_number(value: f32, step: f32) -> String {
+    let text = format!("{value:.*}", decimals(step).max(3) as usize);
     let text = text.trim_end_matches('0').trim_end_matches('.');
     match text {
         "-0" => "0".to_string(),

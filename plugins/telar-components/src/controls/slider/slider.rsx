@@ -814,8 +814,9 @@ let control = box_item(Container::new(control_box(), parts)?.styled_by(control_b
 
 let written = readout.then(|| {
     let value = value.clone();
-    let format: Handler<fn(f32) -> String> =
-        format.unwrap_or_else(|| Handler::from(shared::plain_number));
+    let format: Handler<fn(f32) -> String> = format.unwrap_or_else(|| {
+        Handler::from(move |at| shared::plain_number(at, step.unwrap_or(1.0)))
+    });
     Children::one(move || {
         let (format, value) = (format, value.clone());
         let text = Text::declaring(

@@ -347,9 +347,9 @@ impl Input {
         self.editor.role = role;
     }
 
-    /// Hands a drag on the field to `scrub` while the field does not hold the keyboard, once the pointer has gone past the slop of a click either way: each move as the travel across and up since the press and the modifiers held, and then the release ([`Scrub`]). A press that never moved is a click, which focuses the field with its whole text selected; once the field holds the keyboard the pointer puts the caret and selects as in any field, and a finger still drags the page. The pointer shows it can drag the field while it can. What a number scrubbed by dragging it needs.
+    /// Hands a drag on the field to `scrub` while the field does not hold the keyboard, once the pointer has gone past the slop of a click either way: each move as the travel across and up since the press and the modifiers held, and then how it ended, let go or given up ([`Scrub`]). A press that never moved is a click, which focuses the field with its whole text selected; once the field holds the keyboard the pointer puts the caret and selects as in any field, and a finger still drags the page. The pointer shows it can drag the field while it can. What a number scrubbed by dragging it needs.
     pub fn on_scrub(mut self, scrub: impl Fn(Scrub) + 'static) -> Self {
-        self.editor.on_scrub = Some(Box::new(scrub));
+        self.editor.on_scrub = Some(Rc::new(scrub));
         let (id, claim) = (self.editor.id, self.editor.cursor.id());
         effect(move || {
             claim.set_shape(match focus::is_focused(id) {

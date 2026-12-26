@@ -175,6 +175,13 @@ fn area(initial: &str, width: f32) -> (Input, RwSignal<String>, OwnedBuild) {
     (area, value, built)
 }
 
+/// Hands `event` over as a runner does, to what goes ahead of the tree and then to the editor.
+fn deliver(editor: &mut Editor, event: &Event) {
+    if crate::dispatch_overlays(event) != EventResult::Handled {
+        editor.on_event(event);
+    }
+}
+
 fn press_at(editor: &mut Editor, x: f32, y: f32) {
     press_counted(editor, x, y, PressCount::ONE);
 }
@@ -182,32 +189,41 @@ fn press_at(editor: &mut Editor, x: f32, y: f32) {
 /// A press the window counted as press `count` of a run.
 fn press_counted(editor: &mut Editor, x: f32, y: f32, count: PressCount) {
     let at = editor.leaf.rect.get();
-    editor.on_event(&Event::PointerPressed {
-        x: (at.x + x) as f64,
-        y: (at.y + y) as f64,
-        button: PointerButton::Primary,
-        source: PointerSource::Mouse,
-        count: Some(count),
-    });
+    deliver(
+        editor,
+        &Event::PointerPressed {
+            x: (at.x + x) as f64,
+            y: (at.y + y) as f64,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+            count: Some(count),
+        },
+    );
 }
 
 fn move_to(editor: &mut Editor, x: f32, y: f32) {
     let at = editor.leaf.rect.get();
-    editor.on_event(&Event::PointerMoved {
-        x: (at.x + x) as f64,
-        y: (at.y + y) as f64,
-        source: PointerSource::Mouse,
-    });
+    deliver(
+        editor,
+        &Event::PointerMoved {
+            x: (at.x + x) as f64,
+            y: (at.y + y) as f64,
+            source: PointerSource::Mouse,
+        },
+    );
 }
 
 fn release(editor: &mut Editor) {
-    editor.on_event(&Event::PointerReleased {
-        x: 0.0,
-        y: 0.0,
-        button: PointerButton::Primary,
-        source: PointerSource::Mouse,
-        delivery: Delivery::Direct,
-    });
+    deliver(
+        editor,
+        &Event::PointerReleased {
+            x: 0.0,
+            y: 0.0,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
+        },
+    );
 }
 
 fn click(editor: &mut Editor, x: f32, y: f32) {
@@ -871,7 +887,7 @@ fn a_drag_on_a_field_without_the_keyboard_scrubs_it() {
         .iter()
         .filter_map(|scrub| match scrub {
             crate::Scrub::Moved { across, up, .. } => Some((*across, *up)),
-            crate::Scrub::Ended => None,
+            crate::Scrub::Ended | crate::Scrub::Canceled => None,
         })
         .collect();
     assert_eq!(moves, [(36.0, 10.0), (56.0, 20.0)]);
@@ -881,6 +897,131 @@ fn a_drag_on_a_field_without_the_keyboard_scrubs_it() {
         "a scrub leaves the keyboard where it was"
     );
     assert_eq!(selected(&input.editor), None);
+}
+
+/// Whatever gives a drag up says so once, and the rest of the gesture is ignored until the button is let go: it neither scrubs, nor ends, nor counts as a click.
+#[test]
+fn a_scrub_given_up_is_canceled_and_the_rest_of_the_gesture_ignored() {
+    for given_up_by in [
+        key(Key::Named(NamedKey::Escape)),
+        Event::PointerPressed {
+            x: 40.0,
+            y: 12.0,
+            button: PointerButton::Secondary,
+            source: PointerSource::Mouse,
+            count: None,
+        },
+        Event::FocusChanged { is_focused: false },
+    ] {
+        let (mut input, heard, _built) = scrubbing("42");
+        press_at(&mut input.editor, 4.0, 12.0);
+        move_to(&mut input.editor, 40.0, 12.0);
+        heard.borrow_mut().clear();
+
+        deliver(&mut input.editor, &given_up_by);
+        assert_eq!(*heard.borrow(), [crate::Scrub::Canceled], "{given_up_by:?}");
+
+        move_to(&mut input.editor, 80.0, 12.0);
+        release(&mut input.editor);
+        assert_eq!(*heard.borrow(), [crate::Scrub::Canceled], "{given_up_by:?}");
+        assert!(!focus::is_focused(input.editor.id), "{given_up_by:?}");
+
+        press_at(&mut input.editor, 4.0, 12.0);
+        move_to(&mut input.editor, 40.0, 12.0);
+        release(&mut input.editor);
+        assert_eq!(heard.borrow().last(), Some(&crate::Scrub::Ended));
+    }
+}
+
+/// A release that never arrived does not leave the drag open: the next press cancels it before it begins its own.
+#[test]
+fn a_press_with_the_last_scrub_never_let_go_cancels_it() {
+    let (mut input, heard, _built) = scrubbing("42");
+    press_at(&mut input.editor, 4.0, 12.0);
+    move_to(&mut input.editor, 40.0, 12.0);
+    press_at(&mut input.editor, 4.0, 12.0);
+    assert_eq!(heard.borrow().last(), Some(&crate::Scrub::Canceled));
+}
+
+/// The window losing focus ends a selection drag too: the release of what was held may never come, and a pointer that comes back with nothing held selects nothing.
+#[test]
+fn a_selection_drag_ends_as_the_window_loses_focus() {
+    let (mut input, _value, _built) = field("hello world", 300.0, identity);
+    press_at(&mut input.editor, 0.0, 12.0);
+    move_to(&mut input.editor, advance("hello"), 12.0);
+    let held = selected(&input.editor);
+    deliver(
+        &mut input.editor,
+        &Event::FocusChanged { is_focused: false },
+    );
+    move_to(&mut input.editor, 300.0, 12.0);
+    assert_eq!(held.as_deref(), Some("hello"));
+    assert_eq!(selected(&input.editor), held);
+}
+
+/// The mouse's drag across a field is the field's, a selection or a scrub, and never also a drag of the box the field sits in; a finger selects nothing in a field, so its drag is that box's.
+#[test]
+fn a_mouse_drag_across_a_field_leaves_the_box_around_it_where_it_is() {
+    for (scrubs, source, dragged) in [
+        (false, PointerSource::Mouse, false),
+        (true, PointerSource::Mouse, false),
+        (false, PointerSource::Touch { id: 0 }, true),
+    ] {
+        reset_layout_runtime();
+        focus::clear();
+        let moves = Rc::new(Cell::new(0));
+        let told = Rc::clone(&moves);
+        let (mut card, _built) = OwnedBuild::run(|| {
+            let field = Input::new(
+                signal("42".to_string()),
+                Lines::One,
+                LayoutStyle::new().width(300.0).height(24.0),
+                style,
+            )
+            .unwrap();
+            let field = match scrubs {
+                true => field.on_scrub(|_| {}),
+                false => field,
+            };
+            let card = crate::StyledContainer::new(
+                LayoutStyle::new().width(300.0).height(24.0),
+                |_| renderer_core::RectStyle::default(),
+                vec![crate::layout_item::box_item(field)],
+            )
+            .unwrap()
+            .on_drag(move |_, _| told.set(told.get() + 1))
+            .drag_threshold(crate::DRAG_THRESHOLD);
+            compute_layout(
+                card.layout_node(),
+                AvailableSpace::Definite(300.0),
+                AvailableSpace::Definite(24.0),
+            )
+            .unwrap();
+            card
+        });
+        card.on_event(&Event::PointerPressed {
+            x: 4.0,
+            y: 12.0,
+            button: PointerButton::Primary,
+            source: source.clone(),
+            count: Some(PressCount::ONE),
+        });
+        for x in [40.0, 80.0] {
+            card.on_event(&Event::PointerMoved {
+                x,
+                y: 12.0,
+                source: source.clone(),
+            });
+        }
+        assert_eq!(moves.get() > 0, dragged, "scrubs {scrubs}, {source:?}");
+        card.on_event(&Event::PointerReleased {
+            x: 80.0,
+            y: 12.0,
+            button: PointerButton::Primary,
+            source,
+            delivery: Delivery::Direct,
+        });
+    }
 }
 
 /// A press that never moves is a click: it focuses the field with its whole text selected, for typing over.

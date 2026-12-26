@@ -53,7 +53,7 @@ Each role has a default, `Role::consumed_keys()`:
 | toolbar, menu bar | the arrows |
 | tree, tree item | the arrows (Up/Down walk the rows, Right/Left expand, collapse or step between parent and child), Home/End, Space, Enter. Typeahead is characters, which are never in the set |
 | status, log, alert | nothing |
-| spin button | the arrows, Enter |
+| spin button | the arrows, Enter; a `number_input` adds PageUp/PageDown (ten steps) and Alt and Shift+Alt with Up/Down (a finer step) |
 | text field | the arrows, Home/End, Space, Enter, Backspace, Delete, Escape; the field adds the chords of them it answers under the keyboard convention (see [Moving and deleting by word](#moving-and-deleting-by-word)), and select-all, copy, cut and paste on the primary modifier alone |
 | editable combobox | a text field's keys, Alt+Up/Down |
 | multi-line editor | a text field's keys; Tab too when it indents (see [Tab in a field of several lines](#tab-in-a-field-of-several-lines)) |

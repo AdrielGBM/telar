@@ -6,14 +6,15 @@ use std::rc::Rc;
 
 use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
-use crate::shared::edit::write_through;
+use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
 use crate::shared::{self, IconContent, Mark};
 use crate::{ButtonProps, TextInputTokens, strings};
 use telar::focus::Step;
 use telar::{
-    Container, ControlSize, FocusId, Key, ModifiersState, NamedKey, NumericValue, Scrub,
-    TextAlign, TextKind, Tone, Transaction, Variant, step_factor, use_membership,
+    ChordModifiers, ConsumedKeys, Container, ControlSize, FocusId, Key, ModifiersState,
+    NamedKey, NumericValue, OwnerCell, Scrub, TextAlign, TextKind, Tone, Transaction,
+    TransactionGesture, Variant, step_factor, untrack, use_membership,
 };
 
 /// Pointer travel per step of a drag, before Shift or Alt scale it: coarse, since a field is a few characters wide and a drag that crossed a whole value in that distance could not be aimed.
@@ -58,14 +59,14 @@ pub enum NumberButtons {
 
 /// A number typed in place, stepped from the keyboard, by its buttons or by dragging it: one spin button to a reader, with its reading, its range and its steps.
 ///
-/// While it does not hold the keyboard, a drag on it steps the number, across toward the end or up, a step every few pixels, ten times as far with Shift held and a tenth with Alt, measured from where the drag began so going out and back leaves the number it started at; it turns to the other direction only when that clearly leads. A click focuses it with the whole number selected, for typing over; once it holds the keyboard the pointer puts the caret and selects as in any field. What is typed is read with `parse`, its `unit` with it or without, and kept when Enter is pressed or the input is left, and Escape puts back the number it held. The arrows step it once, Page Up and Page Down ten steps, and Home and End take it to the ends of a range that has them. Its buttons step it and leave the keyboard where it was. Every step is the same, and every change goes through its [`transaction`](Self::transaction). A phone raises its keyboard of digits for it, with a decimal separator where the range's start or the step has a fraction, and its full keyboard where the range reaches below zero, since a pad of digits may have no minus.
+/// While it does not hold the keyboard, a drag on it steps the number, across toward the end or up, a step every few pixels, ten times as far with Shift held and a tenth with Alt, measured from where the drag began so going out and back leaves the number it started at; it turns to the other direction only when that clearly leads. Escape, another button or the window losing focus before it is let go puts the number back. A click focuses it with the whole number selected, for typing over; once it holds the keyboard the pointer puts the caret and selects as in any field. What is typed is read with `parse`, its `unit` with it or without, and kept when Enter is pressed or the input is left, and Escape puts back the number it held; a visit that types nothing changes nothing, whatever the text left out of the number. The arrows step it from the number itself, or from what was typed, once, ten times as far with Shift held and a tenth with Alt; Page Up and Page Down take it ten steps, and Home and End take it to the ends of a range that has them. Its buttons step it and leave the keyboard where it was. Every step is the same, and every change goes through its [`transaction`](Self::transaction), a drag as one. A phone raises its keyboard of digits for it, with a decimal separator where the range's start or the step has a fraction, and its full keyboard where the range reaches below zero, since a pad of digits may have no minus.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is. Inside a [`form`](crate::form), Enter takes what was typed and then submits the form.
 pub struct Props {
     /// Bound value. `None` (the default) is uncontrolled: the input owns a signal starting at `0.0` kept in range. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
     pub value: Option<Binding<f32>>,
-    /// The transaction every change goes through, joining one a popover already opened on the same value. `None` makes one over the value.
+    /// The transaction every change goes through, joining one a popover already opened on the same value: a drag, a step or a number typed is one commit each, so an application with a history of its own adds a step to it on each, and one that ends where it began is heard as a revert. `None` makes one over the value.
     #[props(some, default)]
     pub transaction: Option<Transaction<f32>>,
     /// A small caption stacked above the input, outside its frame, and what a reader calls the number. With `label_hidden` it is not drawn and still names the number. Inside a [`field`](crate::field) the required mark follows it while the field is required.
@@ -95,7 +96,7 @@ pub struct Props {
     /// A unit shown right after the number in the same text, `1280 px`: typed with the number or left off, and heard with it. Empty (the default) shows none.
     #[props(into, default)]
     pub unit: Reactive<String>,
-    /// `None` shows the number with up to three decimals and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`.
+    /// `None` shows the number with up to three decimals, or as many as its step has where that is more, and no trailing zeros, its decimals after the language's separator: the catalog's `decimal_separator`, which an application's catalog sets for a language as `telar_components.decimal_separator`.
     #[props(some, default)]
     pub format: Option<Handler<fn(f32) -> String>>,
     /// `None` accepts any finite decimal number, its decimals after the language's separator or after a point.
@@ -158,6 +159,14 @@ fn worked_out_step(min: f32, max: f32) -> f32 {
         true => round_step((max - min) / 100.0),
         false => 1.0,
     }
+}
+
+/// The keys that step the number, on top of those a field keeps: Page Up and Page Down, and the arrows held with what makes a step finer.
+fn stepping_keys() -> ConsumedKeys {
+    let finer = ChordModifiers::ALT;
+    ConsumedKeys::PAGING
+        | ConsumedKeys::VERTICAL_ARROWS.chord(finer)
+        | ConsumedKeys::VERTICAL_ARROWS.chord(finer.with(ChordModifiers::SHIFT))
 }
 
 /// The number as the input shows it: formatted, and its unit after it.
@@ -252,15 +261,15 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
             .unwrap_or_else(|| signal(0.0_f32.clamp(min, max)).into()),
     )
 });
+let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
 let format: Handler<fn(f32) -> String> = props
     .format
     .clone()
-    .unwrap_or_else(|| Handler::from(shared::plain_number));
+    .unwrap_or_else(|| Handler::from(move |value| shared::plain_number(value, step)));
 let parse: Handler<fn(String) -> Option<f32>> = props.parse.clone().unwrap_or_else(|| {
     Handler::from(|text: String| decimal(&text, &strings::text(strings::DECIMAL_SEPARATOR)))
 });
 let unit = props.unit.clone();
-let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
 let kind = match (min < 0.0, min.fract() == 0.0 && step.fract() == 0.0) {
     (true, _) => TextKind::Number,
     (false, true) => TextKind::Digits,
@@ -290,20 +299,18 @@ let shown = {
     let (format, unit) = (format.clone(), unit.clone());
     move |now: f32| written(format, now, &unit.get())
 };
-let draft = signal(shown(transaction.target().peek()));
-let on_change = props.on_change.clone();
-let set: Handler<fn(f32)> = Handler::from(move |next: f32| {
-    let before = transaction.target().peek();
-    write_through(transaction, next.clamp(min, max));
-    if transaction.target().peek() != before
-        && let Some(on_change) = &on_change
-    {
-        on_change.run(transaction.target().peek());
-    }
-});
+let written_now = OwnerCell::new(shown(transaction.target().peek()));
+let draft = signal(written_now.get());
+let typed = move || draft.peek_with(|draft| written_now.with(|written| draft != written));
+let edits = Edits::new(transaction, props.on_change);
+let set = move |next: f32| edits.set(next.clamp(min, max));
 let show = {
     let shown = shown.clone();
-    move || draft.set(shown(transaction.target().peek()))
+    move || {
+        let text = shown(transaction.target().peek());
+        written_now.update(|written| written.clone_from(&text));
+        draft.set_if_changed(text);
+    }
 };
 let read = {
     let (parse, unit) = (parse.clone(), unit.clone());
@@ -317,11 +324,15 @@ let read = {
         parse.run(number.to_owned())
     }
 };
+let number_typed = {
+    let read = read.clone();
+    move || typed().then(|| read(&draft.peek())).flatten()
+};
 let commit_draft: Handler = {
-    let (read, set, show) = (read.clone(), set, show.clone());
+    let (number_typed, show) = (number_typed.clone(), show.clone());
     Handler::from(move || {
-        if let Some(typed) = read(&draft.peek()) {
-            set.run(typed);
+        if let Some(number) = number_typed() {
+            set(number);
         }
         show();
     })
@@ -335,62 +346,66 @@ let enter = {
         }
     }
 };
-let step_by: Handler<fn(f32) -> bool> = {
-    let (commit_draft, set, show) = (commit_draft, set, show.clone());
-    Handler::from(move |steps: f32| {
-        commit_draft.run();
-        let before = transaction.target().peek();
-        set.run(shared::landed(before + steps * step, before, step));
+let step_by: Handler<fn(f32, f32) -> bool> = {
+    let show = show.clone();
+    Handler::from(move |steps: f32, factor: f32| {
+        let from = number_typed()
+            .unwrap_or_else(|| transaction.target().peek())
+            .clamp(min, max);
+        let step = step * factor;
+        let changed = set(shared::landed(from + steps * step, from, step));
         show();
-        transaction.target().peek() != before
+        changed
     })
 };
 let go_to: Handler<fn(f32)> = {
-    let (set, show) = (set, show.clone());
+    let show = show.clone();
     Handler::from(move |end: f32| {
-        if end.is_finite() {
-            set.run(end);
-            show();
-        }
+        set(end);
+        show();
     })
 };
 {
-    let shown = shown.clone();
-    effect(move || {
-        let now = transaction.target().get();
-        let typing = line.get().is_some_and(telar::focus::is_focused);
-        if !typing {
-            draft.set(shown(now));
-        }
-    });
-}
-{
+    let (shown, show) = (shown.clone(), show.clone());
     let had = Cell::new(false);
     effect(move || {
+        let _ = shown(transaction.target().get());
         let has = line.get().is_some_and(telar::focus::is_focused);
-        if had.replace(has) && !has {
-            commit_draft.run();
-        }
+        let left = had.replace(has) && !has;
+        untrack(|| match typed() {
+            true if left => commit_draft.run(),
+            true if has => {}
+            _ => show(),
+        });
     });
 }
-let keys = {
-    let (step_by, go_to) = (step_by, go_to);
-    move |key: &Key, modifiers: ModifiersState| match key {
-        _ if shared::walk_chord(key, modifiers) => false,
-        Key::Named(NamedKey::ArrowUp) => step_by.run(1.0) || true,
-        Key::Named(NamedKey::ArrowDown) => step_by.run(-1.0) || true,
-        Key::Named(NamedKey::PageUp) => step_by.run(PAGE) || true,
-        Key::Named(NamedKey::PageDown) => step_by.run(-PAGE) || true,
-        Key::Named(NamedKey::Home) if min.is_finite() => {
-            go_to.run(min);
-            true
-        }
-        Key::Named(NamedKey::End) if max.is_finite() => {
-            go_to.run(max);
-            true
-        }
-        _ => false,
+let keys = move |key: &Key, modifiers: ModifiersState| match key {
+    Key::Named(NamedKey::ArrowUp) => {
+        step_by.run(1.0, step_factor(modifiers));
+        true
     }
+    Key::Named(NamedKey::ArrowDown) => {
+        step_by.run(-1.0, step_factor(modifiers));
+        true
+    }
+    _ if shared::walk_chord(key, modifiers) => false,
+    Key::Named(NamedKey::PageUp) => {
+        step_by.run(PAGE, 1.0);
+        true
+    }
+    Key::Named(NamedKey::PageDown) => {
+        step_by.run(-PAGE, 1.0);
+        true
+    }
+    Key::Named(NamedKey::Home) if min.is_finite() => {
+        go_to.run(min);
+        true
+    }
+    Key::Named(NamedKey::End) if max.is_finite() => {
+        go_to.run(max);
+        true
+    }
+    _ => false,
 };
 let reading = {
     let shown = shown.clone();
@@ -406,37 +421,38 @@ let reading = {
     }
 };
 let stepped = move |direction: Step| match direction {
-    Step::Increment => step_by.run(1.0),
-    Step::Decrement => step_by.run(-1.0),
+    Step::Increment => step_by.run(1.0, 1.0),
+    Step::Decrement => step_by.run(-1.0, 1.0),
 };
 let assigned = {
-    let (set, show) = (set, show.clone());
+    let show = show.clone();
     move |assigned: &telar::Value| {
         assigned.reading().is_some_and(|reading| {
-            set.run(reading.now() as f32);
+            set(reading.now() as f32);
             show();
             true
         })
     }
 };
 let scrub = {
-    let (set, show) = (set, show.clone());
+    let show = show.clone();
     let dragged = Rc::new(Cell::new(None::<Dragged>));
-    let opened = Rc::new(Cell::new(false));
+    let gesture = Rc::new(Cell::new(None::<TransactionGesture>));
     move |event: Scrub| match event {
         Scrub::Moved {
             across,
             up,
             modifiers,
         } => {
-            if !transaction.is_open() && transaction.begin().is_ok() {
-                opened.set(true);
-            }
-            let mut held = dragged.get().unwrap_or(Dragged {
-                base: transaction.target().peek(),
-                last: transaction.target().peek(),
-                axis: None,
-                from: (0.0, 0.0),
+            let mut held = dragged.get().unwrap_or_else(|| {
+                gesture.set(transaction.gesture().ok());
+                let found = transaction.target().peek();
+                Dragged {
+                    base: found,
+                    last: found,
+                    axis: None,
+                    from: (0.0, 0.0),
+                }
             });
             let (dx, dy) = (across - held.from.0, up - held.from.1);
             match held.axis {
@@ -476,20 +492,25 @@ let scrub = {
                     .clamp(min, max);
             held.last = next;
             dragged.set(Some(held));
-            set.run(next);
+            set(next);
             show();
         }
         Scrub::Ended => {
             dragged.set(None);
-            if opened.replace(false) {
-                let _ = transaction.commit();
+            if let Some(gesture) = gesture.take() {
+                gesture.commit();
             }
+        }
+        Scrub::Canceled => {
+            dragged.set(None);
+            drop(gesture.take());
+            show();
         }
     }
 };
 let press = |steps: f32| {
     Handler::from(move || {
-        step_by.run(steps);
+        step_by.run(steps, 1.0);
     })
 };
 let down = props
@@ -545,7 +566,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 accent:(shared::toned(props.tone.as_ref()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| enter()) on_cancel:(|| show())
-                on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:paging
+                on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:(stepping_keys())
                 role:spinbutton valued:(reading()) on_step:(|direction| stepped(direction)) on_assign:(|value| assigned(value))
                 on_scrub:(|event| scrub(event))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())

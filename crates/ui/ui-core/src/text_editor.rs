@@ -27,6 +27,8 @@ use crate::caret::Blink;
 use crate::caret_keys::{CaretKey, Reach};
 use crate::composition::{self, Composed, Composition, Step};
 use crate::context::mark_dirty;
+use crate::cursor::CursorId;
+use crate::drag::{Held, HeldStroke, hold_stroke};
 use crate::focus::{self, FocusId};
 use crate::input_region::{self, Answering, InputHandle};
 use crate::layout_leaf::LayoutLeaf;
@@ -74,6 +76,8 @@ pub enum Scrub {
     },
     /// The press that dragged was let go.
     Ended,
+    /// The drag was given up, by Escape, another button, or the window losing focus: what it changed goes back, and nothing more is said until the next press.
+    Canceled,
 }
 
 /// What an editor's paste hook is asked: the text arriving and where in the field it lands.
@@ -313,14 +317,50 @@ impl Shape {
 struct Drag {
     granularity: Granularity,
     origin: (usize, usize),
-    scrub: Option<ScrubPress>,
 }
 
-/// A press on a field that a drag across scrubs: where it began, where the pointer last was, and whether it has moved far enough to be a drag rather than a click.
-#[derive(Clone, Copy)]
+/// A press on a field that a drag across scrubs: where it began, and the drag it became once it went far enough not to be a click.
 struct ScrubPress {
     from: (f32, f32),
-    moving: bool,
+    stroke: Option<ScrubStroke>,
+}
+
+/// A drag that scrubs, which ends once: let go, or given up.
+struct ScrubStroke {
+    end: Rc<dyn Fn(Scrub)>,
+    ended: Rc<Cell<bool>>,
+    _held: HeldStroke,
+}
+
+impl ScrubStroke {
+    /// Holds the stroke the primary button is drawing, telling `hook` how it ends and letting `cursor` go as it does.
+    fn begin(hook: Rc<ScrubHandler>, cursor: CursorId) -> Self {
+        cursor.drag(crate::cursor::depth(), true);
+        let ended = Rc::new(Cell::new(false));
+        let end: Rc<dyn Fn(Scrub)> = {
+            let ended = Rc::clone(&ended);
+            Rc::new(move |how| {
+                if !ended.replace(true) {
+                    cursor.drag(crate::cursor::depth(), false);
+                    hook(how);
+                }
+            })
+        };
+        let held = {
+            let end = Rc::clone(&end);
+            hold_stroke(PointerButton::Primary, move |heard| match heard {
+                // The field reports the moves itself, in the coordinates it was pressed in.
+                Held::Moved(_) => {}
+                Held::Released(_) => end(Scrub::Ended),
+                Held::Canceled => end(Scrub::Canceled),
+            })
+        };
+        Self {
+            end,
+            ended,
+            _held: held,
+        }
+    }
 }
 
 /// The editing core of [`Input`](crate::Input).
@@ -343,6 +383,7 @@ pub(crate) struct Editor {
     drawn_caret: Rc<Cell<Option<ImeTarget>>>,
     presses: PressRun,
     drag: Option<Drag>,
+    scrub: Option<ScrubPress>,
     pub(crate) on_submit: Option<KeptHandler>,
     pub(crate) on_cancel: Option<KeptHandler>,
     pub(crate) on_key: Option<Box<KeyHandler>>,
@@ -353,7 +394,7 @@ pub(crate) struct Editor {
     pub(crate) underlines: Option<Box<dyn Fn() -> Vec<Underline>>>,
     /// The color the caret and the selection are drawn in, re-read as it changes; while it reads `None` the caret takes the text's own color and the selection the theme's `selection` band.
     pub(crate) accent: Box<dyn Fn() -> Option<Color>>,
-    pub(crate) on_scrub: Option<Box<ScrubHandler>>,
+    pub(crate) on_scrub: Option<Rc<ScrubHandler>>,
     /// The cursor the field asks for while the pointer is over it: the text cursor, or the one that says it scrubs.
     pub(crate) cursor: crate::cursor::CursorClaim,
     hovered: bool,
@@ -504,6 +545,7 @@ impl Editor {
             drawn_caret,
             presses: PressRun::default(),
             drag: None,
+            scrub: None,
             on_submit: None,
             on_cancel: None,
             on_key: None,
@@ -1101,29 +1143,31 @@ impl Editor {
         };
         self.select(anchor, caret, affinity);
         // A finger drags the page it is on, not a selection.
-        self.drag = matches!(source, PointerSource::Mouse).then_some(Drag {
-            granularity,
-            origin,
-            scrub: None,
+        self.drag = matches!(source, PointerSource::Mouse).then(|| {
+            crate::drag::claim();
+            Drag {
+                granularity,
+                origin,
+            }
         });
         if let Some(on_press) = &self.on_press {
             on_press.run();
         }
     }
 
-    /// The pointer moved across to `x` with a press held on a field a drag scrubs: once it has gone past the slop of a click, every move is handed to the scrub as the travel since the last.
-    fn scrub_to(&mut self, scrub: ScrubPress, x: f32, y: f32) {
-        let (across, up) = (x - scrub.from.0, scrub.from.1 - y);
-        let slop = platform_core::TAP_SLOP;
-        if !scrub.moving && across.abs().max(up.abs()) < slop {
+    /// The pointer moved to `(x, y)` with `press` held on a field a drag scrubs: once it has gone past the slop of a click, every move is handed to the scrub as the travel since the press.
+    fn scrub_to(&self, press: &mut ScrubPress, x: f32, y: f32) {
+        let Some(hook) = &self.on_scrub else {
+            return;
+        };
+        let (across, up) = (x - press.from.0, press.from.1 - y);
+        if press.stroke.is_none() && across.abs().max(up.abs()) < platform_core::TAP_SLOP {
             return;
         }
-        if let (Some(hook), Some(drag)) = (&self.on_scrub, self.drag.as_mut()) {
-            drag.scrub = Some(ScrubPress {
-                moving: true,
-                ..scrub
-            });
-            self.cursor.drag(crate::cursor::depth(), true);
+        let stroke = press
+            .stroke
+            .get_or_insert_with(|| ScrubStroke::begin(Rc::clone(hook), self.cursor.id()));
+        if !stroke.ended.get() {
             hook(Scrub::Moved {
                 across,
                 up,
@@ -1139,15 +1183,8 @@ impl Editor {
             && !focus::is_focused(self.id)
     }
 
-    /// A scrub's press let go: the end of the drag it became, or, where it never moved, a click, which focuses the field holding its whole value selected.
-    fn scrub_released(&mut self, scrub: ScrubPress) {
-        self.cursor.drag(crate::cursor::depth(), false);
-        if scrub.moving {
-            if let Some(hook) = &self.on_scrub {
-                hook(Scrub::Ended);
-            }
-            return;
-        }
+    /// A press on a field a drag scrubs let go where it was made: a click, which focuses the field holding its whole value selected.
+    fn scrub_clicked(&mut self) {
         focus::request_from_pointer(self.id);
         let end = self.value.with(String::len);
         self.select(0, end, Affinity::Downstream);
@@ -1214,40 +1251,56 @@ impl Editor {
                 if !input_region::target_for(self.leaf.node, rect, event).contains(x, y) {
                     return EventResult::Ignored;
                 }
+                if let Some(unreleased) = self.scrub.take().and_then(|press| press.stroke) {
+                    (unreleased.end)(Scrub::Canceled);
+                }
                 if self.scrubs_from(source) {
-                    self.drag = Some(Drag {
-                        granularity: Granularity::Cluster,
-                        origin: (0, 0),
-                        scrub: Some(ScrubPress {
-                            from: (x, y),
-                            moving: false,
-                        }),
+                    crate::drag::claim();
+                    self.scrub = Some(ScrubPress {
+                        from: (x, y),
+                        stroke: None,
                     });
                     return EventResult::Handled;
                 }
                 self.press(x, y, source, *count);
                 EventResult::Handled
             }
-            Event::PointerMoved { x, y, source } => match self.drag {
-                Some(Drag {
-                    scrub: Some(scrub), ..
-                }) => {
-                    self.scrub_to(scrub, *x as f32, *y as f32);
-                    EventResult::Handled
+            Event::PointerMoved { x, y, source } => {
+                let (x, y) = (*x as f32, *y as f32);
+                if let Some(mut press) = self.scrub.take() {
+                    self.scrub_to(&mut press, x, y);
+                    self.scrub = Some(press);
+                    return EventResult::Handled;
                 }
-                Some(drag) => {
-                    self.drag_to(drag, *x as f32, *y as f32);
-                    EventResult::Handled
+                match self.drag {
+                    Some(drag) => {
+                        self.drag_to(drag, x, y);
+                        EventResult::Handled
+                    }
+                    None => {
+                        self.hover_at(x, y, source);
+                        EventResult::Ignored
+                    }
                 }
-                None => {
-                    self.hover_at(*x as f32, *y as f32, source);
-                    EventResult::Ignored
+            }
+            Event::PointerReleased {
+                button: PointerButton::Primary,
+                ..
+            } => {
+                self.drag = None;
+                if self
+                    .scrub
+                    .take()
+                    .is_some_and(|press| press.stroke.is_none())
+                {
+                    self.scrub_clicked();
                 }
-            },
-            Event::PointerReleased { .. } => {
-                if let Some(scrub) = self.drag.take().and_then(|drag| drag.scrub) {
-                    self.scrub_released(scrub);
-                }
+                EventResult::Ignored
+            }
+            // The release of what was held may never come.
+            Event::FocusChanged { is_focused: false } => {
+                self.drag = None;
+                self.scrub = None;
                 EventResult::Ignored
             }
             Event::Scrolled { delta, x, y, .. } if rect.contains(*x as f32, *y as f32) => {
