@@ -1331,11 +1331,13 @@ pub(crate) fn register_layer(
 ///
 /// A dropdown's panel traps focus like any modal, and its trigger is outside it; without this the trigger would drop out of the accessibility snapshot for as long as the panel is open, taking its expanded state with it. For a trap only what is read changes: Tab still stays inside the scope.
 pub fn set_scope_owner(scope: ScopeId, owner: Option<NodeId>) {
-    with_focus(|s| {
-        if let Some(scope) = s.scopes.get_mut(scope) {
-            scope.owner = owner;
-        }
+    let changed = with_focus(|s| match s.scopes.get_mut(scope) {
+        Some(scope) => std::mem::replace(&mut scope.owner, owner) != owner,
+        None => false,
     });
+    if changed {
+        layers_changed();
+    }
 }
 
 /// Withdraws a scope registered with [`register_scope`].
@@ -3088,6 +3090,19 @@ fn releases() -> bool {
 pub fn modal_layer_up() -> bool {
     with_focus_ref(|s| s.layers).get();
     trapped()
+}
+
+/// Whether a layer drawn over the page is up that was [opened from](set_scope_owner) a control inside `node`, as a menu's is from its button in a card. Reactive: the caller runs again when a layer is built, withdrawn, shown or put away, also while `node` is `None`, for a box not built yet, which nothing is opened from.
+///
+/// What a panel that goes once the pointer or the keyboard leaves it waits on, so it does not take away what was opened from it.
+pub fn opened_within(node: Option<NodeId>) -> bool {
+    with_focus_ref(|s| s.layers).get();
+    let Some(node) = node else {
+        return false;
+    };
+    Layers::now().overlays.iter().any(|(_, showing, owner)| {
+        owner.is_some_and(|owner| crate::input_region::is_inside(owner, node)) && showing()
+    })
 }
 
 /// Whether a modal is up and holding focus inside itself.

@@ -1251,3 +1251,63 @@ fn a_click_through_layer_drawn_over_a_page_control_does_not_lend_it_its_words() 
         .collect();
     assert_eq!(buttons, ["Search"]);
 }
+
+/// A panel goes with its anchor as the anchor scrolls out of the area it is in, a step for a step, and stops at the surface's edge rather than leap elsewhere.
+#[test]
+fn a_panel_never_leaps_as_its_anchor_scrolls_out_of_view() {
+    use crate::{LayoutScrollArea, StyledContainer, box_item, relayout_if_dirty};
+
+    reset_layout_runtime();
+    let trigger = Container::new(LayoutStyle::new().width(80.0).height(30.0), vec![]).unwrap();
+    let node = trigger.layout_node();
+    let spacer =
+        |height: f32| box_item(Container::new(LayoutStyle::new().height(height), vec![]).unwrap());
+    let mut viewport = None;
+    let area = LayoutScrollArea::new_with(LayoutStyle::new().width(400.0).height(200.0), |view| {
+        viewport = Some(view);
+        let column = vec![spacer(150.0), box_item(trigger), spacer(1000.0)];
+        Ok(box_item(Container::column(column).unwrap()))
+    })
+    .unwrap();
+    let viewport = viewport.expect("the content was built");
+    let panel = StyledContainer::new(
+        LayoutStyle::new().width(120.0).height(60.0),
+        |_r| renderer_core::RectStyle::default(),
+        vec![],
+    )
+    .unwrap();
+    let panel_node = panel.layout_node();
+    let overlay = Overlay::click_through(LayoutStyle::new(), || {
+        Ok(vec![Box::new(anchored_below(node, panel))])
+    })
+    .unwrap();
+    let root = Container::new(
+        LayoutStyle::new().flex_column().width(400.0).height(400.0),
+        vec![box_item(area), box_item(overlay)],
+    )
+    .unwrap();
+    lay_out_window(root.layout_node());
+    let tree = ComponentList::new(root);
+    let top = || {
+        for _ in 0..2 {
+            relayout_if_dirty();
+            let _ = tree.commands();
+        }
+        crate::visible_rect(panel_node)
+            .expect("the panel is drawn")
+            .y
+    };
+    let mut before = top();
+    assert_eq!(before, 180.0 + GAP);
+    for step in 1..=60 {
+        viewport.scroll_to(0.0, step as f32 * 10.0);
+        let now = top();
+        assert!(
+            (0.0..=10.0).contains(&(before - now)),
+            "scrolled to {}: {before} to {now}",
+            step * 10
+        );
+        before = now;
+    }
+    assert!((0.0..30.0).contains(&before), "held at the edge: {before}");
+}

@@ -35,6 +35,23 @@ impl Mounted {
 
     /// [`new`](Self::new), with a button called "Move" beside the trigger, inside a tooltip saying "Moves the layers" where `hinted`.
     fn beside(size: (u32, u32), held: RwSignal<bool>, side: Side, hinted: bool) -> Self {
+        Self::holding(
+            size,
+            held,
+            side,
+            hinted,
+            crate::test_support::text_body(WORDS),
+        )
+    }
+
+    /// [`beside`](Self::beside), the card holding `body`.
+    fn holding(
+        size: (u32, u32),
+        held: RwSignal<bool>,
+        side: Side,
+        hinted: bool,
+        body: Children,
+    ) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         telar::testing::reset_keyboard();
@@ -56,7 +73,7 @@ impl Mounted {
                                     .build(),
                             )
                         }))
-                        .children(crate::test_support::text_body(WORDS))
+                        .children(body)
                         .build(),
                 )
                 .expect("the card builds");
@@ -137,6 +154,11 @@ impl Mounted {
 
     fn shows(&self) -> bool {
         self.card().is_some()
+    }
+
+    /// Whether `words` are drawn, which a reader hears nothing of while a modal layer covers them.
+    fn draws(&self, words: &str) -> bool {
+        crate::test_support::find_text(&self.tree.commands(), words)
     }
 
     fn rest_on_trigger(&mut self) {
@@ -459,4 +481,88 @@ fn a_card_open_over_a_name_among_words_stays_as_another_name_arrives_after_it() 
         mounted.node(telar::Role::Button, "Ada Lovelace").is_some(),
         "and the new name is in the sentence"
     );
+}
+
+/// A card on whose "More" button a menu of one row opens.
+fn with_a_menu() -> Mounted {
+    let menu = Children::one(|| {
+        crate::menu(
+            crate::MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("More"))
+                .children(crate::test_support::menu_items(&["Mute"]))
+                .build(),
+        )
+    });
+    Mounted::holding(WIDE, signal(false), Side::Below, false, menu)
+}
+
+/// A menu opened from the card keeps it while the pointer is in the menu, however long, and the card goes as it does once the menu is shut and the pointer is elsewhere.
+#[test]
+fn a_menu_opened_from_the_card_keeps_the_card() {
+    let mut mounted = with_a_menu();
+    mounted.rest_on_trigger();
+    let (x, y) = mounted.middle_of(telar::Role::Button, "More");
+    mounted.send(&[moved(x, y), press(x, y), release(x, y)]);
+    let (x, y) = mounted.middle_of(telar::Role::MenuItem, "Mute");
+    mounted.send(&[moved(x, y)]);
+    mounted.hold(leave_delay() * 4);
+    assert!(mounted.draws("More"));
+    assert!(mounted.node(telar::Role::MenuItem, "Mute").is_some());
+
+    mounted.send(&[moved(10.0, 10.0)]);
+    mounted.hold(leave_delay() * 4);
+    assert!(mounted.draws("More"), "the menu is still open");
+    mounted.send(&[press(10.0, 10.0), release(10.0, 10.0), moved(12.0, 10.0)]);
+    mounted.hold(leave_delay());
+    mounted.hold(leave_delay());
+    assert!(!mounted.draws("More"));
+}
+
+/// So does one opened with the keyboard, which goes back into the card as the menu shuts.
+#[test]
+fn a_menu_opened_from_the_card_with_the_keyboard_keeps_the_card() {
+    let mut mounted = with_a_menu();
+    mounted.tab();
+    mounted.hold(open_delay());
+    mounted.tab();
+    assert_eq!(mounted.focused().as_deref(), Some("More"));
+    mounted.send(&[named(NamedKey::Enter)]);
+    mounted.hold(leave_delay() * 4);
+    assert!(mounted.node(telar::Role::MenuItem, "Mute").is_some());
+    assert!(mounted.draws("More"));
+    mounted.send(&[named(NamedKey::Escape)]);
+    assert!(mounted.shows());
+    assert_eq!(mounted.focused().as_deref(), Some("More"));
+}
+
+/// A pointer on its way into the card is waited for while it draws nearer, however slowly, and not once it stops.
+#[test]
+fn a_pointer_drawing_nearer_the_card_slowly_keeps_it_and_one_that_stops_does_not() {
+    for stops in [false, true] {
+        let mut mounted = Mounted::new(WIDE, signal(false), Side::Below);
+        mounted.rest_on_trigger();
+        let trigger = mounted.trigger().rect;
+        let card = mounted.card().expect("the pointer rested on the trigger");
+        let x = trigger.x + trigger.width / 2.0;
+        let (from, to) = (trigger.y + trigger.height, card.y);
+        mounted.send(&[moved(x, from - 0.5)]);
+        let steps = 6;
+        for step in 0..steps {
+            let along = match stops {
+                true => 0.5,
+                false => (step as f32 + 0.5) / steps as f32,
+            };
+            mounted.send(&[moved(x, from + (to - from) * along)]);
+            mounted.hold(HoverTokens::current().close_delay() * 4 / 5);
+        }
+        mounted.hold(leave_delay());
+        match stops {
+            true => assert!(!mounted.shows()),
+            false => {
+                mounted.send(&[moved(x, card.y + 4.0)]);
+                mounted.hold(leave_delay() * 2);
+                assert!(mounted.shows());
+            }
+        }
+    }
 }

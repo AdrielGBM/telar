@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use telar::{
-    Memo, NodeId, Rect, RwSignal, Timer, effect, kept, memo, on_cleanup, pointer_position,
+    Memo, NodeId, Rect, RwSignal, Timer, effect, focus, kept, memo, on_cleanup, pointer_position,
     run_after, signal, untrack, visible_rect,
 };
 
@@ -35,7 +35,7 @@ pub struct HoverTokens {
     /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint, a hover card. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's or a hover card's own `open_delay` wins over it. `None` is half a second.
     #[token(or = || Duration::from_millis(500))]
     pub open_delay: Option<Duration>,
-    /// How long what a trigger opened stays while the pointer, off the trigger, heads into it: long enough to cross the gap, or the rows between a menu row and its submenu, without it closing under the pointer, short enough that a pointer that stops on the way does not hold it open. `None` is 150 ms.
+    /// How long what a trigger opened stays while the pointer, off the trigger, heads into it: long enough to cross the gap, or the rows between a menu row and its submenu, without it closing under the pointer, short enough that a pointer that stops on the way does not hold it open. A pointer still drawing nearer when it is over is given as long again, however slowly it goes. `None` is 150 ms.
     #[token(or = || Duration::from_millis(150))]
     pub close_delay: Option<Duration>,
     /// How long after the last of a group of neighbors closes the next one opens the moment the pointer reaches it: the pointer moving along a toolbar reads each hint in turn without waiting at each. `None` is 300 ms.
@@ -193,7 +193,9 @@ impl HoverGroup {
     }
 }
 
-/// Whether the pointer at a trigger means it: near it (over the trigger or what it opened, or on its way from one to the other within [`HoverTokens::close_delay`]) and rested there for its wait, or at once beside a neighbor that shows.
+/// Whether the pointer at a trigger means it: near it (over the trigger or what it opened, or on its way from one to the other, drawing nearer every [`HoverTokens::close_delay`]) and rested there for its wait, or at once beside a neighbor that shows.
+///
+/// What was opened from inside what the trigger opened, a menu from a button in a card, keeps the pointer near as well, wherever the pointer goes, until it is put away.
 ///
 /// Its user hands the trigger's hover to [`over_trigger`](Self::over_trigger) and its moves to [`moved`](Self::moved), the panel's hover to [`over_panel`](Self::over_panel) where the panel is drawn apart from the trigger, and says what is shown through [`shown_when`](Self::shown_when), once. A plugin's own hover panel is timed as the catalog's are when built through one, as `tooltip` does:
 ///
@@ -216,6 +218,8 @@ pub struct HoverIntent {
     panel: Box<dyn Fn() -> Option<NodeId>>,
     over_trigger: Cell<bool>,
     over_panel: Cell<bool>,
+    /// Whether something opened from inside what the trigger opened shows.
+    opened_from: Cell<bool>,
     left_from: Cell<Option<(f32, f32)>>,
     aside: Cell<bool>,
     near: RwSignal<bool>,
@@ -244,6 +248,7 @@ impl HoverIntent {
             panel: Box::new(panel),
             over_trigger: Cell::new(false),
             over_panel: Cell::new(false),
+            opened_from: Cell::new(false),
             left_from: Cell::new(None),
             aside: Cell::new(false),
             near: signal(false),
@@ -273,6 +278,17 @@ impl HoverIntent {
         effect(move || {
             let now = showing.get();
             untrack(|| intent.report(now));
+        });
+        let intent = self.clone();
+        effect(move || {
+            let panel = showing
+                .get()
+                .then(|| untrack(|| (intent.panel)()))
+                .flatten();
+            let opened = focus::opened_within(panel);
+            if intent.opened_from.replace(opened) != opened {
+                untrack(|| intent.settle());
+            }
         });
         showing
     }
@@ -351,8 +367,12 @@ impl HoverIntent {
     }
 
     fn settle(self: &Rc<Self>) {
-        let over = self.over_trigger.get() || self.over_panel.get();
-        self.settle_over(over);
+        self.settle_over(self.over_trigger.get() || self.over_opened());
+    }
+
+    /// Whether the pointer is over what the trigger opened, or something opened from inside that shows, which stands for it.
+    fn over_opened(&self) -> bool {
+        self.over_panel.get() || self.opened_from.get()
     }
 
     /// [`settle`](Self::settle) for a pointer that may have left the trigger without the trigger having heard it yet: over the trigger only while it is also inside the trigger's rect.
@@ -362,7 +382,7 @@ impl HoverIntent {
                 (Some((x, y)), Some(rect)) => rect.contains(x, y),
                 _ => true,
             };
-        self.settle_over(on_trigger || self.over_panel.get());
+        self.settle_over(on_trigger || self.over_opened());
     }
 
     fn settle_over(self: &Rc<Self>, over: bool) {
@@ -382,16 +402,40 @@ impl HoverIntent {
             self.group.uncross(self);
             self.linger_or_leave();
         } else if !self.in_grace() {
-            let intent = Rc::downgrade(self);
-            let grace = run_after(self.tokens().close_delay(), move || {
-                if let Some(intent) = intent.upgrade() {
-                    intent.grace.take();
-                    intent.linger_or_leave();
-                    intent.group.uncross(&intent);
-                }
-            });
-            self.grace.set(Some(grace));
+            self.give_grace();
             self.group.cross(self);
+        }
+    }
+
+    /// Keeps the pointer near for [`HoverTokens::close_delay`], and as long again each time it is over while the pointer is still heading into what the trigger opened and has drawn nearer to it.
+    fn give_grace(self: &Rc<Self>) {
+        let away = self.away_from_panel();
+        let intent = Rc::downgrade(self);
+        let grace = run_after(self.tokens().close_delay(), move || {
+            let Some(intent) = intent.upgrade() else {
+                return;
+            };
+            intent.grace.take();
+            if intent.heading() && intent.away_from_panel() < away {
+                intent.give_grace();
+                return;
+            }
+            intent.linger_or_leave();
+            intent.group.uncross(&intent);
+        });
+        self.grace.set(Some(grace));
+    }
+
+    /// How far the pointer is from what the trigger opened, infinitely while either is nowhere.
+    fn away_from_panel(&self) -> f32 {
+        match (pointer_position(), (self.panel)().and_then(visible_rect)) {
+            (Some((x, y)), Some(panel)) => {
+                let past = |at: f32, start: f32, extent: f32| {
+                    (start - at).max(at - (start + extent)).max(0.0)
+                };
+                past(x, panel.x, panel.width).hypot(past(y, panel.y, panel.height))
+            }
+            _ => f32::INFINITY,
         }
     }
 

@@ -112,7 +112,9 @@ let opens = to.is_none().then(|| {
                     inside.set(false);
                     return;
                 }
-                let in_panel = frame.peek().is_some_and(focus::holds_within);
+                let in_panel = frame.peek().is_some_and(|frame| {
+                    focus::holds_within(frame) || focus::opened_within(Some(frame))
+                });
                 if in_panel && !open.peek() {
                     open.set(true);
                 }

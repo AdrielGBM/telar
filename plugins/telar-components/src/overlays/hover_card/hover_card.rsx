@@ -41,7 +41,7 @@ impl HoverCardTokens {
 
 /// A card of rich content about its `trigger`, a person behind a [`link`](crate::link) or an [`avatar`](crate::avatar), the page a link leads to, shown beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), or the keyboard on a control inside it for as long. The trigger's own press still does what it does: the card only previews it. Use a [`tooltip`](crate::tooltip) for words alone and a [`popover`](crate::popover) for controls opened by a press.
 ///
-/// The pointer crossing from the trigger into the card keeps it, and so does the pointer coming back within the theme's [`HoverTokens::leave_delay`] after it left both for anywhere else; with one card shown, the pointer reaching another card's trigger on the same surface shows that one at once in its place, as [`HoverTokens`] times it. The card leaves the page usable and the keyboard where it is. While it shows, Tab from the trigger goes into it, the controls it holds coming right after the trigger's, and it stays while the keyboard is inside it. Escape puts it away while the keyboard is on the trigger or inside it, as does a press anywhere else; it comes back once the pointer and the keyboard have left and return.
+/// The pointer crossing from the trigger into the card keeps it, and so does the pointer coming back within the theme's [`HoverTokens::leave_delay`] after it left both for anywhere else; with one card shown, the pointer reaching another card's trigger on the same surface shows that one at once in its place, as [`HoverTokens`] times it. A menu or another layer opened from a control in the card keeps it until it is put away. The card leaves the page usable and the keyboard where it is. While it shows, Tab from the trigger goes into it, the controls it holds coming right after the trigger's, and it stays while the keyboard is inside it. Escape puts it away while the keyboard is on the trigger or inside it, as does a press anywhere else; it comes back once the pointer and the keyboard have left and return.
 ///
 /// Touch has no hover: a tap does what the trigger does, and a long press shows the card and holds it, as a press away from it then puts it away. `held_open` holds it open from outside the same way.
 ///
@@ -99,7 +99,10 @@ let keyboard_on = memo(move || {
         .get()
         .is_some_and(|node| focus::shows_focus_within(node) || part.shows_cursor_within(node))
 });
-let keyboard_inside = memo(move || panel.get().is_some_and(focus::shows_focus_within));
+let keyboard_inside = memo(move || {
+    let panel = panel.get();
+    panel.is_some_and(focus::shows_focus_within) || focus::opened_within(panel)
+});
 let keyboard_rested = pointer.held_for(keyboard_on, wait);
 let dismissed = signal(false);
 let narrow = move || Presentation::now() == Presentation::Sheet;

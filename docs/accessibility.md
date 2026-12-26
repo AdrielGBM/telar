@@ -669,8 +669,8 @@ the keyboard rests on the trigger or while a long press or its `held_open` holds
 alone: nothing the card says describes it, and it is told of no popup and no expanded state, since a press on it
 does what it does without the card. The card is a `dialog` called by its `label` that shuts nothing out and leaves
 the keyboard where it is: a disclosed layer (see [keyboard.md](keyboard.md)), so while it shows its controls come
-right after the trigger's in the Tab order and in the reading, it stays while the keyboard is inside it, and Escape
-puts it away and gives the keyboard back to the trigger.
+right after the trigger's in the Tab order and in the reading, it stays while the keyboard is inside it or in a layer opened from
+a control it holds, such as a menu, and Escape puts it away and gives the keyboard back to the trigger.
 
 A reader or a keyboard that never waits on the trigger never meets it, and neither does a finger that never holds
 it, so everything a card holds has to be reachable another way, on the page its link leads to above all. On a

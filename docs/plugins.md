@@ -623,8 +623,10 @@ the catalog's tooltips and a plugin's own alike: one shows at a time, the next o
 surface with `telar::kept` under a key of the plugin's. `HoverGroup::inside_open()` is the rows of something already
 open, a menu's, each meant the moment the pointer reaches it, and `HoverGroup::alone()` a trigger with no
 neighbors, which waits every time. In every group, a member does not take over while the pointer, off another
-member, heads into what that one opened, for as long as `close_delay` lets it: "heading into" is the pointer inside
-the shape spanned by the point it left the trigger from and what it opened. What opens only once a trigger has been
+member, heads into what that one opened: "heading into" is the pointer inside the shape spanned by the point it left
+the trigger from and what it opened, drawing nearer at least once every `close_delay`, however slowly it goes. A layer
+opened from inside what a trigger opened, as a menu's is from a button in a card (`focus::opened_within`), keeps the
+pointer near until it is put away, wherever the pointer is meanwhile. What opens only once a trigger has been
 meant for a while longer, as a menu's branch takes the cursor at once and opens its submenu `submenu_delay` later,
 reads `held_for(shown, HoverTokens::submenu_delay)`. What should stay a moment after the pointer leaves it and its
 trigger for anywhere else, as a `navigation_menu`'s panel does for a pointer that overshoots its edge, says so once

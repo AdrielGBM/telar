@@ -129,6 +129,8 @@ canvas.advance(hover.close_delay())?;
 canvas.expect_expanded(theme.clone(), true)?;
 canvas.hover_toward(theme.clone(), dark, zoom.clone())?;
 canvas.advance(hover.close_delay())?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.advance(hover.close_delay())?;
 canvas.expect_expanded(theme.clone(), false)?;
 canvas.advance(hover.submenu_delay())?;
 canvas.expect_expanded(zoom.clone(), true)?;

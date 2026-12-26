@@ -190,6 +190,11 @@ fn links(titles: &'static [&'static str]) -> Children {
 
 /// A bar of "Product", whose panel holds the links "Design" and "Prototype" and is held open while `product` reads true, "Resources", whose panel holds "Docs", and the link "Pricing".
 fn bar_of_links(product: RwSignal<bool>) -> ComponentList {
+    bar_of_panels(product, links(&["Design", "Prototype"]))
+}
+
+/// [`bar_of_links`], the panel of "Product" holding `content`.
+fn bar_of_panels(product: RwSignal<bool>, content: Children) -> ComponentList {
     telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
     let items = Children::new(move || {
         Ok(vec![
@@ -197,7 +202,7 @@ fn bar_of_links(product: RwSignal<bool>) -> ComponentList {
                 NavigationMenuItemProps::props()
                     .label("Product")
                     .open(product)
-                    .children(links(&["Design", "Prototype"]))
+                    .children(content)
                     .build(),
             )?,
             navigation_menu_item(
@@ -385,4 +390,39 @@ fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
         walked,
         ["Product", "Design", "Auto layout", "Handoff", "Pricing"]
     );
+}
+
+/// A menu opened with the keyboard from inside a panel leaves the panel open under it.
+#[test]
+fn a_menu_opened_from_inside_a_panel_keeps_the_panel() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let product = signal(true);
+    let menu = Children::one(|| {
+        crate::menu(
+            crate::MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("More"))
+                .children(crate::test_support::menu_items(&["Archive"]))
+                .build(),
+        )
+    });
+    let mut tree = bar_of_panels(product, menu);
+    telar::focus::focus_next();
+    settle(&tree);
+    tab(&mut tree, false);
+    assert_eq!(focused_name(&tree).as_deref(), Some("More"));
+    route(&mut tree, &telar::testing::named(NamedKey::Enter));
+    settle(&tree);
+    let shows_row = |tree: &ComponentList| {
+        telar::inspect::snapshot(&tree.commands())
+            .iter()
+            .any(|node| node.role == telar::Role::MenuItem && node.name == "Archive")
+    };
+    assert!(shows_row(&tree));
+    assert!(product.get());
+    route(&mut tree, &telar::testing::named(NamedKey::Escape));
+    settle(&tree);
+    assert!(!shows_row(&tree));
+    assert!(product.get());
+    assert_eq!(focused_name(&tree).as_deref(), Some("More"));
 }
