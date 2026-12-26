@@ -198,6 +198,7 @@ fn a_named_svg_is_one_picture() {
         let shape = |points: &[Point]| crate::VectorCommand::Path {
             data: Arc::new(PathData::polygon(points)),
             style: Arc::new(PathStyle::default().with_fill(INK)),
+            unit: 1.0,
         };
         let data = Arc::new(crate::SvgData::from_baked_vector(
             (24.0, 24.0),

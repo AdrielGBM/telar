@@ -29,7 +29,7 @@ use usvg::tiny_skia_path::Transform as SkiaTransform;
 use vector::convert_group;
 
 #[cfg(feature = "bake")]
-pub use bake::bake_to_source;
+pub use bake::{bake_to_source, draws_as_pixels};
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("failed to parse SVG: {0}")]
@@ -67,6 +67,8 @@ pub enum VectorCommand {
         data: Arc<PathData>,
         /// How the outline is painted.
         style: Arc<PathStyle>,
+        /// How long one unit the path was drawn in is in this list's space, which a stroke width given in the units it was drawn in is scaled by.
+        unit: f32,
     },
     /// Starts compositing what follows as one group, until the matching [`PopLayer`](Self::PopLayer).
     PushLayer {
@@ -81,7 +83,7 @@ impl VectorCommand {
     /// The renderer's own command for this one. Total in this direction — every vector command is a draw command, which is why the narrowing costs nothing at the point of use.
     pub(crate) fn to_draw(&self) -> DrawCommand {
         match self {
-            VectorCommand::Path { data, style } => DrawCommand::Path {
+            VectorCommand::Path { data, style, .. } => DrawCommand::Path {
                 data: Arc::clone(data),
                 style: Arc::clone(style),
             },
@@ -175,7 +177,7 @@ impl SvgData {
 
     /// Display list in the widget's LOCAL space (`0,0..width,height`), memoized per `(width, height, tint, stroke, fit)`.
     ///
-    /// `stroke` overrides every stroked path's width (in SVG userspace units, e.g. Lucide's `2`) — the theme's icon-stroke token. It applies to the runtime-parsed (`dynamic-svg`) path only; a baked display list keeps its baked widths.
+    /// `stroke` overrides every stroked path's width, in the units the path was drawn in, parsed and baked artwork alike: a theme that draws every icon at one weight gives it here. Artwork that is drawn as pixels, for a feature with no drawing primitive, has no stroke left to widen and ignores it.
     pub fn commands_for(
         &self,
         width: f32,
@@ -204,8 +206,6 @@ impl SvgData {
         commands
     }
 
-    // `stroke` overrides widths only on the parsed path, so it is unused when `dynamic-svg` is off.
-    #[cfg_attr(not(feature = "dynamic-svg"), allow(unused_variables))]
     fn build_commands(
         &self,
         width: f32,
@@ -238,7 +238,7 @@ impl SvgData {
             SvgSource::Baked(baked) => match baked {
                 // Baking converts under an identity transform, so re-fitting each point by `(p.x*sx+dx, p.y*sy+dy)` reproduces the dynamic `fit_ts.pre_concat(abs)` mapping exactly (the determinant argument makes stroke widths agree too).
                 BakedSvg::Vector(cmds) => {
-                    refit::refit_vector(cmds, sx, sy, offset_x, offset_y, tint)
+                    refit::refit_vector(cmds, sx, sy, offset_x, offset_y, tint, stroke)
                 }
                 BakedSvg::Raster { image, .. } => {
                     refit::refit_raster(image, fitted_w, fitted_h, offset_x, offset_y, tint)
@@ -312,12 +312,13 @@ fn hash_baked(intrinsic: (f32, f32), baked: &BakedSvg) -> u64 {
 
 fn hash_command<H: Hasher>(cmd: &VectorCommand, h: &mut H) {
     match cmd {
-        VectorCommand::Path { data, style } => {
+        VectorCommand::Path { data, style, unit } => {
             0u8.hash(h);
             for v in data.verbs() {
                 hash_verb(v, h);
             }
             hash_path_style(style).hash(h);
+            unit.to_bits().hash(h);
         }
         VectorCommand::PushLayer { opacity } => {
             1u8.hash(h);

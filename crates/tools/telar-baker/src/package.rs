@@ -4,8 +4,8 @@
 //!
 //! What stays out is workspace layout — which directories are members, which package the user meant. That is the CLI's question; this module is told a package directory and answers for it.
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use telar_parser::{RsxDocument, ViewNode};
 use telar_project::{AssetIndex, AssetKind, BakedAsset, IconsSection, IdBaking, TelarManifest};
@@ -101,7 +101,7 @@ pub fn bake_package_with(
     }
 
     let mut report = BakeReport::default();
-    let mut refs: Vec<(AssetKind, String)> = Vec::new();
+    let mut refs: Vec<(PathBuf, AssetUse)> = Vec::new();
     for rsx in &rsx_files {
         let Ok(source) = std::fs::read_to_string(rsx) else {
             continue;
@@ -109,7 +109,8 @@ pub fn bake_package_with(
         let Ok(doc) = telar_parser::parse(&source) else {
             continue;
         };
-        collect_asset_refs(&doc, &mut refs);
+        let uses = asset_uses(&doc).into_iter();
+        refs.extend(uses.map(|found| (rsx.clone(), found)));
         collect_id_refs(&doc, &source, rsx, &id_kind_list, &mut id_refs);
     }
 
@@ -125,8 +126,8 @@ pub fn bake_package_with(
     let mut baked: Vec<BakedAsset> = Vec::new();
     // Keyed on path alone, matching `generate_assets`'s own uniqueness rule: two tags naming one file resolve to one entry rather than failing the whole package.
     let mut seen_paths = BTreeSet::new();
-    for (kind, path) in refs {
-        let path = path.replace('\\', "/");
+    for (_, AssetUse { kind, path, .. }) in &refs {
+        let (kind, path) = (*kind, path.clone());
         if !seen_paths.insert(path.clone()) {
             continue;
         }
@@ -155,6 +156,8 @@ pub fn bake_package_with(
             )),
         }
     }
+
+    report.problems.extend(ignored_strokes(&refs, &baked));
 
     for (kind, baking) in &id_kinds {
         if *baking == IdBaking::Required {
@@ -285,26 +288,72 @@ fn bake_one(
     })
 }
 
-/// Every `kind.attr` reference an `.rsx` document's view (and its `[preview]` bodies) makes to a static, quoted asset path. Mirrors `telar-analyzer`'s `document_links` walk, minus the LSP-only concerns: a dynamic `src:$signal`/`src:expr` names no file to bake, so only `Value::Quoted` is collected.
-pub fn collect_asset_refs(doc: &RsxDocument, out: &mut Vec<(AssetKind, String)>) {
-    for nodes in doc.views() {
-        collect_nodes(nodes, out);
+/// Where a view gives `stroke_width:` to an SVG that was baked to pixels, which has no stroke left to widen.
+fn ignored_strokes(refs: &[(PathBuf, AssetUse)], baked: &[BakedAsset]) -> Vec<BakeProblem> {
+    let mut pixels: BTreeMap<&str, bool> = BTreeMap::new();
+    let mut found = Vec::new();
+    for (file, AssetUse { path, stroked, .. }) in refs {
+        let Some(line) = *stroked else {
+            continue;
+        };
+        let is_pixels = *pixels.entry(path).or_insert_with(|| {
+            let asset = baked
+                .iter()
+                .find(|asset| asset.kind == AssetKind::Svg && asset.path == *path);
+            asset
+                .and_then(|asset| std::str::from_utf8(&asset.content).ok())
+                .is_some_and(|svg| renderer_assets::draws_as_pixels(svg).unwrap_or(false))
+        });
+        if is_pixels {
+            let path = path.clone();
+            found.push(BakeProblem::new(
+                ProblemKind::StrokeWidthIgnored { line, path },
+                file,
+            ));
+        }
     }
-    for preview in &doc.previews {
-        collect_nodes(&preview.body, out);
-    }
+    found
 }
 
-fn collect_nodes(nodes: &[ViewNode], out: &mut Vec<(AssetKind, String)>) {
+/// A static, quoted asset path a view names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssetUse {
+    /// What kind of asset the element draws.
+    pub kind: AssetKind,
+    /// The path as the bake keys it, with `/` separators.
+    pub path: String,
+    /// The 1-based line of the element, where it is an `svg` given a `stroke_width:`.
+    pub stroked: Option<usize>,
+}
+
+/// Every `kind.attr` reference an `.rsx` document's view (and its `[preview]` bodies) makes to a static, quoted asset path. Mirrors `telar-analyzer`'s `document_links` walk, minus the LSP-only concerns: a dynamic `src:$signal`/`src:expr` names no file to bake, so only `Value::Quoted` is collected.
+pub fn asset_uses(doc: &RsxDocument) -> Vec<AssetUse> {
+    let mut found = Vec::new();
+    for nodes in doc.views() {
+        collect_nodes(nodes, &mut found);
+    }
+    for preview in &doc.previews {
+        collect_nodes(&preview.body, &mut found);
+    }
+    found
+}
+
+fn collect_nodes(nodes: &[ViewNode], out: &mut Vec<AssetUse>) {
     for node in nodes {
         match node {
             ViewNode::Element(el) => {
                 if let Some(kind) = AssetKind::for_tag(&el.tag) {
+                    let is_stroked = kind == AssetKind::Svg
+                        && el.attributes.iter().any(|attr| attr.key == "stroke_width");
                     for attr in &el.attributes {
                         if attr.key == kind.attr() && attr.value.is_quoted() {
                             let text = attr.value.text().trim();
                             if !text.is_empty() {
-                                out.push((kind, text.to_string()));
+                                out.push(AssetUse {
+                                    kind,
+                                    path: text.replace('\\', "/"),
+                                    stroked: is_stroked.then_some(el.line),
+                                });
                             }
                         }
                     }

@@ -4,50 +4,45 @@ use std::sync::Arc;
 
 use geometry_core::{Rect, Transform};
 
+use super::VectorCommand;
 use crate::image::apply_tint_premultiplied;
 use renderer_core::{Color, DrawCommand, ImageData, ImageFill, Paint, PathStyle, Raster, Stroke};
 
 /// Re-applies the runtime fit (`p' = (p.x * sx + dx, p.y * sy + dy)`) to a baked vector display list.
 ///
-/// The baked list lives in intrinsic viewBox space with original colors; here it is scaled/translated into widget space and, when `tint` is set, recolored exactly as the dynamic path would. `sx == sy` for `contain`/`cover` (uniform); `object-fit: fill` passes `sx != sy` to stretch to the box.
+/// The baked list lives in intrinsic viewBox space with original colors and stroke widths; here it is scaled/translated into widget space and, when `tint` or `stroke` is set, recolored or restroked exactly as the dynamic path would. `sx == sy` for `contain`/`cover` (uniform); `object-fit: fill` passes `sx != sy` to stretch to the box.
 pub(super) fn refit_vector(
-    baked: &[super::VectorCommand],
+    baked: &[VectorCommand],
     sx: f32,
     sy: f32,
     dx: f32,
     dy: f32,
     tint: Option<Color>,
+    stroke: Option<f32>,
 ) -> Vec<DrawCommand> {
     baked
         .iter()
-        .map(|cmd| refit_command(&cmd.to_draw(), sx, sy, dx, dy, tint))
+        .map(|cmd| match cmd {
+            VectorCommand::Path { data, style, unit } => DrawCommand::Path {
+                data: Arc::new(data.refit_xy(sx, sy, dx, dy)),
+                style: Arc::new(refit_style(
+                    style,
+                    sx,
+                    sy,
+                    dx,
+                    dy,
+                    tint,
+                    stroke.map(|width| width * unit),
+                )),
+            },
+            VectorCommand::PushLayer { .. } | VectorCommand::PopLayer => cmd.to_draw(),
+        })
         .collect()
 }
 
 // A stroke width is a scalar with no anisotropic form, so under a non-uniform scale it takes the geometric-mean scale. That equals `sqrt(det)` of the fit, which is what the dynamic path computes, so baked and dynamic stay bit-exact even for `fill`.
 fn mean_scale(sx: f32, sy: f32) -> f32 {
     (sx * sy).abs().sqrt()
-}
-
-fn refit_command(
-    cmd: &DrawCommand,
-    sx: f32,
-    sy: f32,
-    dx: f32,
-    dy: f32,
-    tint: Option<Color>,
-) -> DrawCommand {
-    match cmd {
-        DrawCommand::Path { data, style } => DrawCommand::Path {
-            data: Arc::new(data.refit_xy(sx, sy, dx, dy)),
-            style: Arc::new(refit_style(style, sx, sy, dx, dy, tint)),
-        },
-        DrawCommand::PushLayer { .. } | DrawCommand::PopLayer => cmd.clone(),
-        other => {
-            debug_assert!(false, "baked vector contains invalid command: {other:?}");
-            other.clone()
-        }
-    }
 }
 
 fn refit_style(
@@ -57,12 +52,14 @@ fn refit_style(
     dx: f32,
     dy: f32,
     tint: Option<Color>,
+    stroke_width: Option<f32>,
 ) -> PathStyle {
     PathStyle {
         fill: style.fill.map(|p| refit_paint(p, sx, sy, dx, dy, tint)),
-        stroke: style
-            .stroke
-            .map(|st| refit_stroke(st, sx, sy, dx, dy, tint)),
+        stroke: style.stroke.map(|st| {
+            let width = stroke_width.unwrap_or(st.width);
+            refit_stroke(Stroke { width, ..st }, sx, sy, dx, dy, tint)
+        }),
         shadow: style.shadow,
         fill_rule: style.fill_rule,
     }

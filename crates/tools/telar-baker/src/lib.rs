@@ -38,7 +38,7 @@ pub use catalog::{CatalogReport, bake_catalog, catalog_keys, parse_catalog, to_s
 pub use icon_dependencies::{CrateIcons, DependencyGraph, IconDependency, read_library_icons};
 pub use icons::{ICONS_RECORD_FILENAME, IconRecord, RecordedIcon, RecordedSet, read_icon_record};
 pub use ids::{IdRef, collect_id_refs};
-pub use package::{BakeReport, bake_package, bake_package_with, collect_asset_refs};
+pub use package::{AssetUse, BakeReport, asset_uses, bake_package, bake_package_with};
 pub use problem::{AssetRef, BakeProblem, Origin, ProblemKind, Problems, Severity};
 pub use telar_project::ICONS_NOTICE_FILENAME;
 pub use web_image::{WEB_IMAGES_DIR, WebImage, WebImageFile, web_image};

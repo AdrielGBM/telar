@@ -62,6 +62,13 @@ pub enum ProblemKind {
         /// Why the bytes were refused.
         reason: String,
     },
+    /// A `stroke_width:` is given to an SVG that is baked to pixels, where it changes nothing, which only warns.
+    StrokeWidthIgnored {
+        /// The line of the element.
+        line: usize,
+        /// The path of the SVG as the bake keys it.
+        path: String,
+    },
     /// A prop that names an asset by id holds a signal or expression, which cannot be baked.
     IdNotLiteral {
         /// The line the prop is written on.
@@ -275,7 +282,8 @@ impl BakeProblem {
     /// Whether a build may go on from this problem.
     pub fn severity(&self) -> Severity {
         match self.kind {
-            ProblemKind::IconSetUnlisted { .. }
+            ProblemKind::StrokeWidthIgnored { .. }
+            | ProblemKind::IconSetUnlisted { .. }
             | ProblemKind::DependencyIconSetUnlisted { .. }
             | ProblemKind::DependencyIconsUnread { .. }
             | ProblemKind::IconRecordUnreadable { .. }
@@ -304,7 +312,8 @@ impl BakeProblem {
         match &self.kind {
             ProblemKind::AssetMissing { asset, .. }
             | ProblemKind::AssetUndecodable { asset, .. } => Some(Origin::Asset(asset)),
-            ProblemKind::IdNotLiteral { line, .. }
+            ProblemKind::StrokeWidthIgnored { line, .. }
+            | ProblemKind::IdNotLiteral { line, .. }
             | ProblemKind::IconIdInvalid { line, .. }
             | ProblemKind::IconNotFound { line, .. }
             | ProblemKind::IconUnresolvable { line, .. }
@@ -344,6 +353,10 @@ impl fmt::Display for BakeProblem {
                 "cannot bake {} asset `{}` from {file}: {reason}",
                 asset.kind.label(),
                 asset.path
+            ),
+            ProblemKind::StrokeWidthIgnored { path, .. } => write!(
+                f,
+                "`stroke_width` changes nothing on `{path}`: it uses a filter, a mask, a pattern or another feature that is drawn as pixels, so its strokes keep the width they were drawn with"
             ),
             ProblemKind::IdNotLiteral {
                 kind,

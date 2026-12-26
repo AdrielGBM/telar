@@ -16,8 +16,8 @@ mod web_image;
 pub use image::ImageError;
 #[cfg(feature = "bake")]
 pub use image::bake_image_to_source;
-#[cfg(feature = "bake")]
-pub use svg::bake_to_source;
 pub use svg::{SvgData, SvgError, VectorCommand};
+#[cfg(feature = "bake")]
+pub use svg::{bake_to_source, draws_as_pixels};
 #[cfg(feature = "bake")]
 pub use web_image::{WebImage, WebImageFile, web_image};

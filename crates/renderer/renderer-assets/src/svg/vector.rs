@@ -97,7 +97,7 @@ fn convert_path(
     }
     if let Some(stroke) = path.stroke() {
         let paint = convert_paint(stroke.paint(), stroke.opacity().get(), &total, tint)?;
-        // A theme icon-stroke token overrides the glyph's own stroke width in userspace units (e.g. Lucide's 2), so it still scales into widget space by the same fit `scale`.
+        // An override is in the units the path was drawn in, as the width it stands in for, so it takes the same scale.
         let width = stroke_override.unwrap_or_else(|| stroke.width().get());
         style.stroke = Some(Stroke {
             paint,
@@ -114,6 +114,7 @@ fn convert_path(
     out.push(VectorCommand::Path {
         data: Arc::new(data),
         style: Arc::new(style),
+        unit: scale,
     });
     Ok(())
 }

@@ -381,6 +381,9 @@ mod equivalence {
 
     const FITS: &[ObjectFit] = &[ObjectFit::Contain, ObjectFit::Cover, ObjectFit::Fill];
 
+    /// None, the widths the picture was drawn with, and one over them.
+    const STROKES: &[Option<f32>] = &[None, Some(0.5), Some(3.0)];
+
     fn tints() -> [Option<Color>; 3] {
         [
             None,
@@ -394,11 +397,12 @@ mod equivalence {
         w: f32,
         h: f32,
         tint: Option<Color>,
+        stroke: Option<f32>,
         fit: ObjectFit,
     ) -> Arc<Vec<DrawCommand>> {
         SvgData::from_str(svg)
             .unwrap()
-            .commands_for(w, h, tint, None, fit)
+            .commands_for(w, h, tint, stroke, fit)
     }
 
     fn baked(
@@ -406,22 +410,25 @@ mod equivalence {
         w: f32,
         h: f32,
         tint: Option<Color>,
+        stroke: Option<f32>,
         fit: ObjectFit,
     ) -> Arc<Vec<DrawCommand>> {
         let (size, baked) = bake(svg).unwrap();
-        SvgData::from_baked(size, baked).commands_for(w, h, tint, None, fit)
+        SvgData::from_baked(size, baked).commands_for(w, h, tint, stroke, fit)
     }
 
     fn assert_vector_equivalent(svg: &str) {
         for &(w, h) in SIZES {
             for tint in tints() {
                 for &fit in FITS {
-                    let d = dynamic(svg, w, h, tint, fit);
-                    let b = baked(svg, w, h, tint, fit);
-                    assert_eq!(
-                        *d, *b,
-                        "baked != dynamic at ({w}x{h}) tint={tint:?} fit={fit:?}\n dynamic={d:#?}\n baked={b:#?}"
-                    );
+                    for &stroke in STROKES {
+                        let d = dynamic(svg, w, h, tint, stroke, fit);
+                        let b = baked(svg, w, h, tint, stroke, fit);
+                        assert_eq!(
+                            *d, *b,
+                            "baked != dynamic at ({w}x{h}) tint={tint:?} stroke={stroke:?} fit={fit:?}\n dynamic={d:#?}\n baked={b:#?}"
+                        );
+                    }
                 }
             }
         }
@@ -432,8 +439,8 @@ mod equivalence {
         for &(w, h) in SIZES {
             for tint in tints() {
                 for &fit in FITS {
-                    let d = dynamic(svg, w, h, tint, fit);
-                    let b = baked(svg, w, h, tint, fit);
+                    let d = dynamic(svg, w, h, tint, None, fit);
+                    let b = baked(svg, w, h, tint, None, fit);
                     assert_eq!(d.len(), 1, "dynamic raster should be one command");
                     assert_eq!(b.len(), 1, "baked raster should be one command");
                     let context = format!("({w}x{h}) tint={tint:?} fit={fit:?}");
@@ -469,6 +476,8 @@ mod equivalence {
     const STROKE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><rect x="2" y="2" width="16" height="16" fill="none" stroke="#00ff00" stroke-width="2"/></svg>"##;
     const GRADIENT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>"##;
     const OPACITY_GROUP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><g opacity="0.5"><rect width="10" height="10" fill="#00ff00"/></g></svg>"##;
+    /// Drawn on a grid half the size it is shown at, one of its strokes inside a group scaled again.
+    const SCALED_STROKES: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48"><path d="M2 12 L22 12" fill="none" stroke="#00ff00" stroke-width="2"/><g transform="scale(2)"><path d="M1 6 L11 6" fill="none" stroke="#0000ff" stroke-width="1"/></g></svg>"##;
     const DASHED: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><rect x="2" y="2" width="16" height="16" fill="none" stroke="#00ff00" stroke-width="2" stroke-dasharray="1 4" stroke-dashoffset="3"/></svg>"##;
     const RASTER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><g filter="url(#b)"><rect width="10" height="10" fill="#ff0000"/></g></svg>"##;
 
@@ -505,6 +514,11 @@ mod equivalence {
     #[test]
     fn stroke_equivalent() {
         assert_vector_equivalent(STROKE);
+    }
+
+    #[test]
+    fn strokes_of_scaled_drawings_equivalent() {
+        assert_vector_equivalent(SCALED_STROKES);
     }
 
     #[test]

@@ -1859,7 +1859,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::free("src"),
             AttrSpec::color("color"),
             AttrSpec::num("stroke_width").doc(
-                "How wide every stroke the picture draws is, over the widths it was drawn with.",
+                "How wide every stroke the picture draws is, over the widths it was drawn with and in the same units. A picture using a filter, a mask, a pattern or another feature that is drawn as pixels ignores it, which the bake warns of.",
             ),
             AttrSpec::keywords("fit", FIT_VALUES),
             COPIES,

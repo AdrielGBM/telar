@@ -76,6 +76,13 @@ pub fn bake_to_source(content: &str) -> Result<String, SvgError> {
     Ok(serialize(size, &baked))
 }
 
+/// Whether `content` bakes to pixels, for using a feature with no drawing primitive, such as a filter, a mask or a pattern: a stroke width given to it changes nothing.
+#[cfg(feature = "bake")]
+pub fn draws_as_pixels(content: &str) -> Result<bool, SvgError> {
+    let (_, baked) = bake(content)?;
+    Ok(matches!(baked, BakedSvg::Raster { .. }))
+}
+
 // Emits bare type names (`SvgData`, `DrawCommand`, `Point`, …) because the transpiler drops this expression into generated code that does `use telar::*`, whose facade re-exports every renderer-core / geometry-core type unqualified.
 #[cfg(feature = "bake")]
 fn serialize(size: (f32, f32), baked: &BakedSvg) -> String {
@@ -105,10 +112,11 @@ fn serialize(size: (f32, f32), baked: &BakedSvg) -> String {
 #[cfg(feature = "bake")]
 fn ser_command(cmd: &VectorCommand) -> String {
     match cmd {
-        VectorCommand::Path { data, style } => format!(
-            "VectorCommand::Path {{ data: std::sync::Arc::new({}), style: std::sync::Arc::new({}) }}",
+        VectorCommand::Path { data, style, unit } => format!(
+            "VectorCommand::Path {{ data: std::sync::Arc::new({}), style: std::sync::Arc::new({}), unit: {} }}",
             ser_path_data(data),
             ser_path_style(style),
+            fmt_f32(*unit),
         ),
         VectorCommand::PushLayer { opacity } => format!(
             "VectorCommand::PushLayer {{ opacity: {} }}",
