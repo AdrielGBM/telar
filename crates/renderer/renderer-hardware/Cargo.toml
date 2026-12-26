@@ -63,6 +63,10 @@ name = "app_owned_texture"
 path = "src/app_owned_texture.test.rs"
 
 [[test]]
+name = "buffers"
+path = "src/buffers.test.rs"
+
+[[test]]
 name = "gradient_stops"
 path = "src/gradient_stops.test.rs"
 

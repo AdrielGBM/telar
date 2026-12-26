@@ -1,6 +1,9 @@
 //! Backdrop blur, and the sigma at which it switches from a Gaussian to the dual-filter chain.
 
+use renderer_cache::ScratchPool;
 use wgpu::{Device, TextureFormat};
+
+use crate::renderer::pool::scratch_texture;
 
 mod dual_filter;
 mod gaussian;
@@ -23,8 +26,8 @@ pub(crate) struct BlurPipeline {
     bind_group_layout: wgpu::BindGroupLayout,
     format: TextureFormat,
     use_immediates: bool,
-    // Keyed by (width, height). The intermediate is loaded with Clear every horizontal pass, so leftover contents are harmless.
-    intermediate_pool: Vec<(wgpu::Texture, wgpu::TextureView, u32, u32)>,
+    // By size. Every pass loads its target with Clear, so what a texture was last used for is harmless.
+    pool: ScratchPool<(u32, u32), (wgpu::Texture, wgpu::TextureView)>,
 }
 
 // Above this sigma the separable Gaussian samples too many texels at full resolution.
@@ -201,10 +204,11 @@ impl BlurPipeline {
             bind_group_layout,
             format,
             use_immediates,
-            intermediate_pool: Vec::new(),
+            pool: ScratchPool::new(),
         }
     }
 
+    /// The blurred copy of `src_view`, which is the caller's to keep or to [`give_back`](Self::give_back).
     pub(crate) fn apply(
         &mut self,
         device: &Device,
@@ -218,5 +222,36 @@ impl BlurPipeline {
             return self.apply_dual_filter(device, encoder, src_view, width, height, sigma);
         }
         self.apply_gaussian(device, encoder, src_view, width, height, sigma)
+    }
+
+    /// Returns what [`apply`](Self::apply) made once the passes that read it are recorded.
+    pub(crate) fn give_back(&mut self, texture: wgpu::Texture, view: wgpu::TextureView) {
+        self.pool
+            .give((texture.width(), texture.height()), (texture, view));
+    }
+
+    pub(crate) fn end_frame(&mut self) {
+        self.pool.end_frame();
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.pool.clear();
+    }
+
+    fn take(
+        &mut self,
+        device: &Device,
+        width: u32,
+        height: u32,
+    ) -> (wgpu::Texture, wgpu::TextureView) {
+        self.pool.take(&(width, height)).unwrap_or_else(|| {
+            scratch_texture(
+                device,
+                "telar-blur",
+                (width, height),
+                self.format,
+                wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            )
+        })
     }
 }

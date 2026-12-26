@@ -5,6 +5,14 @@ pub(crate) struct LayerPipeline {
     msaa_samples: u32,
 }
 
+/// The texture a layer is drawn into and the one its samples are resolved to.
+pub(crate) struct LayerTextures {
+    pub(crate) msaa_texture: wgpu::Texture,
+    pub(crate) msaa_view: wgpu::TextureView,
+    pub(crate) resolve_texture: wgpu::Texture,
+    pub(crate) resolve_view: wgpu::TextureView,
+}
+
 impl LayerPipeline {
     pub(crate) fn new(
         _device: &wgpu::Device,
@@ -22,13 +30,8 @@ impl LayerPipeline {
         device: &wgpu::Device,
         width: u32,
         height: u32,
-    ) -> (
-        wgpu::Texture,
-        wgpu::TextureView,
-        wgpu::Texture,
-        wgpu::TextureView,
-    ) {
-        let msaa = device.create_texture(&wgpu::TextureDescriptor {
+    ) -> LayerTextures {
+        let msaa_texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("telar-layer-msaa"),
             size: wgpu::Extent3d {
                 width,
@@ -43,8 +46,8 @@ impl LayerPipeline {
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
-        let msaa_view = msaa.create_view(&wgpu::TextureViewDescriptor::default());
-        let resolve = device.create_texture(&wgpu::TextureDescriptor {
+        let msaa_view = msaa_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let resolve_texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("telar-layer-resolve"),
             size: wgpu::Extent3d {
                 width,
@@ -62,7 +65,12 @@ impl LayerPipeline {
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
-        let resolve_view = resolve.create_view(&wgpu::TextureViewDescriptor::default());
-        (msaa, msaa_view, resolve, resolve_view)
+        let resolve_view = resolve_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        LayerTextures {
+            msaa_texture,
+            msaa_view,
+            resolve_texture,
+            resolve_view,
+        }
     }
 }

@@ -1,13 +1,12 @@
 //! The renderer itself: the shared GPU handles, the per-surface state, and the caches a frame draws from.
 
-use std::collections::HashMap;
-use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 
 use rustc_hash::FxHasher;
 
 use geometry_core::{Point, Rect};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use renderer_cache::{Cache, Policy};
 use renderer_core::{
     BlendMode, Color, DrawCommand, ImageFill, RenderBackend, RendererError, Stroke,
     expand_fill_layers, hash_pod_slice,
@@ -28,11 +27,11 @@ use crate::primitives::text::{TextInstance, TextPipeline};
 use crate::primitives::{CLIP_GROUP, Clip, PassLayouts, Viewport, upload_instances};
 
 mod frame;
-mod pool;
+pub(crate) mod pool;
 pub(crate) mod shadow;
 mod steps;
 
-use pool::{PooledTexture, UniformPool, preferred_format, uniform_bind_group};
+use pool::{BackdropPool, LayerTexturePool, UniformPool, preferred_format, uniform_bind_group};
 use shadow::{ShadowCacheKey, ShadowOp};
 use steps::{DrawStep, ImageBatchKey, flush_batch, flush_image_batch};
 
@@ -66,15 +65,7 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     clip_pool: UniformPool<Clip>,
     /// The clip every pass starts under: one that masks nothing.
     unclipped: wgpu::BindGroup,
-    // Keyed by (width, height, format) and reused across frames, so backdrop-blur scratch targets cost no per-frame multi-megabyte allocations.
-    texture_pool: Vec<(
-        u32,
-        u32,
-        wgpu::TextureFormat,
-        wgpu::Texture,
-        wgpu::TextureView,
-    )>,
-    max_texture_pool_per_size: usize,
+    backdrop_pool: BackdropPool,
     rect_pipeline: RectPipeline,
     text_pipeline: TextPipeline,
     line_pipeline: LinePipeline,
@@ -116,18 +107,13 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     batch_image_start: Option<u32>,
     batch_image_bind_group: Option<wgpu::BindGroup>,
     draw_state: renderer_core::DrawState,
-    layer_texture_pool: Vec<PooledTexture>,
+    layer_texture_pool: LayerTexturePool,
     /// A mask source recorded and closed, waiting for the layer it applies to. See [`LayerMask`](renderer_core::LayerMask).
     pending_mask: Option<steps::MaskSource>,
-    shadow_capture_pool: Vec<PooledTexture>,
     // Keyed by a hash of all pending shadow instances, so unchanged shadows skip the per-frame create-and-bind.
     shadow_instances_cache: Option<(u64, wgpu::Buffer, wgpu::BindGroup)>,
     // Keyed by a hash of their draw commands and layer params, so unchanged static layers skip their whole render pass and composite directly.
-    layer_resolved_cache: HashMap<u64, (wgpu::Texture, wgpu::TextureView, u64)>,
-    // Front is least-recently-used, back is most-recently-used.
-    layer_resolved_cache_order: VecDeque<u64>,
-    // Set per frame to 4 * width * height.
-    layer_cache_pixel_budget: u64,
+    layer_resolved_cache: Cache<u64, (wgpu::Texture, wgpu::TextureView)>,
     // Both the idle-frame fast-path source and the MSAA resolve target each active frame.
     retained_texture: Option<wgpu::Texture>,
     retained_view: Option<wgpu::TextureView>,
@@ -150,6 +136,15 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     prev_image_hash: u64,
     // `None` headless. Kept alive otherwise, so wgpu's surface stays valid for its lifetime.
     _window: Option<std::sync::Arc<W>>,
+}
+
+// Room for four times the surface, so a few layers that cover it, each drawn over the other, stay resolved at once.
+fn layer_cache(width: u32, height: u32) -> Cache<u64, (wgpu::Texture, wgpu::TextureView)> {
+    let surface = width as usize * height as usize * 4;
+    Cache::new(
+        Policy::new(4 * surface).idle(renderer_cache::limits::GPU_GEOMETRY_IDLE),
+        crate::caches::resolved_bytes,
+    )
 }
 
 // RENDER_ATTACHMENT for the final draw, COPY_SRC for `read_rgba`, COPY_DST for the single-sample copy path.
@@ -681,14 +676,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             tracing::warn!(path = %path.display(), %error, "could not keep the pipeline cache");
         }
 
-        // So the common case of few layers per frame never allocates during rendering.
-        let viewport_pool = UniformPool::new(
-            &device,
-            &pass_layouts.viewport,
-            "telar-layer-vp-pool",
-            crate::limits::VIEWPORT_POOL_SIZE,
-        );
-        let clip_pool = UniformPool::new(&device, &pass_layouts.clip, "telar-clip-pool", 0);
+        let viewport_pool = UniformPool::new(&pass_layouts.viewport, "telar-layer-vp-pool");
+        let clip_pool = UniformPool::new(&pass_layouts.clip, "telar-clip-pool");
         let (_, unclipped) =
             uniform_bind_group(&device, &pass_layouts.clip, "telar-unclipped", &Clip::NONE);
 
@@ -708,8 +697,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             viewport_pool,
             clip_pool,
             unclipped,
-            texture_pool: Vec::new(),
-            max_texture_pool_per_size: crate::limits::MAX_TEXTURE_POOL_PER_SIZE,
+            backdrop_pool: BackdropPool::new(),
             rect_pipeline,
             text_pipeline,
             line_pipeline,
@@ -750,13 +738,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             batch_image_start: None,
             batch_image_bind_group: None,
             draw_state: renderer_core::DrawState::new(),
-            layer_texture_pool: Vec::new(),
+            layer_texture_pool: LayerTexturePool::new(),
             pending_mask: None,
-            shadow_capture_pool: Vec::new(),
             shadow_instances_cache: None,
-            layer_resolved_cache: HashMap::new(),
-            layer_resolved_cache_order: VecDeque::new(),
-            layer_cache_pixel_budget: 0,
+            layer_resolved_cache: layer_cache(0, 0),
             retained_texture: None,
             retained_view: None,
             offscreen_output: None,
@@ -898,30 +883,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
         self.config = Some(config);
         self.viewport_dirty = true;
-        // At one sample the resolve is a texture copy, the idle-blit samples this texture directly, and a scroll copies its moved pixels back in. A multisample texture can be none of those, so the extra usages are added only on the single-sample branch.
-        let msaa_usage = if self.msaa_samples == 1 {
-            wgpu::TextureUsages::RENDER_ATTACHMENT
-                | wgpu::TextureUsages::COPY_SRC
-                | wgpu::TextureUsages::COPY_DST
-                | wgpu::TextureUsages::TEXTURE_BINDING
-        } else {
-            wgpu::TextureUsages::RENDER_ATTACHMENT
-        };
-        self.msaa_texture = Some(self.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("telar-msaa"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: self.msaa_samples,
-            dimension: wgpu::TextureDimension::D2,
-            format: self.surface_format,
-            usage: msaa_usage,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        }));
+        self.msaa_texture = Some(self.create_frame_target());
         // At one sample the frame is never resolved out to this texture, which serves instead as the staging point a scroll bounces its moved pixels through — both ends of that, so both copy usages.
         let retained_usage = if self.msaa_samples == 1 {
             wgpu::TextureUsages::RENDER_ATTACHMENT
@@ -959,6 +921,50 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
         // So a scroll blit is never applied across a size change.
         self.prev_commands.clear();
+    }
+
+    /// The texture every frame that does not go straight to the surface is drawn in.
+    fn create_frame_target(&self) -> wgpu::Texture {
+        // At one sample the resolve is a texture copy, the idle-blit samples this texture directly, and a scroll copies its moved pixels back in. A multisample texture can be none of those, so the extra usages are added only on the single-sample branch.
+        let msaa_usage = if self.msaa_samples == 1 {
+            wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_SRC
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::TEXTURE_BINDING
+        } else {
+            wgpu::TextureUsages::RENDER_ATTACHMENT
+        };
+        self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("telar-msaa"),
+            size: wgpu::Extent3d {
+                width: self.width,
+                height: self.height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: self.msaa_samples,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.surface_format,
+            usage: msaa_usage,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        })
+    }
+
+    /// Lets go of every texture only a frame in flight needs, and of what no recent frame drew.
+    fn drop_scratch(&mut self) {
+        self.layer_texture_pool.clear();
+        self.backdrop_pool.clear();
+        self.blur_pipeline.clear();
+        self.viewport_pool.clear();
+        self.clip_pool.clear();
+        self.composite_pipeline.clear();
+        self.retained_blit_pipeline.clear();
+        self.layer_resolved_cache.sweep();
+        // With more than one sample it is resolved at the end of each frame and says nothing about the last one; with one, it is the last one.
+        if self.msaa_samples > 1 {
+            self.msaa_texture = None;
+        }
     }
 
     fn clear_pending(&mut self) {

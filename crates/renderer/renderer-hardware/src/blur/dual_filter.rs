@@ -17,7 +17,7 @@ impl BlurPipeline {
     ) -> (wgpu::Texture, wgpu::TextureView) {
         let iterations = ((sigma / 4.0).ceil() as u32).clamp(1, 4);
 
-        // Clone the Arc-backed handles, so the loops keep using them while `take_pooled_texture` borrows `&mut self`.
+        // Clone the Arc-backed handles, so the loops keep using them while `take` borrows `&mut self`.
         let downsample_pipeline = self.downsample_pipeline.clone();
         let upsample_pipeline = self.upsample_pipeline.clone();
         let bind_group_layout = self.bind_group_layout.clone();
@@ -33,7 +33,7 @@ impl BlurPipeline {
         for i in 0..iterations {
             let dst_w = (src_w / 2).max(1);
             let dst_h = (src_h / 2).max(1);
-            let (tex, view) = self.take_pooled_texture(device, dst_w, dst_h);
+            let (tex, view) = self.take(device, dst_w, dst_h);
             {
                 let source_view: &wgpu::TextureView = if i == 0 {
                     src_view
@@ -75,7 +75,7 @@ impl BlurPipeline {
         let mut output: Option<(wgpu::Texture, wgpu::TextureView)> = None;
         for i in (0..iterations).rev() {
             let (out_w, out_h) = (down_levels[i as usize].2, down_levels[i as usize].3);
-            let (out_tex, out_view) = self.take_pooled_texture(device, out_w, out_h);
+            let (out_tex, out_view) = self.take(device, out_w, out_h);
             {
                 let source_view = current_view.as_ref().expect("up-sample source view");
                 let params = BlurParams {
@@ -110,51 +110,13 @@ impl BlurPipeline {
 
         // Nothing reads them now, so they can be reused on the next call.
         for (tex, view, _, _) in down_levels {
-            let (w, h) = (tex.size().width, tex.size().height);
-            self.intermediate_pool.push((tex, view, w, h));
+            self.give_back(tex, view);
         }
         for (tex, view) in up_intermediates {
-            let (w, h) = (tex.size().width, tex.size().height);
-            self.intermediate_pool.push((tex, view, w, h));
+            self.give_back(tex, view);
         }
 
         output.expect("dual-filter always runs at least one iteration")
-    }
-
-    // Callers always render with `LoadOp::Clear`, so stale pooled contents are harmless.
-    fn take_pooled_texture(
-        &mut self,
-        device: &Device,
-        width: u32,
-        height: u32,
-    ) -> (wgpu::Texture, wgpu::TextureView) {
-        let texture_usage =
-            wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
-        if let Some(pos) = self
-            .intermediate_pool
-            .iter()
-            .position(|(_, _, w, h)| *w == width && *h == height)
-        {
-            let (t, v, _, _) = self.intermediate_pool.remove(pos);
-            return (t, v);
-        }
-        let t = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("telar-blur-mip"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: self.format,
-            usage: texture_usage,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        let v = t.create_view(&wgpu::TextureViewDescriptor::default());
-        (t, v)
     }
 
     #[allow(clippy::too_many_arguments)]

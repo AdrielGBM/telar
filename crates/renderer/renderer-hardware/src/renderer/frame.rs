@@ -2,10 +2,11 @@
 
 use super::*;
 
-use super::pool::{bucket_size, return_pooled_texture, take_layer_textures, take_pooled_texture};
+use super::pool::{BACKDROP_USAGE, bucket_size, scratch_texture, take_layer_textures};
 use super::shadow::{ShadowCacheKind, ShadowKind};
 use super::steps::{Boundary, LayerAccum, MaskSource, merge_batches};
 use crate::composite::{MaskParams, RoundedArea};
+use crate::primitives::layer::LayerTextures;
 use renderer_core::{BackdropBlur, LayerMask};
 
 // Built from the steps every frame; boxing `Boundary` would put a heap allocation on every layer boundary in the hot path.
@@ -84,13 +85,6 @@ pub(super) struct FrameContext {
     clear_color: Option<Color>,
     output: Option<wgpu::SurfaceTexture>,
     targets: Option<FrameTargets>,
-    frame_scratch_textures: Vec<(
-        u32,
-        u32,
-        wgpu::TextureFormat,
-        wgpu::Texture,
-        wgpu::TextureView,
-    )>,
 }
 
 /// A text style as it should be laid out under a matrix that scales.
@@ -291,6 +285,25 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         true
     }
 
+    fn idle_sweep_after(&self) -> Option<std::time::Duration> {
+        Some(renderer_cache::limits::GPU_GEOMETRY_IDLE)
+    }
+
+    fn sweep_idle_caches(&mut self) {
+        crate::caches::with_shared(|caches| caches.sweep());
+        self.free_what_was_dropped();
+    }
+
+    fn idle_release_after(&self) -> Option<std::time::Duration> {
+        Some(renderer_cache::limits::IDLE_RELEASE)
+    }
+
+    fn release_idle_buffers(&mut self) -> Option<std::time::Duration> {
+        self.drop_scratch();
+        self.free_what_was_dropped();
+        None
+    }
+
     fn forget_frames(&mut self) {
         self.prev_commands.clear();
         self.prev_generation = u64::MAX;
@@ -309,13 +322,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         self.scale_factor = scale_factor;
         self.incoming_generation = generation;
         if width != self.width || height != self.height || self.config.is_none() {
-            // Pooled layer textures are sized to the previous surface and unusable at the new size.
-            self.layer_texture_pool.clear();
-            // Backdrop-blur scratch textures are sized to the old surface.
-            self.texture_pool.clear();
-            // Cached layer textures are sized to the old surface, and their hashes encode the old dimensions.
-            self.layer_resolved_cache.clear();
-            self.layer_resolved_cache_order.clear();
+            self.drop_scratch();
+            // What it holds was clamped to the old surface.
+            self.layer_resolved_cache = layer_cache(width, height);
             self.width = width;
             self.height = height;
             if width > 0 && height > 0 {
@@ -334,14 +343,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
                 );
             }
         }
-        self.layer_cache_pixel_budget = 4 * self.width as u64 * self.height as u64;
         self.clear_pending();
         self.publish_cache_stats();
         // The previous frame was already submitted and presented, so its uniform buffers are no longer referenced by in-flight GPU work.
-        self.composite_pipeline.recycle_params_buffers();
-        self.retained_blit_pipeline.recycle_params_buffers();
-        self.viewport_pool.rewind();
-        self.clip_pool.rewind();
+        self.composite_pipeline.begin_frame();
+        self.retained_blit_pipeline.begin_frame();
+        self.viewport_pool.begin_frame();
+        self.clip_pool.begin_frame();
         Ok(())
     }
 
@@ -407,7 +415,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
             clear_color,
             output: None,
             targets: None,
-            frame_scratch_textures: Vec::new(),
         };
 
         if self.acquire_surface_and_upload(&mut ctx)? {
@@ -439,6 +446,44 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
 }
 
 impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRenderer<W> {
+    fn take_backdrop(&mut self, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
+        let size = (width, height);
+        self.backdrop_pool.take(&size).unwrap_or_else(|| {
+            scratch_texture(
+                &self.device,
+                "telar-backdrop",
+                size,
+                self.surface_format,
+                BACKDROP_USAGE,
+            )
+        })
+    }
+
+    /// Returns a backdrop once the passes that read it are recorded: the encoder runs them before any that the next to take it records.
+    fn give_backdrop(&mut self, backdrop: (wgpu::Texture, wgpu::TextureView)) {
+        let size = (backdrop.0.width(), backdrop.0.height());
+        self.backdrop_pool.give(size, backdrop);
+    }
+
+    fn end_frame(&mut self) {
+        self.layer_texture_pool.end_frame();
+        self.backdrop_pool.end_frame();
+        self.blur_pipeline.end_frame();
+        self.viewport_pool.end_frame();
+        self.clip_pool.end_frame();
+        self.composite_pipeline.end_frame();
+        self.retained_blit_pipeline.end_frame();
+        self.layer_resolved_cache.sweep();
+    }
+
+    /// Asks for the memory of what was dropped back now: it goes at the next maintenance, and with no frame coming nothing else would do one.
+    fn free_what_was_dropped(&self) {
+        let _gpu = renderer_core::gpu_sync::render_guard();
+        if let Err(error) = self.device.poll(wgpu::PollType::Poll) {
+            tracing::warn!("could not free idle GPU memory: {error:?}");
+        }
+    }
+
     fn try_idle_blit(
         &mut self,
         direct_to_surface: bool,
@@ -697,7 +742,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         renderer_core::hash_draw_commands(&commands[accum.command_start..cmd_idx]);
                     let mut h = FxHasher::default();
                     base.hash(&mut h);
-                    accum.opacity.to_bits().hash(&mut h);
                     // Unclamped floored world bounds, not the offsets max'd to 0, so different scroll positions with the same clamped offset do not alias to one cache entry and produce stale composites.
                     let (hash_bx, hash_by) = accum
                         .bounds
@@ -712,43 +756,32 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 } else {
                     None
                 };
-            let cache_hit = layer_hash.is_some_and(|h| self.layer_resolved_cache.contains_key(&h));
+            let resolved = layer_hash
+                .and_then(|hash| self.layer_resolved_cache.get(&hash))
+                .map(|(_, view)| view.clone());
             let bucket_w = bucket_size(texture_width);
             let bucket_h = bucket_size(texture_height);
-            if cache_hit {
-                let hash = layer_hash.unwrap();
+            if let Some(resolved) = resolved {
                 let uv_scale = [
                     texture_width as f32 / bucket_w as f32,
                     texture_height as f32 / bucket_h as f32,
                 ];
-                let bind_group = {
-                    let (_, cached_view, _) = &self.layer_resolved_cache[&hash];
-                    self.composite_pipeline.create_bind_group(
-                        &self.device,
-                        &self.queue,
-                        cached_view,
-                        CompositeParams {
-                            rect: [
-                                offset_x,
-                                offset_y,
-                                texture_width_logical as f32,
-                                texture_height_logical as f32,
-                            ],
-                            alpha: accum.opacity,
-                            rounded: None,
-                            content_uv_scale: uv_scale,
-                        },
-                    )
-                };
-                // Refresh the LRU position so reused layers are not evicted first.
-                if let Some(pos) = self
-                    .layer_resolved_cache_order
-                    .iter()
-                    .position(|k| *k == hash)
-                {
-                    self.layer_resolved_cache_order.remove(pos);
-                }
-                self.layer_resolved_cache_order.push_back(hash);
+                let bind_group = self.composite_pipeline.create_bind_group(
+                    &self.device,
+                    &self.queue,
+                    &resolved,
+                    CompositeParams {
+                        rect: [
+                            offset_x,
+                            offset_y,
+                            texture_width_logical as f32,
+                            texture_height_logical as f32,
+                        ],
+                        alpha: accum.opacity,
+                        rounded: None,
+                        content_uv_scale: uv_scale,
+                    },
+                );
                 // Dropped so they neither render nor leave dangling instance ranges.
                 self.pending_steps.truncate(accum.begin_step_index);
                 self.pending_instances
@@ -771,12 +804,16 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         .push(DrawStep::SetScissor { rect: Some(s) });
                 }
             } else {
-                let (msaa_texture, msaa_view, resolve_texture, resolve_view) = take_layer_textures(
+                let LayerTextures {
+                    msaa_texture,
+                    msaa_view,
+                    resolve_texture,
+                    resolve_view,
+                } = take_layer_textures(
                     &mut self.layer_texture_pool,
                     &self.layer_pipeline,
                     &self.device,
-                    bucket_w,
-                    bucket_h,
+                    (bucket_w, bucket_h),
                 );
                 // Physical bucket dimensions: `to_ndc` multiplies logical coords by the scale factor.
                 let layer_vp = Viewport::new(
@@ -933,12 +970,16 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         self.draw_state.push_clip(*rect);
         let bucket_w = bucket_size(texture_width);
         let bucket_h = bucket_size(texture_height);
-        let (msaa_texture, msaa_view, resolve_texture, resolve_view) = take_layer_textures(
+        let LayerTextures {
+            msaa_texture,
+            msaa_view,
+            resolve_texture,
+            resolve_view,
+        } = take_layer_textures(
             &mut self.layer_texture_pool,
             &self.layer_pipeline,
             &self.device,
-            bucket_w,
-            bucket_h,
+            (bucket_w, bucket_h),
         );
         // Physical bucket dimensions: `to_ndc` scales logical coords, so the size must be physical to map onto NDC.
         let layer_vp = Viewport::new(
@@ -1562,6 +1603,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             None
         };
         ctx.output = output;
+        if self.msaa_texture.is_none() {
+            self.msaa_texture = Some(self.create_frame_target());
+        }
 
         if self.viewport_dirty {
             let viewport = Viewport::new(
@@ -1822,14 +1866,12 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
             let cap_bucket_w = bucket_size(op.texture_width);
             let cap_bucket_h = bucket_size(op.texture_height);
-            let (cap_msaa_texture, cap_msaa_view, cap_resolve_texture, cap_resolve_view) =
-                take_layer_textures(
-                    &mut self.shadow_capture_pool,
-                    &self.layer_pipeline,
-                    &self.device,
-                    cap_bucket_w,
-                    cap_bucket_h,
-                );
+            let capture = take_layer_textures(
+                &mut self.layer_texture_pool,
+                &self.layer_pipeline,
+                &self.device,
+                (cap_bucket_w, cap_bucket_h),
+            );
 
             // Bucket dimensions: shadow-texture vertices are 0-based local coords, so the viewport must match the physical texture rather than the logical one.
             let vp_data = Viewport::new(
@@ -1853,12 +1895,12 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
             {
                 let cap_draw_view = if self.msaa_samples > 1 {
-                    &cap_msaa_view
+                    &capture.msaa_view
                 } else {
-                    &cap_resolve_view
+                    &capture.resolve_view
                 };
                 let cap_resolve_opt = if self.msaa_samples > 1 {
-                    Some(&cap_resolve_view)
+                    Some(&capture.resolve_view)
                 } else {
                     None
                 };
@@ -1908,7 +1950,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             let (blurred_texture, blurred_view) = self.blur_pipeline.apply(
                 &self.device,
                 &mut *encoder,
-                &cap_resolve_view,
+                &capture.resolve_view,
                 cap_bucket_w,
                 cap_bucket_h,
                 op.sigma,
@@ -1932,14 +1974,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     .shadow_resolved
                     .insert(key, (blurred_texture, blurred_view))
             });
-            self.shadow_capture_pool.push(PooledTexture {
-                msaa_texture: cap_msaa_texture,
-                msaa_view: cap_msaa_view,
-                resolve_texture: cap_resolve_texture,
-                resolve_view: cap_resolve_view,
-                bucket_width: cap_bucket_w,
-                bucket_height: cap_bucket_h,
-            });
+            self.layer_texture_pool
+                .give((cap_bucket_w, cap_bucket_h), capture);
         }
 
         // Recorded into the shared encoder and submitted with the main pass.
@@ -2140,7 +2176,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     #[allow(clippy::too_many_arguments)]
     fn fill_layer_backdrop(
         &mut self,
-        ctx: &mut FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         msaa_view: &wgpu::TextureView,
         resolve_view: &wgpu::TextureView,
@@ -2162,22 +2197,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
         let parent_msaa_view: &wgpu::TextureView = msaa_view;
 
-        // Superset usage, so any pooled texture of this size and format can serve as either the resolve target or the crop destination.
-        let scratch_usage = wgpu::TextureUsages::RENDER_ATTACHMENT
-            | wgpu::TextureUsages::COPY_SRC
-            | wgpu::TextureUsages::COPY_DST
-            | wgpu::TextureUsages::TEXTURE_BINDING;
-        let temp_resolve_entry = take_pooled_texture(
-            &self.device,
-            &mut self.texture_pool,
-            parent_w.max(1),
-            parent_h.max(1),
-            self.surface_format,
-            "telar-backdrop-resolve",
-            scratch_usage,
-        );
-        let temp_resolve = &temp_resolve_entry.3;
-        let temp_resolve_view = &temp_resolve_entry.4;
+        let whole = self.take_backdrop(parent_w.max(1), parent_h.max(1));
+        let (temp_resolve, temp_resolve_view) = &whole;
 
         if self.msaa_samples > 1 {
             let _resolve = crate::pass::color_pass(
@@ -2213,17 +2234,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             );
         }
 
-        let cropped_entry = take_pooled_texture(
-            &self.device,
-            &mut self.texture_pool,
-            crop_w,
-            crop_h,
-            self.surface_format,
-            "telar-backdrop-crop",
-            scratch_usage,
-        );
-        let cropped = &cropped_entry.3;
-        let cropped_view = &cropped_entry.4;
+        let crop = self.take_backdrop(crop_w, crop_h);
+        let (cropped, cropped_view) = &crop;
 
         encoder.copy_texture_to_texture(
             wgpu::TexelCopyTextureInfo {
@@ -2246,7 +2258,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         );
 
         // `blur.radius` is a CSS blur radius, which the blur pass takes as a sigma; the damage padding around a backdrop layer is derived from the same conversion, so a raw radius here would paint a spread wider than the region that was repainted for it.
-        let (_blurred_tex, blurred_view) = self.blur_pipeline.apply(
+        let (blurred, blurred_view) = self.blur_pipeline.apply(
             &self.device,
             &mut *encoder,
             cropped_view,
@@ -2284,15 +2296,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             backdrop_pass.set_bind_group(1, &backdrop_bg, &[]);
             backdrop_pass.draw(0..6, 0..1);
         }
-        // Held until after submit: returning them to the pool now would let a later layer in this same encoder reuse and overwrite them before the GPU reads them.
-        ctx.frame_scratch_textures.push(temp_resolve_entry);
-        ctx.frame_scratch_textures.push(cropped_entry);
+        self.blur_pipeline.give_back(blurred, blurred_view);
+        self.give_backdrop(crop);
+        self.give_backdrop(whole);
     }
 
     /// Draws a finished layer into the target beneath it: the parent layer, or the frame's own target when `parent` is `None`.
     fn composite_into_parent(
         &mut self,
-        ctx: &mut FrameContext,
+        ctx: &FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         parent: Option<&LayerTarget>,
         root_view: &wgpu::TextureView,
@@ -2306,7 +2318,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         // A masked composite binds its source where a blend reads its backdrop, and blends fixed-function (see `CompositePipeline::prepare_mask`).
         let backdrop = crate::composite::blend_shader_mode(composite.blend)
             .filter(|_| composite.mask.is_none())
-            .map(|_| self.copy_of_target(ctx, encoder, parent, root_view));
+            .map(|_| self.copy_of_target(encoder, parent, root_view));
+        let backdrop_group = backdrop.as_ref().map(|(_, view)| {
+            self.composite_pipeline
+                .backdrop_bind_group(&self.device, view)
+        });
         // At one sample, draws target the resolve view rather than the MSAA view; the wrong one lands composited content on a texture the outer layer never reads, making nested layers disappear.
         let (target_view, viewport_bind_group, attachment) = match parent {
             Some(layer) if self.msaa_samples > 1 => (
@@ -2338,7 +2354,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
         bind_place(&mut blit, viewport_bind_group, composite.clip);
         blit.set_bind_group(1, composite.bind_group, &[]);
-        if let Some(group) = composite.mask.or(backdrop.as_ref()) {
+        if let Some(group) = composite.mask.or(backdrop_group.as_ref()) {
             blit.set_bind_group(2, group, &[]);
         }
         if let Visible::Within(s) = scissor {
@@ -2346,40 +2362,30 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             blit.set_scissor_rect(x, y, w, h);
         }
         blit.draw(0..6, 0..1);
+        drop(blit);
+        if let Some(backdrop) = backdrop {
+            self.give_backdrop(backdrop);
+        }
     }
 
-    /// Copies the target a blended layer is about to composite into and binds the copy for the blend to read the backdrop from, taken at the composite rather than when the layer opened since nothing draws into the parent while one of its layers is open.
+    /// Copies the target a blended layer is about to composite into for the blend to read the backdrop from, taken at the composite rather than when the layer opened since nothing draws into the parent while one of its layers is open.
     fn copy_of_target(
         &mut self,
-        ctx: &mut FrameContext,
         encoder: &mut wgpu::CommandEncoder,
         parent: Option<&LayerTarget>,
         root_view: &wgpu::TextureView,
-    ) -> wgpu::BindGroup {
+    ) -> (wgpu::Texture, wgpu::TextureView) {
         let (width, height) = parent.map_or((self.width, self.height), |layer| {
             (layer.attachment.width, layer.attachment.height)
         });
-        // The same usages the backdrop-blur scratch asks for, so one pool serves both.
-        let usage = wgpu::TextureUsages::RENDER_ATTACHMENT
-            | wgpu::TextureUsages::COPY_SRC
-            | wgpu::TextureUsages::COPY_DST
-            | wgpu::TextureUsages::TEXTURE_BINDING;
-        let copy = take_pooled_texture(
-            &self.device,
-            &mut self.texture_pool,
-            width.max(1),
-            height.max(1),
-            self.surface_format,
-            "telar-blend-backdrop",
-            usage,
-        );
+        let copy = self.take_backdrop(width.max(1), height.max(1));
         if self.msaa_samples > 1 {
             let samples = parent.map_or(root_view, |layer| &layer.msaa_view);
             let _resolve = crate::pass::color_pass(
                 encoder,
                 "telar-blend-backdrop-resolve",
                 samples,
-                Some(&copy.4),
+                Some(&copy.1),
                 crate::pass::load_store(),
             );
         } else {
@@ -2392,7 +2398,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             };
             encoder.copy_texture_to_texture(
                 texel_copy(source, wgpu::Origin3d::ZERO),
-                texel_copy(&copy.3, wgpu::Origin3d::ZERO),
+                texel_copy(&copy.0, wgpu::Origin3d::ZERO),
                 wgpu::Extent3d {
                     width,
                     height,
@@ -2400,12 +2406,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 },
             );
         }
-        let bind_group = self
-            .composite_pipeline
-            .backdrop_bind_group(&self.device, &copy.4);
-        // Held until after submit, like the backdrop-blur scratch: back in the pool now, a later layer in this encoder could overwrite it before the GPU reads it.
-        ctx.frame_scratch_textures.push(copy);
-        bind_group
+        copy
     }
 
     /// Moves the scrolled pixels of the single-sample target, which is the very texture the previous frame is still in.
@@ -2673,7 +2674,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
                     if let Some(blur) = backdrop_blur {
                         self.fill_layer_backdrop(
-                            ctx,
                             encoder,
                             &msaa_view,
                             &resolve_view,
@@ -2745,44 +2745,18 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
                     if let Some(hash) = cache_hash {
                         // Retained so the next frame can composite it directly. The MSAA half is consumed by the resolve, so it drops rather than returning to the pool.
-                        let pixel_count =
-                            layer.attachment.width as u64 * layer.attachment.height as u64;
-                        self.layer_resolved_cache.insert(
-                            hash,
-                            (layer.resolve_texture, layer.resolve_view, pixel_count),
-                        );
-                        self.layer_resolved_cache_order.push_back(hash);
-                        let mut total_pixels: u64 = self
-                            .layer_resolved_cache
-                            .values()
-                            .map(|(_, _, px)| *px)
-                            .sum();
-                        while total_pixels > self.layer_cache_pixel_budget {
-                            match self.layer_resolved_cache_order.pop_front() {
-                                Some(oldest) if oldest == hash => {
-                                    // Never evict the entry just inserted; if it alone exceeds the budget, keep it for this frame.
-                                    self.layer_resolved_cache_order.push_front(oldest);
-                                    break;
-                                }
-                                Some(oldest) => {
-                                    if let Some((_, _, px)) =
-                                        self.layer_resolved_cache.remove(&oldest)
-                                    {
-                                        total_pixels = total_pixels.saturating_sub(px);
-                                    }
-                                }
-                                None => break,
-                            }
-                        }
+                        self.layer_resolved_cache
+                            .insert(hash, (layer.resolve_texture, layer.resolve_view));
                     } else {
-                        self.layer_texture_pool.push(PooledTexture {
-                            msaa_texture: layer.msaa_texture,
-                            msaa_view: layer.msaa_view,
-                            resolve_texture: layer.resolve_texture,
-                            resolve_view: layer.resolve_view,
-                            bucket_width: layer.attachment.width,
-                            bucket_height: layer.attachment.height,
-                        });
+                        self.layer_texture_pool.give(
+                            (layer.attachment.width, layer.attachment.height),
+                            LayerTextures {
+                                msaa_texture: layer.msaa_texture,
+                                msaa_view: layer.msaa_view,
+                                resolve_texture: layer.resolve_texture,
+                                resolve_view: layer.resolve_view,
+                            },
+                        );
                     }
                 }
 
@@ -2853,7 +2827,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             targets,
             output,
             clear_color,
-            mut frame_scratch_textures,
             ..
         } = ctx;
         let FrameTargets {
@@ -2945,14 +2918,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
-        // The encoder is submitted, so no in-flight pass within this frame can alias these textures.
-        for entry in frame_scratch_textures.drain(..) {
-            return_pooled_texture(
-                &mut self.texture_pool,
-                entry,
-                self.max_texture_pool_per_size,
-            );
-        }
+        self.end_frame();
 
         // Headless has no swapchain: the frame already lives in `offscreen_output`.
         if let Some(output) = output {

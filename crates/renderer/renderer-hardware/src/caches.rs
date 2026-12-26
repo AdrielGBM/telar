@@ -16,8 +16,8 @@ use crate::primitives::image::Wrap;
 use crate::primitives::path::PathTessCache;
 use crate::renderer::shadow::ShadowCacheKey;
 
-/// VRAM held by one resolved shadow texture, which is always `Rgba8Unorm`.
-fn resolved_shadow_bytes(resolved: &(wgpu::Texture, wgpu::TextureView)) -> usize {
+/// VRAM held by one resolved shadow or layer, whose texels are always four bytes.
+pub(crate) fn resolved_bytes(resolved: &(wgpu::Texture, wgpu::TextureView)) -> usize {
     (resolved.0.width() as usize)
         .saturating_mul(resolved.0.height() as usize)
         .saturating_mul(4)
@@ -410,10 +410,17 @@ impl SharedCaches {
                 ..Default::default()
             }),
             path_tess: PathTessCache::new(renderer_cache::limits::GPU_PATH_TESS),
-            shadow_resolved: Cache::new(renderer_cache::limits::GPU_SHADOW, resolved_shadow_bytes),
+            shadow_resolved: Cache::new(renderer_cache::limits::GPU_SHADOW, resolved_bytes),
             atlas: SharedAtlas::new(device),
             images: SharedImages::new(device, renderer_cache::limits::GPU_TEXTURE),
         }
+    }
+
+    /// Lets go of the GPU resources nothing has drawn within their horizon. The glyphs and shaped text are left to the longer one they have.
+    pub(crate) fn sweep(&mut self) {
+        self.path_tess.sweep();
+        self.shadow_resolved.sweep();
+        self.images.textures.sweep();
     }
 
     pub(crate) fn stats(&self) -> Vec<renderer_cache::CacheStat> {

@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use renderer_cache::ScratchPool;
 use renderer_core::BlendMode;
 use wgpu::util::DeviceExt;
 
@@ -96,10 +97,7 @@ pub(crate) struct CompositePipeline {
     blend_variants: HashMap<BlendMode, wgpu::RenderPipeline>,
     // Built the first time a layer composites through a mask with that blend, for the same reason.
     mask_variants: HashMap<BlendMode, wgpu::RenderPipeline>,
-    // Popped by `create_bind_group`, which pushes the used buffer into `params_buffer_in_use`.
-    params_buffer_pool: Vec<wgpu::Buffer>,
-    // Kept alive until the frame's GPU work is submitted, then recycled at the next `begin_frame`.
-    params_buffer_in_use: Vec<wgpu::Buffer>,
+    params_buffers: ScratchPool<(), wgpu::Buffer>,
 }
 
 #[derive(Clone)]
@@ -274,8 +272,7 @@ impl CompositePipeline {
             target,
             blend_variants: HashMap::new(),
             mask_variants: HashMap::new(),
-            params_buffer_pool: Vec::new(),
-            params_buffer_in_use: Vec::new(),
+            params_buffers: ScratchPool::new(),
         }
     }
 
@@ -409,10 +406,16 @@ impl CompositePipeline {
         })
     }
 
-    // Must run once per frame before any `create_bind_group`, and after the previous frame's submit, so the buffers are no longer referenced by in-flight GPU work.
-    pub(crate) fn recycle_params_buffers(&mut self) {
-        self.params_buffer_pool
-            .append(&mut self.params_buffer_in_use);
+    pub(crate) fn begin_frame(&mut self) {
+        self.params_buffers.begin_frame();
+    }
+
+    pub(crate) fn end_frame(&mut self) {
+        self.params_buffers.end_frame();
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.params_buffers.clear();
     }
 
     pub(crate) fn create_bind_group(
@@ -424,7 +427,7 @@ impl CompositePipeline {
     ) -> wgpu::BindGroup {
         let params = CompositeParamsRaw::from(params);
         // Reuses a pooled buffer, writing params in place, or creates one on a miss. COPY_DST is required for `queue.write_buffer`.
-        let params_buf = match self.params_buffer_pool.pop() {
+        let params_buf = match self.params_buffers.take(&()) {
             Some(buf) => {
                 queue.write_buffer(&buf, 0, bytemuck::bytes_of(&params));
                 buf
@@ -453,8 +456,7 @@ impl CompositePipeline {
                 },
             ],
         });
-        // Retained for the frame; returned to the pool by `recycle_params_buffers` next frame.
-        self.params_buffer_in_use.push(params_buf);
+        self.params_buffers.give_after_frame((), params_buf);
         bind_group
     }
 }

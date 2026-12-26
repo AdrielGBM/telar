@@ -168,6 +168,11 @@ impl PathTessCache {
         }
     }
 
+    pub(crate) fn sweep(&mut self) {
+        self.fill.sweep();
+        self.stroke.sweep();
+    }
+
     pub(crate) fn stats(&self) -> [renderer_cache::CacheStat; 2] {
         [
             self.fill.stat("gpu.path_fill"),

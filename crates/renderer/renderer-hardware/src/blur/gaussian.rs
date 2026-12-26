@@ -14,58 +14,14 @@ impl BlurPipeline {
         height: u32,
         sigma: f32,
     ) -> (wgpu::Texture, wgpu::TextureView) {
-        let texture_usage =
-            wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
+        let (intermediate, intermediate_view) = self.take(device, width, height);
+        let (output, output_view) = self.take(device, width, height);
 
         // Extracted before the closure so rustc counts them as reads.
         let pipeline = &self.pipeline;
         let bind_group_layout = &self.bind_group_layout;
         let sampler = &self.sampler;
         let use_immediates = self.use_immediates;
-
-        let (intermediate, intermediate_view) = if let Some(pos) = self
-            .intermediate_pool
-            .iter()
-            .position(|(_, _, w, h)| *w == width && *h == height)
-        {
-            let (t, v, _, _) = self.intermediate_pool.remove(pos);
-            (t, v)
-        } else {
-            let t = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("telar-blur-intermediate"),
-                size: wgpu::Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: self.format,
-                usage: texture_usage,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
-            let v = t.create_view(&wgpu::TextureViewDescriptor::default());
-            (t, v)
-        };
-
-        let output = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("telar-blur-output"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: self.format,
-            usage: texture_usage,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        let output_view = output.create_view(&wgpu::TextureViewDescriptor::default());
 
         let texture_size = [width as f32, height as f32];
 
@@ -159,9 +115,7 @@ impl BlurPipeline {
             pass.draw(0..6, 0..1);
         }
 
-        // The horizontal pass loads with Clear, so stale contents from a previous call are overwritten.
-        self.intermediate_pool
-            .push((intermediate, intermediate_view, width, height));
+        self.give_back(intermediate, intermediate_view);
 
         (output, output_view)
     }
