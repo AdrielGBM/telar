@@ -143,7 +143,7 @@ impl SliderMark {
 
 /// One thumb or several dragged along a track over a range, or stepped with the arrow keys: a value, or several ([`SliderValue`]), picked by position.
 ///
-/// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard, and one on a thumb moves it only as the pointer does. Escape, another button or the window losing focus before letting go puts back what the stroke moved. The arrows step it, Shift and Alt scaling the step, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. Every change goes through its [`transaction`](SliderProps::transaction), a drag as one. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
+/// Each thumb is a slider to a reader, called by the label (and by its place among several), with its value in the range, or the words [`format`](SliderProps::format) gives it. A press on the track takes the thumb nearest it there and gives it the keyboard, and one on a thumb moves it only as the pointer does. Escape, another button or the window losing focus before letting go puts back what the stroke moved. The arrows step it, Shift taking ten steps and Alt a tenth of one, finer than a drag lands on, Page Up and Page Down by a tenth of the range, Home and End to as far as it goes. Every change goes through its [`transaction`](SliderProps::transaction), a drag as one. A thumb never passes another. Across, the fill and the thumbs run from the inline start, and the arrows that point along the line follow it; up a vertical slider, they rise.
 ///
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: SliderValue> {
@@ -377,6 +377,8 @@ fn mark_labels(
 struct Grab {
     index: usize,
     on_thumb: Option<OnThumb>,
+    /// Whether the stroke has moved the thumb it holds, so it is that one until it is let go.
+    moved: bool,
 }
 
 /// A thumb pressed where it stands, which moves by what the pointer does rather than jump to be centered under it.
@@ -398,6 +400,17 @@ pub(crate) fn nearest<T: SliderValue>(value: &T, at: f32) -> usize {
         }
     }
     best
+}
+
+/// Of the thumbs standing where `index` stands, the one that can move toward `at`: the last of them toward the end of the range, the first toward its start.
+fn parting<T: SliderValue>(value: &T, index: usize, at: f32) -> usize {
+    let stands = value.thumb(index);
+    let mut together = (0..T::THUMBS).filter(|&other| value.thumb(other) == stands);
+    match at > stands {
+        true => together.next_back(),
+        false => together.next(),
+    }
+    .unwrap_or(index)
 }
 
 let step = props.step;
@@ -483,20 +496,22 @@ let page = match step {
     None => (max - min) / 10.0,
 };
 let edits = Edits::new(transaction, on_change);
-let commit: Handler<fn(usize, f32) -> bool> = Handler::from(move |index: usize, at: f32| {
-    let now = value.peek();
-    let low = match index {
-        0 => min,
-        _ => now.thumb(index - 1),
-    };
-    let high = match index + 1 == T::THUMBS {
-        true => max,
-        false => now.thumb(index + 1),
-    };
-    let at = at.clamp(low, high);
-    let at = step.map_or(at, |step| shared::landed(at, min, step));
-    edits.set(now.with_thumb(index, at))
-});
+// `fineness` is how much of a step the change is worked out in: the whole one, or the tenth Alt asks an arrow for, whose decimals a value moved by it lands on.
+let commit: Handler<fn(usize, f32, f32) -> bool> =
+    Handler::from(move |index: usize, at: f32, fineness: f32| {
+        let now = value.peek();
+        let low = match index {
+            0 => min,
+            _ => now.thumb(index - 1),
+        };
+        let high = match index + 1 == T::THUMBS {
+            true => max,
+            false => now.thumb(index + 1),
+        };
+        let at = at.clamp(low, high);
+        let at = step.map_or(at, |step| shared::landed(at, min, step * fineness));
+        edits.set(now.with_thumb(index, at))
+    });
 let said = {
     let format = format.clone();
     move |at: f32| {
@@ -530,7 +545,10 @@ for index in 0..T::THUMBS {
     let painted = paint.clone();
     let shift = {
         let (commit, value) = (commit, value.clone());
-        move |distance: f32| commit.run(index, value.peek().thumb(index) + distance)
+        move |distance: f32, factor: f32| {
+            let at = value.peek().thumb(index) + distance * factor;
+            commit.run(index, at, factor.min(1.0))
+        }
     };
     let name = {
         let label = label.clone();
@@ -572,14 +590,14 @@ for index in 0..T::THUMBS {
         .on_step({
             let shift = shift.clone();
             move |step| match step {
-                Step::Increment => shift(stride),
-                Step::Decrement => shift(-stride),
+                Step::Increment => shift(stride, 1.0),
+                Step::Decrement => shift(-stride, 1.0),
             }
         })
         .on_assign(move |assigned| {
             assigned
                 .reading()
-                .is_some_and(|reading| commit.run(index, snap(reading.now() as f32)))
+                .is_some_and(|reading| commit.run(index, snap(reading.now() as f32), 1.0))
         })
         .on_key(move |key: &telar::Key| {
             use telar::NamedKey::*;
@@ -589,14 +607,14 @@ for index in 0..T::THUMBS {
             };
             let factor = telar::step_factor(telar::modifiers());
             match key {
-                telar::Key::Named(ArrowUp) => shift(stride * factor),
-                telar::Key::Named(ArrowDown) => shift(-stride * factor),
-                telar::Key::Named(ArrowRight) => shift(rising * stride * factor),
-                telar::Key::Named(ArrowLeft) => shift(-rising * stride * factor),
-                telar::Key::Named(PageUp) => shift(page),
-                telar::Key::Named(PageDown) => shift(-page),
-                telar::Key::Named(Home) => commit.run(index, min),
-                telar::Key::Named(End) => commit.run(index, max),
+                telar::Key::Named(ArrowUp) => shift(stride, factor),
+                telar::Key::Named(ArrowDown) => shift(-stride, factor),
+                telar::Key::Named(ArrowRight) => shift(rising * stride, factor),
+                telar::Key::Named(ArrowLeft) => shift(-rising * stride, factor),
+                telar::Key::Named(PageUp) => shift(page, 1.0),
+                telar::Key::Named(PageDown) => shift(-page, 1.0),
+                telar::Key::Named(Home) => commit.run(index, min, 1.0),
+                telar::Key::Named(End) => commit.run(index, max, 1.0),
                 _ => return false,
             };
             true
@@ -762,7 +780,7 @@ let lane = lane
                 let t = ((along - thumb / 2.0) / room).clamp(0.0, 1.0);
                 snap(min + t * (max - min))
             };
-            let grab = grabbed.get().unwrap_or_else(|| {
+            let mut grab = grabbed.get().unwrap_or_else(|| {
                 let now = value.peek();
                 let index = nearest(&now, at(along));
                 if let Some(id) = thumb_ids[index] {
@@ -777,20 +795,27 @@ let lane = lane
                         pressed: along,
                         off_center,
                     }),
+                    moved: false,
                 }
             });
-            grabbed.set(Some(grab));
             match grab.on_thumb {
                 Some(held) if held.pressed == along => {
                     edits.set(value.peek().with_thumb(grab.index, held.found));
                 }
-                Some(held) => {
-                    commit.run(grab.index, at(along - held.off_center));
-                }
-                None => {
-                    commit.run(grab.index, at(along));
+                held => {
+                    let to = at(along - held.map_or(0.0, |held| held.off_center));
+                    let now = value.peek();
+                    if !grab.moved && to != now.thumb(grab.index) {
+                        grab.index = parting(&now, grab.index, to);
+                        grab.moved = true;
+                        if let Some(id) = thumb_ids[grab.index] {
+                            focus::request(id);
+                        }
+                    }
+                    commit.run(grab.index, to, 1.0);
                 }
             }
+            grabbed.set(Some(grab));
         }
     })
     .on_drag_end({

@@ -329,6 +329,82 @@ fn a_press_moves_the_nearest_thumb_and_focuses_it() {
     widget.on_event(&release(across(rect, 0.1), middle(rect)));
 }
 
+/// Alt steps a slider with a step of its own a tenth of it, and the next bare arrow lands on the step's decimals again.
+#[test]
+fn alt_steps_finer_than_the_step_a_slider_was_given() {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    telar::focus::clear();
+    let value = signal(50.0f32);
+    let mut widget = slider(
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .max(100.0)
+            .step(1.0)
+            .build(),
+    )
+    .unwrap();
+    telar::focus::focus_next();
+    let mut arrow = |alt: bool| {
+        let held = telar::testing::hold(false, alt);
+        widget.on_event(&telar::testing::key_with(
+            telar::Key::Named(NamedKey::ArrowRight),
+            held,
+        ));
+        value.peek()
+    };
+    assert_eq!(arrow(true), 50.1);
+    assert_eq!(arrow(true), 50.2);
+    assert_eq!(arrow(false), 51.0);
+    telar::testing::reset_keyboard();
+}
+
+/// Two thumbs standing on one value, pressed where they stand and dragged either way, part: the one that can move that way does, and holds the keyboard.
+#[test]
+fn thumbs_standing_on_one_value_part_whichever_way_they_are_dragged() {
+    for (from, to, parted, held) in [
+        (0.5f32, 0.8f32, [0.5f32, 0.8f32], 1),
+        (0.5, 0.2, [0.2, 0.5], 0),
+        (0.0, 0.4, [0.0, 0.4], 1),
+        (1.0, 0.6, [0.6, 1.0], 0),
+    ] {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let value = signal([from, from]);
+        let mut widget = telar::testing::scoped(|| {
+            placed(
+                SliderProps::props()
+                    .value(value)
+                    .label("Frames")
+                    .label_hidden(true)
+                    .build(),
+                200.0,
+            )
+        });
+        let rect = lay_out(widget.layout_node());
+        for nudge in [0.0, 1.0, -1.0] {
+            value.set([from, from]);
+            let y = middle(rect);
+            let pressed = across(rect, from) + nudge;
+            let travel = across(rect, to) - across(rect, from);
+            widget.on_event(&press(pressed, y));
+            widget.on_event(&telar::testing::moved(pressed + travel, y));
+            widget.on_event(&release(pressed + travel, y));
+            let now = value.peek();
+            assert!(
+                now.iter()
+                    .zip(parted)
+                    .all(|(at, to)| (at - to).abs() < 1e-3),
+                "{now:?} dragged from {from} to {to}, pressed {nudge} off"
+            );
+            let thumb = telar::focus::tab_order()[held].id;
+            assert_eq!(telar::focus::current(), Some(thumb));
+        }
+    }
+}
+
 /// Two thumbs standing together part toward the press: the one that can move that way is taken.
 #[test]
 fn of_thumbs_standing_together_the_one_that_can_move_toward_the_press_is_taken() {
