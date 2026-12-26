@@ -151,15 +151,23 @@ impl ResizeGrowth {
 
 /// What a [`resize_handle`] writes a size into: a value bound to a signal, or a part of one, and how a size goes into it, such as one column's width among a table's. A drag edits it as one [`Transaction`], so Escape puts the whole value back as it stood, and every key step is one of its own.
 pub struct SizeEdit<T: 'static> {
-    target: Binding<T>,
+    transaction: Transaction<T>,
     apply: Rc<dyn Fn(&mut T, Size)>,
 }
 
-impl<T: 'static> SizeEdit<T> {
-    /// Writes into `target`, using `apply` to put a size into its value.
+impl<T: Clone + PartialEq + 'static> SizeEdit<T> {
+    /// Writes into `target`, through a transaction of its own, using `apply` to put a size into its value.
     pub fn new(target: impl Into<Binding<T>>, apply: impl Fn(&mut T, Size) + 'static) -> Self {
+        Self::through(Transaction::new(target), apply)
+    }
+
+    /// [`new`](Self::new) through the caller's `transaction`, which hears each drag and each key step as one commit, or as a revert where it ends as it began.
+    pub fn through(
+        transaction: Transaction<T>,
+        apply: impl Fn(&mut T, Size) + 'static,
+    ) -> Self {
         Self {
-            target: target.into(),
+            transaction,
             apply: Rc::new(apply),
         }
     }
@@ -168,7 +176,7 @@ impl<T: 'static> SizeEdit<T> {
 impl<T: 'static> Clone for SizeEdit<T> {
     fn clone(&self) -> Self {
         Self {
-            target: self.target.clone(),
+            transaction: self.transaction,
             apply: Rc::clone(&self.apply),
         }
     }
@@ -403,11 +411,7 @@ let thickness = props.thickness;
 let reach = props.reach;
 let divider = props.divider;
 let corner = props.corner;
-let SizeEdit {
-    target: edited,
-    apply,
-} = props.edits.clone();
-let transaction = Transaction::new(edited);
+let SizeEdit { transaction, apply } = props.edits.clone();
 let folding = props
     .collapsed
     .map(|collapsed| Folding::new(collapsed, props.collapsed_size));

@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, counted_press, hold, moved, named, press, release, scoped};
 use telar::{
-    Axis, Component, ComponentList, Delivery, Handler, LayoutItem, NamedKey, PressCount, Text,
-    focus,
+    Axis, Component, ComponentList, Delivery, Event, Handler, LayoutItem, NamedKey, PressCount,
+    Text, focus,
 };
 
 use telar::{
@@ -1335,4 +1335,43 @@ fn the_rule_between_rounded_panes_stops_short_of_their_curves() {
         assert_eq!(from, radius, "{direction:?}");
         assert_eq!(length, span - 2.0 * radius, "{direction:?}");
     }
+}
+
+/// A drag is one commit of the caller's transaction and a key step another, each in the unit the transaction holds the size in, and a drag given up is none.
+#[test]
+fn every_resize_is_one_commit_of_the_transaction() {
+    let commits: Rc<std::cell::RefCell<Vec<(f32, f32)>>> = Rc::default();
+    let share = signal(0.5f32);
+    let (sink, made) = (Rc::clone(&commits), Rc::new(Cell::new(None)));
+    let _owner = scoped(|| {
+        let transaction = telar::Transaction::new(share)
+            .on_commit(move |before, after| sink.borrow_mut().push((*before, *after)));
+        made.set(Some(transaction));
+    });
+    let transaction = made.get().expect("the transaction was made");
+    let props = SplitPaneProps::props()
+        .transaction(PaneSize::Fraction(transaction))
+        .build();
+    let mut laid = Split::held_as(props, panes(), |split| {
+        (split.bar_center(), split.mounted())
+    });
+    let ((x, y), tree) = &mut *laid;
+    let mut stroke = |last: Event| {
+        telar::testing::route(tree, &press(*x, *y));
+        telar::testing::route(tree, &moved(*x + 10.0, *y));
+        telar::testing::route(tree, &moved(*x + 40.0, *y));
+        telar::testing::route(tree, &last);
+        telar::testing::route(tree, &release(*x + 40.0, *y));
+    };
+    stroke(named(NamedKey::Escape));
+    assert!(commits.borrow().is_empty());
+    assert_eq!(share.get(), 0.5);
+
+    stroke(moved(*x + 40.0, *y));
+    let dragged = share.get();
+    assert!(dragged > 0.5 && dragged < 1.0, "{dragged}");
+    assert_eq!(*commits.borrow(), [(0.5, dragged)]);
+
+    telar::testing::route(tree, &named(NamedKey::ArrowLeft));
+    assert_eq!(commits.borrow().len(), 2);
 }

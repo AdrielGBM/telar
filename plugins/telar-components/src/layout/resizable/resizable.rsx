@@ -35,6 +35,9 @@ pub struct Props {
     /// Size of the content in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). `None` (the default) is a resizable that keeps its own size, starting at 240 × 160.
     #[props(some, into, default)]
     pub content_size: Option<Binding<Size>>,
+    /// The transaction every change of the size goes through, joining one already open on the same value: a drag of either edge or of the corner is one commit and a key step another, so an application with a history of its own adds a step to it on each, and one that ends where it began is heard as a revert. `None` makes one over the size.
+    #[props(some, default)]
+    pub transaction: Option<Transaction<Size>>,
     /// Smallest size of the content, in px.
     #[props(default)]
     pub min: Size,
@@ -76,12 +79,17 @@ if max.width < min.width || max.height < min.height {
         "resizable: its max {max:?} is below its min {min:?}"
     )));
 }
-let size: Binding<Size> = props
-    .content_size
-    .clone()
-    .unwrap_or_else(|| signal(DEFAULT_SIZE).into());
+let transaction = props.transaction.unwrap_or_else(|| {
+    Transaction::new(
+        props
+            .content_size
+            .clone()
+            .unwrap_or_else(|| signal(DEFAULT_SIZE).into()),
+    )
+});
+let size = transaction.target();
 let edges = props.edges;
-let edits = SizeEdit::new(size.clone(), |size: &mut Size, next| *size = next);
+let edits = SizeEdit::through(transaction, |size: &mut Size, next| *size = next);
 let shown = memo(move || {
     let size = size.get();
     Size::new(

@@ -148,19 +148,19 @@ impl Limits {
     }
 }
 
-/// The sized pane's size along the split, bound in the unit it keeps while the split itself is resized. A drag or a key writes it back in the same unit.
-#[derive(Clone)]
-pub enum PaneSize {
+/// The sized pane's size along the split, in the unit it keeps while the split itself is resized, which a drag or a key writes it back in: a binding of the value, or the [`Transaction`] its changes go through.
+#[derive(Clone, Copy)]
+pub enum PaneSize<S = Binding<f32>> {
     /// In px: the pane keeps its size while the split grows, as a sidebar does.
-    Px(Binding<f32>),
+    Px(S),
     /// As a share of the whole split, from `0.0` to `1.0`: both panes keep their proportion while the split grows.
-    Fraction(Binding<f32>),
+    Fraction(S),
 }
 
-impl PaneSize {
-    fn bound(&self) -> Binding<f32> {
+impl<S> PaneSize<S> {
+    fn into_inner(self) -> S {
         match self {
-            Self::Px(bound) | Self::Fraction(bound) => bound.clone(),
+            Self::Px(size) | Self::Fraction(size) => size,
         }
     }
 
@@ -287,6 +287,9 @@ pub struct Props {
     /// Size of the sized pane along the split, in px or as a share of the split, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). It keeps the size a collapse will restore, so a caller persisting it never stores zero. `None` (the default) is a split that keeps its own size, starting at 240 px.
     #[props(some, default)]
     pub pane_size: Option<PaneSize>,
+    /// The transaction every change of the size goes through, in the unit it holds the size in, joining one already open on the same value: a drag is one commit and a key step another, so an application with a history of its own adds a step to it on each, and one that ends where it began is heard as a revert. `None` makes one over the size.
+    #[props(some, default)]
+    pub transaction: Option<PaneSize<Transaction<f32>>>,
     /// Smallest size of the sized pane. Nothing by default.
     #[props(default = PaneLimit::Px(0.0))]
     pub min: PaneLimit,
@@ -334,12 +337,12 @@ let orientation = props.orientation;
 let sized = props.sized;
 let collapsible = props.collapsible;
 let divider = props.divider;
-let pane_size = props
-    .pane_size
-    .clone()
-    .unwrap_or_else(|| PaneSize::Px(signal(DEFAULT_SIZE).into()));
-let unit = pane_size.unit();
-let size = pane_size.bound();
+let (unit, transaction) = match (props.transaction, props.pane_size.clone()) {
+    (Some(transaction), _) => (transaction.unit(), transaction.into_inner()),
+    (None, Some(size)) => (size.unit(), Transaction::new(size.into_inner())),
+    (None, None) => (Unit::Px, Transaction::new(signal(DEFAULT_SIZE))),
+};
+let size = transaction.target();
 let sizing = Sizing {
     orientation,
     unit,
@@ -351,7 +354,6 @@ let collapsed: Binding<bool> = props
     .clone()
     .unwrap_or_else(|| signal(false).into());
 let folding = Folding::new(collapsed, Reactive::constant(sizing.collapsed_size));
-let transaction = Transaction::new(size.clone());
 let tokens = memo(SplitPaneTokens::current);
 let sized_rect = signal(Rect::default());
 let rest_rect = signal(Rect::default());

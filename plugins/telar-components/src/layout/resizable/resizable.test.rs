@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use telar::testing::route;
 use telar::testing::{hold, key_with, moved, named, press, release};
 use telar::{ComponentList, Direction, DrawCommand, Event, Rect, focus, relayout_if_dirty};
@@ -789,4 +791,47 @@ fn the_corner_is_caught_from_either_edge_within_its_reach() {
         Size::new(340.0, 220.0),
         "away from the corner, one way"
     );
+}
+
+/// A drag of the corner, which resizes both ways, is one commit of the caller's transaction, a key step another, and a drag given up none.
+#[test]
+fn every_resize_is_one_commit_of_the_transaction() {
+    let commits: Rc<std::cell::RefCell<Vec<(Size, Size)>>> = Rc::default();
+    let sink = Rc::clone(&commits);
+    let mut tree = {
+        fresh();
+        telar::testing::scoped(|| {
+            let transaction = telar::Transaction::new(signal(Size::new(300.0, 200.0)))
+                .on_commit(move |before, after| sink.borrow_mut().push((*before, *after)));
+            let props = ResizableProps::props().transaction(transaction).step(10.0);
+            tree(resizable(props.build()).unwrap())
+        })
+    };
+    let (x, y) = corner();
+    for event in [
+        press(x, y),
+        moved(x + 20.0, y + 10.0),
+        moved(x + 40.0, y + 20.0),
+        release(x + 40.0, y + 20.0),
+    ] {
+        send(&mut tree, event);
+    }
+    let dragged = Size::new(340.0, 220.0);
+    assert_eq!(*commits.borrow(), [(Size::new(300.0, 200.0), dragged)]);
+
+    focus::request(splitter(Axis::Vertical).id);
+    key(&mut tree, NamedKey::ArrowRight);
+    let stepped = Size::new(350.0, 220.0);
+    assert_eq!(commits.borrow().last(), Some(&(dragged, stepped)));
+
+    let (x, y) = corner();
+    for event in [
+        press(x, y),
+        moved(x + 40.0, y),
+        named(NamedKey::Escape),
+        release(x + 40.0, y),
+    ] {
+        send(&mut tree, event);
+    }
+    assert_eq!(commits.borrow().len(), 2);
 }
