@@ -4,7 +4,7 @@ use crate::strings;
 use crate::view::blocks::{BlocksProps, blocks};
 use crate::view::drawing::{Drawing, MarkdownTokens};
 use telar::{ControlSize, Tone, use_theme_tokens};
-use telar_components::{IconContent, metrics};
+use telar_components::{Mark, MarkProps, mark, metrics};
 
 /// What somebody else said, beside a bar that tells it from the words around it; or for an alert, what a reader is warned of, under the name and the mark of its kind.
 pub(crate) struct Props {
@@ -24,6 +24,15 @@ fn tone(alert: Option<Alert>) -> Tone {
         Some(Alert::Important) => Tone::Accent,
         Some(Alert::Warning) => Tone::Warning,
         Some(Alert::Caution) => Tone::Danger,
+    }
+}
+
+fn mark_of(alert: Alert) -> Mark {
+    match alert {
+        Alert::Note | Alert::Important => Mark::Info,
+        Alert::Tip => Mark::Success,
+        Alert::Warning => Mark::Warning,
+        Alert::Caution => Mark::Danger,
     }
 }
 
@@ -49,7 +58,9 @@ row role:namedgroup a11y_label:(name($alert)) align:stretch min_width:0 gap:$tok
     box width:$tokens.quote_bar() shrink:0 radius:full
             fill:(match $alert { None => $theme.border, alert => tone(alert).color($theme.ink) })
     col grow:1 shrink:1 min_width:0 align:stretch gap:$tokens.item_gap()
-        if $alert.is_some()
-            text "{name($alert)}" a11y:hidden selectable:false font_weight:$theme.font_weight_strong
-                    color:(metrics::readable_on(tone($alert).color($theme.ink), $theme.surface))
+        if let Some(kind) = $alert
+            row align:center gap:(metrics::gap_sm(ControlSize::Regular)) a11y:hidden selectable:false
+                    color:(metrics::readable_on(tone(Some($kind)).color($theme.ink), $theme.surface))
+                mark name:(mark_of($kind))
+                text "{name(Some($kind))}" font_weight:$theme.font_weight_strong
         blocks blocks:$inner depth:depth drawing:(drawing.clone())

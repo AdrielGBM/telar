@@ -279,8 +279,17 @@ element group
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,31,395
-                        text 0,0 505x16.8 "Note" size=14 family=sans-serif weight=600 color=#1f6bc7ff lang=en
+                      element drawing
+                        matrix 1,0,0,1,31,396
+                          matrix 1,0,0,1,1,1
+                            path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M7,6.44 L7,10.08 M7,4.06 L7,4.2 stroke=1.5 stroke-color=#1f6bc7ff cap=round join=round
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,51,395
+                          text 0,0 32.25x16.8 "Note" size=14 family=sans-serif weight=600 color=#1f6bc7ff lang=en
+                        end
                       end
                     end
                     element group
@@ -302,8 +311,17 @@ element group
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,31,443
-                        text 0,0 505x16.8 "Warning" size=14 family=sans-serif weight=600 color=#995c05ff lang=en
+                      element drawing
+                        matrix 1,0,0,1,31,443
+                          matrix 1,0,0,1,1,1
+                            path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#995c05ff cap=round join=round
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,51,443
+                          text 0,0 57x16.8 "Warning" size=14 family=sans-serif weight=600 color=#995c05ff lang=en
+                        end
                       end
                     end
                     element group

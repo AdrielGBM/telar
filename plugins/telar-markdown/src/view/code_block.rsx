@@ -42,7 +42,7 @@ let named = {
 match $named as named key named.clone()
     named
         if named.peek().is_empty()
-            code_view line_numbers:false label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &languages))
+            code_view label:(strings::text(strings::CODE)) code:($code.to_string()) language:(language(&named.peek(), &languages))
         else
-            code_view line_numbers:false label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
+            code_view label:(strings::text_with(strings::CODE_IN, &[("language", &$named)])) title:"{$named}"
                     code:($code.to_string()) language:(language(&named.peek(), &languages))

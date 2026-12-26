@@ -161,29 +161,57 @@ element group
                                     element group
                                       element listitem
                                         element group
-                                          matrix 1,0,0,1,8,8
-                                            text 0,0 504x15.46 "fn resize(frame: &mut Frame, by: f32) {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#992199ff] span=3..9[weight=600] span=18..21[weight=600 color=#992199ff] span=22..27[color=#736600ff]
+                                          element group
+                                            matrix 1,0,0,1,8,8
+                                              text 0,0 8x15.46 "1" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,28,8
+                                            text 0,0 484.23x15.46 "fn resize(frame: &mut Frame, by: f32) {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#992199ff] span=3..9[weight=600] span=18..21[weight=600 color=#992199ff] span=22..27[color=#736600ff]
                                           end
                                         end
                                       end
                                       element listitem
                                         element group
-                                          matrix 1,0,0,1,8,24
-                                            text 0,0 504x15.46 "    frame.width = (frame.width * by).round();" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=37..42[weight=600]
+                                          element group
+                                            matrix 1,0,0,1,8,24
+                                              text 0,0 8x15.46 "2" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,28,24
+                                            text 0,0 484.23x15.46 "    frame.width = (frame.width * by).round();" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=37..42[weight=600]
                                           end
                                         end
                                       end
                                       element listitem
                                         element group
-                                          matrix 1,0,0,1,8,39
-                                            text 0,0 504x15.46 "    frame.height = (frame.height * by).round();" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=39..44[weight=600]
+                                          element group
+                                            matrix 1,0,0,1,8,39
+                                              text 0,0 8x15.46 "3" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,28,39
+                                            text 0,0 484.23x15.46 "    frame.height = (frame.height * by).round();" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=39..44[weight=600]
                                           end
                                         end
                                       end
                                       element listitem
                                         element group
-                                          matrix 1,0,0,1,8,55
-                                            text 0,0 504x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                          element group
+                                            matrix 1,0,0,1,8,55
+                                              text 0,0 8x15.46 "4" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,28,55
+                                            text 0,0 484.23x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
                                           end
                                         end
                                       end
@@ -319,8 +347,17 @@ element group
                         end
                         element group
                           element group
-                            matrix 1,0,0,1,15,379
-                              text 0,0 505x16.8 "Tip" size=14 family=sans-serif weight=600 color=#1a7a4dff lang=en
+                            element drawing
+                              matrix 1,0,0,1,15,379
+                                matrix 1,0,0,1,1,1
+                                  path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,7.25 L6.4,9.27 L9.52,4.98 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,35,379
+                                text 0,0 22x16.8 "Tip" size=14 family=sans-serif weight=600 color=#1a7a4dff lang=en
+                              end
                             end
                           end
                           element group
