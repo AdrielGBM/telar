@@ -239,6 +239,6 @@ fn settled(block: &Block) -> Rc<Block> {
 #[path = "growth.test.rs"]
 mod tests;
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "growth.model.test.rs"]
 mod model_tests;

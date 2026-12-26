@@ -262,7 +262,7 @@ fn uri_of(address: &str) -> Option<Uri> {
 #[path = "mod.test.rs"]
 mod tests;
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "document.model.test.rs"]
 mod model_tests;
 

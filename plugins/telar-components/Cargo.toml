@@ -52,12 +52,12 @@ web-time = { workspace = true }
 
 [dev-dependencies]
 telar = { workspace = true, features = ["previews", "shaper", "testing"] }
-test-generated = { workspace = true }
 
 image = { workspace = true, features = ["png"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 telar = { workspace = true, features = ["headless"] }
+test-generated = { workspace = true }
 
 criterion = { workspace = true }
 

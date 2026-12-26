@@ -129,6 +129,6 @@ fn different(was: &[CodeSpan], now: &[CodeSpan]) -> Option<Range<usize>> {
     Some(start.map(|span| span.range.start).min()?..end.map(|span| span.range.end).max()?)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "coloring.model.test.rs"]
 mod model_tests;

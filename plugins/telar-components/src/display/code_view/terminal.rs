@@ -465,6 +465,6 @@ fn full(channels: [u16; 3]) -> Option<TerminalColor> {
     Some(TerminalColor::Full([r.ok()?, g.ok()?, b.ok()?]))
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "terminal.test.rs"]
 mod tests;

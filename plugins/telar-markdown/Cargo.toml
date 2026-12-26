@@ -33,4 +33,6 @@ unicase = { version = "2.10.0" }
 
 [dev-dependencies]
 telar = { workspace = true, features = ["previews"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 test-generated = { workspace = true }
