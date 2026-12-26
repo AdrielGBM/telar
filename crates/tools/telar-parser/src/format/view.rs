@@ -11,7 +11,16 @@ pub(super) fn format_view_section(nodes: &[ViewNode]) -> String {
 
 /// A `[view "name"]` section, its body formatted as `[view]`'s is.
 pub(super) fn format_named_view(view: &NamedView) -> String {
-    view_under(format!("[view \"{}\"]", view.name), &view.body)
+    let params: Vec<String> = view
+        .params
+        .iter()
+        .map(|param| format!("{}: {}", param.name, param.ty))
+        .collect();
+    let with = match params.is_empty() {
+        true => String::new(),
+        false => format!(" with:({})", params.join(", ")),
+    };
+    view_under(format!("[view \"{}\"{with}]", view.name), &view.body)
 }
 
 fn view_under(header: String, nodes: &[ViewNode]) -> String {
@@ -139,6 +148,11 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
             out.push('\n');
             for child in &block.body {
                 emit_node(child, depth + 1, out);
+            }
+        }
+        ViewNode::Placement(placement) => {
+            for child in &placement.body {
+                emit_node(child, depth, out);
             }
         }
         ViewNode::LetStmt(stmt) => {

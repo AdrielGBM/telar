@@ -47,6 +47,7 @@ fn holds_look(node: &ViewNode) -> bool {
             .any(holds_look),
         ViewNode::ForBlock(block) => block.body.iter().any(holds_look),
         ViewNode::MatchBlock(block) => block.arms.iter().flat_map(|arm| &arm.body).any(holds_look),
+        ViewNode::Placement(placement) => placement.body.iter().any(holds_look),
         ViewNode::LetStmt(_) | ViewNode::Comment(_) => false,
     }
 }
@@ -81,6 +82,11 @@ fn write_out(node: &ViewNode) -> ViewNode {
                 arm.body = all(&arm.body);
             }
             ViewNode::MatchBlock(block)
+        }
+        ViewNode::Placement(placement) => {
+            let mut placement = placement.clone();
+            placement.body = all(&placement.body);
+            ViewNode::Placement(placement)
         }
         ViewNode::LetStmt(_) | ViewNode::Comment(_) => node.clone(),
     }

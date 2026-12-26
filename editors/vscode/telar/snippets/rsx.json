@@ -109,6 +109,15 @@
     ],
     "description": "Flex row container"
   },
+  "Named view": {
+    "prefix": "view",
+    "body": [
+      "[view \"${1:name}\" with:(${2:label}: ${3:&'static str})]",
+      "row gap:${4:8}",
+      "    ${0:text \"{${2}\\}\"}"
+    ],
+    "description": "A subtree of the component's view, placed with `view name with:(…)`"
+  },
   "Match, swapping its arms": {
     "prefix": "match-swap",
     "body": [

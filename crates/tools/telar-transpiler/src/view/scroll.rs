@@ -158,6 +158,7 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
         ViewNode::Element(el) => {
             el.tag == "children" || is_component_tag(&el.tag) || wants_viewport(&el.children)
         }
+        ViewNode::Placement(placement) => wants_viewport(&placement.body),
         ViewNode::LetStmt(_) => true,
         ViewNode::Comment(_) => false,
     })

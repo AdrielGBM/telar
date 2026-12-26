@@ -62,6 +62,38 @@ impl<'a> Tokens<'a> {
     }
 }
 
+/// The parts of `list` between its commas outside every literal, bracket and type argument list, each with where it begins, trimmed; one left empty by a last comma is left out.
+pub(super) fn comma_separated(list: &str) -> Vec<(usize, &str)> {
+    let bytes = list.as_bytes();
+    let mut parts = Vec::new();
+    let (mut from, mut at, mut depth) = (0, 0, 0i32);
+    while at < bytes.len() {
+        if let Some(end) = literal_end(list, at, bytes.len()) {
+            at = end;
+            continue;
+        }
+        match bytes[at] {
+            b'(' | b'[' | b'{' | b'<' => depth += 1,
+            b'>' if at > 0 && bytes[at - 1] == b'-' => {}
+            b')' | b']' | b'}' | b'>' => depth -= 1,
+            b',' if depth == 0 => {
+                parts.push((from, &list[from..at]));
+                from = at + 1;
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    parts.push((from, &list[from..]));
+    if parts.last().is_some_and(|(_, last)| last.trim().is_empty()) {
+        parts.pop();
+    }
+    parts
+        .into_iter()
+        .map(|(from, part)| (from + part.len() - part.trim_start().len(), part.trim()))
+        .collect()
+}
+
 /// Where `needle` first stands in `source` outside every literal and bracket.
 pub(super) fn top_level_position(source: &str, needle: &str) -> Option<usize> {
     let bytes = source.as_bytes();

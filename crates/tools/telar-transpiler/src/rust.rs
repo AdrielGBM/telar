@@ -226,6 +226,36 @@ pub(crate) fn is_parenthesized(expr: &str) -> bool {
         .is_ok_and(|parsed| matches!(parsed, syn::Expr::Paren(_)))
 }
 
+/// The expressions of `list`, what stands between the parens of a call, each trimmed and with where it begins. A comma is taken for one between two of them only where what stands before it is an expression, so those of a closure's parameters and of a type's arguments split nothing.
+pub(crate) fn arguments(list: &str) -> Vec<(usize, &str)> {
+    let parses = |written: &str| {
+        let read = written.replace('$', " ");
+        Fallback::forced(|| syn::parse_str::<syn::Expr>(&read)).is_ok()
+    };
+    let mut depth = 0i32;
+    let mut commas = Vec::new();
+    for (at, byte) in crate::lexer::code_bytes(list, 0) {
+        match byte {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            b',' if depth == 0 => commas.push(at),
+            _ => {}
+        }
+    }
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for &at in commas.iter().chain(std::iter::once(&list.len())) {
+        let part = &list[from..at];
+        let last = at == list.len();
+        if part.trim().is_empty() || !(last || parses(part)) {
+            continue;
+        }
+        parts.push((from + part.len() - part.trim_start().len(), part.trim()));
+        from = at + 1;
+    }
+    parts
+}
+
 /// Whether `expr` is a name or a field of one (`anchor`, `props.anchor`): a value handed over as it is, with nothing worked out.
 pub(crate) fn is_place(expr: &str) -> bool {
     fn place(expr: &syn::Expr) -> bool {

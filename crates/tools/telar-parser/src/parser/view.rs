@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use super::header::{Tokens, top_level_position};
+use super::header::{Tokens, comma_separated, top_level_position};
 use super::style::check_hex_value;
 use super::{Parser, split_once_colon};
 use crate::ast::*;
@@ -23,10 +23,16 @@ impl Parser {
                 break;
             };
             let header_line = line.number;
-            let name = named_view_name(&line.content).ok_or_else(|| ParseError {
+            let NamedViewHeader {
+                name, mut params, ..
+            } = parse_named_view_header(&line.content).map_err(|message| ParseError {
                 line: header_line,
-                message: "a named view is `[view \"name\"]`, its name a quoted identifier".into(),
+                message,
             })?;
+            for param in &mut params {
+                param.name_start += line.content_start;
+                param.ty_start += line.content_start;
+            }
             if views.iter().any(|view| view.name == name) {
                 return Err(ParseError {
                     line: header_line,
@@ -44,6 +50,7 @@ impl Parser {
             };
             views.push(NamedView {
                 name,
+                params,
                 body,
                 line: header_line,
             });
@@ -1203,13 +1210,81 @@ mod header_tests;
 #[path = "view.continuation.test.rs"]
 mod continuation_tests;
 
-/// The name a `[view "name"]` header gives, when it is one quoted Rust identifier and nothing else.
-fn named_view_name(header: &str) -> Option<String> {
-    let rest = crate::lexer::strip_named_view_header(header)?.text.trim();
-    let name = rest.strip_prefix('"')?.strip_suffix('"')?;
+/// What a `[view "name" with:(name: Type, …)]` header says, its positions counted from where the header begins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedViewHeader {
+    /// The name placements call it by.
+    pub name: String,
+    /// Where `name` begins, past its quote.
+    pub name_start: usize,
+    /// The values its placements hand it.
+    pub params: Vec<ViewParam>,
+}
+
+/// Reads the header of a named view, or says why it is none.
+pub fn parse_named_view_header(header: &str) -> Result<NamedViewHeader, String> {
+    const USAGE: &str = "a named view is `[view \"name\"]`, its name a quoted identifier, or `[view \"name\" with:(name: Type, …)]` where its placements hand it values";
+    let malformed = || USAGE.to_string();
+    let rest = crate::lexer::strip_named_view_header(header).ok_or_else(malformed)?;
+    let quoted = rest.text.strip_prefix('"').ok_or_else(malformed)?;
+    let (name, after) = quoted.split_once('"').ok_or_else(malformed)?;
+    if !is_identifier(name) {
+        return Err(malformed());
+    }
+    let name_start = rest.offset + 1;
+    let list = after.trim();
+    let params = match list.is_empty() {
+        true => Vec::new(),
+        false => {
+            let list_start = name_start + name.len() + 1 + (after.len() - after.trim_start().len());
+            let within = list
+                .strip_prefix("with:(")
+                .and_then(|list| list.strip_suffix(')'))
+                .ok_or_else(malformed)?;
+            view_params(within, list_start + "with:(".len())?
+        }
+    };
+    Ok(NamedViewHeader {
+        name: name.to_string(),
+        name_start,
+        params,
+    })
+}
+
+/// Each `name: Type` of `list`, which begins at `start`.
+fn view_params(list: &str, start: usize) -> Result<Vec<ViewParam>, String> {
+    let mut params: Vec<ViewParam> = Vec::new();
+    for (at, written) in comma_separated(list) {
+        let (name, ty) = split_once_colon(written)
+            .map(|(name, ty)| (name.trim(), ty))
+            .filter(|(name, ty)| is_identifier(name) && !ty.trim().is_empty())
+            .ok_or_else(|| {
+                format!("`{written}` is no value a view is handed: write its name and its type, `value: RwSignal<f32>`")
+            })?;
+        if name == "props" {
+            return Err("`props` is the component's own, which every named view reads already: name the value something else".to_string());
+        }
+        if params.iter().any(|param| param.name == name) {
+            return Err(format!("`with:` names `{name}` twice"));
+        }
+        let ty_at = at + written.len() - ty.trim_start().len();
+        params.push(ViewParam {
+            name: name.to_string(),
+            ty: ty.trim().to_string(),
+            name_start: start + at,
+            ty_start: start + ty_at,
+        });
+    }
+    if params.is_empty() {
+        return Err("`with:()` names no value: leave it out".to_string());
+    }
+    Ok(params)
+}
+
+fn is_identifier(name: &str) -> bool {
     let mut chars = name.chars();
-    let first = chars.next()?;
-    let identifier = (first.is_ascii_alphabetic() || first == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
-    identifier.then(|| name.to_string())
+    chars
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }

@@ -9,8 +9,8 @@ mod view;
 
 pub(crate) use view::is_directive;
 pub use view::{
-    ARM_ARROW_REFUSED, ControlFlowKeyword, clause_words, continued_element_line, continues_element,
-    match_arm_lines, parse_for_header, split_arm_arrow,
+    ARM_ARROW_REFUSED, ControlFlowKeyword, NamedViewHeader, clause_words, continued_element_line,
+    continues_element, match_arm_lines, parse_for_header, parse_named_view_header, split_arm_arrow,
 };
 
 use crate::ast::*;

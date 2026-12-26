@@ -153,6 +153,32 @@ fn a_prelude_component_is_offered_with_where_it_came_from() {
 }
 
 #[test]
+fn a_placement_is_offered_the_views_of_the_file_with_what_each_takes() {
+    assert!(matches!(
+        context_at_end("view ca"),
+        Some(CompletionKind::ViewName)
+    ));
+    assert!(matches!(
+        context_at_end("view card wi"),
+        Some(CompletionKind::AttributeKey(tag)) if tag == "view"
+    ));
+    let doc = telar_parser::parse(
+        "[view]\nrow\n[view \"card\" with:(label: &'static str, value: f32)]\nrow\n[view \"rule\"]\nrow\n",
+    )
+    .unwrap();
+    let items = view_name_items(&doc);
+    assert_eq!(labels(&items), ["card", "rule"]);
+    assert_eq!(
+        items[0].insert_text.as_deref(),
+        Some("card with:(label, value)")
+    );
+    assert_eq!(
+        items[0].detail.as_deref(),
+        Some("label: &'static str, value: f32")
+    );
+}
+
+#[test]
 fn every_tag_name_is_offered_once() {
     let dir = std::env::temp_dir().join(format!("telar-tag-names-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("src")).unwrap();

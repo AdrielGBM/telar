@@ -10,10 +10,16 @@ telar::library_previews!();
 mod marker;
 mod tally;
 
+pub use channels::{ChannelsProps, channels};
+pub use frame::{FrameProps, frame};
 pub use greeting_card::{GreetingCardProps, greeting_card};
 pub use marker::marker;
 pub use rule::{RuleProps, rule};
 pub use tally::{TallyProps, tally};
+
+#[cfg(test)]
+#[path = "channels.test.rs"]
+mod channels_tests;
 
 telar::__previews! {
     mod previews;

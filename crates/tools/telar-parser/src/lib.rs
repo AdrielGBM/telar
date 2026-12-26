@@ -40,13 +40,13 @@ pub use highlight::{
     Highlight, SyntaxKind, SyntaxStep, highlight_rsx, highlight_rust, read_rsx, read_rust,
 };
 pub use lexer::{
-    Section, find_section_at, header_section, is_preview_header, is_previews_header, line_sections,
-    section_opened_by,
+    Section, find_section_at, header_section, is_named_view_header, is_preview_header,
+    is_previews_header, line_sections, section_opened_by,
 };
 pub use literal::literal_end;
 pub use parser::{
-    ARM_ARROW_REFUSED, ControlFlowKeyword, clause_words, continued_element_line, continues_element,
-    match_arm_lines, parse_for_header, split_arm_arrow,
+    ARM_ARROW_REFUSED, ControlFlowKeyword, NamedViewHeader, clause_words, continued_element_line,
+    continues_element, match_arm_lines, parse_for_header, parse_named_view_header, split_arm_arrow,
 };
 
 /// Parses `.rsx` source text into an [`RsxDocument`].

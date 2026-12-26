@@ -669,7 +669,7 @@ struct Binding {
     start: usize,
 }
 
-/// Bare children go to `children` and a child written with `slot:"header"` to `header`, its `slot:` consumed; the props come in the order they first appear. A view `let` goes into every recipe holding a child after it, since a later sibling in any of them may read it, and a comment into the recipe of the child it precedes.
+/// Bare children go to `children` and a child written with `slot:"header"` to `header`, its `slot:` consumed; the props come in the order they first appear. An `if`, a `for` or a `match`, and a placement of a view, goes whole where the elements it holds say, all of them the same. A view `let` goes into every recipe holding a child after it, since a later sibling in any of them may read it, and a comment into the recipe of the child it precedes.
 ///
 /// A prop whose children write `with:` is a `Template` built from the value it names, its `with:` consumed too: every child handed through it names the same binding, since they are built in one closure taking one value.
 fn route_children(children: &[ViewNode]) -> Routed {
@@ -677,20 +677,11 @@ fn route_children(children: &[ViewNode]) -> Routed {
     let props: Vec<Option<String>> = children
         .iter()
         .map(|child| match child {
-            ViewNode::Element(el) => match el
-                .attributes
-                .iter()
-                .find(|a| a.key == crate::registry::SLOT_ATTR)
-            {
-                Some(slot) => slot_prop(slot.value.text())
-                    .map_err(|message| errors.push((el.line, message)))
-                    .ok(),
-                None => Some(CHILDREN_PROP.to_string()),
-            },
-            ViewNode::IfBlock(_) | ViewNode::ForBlock(_) | ViewNode::MatchBlock(_) => {
-                Some(CHILDREN_PROP.to_string())
-            }
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => None,
+            _ => handed_through(child).unwrap_or_else(|error| {
+                errors.push(error);
+                None
+            }),
         })
         .collect();
 
@@ -726,19 +717,12 @@ fn route_children(children: &[ViewNode]) -> Routed {
                 errors.push((line, message));
                 None
             });
-            let nodes = nodes
-                .into_iter()
-                .map(|node| match node {
-                    ViewNode::Element(mut el) => {
-                        el.attributes.retain(|a| {
-                            a.key != crate::registry::SLOT_ATTR
-                                && a.key != crate::registry::WITH_ATTR
-                        });
-                        ViewNode::Element(el)
-                    }
-                    other => other,
-                })
-                .collect();
+            let mut nodes = nodes;
+            for_each_handed(&mut nodes, &mut |el| {
+                el.attributes.retain(|a| {
+                    a.key != crate::registry::SLOT_ATTR && a.key != crate::registry::WITH_ATTR
+                });
+            });
             Recipe {
                 prop: prop.clone(),
                 nodes,
@@ -749,18 +733,11 @@ fn route_children(children: &[ViewNode]) -> Routed {
     Routed { recipes, errors }
 }
 
-/// The binding the children handed through `prop` are built from, `None` when none of them names one, or why they disagree and the line of the first that does: one naming none, a block that cannot name one, or another binding.
+/// The binding the children handed through `prop` are built from, `None` when none of them names one, or why they disagree and the line of the first that does: one naming none, or another binding.
 fn recipe_binding(prop: &str, nodes: &[ViewNode]) -> Result<Option<Binding>, (usize, String)> {
-    let built = nodes
-        .iter()
-        .filter(|node| !matches!(node, ViewNode::LetStmt(_) | ViewNode::Comment(_)));
     let mut named: Option<Binding> = None;
     let mut unnamed: Option<usize> = None;
-    for node in built {
-        let ViewNode::Element(el) = node else {
-            unnamed.get_or_insert(node_line(node));
-            continue;
-        };
+    for el in handed(nodes) {
         let Some(attr) = el
             .attributes
             .iter()
@@ -788,7 +765,7 @@ fn recipe_binding(prop: &str, nodes: &[ViewNode]) -> Result<Option<Binding>, (us
         (Some(binding), Some(line)) => Err((
             line,
             format!(
-                "`{prop}` is built from a value its other children name with `with:{}`, so this child names it too: an `if`, `for` or `match` goes inside a child that does",
+                "`{prop}` is built from a value its other children name with `with:{}`, so this child names it too",
                 binding.pattern
             ),
         )),
@@ -832,14 +809,81 @@ pub(super) fn template_binding(el: &Element) -> Option<&str> {
     Some(super::redundant_parens(written).unwrap_or(written))
 }
 
-fn node_line(node: &ViewNode) -> usize {
-    match node {
-        ViewNode::Element(el) => el.line,
-        ViewNode::IfBlock(block) => block.line,
-        ViewNode::ForBlock(block) => block.line,
-        ViewNode::MatchBlock(block) => block.line,
-        ViewNode::LetStmt(_) | ViewNode::Comment(_) => 0,
+/// The elements a call is handed by `nodes`: those standing there, and those the blocks among them build.
+fn handed(nodes: &[ViewNode]) -> Vec<&Element> {
+    let mut elements = Vec::new();
+    for node in nodes {
+        match node {
+            ViewNode::Element(el) => elements.push(el),
+            ViewNode::IfBlock(block) => {
+                elements.extend(handed(&block.then_branch));
+                elements.extend(handed(block.else_branch.as_deref().unwrap_or_default()));
+            }
+            ViewNode::ForBlock(block) => elements.extend(handed(&block.body)),
+            ViewNode::MatchBlock(block) => {
+                elements.extend(block.arms.iter().flat_map(|arm| handed(&arm.body)));
+            }
+            ViewNode::Placement(placement) => elements.extend(handed(&placement.body)),
+            ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
+        }
     }
+    elements
+}
+
+/// Runs `change` on each element [`handed`] finds in `nodes`.
+fn for_each_handed(nodes: &mut [ViewNode], change: &mut impl FnMut(&mut Element)) {
+    for node in nodes {
+        match node {
+            ViewNode::Element(el) => change(el),
+            ViewNode::IfBlock(block) => {
+                for_each_handed(&mut block.then_branch, change);
+                for_each_handed(block.else_branch.as_deref_mut().unwrap_or_default(), change);
+            }
+            ViewNode::ForBlock(block) => for_each_handed(&mut block.body, change),
+            ViewNode::MatchBlock(block) => {
+                for arm in &mut block.arms {
+                    for_each_handed(&mut arm.body, change);
+                }
+            }
+            ViewNode::Placement(placement) => for_each_handed(&mut placement.body, change),
+            ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
+        }
+    }
+}
+
+/// The prop `child` is handed through: the one its `slot:` names, or that every element of a block names alike, and `children` where none is named. The error is the line of the element that names another, or no Rust field.
+fn handed_through(child: &ViewNode) -> Result<Option<String>, (usize, String)> {
+    let mut through: Option<String> = None;
+    for el in handed(std::slice::from_ref(child)) {
+        let slot = el
+            .attributes
+            .iter()
+            .find(|a| a.key == crate::registry::SLOT_ATTR);
+        let prop = match slot {
+            Some(slot) => slot_prop(slot.value.text()).map_err(|message| (el.line, message))?,
+            None => CHILDREN_PROP.to_string(),
+        };
+        match &through {
+            Some(first) if *first != prop => {
+                return Err((
+                    el.line,
+                    format!(
+                        "a block is handed whole through one prop, so every element in it names it alike: the first goes through `{first}` and this one through `{prop}`. Write a block for each"
+                    ),
+                ));
+            }
+            Some(_) => {}
+            None => through = Some(prop),
+        }
+    }
+    Ok(Some(through.unwrap_or_else(|| CHILDREN_PROP.to_string())))
+}
+
+/// The pattern the elements of a block handed to a `Template` prop name its value with, which the block's own condition reads too.
+pub(super) fn block_binding(block: &ViewNode) -> Option<&str> {
+    handed(std::slice::from_ref(block))
+        .into_iter()
+        .find_map(template_binding)
 }
 
 const CHILDREN_PROP: &str = "children";
@@ -1059,6 +1103,7 @@ fn sole_loop(nodes: &[ViewNode]) -> Option<*const ForBlock> {
         .filter(|node| !matches!(node, ViewNode::Comment(_) | ViewNode::LetStmt(_)));
     match (built.next(), built.next()) {
         (Some(ViewNode::ForBlock(block)), None) => Some(std::ptr::from_ref(block)),
+        (Some(ViewNode::Placement(placement)), None) => sole_loop(&placement.body),
         _ => None,
     }
 }

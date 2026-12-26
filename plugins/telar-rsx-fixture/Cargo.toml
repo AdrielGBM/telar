@@ -26,7 +26,7 @@ telar = { workspace = true, features = ["runtime", "svg"] }
 telar-icons = { workspace = true }
 
 [dev-dependencies]
-telar = { workspace = true, features = ["testing"] }
+telar = { workspace = true, features = ["shaper", "testing"] }
 
 [[test]]
 name = "previews"

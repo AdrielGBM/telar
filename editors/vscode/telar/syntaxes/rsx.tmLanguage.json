@@ -42,7 +42,7 @@
     },
     "section-logic": {
       "begin": "^\\[logic\\]$",
-      "end": "^(?=\\[(?:style|view|play)\\]|\\[previews?\\b)",
+      "end": "^(?=\\[(?:style|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
         "0": {
           "name": "keyword.control.section.rsx"
@@ -57,7 +57,7 @@
     },
     "section-previews": {
       "begin": "^(\\[previews)\\b(.*)$",
-      "end": "^(?=\\[(?:logic|style|view|play)\\]|\\[previews?\\b)",
+      "end": "^(?=\\[(?:logic|style|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.section.rsx"
@@ -83,7 +83,7 @@
     },
     "section-preview": {
       "begin": "^(\\[preview)\\b(.*)$",
-      "end": "^(?=\\[(?:logic|style|view|play)\\]|\\[previews?\\b)",
+      "end": "^(?=\\[(?:logic|style|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.section.rsx"
@@ -243,7 +243,7 @@
     },
     "section-play": {
       "begin": "^\\[play\\]\\s*$",
-      "end": "^(?=\\[(?:logic|style|view|play)\\]|\\[previews?\\b)",
+      "end": "^(?=\\[(?:logic|style|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
         "0": {
           "name": "keyword.control.section.rsx"
@@ -258,7 +258,7 @@
     },
     "section-style": {
       "begin": "^\\[style\\]$",
-      "end": "^(?=\\[(?:logic|view|play)\\]|\\[previews?\\b)",
+      "end": "^(?=\\[(?:logic|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
         "0": {
           "name": "keyword.control.section.rsx"
@@ -319,11 +319,18 @@
       }
     },
     "section-view": {
-      "begin": "^\\[view\\]$",
-      "end": "^(?=\\[(?:logic|style|play)\\]|\\[previews?\\b)",
+      "begin": "^(\\[view)\\b(.*)$",
+      "end": "^(?=\\[(?:logic|style|play)\\]|\\[(?:view|previews?)\\b)",
       "beginCaptures": {
-        "0": {
+        "1": {
           "name": "keyword.control.section.rsx"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "#view-header"
+            }
+          ]
         }
       },
       "patterns": [
@@ -332,6 +339,27 @@
         },
         {
           "include": "#view-line"
+        }
+      ]
+    },
+    "view-header": {
+      "patterns": [
+        {
+          "include": "#view-string"
+        },
+        {
+          "match": "\\bwith(?=:\\()",
+          "name": "entity.other.attribute-name.rsx"
+        },
+        {
+          "include": "#preview-arg-name"
+        },
+        {
+          "include": "#view-path"
+        },
+        {
+          "match": "\\]\\s*$",
+          "name": "keyword.control.section.rsx"
         }
       ]
     },

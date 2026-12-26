@@ -17,14 +17,50 @@ pub struct RsxDocument {
     pub previews: Vec<Preview>,
 }
 
-/// A `[view "name"]` section: a subtree of the component's view that shares its `[logic]` scope, placed with `view name` wherever a node may stand, each placement building its own. It takes no props and is handed nothing: it is how one subtree stands in several branches without being written twice.
+impl RsxDocument {
+    /// The trees the component draws: its `[view]`, then each named view, as written.
+    pub fn views(&self) -> impl Iterator<Item = &[ViewNode]> {
+        let named = self.named_views.iter().map(|view| view.body.as_slice());
+        std::iter::once(self.view.nodes.as_slice()).chain(named)
+    }
+}
+
+/// A `[view "name"]` section: a subtree of the component's view that shares its `[logic]` scope, placed with `view name` wherever a node may stand, each placement building its own: it is how one subtree stands in several places without being written twice. One that says `with:(name: Type, …)` is handed a value of each where it is placed, `view name with:(…)`, in scope for its body alone.
 #[derive(Debug, Clone)]
 pub struct NamedView {
     /// The name `view name` places it by.
     pub name: String,
+    /// The values each placement hands it, in the order they are written.
+    pub params: Vec<ViewParam>,
     /// The nodes the section holds, in source order.
     pub body: Vec<ViewNode>,
     /// 1-based `.rsx` line of the `[view "name"]` header.
+    pub line: usize,
+}
+
+/// A value a named view is handed where it is placed, `value: RwSignal<f32>` in its header.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewParam {
+    /// The name its body reads the value by.
+    pub name: String,
+    /// The Rust type it is written with, which the compiler holds each placement to.
+    pub ty: String,
+    /// Byte offset in the source where `name` begins.
+    pub name_start: usize,
+    /// Byte offset in the source where `ty` begins.
+    pub ty_start: usize,
+}
+
+/// A named view that takes values, written out where it is placed.
+#[derive(Debug, Clone)]
+pub struct Placement {
+    /// What the view names the values it is handed.
+    pub params: Vec<ViewParam>,
+    /// The expression handed for each of `params`, with the byte offset in the source where it begins.
+    pub args: Vec<(String, usize)>,
+    /// The view's own nodes, which alone see `params`.
+    pub body: Vec<ViewNode>,
+    /// 1-based `.rsx` line of the placement.
     pub line: usize,
 }
 
@@ -232,6 +268,8 @@ pub enum ViewNode {
     ForBlock(ForBlock),
     /// A `match` block.
     MatchBlock(MatchBlock),
+    /// A placement of a named view that takes values, written out. The parser leaves a placement as the `view` element it is written as; whoever puts the named views in their places makes this of it.
+    Placement(Placement),
     /// A verbatim `let` binding.
     LetStmt(LetStmt),
     /// A `//` note. Kept in the tree rather than discarded at the lexer, so the formatter puts it back where its author left it. Builds nothing.

@@ -263,7 +263,9 @@ fn content_hash(asset: &Path, manifest: Option<&[u8]>) -> u64 {
 
 fn asset_references(document: &RsxDocument, source: &str) -> Vec<AssetReference> {
     let mut out = Vec::new();
-    collect_references(&document.view.nodes, source, &mut out);
+    for nodes in document.views() {
+        collect_references(nodes, source, &mut out);
+    }
     for preview in &document.previews {
         collect_references(&preview.body, source, &mut out);
     }
@@ -303,6 +305,7 @@ fn collect_references(nodes: &[ViewNode], source: &str, out: &mut Vec<AssetRefer
                     collect_references(&arm.body, source, out);
                 }
             }
+            ViewNode::Placement(placement) => collect_references(&placement.body, source, out),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
         }
     }

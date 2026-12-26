@@ -3574,6 +3574,37 @@ fn the_children_of_a_template_name_one_binding() {
     );
 }
 
+/// A block is handed whole to the slot its elements name, each read where the component places that slot.
+#[test]
+fn a_block_goes_to_the_slot_its_elements_name() {
+    for block in [
+        "if $open\n        text \"a\" slot:\"header\"\n    else\n        text \"b\" slot:\"header\"",
+        "for item in items()\n        text \"{item}\" slot:\"header\"",
+        "match $open\n        true\n            text \"a\" slot:\"header\"\n        false\n            if ready\n                text \"b\" slot:\"header\"",
+    ] {
+        let code = transpile_view(&format!(
+            "[logic]\nlet open = signal(true);\n[view]\nshelf\n    {block}\n"
+        ));
+        assert!(
+            code.contains("let __recipe_header") && !code.contains("let __recipe_children"),
+            "{block}:\n{code}"
+        );
+        assert!(!code.contains("compile_error!"), "{block}:\n{code}");
+        assert!(!code.contains("\"slot\""), "{block}:\n{code}");
+    }
+}
+
+#[test]
+fn a_block_whose_elements_name_several_slots_is_an_error() {
+    let code = transpile_view(
+        "[view]\nshelf\n    if ready\n        text \"a\" slot:\"header\"\n        text \"b\"\n",
+    );
+    assert!(
+        code.contains("the first goes through `header` and this one through `children`"),
+        "{code}"
+    );
+}
+
 /// `with:` reaches an element only where no call routed it, so on anything else it is an error on its line rather than a key quietly dropped.
 #[test]
 fn a_binding_outside_a_call_is_an_error() {

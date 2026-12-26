@@ -12,7 +12,11 @@ use super::signals::{
 use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
 impl ViewGen<'_> {
-    fn with_bindings<R>(&mut self, names: Vec<String>, emit: impl FnOnce(&mut Self) -> R) -> R {
+    pub(super) fn with_bindings<R>(
+        &mut self,
+        names: Vec<String>,
+        emit: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         let added = names.len();
         self.loop_variables.extend(names);
         let result = emit(self);
@@ -859,20 +863,26 @@ impl ViewGen<'_> {
 
     /// Emits a control-flow branch's nodes, pushing each into the child accumulator in scope (its shape — `box_item` vs `ChildSlot::stat` — chosen by the current sink). A nested reactive fragment pushes as a `ChildSlot::Dynamic`.
     pub(super) fn emit_branch_into_children(&mut self, nodes: &[ViewNode], code: &mut String) {
-        let pad = self.indent_str();
         for node in nodes {
-            match self.emit_node(node) {
-                ChildEmit::Simple { name, code: c } => {
-                    let _ = writeln!(code, "{c}");
-                    self.push_static_child(code, &pad, &name);
-                }
-                ChildEmit::Fragment { name, code: c } => {
-                    let _ = writeln!(code, "{c}");
-                    self.push_fragment_child(code, &pad, &name);
-                }
-                ChildEmit::Dynamic { code: c } => {
-                    let _ = writeln!(code, "{c}");
-                }
+            let emit = self.emit_node(node);
+            self.push_emitted(emit, code);
+        }
+    }
+
+    /// Writes what one node emitted into `code`, pushed into the child accumulator in scope.
+    pub(super) fn push_emitted(&self, emit: ChildEmit, code: &mut String) {
+        let pad = self.indent_str();
+        match emit {
+            ChildEmit::Simple { name, code: c } => {
+                let _ = writeln!(code, "{c}");
+                self.push_static_child(code, &pad, &name);
+            }
+            ChildEmit::Fragment { name, code: c } => {
+                let _ = writeln!(code, "{c}");
+                self.push_fragment_child(code, &pad, &name);
+            }
+            ChildEmit::Dynamic { code: c } => {
+                let _ = writeln!(code, "{c}");
             }
         }
     }

@@ -97,7 +97,7 @@ fn every_layout_attribute_is_taken_or_refused_saying_why() {
         .collect();
     let mut wrong = Vec::new();
     for (tag, _) in builtin_tags() {
-        if matches!(*tag, "span" | "children") {
+        if matches!(*tag, "span" | "children" | "view") {
             continue;
         }
         for key in &keys {
@@ -115,7 +115,7 @@ fn every_layout_attribute_is_taken_or_refused_saying_why() {
 #[test]
 fn a_tag_laid_out_by_itself_declares_what_of_a_layout_it_has() {
     for (tag, _) in builtin_tags() {
-        let laid_out = !matches!(*tag, "span" | "children");
+        let laid_out = !matches!(*tag, "span" | "children" | "view");
         assert_eq!(!layout_parts(tag).is_empty(), laid_out, "`{tag}`");
     }
 }

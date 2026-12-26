@@ -103,8 +103,8 @@ fn a_width_per_edge_is_only_a_box_s() {
 #[test]
 fn every_tag_the_table_names_builds_the_type_it_promises() {
     for (tag, constructor) in builtin_tags() {
-        if *constructor == TAG_SLOT_PLACEHOLDER {
-            // Builds nothing by definition: it splices the caller's children into the enclosing container.
+        if *constructor == TAG_PLACEHOLDER {
+            // Builds nothing by definition: it places what is written elsewhere.
             continue;
         }
         let ty = constructor

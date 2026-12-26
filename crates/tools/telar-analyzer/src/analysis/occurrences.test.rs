@@ -25,6 +25,8 @@ fn component_at_recognizes_non_builtin_tags_only() {
     assert_eq!(component_at(src, 2, 6).as_deref(), Some("feature_card"));
     assert_eq!(component_at(src, 1, 0), None);
     assert_eq!(component_at(src, 3, 4), None);
+    let placed = "[view]\nview card\n[view \"card\"]\nrow\n";
+    assert_eq!(component_at(placed, 1, 1), None);
 }
 
 #[test]

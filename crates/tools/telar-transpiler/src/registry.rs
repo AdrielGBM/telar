@@ -3,11 +3,11 @@
 //! These tables are the single source of truth shared between the transpiler's codegen (`view.rs`, `style.rs`) and downstream tooling such as `telar-analyzer` (completions, hover, go-to-definition). Keep them in sync with the `match` arms in [`crate::view`] (`emit_element`) and [`crate::style`] (`layout_prop_call`).
 
 /// Sentinel constructor for the `children` placeholder, which builds no widget of its own: `children props.header` builds the `Children` prop it names where it stands and splices them into the enclosing container.
-pub const TAG_SLOT_PLACEHOLDER: &str = "<slot placeholder>";
+pub const TAG_PLACEHOLDER: &str = "<placeholder>";
 
 /// Built-in RSX tags paired with the Rust type they build, spelled as that type's canonical constructor.
 ///
-/// Mirrors the tag dispatch in `ViewGen::emit_element`, and `every_tag_the_table_names_builds_the_type_it_promises` holds the two together. Tags that share a type (e.g. `col`/`row`/`grid` -> `Container`) are listed once per spelling so lookups by tag name resolve every alias. Every tag here builds something; the one exception carries `TAG_SLOT_PLACEHOLDER` and says so.
+/// Mirrors the tag dispatch in `ViewGen::emit_element`, and `every_tag_the_table_names_builds_the_type_it_promises` holds the two together. Tags that share a type (e.g. `col`/`row`/`grid` -> `Container`) are listed once per spelling so lookups by tag name resolve every alias. Every tag here builds something; `children` and `view`, which place what is written elsewhere, carry `TAG_PLACEHOLDER`.
 ///
 /// The *type* is what a tag promises; the constructor is one spelling of it. Codegen reaches for a sibling where the line calls for one — `text`, `input` and `path` emit `::declaring` when a value is reactive or a style is inherited, which for `text` is essentially always — so this column is what hover shows and what a reader should read as "which widget is this", not a literal prediction of the emitted call.
 pub fn builtin_tags() -> &'static [(&'static str, &'static str)] {
@@ -28,7 +28,8 @@ pub fn builtin_tags() -> &'static [(&'static str, &'static str)] {
         ("layer", "FixedLayer::new"),
         ("lazy", "Lazy::new"),
         ("mask", "Mask::new"),
-        ("children", TAG_SLOT_PLACEHOLDER),
+        ("children", TAG_PLACEHOLDER),
+        ("view", TAG_PLACEHOLDER),
     ]
 }
 
@@ -43,6 +44,9 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
         }
         "children" => {
             "Places a `Children` prop where it stands: `children props.children` the call site's bare children, `children props.header` the ones it wrote with `slot:\"header\"`, each declared in `Props` as `#[props(default)] pub header: Children`. A `Template` prop is placed with the value it is built from, `children props.row with:node`. Each placement builds them there, so they see the `theme:` and contexts in force around it, and `in:ctx` provides one more. An indented body under it is placed instead where the call handed nothing for that prop."
+        }
+        "view" => {
+            "Places a named view, the subtree of a `[view \"name\"]` section, where it stands: `view name`, with the values its header takes, `view name with:(\"H\", hue)`. Each placement builds its own, as if it were written there."
         }
         _ => return None,
     })
@@ -1255,7 +1259,7 @@ impl AttrSpec {
 ///
 /// A component tag has no table of its own — its keys are `Props` fields, which rustc checks — but the layout and paint attributes written on one still mean what they mean on a container, so it is read against `box`.
 pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
-    if key == WITH_ATTR && tag != "children" {
+    if key == WITH_ATTR && !matches!(tag, "children" | "view") {
         return Some(WITH);
     }
     if key == SLOT_ATTR {
@@ -1474,6 +1478,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "A `Membership` the placed children read with `use_membership`, never a `Context`: the group they are members of, as a field's control or a toolbar's items are. Unlike `in:`, content drawn apart from where it is declared, an overlay's or a layer's, is built outside it, so a menu opened from a member holds no members.",
             ).built_with(NAME_THE_HANDLE),
         ],
+        "view" => vec![AttrSpec::free(WITH_ATTR).doc(
+            "The values the named view is handed, in the order its header names them: `view channel with:(\"H\", hue)` for `[view \"channel\" with:(label: &'static str, value: RwSignal<f32>)]`, or one alone, `with:hue`. The compiler holds each to its type.",
+        ).built_with(NAME_THE_HANDLE)],
         // box/col/row/grid share one paint set; grid adds its track keys.
         "grid" => {
             let mut specs = with(CONTAINER_PAINT);

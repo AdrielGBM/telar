@@ -342,6 +342,16 @@ fn content_and_classes_on_a_continuation_line_move_to_the_header() {
 }
 
 #[test]
+fn writes_what_a_named_view_is_handed_one_way() {
+    let src = "[view]\nview card with:(1, 2)\n\n[view \"card\"   with:( a:u8 ,b :  Vec<(u8, u8)> , )]\nrow\n";
+    let expected =
+        "[view]\nview card with:(1, 2)\n\n[view \"card\" with:(a: u8, b: Vec<(u8, u8)>)]\nrow\n";
+    let once = format_document(src).unwrap();
+    assert_eq!(once, expected);
+    assert_eq!(format_document(&once).unwrap(), once);
+}
+
+#[test]
 fn keeps_named_views_after_the_view() {
     let src = "[view]\ncol\n        view card\n\n[view \"card\"]\nrow gap:8\n        text \"Hi\"\n";
     let out = format_document(src).unwrap();

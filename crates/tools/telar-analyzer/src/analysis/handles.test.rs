@@ -265,6 +265,29 @@ fn an_arg_the_body_holds_as_a_value_is_named_as_one() {
     assert_eq!(named(PREVIEWS, 12, 15), vec!["9:35 tone", "12:14 tone"]);
 }
 
+/// A named view's name is the file's, and what it is handed is its own body's.
+#[test]
+fn a_named_view_is_named_by_its_header_and_its_placements_and_its_values_in_its_body() {
+    let src = "\
+[logic]
+let card = signal(1);
+[view]
+col
+    view card with:(\"a\", card)
+    view card with:(\"b\", card)
+    text \"{label}\"
+[view \"card\" with:(label: &'static str, value: RwSignal<u8>)]
+row
+    text \"{label} {$value}\"
+";
+    assert_eq!(named(src, 4, 10), ["4:9 card", "5:9 card", "7:7 card"]);
+    assert_eq!(named(src, 1, 5), ["1:4 card", "4:25 card", "5:25 card"]);
+    assert_eq!(named(src, 9, 13), ["7:19 label", "9:11 label"]);
+    assert_eq!(named(src, 9, 20), ["7:40 value", "9:20 value"]);
+    assert_eq!(readable_at(src, 9), ["card", "value"]);
+    assert_eq!(binding_at(src, 6, 12), None);
+}
+
 #[test]
 fn a_dollar_reads_what_is_in_scope_where_it_is_written() {
     let src = "[logic]\nlet count = signal(0);\nlet name = \"x\";\n[view]\ncol\n    for row in $rows\n        text \"{$row}\"\n    text \"x\"\n[preview \"A\" signals(agree:false) args(tone:Tone::Ink)]\ncheckbox selected:$agree\n";

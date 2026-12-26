@@ -195,10 +195,11 @@ impl ChildSink {
 
 /// Whether a node forces its parent into slot mode: an `if`, `for` or `match` may turn out, when it is built, to read state, and then it is a transparent fragment, which only the `ChildSlot`/`from_slots` path can host.
 pub(crate) fn forces_fragment(node: &ViewNode) -> bool {
-    matches!(
-        node,
-        ViewNode::ForBlock(_) | ViewNode::IfBlock(_) | ViewNode::MatchBlock(_)
-    )
+    match node {
+        ViewNode::ForBlock(_) | ViewNode::IfBlock(_) | ViewNode::MatchBlock(_) => true,
+        ViewNode::Placement(placement) => placement.body.iter().any(forces_fragment),
+        ViewNode::Element(_) | ViewNode::LetStmt(_) | ViewNode::Comment(_) => false,
+    }
 }
 
 /// A piece of generated child code together with how it contributes to a parent's child collection.
@@ -249,6 +250,8 @@ pub struct ViewGen<'a> {
     indent: usize,
     /// What the enclosing loops, `if let`s and `match` arms bind, cloned per closure like signals: a binding there is often a borrow, and a widget closure needs `'static` captures.
     loop_variables: Vec<String>,
+    /// What the enclosing placements of named views bind, a subset of [`Self::loop_variables`], each with how many snippets of the view read it: bound once for them all, so handing it to one may take it from another.
+    placed_params: Vec<(String, usize)>,
     /// How many loops enclose the node being emitted. [`Self::loop_variables`] also holds what an `if let` or a `match` arm binds, which is copied into a closure the same way but built only once.
     loop_depth: usize,
     /// What the enclosing loops bind, a subset of [`Self::loop_variables`]: a value bound once per item, which a prop passing it on has to copy.
@@ -348,6 +351,7 @@ impl<'a> ViewGen<'a> {
             locals: Vec::new(),
             indent: 1,
             loop_variables: Vec::new(),
+            placed_params: Vec::new(),
             loop_depth: 0,
             loop_bound: Vec::new(),
             transition_count: 0,
@@ -571,10 +575,8 @@ impl<'a> ViewGen<'a> {
         let nodes = looks_written.as_deref().unwrap_or(nodes);
         self.reads = ViewReads::of(nodes, &self.locals, self.theme_access, self.classes);
         // Returned directly so the branch is the component root: an injected column would trap a `row align:stretch` at content height.
-        if let [ViewNode::IfBlock(block)] = nodes {
-            let src0 = block.line.saturating_sub(1);
-            let root = self.emit_root_if(block);
-            return format!("{SRC_PUSH}{src0}\n{root}\n{SRC_POP}");
+        if let Some(root) = self.emit_root_branch(nodes) {
+            return root;
         }
 
         let mut out = String::new();
@@ -617,6 +619,25 @@ impl<'a> ViewGen<'a> {
         out
     }
 
+    /// The root an `if` standing alone is, whether written there or by the named view placed there alone.
+    fn emit_root_branch(&mut self, nodes: &[ViewNode]) -> Option<String> {
+        match nodes {
+            [ViewNode::IfBlock(block)] => {
+                let root = self.emit_root_if(block);
+                Some(on_source_line(block.line, &root))
+            }
+            [ViewNode::Placement(placement)] => {
+                let bound = self.placement_bindings(placement);
+                let root =
+                    self.within_placement(placement, |g| g.emit_root_branch(&placement.body))?;
+                let pad = self.indent_str();
+                let root = format!("{pad}{{\n{bound}\n{root}\n{pad}}}");
+                Some(on_source_line(placement.line, &root))
+            }
+            _ => None,
+        }
+    }
+
     fn emit_node(&mut self, node: &ViewNode) -> ChildEmit {
         let emit = match node {
             ViewNode::Element(el) if self.in_runs() && el.tag == "span" => self.emit_span(el),
@@ -640,6 +661,7 @@ impl<'a> ViewGen<'a> {
             ViewNode::IfBlock(block) => self.emit_if(block),
             ViewNode::ForBlock(block) => self.emit_for(block),
             ViewNode::MatchBlock(block) => self.emit_match(block),
+            ViewNode::Placement(placement) => self.emit_placement(placement),
             // The generated file is what a diagnostic points at, so a note is worth as much there as in the `.rsx`.
             ViewNode::Comment(text) => ChildEmit::Dynamic {
                 code: format!("{}{text}", self.indent_str()),
@@ -651,6 +673,7 @@ impl<'a> ViewGen<'a> {
             ViewNode::IfBlock(block) => wrap_source_markers(emit, block.line),
             ViewNode::ForBlock(block) => wrap_source_markers(emit, block.line),
             ViewNode::MatchBlock(block) => wrap_source_markers(emit, block.line),
+            ViewNode::Placement(placement) => wrap_source_markers(emit, placement.line),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => emit,
         }
     }
@@ -1004,6 +1027,12 @@ impl ViewGen<'_> {
             "canvas" => self.emit_canvas(el),
             "scroll" => self.emit_scroll(el),
             "children" => self.emit_children_placeholder(el),
+            "view" => ChildEmit::Dynamic {
+                code: format!(
+                    "{}::core::compile_error!(\"a named view is a part of its component, placed inside its `[view]`: a preview draws the component\");",
+                    self.indent_str()
+                ),
+            },
             other => self.emit_component_call(el, other),
         }
     }
@@ -1012,7 +1041,7 @@ impl ViewGen<'_> {
 /// The tags [`ViewGen::emit_element`] builds itself, besides the asset tags; every other tag is a component call.
 const BUILT_TAGS: &[&str] = &[
     "text", "span", "col", "row", "grid", "box", "overlay", "layer", "lazy", "mask", "input",
-    "path", "canvas", "scroll", "children",
+    "path", "canvas", "scroll", "children", "view",
 ];
 
 /// Whether `tag` is a component call rather than a tag the view builds itself.
@@ -1028,6 +1057,9 @@ pub(crate) fn forces_child_vec(node: &ViewNode) -> bool {
         | ViewNode::MatchBlock(_)
         | ViewNode::LetStmt(_) => true,
         ViewNode::Element(el) => el.tag == "children",
+        ViewNode::Placement(placement) => {
+            named::sole_widget(&placement.body).is_none_or(forces_child_vec)
+        }
         // A note builds nothing, so it must not push a sibling list into the vec shape.
         ViewNode::Comment(_) => false,
     }

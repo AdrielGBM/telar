@@ -1230,6 +1230,47 @@ fn named_views_follow_the_view_each_with_its_body() {
 }
 
 #[test]
+fn a_named_view_names_the_values_it_is_handed_with_their_types_where_they_are_written() {
+    let source = "[view]\nview card with:(1, 2)\n\n[view \"card\" with:(label: &'static str, pick: fn(u8, u8) -> Vec<(u8, u8)>)]\nrow\n";
+    let doc = parse(source).unwrap();
+    let written: Vec<(&str, &str)> = doc.named_views[0]
+        .params
+        .iter()
+        .map(|param| {
+            (
+                &source[param.name_start..][..param.name.len()],
+                &source[param.ty_start..][..param.ty.len()],
+            )
+        })
+        .collect();
+    assert_eq!(
+        written,
+        [
+            ("label", "&'static str"),
+            ("pick", "fn(u8, u8) -> Vec<(u8, u8)>")
+        ]
+    );
+}
+
+#[test]
+fn what_a_named_view_is_handed_is_a_name_and_a_type_each() {
+    for (list, said) in [
+        ("with:()", "names no value"),
+        ("with:(a)", "write its name and its type"),
+        ("with:(a: )", "write its name and its type"),
+        ("with:(a: u8, a: u8)", "names `a` twice"),
+        ("with:(props: u8)", "the component's own"),
+        ("with:a: u8", "a named view is"),
+        ("pad:3", "a named view is"),
+    ] {
+        let source = format!("[view]\nrow\n\n[view \"card\" {list}]\nrow\n");
+        let error = parse(&source).unwrap_err();
+        assert!(error.message.contains(said), "{list}: {}", error.message);
+        assert_eq!(error.line, 4, "{list}");
+    }
+}
+
+#[test]
 fn a_named_view_needs_one_quoted_identifier_and_a_name_of_its_own() {
     for (src, said) in [
         (

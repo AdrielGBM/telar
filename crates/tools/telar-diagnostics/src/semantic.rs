@@ -45,7 +45,9 @@ pub fn semantic_diagnostics<'a>(
         catalog,
     };
 
-    check_nodes(&doc.view.nodes, &ctx, &mut diagnostics);
+    for nodes in doc.views() {
+        check_nodes(nodes, &ctx, &mut diagnostics);
+    }
     diagnostics.extend(unsigiled_captures(doc));
 
     diagnostics
@@ -67,6 +69,7 @@ fn check_nodes(nodes: &[ViewNode], ctx: &Ctx, diagnostics: &mut Vec<Diagnostic>)
                     check_nodes(&arm.body, ctx, diagnostics);
                 }
             }
+            ViewNode::Placement(placement) => check_nodes(&placement.body, ctx, diagnostics),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
         }
     }
@@ -209,7 +212,9 @@ fn closure_bodies(nodes: &[ViewNode], out: &mut Vec<String>) {
 /// The second closure to capture it finds it moved. rustc says so eventually and says it well — the terminal maps the error onto this line — but it says it after a compile, and its advice is to clone, which is the bookkeeping the sigil exists to remove. `$name` is the answer, and this is early enough to be the first place the author reads it.
 fn unsigiled_captures(doc: &RsxDocument) -> Vec<Diagnostic> {
     let mut bodies = Vec::new();
-    closure_bodies(&doc.view.nodes, &mut bodies);
+    for nodes in doc.views() {
+        closure_bodies(nodes, &mut bodies);
+    }
     non_copy_bindings(&doc.logic)
         .into_iter()
         .filter(|(name, _)| {

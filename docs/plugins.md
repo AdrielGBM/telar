@@ -309,8 +309,21 @@ tree_view label:"Layers" items:layers
 The binding is typed by the prop, so the markup never names `T`: the call hands the closure to the setter the `Props`
 derive makes for the prop, whose `Fn(T)` bound is what rustc reads the binding's type from. `with:` takes a pattern too,
 `with:(Layer { label, .. })`. Every child handed through one prop names the same binding, since they are built in one
-closure taking one value; an `if`, `for` or `match` among them goes inside a child that names it. A child naming none
-fills a `Children` prop as before, and `with:` on an element no call routes is an error on its line.
+closure taking one value. A child naming none fills a `Children` prop as before, and `with:` on an element no call
+routes is an error on its line.
+
+An `if`, `for` or `match` among a call's children goes whole where its elements say: each of them names the same
+`slot:`, and the same `with:` where that slot is a `Template`, and the block is built in it, its condition reading what
+`with:` names too. Elements of one block naming several slots are an error, answered by writing a block for each:
+
+```rsx
+dialog title:"Export"
+    text "Choose a format."
+    if $ready
+        button label:"Export" slot:"footer"
+    else
+        spinner slot:"footer"
+```
 
 The component builds it with the value, `children props.row with:node` in `.rsx`, where `in:` and `member_of:` still
 apply, or `props.row.build(node)?` in Rust; `is_handed` tells a template the call handed from none, as it does for
@@ -914,8 +927,24 @@ row pad:8 stroke:$theme.border
     children props.children
 ```
 
-A named view takes no props and is handed nothing: what it reads, it reads from the component. A name placed
-nowhere, a placement naming no view, and a view placed inside itself are errors on their line.
+Where the placements differ in a value, the view names it in its header with its type, and each placement hands one,
+in that order. They are in scope for the view's own body alone, and the compiler holds each placement to the types:
+
+```rsx
+[view]
+col
+    view channel with:("Hue", hue)
+    view channel with:("Saturation", saturation)
+
+[view "channel" with:(label: &'static str, value: RwSignal<f32>)]
+row gap:8
+    text "{label}"
+    text "{$value}"
+```
+
+Everything else a named view reads, it reads from the component: it is no component, with no props, no `[logic]` and no
+box of its own. A name placed nowhere, a placement naming no view or handing other values than its header names, and a
+view placed inside itself are errors on their line.
 
 ### Package and publish
 

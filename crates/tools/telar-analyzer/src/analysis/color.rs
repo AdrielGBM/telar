@@ -16,7 +16,9 @@ pub fn document_colors(doc: &RsxDocument, source: &str) -> Vec<ColorInformation>
     // `[style]` class paint props (`fill: #hex`). Scanned from the source line-by-line because the AST carries no per-prop position.
     collect_style_colors(source, &mut out);
 
-    collect_view_colors(&doc.view.nodes, source, &mut out);
+    for nodes in doc.views() {
+        collect_view_colors(nodes, source, &mut out);
+    }
     for preview in &doc.previews {
         collect_view_colors(&preview.body, source, &mut out);
     }
@@ -93,6 +95,7 @@ fn collect_view_colors(nodes: &[ViewNode], source: &str, out: &mut Vec<ColorInfo
                     collect_view_colors(&arm.body, source, out);
                 }
             }
+            ViewNode::Placement(placement) => collect_view_colors(&placement.body, source, out),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
         }
     }

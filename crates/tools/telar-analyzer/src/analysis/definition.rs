@@ -1,5 +1,6 @@
-//! Go-to-definition for the things `.rsx` names itself: classes, colors and component tags.
+//! Go-to-definition for the things `.rsx` names itself: classes, colors, named views and component tags.
 
+use crate::analysis::handles::{self, Origin, Spelling};
 use crate::analysis::util::{ViewToken, view_token_at};
 use crate::position::parser_line_to_lsp_range;
 use crate::project::ProjectInfo;
@@ -17,6 +18,9 @@ pub fn goto_definition(
     project: Option<&ProjectInfo>,
     imports: &ResolvedImports,
 ) -> Option<GotoDefinitionResponse> {
+    if let Some(definition) = find_named_view(source, uri, line, character) {
+        return Some(definition);
+    }
     match view_token_at(source, line, character)? {
         ViewToken::Class(class) => find_class(doc, class, uri, imports),
         // An attribute is declared in the registry, not in a file this can open.
@@ -26,6 +30,24 @@ pub fn goto_definition(
         ViewToken::Tag(tag) if !is_builtin_tag(tag) => find_component(tag, project, uri),
         ViewToken::Tag(_) => None,
     }
+}
+
+/// The header of the named view placed or declared under the cursor.
+fn find_named_view(
+    source: &str,
+    uri: &Uri,
+    line: u32,
+    character: u32,
+) -> Option<GotoDefinitionResponse> {
+    let view = handles::binding_at(source, line, character)
+        .filter(|binding| binding.origin == Origin::View)?;
+    let header = handles::occurrences(source)
+        .into_iter()
+        .find(|named| named.binding == view && named.spelling == Spelling::Header)?;
+    Some(GotoDefinitionResponse::Scalar(Location {
+        uri: uri.clone(),
+        range: parser_line_to_lsp_range(header.line as usize + 1),
+    }))
 }
 
 fn find_class(

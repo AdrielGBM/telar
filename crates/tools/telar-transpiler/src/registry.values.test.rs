@@ -76,13 +76,18 @@ fn line(tag: &str, key: &str, value: &str) -> String {
             "row\n    {}",
             element.replacen("children", "children props.children", 1)
         ),
+        "view" => element.replacen("view", "view part", 1),
         "mask" => format!("{element}\n    text \"x\"\n    text \"y\""),
         _ => element,
     }
 }
 
 fn transpiled(tag: &str, key: &str, value: &str) -> String {
-    transpiled_view(&line(tag, key, value))
+    let placed = match tag {
+        "view" => "\n[view \"part\" with:(n: i32)]\ntext \"{n}\"",
+        _ => "",
+    };
+    transpiled_view(&format!("{}{placed}", line(tag, key, value)))
 }
 
 fn transpiled_view(view: &str) -> String {

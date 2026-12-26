@@ -11,7 +11,9 @@ use crate::text::offset_to_position;
 /// The asset paths in the document that resolve to a file, made clickable.
 pub fn document_links(doc: &RsxDocument, source: &str, file_dir: &Path) -> Vec<DocumentLink> {
     let mut out = Vec::new();
-    collect(&doc.view.nodes, source, file_dir, &mut out);
+    for nodes in doc.views() {
+        collect(nodes, source, file_dir, &mut out);
+    }
     for preview in &doc.previews {
         collect(&preview.body, source, file_dir, &mut out);
     }
@@ -47,6 +49,7 @@ fn collect(nodes: &[ViewNode], source: &str, file_dir: &Path, out: &mut Vec<Docu
                     collect(&arm.body, source, file_dir, out);
                 }
             }
+            ViewNode::Placement(placement) => collect(&placement.body, source, file_dir, out),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
         }
     }

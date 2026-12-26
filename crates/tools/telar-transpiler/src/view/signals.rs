@@ -618,12 +618,16 @@ impl ViewGen<'_> {
         (names, copies, closure)
     }
 
-    /// `written`, the emitted form of `expr`, taken by value when `expr` names a `[logic]` binding, a binding the view makes (a loop variable, an `if let` or arm binding, which [`ViewReads`](super::ViewReads) does not count, so each is one reader of its own), or a `props` place: a [`copy_of`] it where [`Self::must_copy_capture`] says moving it would take it from another reader or from the next run of a rebuilding region, itself where it can be moved. `None` for an expression that names no binding to take.
+    /// `written`, the emitted form of `expr`, taken by value when `expr` names a `[logic]` binding, a binding the view makes (a loop variable, an `if let` or arm binding, which [`ViewReads`](super::ViewReads) does not count, so each is one reader of its own, or what a placed view is handed), or a `props` place: a [`copy_of`] it where [`Self::must_copy_capture`] says moving it would take it from another reader or from the next run of a rebuilding region, itself where it can be moved. `None` for an expression that names no binding to take.
     pub(super) fn by_value(&self, expr: &str, written: String) -> Option<String> {
         let readers = if self.is_local(expr) {
             self.reads.local(expr)
         } else if self.loop_variables.iter().any(|bound| bound == expr) {
-            1
+            self.placed_params
+                .iter()
+                .rev()
+                .find(|(param, _)| param == expr)
+                .map_or(1, |(_, readers)| *readers)
         } else if crate::rust::field_places(expr, "props") == [(0, expr.len())] {
             self.reads.place(&crate::rust::place_text(expr))
         } else {
@@ -721,6 +725,11 @@ fn collect_snippets(
 ) {
     for node in nodes {
         let depth = scope.len();
+        if !matches!(node, ViewNode::Element(_))
+            && let Some(pattern) = super::component::block_binding(node)
+        {
+            scope.extend(pattern_idents(pattern));
+        }
         match node {
             ViewNode::Element(el) => {
                 // Only the `{…}` holes are source. Pushing the whole string made `syn` lex prose, where an `I"` or a stray exponent is a hard lexer error inside a proc macro rather than a `Result`.
@@ -825,6 +834,13 @@ fn collect_snippets(
                     collect_snippets(&arm.body, scope, out, classes);
                     scope.truncate(depth);
                 }
+            }
+            ViewNode::Placement(placement) => {
+                for (arg, _) in &placement.args {
+                    out.push(ScopedSnippet::new(arg.clone(), scope));
+                }
+                scope.extend(placement.params.iter().map(|param| param.name.clone()));
+                collect_snippets(&placement.body, scope, out, classes);
             }
             ViewNode::LetStmt(stmt) => {
                 out.push(ScopedSnippet::new(stmt.source.clone(), scope));
@@ -973,6 +989,7 @@ pub(crate) fn view_let_names(nodes: &[ViewNode]) -> Vec<String> {
             ViewNode::MatchBlock(block) => {
                 names.extend(block.arms.iter().flat_map(|arm| view_let_names(&arm.body)));
             }
+            ViewNode::Placement(placement) => names.extend(view_let_names(&placement.body)),
             ViewNode::LetStmt(stmt) => names.extend(let_bound_names(&stmt.source)),
             ViewNode::Comment(_) => {}
         }

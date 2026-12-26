@@ -12,7 +12,7 @@ use tokio::sync::RwLock;
 use crate::analysis::completions::{
     CompletionKind, attribute_key_items, color_items, completion_context, element_name_items,
     matrix_axis_items, matrix_axis_value_items, preview_option_items, preview_option_value_items,
-    signal_items, style_class_items, theme_items, vocabulary_items,
+    signal_items, style_class_items, theme_items, view_name_items, vocabulary_items,
 };
 use crate::analysis::definition::goto_definition;
 use crate::analysis::hover::hover_info;
@@ -485,6 +485,7 @@ impl Backend {
                     )
                 }
                 CompletionKind::AttributeKey(tag) => attribute_key_items(&tag),
+                CompletionKind::ViewName => view_name_items(&parsed.document),
                 CompletionKind::ColorValue => color_items(project.as_ref()),
                 CompletionKind::StyleClass => style_class_items(
                     &parsed.document,

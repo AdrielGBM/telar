@@ -29,6 +29,8 @@ pub enum CompletionKind {
     PreviewOptionValue(PreviewOption),
     MatrixAxis,
     MatrixAxisValue(String),
+    /// The named view a `view` places.
+    ViewName,
     /// A value of the prop named, on a component call, when the prop is named after an axis of the shared vocabulary.
     VocabularyWord(String),
 }
@@ -75,6 +77,10 @@ pub fn completion_context(source: &str, line: u32, character: u32) -> Option<Com
             (tag, tokens.next().unwrap_or_default())
         }
     };
+
+    if tag == "view" && !rest.contains(char::is_whitespace) {
+        return Some(CompletionKind::ViewName);
+    }
 
     // Control-flow lines carry Rust expressions, and `:|` marks a closure attribute value that runs to end of line — neither is an element/attr position.
     if ControlFlowKeyword::of(&tag).is_some() || rest.contains(":|") {
@@ -150,6 +156,33 @@ fn ends_in_theme_read(prefix: &str) -> bool {
         .trim_end_matches(is_ident)
         .strip_suffix("$theme.")
         .is_some_and(|before| !before.ends_with(is_ident))
+}
+
+/// The named views of the file, each written with the values its header asks for.
+pub fn view_name_items(doc: &RsxDocument) -> Vec<CompletionItem> {
+    doc.named_views
+        .iter()
+        .map(|view| {
+            let handed: Vec<&str> = view
+                .params
+                .iter()
+                .map(|param| param.name.as_str())
+                .collect();
+            let typed: Vec<String> = view
+                .params
+                .iter()
+                .map(|param| format!("{}: {}", param.name, param.ty))
+                .collect();
+            CompletionItem {
+                label: view.name.clone(),
+                kind: Some(CompletionItemKind::REFERENCE),
+                detail: (!typed.is_empty()).then(|| typed.join(", ")),
+                insert_text: (!handed.is_empty())
+                    .then(|| format!("{} with:({})", view.name, handed.join(", "))),
+                ..Default::default()
+            }
+        })
+        .collect()
 }
 
 /// The built-in tags, the components the `[telar] prelude` crates export, and the `.rsx` components discoverable from `dir` — not a `*.preview.rsx` or a `mod.rsx`, which declare none. A name is offered once: a built-in shadows a component of the same name, and a prelude component's entry carries more than a bare `.rsx` stem.

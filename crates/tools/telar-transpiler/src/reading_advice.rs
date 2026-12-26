@@ -49,12 +49,23 @@ type Scope = Vec<(String, Bound)>;
 /// Every name bound around `line`, the innermost last.
 fn bound_at(document: &RsxDocument, source: &str, line: usize) -> Scope {
     let mut nearest = (0, Scope::new());
-    let bodies = [&document.view.nodes]
-        .into_iter()
-        .chain(document.named_views.iter().map(|view| &view.body))
-        .chain(document.previews.iter().map(|preview| &preview.body));
-    for body in bodies {
-        visit(body, &mut Scope::new(), source, &mut |at, scope| {
+    let named = document.named_views.iter().map(|view| {
+        let handed = view
+            .params
+            .iter()
+            .map(|param| (param.name.clone(), Bound::Value));
+        (&view.body, handed.collect())
+    });
+    let bodies = std::iter::once((&document.view.nodes, Scope::new()))
+        .chain(named)
+        .chain(
+            document
+                .previews
+                .iter()
+                .map(|preview| (&preview.body, Scope::new())),
+        );
+    for (body, mut scope) in bodies {
+        visit(body, &mut scope, source, &mut |at, scope| {
             if at <= line && at >= nearest.0 {
                 nearest = (at, scope.clone());
             }
@@ -102,6 +113,13 @@ fn visit(nodes: &[ViewNode], scope: &mut Scope, source: &str, see: &mut impl FnM
                         visit(&arm.body, scope, source, see);
                     });
                 }
+            }
+            ViewNode::Placement(placement) => {
+                see(placement.line, scope);
+                let names = placement.params.iter().map(|param| param.name.clone());
+                inside(names.collect(), Bound::Value, scope, |scope| {
+                    visit(&placement.body, scope, source, see);
+                });
             }
             ViewNode::LetStmt(stmt) => {
                 see(source[..stmt.source_start].matches('\n').count() + 1, scope);

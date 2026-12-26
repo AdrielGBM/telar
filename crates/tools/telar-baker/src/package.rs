@@ -287,7 +287,9 @@ fn bake_one(
 
 /// Every `kind.attr` reference an `.rsx` document's view (and its `[preview]` bodies) makes to a static, quoted asset path. Mirrors `telar-analyzer`'s `document_links` walk, minus the LSP-only concerns: a dynamic `src:$signal`/`src:expr` names no file to bake, so only `Value::Quoted` is collected.
 pub fn collect_asset_refs(doc: &RsxDocument, out: &mut Vec<(AssetKind, String)>) {
-    collect_nodes(&doc.view.nodes, out);
+    for nodes in doc.views() {
+        collect_nodes(nodes, out);
+    }
     for preview in &doc.previews {
         collect_nodes(&preview.body, out);
     }
@@ -321,6 +323,7 @@ fn collect_nodes(nodes: &[ViewNode], out: &mut Vec<(AssetKind, String)>) {
                     collect_nodes(&arm.body, out);
                 }
             }
+            ViewNode::Placement(placement) => collect_nodes(&placement.body, out),
             ViewNode::LetStmt(_) | ViewNode::Comment(_) => {}
         }
     }

@@ -35,6 +35,15 @@ fn the_meta_section_is_listed_by_its_title_over_its_prose() {
 }
 
 #[test]
+fn a_named_view_is_listed_with_what_it_is_handed_over_its_body() {
+    let source = "[view]\ncol\n    view card with:(1)\n\n[view \"card\" with:(size: u8)]\nrow\n    text \"a\"\n\n[preview \"A\"]\ncol\n";
+    let syms = document_symbols(&parse(source).unwrap(), source);
+    let view = syms.iter().find(|s| s.name == "view: card").unwrap();
+    assert_eq!(view.detail.as_deref(), Some("size: u8"));
+    assert_eq!((view.range.start.line, view.range.end.line), (4, 6));
+}
+
+#[test]
 fn a_preview_spans_its_body_and_holds_its_play() {
     let syms = document_symbols(&parse(PREVIEWS).unwrap(), PREVIEWS);
     let default = syms.iter().find(|s| s.name == "preview: Default").unwrap();

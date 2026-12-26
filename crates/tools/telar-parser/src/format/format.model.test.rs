@@ -633,7 +633,7 @@ fn with_derives_merged(tokens: Vec<String>) -> Vec<String> {
 
 /// Everything a document says, without where in the file it says it or how its Rust is laid out, but for its tokens.
 fn tree(source: &str) -> Option<String> {
-    const POSITIONS: [&str; 8] = [
+    const POSITIONS: [&str; 10] = [
         "line:",
         "start_line:",
         "content_start:",
@@ -642,6 +642,8 @@ fn tree(source: &str) -> Option<String> {
         "source_start:",
         "condition_start:",
         "pattern_start:",
+        "name_start:",
+        "ty_start:",
     ];
     let mut document: RsxDocument = parse(source).ok()?;
     document.logic.source = format!("{:?}", tokens(&document.logic.source));

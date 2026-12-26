@@ -1,6 +1,6 @@
-//! The names of a `.rsx` that hold a reactive value, and every place each is named: the one resolver behind the handle tokens, `$` completion, document-highlight, references and rename.
+//! The names of a `.rsx` that hold a reactive value, and those its named views go by, with every place each is named: the one resolver behind the handle tokens, `$` completion, document-highlight, references and rename.
 //!
-//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, a `signals(…)` name inside its own preview, what a loop with a `key` or over a reading binds, what the pattern of an `if let` or a `match` that reads a signal binds, and a view `let` of the first kinds. A preview's `args(…)` names are resolved alongside them, as plain values, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
+//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, a `signals(…)` name inside its own preview, what a loop with a `key` or over a reading binds, what the pattern of an `if let` or a `match` that reads a signal binds, and a view `let` of the first kinds. A preview's `args(…)` names and the values a named view's `with:(…)` declares are resolved alongside them, as plain values where their type is none of a handle's, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
 //!
 //! A preview builds in a fn of its own, so its body sees its own args but neither the component's `[logic]` nor its props.
 
@@ -9,7 +9,7 @@ use std::ops::Range;
 use lsp_types::Range as TextRange;
 use telar_parser::{
     ControlFlowKeyword, LoopItem, Section, clause_words, continues_element, is_preview_header,
-    line_sections, match_arm_lines, parse_for_header, section_opened_by,
+    line_sections, match_arm_lines, parse_for_header, parse_named_view_header, section_opened_by,
 };
 use telar_project::naming::is_ident;
 use telar_transpiler::{
@@ -32,7 +32,9 @@ pub enum Origin {
     Logic,
     /// A field of the component's `struct Props`, named `props.<field>`.
     Prop,
-    /// A name a markup line declares, by that 0-based line: a preview header's `signals(…)` or `args(…)`, a loop with a `key` or over a reading, a pattern of a branch that reads a signal, a view `let`.
+    /// A named view, whose name the whole file shares: its header's, and every `view name`'s.
+    View,
+    /// A name a markup line declares, by that 0-based line: a preview header's `signals(…)` or `args(…)`, a named view's `with:(…)`, a loop with a `key` or over a reading, a pattern of a branch that reads a signal, a view `let`.
     Markup(u32),
 }
 
@@ -43,6 +45,8 @@ pub enum Holds {
     Handle,
     /// A plain value.
     Value,
+    /// A subtree, placed with `view name`.
+    View,
 }
 
 /// A name the document binds, resolved here rather than by rust-analyzer.
@@ -62,7 +66,7 @@ pub enum Spelling {
     Bare,
     /// `name` where it stands for the value it reads: in the `key` of the loop that binds it, or in the guard of the arm that does.
     Value,
-    /// A name in a preview header's `signals(…)`, `args(…)` or `controls(…)`.
+    /// A name in a preview header's `signals(…)`, `args(…)` or `controls(…)`, or in the header of a named view.
     Header,
     /// The name in the Rust of `[logic]`: its declaration and its uses.
     Rust,
@@ -271,6 +275,14 @@ fn logic_binding(name: &str) -> Binding {
     }
 }
 
+fn view_binding(name: &str) -> Binding {
+    Binding {
+        name: name.to_string(),
+        origin: Origin::View,
+        holds: Holds::View,
+    }
+}
+
 fn prop_occurrence(
     prop: &Prop,
     spelling: Spelling,
@@ -297,7 +309,7 @@ struct Scope {
     names: Vec<(String, Option<Binding>)>,
 }
 
-/// The stretch of markup a header opens: the component's views, which see its `[logic]` and props, or a preview, which sees its own args.
+/// The stretch of markup a header opens: the component's views, which see its `[logic]` and props, and a named one what it is handed too, or a preview, which sees its own args.
 #[derive(Default)]
 struct Region {
     component: bool,
@@ -319,7 +331,7 @@ impl Walk<'_, '_> {
         if !is_preview_header(header.trim()) {
             self.region = Region {
                 component: true,
-                args: Vec::new(),
+                args: self.named_view(li, header),
             };
             return;
         }
@@ -360,6 +372,39 @@ impl Walk<'_, '_> {
             component: false,
             args: declared,
         };
+    }
+
+    /// Names what the header of a named view does, the view and each value it is handed, answering the values; nothing for any other header.
+    fn named_view(&mut self, li: u32, header: &str) -> Vec<Binding> {
+        let Ok(view) = parse_named_view_header(header.trim()) else {
+            return Vec::new();
+        };
+        let lead = indent_of(header);
+        let mut declare = |binding: &Binding, at: usize| {
+            self.occurrences.push(Occurrence {
+                binding: binding.clone(),
+                spelling: Spelling::Header,
+                line: li,
+                token_start: lead + at,
+                name_start: lead + at,
+            });
+        };
+        declare(&view_binding(&view.name), view.name_start);
+        view.params
+            .into_iter()
+            .map(|param| {
+                let binding = Binding {
+                    holds: match holds_handle(&param.ty) {
+                        true => Holds::Handle,
+                        false => Holds::Value,
+                    },
+                    name: param.name,
+                    origin: Origin::Markup(li),
+                };
+                declare(&binding, param.name_start);
+                binding
+            })
+            .collect()
     }
 
     fn leave_scopes_above(&mut self, line: &str) {
@@ -448,6 +493,25 @@ impl Walk<'_, '_> {
                     true => walk.bind(li, indent, names),
                     false => walk.hide(indent, names),
                 });
+            }
+            "view" => {
+                let name: String = rest
+                    .trim_start()
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                let start = line.len() - rest.trim_start().len();
+                let end = start + name.len();
+                if is_ident(&name) {
+                    self.occurrences.push(Occurrence {
+                        binding: view_binding(&name),
+                        spelling: Spelling::Bare,
+                        line: li,
+                        token_start: start,
+                        name_start: start,
+                    });
+                }
+                self.scan(li, line, end..line.len());
             }
             _ => self.scan(li, line, 0..line.len()),
         }

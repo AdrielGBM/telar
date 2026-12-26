@@ -41,7 +41,9 @@ pub fn collect_id_refs(
         kinds,
         out,
     };
-    walk.nodes(&doc.view.nodes);
+    for nodes in doc.views() {
+        walk.nodes(nodes);
+    }
     for preview in &doc.previews {
         for arg in &preview.args {
             if let Value::Expr(text) = &arg.default {
@@ -126,6 +128,7 @@ impl Walk<'_> {
                         self.nodes(&arm.body);
                     }
                 }
+                ViewNode::Placement(placement) => self.nodes(&placement.body),
                 ViewNode::LetStmt(statement) => {
                     self.rust(&statement.source, self.line_at(statement.source_start));
                 }
