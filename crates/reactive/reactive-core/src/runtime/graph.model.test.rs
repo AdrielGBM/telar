@@ -894,10 +894,18 @@ impl World {
     fn commit(&self, at: Pick) -> Option<()> {
         let (index, handle, target) = self.pick_edit(at)?;
         let expected = self.gesture_of(index).map(|gesture| {
-            self.edits.borrow_mut()[index].open = None;
-            (gesture.before, self.signal(target).1)
+            let after = self.signal(target).1;
+            let edit = &mut self.edits.borrow_mut()[index];
+            edit.open = None;
+            edit.reverting = (gesture.before == after).then_some(after);
+            (gesture.before, after)
         });
         assert_eq!(handle.commit(), expected);
+        assert_eq!(
+            self.edits.borrow()[index].reverting,
+            None,
+            "nobody was told that nothing changed"
+        );
         Some(())
     }
 

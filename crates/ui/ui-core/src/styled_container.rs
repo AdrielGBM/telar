@@ -1861,7 +1861,7 @@ impl StyledContainer {
         }
     }
 
-    /// `on_drag` never says the pointer let go, so a threshold gesture decides here; a release the drag never saw (pointer left the window, a child consumed it) reports the last position, and a canceled transacted drag ends in `on_drag_cancel` instead.
+    /// `on_drag` never says the pointer let go, so a threshold gesture decides here; a release the drag never saw (pointer left the window, a child consumed it) reports the last position, and a canceled drag ends in `on_drag_cancel` instead.
     pub fn on_drag_end(self, f: impl Fn(f32, f32) + 'static) -> Self {
         self.drag_ended(KeptHandler::from(f))
     }
@@ -1959,16 +1959,17 @@ impl StyledContainer {
         self
     }
 
-    /// Runs each drag as `transaction`: it begins as the drag starts, [`on_drag`](Self::on_drag) previews into it, and the release commits after [`on_drag_end`](Self::on_drag_end); Escape or another button mid-stroke cancels it instead, reverting the transaction and firing [`on_drag_cancel`](Self::on_drag_cancel). A transaction already open elsewhere is joined rather than restarted.
+    /// Runs each drag as a [gesture](reactive_core::Transaction::gesture) on `transaction`: it begins as the drag starts, [`on_drag`](Self::on_drag) previews into it, and the release commits after [`on_drag_end`](Self::on_drag_end); Escape, another button mid-stroke, the window losing focus or the box going away reverts it instead, the first three firing [`on_drag_cancel`](Self::on_drag_cancel). In a transaction already open elsewhere, a canceled drag puts back only what it changed, and a release leaves the transaction to whoever opened it.
     pub fn drag_transaction<T: Clone + PartialEq + 'static>(
         mut self,
         transaction: reactive_core::Transaction<T>,
     ) -> Self {
-        self.drag.transact(Rc::new(transaction));
+        self.drag
+            .transact(Rc::new(move || transaction.gesture().ok()));
         self
     }
 
-    /// Fires when a transacted drag is canceled, after its transaction has reverted. See [`drag_transaction`](Self::drag_transaction).
+    /// Fires in place of [`on_drag_end`](Self::on_drag_end) when Escape, another button or the window losing focus cancels a drag, once its [`drag_transaction`](Self::drag_transaction), if it has one, has put back what it changed. Setting it is what lets a drag with no transaction be canceled: put back here what the drag moved.
     #[track_caller]
     pub fn on_drag_cancel(mut self, on_cancel: impl Into<KeptHandler>) -> Self {
         let on_cancel = on_cancel.into();

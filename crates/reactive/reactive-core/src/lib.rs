@@ -56,7 +56,7 @@ pub use task::{
     spawn_stream, spawn_task,
 };
 pub use timer::{Timer, cancel_timers_for, fire_timers, next_timer_due, reset_timers, run_after};
-pub use transaction::{Transaction, TransactionError};
+pub use transaction::{Transaction, TransactionError, TransactionGesture};
 
 #[cfg(test)]
 #[path = "lib.test.rs"]

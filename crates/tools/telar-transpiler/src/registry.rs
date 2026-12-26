@@ -720,13 +720,13 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Runs each time the box has finished arriving through its `presence:`, which it needs on the same box: once its entrance has played, or as it is built where nothing plays, under reduced motion or for a box drawn with the view itself. A box taken out before it gets there has not arrived. A closure, or an `Option` of a handler a component may not have been handed: what tells an overlay's caller it has finished opening.",
     ),
     AttrSpec::handler("on_drag_cancel").doc(
-        "Runs when Escape, or another button mid-stroke, cancels a drag run as a `drag_transaction:`, after the transaction has put back what the drag changed.",
+        "Runs in place of `on_drag_end:` when Escape, another button mid-stroke or the window losing focus cancels a drag, once its `drag_transaction:`, if it has one, has put back what the drag changed. Setting it is what lets a drag with no transaction be canceled: put back here what the drag moved.",
     ),
     AttrSpec::keywords_or_expression("drag_axis", DRAG_AXIS_VALUES).doc(
         "Holds the drag to one axis, the other coordinate reported as it stood when the press landed: `horizontal` or `vertical`, or an expression yielding a `DragAxis`, read as each stroke goes. A slider or a splitter takes one number and throws the other away.",
     ),
     AttrSpec::free("drag_transaction").doc(
-        "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape or another button mid-stroke, which then runs `on_drag_cancel:`.",
+        "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape, another button mid-stroke or the window losing focus, which then runs `on_drag_cancel:`. In a transaction already open elsewhere, a canceled drag puts back only what it changed.",
     ).built_with(NAME_THE_HANDLE),
     AttrSpec::handler("on_step").doc(
         "How the control's value moves one step up or down when a reader asks it to, answering whether it moved: a closure taking a `Step`, the same code its arrow keys run, so the two cannot disagree on what a step is. Needs a role a person operates that carries a value, such as `role:slider` or `role:splitter`.",
@@ -1695,7 +1695,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "With `role:spinbutton`, how the field takes a value a reader sets whole: a closure taking a `&Value` and answering whether it took it.",
                 ),
                 AttrSpec::handler("on_scrub").doc(
-                    "Hears a drag across the field, once past the slop of a click, in place of selecting: a closure taking a `Scrub`, each move's travel across and then the release, or an `Option` of one. A press still puts the caret and a double-click still selects.",
+                    "Hears a drag across the field, once past the slop of a click, in place of selecting: a closure taking a `Scrub`, each move's travel and then `Ended`, or `Canceled` when Escape, another button or the window losing focus gives the drag up and what it changed goes back, or an `Option` of one. A press still puts the caret and a double-click still selects.",
                 ),
                 AttrSpec::written("track_text").doc(
                     "Mirrors the text the field draws, its own `font_size` included, into a signal of `BoxText`, written bare (`track_text:held`): the size and line heights a box around it sizes itself from.",

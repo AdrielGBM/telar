@@ -385,7 +385,7 @@ fn shown_depth(hidden: impl Fn(NodeId) -> bool, holds_within: impl Fn(NodeId) ->
         .count()
 }
 
-/// Puts an overlay that edits a value on the dismiss stack with the one commit convention every popover shares: opening begins `transaction`, Escape/Back reverts and closes, and every other way of closing (Enter, an outside click, a Done button) closes and commits; joining a `transaction` already open elsewhere instead leaves closing to decide nothing. Call it under the owner the overlay lives in, in place of [`DismissRegistration`].
+/// Puts an overlay that edits a value on the dismiss stack with the one commit convention every popover shares: opening begins `transaction`, Escape/Back reverts and closes, and every other way of closing (Enter, an outside click, a Done button) closes and commits, which with nothing changed is heard as a [revert](Transaction::on_revert); joining a `transaction` already open elsewhere instead leaves closing to decide nothing. Call it under the owner the overlay lives in, in place of [`DismissRegistration`].
 pub fn dismiss_with_transaction<T: Clone + PartialEq + 'static>(
     open: RwSignal<bool>,
     transaction: Transaction<T>,

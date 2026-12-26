@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use platform_core::{Event, ModifiersState, PointerButton};
-use reactive_core::{SurfaceHandle, Transaction};
+use reactive_core::{SurfaceHandle, TransactionGesture};
 use ui_tree::EventResult;
 
 use crate::KeptHandler;
@@ -37,28 +37,10 @@ reactive_core::dropless_thread_local! {
     static NEXT_LIVE: Cell<u64> = const { Cell::new(0) };
 }
 
-/// A [`Transaction`] as a drag drives it, with the value type erased so a box is not generic over what it edits.
-pub(crate) trait GestureTransaction {
-    fn begin(&self) -> bool;
-    fn commit(&self);
-    fn revert(&self);
-}
+/// Begins a drag's gesture on its transaction, with the value type erased so a box is not generic over what it edits: `None` once the transaction is gone.
+pub(crate) type BeginGesture = Rc<dyn Fn() -> Option<TransactionGesture>>;
 
-impl<T: Clone + PartialEq + 'static> GestureTransaction for Transaction<T> {
-    fn begin(&self) -> bool {
-        Transaction::begin(self).is_ok()
-    }
-
-    fn commit(&self) {
-        let _ = Transaction::commit(self);
-    }
-
-    fn revert(&self) {
-        let _ = Transaction::revert(self);
-    }
-}
-
-/// A drag that opened its own transaction, or a stroke [held](hold_stroke) past the box that started it, and can still be canceled from outside the tree.
+/// A drag that can still be given up from outside the tree, or a stroke [held](hold_stroke) past the box that started it.
 struct Live {
     id: u64,
     // The surface whose events may cancel it: Escape or a press on one window says nothing about a stroke in another.
@@ -164,12 +146,12 @@ fn next_live() -> u64 {
     })
 }
 
-/// Cancels the most recently started transacted drag on the active surface: its transaction reverts and its `on_drag_cancel` runs. What Escape does before anything else sees it.
+/// Cancels the most recently started drag on the active surface that can be given up: what it changed goes back and its `on_drag_cancel` runs. What Escape does before anything else sees it.
 pub(crate) fn cancel_live() -> bool {
     cancel_latest_here(|_| true)
 }
 
-/// Cancels the most recent transacted drag on the active surface when `button` is not the one holding it — the modal-operator abort, a second button pressed mid-stroke.
+/// Cancels the most recent such drag on the active surface when `button` is not the one holding it — the modal-operator abort, a second button pressed mid-stroke.
 pub(crate) fn cancel_live_by(button: &PointerButton) -> bool {
     cancel_latest_here(|live| live.button != *button)
 }
@@ -188,10 +170,10 @@ fn cancel_latest_here(cancels: impl FnOnce(&Live) -> bool) -> bool {
     true
 }
 
-/// The transaction a stroke opened, for as long as the stroke is undecided.
+/// A drag that can be given up, for as long as it is undecided.
 struct Stroke {
     id: u64,
-    transaction: Rc<dyn GestureTransaction>,
+    gesture: Rc<Cell<Option<TransactionGesture>>>,
     canceled: Rc<Cell<bool>>,
     cancel: KeptHandler,
 }
@@ -200,6 +182,9 @@ impl Drop for Stroke {
     fn drop(&mut self) {
         let id = self.id;
         LIVE.with(|l| l.borrow_mut().retain(|live| live.id != id));
+        if let Some(gesture) = self.gesture.take() {
+            gesture.revert();
+        }
     }
 }
 
@@ -270,10 +255,10 @@ pub(crate) struct DragGesture {
     ///
     /// A drag keeps receiving moves after the pointer leaves the widget — that is what makes a slider still track when the hand overshoots — and the same broadcast is what lets a pointer that left the window report a position no layout could ever produce. Bounding it is the caller saying where the answer is allowed to be, once, instead of clamping it at every use.
     within: Option<Box<dyn Fn() -> Rect>>,
-    /// Opened when the drag starts and decided when it ends: the release commits, and Escape, another button, a lost focus or the box going away revert.
-    transaction: Option<Rc<dyn GestureTransaction>>,
+    /// Begins the gesture decided when the drag ends: the release commits it, and Escape, another button, a lost focus or the box going away revert it.
+    transaction: Option<BeginGesture>,
     on_cancel: Option<KeptHandler>,
-    /// Present while this drag owns an open transaction. A drag whose transaction was already open elsewhere joins it without one, and leaves the decision to whoever opened it.
+    /// Present while a drag with a transaction, or with something to hear it canceled, runs. Dropping it undecided puts back what the drag changed, as a box taken away mid-stroke cannot hear the release that would have confirmed it.
     stroke: Option<Stroke>,
 }
 
@@ -296,17 +281,6 @@ impl Default for DragGesture {
             transaction: None,
             on_cancel: None,
             stroke: None,
-        }
-    }
-}
-
-impl Drop for DragGesture {
-    /// A box taken away mid-stroke cannot hear the release that would have confirmed it. Its `on_drag_cancel` is not run: the box that would answer it is the one going away.
-    fn drop(&mut self) {
-        if let Some(stroke) = self.stroke.take()
-            && !stroke.canceled.get()
-        {
-            stroke.transaction.revert();
         }
     }
 }
@@ -341,7 +315,7 @@ impl DragGesture {
         self.within = Some(Box::new(within));
     }
 
-    pub(crate) fn transact(&mut self, transaction: Rc<dyn GestureTransaction>) {
+    pub(crate) fn transact(&mut self, transaction: BeginGesture) {
         self.transaction = Some(transaction);
     }
 
@@ -349,24 +323,24 @@ impl DragGesture {
         self.on_cancel = Some(on_cancel);
     }
 
-    /// Opens the transaction as the drag starts, before its first report previews into it.
+    /// Begins the gesture on the transaction as the drag starts, before its first report previews into it.
     fn open(&mut self, button: PointerButton) {
-        let Some(transaction) = self.transaction.clone() else {
-            return;
-        };
-        if !transaction.begin() {
+        let gesture = self.transaction.as_ref().and_then(|begin| begin());
+        if gesture.is_none() && self.on_cancel.is_none() {
             return;
         }
+        let gesture = Rc::new(Cell::new(gesture));
         let canceled = Rc::new(Cell::new(false));
         let cancel = {
-            let canceled = canceled.clone();
-            let transaction = transaction.clone();
+            let (gesture, canceled) = (Rc::clone(&gesture), Rc::clone(&canceled));
             let on_cancel = self.on_cancel.clone();
             KeptHandler::from(move || {
                 if canceled.replace(true) {
                     return;
                 }
-                transaction.revert();
+                if let Some(gesture) = gesture.take() {
+                    gesture.revert();
+                }
                 if let Some(on_cancel) = &on_cancel {
                     on_cancel.run();
                 }
@@ -384,7 +358,7 @@ impl DragGesture {
         });
         self.stroke = Some(Stroke {
             id,
-            transaction,
+            gesture,
             canceled,
             cancel,
         });
@@ -401,7 +375,7 @@ impl DragGesture {
         true
     }
 
-    /// Ends the drag without a release: reverted when it owns a transaction, ended where it got to when it has nothing to revert.
+    /// Ends the drag without a release: canceled where it can be, ended where it got to where it cannot.
     pub(crate) fn abort(&mut self) {
         match self.stroke.as_ref().map(|s| s.cancel.clone()) {
             Some(cancel) => {
@@ -536,9 +510,11 @@ impl DragGesture {
         }
         // After `on_drag_end`, so a final preview made at the release position is part of what is committed.
         if let Some(stroke) = self.stroke.take() {
-            let transaction = stroke.transaction.clone();
+            let gesture = stroke.gesture.take();
             drop(stroke);
-            transaction.commit();
+            if let Some(gesture) = gesture {
+                gesture.commit();
+            }
         }
         was_dragging
     }

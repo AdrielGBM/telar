@@ -162,6 +162,7 @@ mod transactions {
         value: RwSignal<i32>,
         tx: Transaction<i32>,
         commits: Rc<RefCell<Vec<(i32, i32)>>>,
+        reverts: Rc<RefCell<Vec<i32>>>,
     }
 
     fn popover() -> Popover {
@@ -171,13 +172,18 @@ mod transactions {
         let value = signal(1);
         let commits = Rc::new(RefCell::new(Vec::new()));
         let sink = commits.clone();
-        let tx = Transaction::new(value).on_commit(move |b, a| sink.borrow_mut().push((*b, *a)));
+        let reverts = Rc::new(RefCell::new(Vec::new()));
+        let unchanged = reverts.clone();
+        let tx = Transaction::new(value)
+            .on_commit(move |b, a| sink.borrow_mut().push((*b, *a)))
+            .on_revert(move |b| unchanged.borrow_mut().push(*b));
         dismiss_with_transaction(open, tx);
         Popover {
             open,
             value,
             tx,
             commits,
+            reverts,
         }
     }
 
@@ -233,6 +239,23 @@ mod transactions {
     }
 
     #[test]
+    fn a_popover_closed_with_nothing_changed_ends_with_one_revert_and_no_commit() {
+        let p = popover();
+        p.open.set(true);
+        p.open.set(false);
+        assert_eq!(*p.reverts.borrow(), [1]);
+
+        p.open.set(true);
+        p.tx.preview(|v| *v = 7).unwrap();
+        p.tx.preview(|v| *v = 1).unwrap();
+        p.open.set(false);
+        assert_eq!(*p.reverts.borrow(), [1, 1]);
+
+        assert!(p.commits.borrow().is_empty());
+        assert!(!p.tx.is_open());
+    }
+
+    #[test]
     fn escape_reverts_to_the_snapshot_taken_on_open() {
         let p = popover();
         p.value.set(3);
@@ -247,6 +270,7 @@ mod transactions {
         assert_eq!(p.value.get(), 3);
         assert!(!p.open.get());
         assert!(p.commits.borrow().is_empty());
+        assert_eq!(*p.reverts.borrow(), [3]);
         assert!(!p.tx.is_open());
     }
 

@@ -120,7 +120,8 @@ fn a_live_drag_is_canceled_only_from_its_own_surface() {
     let there = crate::Surface::new();
     let mut drag = there.with_entered(|| {
         let (mut drag, _log) = logging(0.0);
-        drag.transact(Rc::new(Transaction::new(reactive_core::signal(0.0_f32))));
+        let transaction = reactive_core::Transaction::new(reactive_core::signal(0.0_f32));
+        drag.transact(Rc::new(move || transaction.gesture().ok()));
         let seen = canceled.clone();
         drag.set_cancel(KeptHandler::from(move || seen.set(true)));
         drag.press(&press_at(10.0, 10.0), RECT, RECT);

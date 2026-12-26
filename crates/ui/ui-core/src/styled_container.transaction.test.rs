@@ -225,6 +225,47 @@ fn a_box_dropped_mid_drag_reverts() {
     );
 }
 
+/// A drag let go where it began changed nothing, which whoever opened something as it began hears as a revert; the drag itself was let go, not canceled.
+#[test]
+fn a_drag_that_goes_out_and_comes_back_ends_with_one_revert_and_no_commit() {
+    reset_layout_runtime();
+    crate::focus::clear();
+    let value = signal(10.0f32);
+    let ended = Rc::new(RefCell::new(Vec::new()));
+    let [committed, reverted, let_go, canceled] = [(); 4].map(|()| Rc::clone(&ended));
+    let tx = Transaction::new(value)
+        .on_commit(move |_, _| committed.borrow_mut().push("commit"))
+        .on_revert(move |_| reverted.borrow_mut().push("revert"));
+    let mut card = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(100.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_drag(move |x, _| {
+        let _ = tx.preview(|v| *v = x);
+    })
+    .on_drag_end(move |_, _| let_go.borrow_mut().push("end"))
+    .on_drag_cancel(move || canceled.borrow_mut().push("cancel"))
+    .drag_transaction(tx);
+    compute_layout(
+        card.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+
+    card.on_event(&press(10.0, 10.0, PointerButton::Primary));
+    card.on_event(&to(40.0, 10.0));
+    assert_eq!(value.peek(), 40.0);
+    card.on_event(&to(10.0, 10.0));
+    card.on_event(&release(10.0, 10.0, PointerButton::Primary));
+
+    assert_eq!(value.peek(), 10.0);
+    assert_eq!(*ended.borrow(), ["end", "revert"]);
+    assert!(!tx.is_open());
+}
+
 #[test]
 fn disposing_the_transactions_owner_mid_drag_reverts_and_the_release_commits_nothing() {
     reset_layout_runtime();
@@ -265,24 +306,82 @@ fn disposing_the_transactions_owner_mid_drag_reverts_and_the_release_commits_not
 }
 
 #[test]
-fn a_drag_on_a_transaction_already_open_joins_it() {
+fn a_drag_on_a_transaction_already_open_gives_back_only_what_it_changed() {
     let (mut rig, tx) = rig(0.0);
     let original = rig.value.peek();
     tx.begin().unwrap();
+    tx.preview(|v| *v = 9.0).unwrap();
 
     rig.card
         .on_event(&press(10.0, 10.0, PointerButton::Primary));
     rig.card.on_event(&to(30.0, 10.0));
     assert_eq!(
         crate::dispatch_overlays(&key(NamedKey::Escape)),
-        EventResult::Ignored,
-        "the stroke is not its own to cancel"
+        EventResult::Handled
     );
+    assert_eq!(rig.value.peek(), 9.0, "as the drag found it");
+    assert_eq!(rig.cancels.get(), 1);
+    assert!(tx.is_open(), "whoever opened it decides");
+
     rig.card
         .on_event(&release(30.0, 10.0, PointerButton::Primary));
-    assert!(tx.is_open(), "nor its own to commit");
+    rig.card
+        .on_event(&press(10.0, 10.0, PointerButton::Primary));
+    rig.card
+        .on_event(&release(30.0, 10.0, PointerButton::Primary));
+    assert!(tx.is_open(), "a release leaves it open too");
     assert!(rig.commits.borrow().is_empty());
 
     tx.revert().unwrap();
-    assert_eq!(rig.value.peek(), original, "whoever opened it decides");
+    assert_eq!(rig.value.peek(), original);
+}
+
+#[test]
+fn a_drag_with_no_transaction_that_hears_its_cancel_can_be_canceled() {
+    let give_up: [fn(&mut StyledContainer); 3] = [
+        |_| {
+            crate::dispatch_overlays(&key(NamedKey::Escape));
+        },
+        |_| {
+            crate::dispatch_overlays(&press(20.0, 10.0, PointerButton::Secondary));
+        },
+        |card| {
+            card.on_event(&Event::FocusChanged { is_focused: false });
+        },
+    ];
+    for give_up in give_up {
+        reset_layout_runtime();
+        crate::focus::clear();
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let log = |what: &'static str| {
+            let heard = Rc::clone(&heard);
+            move || heard.borrow_mut().push(what)
+        };
+        let (ended, canceled) = (log("ended"), log("canceled"));
+        let (mut card, _built) = crate::OwnedBuild::run(|| {
+            StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(100.0),
+                |_r| RectStyle::default(),
+                vec![],
+            )
+            .unwrap()
+            .on_drag(|_, _| {})
+            .on_drag_end(move |_, _| ended())
+            .on_drag_cancel(canceled)
+        });
+        compute_layout(
+            card.layout_node(),
+            AvailableSpace::Definite(100.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+
+        card.on_event(&press(10.0, 10.0, PointerButton::Primary));
+        card.on_event(&to(40.0, 10.0));
+        give_up(&mut card);
+        card.on_event(&to(60.0, 10.0));
+        card.on_event(&release(60.0, 10.0, PointerButton::Primary));
+
+        assert_eq!(*heard.borrow(), ["canceled"]);
+    }
 }

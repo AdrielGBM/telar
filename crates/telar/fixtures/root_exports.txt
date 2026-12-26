@@ -386,6 +386,7 @@ Toggled
 Tone
 Transaction
 TransactionError
+TransactionGesture
 Transform
 TransformOrigin
 Transition

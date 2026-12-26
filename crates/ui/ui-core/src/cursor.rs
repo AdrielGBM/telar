@@ -120,12 +120,7 @@ impl CursorClaim {
     }
 
     pub(crate) fn drag(&self, depth: u32, dragging: bool) {
-        self.id().edit(|claim| {
-            if dragging {
-                claim.depth = depth;
-            }
-            claim.dragging = dragging;
-        });
+        self.id().drag(depth, dragging);
     }
 }
 
@@ -146,6 +141,15 @@ pub(crate) struct CursorId(u64);
 impl CursorId {
     pub(crate) fn set_shape(self, cursor: Cursor) {
         self.edit(|claim| claim.cursor = cursor);
+    }
+
+    pub(crate) fn drag(self, depth: u32, dragging: bool) {
+        self.edit(|claim| {
+            if dragging {
+                claim.depth = depth;
+            }
+            claim.dragging = dragging;
+        });
     }
 
     fn edit(self, f: impl FnOnce(&mut Claim)) {
