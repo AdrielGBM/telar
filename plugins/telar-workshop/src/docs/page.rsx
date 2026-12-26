@@ -2,6 +2,7 @@
 use telar::preview::PreviewEntry;
 use telar::preview::host::title_path;
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
+use telar_markdown::{MarkdownProps, markdown};
 
 use super::attributes_table::{AttributesTableProps, attributes_table};
 use super::frame::{PreviewFrameProps, preview_frame};
@@ -9,8 +10,8 @@ use super::preview_section::{PreviewSectionProps, preview_section};
 use super::preview_source::{PreviewSourceProps, preview_source};
 use super::props_table::{PropsTableProps, props_table};
 use super::{
-    PAGE_MARGIN, PAGE_MAX_WIDTH, PreviewControlsProps, SECTION_SIZE, TITLE_SIZE, paragraphs,
-    preview_controls,
+    PAGE_MARGIN, PAGE_MAX_WIDTH, PreviewControlsProps, SECTION_SIZE, TITLE_SIZE,
+    preview_controls, prose,
 };
 use crate::state::WorkshopState;
 use crate::strings::{self, ATTRIBUTES, PREVIEWS, PROPS, VIEW_DOCS};
@@ -44,11 +45,11 @@ let docs = props
     .iter()
     .map(|entry| entry.docs)
     .find(|docs| !docs.is_empty());
-let prose: Vec<String> = docs
+let written: Vec<String> = docs
     .into_iter()
     .chain(schema.map(|schema| schema.doc))
     .chain(builtin.map(|tag| tag.doc))
-    .flat_map(paragraphs)
+    .map(prose)
     .collect();
 
 [view]
@@ -59,8 +60,8 @@ scroll grow:1 min_width:0 min_height:0 a11y_label:(strings::text(VIEW_DOCS))
                 text "{group}" color:(use_workbench_tokens().text_muted)
             col role:h1
                 text "{name}" font_size:TITLE_SIZE font_weight:semibold
-            for paragraph in prose
-                text "{paragraph}"
+            for doc in written
+                markdown source:doc
         preview_frame state:state entry:primary
         preview_controls state:state entry:primary
         if !primary.source.trim().is_empty()

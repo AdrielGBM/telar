@@ -14,7 +14,7 @@ use telar::{
 
 use telar_components::{ButtonProps, button};
 
-use super::{PAGE_MARGIN, paragraphs};
+use super::PAGE_MARGIN;
 use crate::WorkshopApp;
 use crate::test_support::{Drawn, control, drawn, settle};
 
@@ -55,7 +55,7 @@ static FIELDS: [PropField; 2] = [
 
 static SCHEMA: PropsSchema = PropsSchema::new(
     "BadgeProps",
-    " A badge counts things\n beside a label.\n\n It never takes focus.",
+    " A badge counts things\n beside a label.\n\n It never takes focus.\n\n - One of its own.\n\n Set it with [`label`](Self::label), a [`Reactive`] read *once*.",
 )
 .fields(&FIELDS);
 
@@ -505,13 +505,12 @@ fn the_page_s_prose_is_copied_and_a_preview_s_text_is_not() {
     let preview = docs.find("label=Save").rect;
     assert_eq!(docs.copied_across(preview), None);
 }
+
 #[test]
-fn paragraphs_split_at_blank_lines_and_join_the_lines_between() {
-    assert_eq!(
-        paragraphs(" One line\n and the next.\n \n\n Another.\n"),
-        ["One line and the next.", "Another."]
-    );
-    assert!(paragraphs("  \n ").is_empty());
+fn a_doc_is_drawn_as_the_markdown_it_is_and_its_items_as_words() {
+    let docs = Docs::open(DEFAULT);
+    assert!(docs.draws("Set it with label, a Reactive read once."));
+    assert!(docs.draws("One of its own."));
 }
 
 fn inside(inner: Rect, outer: Rect) -> bool {

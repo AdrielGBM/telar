@@ -6,6 +6,8 @@ telar::rsx_modules!();
 
 mod frame;
 
+use std::collections::BTreeSet;
+
 use telar::preview::PreviewEntry;
 use telar::{
     AlignItems, Container, JustifyContent, LayoutError, LayoutItem, Region, Role, Text, box_item,
@@ -79,19 +81,23 @@ fn preview_controls(
     arg_table(state.args(&entry))
 }
 
-/// `text` as paragraphs, one per run of lines between blank ones, each run's lines joined as one wrapped line.
-fn paragraphs(text: &str) -> Vec<String> {
-    let mut paragraphs = Vec::new();
-    let mut lines: Vec<&str> = Vec::new();
-    for line in text.lines().map(str::trim).chain([""]) {
-        if !line.is_empty() {
-            lines.push(line);
-        } else if !lines.is_empty() {
-            paragraphs.push(lines.join(" "));
-            lines.clear();
-        }
-    }
-    paragraphs
+/// A doc comment as Markdown. A name in brackets with no address, `[`Reactive`]`, is a link to an item, which the page has nowhere to lead to: it is given an empty address, so its words are drawn and its brackets are not.
+fn prose(doc: &str) -> String {
+    let lines: Vec<&str> = doc
+        .lines()
+        .map(|line| line.strip_prefix(' ').unwrap_or(line))
+        .collect();
+    let mut prose = lines.join("\n");
+    let items: BTreeSet<String> = prose
+        .split("[`")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("`]"))
+        .filter(|(item, after)| !item.contains(['`', '\n']) && !after.starts_with(['(', '[']))
+        .map(|(item, _)| format!("\n[`{item}`]: <>"))
+        .collect();
+    prose.push('\n');
+    prose.extend(items);
+    prose
 }
 
 fn message(key: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {

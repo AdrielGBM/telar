@@ -1,7 +1,8 @@
 [logic]
 use telar::preview::{PropDefault, PropsSchema};
+use telar_markdown::{MarkdownProps, markdown};
 
-use super::{DOC_COLUMN, NAME_WIDTH, TYPE_WIDTH};
+use super::{DOC_COLUMN, NAME_WIDTH, TYPE_WIDTH, prose};
 use crate::strings::{
     self, COLUMN_DEFAULT, COLUMN_DESCRIPTION, COLUMN_NAME, COLUMN_TYPE, REQUIRED,
 };
@@ -38,4 +39,5 @@ col selectable
             text @mono "{field.name}" width:NAME_WIDTH shrink:0 font_weight:semibold
             text @mono "{field.ty}" width:TYPE_WIDTH shrink:0 color:$theme.muted
             text @mono "{default_text(field.default)}" width:DEFAULT_WIDTH shrink:0 color:$theme.muted
-            text "{field.doc}" grow:1 basis:0 min_width:DOC_COLUMN
+            col grow:1 basis:0 min_width:DOC_COLUMN
+                markdown source:(prose(field.doc))

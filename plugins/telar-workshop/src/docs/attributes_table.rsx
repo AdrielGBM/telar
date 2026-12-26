@@ -1,7 +1,8 @@
 [logic]
 use telar::preview::BuiltinTag;
+use telar_markdown::{MarkdownProps, markdown};
 
-use super::{DOC_COLUMN, NAME_WIDTH, TYPE_WIDTH};
+use super::{DOC_COLUMN, NAME_WIDTH, TYPE_WIDTH, prose};
 use crate::strings::{self, COLUMN_DESCRIPTION, COLUMN_NAME, COLUMN_TAKES};
 
 /// The attributes table: one row per attribute a built-in tag takes, with what its value is written as and what it does.
@@ -22,4 +23,5 @@ col selectable
         row @line align:start
             text @mono "{attribute.name}" width:NAME_WIDTH shrink:0 font_weight:semibold
             text @mono "{attribute.takes}" width:TYPE_WIDTH shrink:0 color:$theme.muted
-            text "{attribute.doc}" grow:1 basis:0 min_width:DOC_COLUMN
+            col grow:1 basis:0 min_width:DOC_COLUMN
+                markdown source:(prose(attribute.doc))
