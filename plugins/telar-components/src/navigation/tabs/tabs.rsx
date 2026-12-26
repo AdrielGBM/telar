@@ -1,4 +1,5 @@
 [logic]
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::navigation::tabs::strip::{TabStripProps, Walked, tab_strip};
@@ -7,7 +8,7 @@ use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{
     Axis, Binding, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
-    effect, on_cleanup,
+    effect, on_cleanup, untrack,
 };
 
 /// The tabs' own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -92,6 +93,8 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) appearance: TabsAppearance,
     pub(crate) orientation: Axis,
     tabs: RovingGroup<Joined<T>>,
+    /// Every tab built in the bar, drawn yet or not.
+    joined: RwSignal<Vec<(MemberId, Joined<T>)>>,
     panels: RwSignal<Vec<Panel<T>>>,
     built: RwSignal<Vec<(MemberId, FocusId)>>,
 }
@@ -116,6 +119,44 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
         {
             on_change.run(value);
         }
+    }
+
+    /// Whether the tab chosen is one built in the bar that can be used.
+    fn is_usable(&self) -> bool {
+        self.joined.with(|joined| {
+            joined
+                .iter()
+                .any(|(_, tab)| self.holds(&tab.value) && !tab.disabled.get())
+        })
+    }
+
+    /// Keeps a tab that can be used chosen, for a bar whose value is its own: where the one chosen goes or is disabled, the enabled one nearest to where it stood, the one after it before the one before.
+    fn keep_usable(self: Rc<Self>) {
+        let stood = Cell::new(0);
+        effect(move || {
+            let drawn = self.drawn();
+            let at = drawn.iter().position(|tab| self.holds(&tab.value));
+            if let Some(at) = at {
+                stood.set(at);
+            }
+            if self.is_usable() {
+                return;
+            }
+            let stood = stood.get();
+            let distance = |place: usize| match at {
+                None if place >= stood => place + 1 - stood,
+                _ => place.abs_diff(stood),
+            };
+            let nearest = drawn
+                .iter()
+                .enumerate()
+                .filter(|(_, tab)| !tab.disabled.get())
+                .min_by_key(|(place, _)| (distance(*place), *place < stood))
+                .map(|(_, tab)| tab.value.clone());
+            if let Some(nearest) = nearest {
+                untrack(|| self.pick(nearest));
+            }
+        });
     }
 
     /// The tab past the chosen one the strip's arrows choose, toward the end of the line or its start, passing over a disabled one: `None` past the last or the first.
@@ -176,21 +217,25 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
         value: T,
         disabled: Reactive<bool>,
     ) -> (RovingGroup<Joined<T>>, MemberId) {
-        if self.group.value.peek_with(Option::is_none) {
+        if self.group.value.peek_with(Option::is_none) && !untrack(|| disabled.get()) {
             self.group.value.set(Some(value.clone()));
         }
         let (chosen_in, chosen) = (Rc::clone(&self.group), value.clone());
         let (choosing_in, reached) = (Rc::clone(&self.group), value.clone());
+        let tab = Joined {
+            value,
+            focus,
+            disabled,
+        };
         let member = self.group.tabs.claim(
             focus,
             move || chosen_in.holds(&chosen),
             move || choosing_in.pick(reached.clone()),
-            Joined {
-                value,
-                focus,
-                disabled,
-            },
+            tab.clone(),
         );
+        let joined = self.group.joined;
+        joined.update(|joined| joined.push((member, tab)));
+        on_cleanup(move || joined.update(|joined| joined.retain(|(of, _)| *of != member)));
         (self.group.tabs.clone(), member)
     }
 
@@ -242,10 +287,10 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 ///
 /// A tab's panel is built the first time the tab is chosen and kept from then on, hidden while another is chosen, so what it holds keeps its state and a panel never visited costs nothing. Panels stand under the bar when it is horizontal, and beside it, at its inline end, when it is vertical. A horizontal bar too narrow for its tabs scrolls them sideways, the wheel too, keeping the chosen tab in view and fading them toward each edge past which more of them run, with an arrow at either end that chooses the tab before or after it.
 pub struct Props<T: Clone + PartialEq + 'static> {
-    /// The value of the tab chosen, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which choosing another sets. `None` (the default) is a bar that keeps its own, starting at the first tab built in it.
+    /// The value of the tab chosen, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which choosing another sets. `None` (the default) is a bar that keeps its own, starting at the first tab built in it that is not disabled, and going to the nearest such one when the tab chosen goes or is disabled. A value bound here is only ever changed by the person choosing.
     #[props(some, into, default)]
     pub value: Option<Binding<T>>,
-    /// Fires with the value of the tab the person chose, by a press, the arrows or the strip's arrows, when it is not the one chosen already.
+    /// Runs with the value of the tab the person chose, by a press, the arrows or the strip's arrows, when it is not the one chosen already, and with the one a bar that keeps its own value went to in place of a tab that went or was disabled.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(T)>>,
     /// What a reader calls the bar: "Inspector sections".
@@ -303,9 +348,13 @@ let group = Rc::new(Group {
     appearance,
     orientation,
     tabs,
+    joined: signal(Vec::new()),
     panels: signal(Vec::new()),
     built: signal(Vec::new()),
 });
+if props.value.is_none() {
+    Rc::clone(&group).keep_usable();
+}
 let panels = group.panels;
 let walked: Rc<dyn Walked> = group.clone();
 let in_bar = TabsContext { group };
@@ -348,7 +397,7 @@ if orientation == Axis::Horizontal
 else
     row
         col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_width_end:(rule()) surface:props.style
-            col role:tablist a11y_label:$props.label track_node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
+            col role:tablist oriented:(Axis::Vertical) a11y_label:$props.label track_node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
                 children props.children member_of:in_bar
             if ends
                 col gap:(shared::gap_sm(size))

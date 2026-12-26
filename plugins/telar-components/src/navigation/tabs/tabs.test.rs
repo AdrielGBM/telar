@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use telar::{
@@ -363,4 +363,133 @@ fn an_icon_tab_s_hint_stands_clear_of_the_tabs_beside_it() {
     assert!(hint.y >= tab.y + tab.height, "{hint:?} below {tab:?}");
     let (hint, tab) = hint_and_first_tab(Axis::Vertical);
     assert!(hint.x >= tab.x + tab.width, "{hint:?} after {tab:?}");
+}
+
+/// A bar of tabs named as `names` reads, each disabled while `disabled` reads its name, over `value` where one is handed, and what it told of.
+fn changing_bar(
+    names: RwSignal<Vec<&'static str>>,
+    disabled: RwSignal<Vec<&'static str>>,
+    value: Option<RwSignal<&'static str>>,
+) -> (ComponentList, Rc<RefCell<Vec<&'static str>>>) {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let children = Children::one(move || {
+        let list = telar::ReactiveList::new(
+            LayoutStyle::row(),
+            move || names.get(),
+            |name| *name,
+            move |name| {
+                let name = name.peek();
+                tab(TabProps::props()
+                    .value(name)
+                    .label(name)
+                    .disabled(telar::Reactive::of(move || {
+                        disabled.with(|disabled| disabled.contains(&name))
+                    }))
+                    .build())
+            },
+        )?;
+        Ok(telar::box_item(list))
+    });
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&told);
+    let bar = tabs(
+        TabsProps::props()
+            .maybe_value(value.map(telar::Binding::from))
+            .label("Mode")
+            .on_change(move |name| sink.borrow_mut().push(name))
+            .children(children)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out_row(bar.layout_node(), 400.0, 200.0);
+    let tree = ComponentList::new(bar);
+    relayout_if_dirty();
+    (tree, told)
+}
+
+/// The name of the tab a reader hears as the one chosen.
+fn chosen_name(tree: &ComponentList) -> Option<String> {
+    relayout_if_dirty();
+    inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Tab && node.toggled == Some(telar::Toggled::On))
+        .map(|node| node.name)
+}
+
+const MODES: [&str; 4] = ["Design", "Prototype", "Inspect", "Share"];
+
+#[test]
+fn a_bar_with_its_own_value_starts_at_the_first_tab_that_can_be_used() {
+    let (tree, told) = changing_bar(
+        signal(MODES.to_vec()),
+        signal(vec!["Design", "Prototype"]),
+        None,
+    );
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Inspect"));
+    assert!(told.borrow().is_empty(), "nobody chose it");
+}
+
+#[test]
+fn a_bar_whose_chosen_tab_is_disabled_goes_to_the_nearest_that_can_be_used() {
+    let disabled = signal(vec![]);
+    let (tree, told) = changing_bar(signal(MODES.to_vec()), disabled, None);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Design"));
+    disabled.set(vec!["Design"]);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Prototype"));
+    disabled.set(vec!["Prototype", "Inspect"]);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Design"));
+    assert_eq!(*told.borrow(), ["Prototype", "Design"]);
+}
+
+#[test]
+fn a_bar_whose_chosen_tab_goes_takes_the_one_after_it_or_else_the_one_before() {
+    let names = signal(MODES.to_vec());
+    let (tree, told) = changing_bar(names, signal(vec!["Design"]), None);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Prototype"));
+    names.set(vec!["Design", "Inspect", "Share"]);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Inspect"));
+    names.set(vec!["Design", "Share"]);
+    names.set(vec!["Prototype", "Design"]);
+    assert_eq!(chosen_name(&tree).as_deref(), Some("Prototype"));
+    assert_eq!(*told.borrow(), ["Inspect", "Share", "Prototype"]);
+}
+
+#[test]
+fn a_value_bound_to_the_bar_is_left_where_the_application_put_it() {
+    let (value, names, disabled) = (
+        signal("Prototype"),
+        signal(MODES.to_vec()),
+        signal(vec!["Prototype"]),
+    );
+    let (_tree, told) = changing_bar(names, disabled, Some(value));
+    assert_eq!(value.get(), "Prototype");
+    names.set(vec!["Design", "Share"]);
+    relayout_if_dirty();
+    assert_eq!(value.get(), "Prototype");
+    assert!(told.borrow().is_empty());
+}
+
+#[test]
+fn a_bar_says_which_way_it_runs() {
+    for (orientation, said) in [
+        (Axis::Horizontal, None),
+        (Axis::Vertical, Some(Axis::Vertical)),
+    ] {
+        crate::test_support::fresh_layout_runtime();
+        let tree = telar::testing::scoped(|| {
+            let bar = tabs(
+                TabsProps::<&'static str>::props()
+                    .label("Mode")
+                    .orientation(orientation)
+                    .children(crate::test_support::tabs_named(&["Design", "Prototype"]))
+                    .build(),
+            )
+            .unwrap();
+            telar::testing::lay_out_row(bar.layout_node(), 400.0, 200.0);
+            ComponentList::new(bar)
+        });
+        let list = node(&tree, Role::TabList, "Mode").expect("the bar");
+        assert_eq!(list.orientation, said);
+    }
 }
