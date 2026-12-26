@@ -36,15 +36,15 @@ element group
               end
             end
             element scrollarea
-              clip 32,73 469x45
-                matrix 1,0,0,1,32,73
+              clip 16,73 501x45
+                matrix 1,0,0,1,16,73
                   element group
                     element section
-                      clip 0,0 469x45 radius=8
-                        rect 0,0 469x45 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                      clip 16,0 469x45 radius=8
+                        rect 16,0 469x45 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
                         element scrollarea
-                          clip 0,0 469x45
-                            matrix 1,0,0,1,0,0
+                          clip 16,0 469x45
+                            matrix 1,0,0,1,16,0
                               element list
                                 element group
                                   element listitem

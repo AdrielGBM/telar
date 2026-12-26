@@ -265,5 +265,8 @@ impl DevOverlay for DevTools {
 }
 
 #[cfg(test)]
+#[path = "failure_panel.test.rs"]
+mod failure_panel_tests;
+#[cfg(test)]
 #[path = "lib.test.rs"]
 mod tests;

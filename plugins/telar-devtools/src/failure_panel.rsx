@@ -44,6 +44,9 @@ pub struct Props {
     pub action: Children,
 }
 
+/// Space between the panel's edge and what it holds; its scroll keeps it inside, so the bar stands there.
+const EDGE: f32 = WORKBENCH_GRID * 2.0;
+
 /// `spot` as a person reads a place: `file:line:column`.
 fn place(spot: &SourceSpot) -> String {
     match &spot.columns {
@@ -115,9 +118,9 @@ let open = props.on_open_source.clone();
 [view]
 col shrink:1 min_height:0
     col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shortcut_keys:(folding_keys(foldable)) shrink:1 min_height:0 input_opaque
-            gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 2.0) fill:(use_workbench_tokens().panel_background)
+            gap:WORKBENCH_GRID pad_y:EDGE fill:(use_workbench_tokens().panel_background)
             stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
-        row align:center gap:WORKBENCH_GRID
+        row align:center gap:WORKBENCH_GRID pad_x:EDGE
             col grow:1 min_width:0 gap:(WORKBENCH_GRID / 4.0)
                 text "{$props.title}" font_weight:semibold color:$theme.error
                 if let Some(hint) = props.detail.clone()
@@ -135,7 +138,7 @@ col shrink:1 min_height:0
             if foldable
                 button label:(strings::text(FOLD)) icon:"lucide:minus" variant:ghost tone:ink size:small
                         on_press:(move |_| if let Some(fold) = &props.on_fold { fold.run() })
-        scroll shrink:1 min_height:0
+        scroll shrink:1 min_height:0 pad_x:EDGE
             col gap:WORKBENCH_GRID
                 if $raw || count() == 0
                     code_view label:(strings::text(RAW_OUTPUT)) code:$props.text wrap line_numbers:false copyable:false
@@ -154,7 +157,7 @@ col shrink:1 min_height:0
                     for note in error.notes.clone()
                         text "{note_kind(note.kind)}: {note.message}" color:$theme.muted
         if props.action.is_handed()
-            row gap:WORKBENCH_GRID
+            row gap:WORKBENCH_GRID pad_x:EDGE
                 children props.action
     // Beside the panel and not in it, since the panel claims the pointer and a box inside it that does not would leave a hole in what it claims.
     box role:status absolute:fill input_transparent announces:(said.get())

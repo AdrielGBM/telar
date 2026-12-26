@@ -89,30 +89,30 @@ element group
               end
             end
             element scrollarea
-              clip 32,73 565x114
-                matrix 1,0,0,1,32,73
+              clip 16,73 597x114
+                matrix 1,0,0,1,16,73
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,0,0
+                        matrix 1,0,0,1,16,0
                           text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=en
                         end
                       end
                       element group
                         element button
                           element group
-                            matrix 1,0,0,1,9,16
+                            matrix 1,0,0,1,25,16
                               text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff wrap=none lang=en
                             end
                           end
                         end
                       end
                       element section
-                        clip 0,40 565x59 radius=8
-                          rect 0,40 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                        clip 16,40 565x59 radius=8
+                          rect 16,40 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
                           element scrollarea
-                            clip 0,40 565x59
-                              matrix 1,0,0,1,0,40
+                            clip 16,40 565x59
+                              matrix 1,0,0,1,16,40
                                 element list
                                   element group
                                     element listitem
@@ -168,7 +168,7 @@ element group
                         end
                       end
                       element group
-                        matrix 1,0,0,1,0,99
+                        matrix 1,0,0,1,16,99
                           text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=en
                         end
                       end
