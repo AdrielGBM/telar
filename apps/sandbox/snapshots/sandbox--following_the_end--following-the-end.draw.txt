@@ -1,0 +1,101 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element log
+            element scrollarea
+              clip 16,16 230x120
+                matrix 1,0,0,1,16,-37
+                  element group
+                    element group
+                      matrix 1,0,0,1,0,0
+                        text 0,0 230.22x14.4 "Exported layer 1" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,14
+                        text 0,0 230.22x14.4 "Exported layer 2" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,29
+                        text 0,0 230.22x14.4 "Exported layer 3" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,43
+                        text 0,0 230.22x14.4 "Exported layer 4" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,58
+                        text 0,0 230.22x14.4 "Exported layer 5" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,72
+                        text 0,0 230.22x14.4 "Exported layer 6" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,86
+                        text 0,0 230.22x14.4 "Exported layer 7" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,101
+                        text 0,0 230.22x14.4 "Exported layer 8" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,115
+                        text 0,0 230.22x14.4 "Exported layer 9" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,130
+                        text 0,0 230.22x14.4 "Exported layer 10" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,144
+                        text 0,0 230.22x14.4 "Exported layer 11" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,158
+                        text 0,0 230.22x14.4 "Exported layer 12" size=12 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              rect 238,52.76 6x83.24 fill=#686d828c radius=3
+            end
+          end
+          element group
+            element button
+              rect 16,144 140x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,144
+                  text 0,14 98x16.8 "Export another" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 164,144 82x44 border=1.5 border-color=#686d82ff radius=4
+              element group
+                matrix 1,0,0,1,185,144
+                  text 0,14 40.36x16.8 "Latest" size=14 family=sans-serif weight=400 color=#686d82ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

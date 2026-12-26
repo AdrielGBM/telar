@@ -85,3 +85,13 @@ pub const LAYERS: Page = Page {
             "overlay draws its content above the whole surface and outside any clip: the layer a modal, a dropdown or a toast is built on.";
     ],
 };
+
+pub const SCROLLING: Page = Page {
+    intro: "scroll shows a part of content larger than itself and moves over it. It needs a size of its own, smaller than what it holds.",
+    concepts: concepts![
+        layout/scrolling/snapping(SnappingProps) "Coming to rest at a child" =>
+            "snap_x:start makes the scroll stop with a child at its start edge, never between two, and snapped writes which one it stopped at.";
+        layout/scrolling/following_the_end(FollowingTheEndProps) "Following its end" =>
+            "follow_end keeps the newest line in view as lines arrive. Scrolling up lets go, following says whether it holds, and writing true goes back to the end.";
+    ],
+};
