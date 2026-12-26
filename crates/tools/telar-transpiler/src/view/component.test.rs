@@ -512,6 +512,20 @@ fn a_loop_over_a_value_refuses_what_it_does_not_have() {
     }
 }
 
+#[test]
+fn a_virtual_loop_refuses_a_gap_whether_a_view_or_a_component_holds_it() {
+    for held in ["col", "card"] {
+        let code = transpiled(&format!(
+            "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    {held}\n        for at in $rows key *at gap:4 virtual row_height:20\n            text \"{{$at}}\"\n",
+        ))
+        .rust_code;
+        assert!(
+            code.contains("compile_error!(\"`for … gap:` has nothing to space in a `virtual` loop"),
+            "{code}"
+        );
+    }
+}
+
 /// A loop over a value with a `key` is windowed as a reading is, reading the value's items on each run.
 #[test]
 fn a_keyed_loop_over_a_value_may_be_virtual() {

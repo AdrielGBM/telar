@@ -433,10 +433,16 @@ impl ViewGen<'_> {
     pub(super) fn emit_for(&mut self, block: &ForBlock) -> ChildEmit {
         let reading = block.iterable.trim_start().starts_with('$');
         let reconciled = reading || block.key_expr.is_some();
-        if reconciled && let Some(clause) = &block.virtual_clause {
-            return self.emit_virtual_for(block, clause, reading);
-        }
         let pad = self.indent_str();
+        if reconciled && let Some(clause) = &block.virtual_clause {
+            let refused = match &block.gap_expr {
+                Some(_) => format!("{pad}compile_error!({VIRTUAL_GAP:?});\n"),
+                None => String::new(),
+            };
+            return self
+                .emit_virtual_for(block, clause, reading)
+                .map_code(|code| format!("{refused}{code}"));
+        }
         let mut refused = String::new();
         let in_runs = self.in_runs();
         // Each clause names something only a reconciled list, or only a reading, has. Dropping them in silence read as "my key is being honored" right up until a row went wrong.
@@ -1091,6 +1097,9 @@ impl Region {
         }
     }
 }
+
+/// Why a `virtual` loop has no `gap:`.
+const VIRTUAL_GAP: &str = "`for … gap:` has nothing to space in a `virtual` loop: its rows are found by their heights alone, so give the room between them to the row itself, as its padding";
 
 /// A `virtual` loop's window, as the expressions its list or its sink is handed, with the code that makes its handle, run before them.
 struct Window {

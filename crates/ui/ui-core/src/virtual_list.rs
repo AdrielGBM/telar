@@ -302,7 +302,7 @@ pub struct VirtualList {
 impl VirtualList {
     /// A list of the items `source` returns, each a row under the key `key` gives it, building the rows on screen and `overscan` px more beyond each edge.
     ///
-    /// `rows` is the list's handle onto where its rows stand and its viewport: make it before building the list, keep a clone wherever a row has to be brought into view, and give each handle to one list only. Rows are stacked as they come, so the column `container_style` lays out should have no `gap`: spacing belongs inside the row. `build` constructs one row from a signal of its place among all of them and one of its item: a row that says where it stands reads the first.
+    /// `rows` is the list's handle onto where its rows stand and its viewport: make it before building the list, keep a clone wherever a row has to be brought into view, and give each handle to one list only. Rows are stacked as they come, each found by the heights of those before it, so a `container_style` that puts anything between them or lays them out any way but as a column is refused ([`LayoutError::Idle`]): spacing belongs inside the row, as its padding. `build` constructs one row from a signal of its place among all of them and one of its item: a row that says where it stands reads the first.
     ///
     /// Until the viewport is laid out it builds the rows a surface's height of it would show, and every row only where the surface's size is not known either.
     pub fn new<Item, Key, S, K, B>(
@@ -781,7 +781,7 @@ fn reconciled<Item: RowItem>(
     let boxes: RwSignal<GroupSlots<Item>> = signal(Vec::new());
     let (made, synced, entered) = (Rc::clone(&held), Rc::clone(&held), Rc::clone(&held));
     let list = ReactiveList::build_with_sync(
-        Occupancy::Many,
+        Occupancy::Windowed,
         container_style,
         move || {
             builder.advance();
@@ -1389,7 +1389,8 @@ impl Rows {
             return;
         };
         effect(move || {
-            let top = rect.get().y;
+            let padding = layout_reactive::box_model(list).map_or(0.0, |list| list.padding.top);
+            let top = rect.get().y + padding;
             if origin.peek() != top {
                 origin.set(top);
             }

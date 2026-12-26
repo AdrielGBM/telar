@@ -121,6 +121,26 @@ fn a_box_holding_one_other_places_it_and_refuses_what_only_says_something_betwee
 }
 
 #[test]
+fn a_virtual_list_stacks_its_rows_and_refuses_whatever_would_move_one_from_its_place() {
+    let mut engine = LayoutEngine::new();
+    let mut listed = |style| idle(engine.new_container_holding(Occupancy::Windowed, style, &[]));
+    assert_eq!(listed(LayoutStyle::new()), None);
+    for style in paddings() {
+        assert_eq!(listed(style.flex_column()), None);
+    }
+    for (declared, style) in placements() {
+        let expected = (declared != "align").then_some(declared);
+        assert_eq!(listed(style.flex_column()), expected, "{declared}");
+    }
+    for style in [
+        LayoutStyle::row(),
+        LayoutStyle::new().display_grid().cols(2),
+    ] {
+        assert_eq!(listed(style), Some("display"));
+    }
+}
+
+#[test]
 fn a_box_its_picture_fills_takes_padding_and_refuses_every_way_to_place_it() {
     let mut engine = LayoutEngine::new();
     let mut filled = |style| idle(engine.new_container_holding(Occupancy::Filling, style, &[]));

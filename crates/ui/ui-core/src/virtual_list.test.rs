@@ -1073,6 +1073,86 @@ mod first_frame {
     }
 }
 
+mod styled {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use layout_core::{AvailableSpace, LayoutStyle};
+    use ui_tree::RenderNode;
+
+    use super::super::*;
+    use crate::canvas::Canvas;
+    use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime};
+    use crate::layout_item::box_item;
+    use crate::scroll_area::LayoutScrollArea;
+
+    /// The rows of 20 px a view of 100 px has built once laid out, the list styled by `style` and nothing built past the view.
+    fn built_under(style: LayoutStyle) -> Result<Vec<usize>, LayoutError> {
+        reset_layout_runtime();
+        let live: Rc<RefCell<Vec<usize>>> = Rc::default();
+        let building = Rc::clone(&live);
+        let view = LayoutStyle::new().width(200.0).height(100.0);
+        let (scroll, _built) = crate::OwnedBuild::run(|| {
+            LayoutScrollArea::new_with(view, |viewport| {
+                let list = VirtualList::new(
+                    style,
+                    VirtualRows::fixed(viewport, 20.0),
+                    0.0,
+                    || (0..1000).collect::<Vec<usize>>(),
+                    |item: &usize| *item,
+                    move |_, item| {
+                        let item = item.peek();
+                        building.borrow_mut().push(item);
+                        let gone = Rc::clone(&building);
+                        reactive_core::on_cleanup(move || {
+                            gone.borrow_mut().retain(|row| *row != item);
+                        });
+                        Ok(box_item(Canvas::new(
+                            LayoutStyle::new().height(20.0),
+                            |_| RenderNode::Empty,
+                        )?))
+                    },
+                )?;
+                Ok(box_item(list))
+            })
+        });
+        let scroll = scroll?;
+        compute_layout(
+            scroll.layout_node(),
+            AvailableSpace::Definite(200.0),
+            AvailableSpace::Definite(100.0),
+        )?;
+        relayout_if_dirty();
+        let mut built = live.borrow().clone();
+        built.sort_unstable();
+        Ok(built)
+    }
+
+    #[test]
+    fn a_padded_list_builds_the_rows_that_show_under_its_padding() {
+        let plain = built_under(LayoutStyle::column()).unwrap();
+        let padded = built_under(LayoutStyle::column().pad_top(60.0)).unwrap();
+        assert!(plain.contains(&4), "{plain:?}");
+        assert!(padded.contains(&1) && !padded.contains(&4), "{padded:?}");
+    }
+
+    #[test]
+    fn a_list_whose_style_would_put_room_between_its_rows_is_refused() {
+        let refused = built_under(LayoutStyle::column().gap(8.0)).unwrap_err();
+        assert!(
+            matches!(
+                refused,
+                LayoutError::Idle {
+                    declared: "gap",
+                    on: "a virtual list",
+                    ..
+                }
+            ),
+            "{refused}"
+        );
+    }
+}
+
 mod resized {
     use std::cell::Cell;
     use std::rc::Rc;

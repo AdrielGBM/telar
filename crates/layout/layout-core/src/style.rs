@@ -327,6 +327,8 @@ pub enum Occupancy {
     One,
     /// One that fills it, so there is nothing to place either: only the room kept around it.
     Filling,
+    /// The few of a list's rows its window builds, each standing under the ones before it at a place found by their heights alone, so nothing may move one from there.
+    Windowed,
 }
 
 /// A part of a node that a declaration of its style speaks of, and that not every node has.
@@ -340,8 +342,10 @@ enum Part {
     Padding,
     /// The way it lays out the boxes it holds.
     Display,
-    /// Where it places them along and across that way.
-    Alignment,
+    /// Where it places them across that way.
+    Across,
+    /// Where it places them along that way.
+    Along,
     /// The room between them.
     Between,
     /// The lines it breaks them into.
@@ -538,7 +542,8 @@ impl LayoutStyle {
 
     /// Whether a node holding what `holds` says, laid out as this style says, has the `part` a declaration speaks of.
     fn has(&self, holds: Holds, part: Part) -> bool {
-        let arranges = matches!(holds, Holds::Boxes(Occupancy::Many | Occupancy::One));
+        let windowed = holds == Holds::Boxes(Occupancy::Windowed);
+        let arranges = windowed || matches!(holds, Holds::Boxes(Occupancy::Many | Occupancy::One));
         if part == Part::Contents {
             return arranges;
         }
@@ -549,8 +554,12 @@ impl LayoutStyle {
         match part {
             Part::Contents | Part::Itself => true,
             Part::Padding => holds != Holds::Nothing,
+            Part::Display if windowed => {
+                display == Display::Flex && self.inner.flex_direction == FlexDirection::Column
+            }
             Part::Display => arranges,
-            Part::Alignment => arranges && display != Display::Block,
+            Part::Across => arranges && display != Display::Block,
+            Part::Along => arranges && !windowed && display != Display::Block,
             Part::Between => holds == Holds::Boxes(Occupancy::Many) && display != Display::Block,
             Part::Lines => holds == Holds::Boxes(Occupancy::Many) && display == Display::Flex,
             Part::Tracks => arranges && display == Display::Grid,
@@ -582,6 +591,13 @@ impl LayoutStyle {
             (Holds::Boxes(Occupancy::One), Part::Between | Part::Lines) => (
                 "a box that holds one other",
                 "nothing stands beside what it holds, so give this to the container inside it",
+            ),
+            (
+                Holds::Boxes(Occupancy::Windowed),
+                Part::Between | Part::Lines | Part::Along | Part::Display,
+            ) => (
+                "a virtual list",
+                "its rows stand in a column, each found by the heights of those before it, so give the room between them to the row itself, as its padding",
             ),
             (Holds::Boxes(_), Part::Tracks) => (
                 "a box that is no grid",
@@ -635,12 +651,12 @@ impl LayoutStyle {
             ("display", Part::Display, style.display != untouched.display),
             (
                 "align",
-                Part::Alignment,
+                Part::Across,
                 style.align_items != untouched.align_items,
             ),
             (
                 "justify",
-                Part::Alignment,
+                Part::Along,
                 style.justify_content != untouched.justify_content,
             ),
             ("wrap", Part::Lines, style.flex_wrap != untouched.flex_wrap),
