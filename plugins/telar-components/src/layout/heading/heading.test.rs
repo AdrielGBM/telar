@@ -83,6 +83,38 @@ fn a_heading_is_read_at_its_level() {
     }
 }
 
+#[test]
+fn a_stretch_of_a_title_is_drawn_and_followed_apart_from_the_rest() {
+    use telar::{Declared, Location, Span};
+    crate::test_support::fresh_layout_runtime();
+    let spans = vec![
+        Span::new(0..4, Declared::default().with_font_weight(400)),
+        Span::new(9..14, Declared::default())
+            .linking_to(telar::Destination::Route(Location::root().segment("guide"))),
+    ];
+    let title = drawn(move || {
+        let title = HeadingProps::props().text("Read the guide").spans(spans);
+        heading(title.level(HeadingLevel::Two).build()).unwrap()
+    });
+
+    let read: Vec<(Role, String)> = telar::inspect::snapshot(&title.commands())
+        .into_iter()
+        .map(|node| (node.role, node.name))
+        .collect();
+    assert_eq!(
+        read[0],
+        (
+            Role::Heading(HeadingLevel::Two),
+            "Read the guide".to_string()
+        )
+    );
+    assert!(
+        read.iter()
+            .any(|(role, name)| role.link().is_some() && name == "guide"),
+        "{read:?}"
+    );
+}
+
 /// What the call authors replaces what the heading chose, and what it does not name stays the heading's: a lighter `h1` keeps its size, and a size in `em` is of the text around it.
 #[test]
 fn what_the_call_authors_wins_over_the_heading_s_own_style() {

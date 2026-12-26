@@ -6,6 +6,9 @@ pub struct Props {
     /// The words of the title, which name it to a reader as well.
     #[props(into, default)]
     pub text: Reactive<String>,
+    /// Stretches of [`text`](Self::text) set apart from the rest of the title, by their bytes: a name in code, a word in italic, a link, which is reached and followed on its own.
+    #[props(into, default)]
+    pub spans: Reactive<Vec<Span>>,
     /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
     pub level: HeadingLevel = HeadingLevel::Two,
     /// Moves the title's glyphs as the theme's loading placeholders move, for a title that names work still under way, a file still uploading; held still where motion is reduced. Off by default.
@@ -16,4 +19,4 @@ pub struct Props {
 let level = props.level;
 
 [view]
-text "{$props.text}" role:(Role::Heading(level)) font_size:(shared::heading_scale(level))em font_weight:$theme.font_weight_strong shimmer:($props.shimmer)
+text "{$props.text}" spans:($props.spans) role:(Role::Heading(level)) font_size:(shared::heading_scale(level))em font_weight:$theme.font_weight_strong shimmer:($props.shimmer)
