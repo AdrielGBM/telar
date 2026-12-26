@@ -22,9 +22,9 @@ mod direction;
 mod entry;
 mod ids;
 mod keys;
+mod layer;
 mod locale_tag;
 mod location;
-mod modal;
 mod outline;
 mod reading;
 mod uri;
@@ -40,9 +40,9 @@ pub use entry::{Autofill, Characters, LetterCase, TextKind, decimal_digit};
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
 pub use keys::{ChordModifiers, ConsumedKeys};
+pub use layer::{LayerMark, Modal};
 pub use locale_tag::{LocaleTag, LocaleTagError};
 pub use location::Location;
-pub use modal::Modal;
 pub use outline::{HeadingLevel, Positioning, SetPosition};
 pub use reading::{NumericValue, NumericValueError, SortDirection, Value};
 pub use uri::{DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, RouteAddress, Uri, UriError, UriSchemes};
@@ -713,8 +713,8 @@ pub struct Semantics {
     pub multiselectable: bool,
     /// Whether the box is the current one of its set: the page being shown among links to pages, the place on the page the reader is at, the chosen one of buttons that each open the same menu. Read through [`current_kind`](Self::current_kind), since what a link is the current one of is its destination's to say.
     pub current: bool,
-    /// Set on the box a modal layer is made of. `None` on every other box, those inside it included.
-    pub modal: Option<Modal>,
+    /// Set on each box a layer drawn over the page is made of, and says which kind. `None` on every other box, those inside it included.
+    pub layer: Option<LayerMark>,
     /// Which saying of its name a live region is at, where the region [counts its sayings](Annotation::utterance): a new one is announced even when the name is the same. `None` on a region announced only as its words change, and on every other box.
     pub utterance: Option<Utterance>,
     /// Whether changes inside the box are kept from being announced, whatever live region it is in: what it holds is still read where it stands. The nearest box saying either way decides, so a live region inside it still speaks.
@@ -744,8 +744,8 @@ pub struct Annotation {
     pub decorative: bool,
     /// The name a [`Destination::PageAnchor`] reaches the box by.
     pub page_anchor: Option<Arc<str>>,
-    /// Said by the overlay the box is the top of rather than by the application: the box is a modal layer.
-    pub modal: Option<Modal>,
+    /// Said by the overlay the box is the top of rather than by the application: the box is a layer over the page, and which kind.
+    pub layer: Option<LayerMark>,
     /// Said of a box that is color content, whatever the widget that made it is.
     pub forced_colors: ForcedColors,
     /// Which saying of its [`label`](Self::label) a live region is at, as [`Semantics::utterance`] says it. `None` leaves the region announced only as its words change.
@@ -766,7 +766,7 @@ impl Annotation {
             && !self.hidden
             && !self.decorative
             && self.page_anchor.is_none()
-            && self.modal.is_none()
+            && self.layer.is_none()
             && self.forced_colors == ForcedColors::Adjust
             && self.utterance.is_none()
             && !self.silent
@@ -874,8 +874,8 @@ impl Semantics {
         if let Some(anchor) = &annotation.page_anchor {
             self.page_anchor = Some(anchor.clone());
         }
-        if annotation.modal.is_some() {
-            self.modal = annotation.modal;
+        if annotation.layer.is_some() {
+            self.layer = annotation.layer;
         }
         if let Some(utterance) = annotation.utterance_of(&self.role) {
             self.utterance = Some(utterance);

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
 use reactive_core::{IntoReactive, Reactive, ReactiveSource, RwSignal, signal};
-use renderer_core::{Annotation, Modal, Role, Utterance};
+use renderer_core::{Annotation, LayerMark, Modal, Role, Utterance};
 use rustc_hash::FxHashMap;
 
 use crate::layout_item::LayoutItem;
@@ -99,11 +99,16 @@ fn forget(node: NodeId, generation: u64) {
 /// Says `node` is one of the boxes the modal layer `layer` is made of. Said before the box is first drawn, so the element it draws subscribes to it.
 pub(crate) fn mark_modal(node: NodeId, layer: NodeId) {
     slot(node).update(|annotation| {
-        annotation.modal = Some(Modal {
+        annotation.layer = Some(LayerMark::Modal(Modal {
             layer: renderer_core::ElementId(layer.into()),
             opened_from: None,
-        })
+        }))
     });
+}
+
+/// Says `node` is one of the boxes of a modeless layer. Said before the box is first drawn, as [`mark_modal`] is.
+pub(crate) fn mark_modeless(node: NodeId) {
+    slot(node).update(|annotation| annotation.layer = Some(LayerMark::Modeless));
 }
 
 /// Names the control the modal layer `node` was opened from, once it is known, or none.
@@ -112,7 +117,7 @@ pub(crate) fn modal_opened_from(node: NodeId, owner: Option<NodeId>) {
         return;
     };
     annotation.update(|annotation| {
-        if let Some(modal) = &mut annotation.modal {
+        if let Some(LayerMark::Modal(modal)) = &mut annotation.layer {
             modal.opened_from = owner.map(|owner| renderer_core::ElementId(owner.into()));
         }
     });
@@ -154,22 +159,22 @@ fn follow(node: NodeId, amend: impl Fn(&mut Annotation) + 'static) {
     });
 }
 
-/// Takes `node` and everything under it out of what a reader is told while `gone` reads true, and out of the modal layer it is part of, so what that layer shut out is reached again at once. Both come back as they were when `gone` reads false again, a box that says it is hidden of its own staying hidden.
+/// Takes `node` and everything under it out of what a reader is told while `gone` reads true, and out of the layer it is part of, so what that layer shut out is reached again at once. Both come back as they were when `gone` reads false again, a box that says it is hidden of its own staying hidden.
 pub(crate) fn withdrawn_while(node: NodeId, gone: impl Fn() -> bool + 'static) {
     let annotation = slot(node);
-    let withdrawn: std::cell::Cell<Option<(bool, Option<Modal>)>> = std::cell::Cell::new(None);
+    let withdrawn: std::cell::Cell<Option<(bool, Option<LayerMark>)>> = std::cell::Cell::new(None);
     reactive_core::effect(move || {
         let gone = gone();
         match (gone, withdrawn.get()) {
             (true, None) => annotation.update(|annotation| {
-                withdrawn.set(Some((annotation.hidden, annotation.modal.take())));
+                withdrawn.set(Some((annotation.hidden, annotation.layer.take())));
                 annotation.hidden = true;
             }),
-            (false, Some((hidden, modal))) => {
+            (false, Some((hidden, layer))) => {
                 withdrawn.set(None);
                 annotation.update(|annotation| {
                     annotation.hidden = hidden;
-                    annotation.modal = modal;
+                    annotation.layer = layer;
                 });
             }
             _ => {}

@@ -189,7 +189,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
         hidden: false,
         decorative: false,
         page_anchor: Some("logo".into()),
-        modal: None,
+        layer: None,
         forced_colors: Default::default(),
         utterance: None,
         silent: false,
@@ -521,21 +521,21 @@ fn an_item_says_only_the_numbers_its_role_takes() {
 }
 
 #[test]
-fn a_modal_layer_is_said_by_an_annotation_and_is_part_of_what_the_box_is() {
+fn a_layer_is_said_by_an_annotation_and_is_part_of_what_the_box_is() {
     let layer = Annotation {
-        modal: Some(Modal {
+        layer: Some(LayerMark::Modal(Modal {
             layer: ElementId(3),
             opened_from: Some(ElementId(7)),
-        }),
+        })),
         ..Annotation::default()
     };
     assert!(!layer.is_empty());
     let said = Semantics::group().annotated(&layer);
-    assert_eq!(said.modal, layer.modal);
+    assert_eq!(said.layer, layer.layer);
     assert_ne!(said, Semantics::group());
     assert_eq!(
-        said.clone().annotated(&Annotation::default()).modal,
-        said.modal,
+        said.clone().annotated(&Annotation::default()).layer,
+        said.layer,
         "an annotation that says nothing of it leaves it"
     );
 }

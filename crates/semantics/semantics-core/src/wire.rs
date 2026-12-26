@@ -11,7 +11,7 @@ use wire_core::{
 use crate::keys::{CHORDS, Members};
 use crate::{
     Autofill, Characters, ConsumedKeys, CurrentKind, Destination, Direction, ElementId, Focusable,
-    ForcedColors, HasPopup, HeadingLevel, LetterCase, Link, LocaleTag, Location, Modal,
+    ForcedColors, HasPopup, HeadingLevel, LayerMark, LetterCase, Link, LocaleTag, Location, Modal,
     NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey, TextKind,
     Toggled, Uri, UriSchemes, Utterance, Value,
 };
@@ -166,6 +166,10 @@ wire_struct!(SetPosition {
     size
 });
 wire_struct!(Modal { layer, opened_from });
+wire_enum!(LayerMark {
+    Modal(modal) = 0,
+    Modeless = 1
+});
 wire_struct!(Focusable { tab_stop, consumes });
 
 impl Shaped for Location {
@@ -474,7 +478,7 @@ wire_struct!(Semantics {
     sort,
     multiselectable,
     current,
-    modal,
+    layer,
     utterance,
     silent,
 });

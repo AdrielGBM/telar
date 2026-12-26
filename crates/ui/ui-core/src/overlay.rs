@@ -798,10 +798,13 @@ impl Overlay {
                 _ => children,
             };
             // Marked before the content is mounted, which draws it: a box drawn before its mark never reads it.
-            if modal && let Some(first) = children.first().map(|child| child.layout_node()) {
-                for child in &children {
-                    crate::annotation::mark_modal(child.layout_node(), first);
+            let nodes = children.iter().map(|child| child.layout_node());
+            match (holds, children.first().map(|child| child.layout_node())) {
+                (Holds::Surface, Some(first)) => {
+                    nodes.for_each(|node| crate::annotation::mark_modal(node, first))
                 }
+                (Holds::OwnBoxes, _) => nodes.for_each(crate::annotation::mark_modeless),
+                (Holds::Surface, None) | (Holds::Nothing, _) => {}
             }
             Ok(children)
         })?;

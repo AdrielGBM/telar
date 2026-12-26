@@ -695,7 +695,7 @@ fn a_box_hiding_where_the_overlay_was_declared_hides_the_overlay() {
 #[test]
 fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
     use crate::{Container, StyledContainer};
-    use renderer_core::{DrawCommand, ElementId, Modal};
+    use renderer_core::{DrawCommand, ElementId, LayerMark, Modal};
     use ui_tree::SegmentRoot;
 
     reset_layout_runtime();
@@ -734,16 +734,16 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
             .iter()
             .find_map(|command| match command {
                 DrawCommand::PushElement { element } if element.id == id => {
-                    Some(element.semantics.modal)
+                    Some(element.semantics.layer)
                 }
                 _ => None,
             })
             .expect("the box is drawn")
     };
-    let layer = Some(Modal {
+    let layer = Some(LayerMark::Modal(Modal {
         layer: renderer_core::ElementId(first_node.into()),
         opened_from: Some(renderer_core::ElementId(trigger_node.into())),
-    });
+    }));
     assert_eq!(modal_of(first_node), layer);
     assert_eq!(
         modal_of(second_node),

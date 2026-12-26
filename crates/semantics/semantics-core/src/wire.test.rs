@@ -104,10 +104,11 @@ fn every_reading_value_round_trips() {
         position: NonZeroU32::new(3).unwrap(),
         size: NonZeroU32::new(40).unwrap(),
     });
-    round_trip(Modal {
+    round_trip(LayerMark::Modal(Modal {
         layer: ElementId(7),
         opened_from: Some(ElementId(9)),
-    });
+    }));
+    round_trip(LayerMark::Modeless);
     round_trip(Focusable {
         tab_stop: true,
         consumes: ConsumedKeys::TAB.with(ConsumedKeys::ENTER),
@@ -243,10 +244,10 @@ fn every_field_set() -> Semantics {
         sort: Some(SortDirection::Descending),
         multiselectable: true,
         current: true,
-        modal: Some(Modal {
+        layer: Some(LayerMark::Modal(Modal {
             layer: ElementId(1),
             opened_from: None,
-        }),
+        })),
         utterance: Some(Utterance::from_count(3)),
         silent: true,
     }
@@ -352,10 +353,15 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         position: NonZeroU32::new(3).unwrap(),
         size: NonZeroU32::new(40).unwrap(),
     }));
-    bytes.extend(encode(&Modal {
-        layer: ElementId(7),
-        opened_from: Some(ElementId(9)),
-    }));
+    for mark in [
+        LayerMark::Modal(Modal {
+            layer: ElementId(7),
+            opened_from: Some(ElementId(9)),
+        }),
+        LayerMark::Modeless,
+    ] {
+        bytes.extend(encode(&mark));
+    }
     for keys in [
         ConsumedKeys::TAB,
         ConsumedKeys::SPACE,

@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, ConsumedKeys, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt,
-    Focusable, ForcedColors, ImageData, Modal, Picture, Role, Selecting, SurfaceKey, SurfaceLinks,
-    TextStyle, ToggleKind, Toggled, Utterance, Value,
+    Focusable, ForcedColors, ImageData, LayerMark, Modal, Picture, Role, Selecting, SurfaceKey,
+    SurfaceLinks, TextStyle, ToggleKind, Toggled, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -214,8 +214,8 @@ pub(crate) struct BoxNode {
     /// The element a role *is*; a box whose role changes needs a different element, not a new attribute.
     pub tag: &'static str,
     pub role: Role,
-    /// The modal layer the box belongs to, as its element says.
-    pub modal: Option<Modal>,
+    /// The layer over the page the box is one of the boxes of, as its element says.
+    pub layer: Option<LayerMark>,
     /// Whether the box scrolls its own content, as an element with an overflow of its own.
     pub scrolls: bool,
     /// Whether the box is the surface's primary scroll, which the document scrolls for it.
@@ -235,6 +235,13 @@ pub(crate) struct BoxNode {
     /// The rect layout computed, carried only when the page asked to compare the two.
     pub audit: Option<Rect>,
     pub content: Content,
+}
+
+impl BoxNode {
+    /// What the modal layer it is one of the boxes of says of itself, if it is one of any.
+    fn modal(&self) -> Option<Modal> {
+        self.layer.and_then(LayerMark::modal)
+    }
 }
 
 /// What an element holds.
@@ -939,7 +946,7 @@ fn shut_out_behind_modal_layers(roots: &mut [Node]) {
     }
     for (surface, modal) in topmost {
         let in_layer = |node: &BoxNode| {
-            node.key.surface == surface && node.modal.is_some_and(|m| m.layer == modal.layer)
+            node.key.surface == surface && node.modal().is_some_and(|m| m.layer == modal.layer)
         };
         let kept = |node: &BoxNode| {
             in_layer(node)
@@ -954,7 +961,7 @@ fn shut_out_behind_modal_layers(roots: &mut [Node]) {
 
 fn modal_layers(nodes: &[Node], found: &mut Vec<(Option<SurfaceKey>, Modal)>) {
     for node in nodes.iter().filter_map(Node::as_box) {
-        if let Some(modal) = node.modal {
+        if let Some(modal) = node.modal() {
             found.push((node.key.surface, modal));
         }
         if let Content::Children { children, .. } = &node.content {
@@ -1608,8 +1615,8 @@ impl Walk<'_> {
         if element.semantics.click_through {
             paint::declare(&mut style, "pointer-events", "none");
         }
-        // A finger on a modal layer pans what scrolls inside it, which takes the gesture back for itself, and never the page behind.
-        if element.semantics.modal.is_some() && !scrolls {
+        // A finger on a layer pans what scrolls inside it, which takes the gesture back for itself, and never the page behind.
+        if element.semantics.layer.is_some() && !scrolls {
             paint::declare(&mut style, "touch-action", "pinch-zoom");
         }
         // A transform its parent is still holding wraps this box rather than the parent: a scroll area moves its content, and moving the viewport instead takes the panel off the page.
@@ -1626,7 +1633,7 @@ impl Walk<'_> {
             key,
             tag,
             role: element.semantics.role.clone(),
-            modal: element.semantics.modal,
+            layer: element.semantics.layer,
             scrolls,
             primary,
             style: String::new(),

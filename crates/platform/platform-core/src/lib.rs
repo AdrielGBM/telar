@@ -45,7 +45,7 @@ mod wire;
 pub use access_audit::{AccessAudit, AccessRule, AccessSeverity, AccessViolation};
 pub use accessibility::{
     AccessAction, AccessId, AccessNode, AccessOrigin, AccessPart, ActionSupport, Axis, CurrentKind,
-    FocusId, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
+    FocusId, HasPopup, HeadingLevel, LayerMark, Link, Live, Modal, NumericValue, NumericValueError,
     Positioning, Role, SetPosition, SortDirection, TextSelection, ToggleKind, Toggled, Utterance,
     Value,
 };

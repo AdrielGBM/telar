@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use geometry_core::{Point, Rect, Transform};
 use semantics_core::{
-    Axis, ConsumedKeys, Destination, HasPopup, Link, Location, Modal, NumericValue, SetPosition,
-    SortDirection, Toggled, Uri, Value,
+    Axis, ConsumedKeys, Destination, HasPopup, LayerMark, Link, Location, Modal, NumericValue,
+    SetPosition, SortDirection, Toggled, Uri, Value,
 };
 
 use super::*;
@@ -163,10 +163,10 @@ fn semantics() -> Semantics {
         sort: Some(SortDirection::Descending),
         multiselectable: true,
         current: true,
-        modal: Some(Modal {
+        layer: Some(LayerMark::Modal(Modal {
             layer: ElementId(3),
             opened_from: Some(ElementId(8)),
-        }),
+        })),
         utterance: Some(semantics_core::Utterance::from_count(2)),
         silent: true,
     }

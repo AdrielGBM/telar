@@ -1,4 +1,4 @@
-//! The wheel over a modal layer, in a document: what scrolls inside the layer keeps its turns, and every other one is kept from the page behind, which scrolls again once the layer is gone.
+//! The wheel over a layer drawn over the page, in a document: what scrolls inside the layer keeps its turns, and every other one over its boxes is kept from the page behind.
 //!
 //! Needs a browser, so it runs under `wasm-bindgen-test` rather than `cargo test`: see the crate README.
 
@@ -147,7 +147,12 @@ fn a_wheel_that_zooms_is_the_browser_s_over_a_modal_layer_too() {
 }
 
 #[wasm_bindgen_test]
-fn a_modeless_layer_leaves_the_wheel_over_the_page_to_the_page() {
+fn a_modeless_layer_keeps_the_wheel_over_its_own_boxes_and_leaves_the_rest_to_the_page() {
     let page = page(Modality::Modeless);
+    assert!(
+        !turn(&page, page.plain, false),
+        "nothing under the pointer scrolls, so nothing does"
+    );
+    assert!(turn(&page, page.scrolled, false), "the pane takes its turn");
     assert!(turn(&page, page.behind, false));
 }

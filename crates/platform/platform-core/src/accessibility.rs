@@ -9,8 +9,9 @@ use semantics_core::{Direction, ElementId, LocaleTag, SurfaceKey};
 
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
-    Axis, CurrentKind, HasPopup, HeadingLevel, Link, Live, Modal, NumericValue, NumericValueError,
-    Positioning, Role, SetPosition, SortDirection, ToggleKind, Toggled, Utterance, Value,
+    Axis, CurrentKind, HasPopup, HeadingLevel, LayerMark, Link, Live, Modal, NumericValue,
+    NumericValueError, Positioning, Role, SetPosition, SortDirection, ToggleKind, Toggled,
+    Utterance, Value,
 };
 
 /// An opaque focus identity, one per focusable widget, as the surface that registered the widget numbers it.

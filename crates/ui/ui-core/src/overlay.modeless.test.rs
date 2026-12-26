@@ -462,7 +462,7 @@ fn a_reader_hears_the_page_and_the_panel_as_a_dialog_that_is_not_modal() {
     assert_eq!(panel.role, Role::Dialog);
     assert!(!panel.modal);
     let marked_modal = page.tree.commands().iter().any(|command| {
-        matches!(command, DrawCommand::PushElement { element } if element.semantics.modal.is_some())
+        matches!(command, DrawCommand::PushElement { element } if element.semantics.layer.and_then(renderer_core::LayerMark::modal).is_some())
     });
     assert!(
         !marked_modal,

@@ -718,8 +718,9 @@ is the one `focus` already walks Tab by: only the topmost layer that is up is re
 dialog shuts the dialog out too.
 
 The page behind it stays still as well: the wheel, and on a touch screen a finger, scrolls what scrolls under it
-inside the layer and nothing behind the layer, at the end of its travel too. In a document each box of the layer
-says so to the browser, which would otherwise go on to scroll the page.
+inside the layer and nothing behind the layer, at the end of its travel too, and a file dragged over the window
+lands on what the layer holds or on nothing. In a document each box of the layer says so to the browser, which would
+otherwise go on to scroll the page.
 
 Menus are included on purpose. WAI-ARIA's menu button does not make the page inert, and a browser's own menus do
 not, but a Telar menu traps focus (Tab stays in it) and its backdrop takes every press outside it. What the
@@ -768,14 +769,15 @@ and Escape and Back close it while the keyboard is inside it or on the control i
 keyboard, leaving them to the page while the keyboard is anywhere else on it. Escape in a field inside it hands the
 keyboard to its dialog, which a reader hears focused, so a second Escape closes it.
 It shuts nothing out: a reader still hears the page beside it, and a dialog inside
-it is a dialog that is not modal. Only a press on its own boxes is its own; a press anywhere else reaches the page,
+it is a dialog that is not modal. Only a press on its own boxes is its own, and so are the wheel, a finger and a file
+dragged over them, which neither scroll the page nor land on it; a press anywhere else reaches the page,
 and puts the layer away too only where it asks to be (`PressAway::Dismisses`), a press on the control it was opened
 from excepted, which closes it with its own press. Tab walks out of it into the page and back, its controls coming
 after the page's (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)).
 
 | Target | While a modeless layer is up |
 | --- | --- |
-| Browser, document (`web-dom`) | Nothing is inert, and a `dialog` inside the layer carries no `aria-modal`. The layer comes after the page in the document, where the browser's Tab and a reader's browse order meet it. A turn of the wheel nothing in the layer scrolls by goes on to the page, as the browser takes it over any box fixed there; on every other target the layer's own boxes keep it. |
+| Browser, document (`web-dom`) | Nothing is inert, and a `dialog` inside the layer carries no `aria-modal`. The layer comes after the page in the document, where the browser's Tab and a reader's browse order meet it. |
 | Desktop | The page stays in the AccessKit tree, and a dialog inside the layer is not `modal`. |
 | Terminal | The reading holds the page and the layer, the dialog read as a dialog. |
 

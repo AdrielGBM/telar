@@ -79,7 +79,7 @@ struct Live {
     _scrolls: Option<Closure<dyn FnMut(web_sys::Event)>>,
     /// Kept alive for a box a vertical wheel moves sideways: dropping it takes its wheel listener off.
     sideways: Option<WheelListener>,
-    /// Kept alive for a box of a modal layer, whose wheel never reaches the page behind it.
+    /// Kept alive for a box of a layer over the page, whose wheel never reaches the page behind it.
     kept_inside: Option<WheelListener>,
     /// Where the box was last asked to glide to, while the app still asks: asked again every frame until the box reports where it went, and started again each time, a smooth scroll would start over from where it stands every frame.
     gliding_to: Option<(f32, f32)>,
@@ -733,7 +733,7 @@ impl Reconciler {
                 .then(|| WheelListener::slides_sideways(element))
                 .flatten();
         }
-        let layer = node.modal.is_some();
+        let layer = node.layer.is_some();
         if live.kept_inside.is_some() != layer {
             live.kept_inside = layer
                 .then(|| WheelListener::keeps_inside(element))

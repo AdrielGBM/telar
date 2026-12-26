@@ -2255,10 +2255,10 @@ fn a_grid_counts_the_rows_its_built_rows_say_it_has() {
 
 fn modal_layer(layer: u64, opened_from: Option<u64>) -> Semantics {
     Semantics {
-        modal: Some(Modal {
+        layer: Some(LayerMark::Modal(Modal {
             layer: ElementId(layer),
             opened_from: opened_from.map(ElementId),
-        }),
+        })),
         ..Semantics::group()
     }
 }

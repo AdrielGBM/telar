@@ -1,4 +1,4 @@
-//! What the app answers of the wheel in a document, where the browser scrolls every box by itself: a vertical turn over a box that scrolls only sideways, which slides it sideways as on every other target where a browser would ask for Shift, and one over a modal layer, which never scrolls the page behind it.
+//! What the app answers of the wheel in a document, where the browser scrolls every box by itself: a vertical turn over a box that scrolls only sideways, which slides it sideways as on every other target where a browser would ask for Shift, and one over a box of a layer, which never scrolls the page behind it.
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -15,7 +15,7 @@ impl WheelListener {
         Self::on(node, turn_sideways)
     }
 
-    /// Keeps the page still under `node`, a box of a modal layer: a turn goes to what scrolls inside the layer and to nothing behind it.
+    /// Keeps the page still under `node`, a box of a layer over it: a turn goes to what scrolls inside the layer and to nothing behind it.
     pub(crate) fn keeps_inside(node: &web_sys::Element) -> Option<Self> {
         Self::on(node, |layer, wheel| !scrolls_inside(layer, wheel))
     }
