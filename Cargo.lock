@@ -6233,6 +6233,7 @@ name = "telar-components"
 version = "0.2.4"
 dependencies = [
  "criterion",
+ "icu_normalizer",
  "image",
  "js-sys",
  "telar",

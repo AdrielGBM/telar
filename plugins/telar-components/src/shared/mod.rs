@@ -17,6 +17,7 @@ pub(crate) mod files;
 pub(crate) mod fuzzy;
 pub(crate) mod hover;
 mod intent;
+pub(crate) mod letters;
 mod marks;
 pub(crate) mod motion;
 pub(crate) mod openings;

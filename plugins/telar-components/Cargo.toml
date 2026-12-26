@@ -45,6 +45,7 @@ telar-dynamic = { workspace = true, features = ["image"], optional = true }
 telar-i18n = { version = "0.2.4", path = "../telar-i18n" }
 telar-icons = { workspace = true, optional = true }
 
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 web-time = { workspace = true }
 
 [dev-dependencies]

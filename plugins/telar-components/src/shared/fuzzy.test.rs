@@ -61,5 +61,21 @@ fn the_best_alignment_is_the_one_marked() {
 fn marks_are_byte_ranges_of_the_text() {
     assert_eq!(ranges("é", "café"), vec![3..5]);
     assert_eq!(ranges("caf", "Café"), vec![0..3]);
-    assert!(fuzzy_match("cafe", "Café").is_none());
+}
+
+#[test]
+fn diacritics_do_not_matter_and_the_marks_are_of_the_text_as_it_is_written() {
+    assert_eq!(ranges("cafe", "Café"), vec![0..5]);
+    assert_eq!(ranges("cafe", "Cafe\u{301}"), vec![0..6]);
+    assert_eq!(ranges("éte", "Été"), vec![0..5]);
+}
+
+#[test]
+fn a_letter_of_the_language_s_own_is_found_by_itself_first() {
+    telar::set_locale(telar::locale_tag!("es"));
+    for (typed, other) in [("ano", "año"), ("año", "ano")] {
+        assert!(score(typed, typed) > score(typed, other));
+    }
+    telar::set_locale(telar::locale_tag!("fr"));
+    assert_eq!(score("ano", "ano"), score("ano", "año"));
 }

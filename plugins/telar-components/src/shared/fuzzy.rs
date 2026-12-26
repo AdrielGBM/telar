@@ -2,8 +2,11 @@
 
 use std::ops::Range;
 
+use crate::shared::letters::{Letter, Likeness, letters};
+
 const MATCH: i32 = 16;
 const CONSECUTIVE: i32 = 8;
+const ANOTHER_LETTER: i32 = -MATCH;
 const AT_START: i32 = 12;
 const AFTER_SEPARATOR: i32 = 10;
 const AT_CAPITAL: i32 = 9;
@@ -19,14 +22,15 @@ pub struct FuzzyMatch {
     pub ranges: Vec<Range<usize>>,
 }
 
-/// Matches `query` against `text`, ignoring case and the query's whitespace, which only separates the words someone typed.
+/// Matches `query` against `text`, ignoring case, diacritics and the query's whitespace, which only separates the words someone typed.
 ///
 /// Every character of the query has to appear in the text in order. Among the ways it can, the one kept is the one a person means: runs of consecutive characters, characters that start the text or a word in it, and as little skipped text as possible. An empty query matches everything equally.
+///
+/// A letter the language in force ([`telar::use_locale`], read reactively) counts as one of its own, as Spanish does "ñ", is still found by the plain one and finds it, scored under a text that has the letter typed.
 pub fn fuzzy_match(query: &str, text: &str) -> Option<FuzzyMatch> {
-    let needle: Vec<char> = query
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .map(fold)
+    let needle: Vec<Letter> = letters(query)
+        .into_iter()
+        .filter(|letter| !letter.is_whitespace())
         .collect();
     if needle.is_empty() {
         return Some(FuzzyMatch {
@@ -34,24 +38,33 @@ pub fn fuzzy_match(query: &str, text: &str) -> Option<FuzzyMatch> {
             ranges: Vec::new(),
         });
     }
-    let hay: Vec<(usize, char)> = text.char_indices().collect();
+    let hay = letters(text);
     if needle.len() > hay.len() {
         return None;
     }
-    let folded: Vec<char> = hay.iter().map(|&(_, c)| fold(c)).collect();
-    let bonus: Vec<i32> = (0..hay.len()).map(|j| bonus_at(&hay, j)).collect();
+    let bonus: Vec<i32> = (0..hay.len()).map(|j| bonus_at(text, &hay, j)).collect();
+    let gained = |i: usize, j: usize| {
+        let matched: &Letter = &needle[i];
+        matched.likeness(&hay[j]).map(|likeness| {
+            let letter = match likeness {
+                Likeness::Same => 0,
+                Likeness::Alike => ANOTHER_LETTER,
+            };
+            MATCH + letter + bonus[j]
+        })
+    };
 
     let (m, n) = (needle.len(), hay.len());
     let mut best: Vec<Vec<Option<i32>>> = vec![vec![None; n]; m];
-    for (i, &wanted) in needle.iter().enumerate() {
+    for i in 0..m {
         let mut carried: Option<i32> = None;
         for j in 0..n {
             if i > 0 && j > 0 {
                 carried = max_opt(carried.map(|s| s + INNER_GAP), best[i - 1][j - 1]);
             }
-            if folded[j] != wanted {
+            let Some(gained) = gained(i, j) else {
                 continue;
-            }
+            };
             let reached = if i == 0 {
                 Some(LEADING_GAP * j as i32)
             } else {
@@ -60,7 +73,7 @@ pub fn fuzzy_match(query: &str, text: &str) -> Option<FuzzyMatch> {
                     .flatten();
                 max_opt(consecutive, carried)
             };
-            best[i][j] = reached.map(|s| s + MATCH + bonus[j]);
+            best[i][j] = reached.map(|s| s + gained);
         }
     }
 
@@ -72,7 +85,7 @@ pub fn fuzzy_match(query: &str, text: &str) -> Option<FuzzyMatch> {
     let mut matched = vec![j];
     for i in (1..m).rev() {
         let here = best[i][j].expect("a matched position has a score");
-        let gained = MATCH + bonus[j];
+        let gained = gained(i, j).expect("a matched position matches");
         let previous =
             if j > 0 && best[i - 1][j - 1].map(|s| s + CONSECUTIVE + gained) == Some(here) {
                 j - 1
@@ -91,12 +104,8 @@ pub fn fuzzy_match(query: &str, text: &str) -> Option<FuzzyMatch> {
     matched.reverse();
     Some(FuzzyMatch {
         score,
-        ranges: byte_ranges(&hay, text.len(), &matched),
+        ranges: byte_ranges(&hay, &matched),
     })
-}
-
-fn fold(c: char) -> char {
-    c.to_lowercase().next().unwrap_or(c)
 }
 
 fn max_opt(a: Option<i32>, b: Option<i32>) -> Option<i32> {
@@ -111,9 +120,9 @@ fn is_separator(c: char) -> bool {
     c.is_whitespace() || matches!(c, '/' | '-' | '_' | '.' | ':' | '\\' | '(' | '[')
 }
 
-fn bonus_at(hay: &[(usize, char)], j: usize) -> i32 {
-    let current = hay[j].1;
-    let Some(&(_, before)) = j.checked_sub(1).and_then(|k| hay.get(k)) else {
+fn bonus_at(text: &str, hay: &[Letter], j: usize) -> i32 {
+    let written = |j: usize| text[hay[j].at.start..].chars().next();
+    let (Some(current), Some(before)) = (written(j), j.checked_sub(1).and_then(written)) else {
         return AT_START;
     };
     if is_separator(before) {
@@ -126,14 +135,13 @@ fn bonus_at(hay: &[(usize, char)], j: usize) -> i32 {
 }
 
 /// The matched characters as byte ranges of the text, runs of neighbors merged into one.
-fn byte_ranges(hay: &[(usize, char)], len: usize, matched: &[usize]) -> Vec<Range<usize>> {
+fn byte_ranges(hay: &[Letter], matched: &[usize]) -> Vec<Range<usize>> {
     let mut ranges: Vec<Range<usize>> = Vec::new();
     for &j in matched {
-        let start = hay[j].0;
-        let end = hay.get(j + 1).map_or(len, |&(at, _)| at);
+        let at = hay[j].at.clone();
         match ranges.last_mut() {
-            Some(last) if last.end == start => last.end = end,
-            _ => ranges.push(start..end),
+            Some(last) if last.end >= at.start => last.end = at.end,
+            _ => ranges.push(at),
         }
     }
     ranges
