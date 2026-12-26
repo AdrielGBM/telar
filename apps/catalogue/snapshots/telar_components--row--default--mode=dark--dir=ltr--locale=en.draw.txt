@@ -1,0 +1,22 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,317,292
+              text 0,0 28.41x16.8 "Row" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,353,292
+              text 0,0 130.09x16.8 "One beside another" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

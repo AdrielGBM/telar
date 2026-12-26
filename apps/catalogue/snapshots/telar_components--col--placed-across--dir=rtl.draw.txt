@@ -1,0 +1,28 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 300,255 200x90 fill=#f5f7fcff radius=8
+          element group
+            matrix 1,0,0,1,312,267
+              text 0,0 39x16.8 "Width" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,312,292
+              text 0,0 91x16.8 "Corner radius" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,312,316
+              text 0,0 51.39x16.8 "Opacity" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

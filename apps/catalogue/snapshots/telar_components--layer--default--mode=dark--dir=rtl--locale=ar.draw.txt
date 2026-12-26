@@ -1,0 +1,29 @@
+frame 480x320 dir=rtl lang=ar
+element group
+  rect 0,0 480x320 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,151,152
+              text 0,0 178.25x16.8 "The page goes on under it." size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 206,271 68x33 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16.5
+    element group
+      matrix 1,0,0,1,222,279
+        text 0,0 36.61x16.8 "Layer" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
+      end
+    end
+  end
+end

@@ -50,6 +50,8 @@ fn every_string_has_an_english_default() {
         (WORKSPACE, "Workspace"),
         (ACTIONS, "Actions"),
         (CLEAR_ACTIONS, "Clear"),
+        (ATTRIBUTES, "Attributes"),
+        (COLUMN_TAKES, "Takes"),
         (COLUMN_TYPE, "Type"),
         (FILTER_ACTIONS, "Filter actions"),
         (NO_ACTIONS, "No actions yet"),

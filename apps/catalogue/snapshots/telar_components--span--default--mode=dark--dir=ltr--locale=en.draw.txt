@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,383,292
+            text 0,0 34x16.8 "Span" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+          end
+        end
+      end
+    end
+  end
+end

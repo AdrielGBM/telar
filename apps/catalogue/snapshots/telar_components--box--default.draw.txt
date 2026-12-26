@@ -1,0 +1,18 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 372,276 56x48 fill=#f5f7fcff radius=8
+          element group
+            matrix 1,0,0,1,388,292
+              text 0,0 24.89x16.8 "Box" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

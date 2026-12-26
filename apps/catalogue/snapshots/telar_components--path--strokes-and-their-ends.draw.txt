@@ -1,0 +1,27 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element drawing
+            matrix 1,0,0,1,280,268
+              path M10.67,32 L53.33,32 stroke=8 stroke-color=#171a2eff
+            end
+          end
+          element drawing
+            matrix 1,0,0,1,368,268
+              path M10.67,32 L53.33,32 stroke=8 stroke-color=#171a2eff cap=round
+            end
+          end
+          element drawing
+            matrix 1,0,0,1,456,268
+              path M10.67,32 L53.33,32 stroke=8 stroke-color=#171a2eff cap=square
+            end
+          end
+        end
+      end
+    end
+  end
+end

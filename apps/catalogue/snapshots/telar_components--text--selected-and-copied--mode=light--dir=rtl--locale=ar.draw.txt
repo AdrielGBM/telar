@@ -1,0 +1,27 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,260,267
+              text 0,0 280x16.8 "Version 12" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+            end
+          end
+          element group
+            matrix 1,0,0,1,260,292
+              text 0,0 280x16.8 "Logo resized, and 3 layers renamed." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+            end
+          end
+          element group
+            matrix 1,0,0,1,260,316
+              text 0,0 280x16.8 "Not part of what is copied" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,33 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,250,275
+              text 0,0 300x50.6 "Press ￼ or ￼ to export the frame, exported 1 times so far." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en span=6..9[] box=51.36x14.4@11.35 span=13..16[] box=67.09x32@21.49
+            end
+            element group
+              rect 291,286 51x14 border=1 border-color=#3d4252ff radius=3
+              element group
+                matrix 1,0,0,1,295,286
+                  text 0,0 43.36x14.4 "Ctrl E" size=12 family=monospace weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+            element button
+              rect 364,276 67x32 fill=#7394ff0d border=1.5 border-color=#7394ffff radius=10
+              element group
+                matrix 1,0,0,1,376,276
+                  text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

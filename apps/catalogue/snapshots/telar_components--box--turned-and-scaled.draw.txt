@@ -1,0 +1,27 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 0.97,0.26,-0.26,0.97,87.46,-64.32
+              rect 256,268 64x64 fill=#4261edff radius=8
+            end
+          end
+          element group
+            matrix 0.75,0,0,0.75,100,75
+              rect 368,268 64x64 fill=#4261edff radius=8
+            end
+          end
+          element group
+            layer opacity=0.4
+              rect 480,268 64x64 fill=#4261edff radius=8
+            end
+          end
+        end
+      end
+    end
+  end
+end

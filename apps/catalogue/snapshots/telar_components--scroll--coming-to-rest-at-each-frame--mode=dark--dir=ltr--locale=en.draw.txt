@@ -1,0 +1,58 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element scrollarea
+            clip 280,228 240x120
+              matrix 1,0,0,1,280,228
+                element group
+                  element group
+                    rect 0,0 240x120 fill=#12141cff radius=8
+                    element group
+                      matrix 1,0,0,1,94,51
+                        text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 240,0 240x120 fill=#12141cff radius=8
+                    element group
+                      matrix 1,0,0,1,333,51
+                        text 0,0 54x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 480,0 240x120 fill=#12141cff radius=8
+                    element group
+                      matrix 1,0,0,1,573,51
+                        text 0,0 54x16.8 "Frame 3" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 720,0 240x120 fill=#12141cff radius=8
+                    element group
+                      matrix 1,0,0,1,813,51
+                        text 0,0 54.41x16.8 "Frame 4" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            rect 280,340 60x6 fill=#5c6175ff radius=3
+          end
+          element group
+            matrix 1,0,0,1,280,356
+              text 0,0 240x16.8 "At frame 1" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,15 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,386,292
+            text 0,0 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+          end
+        end
+      end
+    end
+  end
+end

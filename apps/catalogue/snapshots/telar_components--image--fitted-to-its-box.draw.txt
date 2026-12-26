@@ -1,0 +1,56 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element drawing
+                matrix 1,0,0,1,240,243
+                  image 0,16 96x64 source=96x64
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,267,343
+                text 0,0 42x14.4 "contain" size=12 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element drawing
+                matrix 1,0,0,1,352,243
+                  clip 0,0 96x96
+                    image -24,0 144x96 source=96x64
+                  end
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,384,343
+                text 0,0 32x14.4 "cover" size=12 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element drawing
+                matrix 1,0,0,1,464,243
+                  image 0,0 96x96 source=96x64
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,505,343
+                text 0,0 14x14.4 "fill" size=12 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

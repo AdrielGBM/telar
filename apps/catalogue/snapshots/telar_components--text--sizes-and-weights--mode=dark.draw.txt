@@ -1,0 +1,32 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,267,251
+              text 0,0 266x28.8 "Export" size=24 family=sans-serif weight=600 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,267,288
+              text 0,0 266x16.8 "Choose what to export and at what size." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,267,312
+              text 0,0 266x14.4 "PNG, 2x" size=12 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,267,335
+              text 0,0 266x14.4 "Copied" size=12 family=sans-serif weight=400 color=#ebedf5ff style=italic lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

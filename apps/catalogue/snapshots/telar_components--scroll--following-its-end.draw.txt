@@ -1,0 +1,95 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element log
+            element scrollarea
+              clip 260,220 280x120
+                matrix 1,0,0,1,260,155
+                  element group
+                    element group
+                      matrix 1,0,0,1,0,0
+                        text 0,0 280x16.8 "Exported icon 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,17
+                        text 0,0 280x16.8 "Exported icon 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,34
+                        text 0,0 280x16.8 "Exported icon 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,50
+                        text 0,0 280x16.8 "Exported icon 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,67
+                        text 0,0 280x16.8 "Exported icon 5" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,84
+                        text 0,0 280x16.8 "Exported icon 6" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,101
+                        text 0,0 280x16.8 "Exported icon 7" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,118
+                        text 0,0 280x16.8 "Exported icon 8" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,134
+                        text 0,0 280x16.8 "Exported icon 9" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,151
+                        text 0,0 280x16.8 "Exported icon 10" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,168
+                        text 0,0 280x16.8 "Exported icon 11" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              rect 532,262.16 6x77.84 fill=#a8adc2ff radius=3
+            end
+          end
+          element group
+            element button
+              rect 260,348 122x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+              element group
+                matrix 1,0,0,1,272,348
+                  text 0,8 98x16.8 "Export another" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              element group
+                matrix 1,0,0,1,402,348
+                  text 0,8 40.36x16.8 "Latest" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -411,6 +411,9 @@ impl Entry<'_> {
                 "props(<{props} as ::telar::preview::HasPropsSchema>::schema)"
             ));
         }
+        if let Some(tag) = self.builtin() {
+            push(format!("builtin(&{tag})"));
+        }
         let specs = self.arg_specs();
         if !specs.is_empty() {
             push(format!("args(&[{}])", specs.join(", ")));
@@ -436,6 +439,27 @@ impl Entry<'_> {
             Some(root) if root.tag.rsplit("::").next() == Some(component) => props_type(&root.tag),
             _ => to_pascal_case(component) + "Props",
         })
+    }
+
+    /// The built-in tag under preview as its docs page describes it, for a file named after one.
+    fn builtin(&self) -> Option<String> {
+        let tag = self.previews.component;
+        let doc = crate::registry::builtin_tag_doc(tag)?;
+        let attributes: Vec<String> = crate::registry::tag_attr_specs(tag)
+            .iter()
+            .map(|spec| {
+                format!(
+                    "::telar::preview::BuiltinAttribute::new({:?}, {:?}, {:?})",
+                    spec.key,
+                    spec.takes(),
+                    spec.doc
+                )
+            })
+            .collect();
+        Some(format!(
+            "::telar::preview::BuiltinTag::new({tag:?}, {doc:?}, &[{}])",
+            attributes.join(", ")
+        ))
     }
 
     /// The args the preview declares ahead of being built, so each has its control before the first build: the `signals(…)` ones live, the `args(…)` and implicit ones read at build. A default is declared only where its text form is certain from the literal.

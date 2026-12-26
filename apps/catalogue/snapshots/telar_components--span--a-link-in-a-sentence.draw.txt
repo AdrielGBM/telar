@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,285,283
+            text 0,0 230x33.6 "Read how layers are named before exporting." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=5..25[color=#4261edff underline=font underline-offset=font]
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element drawing
+          matrix 1,0,0,1,368,268
+            path M10.67,53.33 L32,10.67 L53.33,53.33 Z fill=#7394ffff
+          end
+        end
+      end
+    end
+  end
+end

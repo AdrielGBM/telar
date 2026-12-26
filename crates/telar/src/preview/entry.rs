@@ -14,7 +14,7 @@ use super::a11y::Rule;
 use super::args::ArgError;
 use super::host::Args;
 use super::snapshot::SnapshotAt;
-use super::{ActionLog, ArgSpec, Globals, Matrix, PlayFn, PreviewArg, PropsSchema};
+use super::{ActionLog, ArgSpec, BuiltinTag, Globals, Matrix, PlayFn, PreviewArg, PropsSchema};
 
 /// What a preview's build fn is handed: the canvas it is built for, which it reads its args from, logs its callbacks' calls to and takes its environment from.
 ///
@@ -352,6 +352,8 @@ pub struct PreviewEntry {
     pub a11y_ignore: &'static [Rule],
     /// The props of the component under preview, for its docs and controls.
     pub props: Option<fn() -> &'static PropsSchema>,
+    /// The built-in tag under preview, for its docs. `None` for a component, whose docs are its [`Self::props`].
+    pub builtin: Option<&'static BuiltinTag>,
 }
 
 impl PartialEq for PreviewEntry {
@@ -394,6 +396,7 @@ impl PreviewEntry {
             snapshot: SnapshotAt::End,
             a11y_ignore: &[],
             props: None,
+            builtin: None,
         }
     }
 
@@ -540,6 +543,14 @@ impl PreviewEntry {
     pub const fn props(self, props: fn() -> &'static PropsSchema) -> Self {
         Self {
             props: Some(props),
+            ..self
+        }
+    }
+
+    /// This entry with `tag` describing the built-in tag under preview.
+    pub const fn builtin(self, tag: &'static BuiltinTag) -> Self {
+        Self {
+            builtin: Some(tag),
             ..self
         }
     }

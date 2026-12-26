@@ -1,6 +1,6 @@
 //! The Docs view: a page per component, written from what its previews carry.
 //!
-//! The page is the selected preview's component, as the sidebar lists it by package and title. It opens with the prose its previews carry and the props' own doc, shows the component's first preview with its controls and source, lists the props, and then shows every other preview over its source, each mounted the first time it scrolls into view. The previews' callbacks log their calls in the workshop's one action log, which each page empties as it opens.
+//! The page is the selected preview's component, as the sidebar lists it by package and title. It opens with the prose its previews carry and the props' own doc, or a built-in tag's, shows the component's first preview with its controls and source, lists the props or the tag's attributes, and then shows every other preview over its source, each mounted the first time it scrolls into view. The previews' callbacks log their calls in the workshop's one action log, which each page empties as it opens.
 
 telar::rsx_modules!();
 
@@ -21,6 +21,11 @@ const PAGE_MARGIN: f32 = WORKBENCH_GRID * 3.0;
 const PAGE_MAX_WIDTH: f32 = 960.0;
 const TITLE_SIZE: f32 = 22.0;
 const SECTION_SIZE: f32 = 16.0;
+
+/// The columns the tables of a page share: a name, what it takes, and what it does over the room left.
+const NAME_WIDTH: f32 = 140.0;
+const TYPE_WIDTH: f32 = 200.0;
+const DOC_COLUMN: f32 = 160.0;
 
 /// What fills the canvas area while the workshop shows docs.
 pub(crate) fn docs(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {

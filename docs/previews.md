@@ -47,7 +47,8 @@ canvas.expect_text("agree · true")?;
 - A `.rsx` file written for a component keeps its previews beside its `[view]`. A **`checkbox.preview.rsx`** file
   holds previews alone, with no `[view]`, for the component named by its file stem: use it when the component is
   written in Rust, or when the previews would drown the component. A file of previews with no `[view]` under any other
-  name is a build error.
+  name is a build error. Named after a built-in tag, `scroll.preview.rsx`, its Docs page says what the tag is for and
+  lists the attributes it takes, from the same tables hover reads.
 
 Header options are `key:value`, on `[previews]` and on `[preview]` alike. A misspelled one is a build error on its
 own line, which lists the keys it takes.

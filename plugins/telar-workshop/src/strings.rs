@@ -10,6 +10,7 @@ pub(crate) const A11Y_PASSED: &str = "a11y_passed";
 pub(crate) const A11Y_WARNINGS: &str = "a11y_warnings";
 pub(crate) const ACCESSIBILITY: &str = "accessibility";
 pub(crate) const ACTIONS: &str = "actions";
+pub(crate) const ATTRIBUTES: &str = "attributes";
 pub(crate) const BACK_TO_LIVE: &str = "back_to_live";
 pub(crate) const BACKGROUND: &str = "background";
 pub(crate) const BACKGROUND_DARK: &str = "background_dark";
@@ -25,6 +26,7 @@ pub(crate) const COLLAPSE_GROUP: &str = "collapse_group";
 pub(crate) const COLUMN_DEFAULT: &str = "column_default";
 pub(crate) const COLUMN_DESCRIPTION: &str = "column_description";
 pub(crate) const COLUMN_NAME: &str = "column_name";
+pub(crate) const COLUMN_TAKES: &str = "column_takes";
 pub(crate) const COLUMN_TYPE: &str = "column_type";
 pub(crate) const COLUMN_VALUE: &str = "column_value";
 pub(crate) const COMMAND_MENU: &str = "command_menu";
@@ -213,6 +215,7 @@ static CATALOG: Catalog = Catalog {
         english!(A11Y_WARNINGS, "A11y warnings: ", { arg }),
         english!(ACCESSIBILITY, "Accessibility"),
         english!(ACTIONS, "Actions"),
+        english!(ATTRIBUTES, "Attributes"),
         english!(BACK_TO_LIVE, "Back to live"),
         english!(BACKGROUND, "Background"),
         english!(BACKGROUND_DARK, "Dark"),
@@ -228,6 +231,7 @@ static CATALOG: Catalog = Catalog {
         english!(COLUMN_DEFAULT, "Default"),
         english!(COLUMN_DESCRIPTION, "Description"),
         english!(COLUMN_NAME, "Name"),
+        english!(COLUMN_TAKES, "Takes"),
         english!(COLUMN_TYPE, "Type"),
         english!(COLUMN_VALUE, "Value"),
         english!(COMMAND_MENU, "Command menu"),

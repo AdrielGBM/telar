@@ -1,0 +1,29 @@
+frame 480x320 lang=en
+element group
+  rect 0,0 480x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,151,152
+              text 0,0 178.25x16.8 "The page goes on under it." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 206,271 68x33 fill=#ffffffff border=1 border-color=#dbdeedff radius=16.5
+    element group
+      matrix 1,0,0,1,222,279
+        text 0,0 36.61x16.8 "Layer" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+      end
+    end
+  end
+end

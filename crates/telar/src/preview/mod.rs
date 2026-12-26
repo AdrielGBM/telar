@@ -34,6 +34,7 @@ mod actions;
 mod arg;
 mod args;
 mod authoring;
+mod builtin;
 mod control;
 mod entry;
 use crate::inspect::frame;
@@ -57,6 +58,7 @@ pub use actions::{ActionCall, ActionLog, IntoAction, PreviewActions};
 pub use arg::PreviewArg;
 pub use args::{ArgBinding, ArgSpec};
 pub use authoring::IntoPreviewRoot;
+pub use builtin::{BuiltinAttribute, BuiltinTag};
 pub use control::{ControlKind, NumberControl};
 pub use entry::{
     BuildFn, Decorator, Layout, PreviewContext, PreviewEntry, PreviewEnv, PreviewSurface,

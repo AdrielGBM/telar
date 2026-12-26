@@ -1,0 +1,21 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 300,240 200x120 fill=#12141cff radius=8
+          element group
+            rect 308,248 42x22 fill=#7394ffff radius=11
+            element group
+              matrix 1,0,0,1,316,252
+                text 0,0 26x14.4 "New" size=12 family=sans-serif weight=400 color=#0d0f1fff dir=rtl lang=ar
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

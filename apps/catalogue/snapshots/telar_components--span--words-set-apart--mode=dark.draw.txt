@@ -1,0 +1,16 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,267,283
+            rect 0,16.8 38.74x16.8 fill=#ffffff1a
+            text 0,0 266.73x33.6 "Hold Shift to keep the proportions of the frame." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en span=5..10[weight=600] span=23..34[style=italic underline=font underline-offset=font] span=42..47[]
+          end
+        end
+      end
+    end
+  end
+end

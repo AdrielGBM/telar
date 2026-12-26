@@ -1,0 +1,22 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,338,279
+              text 0,0 124.39x16.8 "Column" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,338,304
+              text 0,0 124.39x16.8 "One under another" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

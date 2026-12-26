@@ -1,0 +1,52 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 280,271 53x25 fill=#f5f7fcff radius=12.5
+            element group
+              matrix 1,0,0,1,290,275
+                text 0,0 33.3x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            rect 341,271 71x25 fill=#f5f7fcff radius=12.5
+            element group
+              matrix 1,0,0,1,351,275
+                text 0,0 51.05x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            rect 420,271 97x25 fill=#f5f7fcff radius=12.5
+            element group
+              matrix 1,0,0,1,430,275
+                text 0,0 77x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            rect 280,304 63x25 fill=#f5f7fcff radius=12.5
+            element group
+              matrix 1,0,0,1,290,308
+                text 0,0 43.14x16.8 "Button" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            rect 351,304 73x25 fill=#f5f7fcff radius=12.5
+            element group
+              matrix 1,0,0,1,361,308
+                text 0,0 53x16.8 "Icon set" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

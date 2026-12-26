@@ -1,0 +1,25 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,280,272
+              text 0,0 240x16.8 "Selected: Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+          element button
+            rect 280,296 240x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+            element group
+              matrix 1,0,0,1,351,296
+                text 0,8 98.94x16.8 "Select the logo" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

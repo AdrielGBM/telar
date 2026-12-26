@@ -504,6 +504,46 @@ fn an_entry_describes_its_component_by_the_files_props() {
     );
 }
 
+fn preview_file(component: &str, source: &str) -> String {
+    let document = telar_parser::parse(source).expect("the fixture parses");
+    let imports = crate::style_import::ResolvedImports::unresolvable(&document.style);
+    crate::codegen::preview_file(crate::codegen::TranspileInput {
+        document: &document,
+        source,
+        component_name: component,
+        theme_type: None,
+        assets: None,
+        prelude: &[],
+        library: false,
+        hot_reload: false,
+        rsx_path: None,
+        imports: &imports,
+    })
+    .expect("the fixture transpiles")
+    .rust_code
+}
+
+/// The page of a built-in tag is written from the table its attributes are checked against, not beside its previews.
+#[test]
+fn a_preview_file_named_after_a_built_in_tag_describes_the_tag() {
+    let code = preview_file("grid", "[preview \"Default\"]\ngrid cols:2\n");
+    let doc = crate::builtin_tag_doc("grid").expect("the tag is built in");
+    let cols = crate::attr_spec("grid", "cols").expect("a grid takes its columns");
+    for said in [
+        format!(".builtin(&::telar::preview::BuiltinTag::new(\"grid\", {doc:?}, &["),
+        format!(
+            "::telar::preview::BuiltinAttribute::new(\"cols\", {:?}, {:?})",
+            cols.takes(),
+            cols.doc
+        ),
+    ] {
+        assert!(code.contains(&said), "{said}\n{code}");
+    }
+    assert!(!code.contains(".props("), "{code}");
+    let component = preview_file("badge", "[preview \"Default\"]\nbadge\n");
+    assert!(!component.contains(".builtin("), "{component}");
+}
+
 #[test]
 fn a_header_names_the_props_of_a_component_generic_over_a_type() {
     let code = code("[preview \"Default\" props:(CheckboxProps<&'static str>)]\ncol\n");

@@ -1,0 +1,21 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 496,276 64x48 fill=#f5f7fcff radius=4
+          end
+          element group
+            rect 312,276 176x48 fill=#4261edff radius=4
+          end
+          element group
+            rect 240,276 64x48 fill=#f5f7fcff radius=4
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,21 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 280,282 240x36 border=1 border-color=#7e8398ff radius=8
+          element textbox
+            matrix 1,0,0,1,292,290
+              clip 0,0 216x20
+                text 0,2 216x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl line-height=1.2 wrap=none
+                rect 214.5,2 1.5x16.8 fill=#171a2eff
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

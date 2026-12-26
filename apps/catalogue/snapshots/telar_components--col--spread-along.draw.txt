@@ -1,0 +1,28 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 300,200 200x200 fill=#f5f7fcff radius=8
+          element group
+            matrix 1,0,0,1,312,212
+              text 0,0 176x16.8 "Layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,312,292
+              text 0,0 176x16.8 "Assets" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,312,371
+              text 0,0 176x16.8 "History" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

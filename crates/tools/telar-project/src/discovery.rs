@@ -539,7 +539,10 @@ fn unusable_module_name(package_dir: &Path, path: &Path, file_name: &str) -> Opt
     } else {
         return None;
     };
-    if is_plain_identifier(&base) {
+    // The previews of `box` are the module `box_preview`, so a keyword names them well.
+    let is_module = is_plain_identifier(&base)
+        || names_preview_file(file_name) && is_plain_identifier(&module_of(file_name));
+    if is_module {
         return None;
     }
     let reason = match is_keyword(&base) {

@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,212,284
+            text 0,0 376.64x33 "Kerning is the room between two letters" size=20 family=sans-serif weight=400 color=#171a2eff lang=en span=0..7[]
+          end
+        end
+      end
+    end
+  end
+end

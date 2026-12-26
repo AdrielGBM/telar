@@ -1,0 +1,26 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element drawing
+              matrix 1,0,0,1,296,252
+                image 0,0 96x96 source=8x8
+              end
+            end
+          end
+          element group
+            element drawing
+              matrix 1,0,0,1,408,252
+                image 0,0 96x96 source=8x8 raster=pixel
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

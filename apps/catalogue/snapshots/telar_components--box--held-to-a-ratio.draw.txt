@@ -1,0 +1,28 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 280,197 240x135 fill=#f5f7fcff radius=8
+            element group
+              matrix 1,0,0,1,383,256
+                text 0,0 34.97x16.8 "16 : 9" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            rect 280,344 240x60 fill=#f5f7fcff radius=8
+            element group
+              matrix 1,0,0,1,387,365
+                text 0,0 26.66x16.8 "4 : 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

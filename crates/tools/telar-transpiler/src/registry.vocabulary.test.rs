@@ -74,6 +74,27 @@ fn every_offered_key_resolves_to_its_own_spec() {
     }
 }
 
+/// Hover, the tags' docs pages and `cargo telar docs` are written from here, so a tag or a key that says nothing is a hole in all three.
+#[test]
+fn every_tag_and_every_key_says_what_it_is_for() {
+    for (tag, _) in builtin_tags() {
+        let doc = builtin_tag_doc(tag).unwrap_or_else(|| panic!("`{tag}` says nothing"));
+        assert!(doc.ends_with('.'), "`{tag}`: {doc}");
+        for spec in tag_attr_specs(tag) {
+            let doc = spec.doc;
+            assert!(
+                doc.ends_with('.') || doc.ends_with(".)"),
+                "`{tag}` `{}`: {doc}",
+                spec.key
+            );
+            assert!(!spec.takes().is_empty(), "`{tag}` `{}`", spec.key);
+        }
+    }
+    for spec in component_instance_attrs() {
+        assert!(!spec.doc.is_empty(), "`{}` on a call", spec.key);
+    }
+}
+
 /// A `stroke` is a color and a `stroke_width` a width on every tag that takes them, and only a box has four edges to give one each.
 #[test]
 fn a_width_per_edge_is_only_a_box_s() {

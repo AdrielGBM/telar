@@ -6,7 +6,7 @@ use crate::project::ProjectInfo;
 use crate::text::utf16_to_byte;
 use lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind};
 use telar_transpiler::preview_header::{self, ArgList, TokenKind};
-use telar_transpiler::{PreviewOption, ValueKind, keyword_color_rgba};
+use telar_transpiler::{PreviewOption, keyword_color_rgba};
 
 /// What the token under the cursor says about itself, for tags, colors, classes and preview header options.
 pub fn hover_info(
@@ -65,38 +65,11 @@ fn hover_color(value: &str, project: Option<&ProjectInfo>) -> Option<Hover> {
 /// What an attribute takes and what it does, read off the same table the emitter validates against.
 fn hover_attr(tag: &str, key: &str) -> Option<Hover> {
     let spec = telar_transpiler::attr_spec(tag, key)?;
-    let mut text = format!("`{key}`");
-    if let Some(takes) = value_kind_label(spec.kind) {
-        text.push_str(&format!(" — {takes}"));
-    }
-    if let Some(doc) = spec.doc {
-        text.push_str(&format!("\n\n{doc}"));
-    }
-    Some(make_hover(text))
-}
-
-/// The values a key takes, spelled the way an author would write them. `None` for a key only rustc can judge.
-fn value_kind_label(kind: Option<ValueKind>) -> Option<String> {
-    let spellings = |table: &'static [(&'static str, &'static str)]| {
-        table
-            .iter()
-            .map(|(name, _)| match name.is_empty() {
-                true => "no value",
-                false => *name,
-            })
-            .collect::<Vec<_>>()
-            .join(" | ")
-    };
-    Some(match kind? {
-        ValueKind::Keywords(table) => spellings(table),
-        ValueKind::KeywordsOrNumber(table) => format!("{} | a number", spellings(table)),
-        ValueKind::KeywordsOrExpression(table) => format!("{} | an expression", spellings(table)),
-        ValueKind::Number => "a number".to_string(),
-        ValueKind::Boolean => "true | false".to_string(),
-        ValueKind::Edges => "one number, or one per edge".to_string(),
-        ValueKind::Color => "a color".to_string(),
-        ValueKind::Columns => "a count | a list of sizes".to_string(),
-    })
+    Some(make_hover(format!(
+        "`{key}` — {}\n\n{}",
+        spec.takes(),
+        spec.doc
+    )))
 }
 
 fn hover_tag(tag: &str) -> Option<Hover> {

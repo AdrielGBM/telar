@@ -53,8 +53,8 @@ fn a_chord_is_its_key_s_constant_made_a_chord() {
 
 #[test]
 fn the_attribute_is_offered_on_a_box_and_a_field() {
-    assert!(attr_spec("box", "consumes_keys").is_some_and(|spec| spec.doc.is_some()));
-    assert!(attr_spec("input", "consumes_keys").is_some_and(|spec| spec.doc.is_some()));
+    assert!(attr_spec("box", "consumes_keys").is_some());
+    assert!(attr_spec("input", "consumes_keys").is_some());
 }
 
 #[test]
@@ -82,5 +82,5 @@ fn a_character_or_a_function_key_is_spelled_as_the_set_of_it() {
 
 #[test]
 fn the_shortcut_table_s_keys_are_offered_on_a_box() {
-    assert!(attr_spec("box", "shortcut_keys").is_some_and(|spec| spec.doc.is_some()));
+    assert!(attr_spec("box", "shortcut_keys").is_some());
 }

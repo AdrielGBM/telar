@@ -1,6 +1,7 @@
 [logic]
 use telar::preview::{PropDefault, PropsSchema};
 
+use super::{DOC_COLUMN, NAME_WIDTH, TYPE_WIDTH};
 use crate::strings::{
     self, COLUMN_DEFAULT, COLUMN_DESCRIPTION, COLUMN_NAME, COLUMN_TYPE, REQUIRED,
 };
@@ -10,8 +11,6 @@ pub struct Props {
     pub schema: &'static PropsSchema,
 }
 
-const NAME_WIDTH: f32 = 140.0;
-const TYPE_WIDTH: f32 = 200.0;
 const DEFAULT_WIDTH: f32 = 160.0;
 
 /// What the prop holds when the builder is not given it, or that the builder needs it.
@@ -27,21 +26,16 @@ fn default_text(default: PropDefault) -> String {
 [style]
 use crate::styles::{line, mono};
 
-@doc
-    grow: 1
-    basis: 0
-    min_width: 160
-
 [view]
 col selectable
     row @line align:start
         text "{strings::text(COLUMN_NAME)}" width:NAME_WIDTH shrink:0 color:$theme.muted
         text "{strings::text(COLUMN_TYPE)}" width:TYPE_WIDTH shrink:0 color:$theme.muted
         text "{strings::text(COLUMN_DEFAULT)}" width:DEFAULT_WIDTH shrink:0 color:$theme.muted
-        text @doc "{strings::text(COLUMN_DESCRIPTION)}" color:$theme.muted
+        text "{strings::text(COLUMN_DESCRIPTION)}" grow:1 basis:0 min_width:DOC_COLUMN color:$theme.muted
     for field in props.schema.fields
         row @line align:start
             text @mono "{field.name}" width:NAME_WIDTH shrink:0 font_weight:semibold
             text @mono "{field.ty}" width:TYPE_WIDTH shrink:0 color:$theme.muted
             text @mono "{default_text(field.default)}" width:DEFAULT_WIDTH shrink:0 color:$theme.muted
-            text @doc "{field.doc}"
+            text "{field.doc}" grow:1 basis:0 min_width:DOC_COLUMN

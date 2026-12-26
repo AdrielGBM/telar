@@ -1,0 +1,15 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element drawing
+          matrix 1,0,0,1,352,252
+            path M16,16 L80,16 L80,80 L16,80 Z stroke=2 stroke-color=#4261edff dash=6,4@0
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,25 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 353,271 94x33 fill=#ffffff0d radius=8
+            element group
+              matrix 1,0,0,1,369,279
+                text 0,0 62.34x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,353,312
+              text 0,0 94.34x16.8 "Copies: 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

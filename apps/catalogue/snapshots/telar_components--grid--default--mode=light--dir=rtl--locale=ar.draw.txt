@@ -1,0 +1,60 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 445,248 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,479,264
+                text 0,0 6x16.8 "1" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            rect 363,248 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,396,264
+                text 0,0 8.55x16.8 "2" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            rect 281,248 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,314,264
+                text 0,0 8.66x16.8 "3" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            rect 445,304 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,477,320
+                text 0,0 10x16.8 "4" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            rect 363,304 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,396,320
+                text 0,0 8.31x16.8 "5" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            rect 281,304 74x48 fill=#f5f7fcff radius=4
+            element group
+              matrix 1,0,0,1,314,320
+                text 0,0 8.69x16.8 "6" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

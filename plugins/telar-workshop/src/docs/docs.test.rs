@@ -2,8 +2,8 @@ use std::cell::Cell;
 
 use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::{
-    ControlKind, Layout, PreviewContext, PreviewEntry, PropDefault, PropField, PropsSchema,
-    SourceSpan,
+    BuiltinAttribute, BuiltinTag, ControlKind, Layout, PreviewContext, PreviewEntry, PropDefault,
+    PropField, PropsSchema, SourceSpan,
 };
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
@@ -26,7 +26,17 @@ const TALL: &str = "fake--badge--tall";
 const LAST: &str = "fake--badge--last";
 const OTHER: &str = "fake--other--only";
 const NOTED: &str = "fake--noted--only";
+const TAG: &str = "fake--shelf--only";
 const TALL_LINES: usize = 30;
+
+static SHELF: BuiltinTag = BuiltinTag::new(
+    "shelf",
+    "Holds what stands on it.",
+    &[
+        BuiltinAttribute::new("depth", "a number", "How deep it is."),
+        BuiltinAttribute::new("side", "start | end", "Where it hangs."),
+    ],
+);
 
 fn text_control() -> ControlKind {
     ControlKind::TEXT
@@ -121,6 +131,9 @@ fn entries() -> Vec<PreviewEntry> {
             .title("Inputs/Noted")
             .docs("Use a badge\nfor counts.\n\nNot for status.")
             .props(schema),
+        PreviewEntry::new(TAG, "shelf", "Only", other)
+            .title("Tags/Shelf")
+            .builtin(&SHELF),
     ]
 }
 
@@ -279,6 +292,26 @@ fn the_page_lists_every_prop_with_its_type_default_and_doc() {
     ] {
         assert!(docs.draws(text), "the props table draws {text}");
     }
+}
+
+#[test]
+fn the_page_of_a_built_in_tag_says_what_it_is_for_and_lists_its_attributes() {
+    let docs = Docs::open(TAG);
+    for text in [
+        "Shelf",
+        "Holds what stands on it.",
+        "Attributes",
+        "Takes",
+        "depth",
+        "a number",
+        "How deep it is.",
+        "side",
+        "start | end",
+        "Where it hangs.",
+    ] {
+        assert!(docs.draws(text), "the page draws {text}");
+    }
+    assert!(!docs.draws("Props"), "a tag takes attributes, not props");
 }
 
 #[test]

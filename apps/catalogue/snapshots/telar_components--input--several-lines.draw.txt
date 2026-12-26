@@ -1,0 +1,20 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 280,275 240x50 border=1 border-color=#7e8398ff radius=8
+          element textbox
+            matrix 1,0,0,1,292,283
+              clip 0,0 216x34
+                text 0,0 216x34 "Logo resized.\n3 layers renamed." size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

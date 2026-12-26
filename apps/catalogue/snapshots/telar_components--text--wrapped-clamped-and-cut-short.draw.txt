@@ -1,0 +1,27 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,280,238
+              text 0,0 240x50.4 "The frame keeps its proportions while a corner is dragged with Shift held." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,280,300
+              text 0,0 240x33.6 "The frame keeps its proportions while a corner is dragged with Shift held." size=14 family=sans-serif weight=400 color=#171a2eff clamp=2 ellipsis=true lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,280,346
+              text 0,0 240x16.8 "The frame keeps its proportions while a corner is dragged with Shift held." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

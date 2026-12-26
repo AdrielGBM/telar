@@ -1,0 +1,133 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element scrollarea
+          clip 280,220 240x160
+            matrix 1,0,0,1,280,220
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,41
+                        text 0,0 216x16.8 "Icons 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,74
+                        text 0,0 216x16.8 "Icons 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,106
+                        text 0,0 216x16.8 "Icons 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,139
+                        text 0,0 216x16.8 "Icons 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 0,0 240x33 fill=#f5f7fcff
+                    element group
+                      matrix 1,0,0,1,12,8
+                        text 0,0 216x16.8 "Icons" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,205
+                        text 0,0 216x16.8 "Images 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,238
+                        text 0,0 216x16.8 "Images 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,270
+                        text 0,0 216x16.8 "Images 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,303
+                        text 0,0 216x16.8 "Images 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 0,164 240x33 fill=#f5f7fcff
+                    element group
+                      matrix 1,0,0,1,12,172
+                        text 0,0 216x16.8 "Images" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,369
+                        text 0,0 216x16.8 "Fonts 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,402
+                        text 0,0 216x16.8 "Fonts 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,434
+                        text 0,0 216x16.8 "Fonts 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,467
+                        text 0,0 216x16.8 "Fonts 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    rect 0,328 240x33 fill=#f5f7fcff
+                    element group
+                      matrix 1,0,0,1,12,336
+                        text 0,0 216x16.8 "Fonts" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          rect 512,220 6x52.03 fill=#a8adc2ff radius=3
+        end
+      end
+    end
+  end
+end

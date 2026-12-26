@@ -36,15 +36,14 @@ fn every_preview_has_its_own_id() {
     assert_eq!(ids.len(), entries.len());
 }
 
-/// Built-in tags the catalog previews, which take attributes rather than props.
-const BUILT_IN: [&str; 1] = ["image"];
-
 #[test]
-fn every_preview_describes_its_component_by_its_props() {
-    for entry in previews()
-        .into_iter()
-        .filter(|entry| !BUILT_IN.contains(&entry.component))
-    {
+fn every_preview_describes_its_tag_by_its_attributes_or_its_component_by_its_props() {
+    for entry in previews() {
+        if let Some(tag) = entry.builtin {
+            assert_eq!(tag.name, entry.component);
+            assert!(!tag.attributes.is_empty(), "`{}`", entry.id);
+            continue;
+        }
         let schema = entry
             .props
             .unwrap_or_else(|| panic!("`{}` names no props", entry.id))();

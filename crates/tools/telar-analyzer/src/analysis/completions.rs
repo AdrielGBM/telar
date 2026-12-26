@@ -301,9 +301,7 @@ fn attribute_items(specs: &[telar_transpiler::AttrSpec]) -> Vec<CompletionItem> 
             label: spec.key.to_string(),
             kind: Some(CompletionItemKind::PROPERTY),
             insert_text: Some(format!("{}:", spec.key)),
-            documentation: spec
-                .doc
-                .map(|doc| lsp_types::Documentation::String(doc.to_string())),
+            documentation: Some(lsp_types::Documentation::String(spec.doc.to_string())),
             ..Default::default()
         })
         .collect()

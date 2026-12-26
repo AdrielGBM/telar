@@ -1087,11 +1087,22 @@ fn a_directory_named_as_a_keyword_is_refused_for_its_rsx() {
 }
 
 #[test]
-fn a_preview_file_of_a_keyword_component_is_refused() {
-    let walk = problems_of(&[("type.preview.rsx", VIEW)], "keyword_preview");
+fn a_preview_file_may_be_named_after_a_tag_that_is_a_keyword() {
+    let walk = problems_of(&[("box.preview.rsx", VIEW)], "keyword_preview");
+    assert_eq!(walk.problems, Vec::<String>::new());
+    assert!(
+        walk.declarations.contains("mod box_preview;"),
+        "{}",
+        walk.declarations
+    );
+}
+
+#[test]
+fn a_preview_file_whose_name_holds_no_identifier_is_refused() {
+    let walk = problems_of(&[("my-card.preview.rsx", VIEW)], "dashed_preview");
     assert_eq!(walk.problems.len(), 1, "{:?}", walk.problems);
     assert!(
-        walk.problems[0].contains("Rename it to src/type_.preview.rsx"),
+        walk.problems[0].contains("Rename it to src/my_card.preview.rsx"),
         "{:?}",
         walk.problems
     );

@@ -3,6 +3,7 @@ use telar::preview::PreviewEntry;
 use telar::preview::host::title_path;
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
+use super::attributes_table::{AttributesTableProps, attributes_table};
 use super::frame::{PreviewFrameProps, preview_frame};
 use super::preview_section::{PreviewSectionProps, preview_section};
 use super::preview_source::{PreviewSourceProps, preview_source};
@@ -12,9 +13,9 @@ use super::{
     preview_controls,
 };
 use crate::state::WorkshopState;
-use crate::strings::{self, PREVIEWS, PROPS, VIEW_DOCS};
+use crate::strings::{self, ATTRIBUTES, PREVIEWS, PROPS, VIEW_DOCS};
 
-/// The page of one component: its name over the group it is listed under, the prose its previews carry and the props' own doc, its first preview with the controls of its args and its source, the props, and every other preview.
+/// The page of one component: its name over the group it is listed under, the prose its previews carry and the props' own doc or the built-in tag's, its first preview with the controls of its args and its source, the props or the attributes, and every other preview.
 pub struct Props {
     pub state: WorkshopState,
     pub title: &'static str,
@@ -36,6 +37,7 @@ let schema = props
     .iter()
     .find_map(|entry| entry.props)
     .map(|props| props());
+let builtin = props.entries.iter().find_map(|entry| entry.builtin);
 let (group, name) = heading(props.title);
 let docs = props
     .entries
@@ -45,6 +47,7 @@ let docs = props
 let prose: Vec<String> = docs
     .into_iter()
     .chain(schema.map(|schema| schema.doc))
+    .chain(builtin.map(|tag| tag.doc))
     .flat_map(paragraphs)
     .collect();
 
@@ -66,6 +69,10 @@ scroll grow:1 min_width:0 min_height:0 a11y_label:(strings::text(VIEW_DOCS))
             col pad_top:WORKBENCH_GRID role:h2 selectable
                 text "{strings::text(PROPS)}" font_size:SECTION_SIZE font_weight:semibold
             props_table schema:schema
+        if let Some(tag) = builtin.filter(|tag| !tag.attributes.is_empty())
+            col pad_top:WORKBENCH_GRID role:h2 selectable
+                text "{strings::text(ATTRIBUTES)}" font_size:SECTION_SIZE font_weight:semibold
+            attributes_table tag:tag
         if !others.is_empty()
             col pad_top:WORKBENCH_GRID role:h2 selectable
                 text "{strings::text(PREVIEWS)}" font_size:SECTION_SIZE font_weight:semibold

@@ -1,0 +1,18 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 372,276 56x48 fill=#12141cff radius=8
+          element group
+            matrix 1,0,0,1,388,292
+              text 0,0 24.89x16.8 "Box" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
+            end
+          end
+        end
+      end
+    end
+  end
+end

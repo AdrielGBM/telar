@@ -1,0 +1,24 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 216,260 80x80 fill=#7394ffff radius=8
+          end
+          element group
+            rect 312,260 80x80 border=2 border-color=#3d4252ff radius=8
+          end
+          element group
+            rect 408,260 80x80 fill=linear(448,260>448,340;#7394ffff@0;#6badfaff@1) radius=40
+          end
+          element group
+            rect 504,260 80x80 fill=#1c1f29ff radius=8 shadow=0,6,16,0,#00000040
+          end
+        end
+      end
+    end
+  end
+end
