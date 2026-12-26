@@ -1,8 +1,9 @@
-//! The arithmetic every resize drag in the catalog shares: the size a drag took hold of, and how far the pointer has traveled since the press.
+//! The arithmetic every resize drag in the catalog shares: the size a drag took hold of, how far the pointer has traveled since the press, and where the drag shuts what it resizes.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
-use telar::{Point, Rect, Size, drag_start};
+use telar::{Binding, Point, Reactive, Rect, Size, drag_start, untrack};
 
 /// How far from a corner where two resizing edges meet a press still takes hold of both, along each edge, so a corner is easier to catch than the edges either side of it.
 pub(crate) const CORNER_REACH: f32 = 12.0;
@@ -50,5 +51,73 @@ impl Latch {
 
     pub(crate) fn release(&self) -> Option<Grab> {
         self.0.take()
+    }
+}
+
+/// What shuts as the edge resizing it is taken past halfway from its least open size down to what stays of it shut, and opens again as the edge comes back: a pane of a split, or content whose [`resize_handle`](crate::resize_handle) folds it.
+#[derive(Clone)]
+pub(crate) struct Folding {
+    collapsed: Binding<bool>,
+    /// How much of it stays while it is shut.
+    collapsed_size: Reactive<f32>,
+    before: Rc<Cell<Option<bool>>>,
+}
+
+impl Folding {
+    pub(crate) fn new(collapsed: Binding<bool>, collapsed_size: Reactive<f32>) -> Self {
+        Self {
+            collapsed,
+            collapsed_size,
+            before: Rc::default(),
+        }
+    }
+
+    /// Whether a drag to `raw` shuts what opens at `least` or more.
+    pub(crate) fn shuts(&self, raw: f32, least: f32) -> bool {
+        let stays = untrack(|| self.collapsed_size());
+        least > stays && raw < (least + stays) / 2.0
+    }
+
+    /// How much of it stays while it is shut, read reactively.
+    pub(crate) fn collapsed_size(&self) -> f32 {
+        self.collapsed_size.get().max(0.0)
+    }
+
+    /// Whether it is shut, read reactively.
+    pub(crate) fn is_shut(&self) -> bool {
+        self.collapsed.get()
+    }
+
+    /// [`is_shut`](Self::is_shut) without subscribing the caller.
+    pub(crate) fn is_shut_now(&self) -> bool {
+        self.collapsed.peek()
+    }
+
+    pub(crate) fn open(&self) {
+        self.collapsed.set_if_changed(false);
+    }
+
+    pub(crate) fn shut(&self) {
+        self.collapsed.set_if_changed(true);
+    }
+
+    pub(crate) fn toggle(&self) {
+        self.collapsed.set(!self.collapsed.peek());
+    }
+
+    /// Remembers whether it was shut as a drag takes hold, for [`cancelled`](Self::cancelled).
+    pub(crate) fn took_hold(&self) {
+        self.before.set(Some(self.collapsed.peek()));
+    }
+
+    pub(crate) fn let_go(&self) {
+        self.before.set(None);
+    }
+
+    /// Puts it back as it was when the drag being called off took hold.
+    pub(crate) fn cancelled(&self) {
+        if let Some(was) = self.before.take() {
+            self.collapsed.set_if_changed(was);
+        }
     }
 }

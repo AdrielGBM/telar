@@ -77,6 +77,9 @@ pub struct Props {
     /// How long the pointer rests on the trigger before the bubble shows, for a hint that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`](crate::HoverTokens::open_delay); the keyboard, and the pointer coming from a neighboring hint, show it at once either way.
     #[props(some, default)]
     pub open_delay: Option<Duration>,
+    /// Whether the hint holds back now: its trigger stands alone, with no bubble and nothing more for a reader, as a hint repeating words the trigger shows does while it shows them. Off by default.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
     /// How large the bubble is drawn: its padding, its text, its keycaps, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. The trigger is the caller's, sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -101,8 +104,12 @@ fn described_as(
     text: Option<Reactive<String>>,
     description: Reactive<Option<String>>,
     names_trigger: bool,
+    disabled: Reactive<bool>,
 ) -> impl Fn() -> Option<String> {
     move || {
+        if disabled.get() {
+            return None;
+        }
         let lines: Vec<String> = text
             .as_ref()
             .filter(|_| !names_trigger)
@@ -126,8 +133,8 @@ let (side, align) = (props.side, props.align);
 let named = props.text.is_some() || props.shortcut.is_some();
 let speaks = named || shared::may_say(&props.description);
 let says_now = {
-    let description = props.description.clone();
-    move || named || description.get().is_some()
+    let (description, disabled) = (props.description.clone(), props.disabled.clone());
+    move || !disabled.get() && (named || description.get().is_some())
 };
 let tokens = memo(TooltipTokens::current);
 let trigger: RwSignal<Option<NodeId>> = signal(None);
@@ -144,6 +151,7 @@ let said = Rc::new(described_as(
     props.text.clone(),
     props.description.clone(),
     props.names_trigger,
+    props.disabled.clone(),
 ));
 effect(move || {
     let Some(node) = trigger.get().filter(|_| speaks) else {

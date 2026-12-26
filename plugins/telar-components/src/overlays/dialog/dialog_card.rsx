@@ -6,9 +6,9 @@ use crate::shared::{self, IconContent};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
-/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
+/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `header`, which stays put, its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
-/// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the card itself, or onto the card at once, unless a control it holds is marked `autofocus`. Where it stands and how large it is are its call's to say.
+/// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built where its `initial_focus` says: onto the first control of its header, else of its body, else of its footer, else onto the card itself, or onto the card at once, unless a control it holds is marked `autofocus`. Where it stands and how large it is are its call's to say.
 pub(crate) struct Props {
     /// The card's heading, shown beside its Close, and its name to a reader.
     #[props(into)]
@@ -56,6 +56,9 @@ pub(crate) struct Props {
     /// What the icon's color says.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::default_to(|| Tone::Ink),
+    /// What stays put between the title and the body while the body scrolls: a field that narrows the body, say. Nothing by default.
+    #[props(default)]
+    pub header: Children,
     /// The body, under the title.
     #[props(default)]
     pub children: Children,
@@ -110,15 +113,21 @@ let close_label = {
 };
 let card = signal(Rect::default());
 let top = signal(Rect::default());
+let head = signal(Rect::default());
 let held = signal(Rect::default());
 let foot = signal(Rect::default());
 if let Some(whole) = props.whole {
     let (pad, clear) = (props.pad.clone(), props.clear.clone());
+    let has_head = props.header.is_handed();
     let (has_body, has_foot) = (props.children.is_handed(), props.footer.is_handed());
     effect(move || {
         let card = card.get();
         let top = top.get();
         let gap = shared::gap_lg(size);
+        let header = match has_head {
+            true => gap + head.get().height,
+            false => 0.0,
+        };
         let body = match has_body {
             true => gap + held.get().height,
             false => 0.0,
@@ -127,7 +136,12 @@ if let Some(whole) = props.whole {
             true => gap + foot.get().height,
             false => 0.0,
         };
-        let laid = top.y + top.height - card.y + body + footer + pad.get() + clear.get().bottom;
+        let laid = top.y + top.height - card.y
+            + header
+            + body
+            + footer
+            + pad.get()
+            + clear.get().bottom;
         if card.height > 0.0 && whole.peek() != laid {
             whole.set(laid);
         }
@@ -163,6 +177,9 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                                 on_press:(close_pressed.clone())
                 if let Some(description) = $props.description
                     text "{$description}" color:(shared::muted()) a11y:hidden
+    if props.header.is_handed()
+        col autofocus:fallback track_rect:head
+            children props.header
     if props.children.is_handed()
         scroll shrink:1 a11y_label:$props.title
             col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held

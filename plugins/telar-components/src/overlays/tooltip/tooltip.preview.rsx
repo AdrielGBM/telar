@@ -76,3 +76,23 @@ canvas.advance(theme_wait)?;
 canvas.expect_absent(sentence.clone())?;
 canvas.advance(Duration::from_millis(1200).saturating_sub(theme_wait))?;
 canvas.expect(sentence)?;
+
+[preview "Held back" signals(words_shown:true) tags:[stateful]]
+row gap:8 align:center
+    tooltip text:"Export" names_trigger disabled:$words_shown
+        button label:(if $words_shown { "Export" } else { "E" }) tone:ink variant:outline
+    switch label:"Words on buttons" selected:words_shown
+
+[play]
+let open_delay = canvas
+    .canvas()
+    .with_entered(HoverTokens::current)
+    .open_delay();
+canvas.hover(by_role(Role::Button).named("Export"))?;
+canvas.advance(open_delay)?;
+canvas.expect(by_text("Export"))?;
+canvas.click(by_role(Role::Switch).named("Words on buttons"))?;
+canvas.expect_no_text("Export")?;
+canvas.hover(by_role(Role::Button).named("E"))?;
+canvas.advance(open_delay)?;
+canvas.expect_text("Export")?;

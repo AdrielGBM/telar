@@ -484,6 +484,89 @@ fn a_canceled_drag_on_a_lone_handle_puts_back_the_whole_value_it_wrote_into() {
     assert_eq!(frame.get(), before);
 }
 
+struct Foldable {
+    size: RwSignal<Size>,
+    folded: RwSignal<bool>,
+    dragging: RwSignal<bool>,
+    tree: ComponentList,
+}
+
+/// A handle on content 200 wide, 100 at the least, that folds down to 40.
+fn foldable() -> Foldable {
+    let (size, folded) = (signal(Size::new(200.0, 80.0)), signal(false));
+    let dragging = signal(false);
+    let tree = lone_handle(
+        ResizeHandleProps::props()
+            .content_size(size)
+            .edits(SizeEdit::new(size, |size: &mut Size, to| *size = to))
+            .min(Size::new(100.0, 0.0))
+            .collapsed(folded)
+            .collapsed_size(40.0)
+            .track_dragging(dragging)
+            .build(),
+    );
+    Foldable {
+        size,
+        folded,
+        dragging,
+        tree,
+    }
+}
+
+impl Foldable {
+    fn width(&self) -> f32 {
+        self.size.get().width
+    }
+}
+
+#[test]
+fn a_press_or_enter_on_a_handle_folds_its_content_and_unfolds_it_as_wide() {
+    let mut content = foldable();
+    let (x, y) = center(width_handle());
+    for folded in [true, false] {
+        send(&mut content.tree, press(x, y));
+        send(&mut content.tree, release(x, y));
+        assert_eq!((content.folded.get(), content.width()), (folded, 200.0));
+    }
+    key(&mut content.tree, NamedKey::Enter);
+    assert!(content.folded.get());
+    key(&mut content.tree, NamedKey::ArrowRight);
+    assert_eq!((content.folded.get(), content.width()), (false, 200.0));
+}
+
+#[test]
+fn a_drag_past_halfway_folds_the_content_and_one_back_unfolds_it() {
+    let mut content = foldable();
+    let (x, y) = center(width_handle());
+    send(&mut content.tree, press(x, y));
+    send(&mut content.tree, moved(x - 120.0, y));
+    assert!(content.dragging.get());
+    assert_eq!((content.folded.get(), content.width()), (false, 100.0));
+    send(&mut content.tree, moved(x - 140.0, y));
+    assert!(content.folded.get(), "past halfway from 100 to 40");
+    send(&mut content.tree, moved(x - 50.0, y));
+    assert_eq!((content.folded.get(), content.width()), (false, 150.0));
+    send(&mut content.tree, moved(x - 190.0, y));
+    send(&mut content.tree, release(x - 190.0, y));
+    assert!(!content.dragging.get());
+    assert_eq!(
+        (content.folded.get(), content.width()),
+        (true, 200.0),
+        "it opens as wide as it was before the drag"
+    );
+}
+
+#[test]
+fn a_canceled_drag_that_folded_the_content_unfolds_it() {
+    let mut content = foldable();
+    let (x, y) = center(width_handle());
+    send(&mut content.tree, press(x, y));
+    send(&mut content.tree, moved(x - 190.0, y));
+    assert!(content.folded.get());
+    send(&mut content.tree, named(NamedKey::Escape));
+    assert_eq!((content.folded.get(), content.width()), (false, 200.0));
+}
+
 #[derive(Clone, Default)]
 struct Plain {
     resizables: Option<ResizableTokens>,

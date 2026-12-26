@@ -334,6 +334,21 @@ canvas.expect(by_role(Role::Button).named("Import"))?;
 canvas.expect(by_role(Role::Button).named("Close"))?;
 canvas.expect_accessible()?;
 
+[preview "A header that stays put" signals(query:String::new()) args(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
+drawer open:open title:"Assets"
+    button slot:"trigger" label:"Assets"
+    text_input slot:"header" label:"Search the assets" label_hidden value:query placeholder:"Search" width:100%
+    for line in 0..40
+        text "Image {line}.png"
+
+[play]
+let field = by_role(Role::TextInput).named("Search the assets");
+canvas.expect(field.clone())?;
+canvas.tab()?;
+canvas.expect_accessible()?;
+canvas.type_text(field, "Image")?;
+canvas.expect_value(by_role(Role::TextInput).named("Search the assets"), "Image")?;
+
 [preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
 drawer open:open title:"Layers" extent:320
     button slot:"trigger" label:"Layers"

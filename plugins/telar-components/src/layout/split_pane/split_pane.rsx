@@ -1,5 +1,4 @@
 [logic]
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
@@ -13,6 +12,7 @@ use crate::layout::resizable::resize_handle::{ResizableTokens, rule_fill};
 use crate::shared;
 use crate::shared::edit::write_through;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
+use crate::shared::resize::Folding;
 use crate::strings;
 
 const DEFAULT_SIZE: f32 = 240.0;
@@ -243,11 +243,6 @@ impl Sizing {
     fn shown(self, collapsed: bool) -> bool {
         !collapsed || self.collapsed_size > 0.0
     }
-
-    /// Where a drag to `raw` closes the pane, when it can be collapsed: past halfway from its least open size down to what stays of it collapsed.
-    fn shuts(self, raw: f32, least: f32) -> bool {
-        least > self.collapsed_size && raw < (least + self.collapsed_size) / 2.0
-    }
 }
 
 /// `length` along `axis` when the split runs that way: the gap's and the rule's extent along the split, their cross extent left to stretch.
@@ -355,6 +350,7 @@ let collapsed: Binding<bool> = props
     .collapsed
     .clone()
     .unwrap_or_else(|| signal(false).into());
+let folding = Folding::new(collapsed, Reactive::constant(sizing.collapsed_size));
 let transaction = Transaction::new(size.clone());
 let tokens = memo(SplitPaneTokens::current);
 let sized_rect = signal(Rect::default());
@@ -398,38 +394,30 @@ let sign = move || {
     };
     reading * toward_end
 };
-let open = {
-    let collapsed = collapsed.clone();
-    move || {
-        if collapsed.peek() {
-            collapsed.set(false);
-        }
-    }
-};
 let toggle: Handler = {
-    let collapsed = collapsed.clone();
+    let folding = folding.clone();
     Handler::from(move || {
         if collapsible {
-            collapsed.set(!collapsed.peek());
+            folding.toggle();
         }
     })
 };
 let move_to: Handler<fn(f32)> = {
-    let (range, total, open) = (Rc::clone(&range), Rc::clone(&total), open.clone());
+    let (range, total, folding) = (Rc::clone(&range), Rc::clone(&total), folding.clone());
     Handler::from(move |raw: f32| {
         let (lo, hi) = range();
         let Some(next) = unit.of_px(raw.clamp(lo, hi), total()) else {
             return;
         };
-        open();
+        folding.open();
         write_through(transaction, next);
     })
 };
 let drag_to = {
-    let (range, move_to, collapsed) = (Rc::clone(&range), move_to, collapsed.clone());
+    let (range, folding) = (Rc::clone(&range), folding.clone());
     move |raw: f32| {
         let (lo, _) = range();
-        if !(collapsible && sizing.shuts(raw, lo)) {
+        if !(collapsible && folding.shuts(raw, lo)) {
             move_to.run(raw);
             return;
         }
@@ -437,21 +425,14 @@ let drag_to = {
         if let Some(before) = transaction.before() {
             write_through(transaction, before);
         }
-        if !collapsed.peek() {
-            collapsed.set(true);
-        }
+        folding.shut();
     }
 };
-let collapsed_before: Rc<Cell<Option<bool>>> = Rc::default();
 let drag = {
-    let (applied, collapsed, collapsed_before) = (
-        Rc::clone(&applied),
-        collapsed.clone(),
-        Rc::clone(&collapsed_before),
-    );
+    let (applied, folding) = (Rc::clone(&applied), folding.clone());
     move |x: f32, y: f32| {
         if !dragging.peek() {
-            collapsed_before.set(Some(collapsed.peek()));
+            folding.took_hold();
             dragging.set(true);
         }
         let local = along(orientation, x, y);
@@ -461,27 +442,24 @@ let drag = {
     }
 };
 let let_go = {
-    let collapsed_before = Rc::clone(&collapsed_before);
+    let folding = folding.clone();
     move || {
         dragging.set(false);
-        collapsed_before.set(None);
+        folding.let_go();
     }
 };
 let cancel = {
-    let collapsed = collapsed.clone();
+    let folding = folding.clone();
     move || {
         dragging.set(false);
-        if let Some(was) = collapsed_before.take() {
-            collapsed.set(was);
-        }
+        folding.cancelled();
     }
 };
 let stepped = {
-    let (collapsed, move_to, open, bound_px) =
-        (collapsed.clone(), move_to, open.clone(), bound_px.clone());
-    move |direction: Step| match (direction, collapsed.peek()) {
+    let (folding, bound_px) = (folding.clone(), bound_px.clone());
+    move |direction: Step| match (direction, folding.is_shut_now()) {
         (Step::Increment, true) => {
-            open();
+            folding.open();
             true
         }
         (Step::Decrement, true) => false,
@@ -496,35 +474,32 @@ let stepped = {
         }
     }
 };
-let keys = {
-    let (collapsed, toggle) = (collapsed.clone(), toggle);
-    move |key: &Key| -> bool {
-        let held = telar::modifiers();
-        let Key::Named(named) = key else {
-            return false;
-        };
-        let grows = match (orientation, named) {
-            (Axis::Horizontal, NamedKey::ArrowRight) => sign(),
-            (Axis::Horizontal, NamedKey::ArrowLeft) => -sign(),
-            (Axis::Vertical, NamedKey::ArrowDown) => toward_end,
-            (Axis::Vertical, NamedKey::ArrowUp) => -toward_end,
-            _ => 0.0,
-        };
-        if grows != 0.0 {
-            match collapsed.peek() {
-                true => open(),
-                false => move_to.run(bound_px() + grows * step * step_factor(held)),
-            }
-            return true;
+let keys = move |key: &Key| -> bool {
+    let held = telar::modifiers();
+    let Key::Named(named) = key else {
+        return false;
+    };
+    let grows = match (orientation, named) {
+        (Axis::Horizontal, NamedKey::ArrowRight) => sign(),
+        (Axis::Horizontal, NamedKey::ArrowLeft) => -sign(),
+        (Axis::Vertical, NamedKey::ArrowDown) => toward_end,
+        (Axis::Vertical, NamedKey::ArrowUp) => -toward_end,
+        _ => 0.0,
+    };
+    if grows != 0.0 {
+        match folding.is_shut_now() {
+            true => folding.open(),
+            false => move_to.run(bound_px() + grows * step * step_factor(held)),
         }
-        match named {
-            NamedKey::Home => move_to.run(f32::NEG_INFINITY),
-            NamedKey::End => move_to.run(f32::INFINITY),
-            NamedKey::Enter if collapsible => toggle.run(),
-            _ => return false,
-        }
-        true
+        return true;
     }
+    match named {
+        NamedKey::Home => move_to.run(f32::NEG_INFINITY),
+        NamedKey::End => move_to.run(f32::INFINITY),
+        NamedKey::Enter if collapsible => toggle.run(),
+        _ => return false,
+    }
+    true
 };
 let reading = move || {
     let (lo, hi) = range();

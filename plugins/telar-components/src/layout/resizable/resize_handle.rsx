@@ -10,9 +10,9 @@ use telar::{
 
 use crate::shared;
 
-use crate::shared::edit::edit_through;
+use crate::shared::edit::{edit_through, write_through};
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
-use crate::shared::resize::{CORNER_REACH, Grab, Latch};
+use crate::shared::resize::{CORNER_REACH, Folding, Grab, Latch};
 use crate::strings;
 
 const DEFAULT_STEP: f32 = 16.0;
@@ -51,6 +51,14 @@ impl ResizeEdge {
         match self {
             Self::Bottom => size.height,
             Self::End => size.width,
+        }
+    }
+
+    /// `size` made `length` long the way this edge resizes it.
+    fn resized(self, size: Size, length: f32) -> Size {
+        match self {
+            Self::Bottom => Size::new(size.width, length),
+            Self::End => Size::new(length, size.height),
         }
     }
 
@@ -360,6 +368,15 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// The corner this handle shares with the other edge of content resized both ways: see [`ResizeCorner`]. `None` (the default) resizes this edge's way alone.
     #[props(some, default)]
     pub corner: Option<ResizeCorner>,
+    /// Whether the content is folded down to [`collapsed_size`](Self::collapsed_size), bound to a signal or a part of a value one holds, for content its handle folds: a press on it or Enter folds and unfolds the content, a drag past halfway from [`min`](Self::min) down to what stays of it folds it, until the drag comes back past that point, and an arrow unfolds it. Folded, it keeps the size it had before the stroke, which unfolding brings back. `None` (the default) only resizes.
+    #[props(some, into, default)]
+    pub collapsed: Option<Binding<bool>>,
+    /// How much of the content stays while it is folded, in units of size: a panel folded down to a strip of icons. `0.0` (the default) folds it away.
+    #[props(into, default)]
+    pub collapsed_size: Reactive<f32>,
+    /// Kept at whether a drag holds the handle, for content that moves with its edge while it does. `None` (the default) keeps nothing.
+    #[props(some, default)]
+    pub track_dragging: Option<RwSignal<bool>>,
     /// The radius of the content's corners, in px: the rule runs along the straight of the edge, short of the curves. 0 (the default) for square content.
     #[props(into, default)]
     pub radius: Reactive<f32>,
@@ -369,6 +386,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Thickness in px. `None` (the default) is the [`ResizableTokens`] thickness.
     #[props(some, default)]
     pub thickness: Option<f32>,
+    /// How far past its outer edge the pointer finds it, in px, for a handle on content whose own controls reach near that edge and keep the pointer on their side of it. 0 (the default) finds it as far on either side as makes up the smallest target.
+    #[props(into, default)]
+    pub reach: Reactive<f32>,
     /// What a reader calls the handle. `None` (the default) uses the localized `telar_components.resize_width` or `telar_components.resize_height` message.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
@@ -380,6 +400,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 let edge = props.edge;
 let step = shared::positive_step("resize_handle", props.step)?;
 let thickness = props.thickness;
+let reach = props.reach;
 let divider = props.divider;
 let corner = props.corner;
 let SizeEdit {
@@ -387,8 +408,20 @@ let SizeEdit {
     apply,
 } = props.edits.clone();
 let transaction = Transaction::new(edited);
+let folding = props
+    .collapsed
+    .map(|collapsed| Folding::new(collapsed, props.collapsed_size));
 let target = Rc::new(Target {
-    size: props.content_size.clone(),
+    size: {
+        let (size, folding) = (props.content_size.clone(), folding.clone());
+        Reactive::of(move || {
+            let size = size.get();
+            match folding.as_ref().filter(|folding| folding.is_shut()) {
+                Some(folding) => edge.resized(size, folding.collapsed_size()),
+                None => size,
+            }
+        })
+    },
     resize: Rc::new(move |size| edit_through(transaction, |value| apply(value, size))),
     min: props.min,
     max: props.max.clone(),
@@ -404,7 +437,8 @@ let own = signal(Rect::default());
 let handle: RwSignal<Option<NodeId>> = signal(None);
 let direction = move || handle.get().map_or_else(use_direction, use_direction_at);
 let latch = Rc::new(Latch::default());
-let (dragging, cornered) = (signal(false), signal(false));
+let dragging = props.track_dragging.unwrap_or_else(|| signal(false));
+let cornered = signal(false);
 let pointer = HoverIntent::new(
     HoverGroup::alone(),
     HoverTokens::light_delay,
@@ -437,23 +471,77 @@ let rule_short = {
         None => round(),
     }
 };
+let request = {
+    let (target, folding) = (Rc::clone(&target), folding.clone());
+    move |size: Size| {
+        if let Some(folding) = &folding {
+            folding.open();
+        }
+        target.request(size);
+    }
+};
 let drag = {
-    let (target, latch) = (Rc::clone(&target), Rc::clone(&latch));
+    let (target, latch, folding, request) = (
+        Rc::clone(&target),
+        Rc::clone(&latch),
+        folding.clone(),
+        request.clone(),
+    );
     move |x: f32, y: f32| {
         let (grab, pointer) = latch.hold(own.peek(), (x, y), || {
             dragging.set(true);
+            if let Some(folding) = &folding {
+                folding.took_hold();
+            }
             target.size.get()
         });
         let reach = corner.map(|_| thick());
         let (size, crossing) = target.dragged(edge, &grab, pointer, reach, direction());
         both(crossing);
-        target.request(size);
+        match &folding {
+            Some(folding) if folding.shuts(edge.along(size), edge.along(target.min)) => {
+                // Shut by a drag, the content keeps the size it had before the stroke, which is what opening it again brings back.
+                if let Some(before) = transaction.before() {
+                    write_through(transaction, before);
+                }
+                folding.shut();
+            }
+            _ => request(size),
+        }
     }
 };
-let let_go = move || {
+let release = move || {
     latch.release();
     dragging.set(false);
     both(false);
+};
+let let_go = {
+    let (release, folding) = (release.clone(), folding.clone());
+    move || {
+        release();
+        if let Some(folding) = &folding {
+            folding.let_go();
+        }
+    }
+};
+let called_off = {
+    let folding = folding.clone();
+    move || {
+        release();
+        if let Some(folding) = &folding {
+            folding.cancelled();
+        }
+    }
+};
+let toggle = folding
+    .clone()
+    .map(|folding| Handler::from(move |_: Press| folding.toggle()));
+let unfold = {
+    let folding = folding.clone();
+    move || {
+        let shut = folding.as_ref().filter(|folding| folding.is_shut_now());
+        shut.map(Folding::open).is_some()
+    }
 };
 let pointed = move |x: f32, y: f32| {
     if corner.is_none() || dragging.peek() {
@@ -498,8 +586,11 @@ let reading = {
     move || target.value(edge)
 };
 let stepped = {
-    let target = Rc::clone(&target);
+    let (target, folding, unfold) = (Rc::clone(&target), folding.clone(), unfold.clone());
     move |direction: Step| {
+        if folding.as_ref().is_some_and(Folding::is_shut_now) {
+            return direction == Step::Increment && unfold();
+        }
         let before = edge.along(target.size.get());
         let steps = match direction {
             Step::Increment => 1.0,
@@ -517,7 +608,10 @@ let keys = move |key: &Key| -> bool {
     let Some(next) = target.keyed(edge, named, held, direction()) else {
         return false;
     };
-    target.request(next);
+    let walks = !matches!(named, NamedKey::Home | NamedKey::End);
+    if !(walks && unfold()) {
+        request(next);
+    }
     true
 };
 let style = props.style.clone();
@@ -526,10 +620,10 @@ let style = props.style.clone();
 box role:splitter track_node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
         axis:(edge.runs())
         width:(edge.width(thick())) height:(edge.height(thick())) shrink:0 min_width:0
-        surface:(style.clone()) track_rect:own
+        surface:(style.clone()) track_rect:own hit_outset_end:(edge.width(reach.get()).unwrap_or(0.0)) hit_outset_bottom:(edge.height(reach.get()).unwrap_or(0.0))
         cursor:(Reactive::of(cursor)) drag_threshold:(telar::DRAG_THRESHOLD) drag_transaction:transaction
         on_hover:(move |now| left(now)) on_pointer_move:(move |x, y| pointed(x, y))
-        on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || let_go())
+        on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || called_off()) on_press:toggle
     if edge == ResizeEdge::End
         box a11y:hidden absolute radius:(BorderRadius::FULL) inset_top:(round()) inset_bottom:(rule_short()) inset_start:(rule_from()) width:(rule())
                 fill:(rule_fill(lit(), divider, &$tokens))
