@@ -190,6 +190,7 @@ fn element() -> Element {
         width: 1280,
         height: 720,
         fit: PictureFit::Cover,
+        raster: Raster::Pixel,
         priority: true,
     })
     .asking_to_scroll(Some(ScrollTo::gliding(0.0, 120.5)))
@@ -398,6 +399,7 @@ fn every_picture_fit_comes_back_as_it_was_sent() {
             width: 16,
             height: 9,
             fit,
+            raster: Raster::Smooth,
             priority: false,
         });
         let commands = [DrawCommand::PushElement {

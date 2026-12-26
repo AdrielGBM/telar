@@ -16,7 +16,6 @@ fn image_without_size_uses_intrinsic_size() {
         LayoutStyle::new(),
         move || ImageSource::Ready(Arc::clone(&data)),
         String::new,
-        || Raster::Smooth,
         || ObjectFit::Contain,
     )
     .unwrap();
@@ -50,7 +49,6 @@ fn an_image_that_declares_an_aspect_keeps_it_over_its_picture_s() {
             style.shrink(0.0),
             move || ImageSource::Ready(Arc::clone(&data)),
             String::new,
-            || Raster::Smooth,
             || ObjectFit::Contain,
         )
         .unwrap()
@@ -134,7 +132,6 @@ fn image_single_side_derives_aspect() {
         LayoutStyle::new().width(100.0),
         move || ImageSource::Ready(Arc::clone(&data)),
         String::new,
-        || Raster::Smooth,
         || ObjectFit::Contain,
     )
     .unwrap();
@@ -174,7 +171,6 @@ fn bitmap(style: LayoutStyle, data: Arc<ImageData>, fit: ObjectFit, look: Look) 
     Bitmap::new(
         style,
         data,
-        Rc::new(|| Raster::Pixel),
         Rc::new(move || fit),
         Rc::new(RefCell::new(look)),
     )
@@ -301,7 +297,6 @@ fn a_size_that_reads_state_resizes_the_image_and_keeps_its_ratio() {
             LayoutStyle::new().width(100.0),
             move || ImageSource::Ready(Arc::clone(&data)),
             String::new,
-            || Raster::Smooth,
             || ObjectFit::Contain,
         )
         .unwrap()
@@ -331,7 +326,6 @@ fn an_image_takes_the_room_around_its_picture_and_refuses_a_way_to_place_it() {
             style,
             || ImageSource::Loading,
             String::new,
-            || Raster::Smooth,
             || ObjectFit::Contain,
         ))
     };

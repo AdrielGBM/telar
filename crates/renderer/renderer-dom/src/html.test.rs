@@ -4,8 +4,8 @@ use std::sync::Arc;
 use geometry_core::Rect;
 use platform_core::Location;
 use renderer_core::{
-    Color, Declared, Destination, DrawCommand, Element, ElementId, Link, RectStyle, Role,
-    Semantics, Span, TextStyle,
+    Color, Declared, Destination, DrawCommand, Element, ElementId, ImageData, Link, Picture,
+    PictureFit, Raster, RectStyle, Role, Semantics, Span, TextStyle,
 };
 
 use super::*;
@@ -699,4 +699,32 @@ fn the_links_of_a_surface_that_keeps_them_are_marked_and_no_others_are() {
     assert!(!tag_of("data-telar-id=\"6-1\"").contains(CAUGHT_ATTRIBUTE));
     assert!(!tag_of("data-telar-run-box=\"6-2\"").contains(CAUGHT_ATTRIBUTE));
     assert!(!tag_of("data-telar-id=\"11\"").contains(CAUGHT_ATTRIBUTE));
+}
+
+#[test]
+fn a_picture_the_browser_fetches_is_sampled_as_it_says() {
+    let markup = |raster| {
+        let pixel_art = ImageData::linked("dot.png", 8, 8, &[]);
+        let picture = Picture {
+            source: pixel_art.linked_source().expect("a linked picture").clone(),
+            width: 8,
+            height: 8,
+            fit: PictureFit::Contain,
+            raster,
+            priority: false,
+        };
+        let rect = Rect::new(0.0, 0.0, 96.0, 96.0);
+        let element = Element::new(ElementId(1), Semantics::drawing(), "", rect).showing(picture);
+        let page = [
+            DrawCommand::PushElement {
+                element: Arc::new(element),
+            },
+            DrawCommand::PopElement,
+        ];
+        prerender(&page, None).markup
+    };
+    let pixels = markup(Raster::Pixel);
+    assert!(pixels.contains("image-rendering:pixelated;"), "{pixels}");
+    let smooth = markup(Raster::Smooth);
+    assert!(!smooth.contains("image-rendering"), "{smooth}");
 }

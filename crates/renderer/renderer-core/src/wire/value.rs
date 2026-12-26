@@ -543,5 +543,6 @@ wire_struct!(Picture {
     width,
     height,
     fit,
+    raster,
     priority,
 });

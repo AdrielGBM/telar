@@ -39,7 +39,7 @@ impl ViewGen<'_> {
             .iter()
             .find(|a| a.key == "raster")
             .and_then(|a| registry::keyword(registry::RASTER_VALUES, a.value.text().trim()))
-            .unwrap_or("Raster::Smooth");
+            .map_or_else(String::new, |raster| format!(".raster(move || {raster})"));
 
         let fit = fit_closure(&el.attributes);
 
@@ -65,9 +65,8 @@ impl ViewGen<'_> {
              {pad}        {layout_style},\n\
              {pad}        {source_fn},\n\
              {pad}        {alt_fn},\n\
-             {pad}        move || {raster},\n\
              {pad}        {fit},\n\
-             {pad}    )?{styled_by}{radius}{priority}\n\
+             {pad}    )?{styled_by}{raster}{radius}{priority}\n\
              {pad}}};"
         );
 

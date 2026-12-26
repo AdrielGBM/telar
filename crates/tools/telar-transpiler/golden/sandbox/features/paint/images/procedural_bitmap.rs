@@ -25,7 +25,6 @@ pub fn procedural_bitmap(props: ProceduralBitmapProps) -> Result<Box<dyn LayoutI
             LayoutStyle::new().width(128.0).height(128.0),
             move || ImageSource::from(gradient.clone()),
             || "A gradient from corner to corner",
-            move || Raster::Smooth,
             move || ObjectFit::Contain,
         )?
     };

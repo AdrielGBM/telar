@@ -109,7 +109,6 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(320.0),
                                 { let gradient_img = gradient_img.clone(); move || ImageSource::from(gradient_img.clone()) },
                                 || "Blue to violet linear gradient",
-                                move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
@@ -305,7 +304,6 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
                                 { let gradient_img = gradient_img.clone(); move || ImageSource::from(gradient_img.clone()) },
                                 || "Linear gradient",
-                                move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
@@ -324,7 +322,6 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
                                 { let checker_img = checker_img.clone(); move || ImageSource::from(checker_img.clone()) },
                                 || "Checkerboard bitmap",
-                                move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
@@ -343,7 +340,6 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(200.0),
                                 move || ImageSource::from(radial_img.clone()),
                                 || "Radial gradient fading to transparent",
-                                move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };
@@ -371,7 +367,6 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                 LayoutStyle::new().width(SizeDimension::Percent(1.0)).height(280.0),
                                 { let checker_img = checker_img.clone(); move || ImageSource::from(checker_img.clone()) },
                                 || "Checkerboard bitmap",
-                                move || Raster::Smooth,
                                 move || ObjectFit::Contain,
                             )?
                         };

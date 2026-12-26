@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use geometry_core::{Align, Axis, Insets, Rect};
 
-use crate::UnpaintedFrame;
+use crate::{Raster, UnpaintedFrame};
 
 /// What a box *is* and what to call it. Shared with the platform layer rather than defined here: the desktop announcing a checkbox and a document drawing one are describing the same box, and two vocabularies for that is how they came to disagree.
 pub use semantics_core::{
@@ -298,6 +298,8 @@ pub struct Picture {
     pub height: u32,
     /// How the picture fills its box.
     pub fit: PictureFit,
+    /// How the picture is sampled at a size that is not its own.
+    pub raster: Raster,
     /// Wanted as soon as the page is: fetched eagerly and first, rather than when it comes near the view.
     pub priority: bool,
 }

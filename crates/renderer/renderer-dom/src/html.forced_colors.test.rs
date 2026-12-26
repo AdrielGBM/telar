@@ -57,6 +57,7 @@ fn a_picture_keeps_its_colors_without_being_told_to() {
         width: 20,
         height: 20,
         fit: renderer_core::PictureFit::Cover,
+        raster: renderer_core::Raster::Smooth,
         priority: false,
     };
     let markup = prerender(&alone(plain_element().showing(picture)), None).markup;

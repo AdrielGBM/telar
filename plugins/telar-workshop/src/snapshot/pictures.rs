@@ -6,7 +6,7 @@ use std::sync::Arc;
 use telar::preview::snapshot::SnapshotResult;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Container, Image, ImageData, ImageSource,
-    JustifyContent, LayoutError, LayoutItem, LayoutStyle, ObjectFit, Raster, Rect, RectStyle, Role,
+    JustifyContent, LayoutError, LayoutItem, LayoutStyle, ObjectFit, Rect, RectStyle, Role,
     RwSignal, ShapeStyle, SizeDimension, StyledContainer, Text, box_item, children, effect,
     layout_signal, signal, use_theme_tokens,
 };
@@ -207,7 +207,6 @@ fn fitted(data: Arc<ImageData>) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .height(SizeDimension::Percent(1.0)),
         move || ImageSource::Ready(Arc::clone(&data)),
         String::new,
-        || Raster::Smooth,
         || ObjectFit::Contain,
     )?;
     Ok(box_item(image))

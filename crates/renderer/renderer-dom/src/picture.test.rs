@@ -27,6 +27,7 @@ fn picture(priority: bool) -> Picture {
         width: 1200,
         height: 800,
         fit: PictureFit::Cover,
+        raster: Raster::Smooth,
         priority,
     }
 }

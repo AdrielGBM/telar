@@ -2993,6 +2993,20 @@ fn text_line_height_and_letter_spacing() {
 }
 
 #[test]
+fn a_picture_says_how_it_is_sampled_only_where_its_markup_does() {
+    let code = |image: &str| {
+        let source = format!("[logic]\nlet art = art();\n[view]\ncol raster:pixel\n    {image}\n");
+        transpile_source(&source, "demo", None, None)
+            .expect("transpile")
+            .rust_code
+    };
+    let unsaid = code("image src:art alt:\"\"");
+    assert!(!unsaid.contains("Raster::Smooth"), "{unsaid}");
+    let said = code("image src:art alt:\"\" raster:smooth");
+    assert!(said.contains(".raster(move || Raster::Smooth)"), "{said}");
+}
+
+#[test]
 fn text_raster_selects_the_glyph_grid() {
     let code = transpile_source("[view]\ntext \"Hi\" raster:pixel\n", "demo", None, None)
         .unwrap()

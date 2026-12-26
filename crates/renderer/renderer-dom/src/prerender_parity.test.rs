@@ -9,7 +9,7 @@ use geometry_core::Rect;
 use platform_core::{Destination, Location};
 use renderer_core::{
     Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, Focusable, ImageData, Link,
-    Picture, PictureFit, RectStyle, RenderBackend, Role, Semantics, Span, TextStyle,
+    Picture, PictureFit, Raster, RectStyle, RenderBackend, Role, Semantics, Span, TextStyle,
 };
 use telar_renderer_dom::{DomRenderer, ID_ATTRIBUTE, prerender};
 use wasm_bindgen::JsCast;
@@ -145,6 +145,7 @@ fn page() -> Vec<DrawCommand> {
         width: 1200,
         height: 800,
         fit: PictureFit::Cover,
+        raster: Raster::Pixel,
         priority: true,
     };
     let paragraph = Rect::new(0.0, 120.0, 640.0, 20.0);

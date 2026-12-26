@@ -5,8 +5,7 @@ use std::sync::Arc;
 use crate::testing::{install_test_face, lay_out, lay_out_row, texts};
 use crate::{
     AccessNode, BorderRadius, ComponentList, DrawCommand, Image, ImageData, ImageSource,
-    LayoutItem, LayoutStyle, ObjectFit, Raster, Role, relayout_if_dirty, reset_layout_runtime,
-    signal,
+    LayoutItem, LayoutStyle, ObjectFit, Role, relayout_if_dirty, reset_layout_runtime, signal,
 };
 
 fn pixels(width: u32, height: u32) -> Arc<ImageData> {
@@ -22,7 +21,7 @@ fn image(
     alt: impl Fn() -> String + 'static,
     fit: ObjectFit,
 ) -> Image {
-    Image::new(style, source, alt, || Raster::Smooth, move || fit).unwrap()
+    Image::new(style, source, alt, move || fit).unwrap()
 }
 
 fn mounted(item: Image) -> ComponentList {

@@ -1282,7 +1282,6 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             style,
             move || source.clone(),
             move || alt,
-            || telar::Raster::Smooth,
             || telar::ObjectFit::Contain,
         )
         .map(box_item)

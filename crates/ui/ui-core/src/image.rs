@@ -17,6 +17,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::annotation::Accessible;
 use crate::impl_leaf_widget;
+use crate::inherit::use_inherited_text_style;
 use crate::input_region::control_height;
 use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
 use crate::layout_leaf::{LayoutLeaf, PictureBox};
@@ -121,6 +122,7 @@ struct Look {
     radius: Option<Rc<dyn Fn() -> BorderRadius>>,
     priority: bool,
     slice: Option<Rc<dyn Fn() -> ImageSlice>>,
+    raster: Option<Rc<dyn Fn() -> Raster>>,
 }
 
 impl Look {
@@ -149,17 +151,15 @@ pub struct Image {
 }
 
 impl Image {
-    /// An image laid out by `layout_style` that draws what `source_fn` gives, described to a reader by `alt_fn` and rasterized as `raster_fn` says.
+    /// An image laid out by `layout_style` that draws what `source_fn` gives, described to a reader by `alt_fn` and scaled into its box as `fit_fn` says.
     pub fn new<S: Into<String>>(
         layout_style: LayoutStyle,
         source_fn: impl Fn() -> ImageSource + 'static,
         alt_fn: impl Fn() -> S + 'static,
-        raster_fn: impl Fn() -> Raster + 'static,
         fit_fn: impl Fn() -> ObjectFit + 'static,
     ) -> Result<Self, LayoutError> {
         let source: Rc<dyn Fn() -> ImageSource> = Rc::new(source_fn);
         let alt: Rc<dyn Fn() -> String> = Rc::new(move || alt_fn().into());
-        let raster: Rc<dyn Fn() -> Raster> = Rc::new(raster_fn);
         let fit: Rc<dyn Fn() -> ObjectFit> = Rc::new(fit_fn);
         let look = Rc::new(RefCell::new(Look::default()));
         let picture_box = {
@@ -178,7 +178,6 @@ impl Image {
                         ImageSource::Ready(data) => box_item(Bitmap::new(
                             filling(),
                             data,
-                            Rc::clone(&raster),
                             Rc::clone(&fit),
                             Rc::clone(&look),
                         )?),
@@ -206,6 +205,12 @@ impl Image {
     /// Draws the picture nine-sliced across the whole box: its corners at their own size, its edges stretched along the sides and its middle over the rest, the way a frame or a panel skin is drawn. Takes the place of the fit, which has nothing left to place.
     pub fn slice(self, slice_fn: impl Fn() -> ImageSlice + 'static) -> Self {
         self.look.borrow_mut().slice = Some(Rc::new(slice_fn));
+        self
+    }
+
+    /// Samples the picture as `raster_fn` says, re-read as it changes, in place of how what holds it says its text and its pictures are ([`Declared::raster`](renderer_core::Declared::raster)).
+    pub fn raster(self, raster_fn: impl Fn() -> Raster + 'static) -> Self {
+        self.look.borrow_mut().raster = Some(Rc::new(raster_fn));
         self
     }
 
@@ -302,7 +307,6 @@ fn stand_in(
 pub(crate) struct Bitmap {
     data: Arc<ImageData>,
     leaf: LayoutLeaf,
-    raster: Rc<dyn Fn() -> Raster>,
     fit: Rc<dyn Fn() -> ObjectFit>,
     look: Rc<RefCell<Look>>,
 }
@@ -311,7 +315,6 @@ impl Bitmap {
     fn new(
         layout_style: LayoutStyle,
         data: Arc<ImageData>,
-        raster: Rc<dyn Fn() -> Raster>,
         fit: Rc<dyn Fn() -> ObjectFit>,
         look: Rc<RefCell<Look>>,
     ) -> Result<Self, LayoutError> {
@@ -319,7 +322,6 @@ impl Bitmap {
         Ok(Self {
             data,
             leaf,
-            raster,
             fit,
             look,
         })
@@ -338,6 +340,10 @@ impl Component for Bitmap {
         let data = &self.data;
         let fit = (self.fit)();
         let look = self.look.borrow();
+        let raster = match &look.raster {
+            Some(raster) => raster(),
+            None => use_inherited_text_style(self.leaf.node).raster,
+        };
         let picture = || {
             let source = data.linked_source()?.clone();
             let fit = match (&look.slice, fit) {
@@ -352,6 +358,7 @@ impl Component for Bitmap {
                 width: data.width(),
                 height: data.height(),
                 fit,
+                raster,
                 priority: look.priority,
             })
         };
@@ -368,7 +375,7 @@ impl Component for Bitmap {
         let image = RenderNode::Primitive(DrawCommand::Image {
             data: data.clone(),
             rect: content,
-            raster: (self.raster)(),
+            raster,
             fill,
         });
         // Cover overflows the box. The renderer maps clip rects through the active matrix, so a local (0,0,w,h) clip composes with this widget's transform and any scroll. A radius clips a `Contain` fit too.

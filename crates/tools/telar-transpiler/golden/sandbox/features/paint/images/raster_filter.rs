@@ -27,9 +27,8 @@ pub fn raster_filter(props: RasterFilterProps) -> Result<Box<dyn LayoutItem>, La
                     LayoutStyle::new().width(120.0).height(120.0),
                     { let checker = checker.clone(); move || ImageSource::from(checker.clone()) },
                     || "A checkerboard, smoothed",
-                    move || Raster::Smooth,
                     move || ObjectFit::Contain,
-                )?
+                )?.raster(move || Raster::Smooth)
             };
             let __text_0 = {
                 Text::declaring(
@@ -46,9 +45,8 @@ pub fn raster_filter(props: RasterFilterProps) -> Result<Box<dyn LayoutItem>, La
                     LayoutStyle::new().width(120.0).height(120.0),
                     { let checker = checker.clone(); move || ImageSource::from(checker.clone()) },
                     || "A checkerboard, with hard pixels",
-                    move || Raster::Pixel,
                     move || ObjectFit::Contain,
-                )?
+                )?.raster(move || Raster::Pixel)
             };
             let __text_1 = {
                 Text::declaring(

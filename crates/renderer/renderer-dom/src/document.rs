@@ -1546,6 +1546,9 @@ impl Walk<'_> {
         if let Some(picture) = &element.picture {
             paint::declare(&mut style, "display", "block");
             paint::declare(&mut style, "object-fit", picture.fit.css_name());
+            if let Some(rendering) = paint::image_rendering(picture.raster) {
+                paint::declare(&mut style, "image-rendering", rendering);
+            }
         }
         if element.picture.is_some() || element.forced_colors == ForcedColors::Keep {
             paint::declare(&mut style, "forced-color-adjust", "none");

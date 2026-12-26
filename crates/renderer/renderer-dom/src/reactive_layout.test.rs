@@ -8,7 +8,7 @@ use geometry_core::{ObjectFit, Size};
 use layout_core::LayoutStyle;
 use platform_core::Event;
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Color, ImageData, Raster, RectStyle, RenderBackend};
+use renderer_core::{Color, ImageData, RectStyle, RenderBackend};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
     ClippedItem, ComponentList, Container, Image, ImageSource, LayoutItem, NodeId, StyledContainer,
@@ -98,7 +98,6 @@ fn mount() {
         LayoutStyle::new().width(24.0),
         move || ImageSource::Ready(std::sync::Arc::clone(&data)),
         String::new,
-        || Raster::Smooth,
         || ObjectFit::Contain,
     )
     .expect("the picture builds")

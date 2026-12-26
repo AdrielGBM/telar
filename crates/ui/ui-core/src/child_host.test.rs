@@ -942,7 +942,6 @@ fn building_what_follows_state_by_itself_is_not_reading_state() {
                 artwork,
                 String::new,
                 Default::default,
-                Default::default,
             )
             .unwrap();
         }),

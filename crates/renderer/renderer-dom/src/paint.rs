@@ -4,7 +4,7 @@
 
 use geometry_core::{Point, Rect, Transform};
 use renderer_core::{
-    Border, BorderKind, BorderRadius, Color, Gradient, GradientStops, Paint, RectStyle,
+    Border, BorderKind, BorderRadius, Color, Gradient, GradientStops, Paint, Raster, RectStyle,
     ResolvedGradient, Shadow, TextStyle, UnpaintedFrame,
 };
 
@@ -17,6 +17,14 @@ pub fn declare(out: &mut String, property: &str, value: &str) {
     out.push(':');
     out.push_str(value);
     out.push(';');
+}
+
+/// The `image-rendering` that samples a picture as `raster` says, or `None` for the way a browser samples one unasked.
+pub fn image_rendering(raster: Raster) -> Option<&'static str> {
+    match raster {
+        Raster::Smooth => None,
+        Raster::Pixel => Some("pixelated"),
+    }
 }
 
 /// A color as the CSS `rgba(...)` a declaration takes.

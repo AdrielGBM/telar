@@ -651,10 +651,9 @@ fn uniform(r: BorderRadius) -> Option<f32> {
 }
 
 fn image_tag(href: Option<&str>, rect: Rect, raster: Raster) -> String {
-    let rendering = match raster {
-        Raster::Pixel => " style=\"image-rendering:pixelated\"",
-        Raster::Smooth => "",
-    };
+    let rendering = crate::paint::image_rendering(raster)
+        .map(|rendering| format!(" style=\"image-rendering:{rendering}\""))
+        .unwrap_or_default();
     format!(
         "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\"{rendering}{}/>",
         round(rect.x),

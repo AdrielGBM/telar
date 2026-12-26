@@ -1555,7 +1555,7 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords("text_wrap", TEXT_WRAP_VALUES).doc("Whether text goes on in another line where its box ends, `wrap` (the default), or stays on one whatever its width, `nowrap`."),
     AttrSpec::num("line_height").doc("How tall each line is, as a multiple of the size of the text: `line_height:1.5`. The face's own where it is not written."),
     AttrSpec::num("letter_spacing").doc("What each glyph is moved on by past its own width: pixels, `em` of the text's size or a fraction of the surface."),
-    AttrSpec::keywords("raster", RASTER_VALUES).doc("How glyphs meet the pixel grid: `smooth` (the default), or `pixel`, each on whole pixels with no blended edge, as a face drawn for a pixel grid wants."),
+    AttrSpec::keywords("raster", RASTER_VALUES).doc("How glyphs meet the pixel grid, and the pictures under a box that says it: `smooth` (the default), or `pixel`, each glyph on whole pixels with no blended edge, as a face drawn for a pixel grid wants, and each pixel of a picture a hard-edged square."),
     AttrSpec::free("font_variation").doc(
         "Where the face sits on its variation axes: `font_variation:(wght 650, wdth $w)`, each a four-letter tag and a value that may read state. Replaces what it inherits, and `wght` wins over `font_weight`. Animates with `transition(font_variation 300ms)`.",
     ),
@@ -1723,7 +1723,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "What the picture shows, in words: the name a reader hears it by, and what stands in for it where it cannot be had. Required, because only the author knows it: `alt:\"\"` says the picture only decorates, and a reader steps over it.",
                 ),
                 AttrSpec::keywords("fit", FIT_VALUES).doc("How the picture is scaled into its box: `contain` (the default) shows all of it, `cover` fills the box and cuts what runs past, `fill` stretches it, `contain_integer` scales it by whole numbers alone, and `tile` repeats it at its own size."),
-                AttrSpec::keywords("raster", RASTER_VALUES).doc("How the picture is sampled when it is drawn at another size: `smooth` (the default), or `pixel`, each of its pixels a hard-edged square, as pixel art wants."),
+                AttrSpec::keywords("raster", RASTER_VALUES).doc("How the picture is sampled when it is drawn at another size: `smooth`, or `pixel`, each of its pixels a hard-edged square, as pixel art wants. As the boxes around it say where it is not written, and `smooth` where none does."),
                 AttrSpec::edges("radius").doc("Rounds the corners the picture is cut to, in pixels, as a box's `radius` does."),
                 AttrSpec::flag("priority").doc("Marks the picture as wanted with the page, as a hero or a cover is: a document fetches it first, at once rather than as it nears the view."),
                 COPIES,

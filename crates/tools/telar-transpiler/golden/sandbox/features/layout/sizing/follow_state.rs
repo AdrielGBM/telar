@@ -44,7 +44,6 @@ pub fn follow_state(props: FollowStateProps) -> Result<Box<dyn LayoutItem>, Layo
                     LayoutStyle::new().declaring_if((&::telar::__markup::Handed(side.get())).declared(), |__s, __v| __s.width(__v)),
                     move || ImageSource::Ready(crate::__rsx_assets::ASSET_A2C18B25.get()),
                     || "Dot",
-                    move || Raster::Smooth,
                     move || ObjectFit::Contain,
                 )?.styled_by({ let side = side.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(side.get())).declared(), |__s, __v| __s.width(__v)) }).radius({ let side = side.clone(); Reactive::follow(move || BorderRadius::all((&::telar::__markup::Handed(side.get() / 4.0)).declared().unwrap_or(0.0))) })
             };

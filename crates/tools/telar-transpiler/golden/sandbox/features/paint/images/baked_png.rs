@@ -22,7 +22,6 @@ pub fn baked_png(props: BakedPngProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 LayoutStyle::new().width(64.0).height(64.0),
                 move || ImageSource::Ready(crate::__rsx_assets::ASSET_A2C18B25.get()),
                 || "A baked dot",
-                move || Raster::Smooth,
                 move || ObjectFit::Contain,
             )?.priority()
         };
@@ -31,9 +30,8 @@ pub fn baked_png(props: BakedPngProps) -> Result<Box<dyn LayoutItem>, LayoutErro
                 LayoutStyle::new().width(96.0).height(96.0),
                 move || ImageSource::Ready(crate::__rsx_assets::ASSET_A2C18B25.get()),
                 || "",
-                move || Raster::Pixel,
                 move || ObjectFit::Contain,
-            )?
+            )?.raster(move || Raster::Pixel)
         };
         Container::new(LayoutStyle::new().flex_row().gap(20.0).align(AlignItems::CENTER), children![__image_0, __image_1])?
     };

@@ -27,7 +27,6 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     LayoutStyle::new().width(150.0).height(80.0),
                     { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
                     || "",
-                    move || Raster::Smooth,
                     move || ObjectFit::Contain,
                 )?
             };
@@ -46,7 +45,6 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     LayoutStyle::new().width(150.0).height(80.0),
                     { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
                     || "",
-                    move || Raster::Smooth,
                     move || ObjectFit::Cover,
                 )?
             };
@@ -65,7 +63,6 @@ pub fn object_fit(props: ObjectFitProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     LayoutStyle::new().width(150.0).height(80.0),
                     { let gradient = gradient.clone(); move || ImageSource::from(gradient.clone()) },
                     || "",
-                    move || Raster::Smooth,
                     move || ObjectFit::Fill,
                 )?
             };
