@@ -16,8 +16,7 @@ pub(crate) fn glob_import(path: &str) -> String {
 }
 
 /// The line, without its newline, that brings into scope the traits whose methods generated code calls on a value handed to an attribute.
-pub(crate) const MARKUP_TRAITS: &str =
-    "#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};";
+pub(crate) const MARKUP_TRAITS: &str = "#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};";
 
 /// What the generated Rust under a span was written for.
 #[derive(Debug, Clone, PartialEq, Eq)]

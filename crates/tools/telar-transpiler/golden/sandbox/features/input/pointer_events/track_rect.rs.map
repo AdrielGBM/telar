@@ -108,5 +108,5 @@
 107	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-621..635	1959	`|_| tab.set(0)`
-725..739	3433	`|_| tab.set(1)`
+621..635	1976	`|_| tab.set(0)`
+725..739	3450	`|_| tab.set(1)`

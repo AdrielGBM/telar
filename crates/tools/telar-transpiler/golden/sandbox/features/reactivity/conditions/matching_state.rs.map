@@ -130,17 +130,17 @@
 129	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-169..180	1349	`Slot::Empty`
-368..392	1409	`Slot::Filled(n) if n > 9`
-567..582	1495	`Slot::Filled(n)`
-518..519	3356	`n`
-595..621	4388	`let pinned = signal(false)`
-788..789	4691	`n`
-863..869	5454	`pinned`
-928..955	6701	`let counted = signal(false)`
-982..989	6820	`counted`
-1077..1106	7297	`|_| slot.set(Slot::Filled(7))`
-1148..1155	7445	`outline`
-1166..1232	7495	`|_| slot.update(|slot| if let Slot::Filled(n) = slot { *n += 1; })`
-1271..1276	7677	`ghost`
-1287..1312	7725	`|_| slot.set(Slot::Empty)`
+169..180	1366	`Slot::Empty`
+368..392	1426	`Slot::Filled(n) if n > 9`
+567..582	1512	`Slot::Filled(n)`
+518..519	3373	`n`
+595..621	4405	`let pinned = signal(false)`
+788..789	4708	`n`
+863..869	5471	`pinned`
+928..955	6718	`let counted = signal(false)`
+982..989	6837	`counted`
+1077..1106	7314	`|_| slot.set(Slot::Filled(7))`
+1148..1155	7462	`outline`
+1166..1232	7512	`|_| slot.update(|slot| if let Slot::Filled(n) = slot { *n += 1; })`
+1271..1276	7694	`ghost`
+1287..1312	7742	`|_| slot.set(Slot::Empty)`

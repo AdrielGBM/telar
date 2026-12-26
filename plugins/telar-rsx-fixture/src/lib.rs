@@ -18,6 +18,7 @@ pub use panes::{PanesProps, panes};
 pub use pickers::{PickersProps, pickers};
 pub use rule::{RuleProps, rule};
 pub use tally::{TallyProps, tally};
+pub use unsaid::{UnsaidProps, unsaid};
 
 #[cfg(test)]
 #[path = "channels.test.rs"]
@@ -30,6 +31,10 @@ mod panes_tests;
 #[cfg(test)]
 #[path = "pickers.test.rs"]
 mod pickers_tests;
+
+#[cfg(test)]
+#[path = "unsaid.test.rs"]
+mod unsaid_tests;
 
 telar::__previews! {
     mod previews;

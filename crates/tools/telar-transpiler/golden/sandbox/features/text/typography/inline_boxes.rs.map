@@ -61,5 +61,5 @@
 60	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-415..422	2494	`outline`
-526..534	2757	`renewals`
+415..422	2511	`outline`
+526..534	2774	`renewals`

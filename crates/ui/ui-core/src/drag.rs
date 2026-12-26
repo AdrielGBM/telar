@@ -254,7 +254,7 @@ pub(crate) struct DragGesture {
     /// The box the reported point is kept inside, **in the widget's own coordinates**, or `None` for a drag that may be reported anywhere the pointer goes.
     ///
     /// A drag keeps receiving moves after the pointer leaves the widget — that is what makes a slider still track when the hand overshoots — and the same broadcast is what lets a pointer that left the window report a position no layout could ever produce. Bounding it is the caller saying where the answer is allowed to be, once, instead of clamping it at every use.
-    within: Option<Box<dyn Fn() -> Rect>>,
+    within: Option<Box<dyn Fn() -> Option<Rect>>>,
     /// Begins the gesture decided when the drag ends: the release commits it, and Escape, another button, a lost focus or the box going away revert it.
     transaction: Option<BeginGesture>,
     on_cancel: Option<KeptHandler>,
@@ -311,7 +311,7 @@ impl DragGesture {
         self.axis = Some(axis);
     }
 
-    pub(crate) fn keep_within(&mut self, within: impl Fn() -> Rect + 'static) {
+    pub(crate) fn keep_within(&mut self, within: impl Fn() -> Option<Rect> + 'static) {
         self.within = Some(Box::new(within));
     }
 
@@ -396,14 +396,11 @@ impl DragGesture {
             DragAxis::Horizontal => (local.0, start.1),
             DragAxis::Vertical => (start.0, local.1),
         };
-        match &self.within {
-            Some(box_of) => {
-                let bounds = box_of();
-                (
-                    x.clamp(bounds.x, bounds.x + bounds.width),
-                    y.clamp(bounds.y, bounds.y + bounds.height),
-                )
-            }
+        match self.within.as_ref().and_then(|within| within()) {
+            Some(bounds) => (
+                x.clamp(bounds.x, bounds.x + bounds.width),
+                y.clamp(bounds.y, bounds.y + bounds.height),
+            ),
             None => (x, y),
         }
     }

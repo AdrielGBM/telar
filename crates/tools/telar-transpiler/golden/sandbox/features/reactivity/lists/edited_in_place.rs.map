@@ -235,14 +235,14 @@
 234	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-356..382	1295	`|_| rename(pairs, "after")`
-428..435	1444	`outline`
-446..473	1496	`|_| rename(pairs, "before")`
-573..580	1802	`outline`
-501..511	2962	`|_: u8| {}`
-802..826	3773	`let done = signal(false)`
-918..922	4007	`done`
-1194..1218	7074	`let done = signal(false)`
-1300..1304	7235	`done`
-1435..1439	8748	`name`
-1345..1358	9367	`group.clone()`
+356..382	1312	`|_| rename(pairs, "after")`
+428..435	1461	`outline`
+446..473	1513	`|_| rename(pairs, "before")`
+573..580	1819	`outline`
+501..511	2979	`|_: u8| {}`
+802..826	3790	`let done = signal(false)`
+918..922	4024	`done`
+1194..1218	7091	`let done = signal(false)`
+1300..1304	7252	`done`
+1435..1439	8765	`name`
+1345..1358	9384	`group.clone()`

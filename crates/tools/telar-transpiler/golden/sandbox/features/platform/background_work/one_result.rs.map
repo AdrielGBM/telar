@@ -97,7 +97,7 @@
 96	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-874..879	1975	`total`
-1037..1044	3296	`compute`
-1083..1090	3418	`outline`
-1101..1164	3468	`|_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`
+874..879	1992	`total`
+1037..1044	3313	`compute`
+1083..1090	3435	`outline`
+1101..1164	3485	`|_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`

@@ -2,7 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
-#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -59,7 +59,7 @@ pub fn follows_state(props: FollowsStateProps) -> Result<Box<dyn LayoutItem>, La
 
     let __col_0 = {
         let __sbox_0 = {
-            let __input_0 = Input::declaring(typed.clone(), ::telar::Lines::One, LayoutStyle::new(), { let theme = theme.clone(); let code = code.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink).declaring_if((&::telar::__markup::Handed(side(code.get()))).declared(), |__s, __v| __s.with_text_align(__v)) })?.characters({ let code = code.clone(); Reactive::follow(move || takes(code.get())) }).text_kind({ let code = code.clone(); Reactive::follow(move || kind(code.get())) }).max_chars({ let code = code.clone(); Reactive::follow(move || most(code.get())) }).autofill({ let code = code.clone(); Reactive::follow(move || fills(code.get())) }).letter_case({ let code = code.clone(); Reactive::follow(move || case(code.get())) }).placeholder(Reactive::follow({ let code = code.clone(); move || ::std::string::ToString::to_string(&(hint(code.get()).to_string())) }));
+            let __input_0 = Input::declaring(typed.clone(), ::telar::Lines::One, LayoutStyle::new(), { let theme = theme.clone(); let code = code.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink).declaring_if((&::telar::__markup::Handed(side(code.get()))).declared(), |__s, __v| __s.with_text_align(__v)) })?.characters({ let code = code.clone(); ::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(takes(code.get()))).declared()) }).text_kind({ let code = code.clone(); ::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(kind(code.get()))).declared()) }).max_chars({ let code = code.clone(); ::telar::__markup::follow_declared(move || (&::telar::__markup::Handed(most(code.get()))).declared()) }).autofill({ let code = code.clone(); ::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(fills(code.get()))).declared()) }).letter_case({ let code = code.clone(); ::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(case(code.get()))).declared()) }).placeholder(Reactive::follow({ let code = code.clone(); move || ::telar::__markup::Said(&(hint(code.get()).to_string())).words().unwrap_or_default() }));
             let __input_0 = __input_0.a11y_label(|| "Entry");
             StyledContainer::new(LayoutStyle::new().flex_column().pad_x(12.0).pad_y(10.0).width(240.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__input_0])?
         };

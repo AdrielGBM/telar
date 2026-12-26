@@ -446,7 +446,7 @@ pub struct StyledContainer {
     shortcut_table: Option<crate::shortcut_keys::TableId>,
     current: Option<Rc<dyn Fn() -> bool>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
-    position: Option<Rc<dyn Fn() -> focus::SetPosition>>,
+    position: Option<Rc<dyn Fn() -> Option<focus::SetPosition>>>,
     // Which way the rows a column header heads are sorted; a control also hands it to the focus order with the rest of its state.
     sort: Option<Rc<dyn Fn() -> Option<focus::SortDirection>>>,
     // What a box that is no control shows, such as how far a bar has filled; a control keeps it in the focus order.
@@ -590,9 +590,7 @@ impl StyledContainer {
                 semantics = self.help.said_on(semantics);
             }
         }
-        semantics.position = semantics
-            .position
-            .or_else(|| self.position.as_ref().map(|read| read()));
+        semantics.position = semantics.position.or_else(|| self.position.as_ref()?());
         semantics.sort = semantics
             .sort
             .or_else(|| self.sort.as_ref().and_then(|read| read()));
@@ -1462,13 +1460,17 @@ impl StyledContainer {
     pub fn positioned(mut self, position: focus::SetPosition) -> Self {
         match self.focusable.id {
             Some(id) => focus::set_position(id, position),
-            None => self.position = Some(Rc::new(move || position)),
+            None => self.position = Some(Rc::new(move || Some(position))),
         }
         self
     }
 
-    /// [`positioned`](Self::positioned), re-read whenever what `read` reads changes: the header row of a table, whose count of rows is the table's, or a row that stays while others come and go before it.
-    pub fn positioned_by(mut self, read: impl Fn() -> focus::SetPosition + 'static) -> Self {
+    /// [`positioned`](Self::positioned), re-read whenever what `read` reads changes: the header row of a table, whose count of rows is the table's, or a row that stays while others come and go before it. `None` says none of it.
+    pub fn positioned_by<P: Into<Option<focus::SetPosition>>>(
+        mut self,
+        read: impl Fn() -> P + 'static,
+    ) -> Self {
+        let read = move || read().into();
         match self.focusable.id {
             Some(id) => effect(move || focus::set_position(id, read())),
             None => self.position = Some(Rc::new(read)),
@@ -2030,8 +2032,8 @@ impl StyledContainer {
     /// Keeps the reported point inside `bounds`, in this box's own coordinates.
     ///
     /// A drag goes on receiving moves after the pointer has left the widget — that is what keeps a slider tracking when the hand overshoots — and the same broadcast is what lets a pointer dragged out of the window report a place no layout could produce. This is where a caller says how far out the answer may go: once, rather than at every use. Read on each report, so a box that resizes takes its bounds with it.
-    pub fn drag_within(mut self, bounds: impl Fn() -> Rect + 'static) -> Self {
-        self.drag.keep_within(bounds);
+    pub fn drag_within<R: Into<Option<Rect>>>(mut self, bounds: impl Fn() -> R + 'static) -> Self {
+        self.drag.keep_within(move || bounds().into());
         self
     }
 
@@ -2219,11 +2221,17 @@ impl StyledContainer {
     /// Declares which keys, and which chords of them, this box's shortcut table ([`on_any_key`](Self::on_any_key)) answers wherever focus is. Read after every frame, so the answer may follow state: nothing while a menu the table stands aside for is open.
     ///
     /// A target that shares the keyboard with its host decides whether to keep a key from the host before the app has heard it, so a table answering a chord it did not declare fights the host for it there: Alt with an arrow goes through the history, Ctrl with a letter or Alt with a digit runs a command of the host's own. What the table answers counts while the box takes input, less what a focused text entry takes as text; a control declares the keys it keeps while focused with [`consumes_keys`](Self::consumes_keys) instead. Build the set from the chords the table matches with [`Chord::consumed_keys`](platform_core::Chord::consumed_keys).
-    pub fn shortcut_keys(mut self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
+    pub fn shortcut_keys<K: Into<Option<ConsumedKeys>>>(
+        mut self,
+        keys: impl Fn() -> K + 'static,
+    ) -> Self {
         if let Some(table) = self.shortcut_table.take() {
             crate::shortcut_keys::withdraw(table);
         }
-        self.shortcut_table = Some(crate::shortcut_keys::declare(self.node, Rc::new(keys)));
+        self.shortcut_table = Some(crate::shortcut_keys::declare(
+            self.node,
+            Rc::new(move || keys().into().unwrap_or(ConsumedKeys::EMPTY)),
+        ));
         self
     }
 
@@ -2415,7 +2423,7 @@ impl StyledContainer {
                 crate::element::role_of(self.role.as_ref(), self.press.activates()),
                 |semantics| {
                     self.help.said_on(renderer_core::Semantics {
-                        position: self.position.as_ref().map(|read| read()),
+                        position: self.position.as_ref().and_then(|read| read()),
                         sort: self.sort.as_ref().and_then(|read| read()),
                         value: self.value.as_ref().and_then(|read| read()),
                         orientation: self.orientation.as_ref().and_then(|axis| axis()),

@@ -17,7 +17,7 @@ impl ViewGen<'_> {
                 "scroll" if find("role").is_none() => "stop_label",
                 _ => "a11y_label",
             };
-            calls.push_str(&format!(".{method}({})", self.annotation_text(label)));
+            calls.push_str(&format!(".{method}({})", self.annotation_words(label)));
         }
         if let Some(lang) = find(crate::registry::LANG_ATTR) {
             calls.push_str(&format!(".lang({})", self.lang_value(lang)));
@@ -39,7 +39,7 @@ impl ViewGen<'_> {
         if let Some(described) = find("role_description") {
             calls.push_str(&format!(
                 ".role_description({})",
-                self.annotation_text(described)
+                self.annotation_words(described)
             ));
         }
         match find("dir").map(|a| {
@@ -77,10 +77,10 @@ impl ViewGen<'_> {
         }
         calls.push_str(&self.predicate_call(el, crate::registry::SELECTABLE_ATTR));
         if let Some(copies) = find(crate::registry::COPIES_ATTR) {
-            calls.push_str(&format!(".copies({})", self.annotation_text(copies)));
+            calls.push_str(&format!(".copies({})", self.annotation_words(copies)));
         }
         if let Some(anchor) = find("page_anchor") {
-            calls.push_str(&format!(".page_anchor({})", self.annotation_text(anchor)));
+            calls.push_str(&format!(".page_anchor({})", self.annotation_words(anchor)));
         }
         if let Some(progress) = find("track_view_progress") {
             let target = match super::signals::written_handle(
@@ -197,10 +197,33 @@ impl ViewGen<'_> {
         self.owning(
             &[value],
             &format!(
-                "move || ::std::clone::Clone::clone(&({}))",
-                self.expression_read(attr, value)
+                "move || {}",
+                crate::style::declared(&format!(
+                    "::std::clone::Clone::clone(&({}))",
+                    self.expression_read(attr, value)
+                ))
             ),
         )
+    }
+
+    /// [`Self::annotation_text`] for a key that may be handed an `Option`, whose `None` says nothing.
+    fn annotation_words(&self, attr: &Attr) -> String {
+        self.said_closure(attr, "")
+    }
+
+    /// [`Self::annotation_text`] for a field's `placeholder:`, which shows no hint for a `None`.
+    pub(super) fn hint_text(&self, attr: &Attr) -> String {
+        self.said_closure(attr, ".unwrap_or_default()")
+    }
+
+    /// A closure yielding the `Option` of words the attribute's expression says, `then` chained onto it, or the text it was written as.
+    fn said_closure(&self, attr: &Attr, then: &str) -> String {
+        if attr.value.is_quoted() {
+            return self.annotation_text(attr);
+        }
+        let value = attr.value.text().trim();
+        let said = crate::style::said(&self.expression_read(attr, value));
+        self.owning(&[value], &format!("move || {said}{then}"))
     }
 
     /// A closure yielding the attribute's text, re-read when what it reads changes, so a name built from `t!(…)` follows the locale. A quoted one interpolates `{…}` as a `text` does.

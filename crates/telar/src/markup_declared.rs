@@ -2,6 +2,8 @@
 //!
 //! The transpiler cannot see an expression's type, so the value's own type decides, where the generated code is concrete: [`Handed`] wraps the value, and its `declared()` is the `Option` itself for an `Option`, and `Some` of anything else.
 
+use std::fmt::Display;
+
 use reactive_core::{IntoReactive, Reactive, ReactiveSource, without_state};
 
 /// A value an attribute was handed, asked whether it declares anything.
@@ -27,6 +29,29 @@ impl<T: Clone> HandsItself<T> for Handed<T> {
     }
 }
 
+/// A value an attribute was handed as words, borrowed, asked what it says.
+#[doc(hidden)]
+pub struct Said<'a, T: ?Sized>(pub &'a T);
+
+impl<T: Display> Said<'_, Option<T>> {
+    /// What an `Option` says: its words, or nothing.
+    pub fn words(&self) -> Option<String> {
+        self.0.as_ref().map(ToString::to_string)
+    }
+}
+
+/// What any other value says: itself, written out. A trait for the reason [`HandsItself`] is one.
+#[doc(hidden)]
+pub trait SaysItself {
+    fn words(&self) -> Option<String>;
+}
+
+impl<T: Display + ?Sized> SaysItself for Said<'_, T> {
+    fn words(&self) -> Option<String> {
+        Some(self.0.to_string())
+    }
+}
+
 /// [`Reactive::follow`] for a value that may be absent: what `read` declares, of the value itself or of a reading of one, followed when working it out read state.
 #[doc(hidden)]
 #[cfg_attr(debug_assertions, track_caller)]
@@ -45,6 +70,18 @@ pub fn follow_declared<T: Clone + 'static, U: IntoReactive<T>>(
                 ReactiveSource::Reading(reading) => reading.get(),
             })
         }),
+    }
+}
+
+/// [`follow_declared`] for a value whose absence is its default.
+#[doc(hidden)]
+#[cfg_attr(debug_assertions, track_caller)]
+pub fn follow_or_default<T: Clone + Default + 'static, U: IntoReactive<T>>(
+    read: impl Fn() -> Option<U> + 'static,
+) -> Reactive<T> {
+    match IntoReactive::<Option<T>>::into_source(follow_declared(read)) {
+        ReactiveSource::Constant(value) => Reactive::constant(value.unwrap_or_default()),
+        ReactiveSource::Reading(reading) => Reactive::of(move || reading.get().unwrap_or_default()),
     }
 }
 

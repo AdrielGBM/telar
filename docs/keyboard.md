@@ -442,16 +442,16 @@ own, each as it was written, a box set among a paragraph's words copied as the w
 and no text cursor shows over it, as the numbers beside the lines of code are. The nearest box that says either
 wins, and `selectable:(…)` follows what it reads. `copies:"…"` on a box or a picture (`.copies(|| …)` in Rust)
 is what it copies in place of what it shows, a mention the name it stands for and a picture its words: a
-selection takes the box whole or not at all, and a control that says it is copied. The cells of a `row` are
-copied with a tab between them, those with no words of their own included, and the paragraphs of one cell with
-a space, so a table pastes into a sheet.
+selection takes the box whole or not at all, and a control that says it is copied; while it reads `None` the box
+copies what it shows. The cells of a `row` are copied with a tab between them, those with no words of their own
+included, and the paragraphs of one cell with a space, so a table pastes into a sheet.
 
 The rows of a `virtual` loop are part of the block while they are built. Say what each copies, `copies:"…"` on the
 loop (`VirtualRows::copies` in Rust), and all of them are, built or not: a selection dragged from a row and
 stretched with Shift to one a thousand below takes every row between, and `Mod+A` all there are, without building
 any. A row taken from its first word to its last copies what the loop says of it, and one a selection starts or ends
-inside copies what it shows from there; one whose words are `None` copies nothing, not even an empty line. The rows a selection starts and ends in stay built while it lasts, however
-far they are scrolled away.
+inside copies what it shows from there; one whose words are `None` copies nothing, not even an empty line. The
+rows a selection starts and ends in stay built while it lasts, however far they are scrolled away.
 
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's

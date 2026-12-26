@@ -439,10 +439,14 @@ impl ViewGen<'_> {
             ));
         }
         if let Some(family) = attrs.iter().find(|a| a.key == "font_family") {
-            modifiers.push_str(&format!(
+            let call = format!(
                 ".with_font_family({})",
                 font_family_expr(family, self.theme_access)
-            ));
+            );
+            modifiers.push_str(&match names_a_font_family(family) {
+                true => call,
+                false => crate::style::declared_when_handed(call),
+            });
         }
         if let Some(w) = attrs.iter().find(|a| a.key == "font_weight").and_then(|a| {
             crate::style::keyword_or_number(
@@ -723,6 +727,12 @@ pub(super) fn font_family_expr(attr: &Attr, theme: ThemeAccess) -> String {
                 })
         }
     }
+}
+
+/// Whether a `font_family:` is written as names, rather than as an expression that may be an `Option`.
+fn names_a_font_family(attr: &Attr) -> bool {
+    attr.value.is_quoted()
+        || registry::keyword(registry::FONT_FAMILY_VALUES, attr.value.text().trim()).is_some()
 }
 
 /// A quoted `font_family:` value split on commas, CSS's own separator for a fallback list: one name is that face (or its generic), several become an ordered `FontFamily::stack(…)`.

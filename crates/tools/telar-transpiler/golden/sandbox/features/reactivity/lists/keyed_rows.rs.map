@@ -85,11 +85,11 @@
 84	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-503..624	1485	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
-674..681	1733	`outline`
-692..786	1785	`|_| todos.update(|v| if let Some(todo) = v.first_mut() { todo.label = "Renamed in its row"; })`
-827..834	1997	`outline`
-845..878	2049	`|_| todos.update(|v| v.reverse())`
-928..933	2209	`ghost`
-944..1003	2259	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-1161..1165	3268	`todo`
+503..624	1502	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
+674..681	1750	`outline`
+692..786	1802	`|_| todos.update(|v| if let Some(todo) = v.first_mut() { todo.label = "Renamed in its row"; })`
+827..834	2014	`outline`
+845..878	2066	`|_| todos.update(|v| v.reverse())`
+928..933	2226	`ghost`
+944..1003	2276	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
+1161..1165	3285	`todo`

@@ -55,11 +55,11 @@
 54	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-175..180	1118	`count`
-236..243	1471	`doubled`
-290..299	1836	`remaining`
-406..413	2189	`outline`
-424..466	2241	`|_| count.update(|n| *n = (*n - 1).max(0))`
-510..553	2414	`|_| count.update(|n| *n = (*n + 1).min(10))`
-592..597	2573	`ghost`
-608..624	2623	`|_| count.set(0)`
+175..180	1135	`count`
+236..243	1488	`doubled`
+290..299	1853	`remaining`
+406..413	2206	`outline`
+424..466	2258	`|_| count.update(|n| *n = (*n - 1).max(0))`
+510..553	2431	`|_| count.update(|n| *n = (*n + 1).min(10))`
+592..597	2590	`ghost`
+608..624	2640	`|_| count.set(0)`

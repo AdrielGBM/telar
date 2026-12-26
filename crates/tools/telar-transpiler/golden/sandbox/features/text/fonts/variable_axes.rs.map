@@ -60,5 +60,5 @@
 59	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-565..570	2951	`ghost`
-581..599	2972	`|_| heavy.toggle()`
+565..570	2968	`ghost`
+581..599	2989	`|_| heavy.toggle()`

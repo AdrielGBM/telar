@@ -60,6 +60,6 @@
 59	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-934..940	1954	`picked`
-970..978	1997	`read_all`
-991..995	2233	`read`
+934..940	1971	`picked`
+970..978	2014	`read_all`
+991..995	2250	`read`

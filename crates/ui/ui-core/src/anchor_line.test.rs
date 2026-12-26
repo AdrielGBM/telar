@@ -123,14 +123,18 @@ fn of_nested_places_the_innermost_is_under_the_line() {
 #[test]
 fn a_place_follows_its_name_and_leaves_with_its_box() {
     reset_layout_runtime();
-    let name = signal(String::from("simulacion"));
+    let name = signal(Some(String::from("simulacion")));
     let scope = owner_scope();
     let named = block(500.0).page_anchor(move || name.get());
     let id = scope.id();
     drop(scope);
     let _page = page_of(vec![box_item(named), box_item(block(1000.0))]);
     assert_eq!(under_bar().as_deref(), Some("simulacion"));
-    name.set(String::from("simulation"));
+    name.set(Some(String::from("simulation")));
+    assert_eq!(under_bar().as_deref(), Some("simulation"));
+    name.set(None);
+    assert_eq!(under_bar(), None);
+    name.set(Some(String::from("simulation")));
     assert_eq!(under_bar().as_deref(), Some("simulation"));
     dispose_owner(id);
     assert_eq!(under_bar(), None);

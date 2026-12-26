@@ -52,5 +52,5 @@
 51	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-201..206	1290	`theme`
-287..366	1760	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`
+201..206	1307	`theme`
+287..366	1777	`use_context::<ThemedPanelContext>().map(|panel| panel.mode).unwrap_or_default()`

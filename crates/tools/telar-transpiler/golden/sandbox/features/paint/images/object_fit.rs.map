@@ -85,6 +85,6 @@
 84	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-239..247	1219	`gradient`
-369..377	2021	`gradient`
-481..489	2805	`gradient`
+239..247	1236	`gradient`
+369..377	2038	`gradient`
+481..489	2822	`gradient`

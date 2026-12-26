@@ -2276,11 +2276,12 @@ pub fn set_keyboard_shortcut(id: FocusId, read: impl Fn() -> Option<Chord> + 'st
     });
 }
 
-/// Declares where `id` sits in its hierarchy and among its siblings.
-pub fn set_position(id: FocusId, position: SetPosition) {
+/// Declares where `id` sits in its hierarchy and among its siblings; `None` says none of it.
+pub fn set_position(id: FocusId, position: impl Into<Option<SetPosition>>) {
+    let position = position.into();
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
-            entry.outline.position = Some(position);
+            entry.outline.position = position;
         }
     });
 }

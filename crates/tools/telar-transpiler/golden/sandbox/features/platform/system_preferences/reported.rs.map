@@ -83,8 +83,8 @@
 82	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-913..919	1875	`scheme`
-952..959	2156	`reduced`
-991..999	2439	`contrast`
-1027..1034	2717	`locales`
-1078..1088	3016	`negotiated`
+913..919	1892	`scheme`
+952..959	2173	`reduced`
+991..999	2456	`contrast`
+1027..1034	2734	`locales`
+1078..1088	3033	`negotiated`

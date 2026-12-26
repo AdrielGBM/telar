@@ -103,8 +103,8 @@
 102	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-384..389	2595	`layer`
-402..422	3457	`listed(layers).len()`
-431..432	3500	`1`
-470..475	3955	`count`
-495..500	4142	`count`
+384..389	2612	`layer`
+402..422	3474	`listed(layers).len()`
+431..432	3517	`1`
+470..475	3972	`count`
+495..500	4159	`count`

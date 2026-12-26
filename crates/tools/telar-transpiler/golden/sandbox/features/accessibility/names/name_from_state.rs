@@ -2,7 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
-#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -23,7 +23,7 @@ pub fn name_from_state(props: NameFromStateProps) -> Result<Box<dyn LayoutItem>,
             let __node_0 = icon(IconProps::props().name(("lucide:smile", crate::__rsx_assets::ASSET_4AF7F703.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
             StyledContainer::new(LayoutStyle::new().flex_column().pad(12.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__node_0])?.on_press({ let mood = mood.clone(); move |_| mood.set(if mood.get() == "calm" { "busy".into() } else { "calm".into() }) })
         };
-        let __sbox_0 = __sbox_0.a11y_label({ let mood = mood.clone(); move || ::std::string::ToString::to_string(&(format!("Mood: {}", mood.get()))) });
+        let __sbox_0 = __sbox_0.a11y_label({ let mood = mood.clone(); move || ::telar::__markup::Said(&(format!("Mood: {}", mood.get()))).words() });
         let __text_0 = {
             Text::declaring(
                 { let mood = mood.clone(); move || format!("Press to change the name a reader hears: {}", mood.get()) },

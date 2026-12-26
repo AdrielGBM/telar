@@ -33,5 +33,5 @@
 32	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-234..241	1018	`presses`
-60..184	1402	`|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { presses.update(|count| *count += 1); } shortcut }`
+234..241	1035	`presses`
+60..184	1419	`|key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { presses.update(|count| *count += 1); } shortcut }`

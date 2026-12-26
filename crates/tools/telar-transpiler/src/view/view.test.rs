@@ -1891,7 +1891,7 @@ fn an_unquoted_family_is_the_authors_own_expression() {
     let src = "[logic]\nlet face = FontFamily::named(\"LanaPixel\");\n[view]\ntext \"x\" font_family:face\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
-        out.rust_code.contains(".with_font_family(face)"),
+        out.rust_code.contains(".declaring_if((&::telar::__markup::Handed(face)).declared(), |__s, __v| __s.with_font_family(__v))"),
         "{}",
         out.rust_code
     );
@@ -1941,7 +1941,7 @@ fn a_family_read_from_a_signal_is_read_through_it() {
     let src = "[logic]\nlet family = signal(FontFamily::Monospace);\n\n[view]\ntext \"x\" font_family:$family\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     assert!(
-        out.rust_code.contains(".with_font_family(family.get())"),
+        out.rust_code.contains(".declaring_if((&::telar::__markup::Handed(family.get())).declared(), |__s, __v| __s.with_font_family(__v))"),
         "{}",
         out.rust_code
     );
@@ -3358,7 +3358,7 @@ fn an_input_takes_the_characters_the_cap_the_autofill_the_letter_case_and_the_te
         .unwrap()
         .rust_code;
     assert!(code.contains(".characters(Characters::Digits)"), "{code}");
-    assert!(code.contains(".max_chars(6)"), "{code}");
+    assert!(code.contains(".max_chars(Some(6))"), "{code}");
     assert!(code.contains(".autofill(Autofill::OneTimeCode)"), "{code}");
     assert!(code.contains(".letter_case(LetterCase::Upper)"), "{code}");
     assert!(code.contains(".text_kind(TextKind::Digits)"), "{code}");

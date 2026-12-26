@@ -37,7 +37,7 @@
 36	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-253..270	1579	`|x, _y| at.set(x)`
-285..330	1650	`|x, y| settled.set(format!("{x:.0}, {y:.0}"))`
-356..358	1906	`at`
-384..391	1924	`settled`
+253..270	1596	`|x, _y| at.set(x)`
+285..330	1667	`|x, y| settled.set(format!("{x:.0}, {y:.0}"))`
+356..358	1923	`at`
+384..391	1941	`settled`

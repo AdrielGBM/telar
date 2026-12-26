@@ -2,6 +2,7 @@
 //!
 //! Kept beside the tree rather than on each widget, so every widget that owns a layout node takes it the same way and every target reads it from the same place: a document merges it into the element it writes, and the accessibility snapshot resolves it along the frame's element nesting.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use i18n_core::{Direction, LocaleTag};
@@ -176,13 +177,34 @@ pub(crate) fn withdrawn_while(node: NodeId, gone: impl Fn() -> bool + 'static) {
     });
 }
 
+/// What a box is said to be called, or to be, or to copy: words, or an `Option` of them whose `None` says nothing, as if it had not been asked.
+pub trait IntoWords {
+    /// The words, `None` where none are said.
+    fn into_words(self) -> Option<Arc<str>>;
+}
+
+macro_rules! words {
+    ($($said:ty),*) => {
+        $(impl IntoWords for $said {
+            fn into_words(self) -> Option<Arc<str>> {
+                Some(self.into())
+            }
+        })*
+    };
+}
+
+words!(&str, String, Arc<str>, Box<str>, Cow<'_, str>);
+
+impl<W: IntoWords> IntoWords for Option<W> {
+    fn into_words(self) -> Option<Arc<str>> {
+        self?.into_words()
+    }
+}
+
 /// Keeps `node`'s name at what `read` answers, `None` or an empty name being none.
-pub(crate) fn label_follows<S: Into<Arc<str>>>(
-    node: NodeId,
-    read: impl Fn() -> Option<S> + 'static,
-) {
+pub(crate) fn label_follows<W: IntoWords>(node: NodeId, read: impl Fn() -> W + 'static) {
     follow(node, move |annotation| {
-        annotation.label = read().map(Into::into).filter(|label| !label.is_empty());
+        annotation.label = read().into_words().filter(|label| !label.is_empty());
     });
 }
 
@@ -209,25 +231,26 @@ pub trait Accessible: LayoutItem + Sized {
     ///
     /// On a box with no role of its own, the name replaces what the box draws ([`Role::name_replaces_content`]): a counter showing "3" and named "3 unread comments" is read as its name alone, while a control inside the box keeps its own name and stays reachable. A box with a role, such as a dialog or a list, holds what it draws under the name. A drawing, such as a canvas, an svg or a path, is one picture under the name, the words it paints included.
     ///
-    /// An empty name is no name: the box goes by what it draws, as if it had been given none. A control named `""` would otherwise be announced as nothing at all.
-    fn a11y_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
-        label_follows(self.layout_node(), move || Some(label()));
+    /// `None` and an empty name are no name: the box goes by what it draws, as if it had been given none. A control named `""` would otherwise be announced as nothing at all.
+    fn a11y_label<W: IntoWords>(self, label: impl Fn() -> W + 'static) -> Self {
+        label_follows(self.layout_node(), label);
         self
     }
 
-    /// What a reader calls the kind of box this is, in place of the word its role carries, for a box whose role says too little of it: a region heard as a carousel, a group heard as one of its slides. Re-read when what `described` reads changes, so the word follows the locale; an empty one leaves the role's own word. It says what kind of box this is and nothing of its name, which a role description never replaces.
-    fn role_description<S: Into<Arc<str>>>(self, described: impl Fn() -> S + 'static) -> Self {
+    /// What a reader calls the kind of box this is, in place of the word its role carries, for a box whose role says too little of it: a region heard as a carousel, a group heard as one of its slides. Re-read when what `described` reads changes, so the word follows the locale; `None` and an empty one leave the role's own word. It says what kind of box this is and nothing of its name, which a role description never replaces.
+    fn role_description<W: IntoWords>(self, described: impl Fn() -> W + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
-            annotation.role_description =
-                Some(described().into()).filter(|described| !described.is_empty());
+            annotation.role_description = described()
+                .into_words()
+                .filter(|described| !described.is_empty());
         });
         self
     }
 
-    /// Makes this box, a live region holding nothing else ([`Role::live`]), say what `said` reads: its name is the words, and every target announces it each time the words are [said](Announcement::say), the words said last included.
-    fn announces(self, said: impl Fn() -> Announcement + 'static) -> Self {
+    /// Makes this box, a live region holding nothing else ([`Role::live`]), say what `said` reads: its name is the words, and every target announces it each time the words are [said](Announcement::say), the words said last included. `None` says nothing.
+    fn announces<A: Into<Option<Announcement>>>(self, said: impl Fn() -> A + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
-            let said = said();
+            let said: Announcement = said().into().unwrap_or_default();
             annotation.label = Some(said.words).filter(|words| !words.is_empty());
             annotation.utterance = said.utterance;
         });
@@ -259,10 +282,10 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
-    /// The language this box and everything under it is written in. Nearer boxes win, so a quotation inside a paragraph says only its own.
-    fn lang(self, lang: impl Fn() -> LocaleTag + 'static) -> Self {
+    /// The language this box and everything under it is written in. Nearer boxes win, so a quotation inside a paragraph says only its own, and `None` says none of its own.
+    fn lang<L: Into<Option<LocaleTag>>>(self, lang: impl Fn() -> L + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
-            annotation.lang = Some(lang());
+            annotation.lang = lang().into();
         });
         self
     }

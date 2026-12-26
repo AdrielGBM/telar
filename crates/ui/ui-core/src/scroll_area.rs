@@ -1993,7 +1993,7 @@ impl LayoutScrollArea {
     /// The name a reader hears for this area while it is a stop of its own: while its content overflows and nothing inside it is a stop. Re-read when what `label` reads changes.
     ///
     /// Only then, because only then is the area something a reader lands on: a region that fits, or is scrolled by moving through the controls in it, is part of whatever names the box around it, and a name of its own would be said a second time on the way in. A [`stop`](Self::stop) is named the way any box is, with [`a11y_label`](crate::Accessible::a11y_label). It takes the place of an `a11y_label` on the same area.
-    pub fn stop_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
+    pub fn stop_label<W: crate::IntoWords>(self, label: impl Fn() -> W + 'static) -> Self {
         let (None, Some(id)) = (&self.host, self.focus) else {
             return self;
         };
@@ -2022,11 +2022,17 @@ impl LayoutScrollArea {
     }
 
     /// Declares the keys and chords this control keeps on top of those of its role, as `keys` answers for the state it is in: its [`on_key`](Self::on_key) is offered no other, and nor is its scroll, so a list that pages with Page Up and Page Down says so here. See [`StyledContainer::consumes_keys`](crate::StyledContainer::consumes_keys).
-    pub fn consumes_keys(self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
+    pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
+        self,
+        keys: impl Fn() -> K + 'static,
+    ) -> Self {
         if let (Some(_), Some(id)) = (&self.host, self.focus) {
             focus::declare_keys(
                 id,
-                Rc::new(move |role: &focus::Role| Some(role.consumed_keys() | keys())),
+                Rc::new(move |role: &focus::Role| {
+                    let kept = keys().into().unwrap_or(ConsumedKeys::EMPTY);
+                    Some(role.consumed_keys() | kept)
+                }),
             );
         }
         self

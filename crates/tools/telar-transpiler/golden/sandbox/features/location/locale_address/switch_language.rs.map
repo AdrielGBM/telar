@@ -54,11 +54,11 @@
 53	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-405..411	1659	`active`
-433..440	1673	`address`
-535..540	2023	`ghost`
-551..598	2044	`|_| telar::set_locale(telar::locale_tag!("en"))`
-640..645	2208	`ghost`
-656..703	2229	`|_| telar::set_locale(telar::locale_tag!("es"))`
-751..756	2399	`ghost`
-767..814	2420	`|_| telar::set_locale(telar::locale_tag!("ar"))`
+405..411	1676	`active`
+433..440	1690	`address`
+535..540	2040	`ghost`
+551..598	2061	`|_| telar::set_locale(telar::locale_tag!("en"))`
+640..645	2225	`ghost`
+656..703	2246	`|_| telar::set_locale(telar::locale_tag!("es"))`
+751..756	2416	`ghost`
+767..814	2437	`|_| telar::set_locale(telar::locale_tag!("ar"))`

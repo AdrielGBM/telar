@@ -31,5 +31,5 @@
 30	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-140..145	1073	`width`
-152..158	1086	`height`
+140..145	1090	`width`
+152..158	1103	`height`

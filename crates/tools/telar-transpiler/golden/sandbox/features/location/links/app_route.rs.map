@@ -41,6 +41,6 @@
 40	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-428..435	1229	`section`
-507..512	2076	`ghost`
-523..557	2097	`|_| at.set((at.get() + 1) % count)`
+428..435	1246	`section`
+507..512	2093	`ghost`
+523..557	2114	`|_| at.set((at.get() + 1) % count)`

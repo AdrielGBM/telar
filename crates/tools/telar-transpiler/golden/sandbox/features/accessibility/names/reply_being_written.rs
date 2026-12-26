@@ -2,7 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
-#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -60,7 +60,7 @@ pub fn reply_being_written(props: ReplyBeingWrittenProps) -> Result<Box<dyn Layo
         let __col_3 = {
             Container::new(LayoutStyle::new().flex_column(), children![])?.role(::telar::Role::Status)
         };
-        let __col_3 = __col_3.a11y_label({ let writing = writing.clone(); move || ::std::string::ToString::to_string(&(if writing.get() { "Writing a reply" } else { "The reply is ready" })) });
+        let __col_3 = __col_3.a11y_label({ let writing = writing.clone(); move || ::telar::__markup::Said(&(if writing.get() { "Writing a reply" } else { "The reply is ready" })).words() });
         let __node_0 = button(ButtonProps::props().label("Write it again").variant(::telar::__markup::kw::outline).__follow_disabled({ let writing = writing.clone(); move || writing.get() }).on_press({ let written = written.clone(); move |_| written.set(0) }).build())?;
         Container::new(LayoutStyle::new().flex_column().gap(12.0).width(320.0), children![__col_1, __col_3, __node_0])?
     };

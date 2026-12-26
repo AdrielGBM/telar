@@ -716,8 +716,8 @@ impl Editor {
         self.shape.characters.set(characters);
     }
 
-    pub(crate) fn set_max_chars(&self, max: Rc<dyn Fn() -> usize>) {
-        self.shape.max_chars.set(Rc::new(move || Some(max())));
+    pub(crate) fn set_max_chars(&self, max: Rc<dyn Fn() -> Option<usize>>) {
+        self.shape.max_chars.set(max);
     }
 
     pub(crate) fn set_overwrites_when_full(&self) {

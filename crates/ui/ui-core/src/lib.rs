@@ -129,7 +129,7 @@ mod visual_lines;
 mod window_root;
 
 pub use anchor_line::use_page_anchor_at;
-pub use annotation::{Accessible, Announcement, IntoDirection};
+pub use annotation::{Accessible, Announcement, IntoDirection, IntoWords};
 #[cfg(feature = "async-assets")]
 pub use async_asset::{
     AssetCache, AssetDecoder, AssetError, AssetKey, AssetLoader, AssetState, AssetTransport, Reply,

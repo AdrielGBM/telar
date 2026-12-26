@@ -86,7 +86,7 @@ impl ViewGen<'_> {
                     let (written, _) = super::unparenthesized(a);
                     match !value.is_quoted() && crate::rust::is_fixed_expr(written) {
                         true => written.to_string(),
-                        false => format!("Reactive::follow({})", self.annotation_text(a)),
+                        false => format!("Reactive::follow({})", self.hint_text(a)),
                     }
                 }
             });
@@ -101,8 +101,11 @@ impl ViewGen<'_> {
                 "::telar::Lines::One".to_string()
             }
             Some(attr) => {
-                let value = attr.value.text().trim();
-                super::redundant_parens(value).unwrap_or(value).to_string()
+                let (value, _) = super::unparenthesized(attr);
+                match crate::rust::is_fixed_expr(value) {
+                    true => value.to_string(),
+                    false => crate::style::declared_or(value.to_string(), "::telar::Lines::One"),
+                }
             }
             None => "::telar::Lines::One".to_string(),
         };
@@ -188,7 +191,11 @@ impl ViewGen<'_> {
                 Some(attr) => {
                     let (value, _) = super::unparenthesized(attr);
                     let read = super::signals::substitute_reads(value, self.theme_access);
-                    tail.push_str(&format!(".{key}({})", self.followed(value, &read)));
+                    let followed = match key {
+                        "max_chars" => self.followed_option(value, &read),
+                        _ => self.followed_or_default(value, &read),
+                    };
+                    tail.push_str(&format!(".{key}({followed})"));
                 }
             }
         }

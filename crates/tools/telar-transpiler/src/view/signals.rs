@@ -543,6 +543,20 @@ impl ViewGen<'_> {
         }
     }
 
+    /// [`Self::followed`] for a value whose absence, an `Option` holding nothing, is its default.
+    pub(super) fn followed_or_default(&self, value: &str, read: &str) -> String {
+        match crate::rust::is_fixed_expr(value) {
+            true => read.to_string(),
+            false => {
+                let read = crate::style::declared_option(read.to_string());
+                self.owning(
+                    &[value],
+                    &format!("::telar::__markup::follow_or_default(move || {read})"),
+                )
+            }
+        }
+    }
+
     /// [`Self::owning`] for a closure that builds a subtree, from the subtree's scoped `snippets`, with its clones on lines of their own at `pad`.
     pub(super) fn owning_subtree(
         &self,

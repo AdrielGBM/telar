@@ -768,9 +768,8 @@ impl ViewGen<'_> {
                 let words = words.text().trim();
                 let words = super::redundant_parens(words).unwrap_or(words);
                 format!(
-                    "filter_map(|{bound}| ::telar::__markup::Handed(::std::clone::Clone::clone(&({}))).declared().map(|__words| {}))",
-                    substitute_reads(words, self.theme_access),
-                    row("__words")
+                    "filter_map(|{bound}| {}.map(|__words| ({key}, __words)))",
+                    crate::style::said(&substitute_reads(words, self.theme_access)),
                 )
             }
         };

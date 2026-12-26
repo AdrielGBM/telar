@@ -369,7 +369,8 @@ impl ViewGen<'_> {
             ) {
                 Ok(crate::style::Spelled::Keyword(at)) => format!(".open_at({at})"),
                 Ok(crate::style::Spelled::Expression(at)) => {
-                    format!(".open_at(::telar::OpenAt::from(::telar::untrack(|| {at})))")
+                    let at = crate::style::declared(&format!("::telar::untrack(|| {at})"));
+                    format!(".open_at({at}.map(::telar::OpenAt::from).unwrap_or_default())")
                 }
                 Err(message) => format!(".open_at(compile_error!({message:?}))"),
             };

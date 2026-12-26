@@ -188,21 +188,21 @@
 187	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1196..1204	2225	`contents`
-1334..1352	3272	`t!("shell.search")`
-1372..1377	3356	`query`
-1390..1408	3393	`t!("shell.search")`
-1574..1579	4200	`guide`
-1586..1591	4253	`query`
-1631..1636	4647	`guide`
-1648..1667	4676	`NavTransition::Fade`
-1710..1717	4748	`section`
-1726..1733	4983	`section`
-1223..1243	5340	`t!("shell.contents")`
-1252..1260	5409	`contents`
-1922..1954	7370	`Navigator::new(Section::Shadows)`
-2019..2024	7466	`guide`
-2055..2087	7954	`Navigator::new(Section::Shadows)`
-2151..2156	8050	`guide`
-2211..2243	8538	`Navigator::new(Section::Shadows)`
-2275..2280	8634	`guide`
+1196..1204	2242	`contents`
+1334..1352	3289	`t!("shell.search")`
+1372..1377	3373	`query`
+1390..1408	3410	`t!("shell.search")`
+1574..1579	4217	`guide`
+1586..1591	4270	`query`
+1631..1636	4664	`guide`
+1648..1667	4693	`NavTransition::Fade`
+1710..1717	4765	`section`
+1726..1733	5000	`section`
+1223..1243	5357	`t!("shell.contents")`
+1252..1260	5426	`contents`
+1922..1954	7387	`Navigator::new(Section::Shadows)`
+2019..2024	7483	`guide`
+2055..2087	7971	`Navigator::new(Section::Shadows)`
+2151..2156	8067	`guide`
+2211..2243	8555	`Navigator::new(Section::Shadows)`
+2275..2280	8651	`guide`

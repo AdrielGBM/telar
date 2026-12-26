@@ -1537,7 +1537,7 @@ fn a_refused_character_typed_over_a_selection_keeps_it() {
 #[test]
 fn a_capped_field_never_holds_more_than_its_cap() {
     let (input, value, _built) = focused_input("12");
-    let mut input = input.max_chars(4);
+    let mut input = input.max_chars(Some(4));
     input.on_event(&pasted("3456"));
     assert_eq!(value.get(), "1234");
     input.on_event(&key(Key::Char('5')));
@@ -1581,7 +1581,7 @@ fn an_undrawn_field_draws_nothing_and_still_takes_keys() {
 #[test]
 fn a_field_overwriting_when_full_types_over_what_follows_the_caret_only_once_full() {
     let (input, value, _built) = focused_input("124");
-    let mut input = input.max_chars(4).overwrites_when_full();
+    let mut input = input.max_chars(Some(4)).overwrites_when_full();
     input.on_event(&key(Key::Named(NamedKey::Home)));
     input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
     input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
@@ -1811,7 +1811,7 @@ fn a_hint_and_the_limits_of_a_field_follow_the_state_they_read() {
             true => "Up to four letters".to_string(),
             false => "Two letters".to_string(),
         }))
-        .max_chars(Reactive::of(move || if long.get() { 4 } else { 2 }));
+        .max_chars(Reactive::of(move || Some(if long.get() { 4 } else { 2 })));
     let hint = |input: &Input| {
         let mut drawn = None;
         walk_view(&input.view(), &mut |command| {

@@ -48,11 +48,11 @@
 47	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-300..306	1347	`chosen`
-333..339	1373	`scheme`
-430..435	1718	`ghost`
-446..511	1739	`|_| telar::set_scheme_preference(telar::SchemePreference::System)`
-550..555	1918	`ghost`
-566..630	1939	`|_| telar::set_scheme_preference(telar::SchemePreference::Light)`
-668..673	2116	`ghost`
-684..747	2137	`|_| telar::set_scheme_preference(telar::SchemePreference::Dark)`
+300..306	1364	`chosen`
+333..339	1390	`scheme`
+430..435	1735	`ghost`
+446..511	1756	`|_| telar::set_scheme_preference(telar::SchemePreference::System)`
+550..555	1935	`ghost`
+566..630	1956	`|_| telar::set_scheme_preference(telar::SchemePreference::Light)`
+668..673	2133	`ghost`
+684..747	2154	`|_| telar::set_scheme_preference(telar::SchemePreference::Dark)`

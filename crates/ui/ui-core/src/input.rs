@@ -85,8 +85,8 @@ impl Input {
         }
     }
 
-    /// Takes no more than `max` characters, read as each arrives, what the field already holds staying as it is: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead.
-    pub fn max_chars(self, max: impl IntoReactive<usize>) -> Self {
+    /// Takes no more than `max` characters, read as each arrives, what the field already holds staying as it is: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead. `None` caps nothing.
+    pub fn max_chars(self, max: impl IntoReactive<Option<usize>>) -> Self {
         self.editor.set_max_chars(max.into_source().keep());
         self
     }
@@ -176,8 +176,13 @@ impl Input {
     }
 
     /// Declares the keys and chords [`on_key`](Self::on_key) answers on top of those the field edits with, as `keys` answers for the state the field is in: the hook is offered no other, so a host sharing the keyboard keeps exactly these from its own commands. A field with suggestions under it keeps Tab while they show, and a number keeps Page Up and Page Down.
-    pub fn consumes_keys(mut self, keys: impl Fn() -> ConsumedKeys + 'static) -> Self {
-        self.editor.heard = Some(Rc::new(keys));
+    pub fn consumes_keys<K: Into<Option<ConsumedKeys>>>(
+        mut self,
+        keys: impl Fn() -> K + 'static,
+    ) -> Self {
+        self.editor.heard = Some(Rc::new(move || {
+            keys().into().unwrap_or(ConsumedKeys::EMPTY)
+        }));
         self.editor.declare_kept();
         self
     }

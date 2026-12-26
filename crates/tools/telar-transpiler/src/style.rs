@@ -43,6 +43,11 @@ pub fn declared_option(expr: String) -> String {
     }
 }
 
+/// The `Option` of words `expr` says, written out: itself when it is one, and `Some` of any other value a text can show.
+pub fn said(expr: &str) -> String {
+    format!("::telar::__markup::Said(&({expr})).words()")
+}
+
 /// Whether `expr` is plainly a value and never an `Option`: a literal, a constant, or a read that is never absent.
 fn always_declares(expr: &str) -> bool {
     let expr = crate::view::redundant_parens(expr).unwrap_or(expr);

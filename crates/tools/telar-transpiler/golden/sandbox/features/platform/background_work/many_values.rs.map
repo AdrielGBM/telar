@@ -136,7 +136,7 @@
 135	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1443..1447	2539	`scan`
-1486..1493	2721	`outline`
-1622..1627	3992	`found`
-1836..1840	5021	`name`
+1443..1447	2556	`scan`
+1486..1493	2738	`outline`
+1622..1627	4009	`found`
+1836..1840	5038	`name`

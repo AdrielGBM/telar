@@ -172,8 +172,8 @@
 171	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1460..1501	2652	`|_| open.update(|shown| *shown = !*shown)`
-1445..1449	2842	`open`
-1618..1642	3890	`|_: &telar::Value| false`
-2197..2201	6957	`name`
-1806..1816	8814	`Some(walk)`
+1460..1501	2669	`|_| open.update(|shown| *shown = !*shown)`
+1445..1449	2859	`open`
+1618..1642	3907	`|_: &telar::Value| false`
+2197..2201	6974	`name`
+1806..1816	8831	`Some(walk)`

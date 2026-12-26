@@ -127,4 +127,4 @@
 126	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-2503..2514	3470	`draw_dashes`
+2503..2514	3487	`draw_dashes`

@@ -936,6 +936,24 @@ fn a_box_among_a_paragraph_s_words_copies_the_words_it_says_in_place_of_those_it
 }
 
 #[test]
+fn a_box_copies_what_it_shows_while_what_it_would_copy_reads_none() {
+    fresh();
+    let words = signal(None);
+    let (shown, node) = paragraph("@ada");
+    let card = StyledContainer::new(LayoutStyle::new(), |_| RectStyle::default(), vec![shown])
+        .unwrap()
+        .copies(move || words.get());
+    let mut page = Page::new(block(vec![box_item(card)]));
+
+    page.drag(start_of(node), end_of(node));
+    assert_eq!(page.copied().as_deref(), Some("@ada"));
+
+    words.set(Some("Ada Lovelace"));
+    page.drag(start_of(node), end_of(node));
+    assert_eq!(page.copied().as_deref(), Some("Ada Lovelace"));
+}
+
+#[test]
 fn a_picture_between_paragraphs_copies_its_words_on_a_line_of_their_own() {
     fresh();
     let (first, first_node) = paragraph("Before");

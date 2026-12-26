@@ -118,6 +118,6 @@
 117	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-440..450	1218	`props.icon`
-462..473	1332	`props.title`
-518..528	1685	`props.body`
+440..450	1235	`props.icon`
+462..473	1349	`props.title`
+518..528	1702	`props.body`

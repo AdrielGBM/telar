@@ -2,7 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
-#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -43,6 +43,6 @@ pub fn link_in_language(props: LinkInLanguageProps) -> Result<Box<dyn LayoutItem
         };
         Container::new(LayoutStyle::new().flex_column(), children![__row_0])?
     };
-    let __col_0 = __col_0.page_anchor(move || ::std::string::ToString::to_string(&(t!("locale_address.anchor"))));
+    let __col_0 = __col_0.page_anchor(move || ::telar::__markup::Said(&(t!("locale_address.anchor"))).words());
     Ok(Box::new(__col_0))
 }

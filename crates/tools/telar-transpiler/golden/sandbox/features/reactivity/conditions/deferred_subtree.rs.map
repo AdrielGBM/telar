@@ -60,6 +60,6 @@
 59	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-160..177	1093	`|_| open.toggle()`
-207..241	1568	`let _ = builds.update(|n| *n += 1)`
-286..292	1842	`builds`
+160..177	1110	`|_| open.toggle()`
+207..241	1585	`let _ = builds.update(|n| *n += 1)`
+286..292	1859	`builds`

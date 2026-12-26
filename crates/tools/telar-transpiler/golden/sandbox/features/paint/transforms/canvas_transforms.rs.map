@@ -139,4 +139,4 @@
 138	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-3735..3750	4713	`draw_transforms`
+3735..3750	4730	`draw_transforms`

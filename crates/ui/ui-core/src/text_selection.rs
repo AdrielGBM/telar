@@ -10,6 +10,7 @@ use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use geometry_core::Rect;
 use layout_core::NodeId;
@@ -23,6 +24,7 @@ use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextSty
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
 
+use crate::annotation::IntoWords;
 use crate::cap_band::CapBandCache;
 use crate::caret_keys::{CaretKey, Reach};
 use crate::edge_scroll::{EdgeScroll, Holding};
@@ -132,10 +134,10 @@ pub trait Selectable: LayoutItem + Sized {
         self
     }
 
-    /// What this box copies in place of what it shows, taken whole or not at all by a selection of the block it is in: the name a mention stands for, the words of a picture. A control that says it is copied too, where one that does not is passed over.
-    fn copies<S: Into<String>>(self, words: impl Fn() -> S + 'static) -> Self {
+    /// What this box copies in place of what it shows, taken whole or not at all by a selection of the block it is in: the name a mention stands for, the words of a picture. A control that says it is copied too, where one that does not is passed over. While `words` reads `None` the box copies what it shows.
+    fn copies<W: IntoWords>(self, words: impl Fn() -> W + 'static) -> Self {
         let node = self.layout_node();
-        let words: Rc<dyn Fn() -> String> = Rc::new(move || words().into());
+        let words: Rc<dyn Fn() -> Option<Arc<str>>> = Rc::new(move || words().into_words());
         mark(node, Paragraph::standing_in(node, words), |s| {
             &mut s.stand_ins
         });
@@ -201,7 +203,7 @@ pub(crate) struct Paragraph {
     cap_band: CapBandCache,
     band: RwSignal<Option<Band>>,
     /// What a copy takes of it, for one that stands for a box taken whole.
-    copies: Option<Rc<dyn Fn() -> String>>,
+    copies: Option<Rc<dyn Fn() -> Option<Arc<str>>>>,
 }
 
 /// What a box taken whole says in a selection, which starts before it or ends after it.
@@ -245,7 +247,7 @@ impl Paragraph {
     }
 
     /// The paragraph standing for the box `node`, which copies `words`.
-    fn standing_in(node: NodeId, words: Rc<dyn Fn() -> String>) -> Rc<Self> {
+    fn standing_in(node: NodeId, words: Rc<dyn Fn() -> Option<Arc<str>>>) -> Rc<Self> {
         Rc::new(Self {
             node,
             rect: layout_reactive::layout_signal(node)
@@ -261,6 +263,11 @@ impl Paragraph {
 
     fn is_whole(&self) -> bool {
         self.copies.is_some()
+    }
+
+    /// What it copies in place of what it shows, where it says so.
+    fn said(&self) -> Option<Arc<str>> {
+        self.copies.as_ref()?()
     }
 
     fn whole(&self) -> (Spot, Spot) {
@@ -1051,8 +1058,11 @@ fn paragraph(node: NodeId) -> Option<Rc<Paragraph>> {
     stand_in(node).or_else(|| with_selections_ref(|s| Some(Rc::clone(&s.paragraphs.get(&node)?.1))))
 }
 
+/// The paragraph standing for the box `node`, while it says what it copies.
 fn stand_in(node: NodeId) -> Option<Rc<Paragraph>> {
-    with_selections_ref(|s| Some(Rc::clone(&s.stand_ins.get(&node)?.1)))
+    let standing = with_selections_ref(|s| Some(Rc::clone(&s.stand_ins.get(&node)?.1)))?;
+    standing.said()?;
+    Some(standing)
 }
 
 /// Registers the paragraph a text leaf draws, so a block it is in selects it; withdrawn with the owner that registered it.
@@ -1700,9 +1710,9 @@ fn selected_text() -> Option<String> {
     for taken in held.taken() {
         let (words, here) = match taken {
             Taken::Stretch(paragraph, band) => {
-                let words = match &paragraph.copies {
+                let words = match paragraph.said() {
                     Some(_) if band.over(WHOLE).is_empty() => String::new(),
-                    Some(words) => words(),
+                    Some(words) => words.to_string(),
                     None => copied(&paragraph, band.over(&paragraph.text()), &controls),
                 };
                 let beside = last.as_ref().and_then(Option::as_ref);
@@ -1844,8 +1854,8 @@ fn shown_in(held: NodeId, controls: &FxHashSet<NodeId>) -> String {
     paragraphs_in(held, controls)
         .into_iter()
         .filter_map(paragraph)
-        .map(|paragraph| match &paragraph.copies {
-            Some(words) => words(),
+        .map(|paragraph| match paragraph.said() {
+            Some(words) => words.to_string(),
             None => copied(&paragraph, 0..paragraph.text().len(), controls),
         })
         .filter(|words| !words.trim().is_empty())

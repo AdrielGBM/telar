@@ -53,12 +53,12 @@
 52	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-463..502	1383	`Reactive::of(|| Section::Links.title())`
-514..551	1473	`|_| { sections.push(Section::Links) }`
-575..621	1603	`Reactive::of(|| Section::CurrentPlace.title())`
-633..677	1700	`|_| { sections.push(Section::CurrentPlace) }`
-715..720	1859	`ghost`
-731..755	1880	`|_| { navigate_back(); }`
-769..776	2207	`address`
-783..788	2222	`depth`
-868..875	2656	`address`
+463..502	1400	`Reactive::of(|| Section::Links.title())`
+514..551	1490	`|_| { sections.push(Section::Links) }`
+575..621	1620	`Reactive::of(|| Section::CurrentPlace.title())`
+633..677	1717	`|_| { sections.push(Section::CurrentPlace) }`
+715..720	1876	`ghost`
+731..755	1897	`|_| { navigate_back(); }`
+769..776	2224	`address`
+783..788	2239	`depth`
+868..875	2673	`address`

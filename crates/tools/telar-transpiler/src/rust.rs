@@ -198,7 +198,7 @@ pub(crate) fn is_const_expr(expr: &str) -> bool {
         .is_some_and(|parsed| fixed(&parsed))
 }
 
-/// Whether `expr` is fixed once the program is compiled, of any type: what [`is_const_expr`] counts, any other literal, a constant or a variant by its capital, and a variant holding only those (`Role::Heading(HeadingLevel::Two)`).
+/// Whether `expr` is fixed once the program is compiled, of any type: what [`is_const_expr`] counts, any other literal, a constant or a variant by its capital, and a variant or a struct holding only those (`Role::Heading(HeadingLevel::Two)`).
 pub(crate) fn is_fixed_expr(expr: &str) -> bool {
     fn fixed(expr: &syn::Expr) -> bool {
         match expr {
@@ -208,6 +208,9 @@ pub(crate) fn is_fixed_expr(expr: &str) -> bool {
                     && segment.ident.to_string().starts_with(char::is_uppercase)
             }),
             syn::Expr::Call(call) => fixed(&call.func) && call.args.iter().all(fixed),
+            syn::Expr::Struct(built) => {
+                built.rest.is_none() && built.fields.iter().all(|field| fixed(&field.expr))
+            }
             syn::Expr::Paren(inner) => fixed(&inner.expr),
             syn::Expr::Group(inner) => fixed(&inner.expr),
             _ => false,

@@ -37,6 +37,6 @@
 36	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-210..245	1374	`|x, y| { at_x.set(x); at_y.set(y) }`
-261..265	1604	`at_x`
-282..286	1624	`at_y`
+210..245	1391	`|x, y| { at_x.set(x); at_y.set(y) }`
+261..265	1621	`at_x`
+282..286	1641	`at_y`

@@ -39,4 +39,4 @@
 38	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-122..178	1022	`|_| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 })`
+122..178	1039	`|_| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 })`

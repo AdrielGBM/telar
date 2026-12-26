@@ -203,4 +203,4 @@
 202	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-5397..5407	6340	`draw_paths`
+5397..5407	6357	`draw_paths`

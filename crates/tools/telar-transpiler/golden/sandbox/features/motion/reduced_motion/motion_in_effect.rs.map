@@ -67,12 +67,12 @@
 66	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-533..539	1497	`system`
-604..610	1858	`chosen`
-668..677	2218	`effective`
-782..787	2580	`ghost`
-798..842	2601	`|_| telar::set_reduced_motion_override(None)`
-887..892	2765	`ghost`
-903..953	2786	`|_| telar::set_reduced_motion_override(Some(true))`
-998..1003	2956	`ghost`
-1014..1065	2977	`|_| telar::set_reduced_motion_override(Some(false))`
+533..539	1514	`system`
+604..610	1875	`chosen`
+668..677	2235	`effective`
+782..787	2597	`ghost`
+798..842	2618	`|_| telar::set_reduced_motion_override(None)`
+887..892	2782	`ghost`
+903..953	2803	`|_| telar::set_reduced_motion_override(Some(true))`
+998..1003	2973	`ghost`
+1014..1065	2994	`|_| telar::set_reduced_motion_override(Some(false))`

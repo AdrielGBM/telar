@@ -2,7 +2,7 @@
 #![allow(clippy::all)]
 #![allow(noop_method_call)]
 #[allow(unused_imports)] use telar::*;
-#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _};
+#[allow(unused_imports)] use ::telar::__markup::{DeclaringIf as _, HandsItself as _, SaysItself as _};
 #[allow(unused_imports)] use telar_components::*;
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
@@ -63,7 +63,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
             };
             Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER), children![__sbox_0, __col_1])?.role(::telar::Role::Status)
         };
-        let __row_0 = __row_0.a11y_label({ let said = said.clone(); move || ::std::string::ToString::to_string(&(said.get())) });
+        let __row_0 = __row_0.a11y_label({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words() });
         let __text_2 = {
             Text::declaring(
                 || "Thinking…".to_string(),

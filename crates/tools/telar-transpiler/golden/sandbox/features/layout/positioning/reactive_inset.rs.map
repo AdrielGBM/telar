@@ -35,5 +35,5 @@
 34	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-406..411	2247	`ghost`
-422..460	2268	`|_| corner.set((corner.get() + 1) % 4)`
+406..411	2264	`ghost`
+422..460	2285	`|_| corner.set((corner.get() + 1) % 4)`

@@ -36,7 +36,7 @@
 35	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-392..404	1081	`props.header`
-418..432	1131	`props.children`
-446..455	1183	`props.row`
-461..462	1199	`7`
+392..404	1098	`props.header`
+418..432	1148	`props.children`
+446..455	1200	`props.row`
+461..462	1216	`7`

@@ -180,6 +180,7 @@ IntoReactive
 IntoRole
 IntoRubyReading
 IntoToggled
+IntoWords
 InvalidStep
 ItemCursor
 Joined
