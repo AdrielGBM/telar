@@ -48,7 +48,7 @@ impl TooltipTokens {
     }
 }
 
-/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), at once while the keyboard is on a control inside the trigger or the cursor of the grid whose row the trigger stands in, or of the toolbar it stands in, rests on one ([`PartMember::shows_cursor_within`](crate::PartMember::shows_cursor_within)), and at once as well when the pointer comes from another hint on the same surface that shows or has just gone, as [`HoverTokens`](crate::HoverTokens) times it. It stays while the pointer is over the trigger or the bubble, or crosses from the trigger toward the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control, or the cursor of the control holding it to another item, hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
+/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), at once while the keyboard is on a control inside the trigger or the cursor of the grid whose row the trigger stands in, or of the toolbar it stands in, rests on one ([`PartMember::shows_cursor_within`](crate::PartMember::shows_cursor_within)), and at once as well when the pointer comes from another hint on the same surface that shows or has just gone, as [`HoverTokens`](crate::HoverTokens) times it. It stays while the pointer is over the trigger or the bubble, or crosses from the trigger toward the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. A press on the trigger hides it, or keeps the one about to show from showing, until the pointer has left. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control, or the cursor of the control holding it to another item, hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
 ///
 /// The bubble is drawn in the theme's inverse surface under its inverse ink, over every layer, and leaves the page behind it usable and its focus where it was.
 ///
@@ -233,7 +233,8 @@ effect({
     }
 });
 on_cleanup(move || drop(dismissal.take()));
-let (to_trigger, moved, to_bubble) = (pointer.clone(), pointer.clone(), pointer);
+let (to_trigger, moved, pressed, to_bubble) =
+    (pointer.clone(), pointer.clone(), pointer.clone(), pointer);
 
 [view]
 if !speaks
@@ -241,7 +242,7 @@ if !speaks
 else
     col align:stretch
         // A grid of one cell the trigger stretches across, so the size a call places the tooltip at reaches the trigger on both axes, where a flex box would hand it on along one only.
-        grid cols:1 grow:1 track_node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
+        grid cols:1 grow:1 track_node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved()) on_press_within:(move || pressed.pressed())
             children props.children
         if $showing
             overlay click_through

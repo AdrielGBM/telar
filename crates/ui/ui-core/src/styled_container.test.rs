@@ -758,6 +758,62 @@ fn the_button_registry_holds_what_is_down() {
 }
 
 #[test]
+fn a_press_is_told_to_the_boxes_around_what_it_lands_on_which_still_takes_it() {
+    reset_layout_runtime();
+    let heard: Rc<RefCell<Vec<&str>>> = Rc::default();
+    let tells = |what| {
+        let heard = heard.clone();
+        move || heard.borrow_mut().push(what)
+    };
+    let sized = || LayoutStyle::new().width(80.0).height(30.0);
+    let pressed = tells("pressed");
+    let button = StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
+        .unwrap()
+        .on_press(move |_| pressed());
+    let mut around = StyledContainer::new(
+        LayoutStyle::new().flex_column().width(200.0).height(100.0),
+        |_r| RectStyle::default(),
+        vec![Box::new(button)],
+    )
+    .unwrap()
+    .on_press_within(tells("within"));
+    compute_layout(
+        around.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let mut click = |x, y, button: PointerButton| {
+        let down = around.on_event(&Event::PointerPressed {
+            x,
+            y,
+            button,
+            source: PointerSource::Mouse,
+            count: None,
+        });
+        around.on_event(&Event::PointerReleased {
+            x,
+            y,
+            button,
+            source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
+        });
+        down
+    };
+    click(40.0, 15.0, PointerButton::Primary);
+    assert_eq!(*heard.borrow(), ["within", "pressed"]);
+    click(40.0, 15.0, PointerButton::Secondary);
+    assert_eq!(heard.borrow().len(), 3, "any button is a press in it");
+    assert_eq!(
+        click(150.0, 80.0, PointerButton::Primary),
+        EventResult::Ignored,
+        "it takes nothing itself"
+    );
+    click(250.0, 80.0, PointerButton::Primary);
+    assert_eq!(heard.borrow().len(), 4, "beside it is no press in it");
+}
+
+#[test]
 fn on_pointer_move_reports_the_position_local_to_the_box() {
     let seen: Rc<Cell<Option<(f32, f32)>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();

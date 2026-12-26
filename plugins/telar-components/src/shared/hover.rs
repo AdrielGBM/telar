@@ -325,6 +325,11 @@ impl HoverIntent {
         }
     }
 
+    /// The trigger was pressed: put away, or no longer about to show, until the pointer has left.
+    pub fn pressed(self: &Rc<Self>) {
+        self.put_away();
+    }
+
     fn tokens(&self) -> HoverTokens {
         untrack(|| self.tokens.get())
     }

@@ -717,6 +717,40 @@ fn escape_hides_a_hint_the_pointer_raised() {
     assert!(!shows(&tree, "Writes the file"));
 }
 
+#[test]
+fn a_press_on_the_trigger_hides_its_hint_until_the_pointer_has_left() {
+    for shown_first in [true, false] {
+        let mut tree = mounted_with(
+            TooltipProps::props()
+                .text("Writes the file")
+                .children(save_button())
+                .build(),
+        );
+        let button = telar::visible_rect(the_save_button().node).expect("the button is laid out");
+        let (x, y) = (
+            button.x + button.width / 2.0,
+            button.y + button.height / 2.0,
+        );
+        let rest_on_it = |tree: &mut ComponentList| {
+            telar::testing::route(tree, &moved(x, y));
+            telar::testing::advance_time(open_delay());
+            shows(tree, "Writes the file")
+        };
+        match shown_first {
+            true => assert!(rest_on_it(&mut tree)),
+            false => telar::testing::route(&mut tree, &moved(x, y)),
+        }
+
+        telar::testing::route(&mut tree, &telar::testing::press(x, y));
+        assert!(!shows(&tree, "Writes the file"), "shown {shown_first}");
+        telar::testing::route(&mut tree, &telar::testing::release(x, y));
+        assert!(!rest_on_it(&mut tree), "still over it, shown {shown_first}");
+
+        telar::testing::route(&mut tree, &moved(395.0, 395.0));
+        assert!(rest_on_it(&mut tree), "back on it, shown {shown_first}");
+    }
+}
+
 /// The shape every hint in an application takes: the name, its binding pushed to the far edge, and a sentence under both. All three have to reach the bubble, because the reason the shortcut is a prop of its own is that folding it into the name loses exactly this arrangement.
 #[test]
 fn a_hint_shows_its_name_its_shortcut_and_its_description() {

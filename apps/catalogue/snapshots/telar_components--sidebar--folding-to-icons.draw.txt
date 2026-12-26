@@ -215,37 +215,3 @@ element group
     end
   end
 end
-element group
-  matrix 1,0,0,1,175,56
-    rect 0,0 162x26 fill=#171a2eff radius=12
-    element group
-      element group
-        matrix 1,0,0,1,8,4
-          text 0,1 84x16.36 "Toggle sidebar" size=11.9 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
-        end
-      end
-      element keyboardinput
-        element group
-          element group
-            element group
-              rect 104,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
-              element group
-                matrix 1,0,0,1,108,6
-                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                end
-              end
-            end
-            element group
-              rect 134,4 20x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
-              element group
-                matrix 1,0,0,1,140,6
-                  text 0,0 8x14.28 "B" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                end
-              end
-            end
-          end
-        end
-      end
-    end
-  end
-end

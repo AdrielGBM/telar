@@ -600,7 +600,8 @@ box track_node_id:trigger on_hover:over on_pointer_move:moved
 `new` takes the group the trigger belongs to, which of the theme's waits it rests for (a closure over
 `HoverTokens`, so a prop overriding it, as a tooltip's `open_delay` does, falls back to the token), the trigger's
 node and the node of what it opens once drawn (`None` for a trigger that opens nothing apart from itself). The
-trigger's hover goes to `over_trigger` and its moves to `moved`, which say where the pointer left from; the hover of
+trigger's hover goes to `over_trigger` and its moves to `moved`, which say where the pointer left from; a press in it
+goes to `pressed` (`on_press_within:`), where what it opens goes away once the trigger is used; the hover of
 what it opens goes to `over_panel` where that is drawn apart from the trigger. `shown_when` is told whether the
 pointer means the trigger and answers whether what it opens shows, the keyboard or anything else that shows it
 added there, once; `near` says whether the pointer is over either or on its way from one to the other, for a

@@ -291,6 +291,7 @@ struct PointerHooks {
     hover: Option<KeptHandler<fn(bool)>>,
     // The continuous half of `hover`, which reports only the crossings.
     moved: Option<KeptHandler<fn(f32, f32)>>,
+    pressed_within: Option<KeptHandler>,
     scroll: Option<KeptHandler<fn(f32, f32)>>,
     cursor: Option<CursorClaim>,
     engagement: Option<Engagement>,
@@ -301,6 +302,7 @@ impl PointerHooks {
     fn is_set(&self) -> bool {
         self.hover.is_some()
             || self.moved.is_some()
+            || self.pressed_within.is_some()
             || self.scroll.is_some()
             || self.cursor.is_some()
             || self.engagement.is_some()
@@ -2233,6 +2235,22 @@ impl StyledContainer {
         self
     }
 
+    /// Runs as any button, finger or pen goes down in the box, ahead of whatever in it answers the press, and takes nothing from it: what has to know its content was pressed without being what is pressed, as a hint that goes once its control is used.
+    pub fn on_press_within(mut self, f: impl Into<KeptHandler>) -> Self {
+        self.pointer.pressed_within = Some(f.into());
+        self.mark_interactive(Answering::Watches);
+        self
+    }
+
+    /// [`on_press_within`](Self::on_press_within) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_press_within(self, f: Option<Handler>) -> Self {
+        match f {
+            Some(f) => self.on_press_within(f),
+            None => self,
+        }
+    }
+
     /// Fire `f(dx, dy)` with the wheel delta while the pointer is over the box — scroll-to-adjust on a control (a volume or brightness chip, a number), or zoom on a viewport. Deltas are normalized to pixels, matching [`LayoutScrollArea`](crate::LayoutScrollArea): a line delta counts as 20px, so one wheel notch is roughly ±60.
     ///
     /// Targeted by hit-testing the wheel's own position, so it answers a wheel that arrives before the pointer has moved at all. A scrollable child (a scroll area inside the box) gets first refusal and keeps it.
@@ -2577,10 +2595,13 @@ impl StyledContainer {
                 source,
                 ..
             } => {
-                if let Some(engagement) = self.pointer.engagement
-                    && hit.contains(*x as f32, *y as f32)
-                {
-                    engagement.pressed(source);
+                if hit.contains(*x as f32, *y as f32) {
+                    if let Some(engagement) = self.pointer.engagement {
+                        engagement.pressed(source);
+                    }
+                    if let Some(pressed_within) = &self.pointer.pressed_within {
+                        pressed_within.run();
+                    }
                 }
                 self.on_pointer_pressed(event, rect, hit, *x, *y, button)
             }

@@ -20,7 +20,7 @@ const PASSING: &str = "plays--counter--passing";
 const FAILING: &str = "plays--counter--failing";
 const PANICKING: &str = "plays--counter--panicking";
 const PLAIN: &str = "plays--counter--plain";
-const TIPPED: &str = "plays--tipped--clicked";
+const TIPPED: &str = "plays--tipped--hovered";
 
 fn counter(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let presses = signal(0_u32);
@@ -39,8 +39,8 @@ fn tipped(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 fn entries() -> Vec<PreviewEntry> {
     vec![
-        PreviewEntry::new(TIPPED, "tipped", "Clicked", tipped).play(|canvas| {
-            canvas.click(by_role(Role::Button).named("Go"))?;
+        PreviewEntry::new(TIPPED, "tipped", "Hovered", tipped).play(|canvas| {
+            canvas.hover(by_role(Role::Button).named("Go"))?;
             canvas.advance(std::time::Duration::from_secs(1))?;
             canvas.expect_text("Explains")
         }),

@@ -186,15 +186,3 @@ element group
     end
   end
 end
-element group
-  matrix 1,0,0,1,-167,110
-    rect 571,0 69x20 fill=#171a2eff radius=10
-    element group
-      element group
-        matrix 1,0,0,1,577,3
-          text 0,0 57.05x14.32 "Star Harbor" size=10.41 family=sans-serif weight=400 color=#ffffffff dir=rtl line-height=1.38 lang=en
-        end
-      end
-    end
-  end
-end

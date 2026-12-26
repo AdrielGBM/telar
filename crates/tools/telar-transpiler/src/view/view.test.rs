@@ -1019,6 +1019,25 @@ fn event_callbacks_emit_on_hover_and_on_key() {
 }
 
 #[test]
+fn on_press_within_emits_the_container_method_for_a_closure_and_for_a_handler_passed_on() {
+    let emitted = |value: &str| {
+        let src = format!(
+            "[logic]\nlet n = signal(0);\nlet told = props.told.clone();\n[view]\ncol\n    box on_press_within:{value}\n        text \"x\"\n"
+        );
+        crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let closure = emitted("(move || n.set(1))");
+    assert!(
+        closure.contains(".on_press_within(move || n.set(1))"),
+        "{closure}"
+    );
+    let passed_on = emitted("told");
+    assert!(passed_on.contains(".maybe_on_press_within("), "{passed_on}");
+}
+
+#[test]
 fn on_pointer_move_emits_the_container_method() {
     let src = "[logic]\nlet at = signal((0.0f32, 0.0f32));\n[view]\ncol\n    box on_pointer_move:(|x, y| at.set((x, y)))\n        text \"x\"\n";
     let code = crate::transpile_source(src, "demo", None, None)

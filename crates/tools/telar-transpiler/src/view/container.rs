@@ -14,6 +14,7 @@ use super::{ChildEmit, ChildMode, ViewGen, expr_marker, forces_child_vec};
 
 const POINTER_HANDLERS: &[&str] = &[
     "on_press",
+    "on_press_within",
     "on_non_primary_press",
     "on_context_menu",
     "on_long_press",
@@ -722,6 +723,7 @@ impl ViewGen<'_> {
         let focus_ring = self.state_style_call(el, "focus_style", &[], None);
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
+        let on_press_within = self.event_call(el, "on_press_within");
         let on_any_key = self.hook_call(el, "on_any_key");
         let shortcut_keys = keys_call(self, el, "shortcut_keys", &mut errors);
         if on_any_key.is_empty() && !shortcut_keys.is_empty() {
@@ -791,7 +793,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_press_start}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_press_start}{on_press_within}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}{current}"
