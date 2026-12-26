@@ -499,7 +499,7 @@ impl Text {
             &style,
             (x - r.x, y - r.y - top),
         )?;
-        renderer_core::link_at(&spans, index).map(|(run, link)| (run, link.clone()))
+        renderer_core::link_at(&spans, index).map(|link| (link.run, link.destination.clone()))
     }
 
     /// A press, a drag and a release over the link spans: a tap on one follows it, and the pointer takes the link shape over one. Over a span something else is drawn in front of — a sibling on top, or a part a viewport has scrolled out of view — neither happens ([`crate::pointer::pointer_occluded`]). A tap a document delivered ([`Delivery::Document`]) is the run's `<a>`'s, which the document reports back (see [`Event::RunActivated`]), so it is taken here and not followed a second time.

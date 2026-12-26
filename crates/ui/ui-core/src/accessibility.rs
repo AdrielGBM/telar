@@ -1833,22 +1833,20 @@ impl Reading {
                         }
                     }
                     let read_spans = spans.as_deref().unwrap_or_default();
-                    for (place, span) in crate::text_links::links_of(read_spans) {
-                        let (Some(link), Some(words)) = (
-                            &span.link,
-                            text.get(span.range.start as usize..span.range.end as usize),
-                        ) else {
+                    for (place, link) in crate::text_links::links_of(read_spans) {
+                        let words: Option<String> = link
+                            .spans
+                            .iter()
+                            .map(|span| read_aloud(text, span))
+                            .collect();
+                        let Some(words) = words else {
                             continue;
-                        };
-                        let words = match &span.ruby {
-                            Some(ruby) => renderer_core::ruby_inline(words, ruby),
-                            None => words.to_string(),
                         };
                         let origin = reading.origin_of_next(innermost, AccessPart::Link, 1);
                         reading.text.push(Piece {
                             text: words,
                             rect: placed,
-                            role: Role::Link(Link::to(link.clone())),
+                            role: Role::Link(Link::to(link.destination.clone())),
                             lang: scope.lang.clone(),
                             direction: scope.direction,
                             position: None,
@@ -1985,6 +1983,15 @@ fn contains(outer: Rect, inner: Rect) -> bool {
 
 fn area(rect: Rect) -> f32 {
     rect.width * rect.height
+}
+
+/// The words of `span` as a reader hears them, the reading set above them after them.
+fn read_aloud(text: &str, span: &renderer_core::Span) -> Option<String> {
+    let words = text.get(span.range.start as usize..span.range.end as usize)?;
+    Some(match &span.ruby {
+        Some(ruby) => renderer_core::ruby_inline(words, ruby),
+        None => words.to_string(),
+    })
 }
 
 fn append(name: &mut String, piece: &str) {

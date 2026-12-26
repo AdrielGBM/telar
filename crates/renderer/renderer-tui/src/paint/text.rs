@@ -64,7 +64,7 @@ impl Painter<'_> {
                 let (paint, attrs) = resolved.at(at);
                 let link = spans
                     .and_then(|spans| renderer_core::link_at(spans, at))
-                    .and_then(|(_, destination)| match destination {
+                    .and_then(|link| match link.destination {
                         renderer_core::Destination::External(uri) => {
                             Some(self.buf.link_id(uri.as_str()))
                         }

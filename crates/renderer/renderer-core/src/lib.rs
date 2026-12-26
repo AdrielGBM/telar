@@ -68,10 +68,10 @@ pub use style::{
     DecorationStyle, FillRule, FitWidth, FontFamily, FontFeatures, FontFit, FontStyle, FontTag,
     FontVariations, Gradient, GradientKind, GradientStop, GradientStops, InlineBox, LineCap,
     LineHeight, LineJoin, OBJECT_REPLACEMENT, Paint, PathStyle, Raster, RectStyle,
-    ResolvedGradient, RubyFit, RubyStyle, Scale, Segment, Shadow, ShapeStyle, Span, Stroke,
-    TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
+    ResolvedGradient, RubyFit, RubyStyle, Scale, Segment, Shadow, ShapeStyle, Span, SpanLink,
+    Stroke, TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
     UnpaintedFrame, WAVY_UNDERLINE_DEPTH, WORD_JOINER, between_boxes, border_inner_shape,
-    case_text, css_string, inline_boxes, link_at, ruby_inline, span_segments,
+    case_text, css_string, inline_boxes, link_at, links_among, ruby_inline, span_segments,
 };
 pub use style_pool::{hash_declared, hash_path_style};
 pub use text_lines::{PlacedGlyph, TextCluster, TextLine};

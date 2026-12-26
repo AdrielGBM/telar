@@ -349,11 +349,3 @@ impl Span {
         self
     }
 }
-
-/// The span in `spans` whose range holds byte `index` and that links somewhere, with its position among the spans.
-pub fn link_at(spans: &[Span], index: usize) -> Option<(usize, &semantics_core::Destination)> {
-    spans.iter().enumerate().find_map(|(at, span)| {
-        let holds = (span.range.start as usize..span.range.end as usize).contains(&index);
-        span.link.as_ref().filter(|_| holds).map(|link| (at, link))
-    })
-}

@@ -259,7 +259,11 @@ rather than inheriting one) when the spans are found by scanning the text and th
 | Terminal | Its style on its cells, and an OSC 8 hyperlink over them when it links outside the app. |
 | Accessibility (AccessKit) | A `Link` node after its paragraph, named by its words and carrying its URL, which a reader focuses and follows as it does a link on a box. |
 
-Each link run is a stop of its own on every target, where it stands among the words: Tab goes through the links of a
+Runs that touch and go to the same destination are one link, as a link with a word in bold is written: one stop, one
+link a reader is told of, one `<a>` around its words, and a press on one run released on another follows it. Another
+destination, or anything between the two, a space or a box, makes two.
+
+Each link is a stop of its own on every target, where it stands among the words: Tab goes through the links of a
 paragraph and the boxes set among them in the order they are read. The keyboard's ring goes around its words, one on
 each line they are broken over, and a link reached by the keyboard is brought into view, not the whole paragraph. The
 document leaves the ring to the browser, whose `<a>` holds its focus. A link stays the one the keyboard is on by its

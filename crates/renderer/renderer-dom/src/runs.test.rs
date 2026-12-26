@@ -27,6 +27,26 @@ fn a_paragraph_is_cut_at_its_spans_with_plain_text_between() {
 }
 
 #[test]
+fn a_link_whose_words_are_styled_apart_is_one_anchor_around_them() {
+    let to = |address| Destination::external(address).unwrap();
+    let bold = || Declared::default().with_font_weight(700);
+    let spans = [
+        Span::new(0..4, Declared::default()).linking_to(to("https://a.test")),
+        Span::new(4..8, bold()).linking_to(to("https://a.test")),
+        Span::new(8..12, bold()).linking_to(to("https://b.test")),
+    ];
+    let runs = runs("the docs here", &spans);
+    let mut html = String::new();
+    crate::inline::write_markup(&mut html, &inlines(&runs, Default::default()));
+
+    assert_eq!(html.matches("<a ").count(), 2, "{html}");
+    assert!(
+        html.contains(">the <span style=\"font-weight:700;\">docs</span></a><a "),
+        "{html}"
+    );
+}
+
+#[test]
 fn a_span_that_does_not_fit_the_text_is_skipped() {
     let spans = [
         Span::new(2..40, Declared::default()),

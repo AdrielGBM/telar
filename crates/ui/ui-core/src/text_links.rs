@@ -8,7 +8,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{Delivery, Event, Key, NamedKey, PointerButton};
 use reactive_core::{RwSignal, signal, untrack};
-use renderer_core::{BorderRadius, RectStyle, ShapeStyle, Span, WordLinks};
+use renderer_core::{BorderRadius, RectStyle, ShapeStyle, Span, SpanLink, WordLinks, links_among};
 use ui_tree::{EventResult, RenderNode};
 
 use crate::focus::{self, AccessAction, AmongWords, FocusId, Role};
@@ -18,22 +18,20 @@ use crate::text_selection::Paragraph;
 /// A link among a paragraph's words, as its spans say it now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LinkAt {
-    /// Its index among the spans.
+    /// Its first span's index among the spans.
     pub(crate) run: usize,
     /// How many boxes are set among the words before it.
     pub(crate) boxes_before: usize,
 }
 
-/// Every link among `spans`, in reading order.
-pub(crate) fn links_of(spans: &[Span]) -> impl Iterator<Item = (LinkAt, &Span)> {
-    let mut boxes_before = 0;
-    spans.iter().enumerate().filter_map(move |(run, span)| {
-        if span.inline.is_some() {
-            boxes_before += 1;
-            return None;
-        }
-        span.link.as_ref()?;
-        Some((LinkAt { run, boxes_before }, span))
+/// Every link among `spans`, in reading order, with its place among them.
+pub(crate) fn links_of(spans: &[Span]) -> impl Iterator<Item = (LinkAt, SpanLink<'_>)> {
+    let (mut counted, mut boxes_before) = (0, 0);
+    links_among(spans).map(move |link| {
+        let run = link.run;
+        let since = &spans[std::mem::replace(&mut counted, run)..run];
+        boxes_before += since.iter().filter(|span| span.inline.is_some()).count();
+        (LinkAt { run, boxes_before }, link)
     })
 }
 
@@ -117,7 +115,7 @@ impl TextLinks {
         });
     }
 
-    /// Gives the keyboard to the link at span `run`, which the pointer pressed.
+    /// Gives the keyboard to the link named by span `run`, which the pointer pressed.
     pub(crate) fn pressed(&self, run: usize) {
         let pressed = self
             .stops
@@ -162,8 +160,8 @@ impl TextLinks {
         let nth = ids.iter().position(|&id| focus::is_focused(id));
         Some(WordLinks {
             focused: nth
-                .and_then(|nth| links_of(spans).nth(nth))
-                .map(|(at, _)| at.run as u32),
+                .and_then(|nth| links_among(spans).nth(nth))
+                .map(|link| link.run as u32),
             consumes: focus::focusable_of(first, link_role(), None).consumes,
         })
     }
@@ -213,7 +211,7 @@ struct LinkWords {
 impl LinkWords {
     fn go(&self) -> bool {
         let destination = untrack(|| self.paragraph.spans())
-            .and_then(|spans| links_of(&spans).nth(self.nth)?.1.link.clone());
+            .and_then(|spans| Some(links_among(&spans).nth(self.nth)?.destination.clone()));
         destination.is_some_and(|destination| {
             crate::link::follow_pressed(&destination, crate::modifiers(), PointerButton::Primary)
         })
@@ -240,8 +238,7 @@ impl AmongWords for LinkWords {
 
 /// The bytes the words of the link `nth` among `spans` take.
 pub(crate) fn words_of_link(spans: &[Span], nth: usize) -> Option<Range<usize>> {
-    let (_, span) = links_of(spans).nth(nth)?;
-    Some(span.range.start as usize..span.range.end as usize)
+    links_among(spans).nth(nth).map(|link| link.words)
 }
 
 #[cfg(test)]

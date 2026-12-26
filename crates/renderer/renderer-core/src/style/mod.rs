@@ -13,6 +13,7 @@ mod font_fit;
 mod font_settings;
 mod gradient;
 mod inline_box;
+mod links;
 mod paint;
 mod paragraph_marks;
 mod ruby;
@@ -24,7 +25,7 @@ mod text_length;
 
 pub use css_string::css_string;
 pub use dash::Dash;
-pub use declared::{Declared, Span, link_at};
+pub use declared::{Declared, Span};
 pub use decoration::{
     DecorationLength, DecorationMetric, DecorationStyle, TextDecoration, WAVY_UNDERLINE_DEPTH,
 };
@@ -32,6 +33,7 @@ pub use font_fit::{FitWidth, FontFit};
 pub use font_settings::{FontFeatures, FontTag, FontVariations};
 pub use gradient::{Gradient, GradientKind, GradientStop, GradientStops, ResolvedGradient};
 pub use inline_box::{InlineBox, OBJECT_REPLACEMENT, between_boxes, inline_boxes};
+pub use links::{SpanLink, link_at, links_among};
 pub use paint::{FillRule, LineCap, LineJoin, Paint, Shadow, Stroke};
 pub use ruby::{RubyFit, RubyStyle, WORD_JOINER, ruby_inline};
 pub use shape::{

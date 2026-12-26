@@ -135,7 +135,7 @@ fn control(id: u64, role: Role, tab_stop: bool, consumes: ConsumedKeys, focused:
 
 /// The frame a screen of controls would emit, with the keyboard on `focused` (`0` for nothing).
 fn render(focused: u64) {
-    render_with_links(focused, None);
+    render_with_links(focused, paragraph(None));
 }
 
 /// The same frame with the keyboard on the link inside the paragraph, which keeps `consumes` for the app.
@@ -144,10 +144,10 @@ fn render_with_the_link_focused(consumes: ConsumedKeys) {
         focused: Some(0),
         consumes,
     };
-    render_with_links(0, Some(links));
+    render_with_links(0, paragraph(Some(links)));
 }
 
-fn render_with_links(focused: u64, links: Option<renderer_core::WordLinks>) {
+fn render_with_links(focused: u64, paragraph: [DrawCommand; 3]) {
     mount();
     let plain = Element::new(
         ElementId(PLAIN),
@@ -215,7 +215,7 @@ fn render_with_links(focused: u64, links: Option<renderer_core::WordLinks>) {
         });
         commands.push(DrawCommand::PopElement);
     }
-    commands.extend(paragraph(links));
+    commands.extend(paragraph);
     SURFACE.with(|surface| {
         let mut surface = surface.borrow_mut();
         let surface = surface.as_mut().expect("mounted");
@@ -228,11 +228,23 @@ fn render_with_links(focused: u64, links: Option<renderer_core::WordLinks>) {
 
 /// A paragraph with a link inside it, reached by the keyboard as `links` says.
 fn paragraph(links: Option<renderer_core::WordLinks>) -> [DrawCommand; 3] {
-    let spans: Arc<[renderer_core::Span]> = Arc::from(vec![
-        renderer_core::Span::new(5..9, renderer_core::Declared::default()).linking_to(
-            platform_core::Destination::Route(platform_core::Location::root().segment("docs")),
-        ),
-    ]);
+    paragraph_linking(&[(5..9, 400)], links)
+}
+
+/// The same paragraph, its link written as `spans`, each a stretch of its words with their weight.
+fn paragraph_linking(
+    spans: &[(std::ops::Range<u32>, u16)],
+    links: Option<renderer_core::WordLinks>,
+) -> [DrawCommand; 3] {
+    let spans: Arc<[renderer_core::Span]> = spans
+        .iter()
+        .map(|(range, weight)| {
+            let over = renderer_core::Declared::default().with_font_weight(*weight);
+            renderer_core::Span::new(range.clone(), over).linking_to(
+                platform_core::Destination::Route(platform_core::Location::root().segment("docs")),
+            )
+        })
+        .collect();
     [
         DrawCommand::PushElement {
             element: Arc::new(
@@ -631,6 +643,31 @@ async fn a_link_the_app_focuses_inside_a_paragraph_holds_the_document_s_focus_th
     render_with_the_link_focused(ConsumedKeys::EMPTY);
     next_frames().await;
     assert!(!press_on_focus("Tab"));
+}
+
+#[wasm_bindgen_test]
+async fn a_link_keeps_the_document_s_focus_when_some_of_its_words_turn_bold() {
+    let links = renderer_core::WordLinks {
+        focused: Some(0),
+        consumes: ConsumedKeys::EMPTY,
+    };
+    render_with_the_link_focused(ConsumedKeys::EMPTY);
+    next_frames().await;
+    let link = link_run();
+    assert_eq!(active(), Some(link.clone().into()));
+
+    render_with_links(
+        0,
+        paragraph_linking(&[(5..7, 400), (7..9, 700)], Some(links)),
+    );
+    next_frames().await;
+
+    assert_eq!(active(), Some(link.clone().into()));
+    assert_eq!(link.text_content().as_deref(), Some("docs"));
+    let written = host()
+        .query_selector_all("[data-telar-run]")
+        .expect("a valid selector");
+    assert_eq!(written.length(), 1, "one link is one `<a>`");
 }
 
 #[wasm_bindgen_test]

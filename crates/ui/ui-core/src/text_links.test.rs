@@ -5,7 +5,7 @@ use platform_core::{
     PointerSource, Role, location_history, receive_location_history,
 };
 use reactive_core::signal;
-use renderer_core::{Color, DrawCommand, ElementId, RectStyle, TextStyle};
+use renderer_core::{Color, Declared, DrawCommand, ElementId, RectStyle, TextStyle};
 use ui_tree::{ComponentList, EventResult};
 
 use crate::context::reset_layout_runtime;
@@ -68,6 +68,16 @@ impl Page {
             button: PointerButton::Primary,
             source: PointerSource::Mouse,
             count: None,
+        });
+    }
+
+    fn release(&mut self, (x, y): (f32, f32)) {
+        self.send(Event::PointerReleased {
+            x: x.into(),
+            y: y.into(),
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
         });
     }
 
@@ -193,6 +203,53 @@ fn a_control_among_the_words_is_reached_between_the_links_around_it() {
     }
 
     assert_eq!(walked, ["first", "Boxed", "second", "Last"]);
+}
+
+fn bold(run: TextRun) -> TextRun {
+    run.declaring(|| Declared::default().with_font_weight(700))
+}
+
+#[test]
+fn a_link_whose_words_are_styled_apart_is_one_stop_read_whole() {
+    fresh();
+    let mut page = Page::new(paragraph(vec![
+        say("Read "),
+        link("the ", "guide"),
+        bold(link("whole", "guide")),
+        link(" guide", "guide"),
+        link("notes", "notes"),
+    ]));
+
+    let mut walked = Vec::new();
+    for _ in 0..2 {
+        page.tab();
+        walked.extend(page.on());
+    }
+
+    assert_eq!(walked, ["the whole guide", "notes"]);
+    let links = crate::accessibility::snapshot(&page.drawn())
+        .into_iter()
+        .filter(|node| node.role.link().is_some())
+        .count();
+    assert_eq!(links, 2);
+}
+
+#[test]
+fn a_press_on_some_words_of_a_link_released_on_others_of_it_follows_it() {
+    fresh();
+    let mut page = Page::new(paragraph(vec![
+        link("i", "guide"),
+        bold(link("i", "guide")),
+        say(" and more"),
+    ]));
+    page.tab();
+    let words = page.rings()[0];
+    let y = words.y + words.height / 2.0;
+
+    page.press((words.x + words.width * 0.4, y));
+    page.release((words.x + words.width * 0.6, y));
+
+    assert_eq!(location_history(), gone_to("guide"));
 }
 
 #[test]
