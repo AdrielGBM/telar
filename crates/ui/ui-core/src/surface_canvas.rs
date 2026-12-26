@@ -327,7 +327,7 @@ impl SurfaceCanvas {
         self.placement.set(placement);
     }
 
-    /// Routes an event that arrived in the outer space: pointers are mapped back through the [`placement`](Self::placement), the surface's overlays see it first, and the tree only if none of them took it — but for a move, which reaches the tree [`covered`](crate::covered).
+    /// Routes an event that arrived in the outer space: pointers are mapped back through the [`placement`](Self::placement), the surface's overlays see it first, and the tree only if none of them took it — but for a hover, the pointer's or a drag's, which reaches the tree [`covered`](crate::covered).
     pub fn dispatch(&self, event: &Event) -> EventResult {
         let mapped = crate::transform_pointer(event, self.placement.get());
         self.dispatch_own(mapped.as_ref().unwrap_or(event))
@@ -337,7 +337,7 @@ impl SurfaceCanvas {
     pub fn dispatch_own(&self, event: &Event) -> EventResult {
         crate::pointer::placed_by(event, || {
             if self.dispatch_overlays(event) == EventResult::Handled {
-                if matches!(event, Event::PointerMoved { .. }) {
+                if event.leaving().is_some() {
                     crate::covered(|| self.dispatch_tree(event));
                 }
                 return EventResult::Handled;

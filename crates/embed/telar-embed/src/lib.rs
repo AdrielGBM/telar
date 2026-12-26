@@ -211,12 +211,12 @@ impl EmbedInstance {
 
     /// Route a positioned event to the guest's overlay layer (modals/dropdowns) with priority; `true` means an overlay consumed it and the host should not fall through to the content.
     ///
-    /// The host calls this before [`on_event`](Self::on_event) and stops when it returns `true`, so the registries are fed here too — otherwise an event an overlay consumes never reaches them at all. For the same reason a move an overlay takes is handed to the content here, [`covered`](ui_core::covered), so a box hovered under the overlay hears the pointer leave it.
+    /// The host calls this before [`on_event`](Self::on_event) and stops when it returns `true`, so the registries are fed here too — otherwise an event an overlay consumes never reaches them at all. For the same reason a hover an overlay takes, the pointer's or a drag's, is handed to the content here, [`covered`](ui_core::covered), so a box hovered under the overlay hears it leave.
     pub fn dispatch_overlays(&self, event: &Event) -> bool {
         self.observe(event);
         self.canvas.with_entered(|| {
             let taken = self.canvas.dispatch_overlays(event) == EventResult::Handled;
-            if taken && matches!(event, Event::PointerMoved { .. }) {
+            if taken && event.leaving().is_some() {
                 ui_core::covered(|| self.canvas.dispatch_tree(event));
             }
             taken

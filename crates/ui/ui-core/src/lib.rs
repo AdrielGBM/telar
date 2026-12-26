@@ -227,7 +227,8 @@ pub use page_anchor::PageAnchor;
 pub use path::Path;
 pub use pointer::{
     PointerButtons, covered, observe_pointer, peek_pointer_hover, pointer_buttons,
-    pointer_position, reset_pointer, set_pointer_hover, transform_pointer, use_pointer_hover,
+    pointer_occluded, pointer_position, reset_pointer, set_pointer_hover, transform_pointer,
+    use_pointer_hover,
 };
 pub use presence::{Presence, Transition, exits_in_flight_signal};
 pub use press::Press;

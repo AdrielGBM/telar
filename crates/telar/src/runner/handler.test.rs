@@ -1375,6 +1375,78 @@ fn a_press_the_overlay_consumes_never_reaches_the_tree() {
     assert_eq!(heard.get(), 1, "with no overlay the press is the app's");
 }
 
+/// An overlay that has whatever hovers the window for itself.
+#[derive(Default)]
+struct Hovered;
+
+impl DevOverlay for Hovered {
+    fn on_frame<'a>(
+        &mut self,
+        base: &'a [renderer_core::DrawCommand],
+        _window_w: f32,
+        _window_h: f32,
+        _tree_dirty: bool,
+    ) -> std::borrow::Cow<'a, [renderer_core::DrawCommand]> {
+        std::borrow::Cow::Borrowed(base)
+    }
+
+    fn on_event(&mut self, event: &Event) -> ui_tree::OverlayResponse {
+        ui_tree::OverlayResponse {
+            consumed: event.point().is_some(),
+            action: None,
+        }
+    }
+}
+
+#[test]
+fn what_the_dev_overlay_has_hovering_it_leaves_the_app() {
+    struct Hears(Rc<RefCell<Vec<Event>>>, layout_core::NodeId);
+    impl ui_core::LayoutItem for Hears {
+        fn layout_node(&self) -> layout_core::NodeId {
+            self.1
+        }
+    }
+    impl ui_tree::Component for Hears {
+        fn view(&self) -> ui_tree::RenderNode {
+            ui_tree::RenderNode::group([])
+        }
+        fn on_event(&mut self, event: &Event) -> EventResult {
+            self.0.borrow_mut().push(event.clone());
+            EventResult::Ignored
+        }
+    }
+    struct Hearing(Rc<RefCell<Vec<Event>>>);
+    impl App for Hearing {
+        fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+            Box::new(Hears(Rc::clone(&self.0), leaf()))
+        }
+    }
+
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = overlaid::<Hovered>(Box::new(LocalApp(Hearing(Rc::clone(&heard)))));
+    handler.tree = Some(handler.app.mount());
+    let hovers = [
+        Event::PointerMoved {
+            x: 10.0,
+            y: 10.0,
+            source: platform_core::PointerSource::Mouse,
+        },
+        Event::DragOver {
+            x: 10.0,
+            y: 10.0,
+            offer: platform_core::DragOffer::of(
+                &platform_core::DragData::new(),
+                platform_core::DragActions::Copy,
+            ),
+        },
+    ];
+    for hover in hovers {
+        handler.on_event(hover, window.now(), &window);
+    }
+    assert_eq!(*heard.borrow(), [Event::CursorLeft, Event::DragLeft]);
+}
+
 /// A tree that keeps the count each press reached it with.
 struct PressCounts(
     Rc<RefCell<Vec<Option<platform_core::PressCount>>>>,

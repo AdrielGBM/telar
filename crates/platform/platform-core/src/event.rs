@@ -483,6 +483,59 @@ pub enum Event {
     },
 }
 
+impl Event {
+    /// Where on the surface it happened, in logical pixels from the top left corner, for one that has a place: what the pointer does, the wheel it turns, and a drag hovering or dropped. Whatever is drawn on top of a point is offered the event first. `None` for one that belongs to the surface, to the keyboard or to a box it names.
+    pub fn point(&self) -> Option<(f64, f64)> {
+        match self {
+            Self::PointerMoved { x, y, .. }
+            | Self::PointerPressed { x, y, .. }
+            | Self::PointerReleased { x, y, .. }
+            | Self::Scrolled { x, y, .. }
+            | Self::ScrollEnded { x, y }
+            | Self::DragOver { x, y, .. }
+            | Self::Dropped { x, y, .. } => Some((*x, *y)),
+            Self::WindowResized { .. }
+            | Self::WindowCloseRequested
+            | Self::FocusChanged { .. }
+            | Self::CursorEntered
+            | Self::CursorLeft
+            | Self::ScaleFactorChanged { .. }
+            | Self::KeyPressed { .. }
+            | Self::KeyReleased { .. }
+            | Self::Ime(_)
+            | Self::SelectionMoved { .. }
+            | Self::Paste { .. }
+            | Self::DocumentSelected { .. }
+            | Self::Copy
+            | Self::Delete { .. }
+            | Self::ModifiersChanged { .. }
+            | Self::BoxScrolled { .. }
+            | Self::BoxFocused { .. }
+            | Self::FocusLeftBoxes
+            | Self::BoxActivated { .. }
+            | Self::RunActivated { .. }
+            | Self::RunFocused { .. }
+            | Self::InSurface { .. }
+            | Self::AccessAction { .. }
+            | Self::SafeAreaChanged { .. }
+            | Self::SystemPreferencesChanged { .. }
+            | Self::PointerHoverChanged { .. }
+            | Self::LocationChanged { .. }
+            | Self::DragLeft
+            | Self::DragEnded { .. } => None,
+        }
+    }
+
+    /// For one that says what hovers the surface and where, the pointer or a drag, the event that says it is gone: what content hears in its place once something drawn over it has the hover. `None` for every other event, which content that is covered does not hear at all.
+    pub fn leaving(&self) -> Option<Self> {
+        match self {
+            Self::PointerMoved { .. } => Some(Self::CursorLeft),
+            Self::DragOver { .. } => Some(Self::DragLeft),
+            _ => None,
+        }
+    }
+}
+
 /// How far a pointer may travel from where it went down, in logical pixels, and still be a tap rather than a drag or a scroll: the touch slop Android documents for its views, 8 dp. One number for every layer that tells the two apart, a press, a scroll moving what was pressed and the document capturing the pointer alike, so no stroke is a scroll to one and a tap to another.
 pub const TAP_SLOP: f32 = 8.0;
 

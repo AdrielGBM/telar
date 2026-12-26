@@ -39,7 +39,7 @@ impl HotTree {
         followed.unwrap_or_else(|| self.tree.list.on_event(event) == EventResult::Handled)
     }
 
-    /// [`on_event`](Self::on_event) for a move the overlay layer took, with everything in the tree covered; see [`ui_core::covered`].
+    /// [`on_event`](Self::on_event) for a hover the overlay layer took, with everything in the tree covered; see [`ui_core::covered`].
     pub fn on_covered_event(&mut self, event: &Event) {
         ui_core::covered(|| self.tree.list.on_event(event));
     }

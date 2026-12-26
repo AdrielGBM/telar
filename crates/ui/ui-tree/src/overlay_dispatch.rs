@@ -1,8 +1,8 @@
-//! Priority pointer and wheel routing for overlays: modals, dropdowns, toasts.
+//! Priority routing for overlays of what the pointer, the wheel and a drag from anywhere do: modals, dropdowns, toasts.
 //!
 //! Overlays paint on top (their draw commands are hoisted to the end at compose time, see `segment.rs`), but event dispatch is an in-tree, document-order `on_event` walk. An overlay declared deep in the tree would therefore be reached *late* in the walk — background content earlier in document order would hit-test the same point first and steal the click, and nothing would stop a press from reaching the content *behind* a modal.
 //!
-//! This registry closes that gap by mirroring the compose-time hoist in the event layer: an [`Overlay`] registers an [`OverlaySink`], and the top-level dispatcher ([`ComponentList::on_event`]) consults the registry *before* walking the tree. A positioned pointer event whose point falls inside an overlay's content is dispatched to that overlay (topmost first) and consumed — so the tree walk never runs for it and the content behind is blocked. The wheel is routed the same way, by the point it turns over, so the page behind a modal stays still. A press outside every overlay falls through to the tree as before, so a scrim that fills the viewport reads as a modal (blocks everything) while a small toast blocks only clicks that actually land on it — the content rect is the coarse barrier.
+//! This registry closes that gap by mirroring the compose-time hoist in the event layer: an [`Overlay`] registers an [`OverlaySink`], and the top-level dispatcher ([`ComponentList::on_event`]) consults the registry *before* walking the tree. An event with a [point](Event::point) that falls inside an overlay's content is dispatched to that overlay (topmost first) and consumed — so the tree walk never runs for it and the content behind is blocked. The wheel and a file dragged over the window are routed the same way, by the point they are over, so the page behind a modal neither scrolls nor takes the file. A press outside every overlay falls through to the tree as before, so a scrim that fills the viewport reads as a modal (blocks everything) while a small toast blocks only clicks that actually land on it — the content rect is the coarse barrier.
 //!
 //! Click-through: an overlay may opt out of blocking ([`OverlaySink::blocking`] = false). Then, even for a point inside its content rect, the event is consumed only when one of its children actually handles it; otherwise it falls through to the overlays/tree behind. This is how a full-viewport toast or tooltip layer stays non-modal — clicks on its transparent area reach the page, only its visible panel captures.
 //!
@@ -50,7 +50,9 @@ struct OverlayRegistry {
     // Set on every press, cleared on release.
     captured: Option<Capture>,
     // Every overlay the last move was dispatched to, so the next one that is not tells it the pointer left.
-    hovered: Vec<u64>,
+    under_pointer: Vec<u64>,
+    // The same for the drag from this app or another that hovers the surface.
+    under_drag: Vec<u64>,
     next_id: u64,
 }
 
@@ -68,7 +70,8 @@ impl OverlayRegistry {
         Self {
             entries: Vec::new(),
             captured: None,
-            hovered: Vec::new(),
+            under_pointer: Vec::new(),
+            under_drag: Vec::new(),
             next_id: 0,
         }
     }
@@ -88,44 +91,43 @@ pub fn register_overlay(sink: Rc<dyn OverlaySink>) -> u64 {
 pub fn unregister_overlay(id: u64) {
     with_overlays(|r| {
         r.entries.retain(|(entry_id, _)| *entry_id != id);
-        r.hovered.retain(|hovered| *hovered != id);
+        r.under_pointer.retain(|reached| *reached != id);
+        r.under_drag.retain(|reached| *reached != id);
         if r.captured == Some(Capture::Overlay(id)) {
             r.captured = None;
         }
     });
 }
 
-/// Where on the surface `event` happened, for one the overlays are offered ahead of the tree: what the pointer does and what the wheel does under it. `None` for every other event, which the tree's own walk carries into them.
-pub fn overlay_point(event: &Event) -> Option<(f32, f32)> {
-    match event {
-        Event::PointerPressed { x, y, .. }
-        | Event::PointerMoved { x, y, .. }
-        | Event::PointerReleased { x, y, .. }
-        | Event::Scrolled { x, y, .. }
-        | Event::ScrollEnded { x, y } => Some((*x as f32, *y as f32)),
-        _ => None,
-    }
-}
-
-/// Routes a positioned pointer event to the overlay layer with priority over the main tree. Returns `Handled` when an overlay consumed the event (the caller then skips the tree walk, blocking content behind the overlay — but for a move, which the tree still hears with everything in it covered, so a box hovered under the overlay hears the pointer leave it) and `Ignored` when it should fall through to the tree (no overlays, a gesture pressed in the tree, or a press outside every overlay). The wheel is offered where the pointer is, whatever gesture is under way: a modal keeps the turns it does not scroll by, and a click-through overlay lets through those no child took. Every other event returns `Ignored`, so keyboard and `CursorLeft` keep broadcasting through the tree.
+/// Routes an event with a [point](Event::point) to the overlay layer with priority over the main tree. Returns `Handled` when an overlay consumed the event (the caller then skips the tree walk, blocking content behind the overlay — but for a hover, the pointer's or a drag's ([`Event::leaving`]), which the tree still hears with everything in it covered, so a box hovered under the overlay hears it leave) and `Ignored` when it should fall through to the tree (no overlays, a gesture pressed in the tree, or a press outside every overlay). The wheel and a drag are offered where they are, whatever gesture is under way: a modal keeps the turns it does not scroll by and the files it does not take, a click-through overlay lets through what no child took, and a fixed layer, a part of the page, lets through the turns nothing in it scrolls by. Every other event returns `Ignored`, so keyboard and `CursorLeft` keep broadcasting through the tree.
 ///
-/// A move reaches only the overlays it lands on, where the tree broadcasts one to every box. So an overlay the previous move reached and this one does not is sent [`Event::CursorLeft`], which is how its hover settles once the pointer is off it.
+/// A hover reaches only the overlays it lands on, where the tree broadcasts one to every box. So an overlay the previous one reached and this one does not is sent the event that says it [left](Event::leaving), which is how its hover settles once the pointer or the drag is off it.
 pub fn dispatch_overlays(event: &Event) -> EventResult {
-    if matches!(event, Event::CursorLeft) {
-        // The tree walk carries it into every overlay's content, so nothing here has to be told twice.
-        with_overlays(|r| r.hovered.clear());
-        return EventResult::Ignored;
+    // The tree walk carries either into every overlay's content, so nothing here has to be told twice.
+    match event {
+        Event::CursorLeft => with_overlays(|r| r.under_pointer.clear()),
+        Event::DragLeft => with_overlays(|r| r.under_drag.clear()),
+        _ => {}
     }
     // Asked before the snapshot below, which is not free: taking it for a key press cloned the whole registry to answer `Ignored`.
-    let Some(at) = overlay_point(event) else {
+    let Some((x, y)) = event.point() else {
         return EventResult::Ignored;
     };
     // Snapshot and drop the borrow before dispatching: a handler may write signals whose deferred flush registers or unregisters an overlay, which would re-enter the borrow.
     let (entries, captured) = with_overlays_ref(|r| (r.entries.clone(), r.captured));
     let mut reached = Vec::new();
+    let at = (x as f32, y as f32);
     let result = route(&entries, captured, event, at, &mut reached);
-    if matches!(event, Event::PointerMoved { .. }) {
-        leave_unreached(reached);
+    match event {
+        Event::PointerMoved { .. } => {
+            leave_unreached(|r| &mut r.under_pointer, reached, &Event::CursorLeft)
+        }
+        Event::DragOver { .. } => leave_unreached(|r| &mut r.under_drag, reached, &Event::DragLeft),
+        Event::Dropped { .. } => {
+            leave_unreached(|r| &mut r.under_drag, reached, &Event::DragLeft);
+            with_overlays(|r| r.under_drag.clear());
+        }
+        _ => {}
     }
     result
 }
@@ -141,9 +143,10 @@ fn route(
     let press = matches!(event, Event::PointerPressed { .. });
     let release = matches!(event, Event::PointerReleased { .. });
     let wheel = matches!(event, Event::Scrolled { .. } | Event::ScrollEnded { .. });
+    let of_a_gesture = release || matches!(event, Event::PointerMoved { .. });
 
     // A gesture stays where it began wherever the pointer goes, until it is released.
-    match captured.filter(|_| !press && !wheel) {
+    match captured.filter(|_| of_a_gesture) {
         Some(Capture::Tree) => {
             if release {
                 with_overlays(|r| r.captured = None);
@@ -165,7 +168,7 @@ fn route(
         None => {}
     }
 
-    // Topmost first: the overlays, then the layers fixed under them. A modal consumes the event over its whole barrier; a click-through overlay only where a child took it, otherwise the walk continues below and ultimately to the tree.
+    // Topmost first: the overlays, then the layers fixed under them. A modal consumes the event over its whole barrier; a click-through overlay only where a child took it, and a fixed layer the wheel only where a child scrolled by it, otherwise the walk continues below and ultimately to the tree.
     let overlays = entries.iter().rev().filter(|(_, sink)| !sink.fixed());
     let layers = entries.iter().rev().filter(|(_, sink)| sink.fixed());
     for (id, sink) in overlays.chain(layers) {
@@ -174,7 +177,7 @@ fn route(
         }
         reached.push(*id);
         let handled = sink.dispatch(event) == EventResult::Handled;
-        if sink.blocking() || handled {
+        if handled || (sink.blocking() && !(wheel && sink.fixed())) {
             if press {
                 // So following moves and releases route here wherever the pointer goes.
                 with_overlays(|r| r.captured = Some(Capture::Overlay(*id)));
@@ -196,24 +199,24 @@ pub fn drawn_by_overlays() -> Vec<Rect> {
     sinks.iter().flat_map(|sink| sink.drawn_boxes()).collect()
 }
 
-/// Makes `reached` the overlays under the pointer, and sends every one the previous move reached and this one did not [`Event::CursorLeft`].
-fn leave_unreached(reached: Vec<u64>) {
-    // Read after the dispatch, so an overlay the move itself took down is not told anything.
-    let left: Vec<Rc<dyn OverlaySink>> = with_overlays(|r| {
-        let previous = std::mem::replace(&mut r.hovered, reached);
-        previous
-            .into_iter()
-            .filter(|id| !r.hovered.contains(id))
-            .filter_map(|id| {
-                r.entries
-                    .iter()
-                    .find(|(entry, _)| *entry == id)
-                    .map(|(_, sink)| Rc::clone(sink))
-            })
+/// Makes `reached` the overlays `under` a hover, and sends every one the hover reached before and not now `left`.
+fn leave_unreached(
+    under: fn(&mut OverlayRegistry) -> &mut Vec<u64>,
+    reached: Vec<u64>,
+    left: &Event,
+) {
+    // Read after the dispatch, so an overlay the hover itself took down is not told anything.
+    let unreached: Vec<Rc<dyn OverlaySink>> = with_overlays(|r| {
+        let mut previous = std::mem::replace(under(r), reached.clone());
+        previous.retain(|id| !reached.contains(id));
+        r.entries
+            .iter()
+            .filter(|(id, _)| previous.contains(id))
+            .map(|(_, sink)| Rc::clone(sink))
             .collect()
     });
-    for sink in left {
-        sink.dispatch(&Event::CursorLeft);
+    for sink in unreached {
+        sink.dispatch(left);
     }
 }
 

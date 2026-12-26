@@ -194,7 +194,7 @@ pub fn reset_pointer() {
 /// Whether the move being dispatched right now landed on something drawn in front of this widget.
 ///
 /// A move is broadcast to every child, not only the one under the pointer, because a widget that armed a press or began a drag has to keep receiving them after the pointer leaves its box (pointer capture). That is right for the gesture and wrong for hover: two overlapping boxes would both read the same move as *the pointer is over me*, and a viewport would highlight the face behind the panel the user is pointing at. The container marks the covered subtrees as it broadcasts, and the widgets that track hover ask here.
-pub(crate) fn pointer_occluded() -> bool {
+pub fn pointer_occluded() -> bool {
     OCCLUDED.with(|c| c.get())
 }
 
@@ -211,24 +211,12 @@ pub(crate) fn occlude() -> OccludedGuard {
     OccludedGuard(OCCLUDED.with(|c| c.replace(true)))
 }
 
-/// Runs `dispatch` with everything it reaches covered, as a container covers the children stacked under a sibling: how a tree hears a move the overlay layer took.
+/// Runs `dispatch` with everything it reaches covered, as a container covers the children stacked under a sibling: how a tree hears a hover the overlay layer took, the pointer's or a drag's ([`Event::leaving`]).
 ///
-/// The tree is told rather than skipped, because a move is the only way a box hears the pointer go: skipped, a box hovered when the pointer slid onto a dropdown or a bar fixed over it would keep its hover and its cursor until the pointer came back. Covered, its hover settles, and a gesture it is running keeps tracking the pointer.
+/// The tree is told rather than skipped, because a hover is the only way a box hears that it went: skipped, a box hovered when the pointer slid onto a dropdown or a bar fixed over it would keep its hover and its cursor until the pointer came back. Covered, its hover settles, and a gesture it is running keeps tracking the pointer.
 pub fn covered<R>(dispatch: impl FnOnce() -> R) -> R {
     let _covered = occlude();
     dispatch()
-}
-
-pub(crate) fn pointer_coords(event: &Event) -> Option<(f64, f64)> {
-    match event {
-        Event::PointerMoved { x, y, .. } => Some((*x, *y)),
-        Event::PointerPressed { x, y, .. } => Some((*x, *y)),
-        Event::PointerReleased { x, y, .. } => Some((*x, *y)),
-        Event::Scrolled { x, y, .. } => Some((*x, *y)),
-        Event::DragOver { x, y, .. } => Some((*x, *y)),
-        Event::Dropped { x, y, .. } => Some((*x, *y)),
-        _ => None,
-    }
 }
 
 /// Applies the full affine inverse of `matrix` to all pointer-coordinate events. Returns `None` for non-pointer events or when `matrix` is degenerate (det ≈ 0), so callers fall back to the original.
@@ -337,7 +325,9 @@ pub(crate) fn through_cut(
     rect: Rect,
     deliver: impl FnOnce(&Event) -> EventResult,
 ) -> EventResult {
-    let outside = pointer_coords(event).is_some_and(|(x, y)| !rect.contains(x as f32, y as f32));
+    let outside = event
+        .point()
+        .is_some_and(|(x, y)| !rect.contains(x as f32, y as f32));
     if !outside {
         return deliver(event);
     }
@@ -345,6 +335,8 @@ pub(crate) fn through_cut(
         Event::PointerMoved { .. } | Event::PointerReleased { .. } | Event::DragOver { .. } => {
             covered(|| deliver(event))
         }
+        // Whichever box the scroll was of carries it on, wherever the pointer went meanwhile.
+        Event::ScrollEnded { .. } => deliver(event),
         _ => EventResult::Ignored,
     }
 }
@@ -368,7 +360,7 @@ fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> Event
     ) {
         // The others still get the move too, for gestures already running, but under the occlusion mark.
         let stacking = Stacking::of(children);
-        let point = pointer_coords(event).map(|(x, y)| (x as f32, y as f32));
+        let point = event.point().map(|(x, y)| (x as f32, y as f32));
         let reaching = point.and_then(|(x, y)| reaching(children, &stacking, x, y));
         let over =
             point.and_then(|(x, y)| stacking.top_down().find(|&i| covers(&children[i], x, y)));
@@ -389,7 +381,10 @@ fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> Event
             EventResult::Ignored
         };
     }
-    let Some((x, y)) = pointer_coords(event).map(|(x, y)| (x as f32, y as f32)) else {
+    let point = event
+        .point()
+        .filter(|_| !matches!(event, Event::ScrollEnded { .. }));
+    let Some((x, y)) = point.map(|(x, y)| (x as f32, y as f32)) else {
         return dispatch_to_children(children, event);
     };
     let stacking = Stacking::of(children);

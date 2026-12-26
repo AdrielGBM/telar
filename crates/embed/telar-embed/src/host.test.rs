@@ -729,6 +729,20 @@ fn a_drop_the_guest_takes_is_accepted_by_the_hosts_surface_and_delivered_to_it()
 }
 
 #[test]
+fn a_drag_over_what_the_host_draws_on_the_guest_has_left_it() {
+    let embed = pads();
+    embed.on_event(&over(ON_TARGET.0, ON_TARGET.1));
+    platform_core::take_window_commands();
+    ui_core::covered(|| embed.on_event(&over(ON_TARGET.0, ON_TARGET.1)));
+    assert_eq!(
+        platform_core::take_window_commands(),
+        [],
+        "the guest takes nothing under what covers it"
+    );
+    assert_eq!(told(&embed), ["heard the drag leave", "left"]);
+}
+
+#[test]
 fn a_drag_beside_the_guest_has_left_it_and_a_drop_there_never_reaches_it() {
     let embed = pads();
     embed.on_event(&over(ON_TARGET.0, ON_TARGET.1));

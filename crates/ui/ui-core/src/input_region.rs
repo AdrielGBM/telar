@@ -1106,8 +1106,7 @@ fn grown(rect: Rect, by: Insets) -> Rect {
 
 /// The rect the point of `event` finds `node` in, `laid` being where the box is laid out in the space that point is in: the box's grown area where the point lies in it and the box wins it there (see [`Grown`]), and `laid` everywhere else. What a press, a release, a move or a drop is tested against.
 pub(crate) fn target_for(node: NodeId, laid: Rect, event: &Event) -> Rect {
-    let Some((x, y)) = crate::pointer::pointer_coords(event).map(|(x, y)| (x as f32, y as f32))
-    else {
+    let Some((x, y)) = event.point().map(|(x, y)| (x as f32, y as f32)) else {
         return laid;
     };
     if laid.contains(x, y) {
@@ -1537,7 +1536,7 @@ fn merge(mut rects: Vec<Rect>) -> Vec<Rect> {
     }
 }
 
-/// A move is routed as the pointer leaving, so a hover held inside the withheld subtree settles.
+/// A hover is routed as its leaving, so one held inside the withheld subtree settles.
 pub(crate) fn withhold(event: &Event, route: impl FnOnce(&Event) -> EventResult) -> EventResult {
     match event {
         Event::PointerPressed { .. }
@@ -1545,9 +1544,7 @@ pub(crate) fn withhold(event: &Event, route: impl FnOnce(&Event) -> EventResult)
         | Event::Dropped { .. }
         | Event::KeyPressed { .. }
         | Event::KeyReleased { .. } => EventResult::Ignored,
-        Event::PointerMoved { .. } => route(&Event::CursorLeft),
-        Event::DragOver { .. } => route(&Event::DragLeft),
-        _ => route(event),
+        _ => route(event.leaving().as_ref().unwrap_or(event)),
     }
 }
 

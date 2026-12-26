@@ -193,14 +193,21 @@ impl LoadedEmbed {
         taken
     }
 
-    /// `event` as the guest is to hear it: a box event of the host's window under the guest's own naming, `None` for one of another surface or one whose surface the guest no longer draws; a drag outside its area as having left it, and nothing once it was told so; the end of a drag only while one it started is in flight.
+    /// `event` as the guest is to hear it: a box event of the host's window under the guest's own naming, `None` for one of another surface or one whose surface the guest no longer draws; a drag outside its area or under something the host draws over it as having left it, and nothing once it was told so; the pointer under something the host draws over it as having left it, unless a button is held, which may be a gesture of the guest's; the end of a drag only while one it started is in flight.
     fn for_guest<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
         match event {
             Event::InSurface { .. } => self.boundary.foreign_event(event).map(Cow::Owned),
-            Event::DragOver { x, y, .. } | Event::Dropped { x, y, .. } if !self.covers(*x, *y) => {
+            Event::DragOver { x, y, .. } | Event::Dropped { x, y, .. }
+                if !self.covers(*x, *y) || ui_core::pointer_occluded() =>
+            {
                 self.drag_hovers
                     .get()
                     .then_some(Cow::Owned(Event::DragLeft))
+            }
+            Event::PointerMoved { .. }
+                if ui_core::pointer_occluded() && !ui_core::pointer_buttons().any() =>
+            {
+                Some(Cow::Owned(Event::CursorLeft))
             }
             Event::DragLeft => self.drag_hovers.get().then_some(Cow::Borrowed(event)),
             Event::DragEnded { .. } => self.drag_started.get().then_some(Cow::Borrowed(event)),

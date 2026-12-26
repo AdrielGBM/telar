@@ -441,8 +441,7 @@ impl OverlaySink for OverlaySinkImpl {
         if self.holds != Holds::OwnBoxes || result == EventResult::Handled {
             return result;
         }
-        let Some((x, y)) = crate::pointer::pointer_coords(event).map(|(x, y)| (x as f32, y as f32))
-        else {
+        let Some((x, y)) = event.point().map(|(x, y)| (x as f32, y as f32)) else {
             return result;
         };
         if self.covers(x, y) {
@@ -1000,7 +999,7 @@ impl Component for Overlay {
 
     fn on_event(&mut self, event: &Event) -> EventResult {
         // Positioned pointer events already arrive with priority through the overlay registry, so dispatching them here too would double-fire. Non-positioned ones still flow through the tree.
-        if ui_tree::overlay_point(event).is_some() {
+        if event.point().is_some() {
             return EventResult::Ignored;
         }
         if !receives_input(self.content) {
@@ -1048,6 +1047,10 @@ mod styled_tests;
 #[cfg(test)]
 #[path = "overlay.disclosed.test.rs"]
 mod disclosed_tests;
+
+#[cfg(test)]
+#[path = "overlay.drag.test.rs"]
+mod drag_tests;
 
 #[cfg(test)]
 #[path = "overlay.wheel.test.rs"]

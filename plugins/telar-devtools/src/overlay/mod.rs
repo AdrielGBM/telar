@@ -233,7 +233,10 @@ impl Overlay {
                 self.dispatch(event);
                 CONSUMED
             }
-            Event::Scrolled { x, y, .. } | Event::ScrollEnded { x, y }
+            Event::Scrolled { x, y, .. }
+            | Event::ScrollEnded { x, y }
+            | Event::DragOver { x, y, .. }
+            | Event::Dropped { x, y, .. }
                 if self.claims(*x as f32, *y as f32) =>
             {
                 self.dispatch(event);

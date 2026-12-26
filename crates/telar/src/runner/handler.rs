@@ -376,7 +376,7 @@ where
         app.event_batch(|| {
             // Overlays paint on top, so positioned events must reach them first; registry is consulted via the bridge before tree dispatch.
             if app.dispatch_overlays(event) {
-                if let (Event::PointerMoved { .. }, Some(tree)) = (event, tree.as_mut()) {
+                if let (Some(_), Some(tree)) = (event.leaving(), tree.as_mut()) {
                     tree.on_covered_event(event);
                 }
                 EventResult::Handled
@@ -1247,6 +1247,10 @@ where
         }
         let hovering = matches!(event, Event::DragOver { .. });
         if overlay.consumed {
+            // The dev overlay has the hover now, so what the app had under it hears it leave.
+            if let Some(left) = event.leaving() {
+                self.dispatch_to_app(&left);
+            }
             if hovering {
                 window.answer_drag(None);
             }

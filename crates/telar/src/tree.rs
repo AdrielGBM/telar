@@ -43,7 +43,7 @@ pub trait UiTree {
     /// Handles one event, reporting whether the tree took it.
     fn on_event(&mut self, event: &Event) -> EventResult;
 
-    /// Hands the tree a move the overlay layer took, with everything in it covered; see [`ui_core::covered`].
+    /// Hands the tree a hover the overlay layer took, the pointer's or a drag's, with everything in it covered; see [`ui_core::covered`].
     fn on_covered_event(&mut self, event: &Event);
 
     /// The composed draw commands for this frame.
