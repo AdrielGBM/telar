@@ -457,3 +457,16 @@ fn what_is_nested_too_deep_is_read_as_plain_words() {
         MAX_NESTING
     );
 }
+
+#[test]
+fn a_picture_with_no_words_ends_a_paragraph_after_a_space() {
+    let blocks = parse("See ![](/x)");
+    let BlockKind::Words(words) = &blocks[0].kind else {
+        panic!("{blocks:?}");
+    };
+    assert_eq!(&*words.text, "See");
+    assert!(matches!(
+        words.runs.last().unwrap().held,
+        Some(Held::Picture(_))
+    ));
+}

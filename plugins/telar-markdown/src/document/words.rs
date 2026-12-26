@@ -181,13 +181,12 @@ impl OpenWords {
     fn trim_end(&mut self) {
         let end = self.text.trim_end().len();
         self.text.truncate(end);
-        while let Some(mut last) = self.runs.pop() {
-            last.range = last.range.start.min(end)..last.range.end.min(end);
-            if !last.range.is_empty() || matches!(last.held, Some(Held::Picture(_))) {
-                self.runs.push(last);
-                break;
-            }
+        let past = self.runs.iter_mut().rev();
+        for run in past.take_while(|run| run.range.end > end) {
+            run.range = run.range.start.min(end)..end;
         }
+        self.runs
+            .retain(|run| !run.range.is_empty() || matches!(run.held, Some(Held::Picture(_))));
     }
 }
 
