@@ -7,7 +7,7 @@ element group
         clip 0,0 900x1400
           matrix 1,0,0,1,0,0
             element group
-              element main
+              element group
                 element group
                   element group
                     matrix 1,0,0,1,32,32

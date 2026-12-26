@@ -13,7 +13,6 @@ anchor = "اللغات"
 
 [shell]
 subtitle = "دليل الواجهة البرمجية"
-menu = "القائمة"
 contents = "المحتويات"
 search = "بحث"
 no_results = "لا يوجد قسم يطابق «{query}»"

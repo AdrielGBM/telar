@@ -9,7 +9,6 @@ anchor = "languages"
 
 [shell]
 subtitle = "API guide"
-menu = "Menu"
 contents = "Contents"
 search = "Search"
 no_results = "No section matches “{query}”"

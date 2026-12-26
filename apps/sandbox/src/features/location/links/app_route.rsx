@@ -1,5 +1,10 @@
 [logic]
-let page = signal(1u32);
+use crate::core::contents::Section;
+
+let sections: Vec<Section> = Section::all().collect();
+let count = sections.len();
+let at = signal(0usize);
+let section = memo(move || sections[at.get()]);
 
 [style]
 @link_box
@@ -11,6 +16,6 @@ let page = signal(1u32);
 
 [view]
 row gap:10 align:center wrap
-    box @link_box to:Location::root().segment("links").segment($page.to_string()) hover_style(fill:$theme.border)
-        text "Open /links/{$page}" color:$theme.primary
-    button label:"Next page" variant:ghost on_press:(|_| page.set(page.get() + 1))
+    box @link_box to:$section hover_style(fill:$theme.border)
+        text "Open {$section.title()}" color:$theme.primary
+    button label:"Next section" variant:ghost on_press:(|_| at.set((at.get() + 1) % count))

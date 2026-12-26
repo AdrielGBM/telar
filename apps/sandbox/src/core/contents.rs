@@ -1,6 +1,16 @@
 //! What the guide holds: its areas, the sections under each, and the concepts each section shows.
 
-use telar::{LayoutError, LayoutItem, t};
+use telar::{LayoutError, LayoutItem, Location, Route, t};
+use telar_navigate::Navigator;
+
+/// The sections read, the one shown last, handed to everything the guide shows: its address follows it.
+#[derive(Clone, Copy, telar::Context)]
+pub struct Guide(pub Navigator<Section>);
+
+/// Where a concept's file stands under `src/features`: its area and its section, which are the section's address too.
+fn folders(file: &str) -> impl Iterator<Item = &str> {
+    file.split('/').take(2)
+}
 
 /// One concept: a live example built from its own `.rsx` file, the source of that file, and what it shows.
 pub struct Concept {
@@ -338,6 +348,27 @@ impl Section {
                 .concepts
                 .iter()
                 .any(|concept| found(concept.title) || found(concept.about))
+    }
+}
+
+impl Route for Section {
+    fn to_location(&self) -> Location {
+        Location::from_segments(folders(self.page().concepts[0].file))
+    }
+
+    fn from_location(location: &Location) -> Option<Self> {
+        if location.segments().is_empty() {
+            return Section::all().next();
+        }
+        Section::all().find(|section| section.to_location().segments() == location.segments())
+    }
+
+    fn title(&self) -> Option<String> {
+        Some(Section::title(*self))
+    }
+
+    fn pages() -> Vec<Self> {
+        Section::all().collect()
     }
 }
 

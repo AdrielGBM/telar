@@ -7,63 +7,30 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
+#[allow(unused_imports)] use crate::core::contents::{Guide, Section};
 
 #[derive(::telar::Props)]
 pub struct FollowLocationProps {}
-
-#[allow(dead_code)]
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Pane {
-    Overview,
-    Pricing,
-    Team,
-}
-
-#[allow(dead_code)]
-impl Pane {
-    const ALL: [Pane; 3] = [Pane::Overview, Pane::Pricing, Pane::Team];
-
-    fn slug(self) -> &'static str {
-        match self {
-            Pane::Overview => "overview",
-            Pane::Pricing => "pricing",
-            Pane::Team => "team",
-        }
-    }
-}
-
-#[allow(dead_code)]
-impl Route for Pane {
-    fn to_location(&self) -> Location {
-        Location::from_segments(["address", self.slug()])
-    }
-
-    fn from_location(location: &Location) -> Option<Self> {
-        match location.segments() {
-            [section, slug] if section == "address" => {
-                Pane::ALL.into_iter().find(|pane| pane.slug() == slug)
-            }
-            _ => None,
-        }
-    }
-}
 
 #[allow(dead_code, unused_variables, unused_mut)]
 pub fn follow_location(props: FollowLocationProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let panes = Navigator::new(Pane::Overview).follow_location();
-    let address = memo(move || location_format().format(&panes.location()));
-    let depth = memo(move || panes.depth());
+    // The guide's root makes this stack and hands it down; the example shown alone makes its own.
+    let sections = use_context::<Guide>().map_or_else(
+        || Navigator::new(Section::Address).follow_location(),
+        |guide| guide.0,
+    );
+    let address = memo(move || location_format().format(&sections.location()));
+    let depth = memo(move || sections.depth());
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Overview").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Overview) } }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Pricing").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Pricing) } }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Team").on_press({ let panes = panes.clone(); move |_| { panes.push(Pane::Team) } }).build())?;
-            let __node_3 = button(ButtonProps::props().label("Back").variant(::telar::__markup::kw::ghost).on_press(move |_| { navigate_back(); }).build())?;
-            Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2, __node_3])?
+            let __node_0 = button(ButtonProps::props().__follow_label(move || Reactive::of(|| Section::Links.title())).on_press({ let sections = sections.clone(); move |_| { sections.push(Section::Links) } }).build())?;
+            let __node_1 = button(ButtonProps::props().__follow_label(move || Reactive::of(|| Section::CurrentPlace.title())).on_press({ let sections = sections.clone(); move |_| { sections.push(Section::CurrentPlace) } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("Back").variant(::telar::__markup::kw::ghost).on_press(move |_| { navigate_back(); }).build())?;
+            Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2])?
         };
         let __text_0 = {
             Text::declaring(

@@ -1,22 +1,13 @@
 [logic]
-use crate::core::contents::Section;
-use crate::core::navigation::{NavigationProps, navigation};
 use crate::core::theme::SandboxTheme;
 
-/// The bar across the top of the guide: its name, the theme and the language it is read in, and on a narrow surface the button that opens the contents in a drawer.
+/// The bar across the top of the guide: the button that shows and hides the contents, its name, and the theme and the language it is read in.
 pub struct Props {
-    pub wide: Memo<bool>,
-    pub drawer_open: RwSignal<bool>,
-    pub chosen: RwSignal<Option<Section>>,
+    pub contents: SidebarContext,
 }
 
-/// What the drawer's panel spends around its body: its title row and its padding.
-const DRAWER_CHROME: f32 = 120.0;
-
-let wide = props.wide;
-let chosen = props.chosen;
-// The drawer scrolls its body as a whole, out of reach of the list revealing its own cursor; held to the surface's height, the list scrolls itself.
-let contents_height = memo(|| (use_surface_height() - DRAWER_CHROME).max(DRAWER_CHROME));
+let contents = props.contents;
+let wide = memo(move || !contents.in_drawer());
 
 // The selects keep what is chosen in signals of their own, which follow the mode and the locale wherever those change: the system's scheme and the address move them too.
 let theme_choice = signal(use_mode());
@@ -36,11 +27,7 @@ effect(move || {
 
 [view]
 row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:$theme.surface stroke:$theme.border stroke_width_bottom:1
-    if !$wide
-        drawer open:props.drawer_open side:start title:t!("shell.contents")
-            button slot:"trigger" icon:"lucide:menu" label:t!("shell.menu") variant:ghost tone:ink
-            col height:$contents_height
-                navigation chosen:chosen
+    sidebar_trigger sidebar:contents label:t!("shell.contents")
     row gap:8 align:center grow:1 min_width:0
         if $wide
             icon name:"lucide:triangle" icon_size:20 color:$theme.ink a11y:hidden

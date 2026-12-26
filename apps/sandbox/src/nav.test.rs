@@ -17,10 +17,10 @@ pub fn has_ancestor_with_role(nodes: &[AccessNode], mut at: Option<usize>, role:
     false
 }
 
-/// The section titled `title` among the contents, as a reader finds it.
-pub fn section_option<'a>(nodes: &'a [AccessNode], title: &str) -> Option<&'a AccessNode> {
+/// The link to the section titled `title` in the contents, as a reader finds it.
+pub fn section_link<'a>(nodes: &'a [AccessNode], title: &str) -> Option<&'a AccessNode> {
     nodes.iter().find(|node| {
-        node.role == Role::Option
+        node.role.link().is_some()
             && node.name == title
             && has_ancestor_with_role(nodes, node.parent, Role::Navigation)
     })
@@ -29,7 +29,7 @@ pub fn section_option<'a>(nodes: &'a [AccessNode], title: &str) -> Option<&'a Ac
 /// The center of the section titled `title` in the contents, in window coordinates, read from the access snapshot so a press lands wherever layout puts it.
 pub fn section_center(tree: &ComponentList, title: &str) -> (f64, f64) {
     let nodes = telar::inspect::snapshot(&tree.commands());
-    let option = section_option(&nodes, title)
+    let link = section_link(&nodes, title)
         .unwrap_or_else(|| panic!("no section titled {title:?} in the contents"));
-    center(option)
+    center(link)
 }

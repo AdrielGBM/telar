@@ -9,100 +9,98 @@
 #[allow(unused_imports)] use crate::*;
 #[allow(unused_imports)] use crate::core::contents::{Area, Section};
 
-/// The guide's contents: a search field over every section, grouped by area, the one chosen being the one read.
+/// The guide's contents: a link to each section `query` finds, grouped by area, the one read marked.
 #[derive(::telar::Props)]
 pub struct NavigationProps {
-    pub chosen: RwSignal<Option<Section>>,
+    pub guide: Navigator<Section>,
+    #[props(into)]
+    pub query: Reactive<String>,
 }
 
-/// The guide's contents: a search field over every section, grouped by area, the one chosen being the one read.
+/// The guide's contents: a link to each section `query` finds, grouped by area, the one read marked.
 #[allow(dead_code, unused_variables, unused_mut)]
 pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let query = telar::signal_auto!(String::new());
+    let guide = props.guide;
+    let query = props.query;
     let found = memo(move || {
         let query = query.get();
         Section::all()
             .filter(|section| section.matches(&query))
             .collect::<Vec<_>>()
     });
+    let areas = memo(move || {
+        found.with(|found| {
+            Area::ALL
+                .into_iter()
+                .filter(|area| found.iter().any(|section| section.area() == *area))
+                .collect::<Vec<_>>()
+        })
+    });
     let none_found = memo(move || t!("shell.no_results", query = query.get().trim()));
 
     let __col_0 = {
+        let mut __slots: Vec<ChildSlot> = Vec::new();
         let __node_0 = {
-            let __recipe_leading = ::telar::__markup::markup(
-                {
-                    let theme = theme.clone();
-                move |__m| {
-                    ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).icon_size(::telar::__markup::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
-                    Ok(())
-                }
-                }
-            );
-            text_input(::telar::__markup::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
-        };
-        place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)))?;
-        let __node_2 = {
-            let __recipe_children = ::telar::__markup::markup(
-                {
-                    let found = found.clone();
-                move |__m| {
-                    {
-                        let found = found.clone();
-                    ::telar::__markup::MarkupFlow::repeat(
-                        __m,
-                        { let __runs = ::std::cell::Cell::new(0u64); move || { let _ = &(Area::ALL); __runs.set(__runs.get() + 1); __runs.get() } },
-                        move |__m| { let found = ::core::clone::Clone::clone(&found); 
-                            for area in Area::ALL {
-                                let area = area.to_owned();
-                                {
-                                    let __recipe_children = ::telar::__markup::markup(
-                                        {
-                                            let found = found.clone();
-                                            let area = area.clone();
-                                        move |__m| {
-                                            ::telar::__markup::MarkupEach::each(
-                                                __m,
-                                                { let found = found.clone(); let area = area.clone(); move || found.get().iter().copied().filter(|section| section.area() == area).collect::<Vec<_>>() },
-                                                |section| *section,
-                                                move |__m, section| {
-                                                    ::telar::__markup::MarkupCall::call(__m, ItemProps::props().__follow_label({ let section = section.clone(); move || section.get().title() }).build(), item)?;
-                                                    Ok(())
-                                                },
-                                                0.0,
-                                            )?;
-                                            Ok(())
-                                        }
-                                        }
-                                    );
-                                    ::telar::__markup::MarkupCall::call(__m, GroupProps::props().__follow_label({ let area = area.clone(); move || Reactive::of(move || area.title()) }).children(__recipe_children).build(), group)?;
-                                }
+            let found = found.clone();
+            fragment(
+            { let areas = areas.clone(); move || areas.get() },
+            |area| *area,
+            move |area| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                let __node_1 = {
+                    let __recipe_children = ::telar::__markup::markup(
+                        {
+                            let found = found.clone();
+                            let area = area.clone();
+                            let guide = guide.clone();
+                        move |__m| {
+                            {
+                                let guide = guide.clone();
+                            ::telar::__markup::MarkupEach::each(
+                                __m,
+                                { let found = found.clone(); let area = area.clone(); move || found.get().iter().copied().filter(|section| section.area() == area.get()).collect::<Vec<_>>() },
+                                |section| *section,
+                                move |__m, section| {
+                                    ::telar::__markup::MarkupCall::call(__m, SidebarItemProps::props().__follow_label({ let section = section.clone(); move || section.get().title() }).__follow_to({ let section = section.clone(); move || section.peek() }).__follow_current({ let section = section.clone(); let guide = guide.clone(); move || guide.current() == section.get() }).build(), sidebar_item)?;
+                                    Ok(())
+                                },
+                                0.0,
+                            )?;
                             }
                             Ok(())
-                        },
-                    )?;
-                    }
-                    Ok(())
-                }
-                }
-            );
-            let __recipe_empty = ::telar::__markup::markup(
-                {
-                    let none_found = none_found.clone();
-                move |__m| {
-                    ::telar::__markup::MarkupCall::call(__m, EmptyStateProps::props().__follow_title({ let none_found = none_found.clone(); move || none_found.get() }).build(), empty_state)?;
-                    Ok(())
-                }
-                }
-            );
-            list(::telar::__markup::in_flow(ListProps::props().__forward_selection(props.chosen).__follow_label(move || t!("shell.contents")).children(__recipe_children).empty(__recipe_empty).build()))?
+                        }
+                        }
+                    );
+                    sidebar_group(SidebarGroupProps::props().__follow_label({ let area = area.clone(); move || area.get().title() }).children(__recipe_children).build())?
+                };
+                Ok(box_item(__node_1))
+            },
+            0.0,
+        )
         };
-        place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)))?;
-        Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).gap(12.0).pad(12.0), children![__node_0, __node_2])?.role(::telar::Role::Navigation)
+        __slots.push(__node_0);
+        __slots.extend({
+            let areas = areas.clone();
+            let none_found = none_found.clone();
+            ::telar::__markup::branches(
+            {
+            let areas = areas.clone();
+            move || (areas.get().is_empty(), ())
+            },
+            move |_| -> Result<Vec<ChildSlot>, LayoutError> { let areas = ::core::clone::Clone::clone(&areas); let none_found = ::core::clone::Clone::clone(&none_found); 
+                let mut __slots: Vec<ChildSlot> = Vec::new();
+                if areas.get().is_empty() {
+                    let __node_3 = empty_state(EmptyStateProps::props().__follow_title({ let none_found = none_found.clone(); move || none_found.get() }).build())?;
+                    __slots.push(ChildSlot::stat(box_item(__node_3)));
+                }
+                Ok(__slots)
+            },
+        )?
+        });
+        Container::from_slots(LayoutStyle::new().flex_column().gap(12.0).width(SizeDimension::Percent(1.0)), __slots)?
     };
-    let __col_0 = __col_0.a11y_label(move || ::std::string::ToString::to_string(&(t!("shell.contents"))));
     Ok(Box::new(__col_0))
 }
 
@@ -113,9 +111,14 @@ pub fn navigation_preview_0(__preview: &::telar::preview::PreviewContext) -> Res
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
-    let chosen = ::telar::__preview_arg!(__preview, "chosen", signal(Some(Section::Gradients)));
-    let __node_0 = navigation(NavigationProps::props().__forward_chosen(chosen).__preview_actions(&actions).build())?;
-    Ok(Box::new(__node_0))
+    let query = ::telar::__preview_signal!(__preview, "query", String::new());
+    let guide = ::telar::__preview_arg!(__preview, "guide", Navigator::new(Section::Gradients));
+    let __col_0 = {
+        let __node_0 = text_input(TextInputProps::props().label("Search").__forward_value(::core::clone::Clone::clone(&query)).build())?;
+        let __node_1 = navigation(NavigationProps::props().__forward_guide(guide).__forward_query(::core::clone::Clone::clone(&query)).__preview_actions(&actions).build())?;
+        Container::new(LayoutStyle::new().flex_column().gap(12.0).width(SizeDimension::Percent(1.0)), children![__node_0, __node_1])?
+    };
+    Ok(Box::new(__col_0))
 }
 
 #[allow(dead_code, unused_imports, unused_variables)]
@@ -123,28 +126,30 @@ pub fn navigation_play_0(canvas: &mut ::telar::preview::Play) -> ::telar::previe
     use ::telar::Role;
     use ::telar::preview::*;
     let search = telar::preview::by_role(telar::Role::TextInput).named("Search");
-    canvas.expect(telar::preview::by_role(telar::Role::Option).named("Rows and columns"))?;
+    let link =
+        |name: &str| telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(name);
+    let gradients = link("Gradients");
+    let ruby = link("Ruby");
+    canvas.expect(link("Rows and columns"))?;
+    canvas.expect_current(gradients, true)?;
     canvas.type_text(search, "furigana")?;
-    canvas.expect(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
-    canvas.expect_absent(telar::preview::by_role(telar::Role::Option).named("Rows and columns"))?;
-    canvas.click(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
-    canvas.expect_toggled(
-        telar::preview::by_role(telar::Role::Option).named("Ruby"),
-        true,
-    )?;
+    canvas.expect(ruby.clone())?;
+    canvas.expect_absent(link("Rows and columns"))?;
+    canvas.click(ruby)?;
+    canvas.expect_followed(Section::Ruby)?;
     Ok(())
 }
 
 pub const NAVIGATION_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--navigation--navigation"), "navigation", "Navigation", navigation_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/navigation.rsx"), 32)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/navigation.rsx"), 41)
         .title("Sandbox/Navigation")
-        .docs("The guide's contents: a search field over the sections, grouped by area, the chosen one being the one read.")
-        .source("[preview \"Navigation\" args(chosen:signal(Some(Section::Gradients))) tags:[stateful] matrix:(mode:[modern midnight])]\nnavigation chosen:chosen\n\n[play]\nlet search = telar::preview::by_role(telar::Role::TextInput).named(\"Search\");\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.type_text(search, \"furigana\")?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_absent(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.click(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_toggled(\n    telar::preview::by_role(telar::Role::Option).named(\"Ruby\"),\n    true,\n)?;", &[::telar::preview::SourceSpan::new(0, 701, 32)])
+        .docs("The guide's contents: a link to every section, grouped by area, the one being read marked, narrowed by a search.")
+        .source("[preview \"Navigation\" signals(query:String::new()) args(guide:Navigator::new(Section::Gradients)) tags:[stateful] matrix:(mode:[modern midnight])]\ncol gap:12 width:100%\n    text_input label:\"Search\" value:query\n    navigation guide:guide query:query\n\n[play]\nlet search = telar::preview::by_role(telar::Role::TextInput).named(\"Search\");\nlet link =\n    |name: &str| telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(name);\nlet gradients = link(\"Gradients\");\nlet ruby = link(\"Ruby\");\ncanvas.expect(link(\"Rows and columns\"))?;\ncanvas.expect_current(gradients, true)?;\ncanvas.type_text(search, \"furigana\")?;\ncanvas.expect(ruby.clone())?;\ncanvas.expect_absent(link(\"Rows and columns\"))?;\ncanvas.click(ruby)?;\ncanvas.expect_followed(Section::Ruby)?;", &[::telar::preview::SourceSpan::new(0, 765, 41)])
         .play(navigation_play_0)
         .props(<NavigationProps as ::telar::preview::HasPropsSchema>::schema)
-        .args(&[::telar::preview::ArgSpec::new("chosen")])
+        .args(&[::telar::preview::ArgSpec::new("query").binding(::telar::preview::ArgBinding::Live), ::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Padded)
         .viewport(320.0, 640.0)
         .tags(&["stateful"])

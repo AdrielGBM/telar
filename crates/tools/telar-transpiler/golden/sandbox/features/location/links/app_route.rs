@@ -7,6 +7,7 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
+#[allow(unused_imports)] use crate::core::contents::Section;
 
 #[derive(::telar::Props)]
 pub struct AppRouteProps {}
@@ -16,20 +17,23 @@ pub fn app_route(props: AppRouteProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let page = telar::signal_auto!(1u32);
+    let sections: Vec<Section> = Section::all().collect();
+    let count = sections.len();
+    let at = telar::signal_auto!(0usize);
+    let section = memo(move || sections[at.get()]);
 
     let __row_0 = {
         let __sbox_0 = {
             let __text_0 = {
                 Text::declaring(
-                    { let page = page.clone(); move || format!("Open /links/{}", page.get()) },
+                    { let section = section.clone(); move || format!("Open {}", section.get().title()) },
                     LayoutStyle::new(),
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_color(theme.get().primary) },
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to({ let page = page.clone(); move || Location::root().segment("links").segment(page.get().to_string()) }).declaring(move || Declared::default().with_font_size(14.0))
+            StyledContainer::new(LayoutStyle::new().flex_column().pad_x(14.0).pad_y(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to({ let section = section.clone(); move || section.get() }).declaring(move || Declared::default().with_font_size(14.0))
         };
-        let __node_0 = button(ButtonProps::props().label("Next page").variant(::telar::__markup::kw::ghost).on_press({ let page = page.clone(); move |_| page.set(page.get() + 1) }).build())?;
+        let __node_0 = button(ButtonProps::props().label("Next section").variant(::telar::__markup::kw::ghost).on_press(move |_| at.set((at.get() + 1) % count)).build())?;
         Container::new(LayoutStyle::new().flex_row().gap(10.0).align(AlignItems::CENTER).wrap(), children![__sbox_0, __node_0])?
     };
     Ok(Box::new(__row_0))

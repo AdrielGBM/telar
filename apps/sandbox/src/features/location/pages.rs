@@ -20,7 +20,7 @@ pub const ADDRESS: Page = Page {
     intro: "A page stack can be the app's address: the browser's Back and Forward, a --location argument and a link from the system all land on one of its pages.",
     concepts: concepts![
         location/address/follow_location(FollowLocationProps) "A stack that follows the address" =>
-            "A Route says where each page lives; Navigator::new(…).follow_location() makes the stack the app's history, so pushing a pane changes the address and navigate_back walks it back.";
+            "A Route says where each page lives; Navigator::new(…).follow_location() makes the stack the app's history. This guide is one, a page for each section, so pushing a section changes the address and navigate_back walks it back.";
     ],
 };
 

@@ -9,7 +9,6 @@ anchor = "idiomas"
 
 [shell]
 subtitle = "Guía de la API"
-menu = "Menú"
 contents = "Contenido"
 search = "Buscar"
 no_results = "Ninguna sección coincide con «{query}»"

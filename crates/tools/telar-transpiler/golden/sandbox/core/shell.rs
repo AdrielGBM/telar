@@ -15,15 +15,9 @@
 /// The guide's frame: the top bar over the contents and the section being read, kept clear of what the system draws over the surface.
 #[derive(::telar::Props)]
 pub struct ShellProps {
-    pub chosen: RwSignal<Option<Section>>,
+    /// The sections read, the one shown last: the guide's own history, which its address follows.
+    pub guide: Navigator<Section>,
 }
-
-#[allow(dead_code)]
-/// From this surface width on, the contents stand in a sidebar beside the section; below it they move into a drawer.
-const WIDE: f32 = 900.0;
-
-#[allow(dead_code)]
-const SIDEBAR_WIDTH: f32 = 280.0;
 
 /// The guide's frame: the top bar over the contents and the section being read, kept clear of what the system draws over the surface.
 #[allow(dead_code, unused_variables, unused_mut)]
@@ -31,22 +25,9 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let chosen = props.chosen;
-    let wide = breakpoint(false).at(WIDE, true).follow();
-    let drawer_open = telar::signal_auto!(false);
-
-    // Every section is a tab with a page of its own, built on its first visit and kept, so a section left keeps its scroll and its examples' state.
-    let first = chosen.peek().unwrap_or(Section::Flex);
-    let sections: Vec<Section> = Section::all().collect();
-    let stacks = TabStacks::new(signal(first), &sections, |_| Navigator::new(()));
-    let following = stacks.clone();
-    effect(move || {
-        if let Some(section) = chosen.get()
-            && following.peek_active() != section
-        {
-            following.select(section);
-        }
-    });
+    let guide = props.guide;
+    let contents = SidebarContext::new();
+    let query = telar::signal_auto!(String::new());
 
     let insets = memo(use_safe_area_insets);
     // The system's insets are physical, and the layout's edges follow the reading direction.
@@ -66,46 +47,61 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     });
 
     let __col_0 = {
-        let __node_0 = top_bar(TopBarProps::props().__forward_wide(::core::clone::Clone::clone(&wide)).__forward_drawer_open(::core::clone::Clone::clone(&drawer_open)).__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
-        let __row_0 = {
-            let mut __slots: Vec<ChildSlot> = Vec::new();
-            __slots.extend({
-                let wide = wide.clone();
-                let theme = theme.clone();
-                let chosen = chosen.clone();
-                ::telar::__markup::branches(
+        let __node_0 = top_bar(TopBarProps::props().__forward_contents(::core::clone::Clone::clone(&contents)).build())?;
+        let __node_1 = {
+            let __recipe_header = ::telar::__markup::markup(
                 {
-                let wide = wide.clone();
-                move || (wide.get(), ())
-                },
-                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); let chosen = ::core::clone::Clone::clone(&chosen); 
-                    let mut __slots: Vec<ChildSlot> = Vec::new();
-                    if wide.get() {
-                        let __col_1 = {
-                            let __node_1 = navigation(NavigationProps::props().__forward_chosen(::core::clone::Clone::clone(&chosen)).build())?;
-                            StyledContainer::new(LayoutStyle::new().flex_column().width(SIDEBAR_WIDTH).shrink(0.0).height(SizeDimension::Percent(1.0)).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), ::telar::__markup::logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0)))), shadow: None, radius: BorderRadius::zero() } }, children![__node_1])?
-                        };
-                        __slots.push(ChildSlot::stat(box_item(__col_1)));
+                    let theme = theme.clone();
+                    let query = query.clone();
+                move |__m| {
+                    {
+                        let __recipe_leading = ::telar::__markup::markup(
+                            {
+                                let theme = theme.clone();
+                            move |__m| {
+                                ::telar::__markup::MarkupCall::call(__m, IconProps::props().name(("lucide:search", crate::__rsx_assets::ASSET_A0884C35.get(), true)).icon_size(::telar::__markup::Int(16)).__follow_color({ let theme = theme.clone(); move || theme.get().muted }).build(), icon)?;
+                                Ok(())
+                            }
+                            }
+                        );
+                        ::telar::__markup::MarkupCallKeys::call_with_keys(__m, ::telar::__markup::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()), text_input, move |__node_2: Box<dyn LayoutItem>| {
+                    place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)))?;
+                        Ok(__node_2)
+                    })?;
                     }
-                    Ok(__slots)
-                },
-            )?
-            });
-            let __col_2 = {
-                let __node_2 = tab_host(TabHostProps::props().__forward_stacks(stacks).__forward_tab_transition(NavTransition::Fade).__forward_policy(PagePolicy::Transient).on_navigate({ let drawer_open = drawer_open.clone(); move || drawer_open.set(false) }).__template_page(
-                        move |(section, _route)| {
-                            let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                            let __node_3 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
-                            __children.push(box_item(__node_3));
-                            Ok(__children)
-                        }
-                    ).build())?;
-                Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(0.0).height(SizeDimension::Percent(1.0)), children![__node_2])?
-            };
-            __slots.push(ChildSlot::stat(box_item(__col_2)));
-            Container::from_slots(LayoutStyle::new().flex_row().grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)), __slots)?
+                    Ok(())
+                }
+                }
+            );
+            let __recipe_children = ::telar::__markup::markup(
+                {
+                    let guide = guide.clone();
+                    let query = query.clone();
+                move |__m| {
+                    ::telar::__markup::MarkupCall::call(__m, NavigationProps::props().__forward_guide(::core::clone::Clone::clone(&guide)).__forward_query(::core::clone::Clone::clone(&query)).build(), navigation)?;
+                    Ok(())
+                }
+                }
+            );
+            let __recipe_page = ::telar::__markup::markup(
+                {
+                    let guide = guide.clone();
+                move |__m| {
+                    ::telar::__markup::MarkupCall::call(__m, NavHostProps::props().__forward_navigator(::core::clone::Clone::clone(&guide)).__forward_transition(NavTransition::Fade).__template_page(
+                            move |section| {
+                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
+                                let __node_6 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
+                                __children.push(box_item(__node_6));
+                                Ok(__children)
+                            }
+                        ).build(), nav_host)?;
+                    Ok(())
+                }
+                }
+            );
+            sidebar(SidebarProps::props().__follow_label(move || t!("shell.contents")).__forward_context(::core::clone::Clone::clone(&contents)).preference_key("sandbox.contents").header(__recipe_header).children(__recipe_children).page(__recipe_page).build())?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().background).with_radius(BorderRadius::zero()) }, children![__node_0, __row_0])?.styled_by({ let insets = insets.clone(); let inset_start = inset_start.clone(); let inset_end = inset_end.clone(); move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)) })
+        StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().background).with_radius(BorderRadius::zero()) }, children![__node_0, __node_1])?.styled_by({ let insets = insets.clone(); let inset_start = inset_start.clone(); let inset_end = inset_end.clone(); move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)) })
     };
     Ok(Box::new(__col_0))
 }
@@ -117,8 +113,8 @@ pub fn shell_preview_0(__preview: &::telar::preview::PreviewContext) -> Result<B
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
-    let chosen = ::telar::__preview_arg!(__preview, "chosen", signal(Some(Section::Shadows)));
-    let __node_0 = shell(ShellProps::props().__forward_chosen(chosen).__preview_actions(&actions).build())?;
+    let guide = ::telar::__preview_arg!(__preview, "guide", Navigator::new(Section::Shadows));
+    let __node_0 = shell(ShellProps::props().__forward_guide(guide).__preview_actions(&actions).build())?;
     Ok(Box::new(__node_0))
 }
 
@@ -127,8 +123,8 @@ pub fn shell_preview_1(__preview: &::telar::preview::PreviewContext) -> Result<B
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
-    let chosen = ::telar::__preview_arg!(__preview, "chosen", signal(Some(Section::Shadows)));
-    let __node_0 = shell(ShellProps::props().__forward_chosen(chosen).__preview_actions(&actions).build())?;
+    let guide = ::telar::__preview_arg!(__preview, "guide", Navigator::new(Section::Shadows));
+    let __node_0 = shell(ShellProps::props().__forward_guide(guide).__preview_actions(&actions).build())?;
     Ok(Box::new(__node_0))
 }
 
@@ -137,8 +133,8 @@ pub fn shell_preview_2(__preview: &::telar::preview::PreviewContext) -> Result<B
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let actions = __preview.actions();
-    let chosen = ::telar::__preview_arg!(__preview, "chosen", signal(Some(Section::Shadows)));
-    let __node_0 = shell(ShellProps::props().__forward_chosen(chosen).__preview_actions(&actions).build())?;
+    let guide = ::telar::__preview_arg!(__preview, "guide", Navigator::new(Section::Shadows));
+    let __node_0 = shell(ShellProps::props().__forward_guide(guide).__preview_actions(&actions).build())?;
     Ok(Box::new(__node_0))
 }
 
@@ -146,43 +142,45 @@ pub fn shell_preview_2(__preview: &::telar::preview::PreviewContext) -> Result<B
 pub fn shell_play_2(canvas: &mut ::telar::preview::Play) -> ::telar::preview::PlayResult {
     use ::telar::Role;
     use ::telar::preview::*;
-    canvas.click(telar::preview::by_role(telar::Role::Button).named("Menu"))?;
-    canvas.expect(telar::preview::by_role(telar::Role::Option).named("Shadows"))?;
+    canvas.click(telar::preview::by_role(telar::Role::Button).named("Contents"))?;
+    canvas.expect(
+        telar::preview::by_role(telar::Role::Link(telar::Link::default())).named("Shadows"),
+    )?;
     Ok(())
 }
 
 pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--wide"), "shell", "Wide", shell_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 64)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 47)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Wide\" args(chosen:signal(Some(Section::Shadows))) viewport:1200x800 matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 130, 64)])
+        .source("[preview \"Wide\" args(guide:Navigator::new(Section::Shadows)) viewport:1200x800 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 129, 47)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
-        .args(&[::telar::preview::ArgSpec::new("chosen")])
+        .args(&[::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Fullscreen)
         .viewport(1200.0, 800.0)
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow"), "shell", "Narrow", shell_preview_1)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 67)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 50)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow\" args(chosen:signal(Some(Section::Shadows))) viewport:390x844 matrix:(mode:[modern midnight])]\nshell chosen:chosen", &[::telar::preview::SourceSpan::new(0, 131, 67)])
+        .source("[preview \"Narrow\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 130, 50)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
-        .args(&[::telar::preview::ArgSpec::new("chosen")])
+        .args(&[::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Fullscreen)
         .viewport(390.0, 844.0)
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow-with-the-contents-open"), "shell", "Narrow, with the contents open", shell_preview_2)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 70)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 53)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow, with the contents open\" args(chosen:signal(Some(Section::Shadows))) viewport:390x844]\nshell chosen:chosen\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Menu\"))?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Shadows\"))?;", &[::telar::preview::SourceSpan::new(0, 285, 70)])
+        .source("[preview \"Narrow, with the contents open\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844]\nshell guide:guide\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Contents\"))?;\ncanvas.expect(\n    telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(\"Shadows\"),\n)?;", &[::telar::preview::SourceSpan::new(0, 317, 53)])
         .play(shell_play_2)
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
-        .args(&[::telar::preview::ArgSpec::new("chosen")])
+        .args(&[::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Fullscreen)
         .viewport(390.0, 844.0),
 ];

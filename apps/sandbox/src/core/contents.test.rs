@@ -40,3 +40,25 @@ fn a_search_finds_a_section_by_the_concepts_it_shows() {
     assert!(!Section::Flex.matches("furigana"));
     assert!(Section::all().all(|section| section.matches("")));
 }
+
+#[test]
+fn every_section_is_read_back_from_its_own_address() {
+    let addresses: HashSet<Location> = Section::all()
+        .map(|section| section.to_location())
+        .collect();
+    assert_eq!(addresses.len(), Section::all().count());
+    for section in Section::all() {
+        assert_eq!(
+            Section::from_location(&section.to_location()),
+            Some(section)
+        );
+    }
+    assert_eq!(
+        Section::from_location(&Location::root()),
+        Some(Section::Flex)
+    );
+    assert_eq!(
+        Section::from_location(&Location::root().segment("nowhere")),
+        None
+    );
+}

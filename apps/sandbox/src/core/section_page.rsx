@@ -13,7 +13,7 @@ let page = section.page();
 [view]
 scroll width:100% height:100%
     col width:100% align:center
-        col role:main width:100% max_width:960 pad:32 gap:32
+        col width:100% max_width:960 pad:32 gap:32
             col gap:8
                 text "{section.area().title()}" font_size:12 font_weight:600 letter_spacing:0.08em text_case:upper color:$theme.primary
                 heading text:(Reactive::of(move || section.title())) level:HeadingLevel::One

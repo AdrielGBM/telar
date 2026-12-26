@@ -6,7 +6,7 @@ use super::SandboxRoot;
 use crate::core::contents::Section;
 use crate::core::section_page::{SectionPageProps, section_page};
 use crate::core::theme::SandboxTheme;
-use crate::nav::{center, has_ancestor_with_role, section_center, section_option};
+use crate::nav::{center, has_ancestor_with_role, section_center, section_link};
 
 const DESKTOP: (u32, u32) = (1200, 900);
 const PHONE: (u32, u32) = (393, 800);
@@ -78,12 +78,12 @@ fn page_title(nodes: &[AccessNode]) -> Option<String> {
 
 fn sections_offered(nodes: &[AccessNode]) -> usize {
     Section::all()
-        .filter(|section| section_option(nodes, &section.title()).is_some())
+        .filter(|section| section_link(nodes, &section.title()).is_some())
         .count()
 }
 
 fn menu_button(nodes: &[AccessNode]) -> &AccessNode {
-    named(nodes, Role::Button, "Menu").expect("a phone shows a Menu button")
+    named(nodes, Role::Button, "Contents").expect("a phone shows a Contents button")
 }
 
 #[test]
@@ -97,8 +97,8 @@ fn choosing_a_section_in_the_contents_shows_its_page() {
 
     let after = read(&tree);
     assert_eq!(page_title(&after).as_deref(), Some("Boxes and borders"));
-    let chosen = section_option(&after, "Boxes and borders").expect("still offered");
-    assert_eq!(chosen.toggled, Some(telar::Toggled::On));
+    let chosen = section_link(&after, "Boxes and borders").expect("still offered");
+    assert_eq!(chosen.current, Some(telar::CurrentKind::Page));
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn searching_the_contents_offers_only_the_sections_it_finds() {
     telar::relayout_if_dirty();
 
     let found = read(&tree);
-    assert!(section_option(&found, "Ruby").is_some(), "{found:#?}");
+    assert!(section_link(&found, "Ruby").is_some(), "{found:#?}");
     assert_eq!(sections_offered(&found), 1, "{found:#?}");
 }
 
@@ -149,7 +149,7 @@ fn the_theme_and_the_language_are_chosen_in_the_top_bar() {
     let after = read(&tree);
     telar::set_locale(telar::locale_tag!("en"));
     assert_eq!(page_title(&after).as_deref(), Some("Filas y columnas"));
-    assert!(section_option(&after, "Cajas y bordes").is_some());
+    assert!(section_link(&after, "Cajas y bordes").is_some());
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn a_right_to_left_language_puts_the_contents_on_the_right() {
     assert!(navigation > main, "and stand on the right under RTL");
 }
 
-/// On a phone the contents are a drawer: shut, a reader is told the page and the Menu button and nothing of the contents; open, the contents are offered and the page is not.
+/// On a phone the contents are a drawer: shut, a reader is told the page and the Contents button and nothing of the contents; open, the contents are offered and the page is not.
 #[test]
 fn a_phone_reads_the_contents_only_while_the_drawer_is_open() {
     let mut tree = shell_at(PHONE);
@@ -192,9 +192,9 @@ fn a_phone_reads_the_contents_only_while_the_drawer_is_open() {
 
     tap(&mut tree, menu_button(&shut));
     let open = read(&tree);
-    assert_eq!(menu_button(&open).expanded, Some(true));
+    assert!(!open.iter().any(|node| node.role == Role::Main));
     assert!(sections_offered(&open) > 0, "{open:#?}");
-    assert!(section_option(&open, "Rows and columns").is_some());
+    assert!(section_link(&open, "Rows and columns").is_some());
 }
 
 /// A reader activating a section in the open drawer sends no event the shell could act on, yet the next frame shows that section and the drawer shut, as a tap on it does.
@@ -204,7 +204,7 @@ fn a_section_a_reader_activates_in_the_drawer_shows_and_shuts_the_drawer() {
     let menu = menu_button(&read(&tree)).clone();
     tap(&mut tree, &menu);
     let open = read(&tree);
-    let sizing = section_option(&open, "Sizing and grid")
+    let sizing = section_link(&open, "Sizing and grid")
         .and_then(|node| node.id)
         .expect("the drawer offers the section");
 
