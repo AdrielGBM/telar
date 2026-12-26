@@ -2398,6 +2398,24 @@ fn a_selectable_box_or_text_is_marked_as_a_block() {
 
 /// `copies:` says what a box or a picture copies in place of what it shows, interpolated and re-read as a text is.
 #[test]
+fn a_box_or_a_picture_says_that_it_stays_beside_the_word_before_it() {
+    for tag in ["row", "canvas paint:draw", "svg src:MAP"] {
+        for (written, read) in [
+            ("kept_with_word", "true"),
+            ("kept_with_word:$kept", "kept.get()"),
+        ] {
+            let src = format!("[logic]\nlet kept = signal(true);\n[view]\n{tag} {written}\n");
+            let code = crate::transpile_source(&src, "demo", None, None)
+                .unwrap()
+                .rust_code;
+            assert!(!code.contains("compile_error!"), "{tag}: {code}");
+            assert!(code.contains(".kept_with_word("), "{tag}: {code}");
+            assert!(code.contains(read), "{tag}: {code}");
+        }
+    }
+}
+
+#[test]
 fn a_box_or_a_picture_says_what_it_copies() {
     for tag in ["row", "text \"@ada\"", "canvas paint:draw", "svg src:MAP"] {
         let src = format!(

@@ -35,7 +35,10 @@ type Measured = (
 fn sized(mut spans: Vec<Span>, sizes: &[InlineBox]) -> Vec<Span> {
     let mut sizes = sizes.iter();
     for span in spans.iter_mut().filter(|span| span.inline.is_some()) {
-        span.inline = Some(sizes.next().copied().unwrap_or_default());
+        span.inline = span.inline.map(|held| InlineBox {
+            kept_with_word: held.kept_with_word,
+            ..sizes.next().copied().unwrap_or_default()
+        });
     }
     spans
 }

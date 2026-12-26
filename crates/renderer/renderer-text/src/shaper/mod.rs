@@ -381,16 +381,17 @@ fn build_buffer(
                 if let Paint::Solid(color) = run_style.color {
                     run_attrs = run_attrs.color(to_cosmic_color(color));
                 }
-                if let Some(placeholder) = inline::placeholder_of(boxes, run + 1) {
-                    resolved.push((styled.text, run_attrs.letter_spacing(placeholder.spacing)));
-                    continue;
-                }
                 let spacing = ruby::spacing_of(readings, run + 1);
-                if spacing > 0.0 && run_style.font_size > 0.0 {
-                    let spread = run_attrs
-                        .clone()
-                        .letter_spacing((run_style.letter_spacing + spacing) / run_style.font_size);
-                    // Every glyph of the base but the joiners holding it together takes the spacing, so a reading wider than its base spreads the base's letters rather than the gaps between words.
+                let spread = match inline::placeholder_of(boxes, run + 1) {
+                    Some(placeholder) => Some(placeholder.spacing),
+                    None if spacing > 0.0 && run_style.font_size > 0.0 => {
+                        Some((run_style.letter_spacing + spacing) / run_style.font_size)
+                    }
+                    None => None,
+                };
+                if let Some(spread) = spread {
+                    let spread = run_attrs.clone().letter_spacing(spread);
+                    // Every glyph but the joiners holding a base together, or a box to its word, takes the spacing, so a reading wider than its base spreads the base's letters rather than the gaps between words.
                     for (at, letter) in styled.text.char_indices() {
                         let piece = &styled.text[at..at + letter.len_utf8()];
                         let piece_attrs = match letter {

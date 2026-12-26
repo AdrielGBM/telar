@@ -61,7 +61,7 @@ impl TextRun {
         Self(Said::Run(Run::new(content)))
     }
 
-    /// A box set among the paragraph's words in place of a run of text, as one unit no line breaks inside: it stands on its line's baseline, by the first line of text inside it or else by its bottom edge, and moves to the next line whole where it does not fit. It keeps its own behaviour, so a control in it is pressed, hovered and focused as anywhere else. A reader meets it where it stands in the sentence and the keyboard reaches it there in Tab order; a selection steps over it as one character and copies the words it [says](crate::Selectable::copies) or shows in its place, or nothing for a control or a box that does neither. What [`declaring`](Self::declaring) says of the run sizes the line around the box as the run's text would; a ground, a link or a reading has nothing to go on and is not used.
+    /// A box set among the paragraph's words in place of a run of text, as one unit no line breaks inside: it stands on its line's baseline, by the first line of text inside it or else by its bottom edge, and moves to the next line whole where it does not fit, alone or with the word before it as it [says](crate::InlineItem::kept_with_word). It keeps its own behaviour, so a control in it is pressed, hovered and focused as anywhere else. A reader meets it where it stands in the sentence and the keyboard reaches it there in Tab order; a selection steps over it as one character and copies the words it [says](crate::Selectable::copies) or shows in its place, or nothing for a control or a box that does neither. What [`declaring`](Self::declaring) says of the run sizes the line around the box as the run's text would; a ground, a link or a reading has nothing to go on and is not used.
     pub fn holding(item: impl LayoutItem + 'static) -> Self {
         let stand_in = Run::new(|| renderer_core::OBJECT_REPLACEMENT.to_string());
         Self(Said::Box(stand_in, box_item(item)))
@@ -260,9 +260,12 @@ impl Runs {
         visit(self.pieces(), &mut |run, held| {
             let start = at;
             at += (run.content)().len() as u32;
-            if held.is_some() {
+            if let Some(held) = held {
                 let span = Span::new(start..at, run.declared());
-                spans.push(span.holding(InlineBox::default()));
+                spans.push(span.holding(InlineBox {
+                    kept_with_word: crate::inline_item::stays_beside_words(held.node()),
+                    ..InlineBox::default()
+                }));
             } else if !run.is_plain() {
                 let mut span = Span::new(start..at, run.declared());
                 span.fill = run.fill.as_ref().and_then(|fill| fill());

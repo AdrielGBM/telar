@@ -20,7 +20,7 @@ let number = props.number;
 let drawing = props.drawing.clone();
 
 [view]
-row to:(page_anchor(&drawing.note_name(number))) a11y_label:(strings::with_number(strings::FOOTNOTE, number)) copies:""
+row kept_with_word to:(page_anchor(&drawing.note_name(number))) a11y_label:(strings::with_number(strings::FOOTNOTE, number)) copies:""
         pad_x:(metrics::gap_xs(ControlSize::Small)) font_size:0.75em translate_y:(-RISE * $text.em)
         color:(link_ink())
     if $props.is_first

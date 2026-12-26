@@ -15,8 +15,8 @@ use wasm_bindgen::prelude::Closure;
 
 use crate::box_key::BoxKey;
 use crate::document::{
-    self, AUDIT_ATTRIBUTE, BoxNode, Content, Described, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node,
-    PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
+    self, AUDIT_ATTRIBUTE, BoxNode, Content, Described, HELD_ATTRIBUTE, HOST_ATTRIBUTE, Held,
+    ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
 };
 use crate::inline::{Said, Shown};
 use crate::paint;
@@ -69,6 +69,8 @@ struct Live {
     paint: Vec<Piece>,
     /// The words of a paragraph holding boxes among them, each stretch between two boxes as the inline child standing for it.
     words: Vec<Piece>,
+    /// The inline element around this box, while it is set among the words of a paragraph.
+    holder: Option<web_sys::Element>,
     /// The child that says the name the box is read by in place of what it holds, while it holds boxes: one holding text writes it with the text.
     spoken: Option<Spoken>,
     /// What was last said about what this box *is*, so an unchanged frame writes no attributes.
@@ -361,7 +363,7 @@ impl Reconciler {
                 Node::Paint(paint) => self.paint_at_root(root_painted, paint).inspect(|_| {
                     root_painted += 1;
                 }),
-                Node::Words(_) => None,
+                Node::Words(_) | Node::Held(_) => None,
             };
             wanted.extend(node.map(web_sys::Node::from));
         }
@@ -463,6 +465,24 @@ impl Reconciler {
         Some(show_paint(&self.document, &mut live.paint[index], paint))
     }
 
+    /// The inline child of the paragraph `owner` around the box `held` set among its words, both brought in line with it.
+    fn held(&mut self, held: &Held, owner: &web_sys::Node) -> Option<web_sys::Element> {
+        let key = held.node.key;
+        let kept = self.live.get_mut(&key).and_then(|live| live.holder.take());
+        let served = self.served.as_ref();
+        let holder = kept
+            .or_else(|| served.and_then(|served| served.holder_of(key, owner)))
+            .or_else(|| self.document.create_element("span").ok())?;
+        crate::adopt::patch_attribute(&holder, HELD_ATTRIBUTE, Some(held.beside.attribute()));
+        let inside: web_sys::Node = holder.clone().into();
+        let node = self.apply(&held.node, &inside);
+        crate::order::arrange(&inside, &[node.into()], |_| {});
+        if let Some(live) = self.live.get_mut(&key) {
+            live.holder = Some(holder.clone());
+        }
+        Some(holder)
+    }
+
     /// The inline child of box `owner` standing for its `index`th stretch of words between the boxes set among them, brought in line with `words`.
     fn words_in(&mut self, owner: BoxKey, index: usize, words: &Words) -> Option<web_sys::Element> {
         let live = self.live.get_mut(&owner)?;
@@ -557,6 +577,7 @@ impl Reconciler {
                     Node::Words(words) => self
                         .words_in(node.key, worded, words)
                         .inspect(|_| worded += 1),
+                    Node::Held(held) => self.held(held, &own),
                 };
                 wanted.extend(child.map(web_sys::Node::from));
             }
@@ -802,6 +823,7 @@ impl Reconciler {
                 pieces: Vec::new(),
                 paint: Vec::new(),
                 words: Vec::new(),
+                holder: None,
                 spoken: None,
                 described: Described::default(),
                 shown: None,

@@ -44,6 +44,7 @@ mod height_index;
 mod image;
 mod ime_target;
 mod inherit;
+mod inline_item;
 mod input;
 mod input_region;
 mod item_cursor;
@@ -180,6 +181,7 @@ pub use inherit::{
     AuthoredText, Inherited, author, context, declare, undeclare, use_direction_at,
     use_inherited_text_style,
 };
+pub use inline_item::InlineItem;
 pub use input::Input;
 pub use input_region::{
     DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, peek_hidden, use_hidden,

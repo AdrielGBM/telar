@@ -12,6 +12,8 @@ pub struct InlineBox {
     pub height: f32,
     /// How far below its top its baseline is: that of the first line of text inside it, or its bottom edge when it holds none.
     pub baseline: f32,
+    /// Whether no line is broken between it and what it touches before it, so it is never the first of a line on its own: the number of a footnote, a mark after a link. Where a space parts the two, the line may still break there.
+    pub kept_with_word: bool,
 }
 
 impl InlineBox {
@@ -21,7 +23,14 @@ impl InlineBox {
             width,
             height,
             baseline,
+            kept_with_word: false,
         }
+    }
+
+    /// Whether a paragraph saying `text` before the box keeps it on the line those words end on.
+    pub fn is_kept_beside(&self, text: &str) -> bool {
+        let touches = |last: char| !last.is_whitespace();
+        self.kept_with_word && text.chars().next_back().is_some_and(touches)
     }
 
     /// How far it reaches above the baseline it stands on.

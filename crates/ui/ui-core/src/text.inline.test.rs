@@ -11,6 +11,7 @@ use ui_tree::ComponentList;
 use super::*;
 use crate::container::Container;
 use crate::context::reset_layout_runtime;
+use crate::inline_item::InlineItem;
 use crate::layout_item::{LayoutItem, box_item};
 use crate::styled_container::StyledContainer;
 use crate::window_root::WindowRoot;
@@ -173,6 +174,41 @@ fn a_box_that_does_not_fit_beside_the_words_moves_to_the_next_line_whole() {
         held.x - text.x < 1.0,
         "and it opens that line, unbroken, rather than hanging off the first"
     );
+}
+
+#[test]
+fn a_box_that_stays_beside_its_word_takes_it_to_the_next_line() {
+    let lines = |is_kept: bool, space: &'static str| {
+        fresh();
+        let ((page, text_node, held_node), _built) = crate::OwnedBuild::run(|| {
+            let held = button("Search it", Rc::default()).kept_with_word(move || is_kept);
+            let held_node = held.layout_node();
+            let runs = vec![
+                TextRun::new(|| "One two".to_string()),
+                TextRun::new(move || space.to_string()),
+                TextRun::holding(held),
+            ];
+            let paragraph = Text::runs(runs, LayoutStyle::new(), |_| style()).unwrap();
+            let text_node = paragraph.layout_node();
+            (Page::new(125, paragraph), text_node, held_node)
+        });
+        let text = crate::use_absolute_rect(text_node).unwrap();
+        let held = crate::use_absolute_rect(held_node).unwrap();
+        assert!(held.y > text.y, "the box is on the second line");
+        assert_eq!(
+            page.read().len(),
+            2,
+            "the words and the box are heard as before"
+        );
+        held.x - text.x
+    };
+    let alone = lines(false, "");
+    assert!(alone < 1.0, "it opens the line by itself");
+    assert!(
+        lines(true, "") > 20.0,
+        "it follows the word that came with it"
+    );
+    assert_eq!(lines(true, " "), alone, "a space still parts them");
 }
 
 #[test]

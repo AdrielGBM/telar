@@ -79,6 +79,11 @@ fn break_opportunities(line: &str) -> Vec<usize> {
         .collect()
 }
 
+/// Whether no line may begin inside `pair`, two letters side by side.
+pub(crate) fn is_unbroken(pair: &str) -> bool {
+    break_opportunities(pair).is_empty()
+}
+
 /// The byte offset in `text` each line [`each_line`] hands out begins at.
 pub fn line_starts(text: &str, max_width: f32, width_of: impl Fn(&str) -> f32) -> Vec<usize> {
     let mut starts = Vec::new();

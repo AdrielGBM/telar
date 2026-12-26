@@ -48,10 +48,26 @@ a run, `TextRun::each(source, key, build)`, or `TextRun::each_positional(source,
 | --- | --- |
 | Size | Its own: it is laid out to fit what it holds, as a box in a row that names no width is. |
 | Line | Stands on its line's baseline, by the first line of text inside it, or by its bottom edge when it holds none. A line holding a box taller than the line grows above, below or both by what the box needs. |
-| Break | Never broken: where it does not fit beside the words before it, it moves to the next line whole. |
+| Break | Never broken: where it does not fit beside the words before it, it moves to the next line whole. `kept_with_word` on the box keeps it on the line of the word before it. |
 | Run style | What the run declares (its size, its face) sizes the line around the box as the run's text would. A link or a reading has nothing to go on, and is not used. |
 | Behaviour | Its own: a control in it is pressed, hovered and focused as anywhere else, and a box in it can open a hover card, a tooltip or a menu. |
 | Direction | Keeps its place in the line's order: in a paragraph read right to left the box after a word stands to its left, and in mixed directions it moves with the run it sits in. |
+
+## A box that stays with its word
+
+The number of a footnote, a citation's badge and the mark after a link belong to the word they follow, and one alone
+at the start of a line reads as nobody's. `kept_with_word` keeps the box on that word's line: where the two do not
+fit, the word moves down with it. A space between them still parts them, so it is written right after the word.
+
+```rsx
+text
+    span "The bridge opened in 1931"
+    row kept_with_word copies:"" to:(page_anchor("note-1"))
+        text "1"
+    span ", a year late."
+```
+
+It reads an expression too, `kept_with_word:$kept`. From Rust it is `InlineItem::kept_with_word`, on any widget.
 
 ## Reading, Tab and selection
 
@@ -69,7 +85,7 @@ paragraph inside a box is part of the paragraph holding the box, never one of it
 | Target | A box among the words |
 | --- | --- |
 | Desktop, Android, web canvas, headless (GPU and software) | A stand-in the shaper sizes to the box and never draws, at the box's width and on the baseline; the box is laid out and drawn where the stand-in landed, and measure, draw and hit-testing read the same lines. |
-| web-dom | An inline element in the paragraph's element, between the words before and after it, `display: inline-flex` (or `inline-grid`, `inline-block`) and `vertical-align: baseline`: the browser breaks the lines and sets the box itself, as it sets any inline element. A control is not selectable there, as everywhere. |
+| web-dom | An inline element in the paragraph's element, between the words before and after it, `display: inline-flex` (or `inline-grid`, `inline-block`) and `vertical-align: baseline`: the browser breaks the lines and sets the box itself, as it sets any inline element. A browser would break on either side of the box whatever stands there, a comma or a bracket too, so where the other targets do not break the box is set inside a `span` that says so. A control is not selectable there, as everywhere. |
 | TUI | As many cells as the box is wide, in the row its first line sits on; a box taller than a row grows the paragraph's rows under it. |
 
 ## Limits

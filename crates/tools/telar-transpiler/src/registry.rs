@@ -479,6 +479,13 @@ const COPIES: AttrSpec = AttrSpec::free(COPIES_ATTR).doc(
     "What the box copies in place of what it shows, where the block it is in is `selectable`: a quoted string (interpolating `{…}` as text does), `t!(…)`, or an expression reading `$state`. A mention copies the name it stands for, a picture its words. A selection takes the box whole or not at all, and a control that says it is copied, where one that does not is passed over.",
 );
 
+/// Whether a box among the words of a `text` stays on the line of the word before it.
+pub const KEPT_WITH_WORD_ATTR: &str = "kept_with_word";
+
+const KEPT_WITH_WORD: AttrSpec = AttrSpec::boolean(KEPT_WITH_WORD_ATTR).doc(
+    "Keeps the box, set among the words of a `text`, on the line of the word it touches before it, bare or only while `kept_with_word:(…)` reads true: the number of a footnote, a citation, the mark after a link. Where it does not fit, the word moves to the next line with it. A space between the two still parts them, and a box that is not among words is laid out as before.",
+);
+
 /// `autofocus` on a box, an `input` or a component call.
 const AUTOFOCUS: AttrSpec = AttrSpec::free(telar_project::call_keys::AUTOFOCUS).doc(
     "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is. `autofocus:fallback` marks the same place at a lower rank: where the keyboard starts when no box inside the layer is marked with the plain `autofocus`, its first control taken over the ones before it, the first such box in reading order that holds one winning. Where such boxes hold none, the keyboard goes to the first box inside the region marked `takes_focus`, and where no box is so marked to the region's first control; to the other of the two where the first is not there.",
@@ -1650,7 +1657,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "text" => {
             let mut specs = with(INHERITABLE_TEXT_ATTRS);
             specs.extend_from_slice(TEXT_ONLY_ATTRS);
-            specs.extend([SELECTABLE, COPIES]);
+            specs.extend([SELECTABLE, COPIES, KEPT_WITH_WORD]);
             specs
         }
         // A run of a paragraph: the text properties it restyles itself with, the ground it is drawn on, where it links and the reading set above it. It is laid out as part of its `text`, so it takes no layout keys.
@@ -1693,7 +1700,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(PRESENCE);
-            specs.extend([SELECTABLE, COPIES]);
+            specs.extend([SELECTABLE, COPIES, KEPT_WITH_WORD]);
             specs
         }
         "col" | "row" | "box" => {
@@ -1710,7 +1717,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `track_node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));
             specs.push(PRESENCE);
-            specs.extend([SELECTABLE, COPIES]);
+            specs.extend([SELECTABLE, COPIES, KEPT_WITH_WORD]);
             specs
         }
         // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label`.
@@ -1727,6 +1734,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::edges("radius").doc("Rounds the corners the picture is cut to, in pixels, as a box's `radius` does."),
                 AttrSpec::flag("priority").doc("Marks the picture as wanted with the page, as a hero or a cover is: a document fetches it first, at once rather than as it nears the view."),
                 COPIES,
+                KEPT_WITH_WORD,
             ]);
             specs.extend(
                 CONTAINER_PAINT
@@ -1840,14 +1848,14 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The name a reader hears for the scroll while it is a Tab stop of its own: while its content overflows and nothing inside it is a stop. A scroll that fits, or is scrolled by moving through the controls in it, stays nameless, so the box around it is not announced twice. A quoted string, `t!(…)`, or an expression reading `$state`.",
                 );
             }
-            specs.extend([SELECTABLE, COPIES]);
+            specs.extend([SELECTABLE, COPIES, KEPT_WITH_WORD]);
             specs
         }
         "canvas" => with(&[AttrSpec::free("paint")
             .doc(
                 "What draws the picture: a closure `|rect| …` answering what to draw in the box it is handed, run again as the state it reads changes, or the name of one.",
             )
-            .built_with("read the state inside the closure, which runs again as it changes"), COPIES]),
+            .built_with("read the state inside the closure, which runs again as it changes"), COPIES, KEPT_WITH_WORD]),
         // `input` amends the text style the tree declared, so it takes the same inheritable keys a `text` does.
         "input" => {
             let mut specs = with(&[
@@ -1956,6 +1964,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ),
             AttrSpec::keywords("fit", FIT_VALUES).doc("How the picture is scaled into its box: `contain` (the default) shows all of it, `cover` fills the box and cuts what runs past, `fill` stretches it, `contain_integer` scales it by whole numbers alone, and `tile` repeats it at its own size."),
             COPIES,
+            KEPT_WITH_WORD,
         ]),
         "overlay" => with(&[
             AttrSpec::flag("click_through").doc(
@@ -1982,6 +1991,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         // A `path`'s stroke is one plain width, not the four `crate::edges` collects for a box, and `fill_rule` is a keyword rather than paint.
         "path" => with(&[
             COPIES,
+            KEPT_WITH_WORD,
             AttrSpec::free("d").doc(
                 "The shape, as SVG path data: `M`, `L`, `H`, `V`, `C`, `Q`, `A` and `Z`, absolute in capitals and relative in lower case. Read when the view is built, so a command it does not know is a build error on this line.",
             ),

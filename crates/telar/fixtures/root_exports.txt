@@ -166,6 +166,7 @@ ImageFill
 ImageSlice
 ImageSource
 Inherited
+InlineItem
 Input
 Insets
 IntoAnchorTarget

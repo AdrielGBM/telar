@@ -606,7 +606,7 @@ fn a_layer_whose_place_is_missing_still_stands_over_the_surface() {
         .iter()
         .map(|node| match node {
             Node::Box(node) => node.key.id,
-            Node::Paint(_) | Node::Words(_) => 0,
+            Node::Held(_) | Node::Paint(_) | Node::Words(_) => 0,
         })
         .collect();
     assert_eq!(ids, [1, 10]);
@@ -1634,7 +1634,7 @@ fn a_layer_of_the_window_takes_no_place_a_nested_surface_numbered() {
         .iter()
         .filter_map(|node| match node {
             Node::Box(node) => Some(node.key),
-            Node::Paint(_) | Node::Words(_) => None,
+            Node::Held(_) | Node::Paint(_) | Node::Words(_) => None,
         })
         .collect();
     assert_eq!(keys, [BoxKey::from(1), BoxKey::from(10)]);
@@ -3018,8 +3018,8 @@ fn a_box_among_a_paragraphs_words_stands_between_them_in_its_element() {
         .iter()
         .map(|node| match node {
             Node::Words(words) => words.text.clone(),
-            Node::Box(held) => format!("box {}", held.key.id),
-            Node::Paint(_) => "paint".to_string(),
+            Node::Held(held) => format!("box {}", held.node.key.id),
+            Node::Box(_) | Node::Paint(_) => "no word of the paragraph".to_string(),
         })
         .collect();
     assert_eq!(order, ["Press ", "box 2", " now"]);

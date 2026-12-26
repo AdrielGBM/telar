@@ -210,7 +210,8 @@ wire_struct!(RubyStyle { size, min_size });
 wire_struct!(InlineBox {
     width,
     height,
-    baseline
+    baseline,
+    kept_with_word
 });
 wire_struct!(Declared {
     font_family,

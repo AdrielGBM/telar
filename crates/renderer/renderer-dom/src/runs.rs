@@ -20,7 +20,71 @@ pub(crate) struct Run {
     pub css: String,
     pub link: Option<RunLink>,
     pub ruby: Option<RunRuby>,
-    pub held: bool,
+    pub held: Option<Beside>,
+}
+
+/// Whether a line may be broken between a box set among a paragraph's words and what stands on each side of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Beside {
+    before: Side,
+    after: Side,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Side {
+    /// A space or nothing stands there, which breaks as it does anywhere.
+    Free,
+    /// What touches the box there may go to another line.
+    Open,
+    /// What touches the box there stays on its line.
+    Kept,
+}
+
+impl Beside {
+    /// What stands around the box of `spans` at `range` of `text`.
+    fn of(text: &str, range: std::ops::Range<usize>, span: &Span, spans: &[Span]) -> Self {
+        let (before, after) = (&text[..range.start], &text[range.end..]);
+        let last = before.chars().next_back();
+        let next = after.chars().next();
+        let stand_in = renderer_core::OBJECT_REPLACEMENT;
+        let side = |touches: Option<char>, is_kept: bool, pair: [Option<char>; 2]| match touches {
+            Some(letter) if !letter.is_whitespace() => {
+                let pair: String = pair.into_iter().flatten().collect();
+                match is_kept || crate::wrap::is_unbroken(&pair) {
+                    true => Side::Kept,
+                    false => Side::Open,
+                }
+            }
+            _ => Side::Free,
+        };
+        let is_kept = |held: Option<renderer_core::InlineBox>, words: &str| {
+            held.is_some_and(|held| held.is_kept_beside(words))
+        };
+        let follows = spans
+            .iter()
+            .find(|span| span.range.start as usize == range.end)
+            .and_then(|span| span.inline);
+        Self {
+            before: side(last, is_kept(span.inline, before), [last, Some(stand_in)]),
+            after: side(
+                next,
+                is_kept(follows, &text[..range.end]),
+                [Some(stand_in), next],
+            ),
+        }
+    }
+
+    /// What [`HELD_ATTRIBUTE`](crate::document::HELD_ATTRIBUTE) says of it: each side, or nothing where the browser breaks beside the box as it does by itself.
+    pub(crate) fn attribute(self) -> &'static str {
+        match (self.before, self.after) {
+            (Side::Kept, Side::Kept) => "kept kept",
+            (Side::Kept, Side::Open) => "kept open",
+            (Side::Kept, Side::Free) => "kept free",
+            (Side::Open, Side::Kept) => "open kept",
+            (Side::Free, Side::Kept) => "free kept",
+            _ => "",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -49,7 +113,7 @@ impl Run {
             css: String::new(),
             link: None,
             ruby: None,
-            held: false,
+            held: None,
         }
     }
 }
@@ -73,13 +137,13 @@ pub(crate) fn runs_of(
     };
     renderer_core::span_segments(text, spans)
         .map(|segment| {
-            let piece = &text[segment.range];
+            let piece = &text[segment.range.clone()];
             let Some((index, span)) = segment.span else {
                 return Run::plain(piece);
             };
             if span.inline.is_some() {
                 return Run {
-                    held: true,
+                    held: Some(Beside::of(text, segment.range, span, spans)),
                     ..Run::plain(piece)
                 };
             }
@@ -111,7 +175,7 @@ pub(crate) fn runs_of(
                 css,
                 link,
                 ruby,
-                held: false,
+                held: None,
             }
         })
         .collect()
@@ -141,10 +205,10 @@ pub(crate) fn fit_reading(
 /// `runs` as the inline elements and text a paragraph of box `owner` holds, the boxes set among them apart: the runs of one link inside its one `<a>`.
 pub(crate) fn inlines(runs: &[Run], owner: crate::box_key::BoxKey) -> Vec<Inline> {
     let mut out = Vec::new();
-    let is_one_link = |a: &Run, b: &Run| !a.held && a.link.is_some() && a.link == b.link;
+    let is_one_link = |a: &Run, b: &Run| a.held.is_none() && a.link.is_some() && a.link == b.link;
     for together in runs.chunk_by(is_one_link) {
         match together {
-            [run] if run.held => {}
+            [run] if run.held.is_some() => {}
             [run] => match &run.link {
                 Some(link) => {
                     let mut anchor = styled(anchor_of(link, owner), run);

@@ -20,13 +20,20 @@ const PARAGRAPH: u64 = 1;
 enum Part {
     Words(&'static str),
     Held(u64, &'static str),
+    /// A box that stays on the line of the word before it.
+    Kept(u64, &'static str),
 }
 
-use Part::{Held, Words};
+use Part::{Held, Kept, Words};
 
-fn element(id: u64, rect: Rect) -> DrawCommand {
+fn element(id: u64, layout: &str, rect: Rect) -> DrawCommand {
     DrawCommand::PushElement {
-        element: Arc::new(Element::new(ElementId(id), Semantics::group(), "", rect)),
+        element: Arc::new(Element::new(
+            ElementId(id),
+            Semantics::group(),
+            layout,
+            rect,
+        )),
     }
 }
 
@@ -48,23 +55,24 @@ fn commands(parts: &[Part]) -> Vec<DrawCommand> {
     for part in parts {
         match part {
             Words(words) => said.push_str(words),
-            Held(id, words) => {
+            Held(id, words) | Kept(id, words) => {
+                let held = InlineBox {
+                    kept_with_word: matches!(part, Kept(..)),
+                    ..InlineBox::new(30.0, 20.0, 14.0)
+                };
                 let start = said.len() as u32;
                 said.push(OBJECT_REPLACEMENT);
-                spans.push(
-                    Span::new(start..said.len() as u32, Declared::default())
-                        .holding(InlineBox::new(30.0, 20.0, 14.0)),
-                );
+                spans.push(Span::new(start..said.len() as u32, Declared::default()).holding(held));
                 let rect = Rect::new(0.0, 0.0, 30.0, 20.0);
                 boxes.extend([
-                    element(*id, rect),
+                    element(*id, "display:inline-block;width:30px;height:20px;", rect),
                     text(words, Vec::new(), rect),
                     DrawCommand::PopElement,
                 ]);
             }
         }
     }
-    let mut commands = vec![element(PARAGRAPH, line), text(&said, spans, line)];
+    let mut commands = vec![element(PARAGRAPH, "", line), text(&said, spans, line)];
     commands.extend(boxes);
     commands.push(DrawCommand::PopElement);
     commands
@@ -111,6 +119,20 @@ impl Page {
             .expect("the element is in the page")
             .dyn_into()
             .expect("an HTML element")
+    }
+
+    fn is_as_wide_as(&self, width: &str) {
+        let style = self.element(PARAGRAPH).style();
+        let set = style.set_property("width", width);
+        set.expect("a width the browser takes");
+    }
+
+    /// Which line of the paragraph the element is on, and how far from where lines begin.
+    fn place(&self, id: u64) -> (f64, f64) {
+        let paragraph = self.element(PARAGRAPH).get_bounding_client_rect();
+        let held = self.element(id).get_bounding_client_rect();
+        let line = ((held.top() - paragraph.top()) / 18.0).round();
+        (line, held.left() - paragraph.left())
     }
 
     fn said(&self) -> String {
@@ -181,4 +203,42 @@ fn a_box_that_leaves_takes_nothing_but_itself_out_of_the_sentence() {
 
     assert_eq!(page.said(), "See [2].");
     assert!(second.is_same_node(Some(&page.element(3))));
+}
+
+#[wasm_bindgen_test]
+fn a_box_that_stays_beside_its_word_goes_to_the_next_line_with_it() {
+    let narrow = |parts: &[Part]| {
+        let page = Page::new(parts);
+        page.is_as_wide_as("90px");
+        page
+    };
+    let alone = narrow(&[Words("aaaa bbbb"), Held(2, "1")]);
+    assert_eq!(alone.place(2), (1.0, 0.0), "a line of its own");
+
+    let kept = narrow(&[Words("aaaa bbbb"), Kept(2, "1"), Words(", c")]);
+    let (line, along) = kept.place(2);
+    assert_eq!(line, 1.0);
+    assert!(along > 10.0, "after its word, {along}");
+    assert_eq!(kept.said(), "aaaa bbbb1, c");
+
+    let apart = narrow(&[Words("aaaa bbbb "), Kept(2, "1")]);
+    assert_eq!(apart.place(2), (1.0, 0.0), "a space parts them");
+}
+
+#[wasm_bindgen_test]
+fn a_mark_that_touches_a_box_is_never_the_first_of_a_line() {
+    let page = Page::new(&[Words("aaaa "), Held(2, "1"), Words(". cc")]);
+    let height = |width: &str| {
+        page.is_as_wide_as(width);
+        page.element(2).get_bounding_client_rect().top()
+            - page.host.get_bounding_client_rect().top()
+    };
+    let wide = height("400px");
+    let held = page.element(2).get_bounding_client_rect();
+    let host_left = page.host.get_bounding_client_rect().left();
+    let just_short = format!("{}px", held.right() - host_left + 1.0);
+    assert!(
+        height(&just_short) > wide + 10.0,
+        "the box goes down with the mark"
+    );
 }

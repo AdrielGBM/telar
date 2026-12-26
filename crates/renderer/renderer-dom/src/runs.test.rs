@@ -85,6 +85,50 @@ fn square(text: &str, style: &TextStyle) -> f32 {
 }
 
 #[test]
+fn a_box_says_which_of_its_sides_a_line_may_be_broken_at() {
+    let sides = |text: &str, kept_with_word: bool| {
+        let at = text.find(renderer_core::OBJECT_REPLACEMENT).unwrap() as u32;
+        let held = renderer_core::InlineBox {
+            kept_with_word,
+            ..Default::default()
+        };
+        let span = Span::new(at..at + 3, Declared::default()).holding(held);
+        let runs = runs(text, &[span]);
+        let beside = runs.iter().find_map(|run| run.held);
+        beside.expect("the box is a run").attribute()
+    };
+    for (text, plain, kept) in [
+        ("a \u{FFFC} b", "", ""),
+        ("a\u{FFFC} b", "", "kept free"),
+        ("a\u{FFFC}b", "", "kept open"),
+        ("a\u{FFFC}, b", "open kept", "kept kept"),
+        ("a \u{FFFC}. b", "free kept", "free kept"),
+        ("a (\u{FFFC}) b", "kept kept", "kept kept"),
+        ("\u{FFFC}", "", ""),
+    ] {
+        assert_eq!(sides(text, false), plain, "{text:?}");
+        assert_eq!(sides(text, true), kept, "{text:?}");
+    }
+}
+
+#[test]
+fn a_box_before_one_that_stays_beside_it_is_kept_on_its_line() {
+    let held = |start: u32, kept_with_word| {
+        let held = renderer_core::InlineBox {
+            kept_with_word,
+            ..Default::default()
+        };
+        Span::new(start..start + 3, Declared::default()).holding(held)
+    };
+    let runs = runs("a \u{FFFC}\u{FFFC}", &[held(2, false), held(5, true)]);
+    let sides: Vec<&str> = runs
+        .iter()
+        .filter_map(|run| Some(run.held?.attribute()))
+        .collect();
+    assert_eq!(sides, ["free kept", "kept free"]);
+}
+
+#[test]
 fn a_reading_is_written_as_ruby_over_its_run_with_parentheses_for_what_sets_none() {
     let spans = [Span::new(0..6, Declared::default()).with_ruby("かんじ")];
     let runs = runs_with("漢字を", &spans, &mut square);

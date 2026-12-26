@@ -400,7 +400,7 @@ pub use ui_core::{
     Context, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart,
     DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FixedLayer,
     FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, Image, ImageSource, Inherited,
-    Input, IntoAnchorTarget, IntoClip, IntoDirection, IntoHandler, IntoLinkTarget,
+    InlineItem, Input, IntoAnchorTarget, IntoClip, IntoDirection, IntoHandler, IntoLinkTarget,
     IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, IntoWords, ItemCursor,
     Joined, KeptHandler, KeptTemplate, KeyAnswer, KeyNav, KeyNavMove, Landing, LayoutItem,
     LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, Look, MIN_TARGET,

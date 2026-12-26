@@ -8,7 +8,7 @@ use rustc_hash::FxHashMap;
 use wasm_bindgen::JsCast;
 
 use crate::box_key::BoxKey;
-use crate::document::ID_ATTRIBUTE;
+use crate::document::{HELD_ATTRIBUTE, ID_ATTRIBUTE};
 
 pub(crate) struct Served {
     boxes: FxHashMap<BoxKey, web_sys::Element>,
@@ -68,6 +68,16 @@ impl Served {
             tracing::debug!("rebuilding the served box {key} as <{tag}>, because {reason}");
         }
         None
+    }
+
+    /// The served element around the box `key`, set among the words of the paragraph `owner`.
+    pub(crate) fn holder_of(&self, key: BoxKey, owner: &web_sys::Node) -> Option<web_sys::Element> {
+        let holder = self.boxes.get(&key)?.parent_element()?;
+        let is_there = holder.has_attribute(HELD_ATTRIBUTE)
+            && holder
+                .parent_node()
+                .is_some_and(|served| served.is_same_node(Some(owner)));
+        is_there.then_some(holder)
     }
 
     pub(crate) fn next_root_paint(&mut self) -> Option<web_sys::Element> {

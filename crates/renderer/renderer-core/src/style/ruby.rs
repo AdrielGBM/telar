@@ -7,7 +7,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::{CasedText, Span, span_segments};
 
-/// Glues the grapheme clusters of a base together: no line break is allowed on either side of it, and it is invisible and takes no room.
+/// Glues the grapheme clusters of a base together, and a box to the words it stays beside: no line break is allowed on either side of it, and it is invisible and takes no room.
 pub const WORD_JOINER: char = '\u{2060}';
 
 /// How a paragraph sets the readings its spans carry ([`Span::ruby`]), as fractions of the size of the base each one is set over.
@@ -89,17 +89,28 @@ impl<'a> CasedText<'a> {
         }
     }
 
-    /// This paragraph with every ruby base glued into one word, a [`WORD_JOINER`] between each two of its grapheme clusters, so a target that breaks lines where Unicode allows never breaks one inside a base. The readings stay on their spans, for the target to set above them.
+    /// This paragraph with every ruby base glued into one word, a [`WORD_JOINER`] between each two of its grapheme clusters, and one before each box that [stays](super::InlineBox::kept_with_word) beside the words before it, so a target that breaks lines where Unicode allows never breaks one there. The readings stay on their spans, for the target to set above them.
     pub fn glued(self) -> CasedText<'a> {
-        self.rewrite_bases(|shown, base, _, out| {
-            for (offset, cluster) in shown[base.clone()].grapheme_indices(true) {
-                let at = base.start + offset;
-                if offset > 0 {
-                    out.insert(WORD_JOINER.encode_utf8(&mut [0; 4]), at..at);
+        self.rewrite_spans(
+            |span| span.ruby.is_some() || span.inline.is_some_and(|held| held.kept_with_word),
+            |shown, range, span, out| {
+                let mut letters = [0; 4];
+                let joiner = &*WORD_JOINER.encode_utf8(&mut letters);
+                if let Some(held) = span.inline {
+                    if held.is_kept_beside(&shown[..range.start]) {
+                        out.insert(joiner, range.start..range.start);
+                    }
+                    return out.copy(shown, range);
                 }
-                out.copy(shown, at..at + cluster.len());
-            }
-        })
+                for (offset, cluster) in shown[range.clone()].grapheme_indices(true) {
+                    let at = range.start + offset;
+                    if offset > 0 {
+                        out.insert(joiner, at..at);
+                    }
+                    out.copy(shown, at..at + cluster.len());
+                }
+            },
+        )
     }
 
     /// This paragraph with every reading written after its base in parentheses, `漢字(かんじ)`, inside the base's span: what a target that cannot set a reading above its base shows, and what a screen reader reads. A press on the reading answers with its base.

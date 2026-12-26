@@ -19,6 +19,7 @@ pub fn reset_layout_runtime() {
     crate::link::reset();
     crate::selection_handles::reset();
     crate::text_selection::reset();
+    crate::inline_item::reset();
     crate::focus::forget_nodes();
     crate::presence::reset_exits();
     crate::cursor::reset();

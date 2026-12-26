@@ -127,11 +127,10 @@ impl Laid {
                 if placed.get(slot).is_none_or(Option::is_some) {
                     continue;
                 }
-                if let Some(glyph) = run
-                    .glyphs
-                    .iter()
-                    .find(|glyph| glyph.metadata == placeholder.run)
-                {
+                if let Some(glyph) = run.glyphs.iter().find(|glyph| {
+                    glyph.metadata == placeholder.run
+                        && !run.text[glyph.start..glyph.end].starts_with(WORD_JOINER)
+                }) {
                     placed[slot] = Some((glyph.x, baseline - placeholder.held.ascent()));
                 }
             }

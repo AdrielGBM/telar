@@ -9,8 +9,9 @@ use renderer_core::{Color, DrawCommand, ImageData, TextStyle};
 
 use crate::box_key::BoxKey;
 use crate::document::{
-    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, Content, DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE,
-    ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
+    self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, Content, DOCUMENT_SCROLL_OVERRIDES, HELD_ATTRIBUTE,
+    HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface,
+    Words,
 };
 use crate::inline::{Inline, InlineElement, Said, write_markup};
 use crate::markup::attribute;
@@ -77,7 +78,7 @@ pub fn prerender(commands: &[DrawCommand], clear: Option<Color>) -> Prerendered 
         match node {
             Node::Box(node) => write_box(&mut markup, node),
             Node::Paint(node) => write_paint(&mut markup, node, None, false),
-            Node::Words(_) => {}
+            Node::Words(_) | Node::Held(_) => {}
         }
     }
     Prerendered {
@@ -168,6 +169,13 @@ fn write_box(out: &mut String, node: &BoxNode) {
                     Node::Box(child) => write_box(out, child),
                     Node::Paint(paint) => write_paint(out, paint, None, true),
                     Node::Words(words) => write_words(out, words, node.key),
+                    Node::Held(held) => {
+                        out.push_str("<span");
+                        attribute(out, HELD_ATTRIBUTE, held.beside.attribute());
+                        out.push('>');
+                        write_box(out, &held.node);
+                        out.push_str("</span>");
+                    }
                 }
             }
             for piece in pieces {

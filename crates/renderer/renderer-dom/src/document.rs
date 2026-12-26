@@ -26,7 +26,7 @@ use renderer_core::{
 
 use crate::box_key::BoxKey;
 use crate::paint;
-use crate::runs::Run;
+use crate::runs::{Beside, Run};
 use crate::vector::Drawing;
 
 /// Names the box an element stands for, on every element a box becomes: what a client taking over a prerendered page matches the elements it finds against.
@@ -111,8 +111,15 @@ text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;sc
 [data-telar] [data-telar-menu]{-webkit-touch-callout:none}\
 [data-telar] [data-telar-reach]::after{content:\"\";position:absolute;width:1px;height:1px;visibility:hidden;\
 left:var(--telar-reach-x);top:var(--telar-reach-y)}\
+[data-telar] [data-telar-held*=kept]{white-space:pre}\
+[data-telar] [data-telar-held*=kept]>*{white-space:pre-wrap}\
+[data-telar] [data-telar-held^=kept]::before,[data-telar] [data-telar-held$=kept]::after{content:\"\\2060\"}\
+[data-telar] [data-telar-held^=open]::before,[data-telar] [data-telar-held$=open]::after{content:\"\\200B\"}\
 [data-telar] [data-telar-spoken]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;\
 clip-path:inset(50%);white-space:nowrap}";
+
+/// The attribute of the inline element around a box set among a paragraph's words, saying which of its sides a line may be broken at.
+pub(crate) const HELD_ATTRIBUTE: &str = "data-telar-held";
 
 /// Host properties the document scroll overrides, and what they must be for it: a host that keeps a fixed height stops the page from growing, and one that declines touch gestures stops a finger from scrolling it, because a touch pans only when every box between it and the scroller allows it. A page scrolls down only, like every other `ScrollPage`, so content wider than it is clipped rather than handed to the document as a sideways scroll; `clip`, not `hidden`, because `hidden` would make the host a scroller and take the scroll away from the document.
 pub(crate) const DOCUMENT_SCROLL_OVERRIDES: [(&str, &str); 3] = [
@@ -182,6 +189,13 @@ pub(crate) enum Node {
     Box(Box<BoxNode>),
     Paint(PaintNode),
     Words(Words),
+    Held(Held),
+}
+
+/// A box set among the words of a paragraph, written inside an inline element that says which of its sides a line may be broken at: a browser breaks on both sides of an inline block whatever character is beside it, but not of one set in words that forbid it.
+pub(crate) struct Held {
+    pub beside: Beside,
+    pub node: Box<BoxNode>,
 }
 
 /// The words of a paragraph between two of the boxes set among them, written inline in the paragraph's element, so the browser lays the paragraph out as one text with the boxes standing in it.
@@ -195,14 +209,14 @@ pub(crate) struct Words {
 impl Node {
     pub(crate) fn as_box(&self) -> Option<&BoxNode> {
         match self {
-            Node::Box(node) => Some(node),
+            Node::Box(node) | Node::Held(Held { node, .. }) => Some(node),
             Node::Paint(_) | Node::Words(_) => None,
         }
     }
 
     fn as_box_mut(&mut self) -> Option<&mut BoxNode> {
         match self {
-            Node::Box(node) => Some(node),
+            Node::Box(node) | Node::Held(Held { node, .. }) => Some(node),
             Node::Paint(_) | Node::Words(_) => None,
         }
     }
@@ -1749,7 +1763,7 @@ impl Walk<'_> {
                         .children
                         .iter()
                         .filter(|child| child.as_box().is_some());
-                    let held = runs.iter().filter(|run| run.held).count();
+                    let held = runs.iter().filter(|run| run.held.is_some()).count();
                     held > 0 && held == boxes.count() && held == open.children.len()
                 }
                 _ => false,
@@ -1848,12 +1862,15 @@ fn interleaved(runs: Vec<Run>, held: Vec<Node>) -> Vec<Node> {
         }));
     };
     for run in runs {
-        if !run.held {
+        let Some(beside) = run.held else {
             words.push(run);
             continue;
-        }
+        };
         gather(&mut words, &mut nodes);
-        nodes.extend(held.next());
+        nodes.extend(held.next().map(|node| match node {
+            Node::Box(node) => Node::Held(Held { beside, node }),
+            node => node,
+        }));
     }
     gather(&mut words, &mut nodes);
     nodes
@@ -1945,7 +1962,9 @@ fn draws_words(node: &BoxNode, surface: Option<SurfaceKey>) -> bool {
                 .iter()
                 .any(|piece| !piece.muted && is_mutable(&piece.text, piece.runs.as_deref()))
                 || children.iter().any(|child| match child {
-                    Node::Box(child) => draws_words(child, surface),
+                    Node::Box(child) | Node::Held(Held { node: child, .. }) => {
+                        draws_words(child, surface)
+                    }
                     Node::Words(words) => {
                         !words.muted && is_mutable(&words.text, Some(&words.runs))
                     }
@@ -1980,7 +1999,9 @@ fn holds_more_than_words(node: &BoxNode, surface: Option<SurfaceKey>) -> bool {
                 .iter()
                 .any(|piece| piece.runs.as_deref().is_some_and(links))
                 || children.iter().any(|child| match child {
-                    Node::Box(child) => holds_more_than_words(child, surface),
+                    Node::Box(child) | Node::Held(Held { node: child, .. }) => {
+                        holds_more_than_words(child, surface)
+                    }
                     Node::Words(words) => links(&words.runs),
                     Node::Paint(_) => false,
                 })
@@ -2004,7 +2025,7 @@ fn mute(node: &mut BoxNode, surface: Option<SurfaceKey>) {
             }
             for child in children.iter_mut() {
                 let child = match child {
-                    Node::Box(child) => child,
+                    Node::Box(child) | Node::Held(Held { node: child, .. }) => child,
                     Node::Words(words) => {
                         words.muted = is_mutable(&words.text, Some(&words.runs));
                         continue;
@@ -2034,7 +2055,9 @@ fn drawn_text(node: &BoxNode, name: &mut String) {
         Content::Children { children, pieces } => {
             for child in children {
                 match child {
-                    Node::Box(child) => drawn_text(child, name),
+                    Node::Box(child) | Node::Held(Held { node: child, .. }) => {
+                        drawn_text(child, name)
+                    }
                     Node::Paint(paint) => add_word(name, &paint.text),
                     Node::Words(words) => add_word(name, &words.text),
                 }

@@ -8,8 +8,9 @@ use std::sync::Arc;
 use geometry_core::Rect;
 use platform_core::{Destination, Location};
 use renderer_core::{
-    Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, Focusable, ImageData, Link,
-    Picture, PictureFit, Raster, RectStyle, RenderBackend, Role, Semantics, Span, TextStyle,
+    Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, Focusable, ImageData,
+    InlineBox, Link, Picture, PictureFit, Raster, RectStyle, RenderBackend, Role, Semantics, Span,
+    TextStyle,
 };
 use telar_renderer_dom::{DomRenderer, ID_ATTRIBUTE, prerender};
 use wasm_bindgen::JsCast;
@@ -240,6 +241,32 @@ fn page() -> Vec<DrawCommand> {
         text("⌘K", Rect::new(32.0, 404.0, 40.0, 20.0)),
         DrawCommand::PopElement,
         boxed(
+            13,
+            Semantics::group(),
+            "",
+            Rect::new(80.0, 404.0, 200.0, 20.0),
+        ),
+        DrawCommand::Text {
+            text: Arc::from("Abrió en 1931\u{FFFC}, tarde"),
+            spans: Some(Arc::from(vec![
+                Span::new(14..17, Declared::default()).holding(InlineBox {
+                    kept_with_word: true,
+                    ..InlineBox::new(10.0, 20.0, 14.0)
+                }),
+            ])),
+            rect: Rect::new(80.0, 404.0, 200.0, 20.0),
+            style: Arc::new(TextStyle::new(16.0, Color::BLACK)),
+        },
+        boxed(
+            14,
+            Semantics::group(),
+            "display:inline-flex;",
+            Rect::new(180.0, 404.0, 10.0, 20.0),
+        ),
+        text("1", Rect::new(180.0, 404.0, 10.0, 20.0)),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        boxed(
             11,
             Semantics::group().with_label("Capa del logo"),
             "display:flex;",
@@ -315,7 +342,7 @@ fn every_box_names_the_box_it_stands_for() {
     assert_eq!(
         ids,
         [
-            "1", "10", "11", "12", "2", "3", "4", "5", "6", "7", "8", "9"
+            "1", "10", "11", "12", "13", "14", "2", "3", "4", "5", "6", "7", "8", "9"
         ]
     );
     drop(renderer);

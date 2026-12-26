@@ -1285,6 +1285,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface joined boxes and the surfaces they join",
     ),
     (
+        "crates/ui/ui-core/src/inline_item.rs",
+        "KEPT",
+        "the app's own per-surface boxes that stay on the line of the word before them",
+    ),
+    (
         "crates/ui/ui-core/src/text_selection.rs",
         "SELECTIONS",
         "the app's own per-surface selectable blocks, their paragraphs and the selection held among them",
