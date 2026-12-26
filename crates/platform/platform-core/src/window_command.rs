@@ -33,6 +33,26 @@ pub enum WindowCommand {
     ShowDragIcon(bool),
 }
 
+impl WindowCommand {
+    /// Whether it starts or answers a drag, or shows the picture following one: the window's wherever in it the drag began or hovers, so whoever draws a surface inside another's window hands these on while it dispatches the event that asked.
+    pub fn is_about_drags(&self) -> bool {
+        match self {
+            Self::StartDrag(_) | Self::AcceptDrop(_) | Self::ShowDragIcon(_) => true,
+            Self::Drag
+            | Self::DragResize(_)
+            | Self::SetDecorations(_)
+            | Self::Minimize
+            | Self::ToggleMaximize
+            | Self::SetMaximized(_)
+            | Self::Close
+            | Self::SetTitle(_)
+            | Self::Focus
+            | Self::SetCursor(_)
+            | Self::Navigate(_) => false,
+        }
+    }
+}
+
 reactive_local::surface_local! {
     /// A per-surface window-command queue. The runner enters each surface's context around its event dispatch so a title-bar action targets that surface's window; leaving it restores the previous one.
     slot WINDOW_COMMANDS: Vec<WindowCommand> = Vec::new();

@@ -22,14 +22,17 @@ use crate::surface_context::{HomeSurface, Surface};
 /// The canvas keeps its own world, so whatever opens inside it stays inside it: a dialog covers the frame and is clipped to it, Escape reaches the frame's dismiss stack and not the page's, and its size, safe area and breakpoints are the frame's.
 ///
 /// - **Pointer.** A press inside the frame, the moves and wheel over it, and every move and release of a gesture that began inside it reach the canvas, mapped into its coordinates; the surface's overlays see them first. A pointer leaving the frame reaches it as [`Event::CursorLeft`].
+/// - **Drags.** A drag hovering the frame, a file from another application included, and what is dropped on it reach the canvas the same way, and what the canvas would take of it is answered to the window; one leaving the frame, or passing under something drawn over it, reaches it as [`Event::DragLeft`]. A drag begun inside is the window's, and its end is told inside.
 /// - **Keyboard.** The frame is one stop in the outer tab order and holds the keys while it has focus: a press inside it takes focus, arriving by Tab hands focus to the first focusable inside and arriving by Shift+Tab to the last, and leaving it clears focus inside. Tab moves among the focusables inside and, past the last, on to the stop after the frame, as Shift+Tab past the first does to the stop before it, so the keyboard is never trapped in a canvas; a modal open inside holds Tab within itself until it closes. A key the frame holds reaches the canvas before any [shortcut table](crate::StyledContainer::on_any_key) around the frame, which hears only the keys the canvas left. Whether a field inside has the caret is what the outer tree hears when it asks [`text_entry_focused`](crate::focus::text_entry_focused).
-/// - **Window.** The canvas has no window: only the pointer shapes it asks for reach the real one.
+/// - **Window.** The canvas has no window: only the pointer shapes and the drags it asks for reach the real one.
 pub struct SurfaceFrame {
     canvas: Rc<NestedCanvas>,
     home: HomeSurface,
     leaf: LayoutLeaf,
     focus: FrameFocus,
     hovered: Cell<bool>,
+    /// Whether the canvas was last told of a drag hovering it.
+    dragged_over: Cell<bool>,
     captured: Cell<bool>,
     _relayout: RelayoutHook,
     // What the frame keeps in step with the outer tree, freed with the frame rather than with the scope it was built in.
@@ -101,6 +104,7 @@ impl SurfaceFrame {
             leaf,
             focus,
             hovered: Cell::new(false),
+            dragged_over: Cell::new(false),
             captured: Cell::new(false),
             _relayout: relayout,
             owner,
@@ -117,6 +121,36 @@ impl SurfaceFrame {
         result
     }
 
+    /// Hands the canvas an event of the window's that may begin a drag or answer one, and the window what the canvas asked of it about drags.
+    fn forward_drag(&self, event: &Event) -> EventResult {
+        // What the canvas asked for while the window was handing it nothing, as a scripted play makes it, is no answer to this event.
+        forward_pointer_shape(&self.canvas);
+        let result = self.canvas.dispatch(event);
+        for command in self.canvas.take_window_commands() {
+            if command.is_about_drags() || matches!(command, WindowCommand::SetCursor(_)) {
+                platform_core::push_window_command(command);
+            }
+        }
+        result
+    }
+
+    /// A drag at a point of the window, hovering or dropped: the canvas's while it is over the frame with nothing drawn over that, and otherwise told as having left it.
+    fn dragged(&self, event: &Event, inside: bool) -> EventResult {
+        if !inside || crate::pointer::pointer_occluded() {
+            return self.drag_left();
+        }
+        self.dragged_over
+            .set(matches!(event, Event::DragOver { .. }));
+        self.forward_drag(event)
+    }
+
+    fn drag_left(&self) -> EventResult {
+        if self.dragged_over.replace(false) {
+            self.forward_drag(&Event::DragLeft);
+        }
+        EventResult::Ignored
+    }
+
     fn press(&self, event: &Event, button: PointerButton) -> EventResult {
         self.captured.set(true);
         self.hovered.set(true);
@@ -129,7 +163,7 @@ impl SurfaceFrame {
     fn moved(&self, event: &Event, inside: bool) -> EventResult {
         let was_hovered = self.hovered.replace(inside);
         if inside || self.captured.get() {
-            return self.forward(event);
+            return self.forward_drag(event);
         }
         if was_hovered {
             self.forward(&Event::CursorLeft);
@@ -237,13 +271,18 @@ impl Component for SurfaceFrame {
                 self.forward(event);
                 EventResult::Ignored
             }
+            Event::DragOver { x, y, .. } | Event::Dropped { x, y, .. } => {
+                self.dragged(event, inside(*x, *y))
+            }
+            Event::DragLeft => self.drag_left(),
             Event::InSurface { .. } => self.in_surface(event),
             // What everything in the window hears, so the frame passes it on and never keeps it from the siblings after it.
             Event::ModifiersChanged { .. }
             | Event::FocusChanged { .. }
             | Event::CursorEntered
             | Event::ScaleFactorChanged { .. }
-            | Event::SystemPreferencesChanged { .. } => {
+            | Event::SystemPreferencesChanged { .. }
+            | Event::DragEnded { .. } => {
                 self.canvas.dispatch_tree(event);
                 EventResult::Ignored
             }
@@ -289,7 +328,7 @@ fn keep_up(canvas: &SurfaceCanvas, rect: Rect, sizing: Sizing, laid_out: &Cell<O
     forward_pointer_shape(canvas);
 }
 
-/// The pointer shape is the one thing a surface asks of the window that the window around it should honor; a title bar's drag or close inside a frame is the frame's content, not the window's.
+/// The pointer shape is all a surface may ask of the window around it at any moment; a title bar's drag or close inside a frame is the frame's content, not the window's.
 fn forward_pointer_shape(canvas: &SurfaceCanvas) {
     for command in canvas.take_window_commands() {
         if let WindowCommand::SetCursor(_) = command {

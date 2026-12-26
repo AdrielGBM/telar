@@ -7,7 +7,9 @@ use i18n_core::Direction;
 use i18n_core::{Catalog, Entry, Message};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, SizeDimension};
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ConsumedKeys, Delivery, DragActions, DragData, DragOffer, DragOutcome, DropAction, DroppedData,
+    Event, Key, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerSource,
+    WindowCommand,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, ShapeStyle};
@@ -1756,4 +1758,150 @@ fn a_press_on_nothing_inside_a_frame_lets_the_keyboard_inside_go() {
         !first.get() && !second.get(),
         "a press on nothing focusable inside the frame clears focus inside it"
     );
+}
+
+fn a_file() -> DragData {
+    DragData::new().with(MimeType::URI_LIST, b"file:///a.png".as_slice())
+}
+
+fn drag_over(x: f64, y: f64) -> Event {
+    Event::DragOver {
+        x,
+        y,
+        offer: DragOffer::of(&a_file(), DragActions::Copy),
+    }
+}
+
+/// The part of what the window was asked that concerns drags.
+fn drag_commands() -> Vec<WindowCommand> {
+    platform_core::take_window_commands()
+        .into_iter()
+        .filter(|command| {
+            matches!(
+                command,
+                WindowCommand::AcceptDrop(_) | WindowCommand::StartDrag(_)
+            )
+        })
+        .collect()
+}
+
+/// A frame zoomed to twice its size whose whole surface takes files, writing down what it hears.
+fn window_with_a_drop_target(log: &Rc<RefCell<Vec<String>>>) -> Window {
+    let (hovers, drops) = (log.clone(), log.clone());
+    let canvas = Rc::new(
+        NestedCanvas::new(Size::new(50.0, 40.0), move || {
+            let target = swatch(Color::BLACK, fill())?.drop_target(
+                crate::DropTarget::new([MimeType::URI_LIST]),
+                move |at| hovers.borrow_mut().push(format!("hover {at:?}")),
+                move |data, x, y| {
+                    let text = String::from_utf8_lossy(&data.bytes).into_owned();
+                    drops.borrow_mut().push(format!("{text} at {x},{y}"))
+                },
+            );
+            Ok(boxed(target))
+        })
+        .unwrap(),
+    );
+    canvas.set_scale(2.0);
+    Window::new(
+        SurfaceFrame::sized(canvas, LayoutStyle::new()).unwrap(),
+        no_focusable(),
+        no_focusable(),
+        || {},
+    )
+}
+
+#[test]
+fn a_file_dragged_in_from_outside_reaches_what_takes_it_inside_the_frame() {
+    reset_layout_runtime();
+    platform_core::take_window_commands();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let window = window_with_a_drop_target(&log);
+
+    window.send(drag_over(5.0, 5.0));
+    assert!(
+        log.borrow().is_empty(),
+        "a drag beside the frame is not told"
+    );
+
+    window.send(drag_over(50.0, 70.0));
+    assert!(
+        matches!(drag_commands()[..], [WindowCommand::AcceptDrop(_)]),
+        "the window hears that the drop would be taken"
+    );
+    window.send(drag_over(5.0, 5.0));
+    assert!(drag_commands().is_empty());
+    window.send(drag_over(50.0, 70.0));
+    window.send(Event::DragLeft);
+    window.send(drag_over(50.0, 70.0));
+    window.send(Event::Dropped {
+        x: 60.0,
+        y: 80.0,
+        data: DroppedData {
+            mime: MimeType::URI_LIST,
+            bytes: b"file:///a.png".as_slice().into(),
+            action: DropAction::Copy,
+        },
+    });
+    assert_eq!(
+        *log.borrow(),
+        [
+            "hover Some((10.0, 10.0))",
+            "hover None",
+            "hover Some((10.0, 10.0))",
+            "hover None",
+            "hover Some((10.0, 10.0))",
+            "hover None",
+            "file:///a.png at 15,15",
+        ]
+    );
+}
+
+#[test]
+fn a_drag_under_something_the_window_draws_over_the_frame_has_left_it() {
+    reset_layout_runtime();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let window = window_with_a_drop_target(&log);
+
+    window.send(drag_over(50.0, 70.0));
+    crate::covered(|| window.send(drag_over(50.0, 70.0)));
+    assert_eq!(*log.borrow(), ["hover Some((10.0, 10.0))", "hover None"]);
+}
+
+#[test]
+fn a_drag_begun_inside_a_frame_is_the_windows_and_its_end_is_told_inside() {
+    reset_layout_runtime();
+    platform_core::take_window_commands();
+    let ended = Rc::new(RefCell::new(Vec::new()));
+    let canvas = {
+        let ended = ended.clone();
+        Rc::new(
+            NestedCanvas::new(Size::new(50.0, 40.0), move || {
+                let source = swatch(Color::BLACK, fill())?.drag_source(
+                    || Some(OutgoingDrag::new(a_file(), DragActions::Copy)),
+                    move |outcome| ended.borrow_mut().push(outcome),
+                );
+                Ok(boxed(source))
+            })
+            .unwrap(),
+        )
+    };
+    let window = Window::new(
+        SurfaceFrame::sized(canvas, LayoutStyle::new()).unwrap(),
+        no_focusable(),
+        no_focusable(),
+        || {},
+    );
+
+    window.send(press(35.0, 55.0));
+    window.send(Event::PointerMoved {
+        x: 70.0,
+        y: 55.0,
+        source: PointerSource::Mouse,
+    });
+    assert!(matches!(drag_commands()[..], [WindowCommand::StartDrag(_)]));
+    window.send(Event::DragEnded {
+        outcome: DragOutcome::Canceled,
+    });
+    assert_eq!(*ended.borrow(), [DragOutcome::Canceled]);
 }

@@ -234,7 +234,7 @@ impl LoadedEmbed {
             })
             .unwrap_or_default();
         for command in drained {
-            if !is_drag_command(&command) {
+            if !command.is_about_drags() {
                 self.held_commands.borrow_mut().push(command);
                 continue;
             }
@@ -463,26 +463,6 @@ impl LoadedEmbed {
 enum Layer {
     Overlays,
     Content,
-}
-
-/// Whether `command` starts or answers a drag, which the window has to hear while it dispatches the event that asked.
-fn is_drag_command(command: &WindowCommand) -> bool {
-    match command {
-        WindowCommand::StartDrag(_)
-        | WindowCommand::AcceptDrop(_)
-        | WindowCommand::ShowDragIcon(_) => true,
-        WindowCommand::Drag
-        | WindowCommand::DragResize(_)
-        | WindowCommand::SetDecorations(_)
-        | WindowCommand::Minimize
-        | WindowCommand::ToggleMaximize
-        | WindowCommand::SetMaximized(_)
-        | WindowCommand::Close
-        | WindowCommand::SetTitle(_)
-        | WindowCommand::Focus
-        | WindowCommand::SetCursor(_)
-        | WindowCommand::Navigate(_) => false,
-    }
 }
 
 /// Moves the guest's clock, a copy of its own, to the host's, so what the guest times reads the time the host's runner gave the event or frame it is handed next, and a guest building reads the time it was opened at.
