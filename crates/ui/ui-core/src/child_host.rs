@@ -76,6 +76,7 @@ pub fn branch_cell(
 pub struct FragmentSpec {
     install: Box<dyn FnOnce(Rc<RefCell<HostState>>, usize)>,
     gap: f32,
+    outgoing: Outgoing,
 }
 
 /// A keyed reactive region, `for item in $items key <expr>`: `build` is handed a signal of its item, so an item that keeps its key keeps its widget and follows what it now carries, as a row of a [`ReactiveList`](crate::reactive_list::ReactiveList) does. `gap` is laid out as a main-axis leading margin between consecutive items (see `reconcile_slot`), so the region still flows transparently in the host's direction (horizontal in a `row`) instead of becoming a boxed list; pass `0.0` for none.
@@ -105,10 +106,24 @@ where
     make_held_fragment(source, |_item: &Item, idx: usize| idx as u64, build, gap)
 }
 
+/// What becomes of the children of a region it no longer holds.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Outgoing {
+    /// They stay beside what replaces them until the exits their boxes have are over.
+    #[default]
+    PlayingTheirExits,
+    /// They are taken out as what replaces them comes in.
+    AtOnce,
+}
+
 /// A region of a view that holds one branch at a time, of an `if`, a `match` or a `for` built as a whole: `source` answers which one it is now, and what that branch holds of what it read, and `build` is handed a signal of the second. A branch is built again only when it is another, and one that stays, or that is on its way out when it is asked for again, follows what it now holds.
 ///
 /// Its children are spliced into the host as siblings of its own children, so they take its direction and gap as the same children written in place would. A branch holding a region of its own is laid out inside one box in the host's direction, since a region can only reconcile into a host's node.
-pub(crate) fn fragment_branches<Which, Held, S, B>(source: S, build: B) -> ChildSlot
+pub(crate) fn fragment_branches<Which, Held, S, B>(
+    outgoing: Outgoing,
+    source: S,
+    build: B,
+) -> ChildSlot
 where
     Which: Hash + 'static,
     Held: RowItem,
@@ -123,6 +138,7 @@ where
         move |(_, value), key, host_is_row| siblings(build(held.hold(value, key))?, host_is_row),
         move |(_, value), key| values.sync(value, key),
         0.0,
+        outgoing,
     )
 }
 
@@ -135,8 +151,32 @@ where
     Which: Hash + 'static,
     Held: RowItem,
 {
+    branches_leaving(Outgoing::PlayingTheirExits, source, build)
+}
+
+/// [`branches`] that stand in for one another, `match … swap`: the one that goes is taken out at once, without playing its exit, while the one that comes still plays its entrance.
+pub fn swapped_branches<Which, Held>(
+    source: impl Fn() -> (Which, Held) + 'static,
+    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+) -> Result<Vec<ChildSlot>, LayoutError>
+where
+    Which: Hash + 'static,
+    Held: RowItem,
+{
+    branches_leaving(Outgoing::AtOnce, source, build)
+}
+
+fn branches_leaving<Which, Held>(
+    outgoing: Outgoing,
+    source: impl Fn() -> (Which, Held) + 'static,
+    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+) -> Result<Vec<ChildSlot>, LayoutError>
+where
+    Which: Hash + 'static,
+    Held: RowItem,
+{
     match reads_state(&source) {
-        (_, true) => Ok(vec![fragment_branches(source, build)]),
+        (_, true) => Ok(vec![fragment_branches(outgoing, source, build)]),
         ((_, held), false) => build(signal(held).read_only()),
     }
 }
@@ -151,7 +191,27 @@ where
     Which: Hash + 'static,
     Held: RowItem,
 {
-    branches(source, build)?
+    boxed(style, branches(source, build)?)
+}
+
+/// [`boxed_branches`] whose branches stand in for one another, as those of [`swapped_branches`] do.
+pub fn boxed_swapped_branches<Which, Held>(
+    style: LayoutStyle,
+    source: impl Fn() -> (Which, Held) + 'static,
+    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>
+where
+    Which: Hash + 'static,
+    Held: RowItem,
+{
+    boxed(style, swapped_branches(source, build)?)
+}
+
+fn boxed(
+    style: LayoutStyle,
+    slots: Vec<ChildSlot>,
+) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    slots
         .into_iter()
         .map(|slot| branch_cell(style.clone(), vec![slot]))
         .collect()
@@ -198,6 +258,7 @@ where
         move |item, k, _| Ok(vec![build(held.hold(item, k))?]),
         move |item, k| values.sync(item, k),
         gap,
+        Outgoing::PlayingTheirExits,
     )
 }
 
@@ -207,6 +268,7 @@ fn make_fragment<Item, S, B, KeyFn, Sync>(
     build: B,
     sync: Sync,
     gap: f32,
+    outgoing: Outgoing,
 ) -> ChildSlot
 where
     Item: 'static,
@@ -244,7 +306,11 @@ where
             });
         });
     });
-    ChildSlot::Dynamic(FragmentSpec { install, gap })
+    ChildSlot::Dynamic(FragmentSpec {
+        install,
+        gap,
+        outgoing,
+    })
 }
 
 /// What one key built: a group of siblings, kept and let go together, and the exits it waits on as it goes.
@@ -261,6 +327,7 @@ struct DynState {
     branches: Vec<Branch>,
     gap: f32,
     is_row: bool,
+    outgoing: Outgoing,
     reconciling: bool,
     /// Branches whose exits finished while a reconcile was building, dropped once it has committed.
     departed: Vec<u64>,
@@ -335,11 +402,15 @@ fn reconcile_slot<Item, KeyFn, B, Sync>(
     B: Fn(Item, u64, bool) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     Sync: Fn(&Item, u64),
 {
-    let (old_branches, host_is_row) = {
+    let (old_branches, host_is_row, outgoing) = {
         let mut st = state.borrow_mut();
         let dyn_state = dyn_slot_mut(&mut st, index);
         dyn_state.reconciling = true;
-        (dyn_state.branches.clone(), dyn_state.is_row)
+        (
+            dyn_state.branches.clone(),
+            dyn_state.is_row,
+            dyn_state.outgoing,
+        )
     };
     let building = Building { state, index };
     let old_keys: Vec<u64> = old_branches.iter().map(|branch| branch.key).collect();
@@ -387,7 +458,9 @@ fn reconcile_slot<Item, KeyFn, B, Sync>(
     for departure in returning {
         departure.come_back();
     }
-    if keep_departures(&old_keys, &mut old, &mut branches) {
+    if outgoing == Outgoing::PlayingTheirExits
+        && keep_departures(&old_keys, &mut old, &mut branches)
+    {
         started.update(|n| *n = n.wrapping_add(1));
     }
 
@@ -530,6 +603,7 @@ impl DynHost {
                     ChildSlot::Dynamic(spec) => {
                         st.slots.push(SlotState::Dynamic(DynState {
                             gap: spec.gap,
+                            outgoing: spec.outgoing,
                             is_row: host_is_row,
                             ..Default::default()
                         }));

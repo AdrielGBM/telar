@@ -14,7 +14,7 @@ use web_time::Instant;
 
 use super::*;
 use crate::OwnedBuild;
-use crate::child_host::{ChildSlot, fragment_branches};
+use crate::child_host::{ChildSlot, Outgoing, fragment_branches};
 use crate::context::{relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus::{self, FocusId};
 use crate::layout_item::box_item;
@@ -88,6 +88,7 @@ impl Page {
         let layer = {
             let inside = Rc::clone(&inside);
             fragment_branches(
+                Outgoing::PlayingTheirExits,
                 move || (open.get(), open.get()),
                 move |shown| {
                     let shown = shown.peek();

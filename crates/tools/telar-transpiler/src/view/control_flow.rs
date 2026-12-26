@@ -46,13 +46,17 @@ impl ViewGen<'_> {
             .last()
             .and_then(|sink| sink.vec())
             .unwrap_or(("__slots", true));
+        let branches = match region.written {
+            Region::Branch | Region::Repeat => "branches",
+            Region::Swap => "swapped_branches",
+        };
         let opener = match (slots, self.host_axis().call()) {
-            (true, _) => "::telar::__markup::branches(".to_string(),
+            (true, _) => format!("::telar::__markup::{branches}("),
             (false, Ok(axis)) => {
-                format!("::telar::__markup::boxed_branches(LayoutStyle::new().{axis}(), ")
+                format!("::telar::__markup::boxed_{branches}(LayoutStyle::new().{axis}(), ")
             }
             (false, Err(why)) => {
-                format!("::telar::__markup::boxed_branches(compile_error!({why:?}), ")
+                format!("::telar::__markup::boxed_{branches}(compile_error!({why:?}), ")
             }
         };
         let branches = self.branches_expr(region, &opener);
@@ -124,7 +128,7 @@ impl ViewGen<'_> {
         } = region;
         let pad = self.indent_str();
         let parameters = match written {
-            Region::Branch => format!("__m, {held}"),
+            Region::Branch | Region::Swap => format!("__m, {held}"),
             Region::Repeat => "__m".to_string(),
         };
         let mut built = String::new();
@@ -241,7 +245,7 @@ impl ViewGen<'_> {
                 held.answer(1, None)
             ),
         );
-        self.held_region(held, source)
+        self.held_region(held, source, Region::Branch)
     }
 
     /// A name of its own for the enum telling the arms of a region apart.
@@ -250,7 +254,12 @@ impl ViewGen<'_> {
     }
 
     /// The region of the arms `held` names, whose `source` answers the one that matches with what it binds.
-    fn held_region<'a>(&self, held: HeldArms<'a>, source: String) -> RegionParts<'a> {
+    fn held_region<'a>(
+        &self,
+        held: HeldArms<'a>,
+        source: String,
+        written: Region,
+    ) -> RegionParts<'a> {
         let pad = self.indent_str();
         RegionParts {
             prelude: format!("{pad}    {}\n", held.declaration()),
@@ -261,7 +270,7 @@ impl ViewGen<'_> {
                 .flat_map(|arm| scoped_snippets(arm.body, &arm.bound, self.classes))
                 .collect(),
             held: "__held",
-            written: Region::Branch,
+            written,
             body: RegionBody::Held(held),
         }
     }
@@ -311,7 +320,7 @@ impl ViewGen<'_> {
         let _ = write!(code, "{pad}}}");
     }
 
-    /// `match <expr> [as <name>] [key <expr>]`. A `$` in the scrutinee makes it a reactive match, whose arm stays while it is the one that matches; without one it is a region rebuilt whenever what the scrutinee read changes.
+    /// `match <expr> [as <name>] [key <expr>] [swap]`. A `$` in the scrutinee makes it a reactive match, whose arm stays while it is the one that matches; without one it is a region rebuilt whenever what the scrutinee read changes.
     pub(super) fn emit_match(&mut self, block: &MatchBlock) -> ChildEmit {
         self.in_reactive(|g| {
             let region = match block.scrutinee.contains('$') {
@@ -322,7 +331,7 @@ impl ViewGen<'_> {
                         ViewNode::MatchBlock(block.clone()),
                         scrutinee,
                         &format!("&({scrutinee})"),
-                        Region::Branch,
+                        Region::of(block),
                         RegionBody::Match(block),
                     )
                 }
@@ -406,7 +415,7 @@ impl ViewGen<'_> {
             Some(ScopedSnippet::within(guard, &held.bound))
         }));
         let source = self.region_source(&snippets, closure);
-        self.held_region(held, source)
+        self.held_region(held, source, Region::of(block))
     }
 
     pub(super) fn emit_if(&mut self, block: &IfBlock) -> ChildEmit {
@@ -1050,14 +1059,24 @@ impl<'a> HeldArms<'a> {
 pub(super) enum Region {
     /// An `if` or a `match`: what it holds shifts the place of what follows it as the branch taken does.
     Branch,
+    /// A `match … swap`: a branch taken out at once as another is taken.
+    Swap,
     /// A `for` without a `key`.
     Repeat,
 }
 
 impl Region {
+    fn of(block: &MatchBlock) -> Self {
+        match block.swap {
+            true => Self::Swap,
+            false => Self::Branch,
+        }
+    }
+
     fn method(self) -> &'static str {
         match self {
             Self::Branch => "branch",
+            Self::Swap => "swapped",
             Self::Repeat => "repeat",
         }
     }

@@ -82,6 +82,9 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
             {
                 out.push_str(&format!(" key {key}"));
             }
+            if block.swap {
+                out.push_str(" swap");
+            }
             out.push('\n');
             for arm in &block.arms {
                 for note in &arm.notes {

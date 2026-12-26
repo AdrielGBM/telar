@@ -8,8 +8,8 @@ use std::ops::Range;
 
 use lsp_types::Range as TextRange;
 use telar_parser::{
-    LoopItem, Section, continues_element, is_preview_header, line_sections, match_arm_lines,
-    parse_for_header, section_opened_by,
+    ControlFlowKeyword, LoopItem, Section, clause_words, continues_element, is_preview_header,
+    line_sections, match_arm_lines, parse_for_header, section_opened_by,
 };
 use telar_project::naming::is_ident;
 use telar_transpiler::{
@@ -538,8 +538,12 @@ impl Walk<'_, '_> {
 
     fn scan(&mut self, li: u32, line: &str, within: Range<usize>) {
         let opens_with_pattern = self.document.arms[li as usize];
+        let clauses = match opens_with_pattern {
+            true => Vec::new(),
+            false => clause_words_of(line),
+        };
         for mention in mentions(line, opens_with_pattern) {
-            if !within.contains(&mention.name_start) {
+            if !within.contains(&mention.name_start) || clauses.contains(&mention.name_start) {
                 continue;
             }
             let spelling = match mention.sigil_start == mention.name_start {
@@ -572,6 +576,19 @@ impl Walk<'_, '_> {
             }
         }
     }
+}
+
+/// Where the line of a `for` or a `match` writes a word that opens a clause of it.
+fn clause_words_of(line: &str) -> Vec<usize> {
+    let content = line.trim_start();
+    let (word, rest) = content.split_once(' ').unwrap_or((content, ""));
+    let after = line.len() - rest.len();
+    ControlFlowKeyword::of(word)
+        .map(|keyword| clause_words(keyword, rest))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|word| after + word.start)
+        .collect()
 }
 
 fn indent_of(line: &str) -> usize {

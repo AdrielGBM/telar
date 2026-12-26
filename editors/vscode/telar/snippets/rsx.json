@@ -109,6 +109,17 @@
     ],
     "description": "Flex row container"
   },
+  "Match, swapping its arms": {
+    "prefix": "match-swap",
+    "body": [
+      "match \\$${1:form} swap",
+      "    ${2:Form::Panel}",
+      "        ${3}",
+      "    _",
+      "        ${0}"
+    ],
+    "description": "A match whose arm goes at once as the next comes in, with no exit"
+  },
   "Box": {
     "prefix": "box",
     "body": [

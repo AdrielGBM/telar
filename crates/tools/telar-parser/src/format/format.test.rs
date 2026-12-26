@@ -281,6 +281,13 @@ fn style_imports_and_pub_classes_round_trip() {
     assert_eq!(out, format_document(&out).unwrap());
 }
 
+#[test]
+fn a_match_keeps_the_swap_it_ends_in() {
+    let src = "[view]\nmatch $form as f key f.side swap\n    _\n        text \"a\"\n";
+    let out = format_document(src).unwrap();
+    assert!(out.contains("match $form as f key f.side swap\n"), "{out}");
+}
+
 /// A measured list's options all change what is built, so the formatter keeps each of them, in the order the parser reads them.
 #[test]
 fn a_measured_virtual_for_keeps_its_options() {

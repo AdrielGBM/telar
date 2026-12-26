@@ -4,7 +4,7 @@ use std::ops::{ControlFlow, Range};
 
 use super::{SyntaxKind, SyntaxStep};
 use crate::literal::literal_end;
-use crate::parser::{ControlFlowKeyword, continues_element, is_directive};
+use crate::parser::{ControlFlowKeyword, clause_words, continues_element, is_directive};
 
 const KEYWORDS: [&str; 51] = [
     "Self", "abstract", "as", "async", "await", "become", "box", "break", "const", "continue",
@@ -347,6 +347,9 @@ impl<'a, 'step> Scan<'a, 'step> {
             {
                 self.push(condition..condition + 2, SyntaxKind::ControlFlow);
                 rest = condition + 2;
+            }
+            for word in clause_words(keyword, &self.src[rest..line_end]) {
+                self.push(rest + word.start..rest + word.end, SyntaxKind::Keyword);
             }
             return self.rust(rest, line_end, Until::End, Context::Markup);
         }

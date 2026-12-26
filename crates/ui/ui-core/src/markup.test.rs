@@ -4,7 +4,7 @@ use layout_core::{LayoutError, LayoutStyle};
 use reactive_core::{ReadSignal, signal};
 
 use super::*;
-use crate::child_host::fragment_branches;
+use crate::child_host::{Outgoing, fragment_branches};
 use crate::context::{NodeId, reset_layout_runtime};
 use crate::reactive_list::ReactiveList;
 use crate::scroll_area::ScrollViewport;
@@ -245,6 +245,7 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
             |at: &u8| *at,
             move |at| {
                 let region = fragment_branches(
+                    Outgoing::PlayingTheirExits,
                     move || (shown.get(), shown.get()),
                     move |shown| match shown.peek() {
                         true => Ok(vec![ChildSlot::stat(box_item(named("b")?))]),

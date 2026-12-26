@@ -168,6 +168,12 @@ col
 }
 
 #[test]
+fn a_word_that_opens_a_clause_is_not_the_handle_of_its_name() {
+    let src = "[logic]\nlet swap = signal(0);\nlet key = signal(0);\n[view]\ncol\n    match $swap key $key swap\n        _\n            text \"x\"\n";
+    assert_eq!(handles(src), []);
+}
+
+#[test]
 fn a_view_let_of_a_reactive_constructor_binds_a_handle_from_its_own_name_on() {
     let src = "[view]\ncol\n    let doubled = memo(move || $count * 2);\n    text value:doubled\n";
     assert_eq!(handles(src), vec![(2, "doubled"), (3, "doubled")]);

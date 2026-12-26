@@ -18,9 +18,9 @@ pub use ui_core::{
     ChildrenSink, LoopAlone, LoopBeside, Markup, MarkupCall, MarkupCallKeys, MarkupEach,
     MarkupFlow, MarkupNode, MarkupPositional, MarkupVirtual, MarkupVirtualBeside,
     MarkupVirtualPositional, PlacedIn, TextRuns, Unscrolled, WindowedBy, boxed_branches,
-    branch_cell, branches, lease_branch, lease_places, lease_rows, logical_border_radius,
-    logical_border_widths, logical_insets, markup, text_runs, virtual_loop,
-    virtual_loop_positional,
+    boxed_swapped_branches, branch_cell, branches, lease_branch, lease_places, lease_rows,
+    logical_border_radius, logical_border_widths, logical_insets, markup, swapped_branches,
+    text_runs, virtual_loop, virtual_loop_positional,
 };
 
 /// The closure an overlay's `on_dismiss:` is written as, held as its handler: what tells the closure the type it is handed.

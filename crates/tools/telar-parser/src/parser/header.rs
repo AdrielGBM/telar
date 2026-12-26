@@ -45,12 +45,12 @@ impl<'a> Tokens<'a> {
         self.spans.len()
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.spans.is_empty()
-    }
-
     pub(super) fn get(&self, index: usize) -> &'a str {
         &self.source[self.spans[index].clone()]
+    }
+
+    pub(super) fn span(&self, index: usize) -> Range<usize> {
+        self.spans[index].clone()
     }
 
     pub(super) fn position(&self, within: Range<usize>, keyword: &str) -> Option<usize> {

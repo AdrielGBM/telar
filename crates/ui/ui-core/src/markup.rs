@@ -5,7 +5,7 @@ use std::hash::Hash;
 use layout_core::{LayoutError, LayoutStyle};
 use reactive_core::ReadSignal;
 
-use crate::child_host::{ChildSlot, branches, fragment, fragment_positional};
+use crate::child_host::{ChildSlot, branches, fragment, fragment_positional, swapped_branches};
 use crate::children::Children;
 use crate::container::Container;
 use crate::keyed_values::RowItem;
@@ -261,6 +261,15 @@ pub trait MarkupFlow {
         body: impl Fn(&mut Self::Branch, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 
+    /// A `match … swap`: a [`branch`](Self::branch) taken out at once as another is taken, without playing its exit. A sink whose branches have no exit to play takes it as any other.
+    fn swapped<Which: Hash + 'static, Value: RowItem>(
+        &mut self,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self::Branch, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.branch(source, body)
+    }
+
     /// A `for` written without `$` or `key`: `body` describes the rows of every item as the loop reads now, and again whenever the value `source` works out changes, or only once where `source` reads no state at all.
     fn repeat<Run: Hash + 'static>(
         &mut self,
@@ -295,13 +304,15 @@ enum WrittenAs {
     Loop,
     /// An `if` or a `match`.
     Branch,
+    /// A `match … swap`.
+    Swap,
 }
 
 impl WrittenAs {
     fn name(self) -> &'static str {
         match self {
             Self::Loop => "a loop",
-            Self::Branch => "a reading `if` or `match`",
+            Self::Branch | Self::Swap => "a reading `if` or `match`",
         }
     }
 }
@@ -414,11 +425,14 @@ impl ChildrenSink {
         body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let slots = match self.held {
-            Held::Placed(_) => branches(source, move |held| {
-                Self::placed_slots(|sink| body(sink, held))
-            }),
-            Held::Cell(_) => branches(source, move |held| Self::spliced(|sink| body(sink, held))),
+        let placed = matches!(self.held, Held::Placed(_));
+        let build = move |held| match placed {
+            true => Self::placed_slots(|sink| body(sink, held)),
+            false => Self::spliced(|sink| body(sink, held)),
+        };
+        let slots = match written {
+            WrittenAs::Swap => swapped_branches(source, build),
+            WrittenAs::Loop | WrittenAs::Branch => branches(source, build),
         }?;
         for slot in slots {
             match slot {
@@ -568,6 +582,14 @@ impl MarkupFlow for ChildrenSink {
         body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.followed(WrittenAs::Branch, source, body)
+    }
+
+    fn swapped<Which: Hash + 'static, Value: RowItem>(
+        &mut self,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.followed(WrittenAs::Swap, source, body)
     }
 
     fn repeat<Run: Hash + 'static>(

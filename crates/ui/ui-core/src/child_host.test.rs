@@ -643,6 +643,7 @@ fn a_branch_of_several_children_lays_them_out_as_the_hosts_own() {
     let container = Container::from_slots(
         LayoutStyle::new().flex_row().gap(5.0),
         vec![fragment_branches(
+            Outgoing::PlayingTheirExits,
             move || (shown.get(), shown.get()),
             move |count| {
                 let count = count.peek();
@@ -714,6 +715,7 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
         vec![
             ChildSlot::stat(leaf10()),
             fragment_branches(
+                Outgoing::PlayingTheirExits,
                 move || (shown.get(), shown.get()),
                 move |shown| {
                     let shown = shown.peek();
@@ -756,6 +758,37 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
 }
 
 #[test]
+fn a_swapped_branch_goes_at_once_whatever_exit_its_box_declares() {
+    use crate::layout_item::box_item;
+    use crate::{StyledContainer, Transition};
+    use motion_core::{Easing, tween};
+    use std::time::Duration;
+
+    reset_layout_runtime();
+    motion_core::reset();
+    let form = signal(0u8);
+    let fade = Transition::fade(tween(Duration::from_millis(200), Easing::Linear));
+    let slots = swapped_branches(
+        move || (form.get(), ()),
+        move |_| {
+            let fading = StyledContainer::new(
+                LayoutStyle::new().width(10.0).height(10.0),
+                |_| renderer_core::RectStyle::default(),
+                vec![],
+            )?
+            .presence(fade);
+            Ok(vec![ChildSlot::stat(box_item(fading))])
+        },
+    )
+    .unwrap();
+    let container = Container::from_slots(LayoutStyle::new().flex_row(), slots).unwrap();
+    assert_eq!(group_len(&container.view()), 1);
+
+    form.set(1);
+    assert_eq!(group_len(&container.view()), 1, "the first is gone already");
+}
+
+#[test]
 fn a_branch_on_its_way_out_keeps_what_it_last_held() {
     use crate::layout_item::box_item;
     use crate::test_support::tick_at;
@@ -772,6 +805,7 @@ fn a_branch_on_its_way_out_keeps_what_it_last_held() {
     let _host = Container::from_slots(
         LayoutStyle::new().flex_row(),
         vec![fragment_branches(
+            Outgoing::PlayingTheirExits,
             move || taken.get(),
             move |held| {
                 handed.borrow_mut().push(held);
@@ -834,6 +868,7 @@ fn a_branch_is_not_built_again_by_what_it_read_while_it_was_built() {
     let builds = builds_after_what_they_read_changed(|build| {
         let run = a_new_branch_every_run();
         fragment_branches(
+            Outgoing::PlayingTheirExits,
             move || (run(), ()),
             move |_| Ok(vec![ChildSlot::stat(build())]),
         )

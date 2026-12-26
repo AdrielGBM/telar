@@ -21,6 +21,25 @@ fn rust(source: &str) -> Vec<String> {
 }
 
 #[test]
+fn the_words_that_open_a_clause_are_keywords_and_a_name_spelled_like_one_is_not() {
+    let source = "[view]\nfor key in keys key key.id\n    row\nmatch $key as k key swap swap\n    _\n        row\nmatch swap\n    _\n        row\n";
+    let words: Vec<String> = rsx(source)
+        .into_iter()
+        .filter(|shown| shown.ends_with("Keyword"))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "1 in Keyword",
+            "1 key Keyword",
+            "3 as Keyword",
+            "3 key Keyword",
+            "3 swap Keyword",
+        ]
+    );
+}
+
+#[test]
 fn each_zone_of_a_component_is_read_as_what_is_written_there() {
     let source = "\
 [logic]

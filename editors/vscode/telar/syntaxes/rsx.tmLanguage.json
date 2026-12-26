@@ -338,6 +338,9 @@
     "view-line": {
       "patterns": [
         {
+          "include": "#view-control"
+        },
+        {
           "include": "#view-tag"
         },
         {
@@ -360,6 +363,36 @@
         },
         {
           "include": "#view-color"
+        },
+        {
+          "include": "#view-number"
+        },
+        {
+          "include": "#view-path"
+        }
+      ]
+    },
+    "view-control": {
+      "begin": "(?<=^\\s*)(if|else|for|match|let)\\b(?!:)",
+      "end": "$",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.rsx"
+        }
+      },
+      "patterns": [
+        {
+          "match": "(?<=\\s)(if|let|in|as|key|swap|virtual)(?=\\s|:|$)",
+          "name": "keyword.control.rsx"
+        },
+        {
+          "include": "#view-attr"
+        },
+        {
+          "include": "#view-string"
+        },
+        {
+          "include": "#view-signal"
         },
         {
           "include": "#view-number"

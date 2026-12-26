@@ -185,7 +185,7 @@ pub struct ViewSection {
     pub nodes: Vec<ViewNode>,
 }
 
-/// A `match <scrutinee> [as <binding>] [key <expr>]` block: the branching an `if` cannot do, because it extracts a payload from the matched variant and renders a structurally different subtree per arm.
+/// A `match <scrutinee> [as <binding>] [key <expr>] [swap]` block: the branching an `if` cannot do, because it extracts a payload from the matched variant and renders a structurally different subtree per arm.
 ///
 /// A `$` in the scrutinee marks it reactive: the arm shown is the one that matches now, and it stays while it goes on matching, the names its pattern binds being readings of what it holds. A plain one chooses its arm once at construction. `binding` names the matched value so `key_expr` can reach it: a key builds the arm again whenever the part of the value it names changes.
 #[derive(Debug, Clone)]
@@ -196,6 +196,8 @@ pub struct MatchBlock {
     pub binding: Option<String>,
     /// The `key <expr>` clause that gives the matched value a stable identity, when written.
     pub key_expr: Option<String>,
+    /// Whether the header ends in `swap`: the arm that goes is taken out at once, without playing its exit.
+    pub swap: bool,
     /// The arms in source order; the first whose pattern matches renders.
     pub arms: Vec<MatchArm>,
     /// 1-based `.rsx` line of the `match` header.

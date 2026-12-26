@@ -257,7 +257,9 @@ Two consequences worth knowing:
 `presence:` says how a box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and
 taken out, and as a `shown:` on the same box shows and hides it: `presence:fade`, or an expression yielding a
 `Transition`, or an `Option` of one whose `None` declares none, for a component that only sometimes plays its own. The code-level form is `StyledContainer::presence`, and `maybe_presence` for an `Option`. Every transition plays one tween, in on arrival
-and back out on departure:
+and back out on departure. Where the arms of a `match` stand in for one another, a panel that turns into a sheet, end
+its header in `swap`, `match $form swap`: the arm that goes is taken out as the other comes in, without its exit, which
+still plays when the `match` itself is taken out (`Region::swapping` in Rust):
 
 | Transition | Besides fading |
 | --- | --- |

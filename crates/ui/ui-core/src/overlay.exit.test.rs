@@ -10,7 +10,7 @@ use renderer_core::{Color, DrawCommand, RectStyle, Role, ShapeStyle, TextStyle};
 use web_time::Instant;
 
 use super::*;
-use crate::child_host::{ChildSlot, fragment_branches};
+use crate::child_host::{ChildSlot, Outgoing, fragment_branches};
 use crate::context::{relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus::{self, FocusId};
 use crate::layout_item::box_item;
@@ -64,6 +64,7 @@ impl Page {
         let dialog = {
             let inside = Rc::clone(&inside);
             fragment_branches(
+                Outgoing::PlayingTheirExits,
                 move || (open.get(), open.get()),
                 move |shown| {
                     let shown = shown.peek();
@@ -239,6 +240,7 @@ fn reopened_mid_exit_it_turns_back_as_the_one_live_overlay() {
 /// A row of a page holding a hint drawn over it in an overlay, which fades in and out.
 fn row_with_hint(row: RwSignal<bool>, hint: RwSignal<bool>) -> ChildSlot {
     fragment_branches(
+        Outgoing::PlayingTheirExits,
         move || (row.get(), row.get()),
         move |shown| {
             let shown = shown.peek();
@@ -246,6 +248,7 @@ fn row_with_hint(row: RwSignal<bool>, hint: RwSignal<bool>) -> ChildSlot {
                 return Ok(Vec::new());
             }
             let bubble = fragment_branches(
+                Outgoing::PlayingTheirExits,
                 move || (hint.get(), hint.get()),
                 move |shown| {
                     let shown = shown.peek();

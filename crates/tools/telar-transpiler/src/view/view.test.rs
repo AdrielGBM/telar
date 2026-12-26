@@ -877,6 +877,32 @@ fn reactive_if_is_a_region_of_branches() {
 }
 
 #[test]
+fn a_match_that_swaps_lets_no_arm_play_its_exit() {
+    let generated = |view: &str| {
+        let src = format!("[logic]\nlet form = signal(Some(1));\n[view]\n{view}");
+        crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let arms = "match $form swap\n        Some(at)\n            text \"{$at}\"\n        None\n            text \"none\"\n";
+    let spliced = generated(&format!("col\n    {arms}"));
+    assert!(
+        spliced.contains("::telar::__markup::swapped_branches("),
+        "{spliced}"
+    );
+    let content = generated(&format!("card\n    {arms}"));
+    assert!(
+        content.contains("::telar::__markup::MarkupFlow::swapped("),
+        "{content}"
+    );
+    let boxed = generated(&format!("overlay\n    {arms}"));
+    assert!(
+        boxed.contains("::telar::__markup::boxed_swapped_branches("),
+        "{boxed}"
+    );
+}
+
+#[test]
 fn static_if_stays_construction() {
     let src = "[view]\ncol\n    if some_flag\n        text \"x\"\n";
     let code = crate::transpile_source(src, "demo", None, None)

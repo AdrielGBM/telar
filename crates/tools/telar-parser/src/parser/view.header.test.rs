@@ -108,7 +108,12 @@ fn only_a_loop_over_a_reading_without_a_key_binds_an_item_signal() {
 
 #[test]
 fn a_match_scrutinee_keeps_the_spacing_of_its_string_literals() {
-    let (scrutinee, binding, key) = split_match_header(r#"lookup("a  b")  as v"#).unwrap();
+    let MatchHeader {
+        scrutinee,
+        binding,
+        key_expr: key,
+        ..
+    } = split_match_header(r#"lookup("a  b")  as v"#).unwrap();
     assert_eq!(scrutinee, r#"lookup("a  b")"#);
     assert_eq!(binding.as_deref(), Some("v"));
     assert_eq!(key, None);
@@ -116,13 +121,22 @@ fn a_match_scrutinee_keeps_the_spacing_of_its_string_literals() {
 
 #[test]
 fn keywords_inside_a_match_literal_are_not_keywords() {
-    let (scrutinee, binding, key) =
-        split_match_header(r#"f("x as y key z") key r"k  as q""#).unwrap();
+    let MatchHeader {
+        scrutinee,
+        binding,
+        key_expr: key,
+        ..
+    } = split_match_header(r#"f("x as y key z") key r"k  as q""#).unwrap();
     assert_eq!(scrutinee, r#"f("x as y key z")"#);
     assert_eq!(binding, None);
     assert_eq!(key.as_deref(), Some(r#"r"k  as q""#));
 
-    let (scrutinee, binding, key) = split_match_header(r"c.eq('\'') as flag key  flag").unwrap();
+    let MatchHeader {
+        scrutinee,
+        binding,
+        key_expr: key,
+        ..
+    } = split_match_header(r"c.eq('\'') as flag key  flag").unwrap();
     assert_eq!(scrutinee, r"c.eq('\'')");
     assert_eq!(binding.as_deref(), Some("flag"));
     assert_eq!(key.as_deref(), Some("flag"));

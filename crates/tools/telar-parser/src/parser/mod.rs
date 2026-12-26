@@ -9,7 +9,7 @@ mod view;
 
 pub(crate) use view::is_directive;
 pub use view::{
-    ARM_ARROW_REFUSED, ControlFlowKeyword, continued_element_line, continues_element,
+    ARM_ARROW_REFUSED, ControlFlowKeyword, clause_words, continued_element_line, continues_element,
     match_arm_lines, parse_for_header, split_arm_arrow,
 };
 

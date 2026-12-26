@@ -1,5 +1,7 @@
 //! `[view]` section: the indentation-based element tree (elements, `if`/`for`/`let` nodes).
 
+use std::ops::Range;
+
 use super::header::{Tokens, top_level_position};
 use super::style::check_hex_value;
 use super::{Parser, split_once_colon};
@@ -209,7 +211,7 @@ impl Parser {
         }))
     }
 
-    /// Parses `match <scrutinee> [as <name>] [key <expr>]` and its arms. Every direct child of a `match` is an arm header — a raw Rust pattern — with the nodes it renders indented under it, or a `//` note on the arm after it.
+    /// Parses `match <scrutinee> [as <name>] [key <expr>] [swap]` and its arms. Every direct child of a `match` is an arm header — a raw Rust pattern — with the nodes it renders indented under it, or a `//` note on the arm after it.
     fn parse_match_block(&mut self, indent: usize) -> Result<ViewNode, ParseError> {
         let line = &self.lines[self.pos];
         let number = line.number;
@@ -219,13 +221,17 @@ impl Parser {
         let header = after.trim().to_string();
         self.pos += 1;
 
-        let (scrutinee, binding, key_expr) =
-            split_match_header(&header).ok_or_else(|| ParseError {
-                message: format!(
-                    "expected `match <expr> [as <name>] [key <expr>]`, got `match {header}`"
-                ),
-                line: number,
-            })?;
+        let MatchHeader {
+            scrutinee,
+            binding,
+            key_expr,
+            swap,
+        } = split_match_header(&header).ok_or_else(|| ParseError {
+            message: format!(
+                "expected `match <expr> [as <name>] [key <expr>] [swap]`, got `match {header}`"
+            ),
+            line: number,
+        })?;
 
         let mut arms: Vec<MatchArm> = Vec::new();
         let mut notes = Vec::new();
@@ -278,6 +284,7 @@ impl Parser {
             scrutinee,
             binding,
             key_expr,
+            swap,
             arms,
             line: number,
             scrutinee_start: header_start,
@@ -645,18 +652,51 @@ fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
     }
 }
 
-/// Splits `<scrutinee> [as <name>] [key <expr>]` into its three parts. `key` is peeled first so an `as` inside the key expression cannot be mistaken for the binding.
-fn split_match_header(rest: &str) -> Option<(String, Option<String>, Option<String>)> {
+/// The bytes of each word in `rest`, what follows `keyword` on its line, that opens a clause and is no Rust keyword: the `key` of a `for`, the `key` and the `swap` of a `match`.
+pub fn clause_words(keyword: ControlFlowKeyword, rest: &str) -> Vec<Range<usize>> {
     let tokens = Tokens::of(rest);
-    if tokens.is_empty() {
+    let after = match keyword {
+        ControlFlowKeyword::For => match tokens.position(0..tokens.len(), "in") {
+            Some(at) => at + 1,
+            None => return Vec::new(),
+        },
+        ControlFlowKeyword::Match => 0,
+        _ => return Vec::new(),
+    };
+    let last = tokens.len().saturating_sub(1);
+    let key = tokens
+        .position(after..tokens.len(), "key")
+        .filter(|&at| at > after && at < last);
+    let swap = (keyword == ControlFlowKeyword::Match && last > 0 && tokens.get(last) == "swap")
+        .then_some(last);
+    key.into_iter()
+        .chain(swap)
+        .map(|at| tokens.span(at))
+        .collect()
+}
+
+/// The parts of what follows `match` on a header line.
+struct MatchHeader {
+    scrutinee: String,
+    binding: Option<String>,
+    key_expr: Option<String>,
+    swap: bool,
+}
+
+/// Splits `<scrutinee> [as <name>] [key <expr>] [swap]` into its parts, from the end: `key` is peeled before `as`, so an `as` inside the key expression cannot be mistaken for the binding.
+fn split_match_header(rest: &str) -> Option<MatchHeader> {
+    let tokens = Tokens::of(rest);
+    let swap = tokens.len() > 1 && tokens.get(tokens.len() - 1) == "swap";
+    let end = tokens.len() - usize::from(swap);
+    if end == 0 {
         return None;
     }
     let (head_end, key_expr) = match tokens
-        .position(0..tokens.len(), "key")
-        .filter(|at| *at > 0 && at + 1 < tokens.len())
+        .position(0..end, "key")
+        .filter(|at| *at > 0 && at + 1 < end)
     {
-        Some(at) => (at, Some(tokens.slice(at + 1..tokens.len()).to_string())),
-        None => (tokens.len(), None),
+        Some(at) => (at, Some(tokens.slice(at + 1..end).to_string())),
+        None => (end, None),
     };
     let (scrutinee, binding) = match tokens
         .position(0..head_end, "as")
@@ -668,7 +708,12 @@ fn split_match_header(rest: &str) -> Option<(String, Option<String>, Option<Stri
         ),
         None => (tokens.slice(0..head_end).to_string(), None),
     };
-    (!scrutinee.is_empty()).then_some((scrutinee, binding, key_expr))
+    (!scrutinee.is_empty()).then_some(MatchHeader {
+        scrutinee,
+        binding,
+        key_expr,
+        swap,
+    })
 }
 
 /// Parses an element header into tag, classes, attrs, and quoted content.

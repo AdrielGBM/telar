@@ -1007,6 +1007,28 @@ fn a_match_arm_written_with_an_arrow_is_refused_on_its_line_with_its_pattern() {
 }
 
 #[test]
+fn a_match_says_last_that_its_arms_swap() {
+    let header = |line: &str| {
+        let doc = parse(&format!("[view]\n{line}\n    _\n        text \"x\"\n")).unwrap();
+        let ViewNode::MatchBlock(block) = doc.view.nodes[0].clone() else {
+            panic!("expected a match block");
+        };
+        (block.scrutinee, block.binding, block.key_expr, block.swap)
+    };
+    let text = |text: &str| Some(text.to_string());
+    assert_eq!(header("match $form"), ("$form".into(), None, None, false));
+    assert_eq!(
+        header("match $form swap"),
+        ("$form".into(), None, None, true)
+    );
+    assert_eq!(
+        header("match $form as f key f.side swap"),
+        ("$form".into(), text("f"), text("f.side"), true)
+    );
+    assert_eq!(header("match swap"), ("swap".into(), None, None, false));
+}
+
+#[test]
 fn an_arrow_inside_a_pattern_or_its_guard_is_not_the_arm_s() {
     let doc = parse(
         "[view]\nmatch label()\n    \"a => b\"\n        text \"x\"\n    s if matches!(s, _ => true)\n        text \"y\"\n",
