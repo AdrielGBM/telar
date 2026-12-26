@@ -47,18 +47,18 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 0,33 224x379
-                    matrix 1,0,0,1,0,33
+                  clip 0,31 224x383
+                    matrix 1,0,0,1,0,31
                       element group
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,8,0
+                              matrix 1,0,0,1,8,2
                                 text 0,0 208x16.8 "Opacity 100%" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
                               end
                             end
                             element group
-                              matrix 1,0,0,1,8,25
+                              matrix 1,0,0,1,8,27
                                 text 0,0 208x16.8 "Blend normal" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
                               end
                             end

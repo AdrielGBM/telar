@@ -6,14 +6,14 @@ element group
       element group
         element section
           element scrollarea
-            clip 220,200 360x160
-              matrix 1,0,0,1,580,200
+            clip 220,198 360x164
+              matrix 1,0,0,1,580,198
                 element group
                   element namedgroup
                     element group
-                      rect 0,0 360x160 fill=#f5f7fcff radius=8
+                      rect 0,2 360x160 fill=#f5f7fcff radius=8
                       element group
-                        matrix 1,0,0,1,16,127
+                        matrix 1,0,0,1,16,129
                           text 0,0 328x16.8 "Carousel" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                         end
                       end
@@ -21,9 +21,9 @@ element group
                   end
                   element namedgroup
                     element group
-                      rect -360,0 360x160 fill=#f5f7fcff radius=8
+                      rect -360,2 360x160 fill=#f5f7fcff radius=8
                       element group
-                        matrix 1,0,0,1,-344,127
+                        matrix 1,0,0,1,-344,129
                           text 0,0 328x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                         end
                       end
@@ -31,9 +31,9 @@ element group
                   end
                   element namedgroup
                     element group
-                      rect -720,0 360x160 fill=#f5f7fcff radius=8
+                      rect -720,2 360x160 fill=#f5f7fcff radius=8
                       element group
-                        matrix 1,0,0,1,-704,127
+                        matrix 1,0,0,1,-704,129
                           text 0,0 328x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                         end
                       end

@@ -54,23 +54,23 @@ element group
         end
       end
       element scrollarea
-        clip 0,60 280x112
-          matrix 1,0,0,1,0,60
+        clip 0,58 280x116
+          matrix 1,0,0,1,0,58
             element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,16,0
+                    matrix 1,0,0,1,16,2
                       text 0,2 66x14.28 "Layer name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
                 end
                 element group
-                  rect 16,23 248x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                  rect 18,25 244x28 border=1 border-color=#1c1f29ff radius=8
+                  rect 16,25 248x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                  rect 18,27 244x28 border=1 border-color=#1c1f29ff radius=8
                   element group
                     element textbox
-                      matrix 1,0,0,1,28,23
+                      matrix 1,0,0,1,28,25
                         clip 0,0 224x32
                           text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                           rect 0,8 1.5x16.8 fill=#ebedf5ff
@@ -81,12 +81,12 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,16,67
+                matrix 1,0,0,1,16,69
                   text 0,0 248x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,95
+                matrix 1,0,0,1,16,97
                   text 0,0 248x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end

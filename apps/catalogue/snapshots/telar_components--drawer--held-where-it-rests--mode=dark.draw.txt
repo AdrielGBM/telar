@@ -65,68 +65,68 @@ element group
         end
       end
       element scrollarea
-        clip 0,348 480x116
-          matrix 1,0,0,1,0,348
+        clip 0,346 480x120
+          matrix 1,0,0,1,0,346
             element group
               element group
                 element group
-                  matrix 1,0,0,1,16,0
+                  matrix 1,0,0,1,16,2
                     text 0,0 448x16.8 "Showing the latest comments" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                   end
                 end
               end
               element button
-                rect 16,29 448x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                rect 16,31 448x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
                 element group
-                  matrix 1,0,0,1,212,29
+                  matrix 1,0,0,1,212,31
                     text 0,8 56x16.8 "Show all" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                   end
                 end
               end
               element group
-                matrix 1,0,0,1,16,73
+                matrix 1,0,0,1,16,75
                   text 0,0 448x16.8 "Comment 0 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,102
+                matrix 1,0,0,1,16,104
                   text 0,0 448x16.8 "Comment 1 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,130
+                matrix 1,0,0,1,16,132
                   text 0,0 448x16.8 "Comment 2 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,159
+                matrix 1,0,0,1,16,161
                   text 0,0 448x16.8 "Comment 3 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,188
+                matrix 1,0,0,1,16,190
                   text 0,0 448x16.8 "Comment 4 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,217
+                matrix 1,0,0,1,16,219
                   text 0,0 448x16.8 "Comment 5 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,246
+                matrix 1,0,0,1,16,248
                   text 0,0 448x16.8 "Comment 6 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,274
+                matrix 1,0,0,1,16,276
                   text 0,0 448x16.8 "Comment 7 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end
             end
           end
         end
-        rect 472,348 6x46.24 fill=#5c6175ff radius=3
+        rect 472,346 6x48.81 fill=#5c6175ff radius=3
       end
     end
   end

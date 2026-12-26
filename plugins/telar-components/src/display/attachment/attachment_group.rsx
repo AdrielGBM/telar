@@ -34,5 +34,6 @@ let items = {
 [view]
 col min_width:0
     scroll a11y_label:$props.label snap_x:start fade_edges drag_scrolls wheel_scrolls_sideways width:100% min_width:0
+            margin_top:(-shared::LINE_ROOM) margin_bottom:(-shared::LINE_ROOM) pad_y:(shared::LINE_ROOM)
         row role:list a11y_label:$props.label gap:(shared::gap_sm(size)) align:start
             children items

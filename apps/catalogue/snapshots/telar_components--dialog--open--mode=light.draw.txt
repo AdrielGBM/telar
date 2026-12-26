@@ -64,11 +64,11 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 179,294 442x33
-                    matrix 1,0,0,1,179,294
+                  clip 179,292 442x37
+                    matrix 1,0,0,1,179,292
                       element group
                         element group
-                          matrix 1,0,0,1,16,0
+                          matrix 1,0,0,1,16,2
                             text 0,0 410.22x33.6 "Links shared from it stop opening for everyone they were sent to." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end

@@ -156,6 +156,9 @@ mod joined_test;
 #[path = "display/kbd/kbd.test.rs"]
 mod kbd_test;
 #[cfg(test)]
+#[path = "last_line.test.rs"]
+mod last_line_test;
+#[cfg(test)]
 #[path = "display/line_gutter/line_gutter.test.rs"]
 mod line_gutter_test;
 #[cfg(test)]

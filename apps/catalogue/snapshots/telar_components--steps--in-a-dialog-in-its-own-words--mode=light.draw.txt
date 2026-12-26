@@ -64,24 +64,24 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 232,231 336x202
-                    matrix 1,0,0,1,232,231
+                  clip 232,229 336x206
+                    matrix 1,0,0,1,232,229
                       element group
                         element form
                           element progressbar
                             element group
                               element group
                                 element group
-                                  matrix 1,0,0,1,16,0
+                                  matrix 1,0,0,1,16,2
                                     text 0,2 70x16.07 "Step 3 of 3" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
                                   end
                                 end
                               end
                               element group
-                                clip 16,27 304x10 radius=5
-                                  rect 16,27 304x10 fill=#4261ed14 radius=5
+                                clip 16,29 304x10 radius=5
+                                  rect 16,29 304x10 fill=#4261ed14 radius=5
                                   element group
-                                    rect 16,27 304x10 fill=#4261edff radius=5
+                                    rect 16,29 304x10 fill=#4261edff radius=5
                                   end
                                 end
                               end
@@ -95,7 +95,7 @@ element group
                             element namedgroup
                               element group
                                 element group
-                                  matrix 1,0,0,1,16,52
+                                  matrix 1,0,0,1,16,54
                                     text 0,0 304x21 "A name for the files" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
                                   end
                                 end
@@ -105,7 +105,7 @@ element group
                                   element group
                                     element group
                                       element group
-                                        matrix 1,0,0,1,16,83
+                                        matrix 1,0,0,1,16,85
                                           text 0,1 54.16x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                                         end
                                       end
@@ -113,10 +113,10 @@ element group
                                       end
                                     end
                                     element group
-                                      rect 16,105 301x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                                      rect 16,107 301x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                                       element group
                                         element textbox
-                                          matrix 1,0,0,1,28,105
+                                          matrix 1,0,0,1,28,107
                                             clip 0,0 277x32
                                               text 0,8 277x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                                             end
@@ -139,14 +139,14 @@ element group
                             element group
                               element button
                                 element drawing
-                                  matrix 1,0,0,1,31,172
+                                  matrix 1,0,0,1,31,174
                                     matrix 1,0,0,1,6,3
                                       path M7,0 L0,7 L7,14 stroke=1.5 stroke-color=#171a2eff
                                     end
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,56,162
+                                  matrix 1,0,0,1,56,164
                                     text 0,11 37x18.9 "Back" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                   end
                                 end
@@ -155,15 +155,15 @@ element group
                             element group
                               element button
                                 element group
-                                  matrix 1,0,0,1,159,162
+                                  matrix 1,0,0,1,159,164
                                     text 0,11 63x18.9 "Not now" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                   end
                                 end
                               end
                               element button
-                                rect 242,162 78x40 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                                rect 242,164 78x40 fill=#00000000 border=1.5 border-color=#4261edff radius=10
                                 element group
-                                  matrix 1,0,0,1,257,162
+                                  matrix 1,0,0,1,257,164
                                     text 0,11 48.48x18.9 "Export" size=15.75 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
                                   end
                                 end

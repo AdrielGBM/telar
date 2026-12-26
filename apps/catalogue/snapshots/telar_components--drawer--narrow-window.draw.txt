@@ -54,16 +54,16 @@ element group
         end
       end
       element scrollarea
-        clip 0,60 184x46
-          matrix 1,0,0,1,0,60
+        clip 0,58 184x50
+          matrix 1,0,0,1,0,58
             element group
               element group
-                matrix 1,0,0,1,16,0
+                matrix 1,0,0,1,16,2
                   text 0,0 152x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,29
+                matrix 1,0,0,1,16,31
                   text 0,0 152x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end

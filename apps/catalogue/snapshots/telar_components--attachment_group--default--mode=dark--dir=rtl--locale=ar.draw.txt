@@ -7,27 +7,27 @@ element group
         element group
           element scrollarea
             layer mask=source
-              rect 220,246 360x108 fill=linear(220,246>580,246;#00000000@0;#000000ff@0.07;#000000ff@1)
-              rect 452.44,346 127.56x6 fill=#000000ff
+              rect 220,244 360x112 fill=linear(220,244>580,244;#00000000@0;#000000ff@0.07;#000000ff@1)
+              rect 452.44,348 127.56x6 fill=#000000ff
             end
             layer mask=apply
-              clip 220,246 360x108
-                matrix 1,0,0,1,220,246
+              clip 220,244 360x112
+                matrix 1,0,0,1,220,244
                   element list
                     element listitem
                       element group
-                        rect 160,0 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                        rect 160,2 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
                         element group
-                          clip 161,1 198x64 radius=11
+                          clip 161,3 198x64 radius=11
                             element group
                               element group
                                 element group
                                   element group
                                     element group
                                       element group
-                                        rect 316,12 32x32 fill=#ebedf51a radius=10
+                                        rect 316,14 32x32 fill=#ebedf51a radius=10
                                         element drawing
-                                          matrix 1,0,0,1,324,20
+                                          matrix 1,0,0,1,324,22
                                             matrix 1,0,0,1,1,1
                                               path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M3.08,6.44 L10.92,6.44 M3.08,8.96 L10.92,8.96 M3.08,11.48 L7.78,11.48 stroke=1.5 stroke-color=#ebedf5ff
                                             end
@@ -39,12 +39,12 @@ element group
                                 end
                                 element group
                                   element group
-                                    matrix 1,0,0,1,212,12
+                                    matrix 1,0,0,1,212,14
                                       text 0,0 96x21 "Brief.pdf" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,212,37
+                                    matrix 1,0,0,1,212,39
                                       text 0,0 96x16.8 "248 ك.ب" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                                     end
                                   end
@@ -54,10 +54,10 @@ element group
                                     element group
                                       element group
                                         element button
-                                          rect 172,12 32x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
-                                          rect 174,14 28x28 border=1 border-color=#1c1f29ff radius=8
+                                          rect 172,14 32x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                                          rect 174,16 28x28 border=1 border-color=#1c1f29ff radius=8
                                           element drawing
-                                            matrix 1,0,0,1,180,20
+                                            matrix 1,0,0,1,180,22
                                               matrix 1,0,0,1,3,3
                                                 path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                                               end
@@ -76,18 +76,18 @@ element group
                     end
                     element listitem
                       element group
-                        rect -44,0 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                        rect -44,2 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
                         element group
-                          clip -43,1 198x64 radius=11
+                          clip -43,3 198x64 radius=11
                             element group
                               element group
                                 element group
                                   element group
                                     element group
                                       element group
-                                        rect 112,12 32x32 fill=#ebedf51a radius=10
+                                        rect 112,14 32x32 fill=#ebedf51a radius=10
                                         element drawing
-                                          matrix 1,0,0,1,120,20
+                                          matrix 1,0,0,1,120,22
                                             matrix 1,0,0,1,1,1
                                               path M0,0 L14,0 L14,14 L0,14 Z M0,11.9 L5.32,6.3 L8.4,9.52 L10.5,7.7 L14,10.92 M10.78,4.2 C10.78,4.9 10.22,5.46 9.52,5.46 C8.82,5.46 8.26,4.9 8.26,4.2 C8.26,3.5 8.82,2.94 9.52,2.94 C10.22,2.94 10.78,3.5 10.78,4.2 Z stroke=1.5 stroke-color=#ebedf5ff
                                             end
@@ -99,12 +99,12 @@ element group
                                 end
                                 element group
                                   element group
-                                    matrix 1,0,0,1,8,12
+                                    matrix 1,0,0,1,8,14
                                       text 0,0 96x21 "Logo.svg" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,8,37
+                                    matrix 1,0,0,1,8,39
                                       text 0,0 96x16.8 "15 ك.ب" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                                     end
                                   end
@@ -115,7 +115,7 @@ element group
                                       element group
                                         element button
                                           element drawing
-                                            matrix 1,0,0,1,-24,20
+                                            matrix 1,0,0,1,-24,22
                                               matrix 1,0,0,1,3,3
                                                 path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                                               end
@@ -134,18 +134,18 @@ element group
                     end
                     element listitem
                       element group
-                        rect -248,0 200x108 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                        rect -248,2 200x108 fill=#00000000 border=1 border-color=#3d4252ff radius=12
                         element group
-                          clip -247,1 198x106 radius=11
+                          clip -247,3 198x106 radius=11
                             element group
                               element group
                                 element group
                                   element group
                                     element group
                                       element group
-                                        rect -92,12 32x32 fill=#ebedf51a radius=10
+                                        rect -92,14 32x32 fill=#ebedf51a radius=10
                                         element drawing
-                                          matrix 1,0,0,1,-84,20
+                                          matrix 1,0,0,1,-84,22
                                             matrix 1,0,0,1,1,1
                                               path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M3.08,6.44 L10.92,6.44 M3.08,8.96 L10.92,8.96 M3.08,11.48 L7.78,11.48 stroke=1.5 stroke-color=#ebedf5ff
                                             end
@@ -157,12 +157,12 @@ element group
                                 end
                                 element group
                                   element group
-                                    matrix 1,0,0,1,-196,12
+                                    matrix 1,0,0,1,-196,14
                                       text 0,0 96x63 "Brand guidelines.pdf" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,-196,79
+                                    matrix 1,0,0,1,-196,81
                                       text 0,0 96x16.8 "8.6 م.ب" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                                     end
                                   end
@@ -173,7 +173,7 @@ element group
                                       element group
                                         element button
                                           element drawing
-                                            matrix 1,0,0,1,-228,20
+                                            matrix 1,0,0,1,-228,22
                                               matrix 1,0,0,1,3,3
                                                 path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                                               end
@@ -192,18 +192,18 @@ element group
                     end
                     element listitem
                       element group
-                        rect -452,0 200x108 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                        rect -452,2 200x108 fill=#00000000 border=1 border-color=#3d4252ff radius=12
                         element group
-                          clip -451,1 198x106 radius=11
+                          clip -451,3 198x106 radius=11
                             element group
                               element group
                                 element group
                                   element group
                                     element group
                                       element group
-                                        rect -296,12 32x32 fill=#ebedf51a radius=10
+                                        rect -296,14 32x32 fill=#ebedf51a radius=10
                                         element drawing
-                                          matrix 1,0,0,1,-288,20
+                                          matrix 1,0,0,1,-288,22
                                             matrix 1,0,0,1,1,1
                                               path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 stroke=1.5 stroke-color=#ebedf5ff
                                             end
@@ -215,12 +215,12 @@ element group
                                 end
                                 element group
                                   element group
-                                    matrix 1,0,0,1,-400,12
+                                    matrix 1,0,0,1,-400,14
                                       text 0,0 96x63 "Export settings.json" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,-400,79
+                                    matrix 1,0,0,1,-400,81
                                       text 0,0 96x16.8 "3 ك.ب" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                                     end
                                   end
@@ -231,7 +231,7 @@ element group
                                       element group
                                         element button
                                           element drawing
-                                            matrix 1,0,0,1,-432,20
+                                            matrix 1,0,0,1,-432,22
                                               matrix 1,0,0,1,3,3
                                                 path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                                               end
@@ -250,18 +250,18 @@ element group
                     end
                     element listitem
                       element group
-                        rect -656,0 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                        rect -656,2 200x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
                         element group
-                          clip -655,1 198x64 radius=11
+                          clip -655,3 198x64 radius=11
                             element group
                               element group
                                 element group
                                   element group
                                     element group
                                       element group
-                                        rect -500,12 32x32 fill=#ebedf51a radius=10
+                                        rect -500,14 32x32 fill=#ebedf51a radius=10
                                         element drawing
-                                          matrix 1,0,0,1,-492,20
+                                          matrix 1,0,0,1,-492,22
                                             matrix 1,0,0,1,1,1
                                               path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M5.6,1.68 L3.36,1.68 M5.6,3.78 L7.84,3.78 M5.6,5.88 L3.36,5.88 M3.92,7.84 L7.28,7.84 L7.28,11.2 L3.92,11.2 Z stroke=1.5 stroke-color=#ebedf5ff
                                             end
@@ -273,12 +273,12 @@ element group
                                 end
                                 element group
                                   element group
-                                    matrix 1,0,0,1,-604,12
+                                    matrix 1,0,0,1,-604,14
                                       text 0,0 96x21 "Fonts.zip" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,-604,37
+                                    matrix 1,0,0,1,-604,39
                                       text 0,0 96x16.8 "3.4 م.ب" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                                     end
                                   end
@@ -289,7 +289,7 @@ element group
                                       element group
                                         element button
                                           element drawing
-                                            matrix 1,0,0,1,-636,20
+                                            matrix 1,0,0,1,-636,22
                                               matrix 1,0,0,1,3,3
                                                 path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                                               end
@@ -310,7 +310,7 @@ element group
                 end
               end
             end
-            rect 452.44,346 127.56x6 fill=#5c6175ff radius=3
+            rect 452.44,348 127.56x6 fill=#5c6175ff radius=3
           end
         end
       end

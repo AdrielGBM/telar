@@ -1,5 +1,5 @@
 [logic]
-use crate::overlays::popover::popover_body::{PopoverBodyProps, panel_pad_y, popover_body};
+use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::openings::Openings;
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
@@ -117,7 +117,7 @@ let panel = {
         )?;
         let dialog_box = move || {
             LayoutStyle::column()
-                .pad_y(panel_pad_y(tokens.get().pad(size)))
+                .pad_y(tokens.get().pad(size))
                 .shrink(1.0)
                 .min_height(0.0)
         };

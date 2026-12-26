@@ -168,6 +168,7 @@ let side = props.side;
 let fold = props.fold;
 let arrangement = props.arrangement;
 let tokens = memo(SidebarTokens::current);
+let room = memo(move || shared::line_room(tokens.get().pad(size)));
 let context = props.context.unwrap_or_default();
 context.fold.set(fold);
 context.side.set(side);
@@ -373,7 +374,7 @@ if !$narrow
                 if has_header
                     col shrink:0 pad_x:($tokens.pad(size))
                         children header
-                scroll grow:1 shrink:1 min_height:0 pad_x:($tokens.pad(size)) a11y_label:$props.label
+                scroll grow:1 shrink:1 min_height:0 pad_x:($tokens.pad(size)) pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.label
                     col min_height:100%
                         children content
                 if has_footer

@@ -67,11 +67,11 @@ element group
         end
       end
       element scrollarea
-        clip 0,60 280x34
-          matrix 1,0,0,1,0,60
+        clip 0,58 280x38
+          matrix 1,0,0,1,0,58
             element group
               element group
-                matrix 1,0,0,1,16,0
+                matrix 1,0,0,1,16,2
                   text 0,0 248x33.6 "Exported 3 frames to “Exports”: Poster.png, Logo.png and Cover.png." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                 end
               end

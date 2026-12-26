@@ -64,18 +64,18 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 196,294 408x32
-                    matrix 1,0,0,1,196,294
+                  clip 196,292 408x36
+                    matrix 1,0,0,1,196,292
                       element group
                         element checkbox
-                          rect 16,0 376x32 border=2 border-color=#ebedf5ff
-                          rect 18,2 372x28 border=1 border-color=#1c1f29ff
+                          rect 16,2 376x32 border=2 border-color=#ebedf5ff
+                          rect 18,4 372x28 border=1 border-color=#1c1f29ff
                           element group
                             element group
                               element group
-                                rect 16,8 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                rect 16,10 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
                                 element drawing
-                                  matrix 1,0,0,1,20,12
+                                  matrix 1,0,0,1,20,14
                                     matrix 1,0,0,1,0,0
                                       path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
                                     end
@@ -86,7 +86,7 @@ element group
                             element group
                               element group
                                 element group
-                                  matrix 1,0,0,1,40,0
+                                  matrix 1,0,0,1,40,2
                                     text 0,8 198.44x16.8 "Also delete its earlier versions" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end

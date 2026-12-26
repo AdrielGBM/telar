@@ -105,6 +105,10 @@ let style = props.style.clone().filter(|_| painted);
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
 let corners = props.corners.clone();
+let room = {
+    let pad = props.pad.clone();
+    memo(move || shared::line_room(pad.get()))
+};
 let close_label = {
     let label = props.close_label.clone();
     move || {
@@ -184,7 +188,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
             children props.header
     if props.children.is_handed()
         // As wide as the card, so its bar stands in the padding rather than over the ends of the rows.
-        scroll shrink:1 pad_x:$props.pad a11y_label:$props.title
+        scroll shrink:1 pad_x:$props.pad pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
             col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held
                 children props.children
     if props.footer.is_handed()

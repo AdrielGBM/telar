@@ -54,20 +54,20 @@ element group
         end
       end
       element scrollarea
-        clip 520,60 280x121
-          matrix 1,0,0,1,520,60
+        clip 520,58 280x125
+          matrix 1,0,0,1,520,58
             element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,16,0
+                    matrix 1,0,0,1,16,2
                       text 0,2 33x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                 end
                 element group
-                  rect 16,23 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 18,25 164x28 border=1 border-color=#ffffffff radius=8
+                  rect 16,25 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                  rect 18,27 164x28 border=1 border-color=#ffffffff radius=8
                   element group
                     element group
                       element group
@@ -75,7 +75,7 @@ element group
                           element group
                             element button
                               element drawing
-                                matrix 1,0,0,1,26,33
+                                matrix 1,0,0,1,26,35
                                   matrix 1,0,0,1,2,2
                                     path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                                   end
@@ -87,7 +87,7 @@ element group
                       end
                     end
                     element spinbutton
-                      matrix 1,0,0,1,48,23
+                      matrix 1,0,0,1,48,25
                         clip 0,0 104x32
                           text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
                           rect 77.78,8 1.5x16.8 fill=#171a2eff
@@ -100,7 +100,7 @@ element group
                           element group
                             element button
                               element drawing
-                                matrix 1,0,0,1,162,33
+                                matrix 1,0,0,1,162,35
                                   matrix 1,0,0,1,2,2
                                     path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                                   end
@@ -117,13 +117,13 @@ element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,16,67
+                    matrix 1,0,0,1,16,69
                       text 0,1 37x14.28 "Height" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                     end
                   end
                 end
                 element group
-                  rect 16,89 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 16,91 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
                     element group
                       element group
@@ -131,7 +131,7 @@ element group
                           element group
                             element button
                               element drawing
-                                matrix 1,0,0,1,26,99
+                                matrix 1,0,0,1,26,101
                                   matrix 1,0,0,1,2,2
                                     path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                                   end
@@ -143,7 +143,7 @@ element group
                       end
                     end
                     element spinbutton
-                      matrix 1,0,0,1,48,89
+                      matrix 1,0,0,1,48,91
                         clip 0,0 104x32
                           text 0,8 104x16.8 "720 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
                         end
@@ -155,7 +155,7 @@ element group
                           element group
                             element button
                               element drawing
-                                matrix 1,0,0,1,162,99
+                                matrix 1,0,0,1,162,101
                                   matrix 1,0,0,1,2,2
                                     path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                                   end

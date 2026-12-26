@@ -11,6 +11,7 @@ use telar::{
 };
 
 use crate::display::carousel::context::{Carousel, CarouselContext};
+use crate::shared::LINE_ROOM;
 
 /// What a [`carousel_track`] shows.
 #[derive(Props)]
@@ -58,17 +59,21 @@ fn sliding(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let arrangement = carousel.arrangement;
     let mut handed = None;
-    let scroll = LayoutScrollArea::new_with(
-        LayoutStyle::new()
-            .width(SizeDimension::Percent(1.0))
-            .min_width(0.0)
-            .min_height(0.0)
-            .grow(f32::from(arrangement.axis == Axis::Vertical)),
-        |viewport| {
-            handed = Some(viewport);
-            Ok(box_item(held))
-        },
-    )?;
+    let style = LayoutStyle::new()
+        .width(SizeDimension::Percent(1.0))
+        .min_width(0.0)
+        .min_height(0.0);
+    let style = match arrangement.axis {
+        Axis::Horizontal => style
+            .margin_top(-LINE_ROOM)
+            .margin_bottom(-LINE_ROOM)
+            .pad_y(LINE_ROOM),
+        Axis::Vertical => style.grow(1.0),
+    };
+    let scroll = LayoutScrollArea::new_with(style, |viewport| {
+        handed = Some(viewport);
+        Ok(box_item(held))
+    })?;
     let snap = Snap::new(arrangement.axis, arrangement.align);
     let snap = match arrangement.free {
         true => snap.near().several(),

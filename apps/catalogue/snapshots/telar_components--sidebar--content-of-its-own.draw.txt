@@ -10,13 +10,13 @@ element group
               rect 0,0 48x420 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
               element group
                 element scrollarea
-                  clip 0,8 48x404
-                    matrix 1,0,0,1,0,8
+                  clip 0,6 48x408
+                    matrix 1,0,0,1,0,6
                       element group
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,8,0
+                              matrix 1,0,0,1,8,2
                                 text 0,0 32x16.8 "8" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                               end
                             end

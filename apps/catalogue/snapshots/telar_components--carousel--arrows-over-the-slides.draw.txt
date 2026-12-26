@@ -7,14 +7,14 @@ element group
         element section
           element group
             element scrollarea
-              clip 220,204 360x160
-                matrix 1,0,0,1,-500,204
+              clip 220,202 360x164
+                matrix 1,0,0,1,-500,202
                   element group
                     element namedgroup
                       element group
-                        rect 0,0 360x160 fill=#f5f7fcff radius=8
+                        rect 0,2 360x160 fill=#f5f7fcff radius=8
                         element group
-                          matrix 1,0,0,1,16,127
+                          matrix 1,0,0,1,16,129
                             text 0,0 328x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
@@ -22,9 +22,9 @@ element group
                     end
                     element namedgroup
                       element group
-                        rect 360,0 360x160 fill=#f5f7fcff radius=8
+                        rect 360,2 360x160 fill=#f5f7fcff radius=8
                         element group
-                          matrix 1,0,0,1,376,127
+                          matrix 1,0,0,1,376,129
                             text 0,0 328x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
@@ -32,9 +32,9 @@ element group
                     end
                     element namedgroup
                       element group
-                        rect 720,0 360x160 fill=#f5f7fcff radius=8
+                        rect 720,2 360x160 fill=#f5f7fcff radius=8
                         element group
-                          matrix 1,0,0,1,736,127
+                          matrix 1,0,0,1,736,129
                             text 0,0 328x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
@@ -42,9 +42,9 @@ element group
                     end
                     element namedgroup
                       element group
-                        rect 1080,0 360x160 fill=#f5f7fcff radius=8
+                        rect 1080,2 360x160 fill=#f5f7fcff radius=8
                         element group
-                          matrix 1,0,0,1,1096,127
+                          matrix 1,0,0,1,1096,129
                             text 0,0 328x16.8 "Meadow" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
@@ -52,9 +52,9 @@ element group
                     end
                     element namedgroup
                       element group
-                        rect 1440,0 360x160 fill=#f5f7fcff radius=8
+                        rect 1440,2 360x160 fill=#f5f7fcff radius=8
                         element group
-                          matrix 1,0,0,1,1456,127
+                          matrix 1,0,0,1,1456,129
                             text 0,0 328x16.8 "Lighthouse" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end

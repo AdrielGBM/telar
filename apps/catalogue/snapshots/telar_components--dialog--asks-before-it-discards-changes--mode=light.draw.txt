@@ -63,22 +63,22 @@ element group
                   end
                 end
                 element scrollarea
-                  clip 232,273 336x54
-                    matrix 1,0,0,1,232,273
+                  clip 232,271 336x58
+                    matrix 1,0,0,1,232,271
                       element group
                         element group
                           element group
                             element group
-                              matrix 1,0,0,1,16,0
+                              matrix 1,0,0,1,16,2
                                 text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                               end
                             end
                           end
                           element group
-                            rect 16,22 304x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                            rect 16,24 304x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                             element group
                               element textbox
-                                matrix 1,0,0,1,28,22
+                                matrix 1,0,0,1,28,24
                                   clip 0,0 280x32
                                     text 0,8 280x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                                   end

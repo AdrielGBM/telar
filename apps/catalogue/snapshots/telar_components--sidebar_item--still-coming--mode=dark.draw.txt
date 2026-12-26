@@ -10,8 +10,8 @@ element group
               rect 0,0 224x240 fill=#1c1f29ff border=0,1,0,0 border-color=#3d4252ff
               element group
                 element scrollarea
-                  clip 0,8 224x224
-                    matrix 1,0,0,1,0,8
+                  clip 0,6 224x228
+                    matrix 1,0,0,1,0,6
                       element group
                         element group
                           element group
@@ -19,7 +19,7 @@ element group
                               element group
                                 element group
                                   element group
-                                    matrix 1,0,0,1,16,0
+                                    matrix 1,0,0,1,16,2
                                       text 0,9 192x14.28 "Projects" size=11.9 family=sans-serif weight=600 color=#ebedf5b3 clamp=1 ellipsis=true lang=en
                                     end
                                   end
@@ -31,7 +31,7 @@ element group
                                     element group
                                       element group
                                         element group
-                                          rect 16,45 192x10 fill=#ebedf51a radius=5
+                                          rect 16,47 192x10 fill=#ebedf51a radius=5
                                         end
                                       end
                                     end
@@ -40,7 +40,7 @@ element group
                                     element group
                                       element group
                                         element group
-                                          rect 16,85 192x10 fill=#ebedf51a radius=5
+                                          rect 16,87 192x10 fill=#ebedf51a radius=5
                                         end
                                       end
                                     end
@@ -49,7 +49,7 @@ element group
                                     element group
                                       element group
                                         element group
-                                          rect 16,125 192x10 fill=#ebedf51a radius=5
+                                          rect 16,127 192x10 fill=#ebedf51a radius=5
                                         end
                                       end
                                     end
@@ -58,7 +58,7 @@ element group
                                     element group
                                       element group
                                         element group
-                                          rect 16,165 192x10 fill=#ebedf51a radius=5
+                                          rect 16,167 192x10 fill=#ebedf51a radius=5
                                         end
                                       end
                                     end

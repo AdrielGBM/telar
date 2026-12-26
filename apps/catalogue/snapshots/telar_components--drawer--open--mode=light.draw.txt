@@ -59,16 +59,16 @@ element group
         end
       end
       element scrollarea
-        clip 0,81 280x120
-          matrix 1,0,0,1,0,81
+        clip 0,79 280x124
+          matrix 1,0,0,1,0,79
             element group
               element checkbox
                 element group
                   element group
                     element group
-                      rect 16,8 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                      rect 16,10 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
-                        matrix 1,0,0,1,20,12
+                        matrix 1,0,0,1,20,14
                           matrix 1,0,0,1,0,0
                             path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
                           end
@@ -79,7 +79,7 @@ element group
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,40,0
+                        matrix 1,0,0,1,40,2
                           text 0,8 49x16.8 "Frames" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                         end
                       end
@@ -91,9 +91,9 @@ element group
                 element group
                   element group
                     element group
-                      rect 16,52 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                      rect 16,54 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
-                        matrix 1,0,0,1,20,56
+                        matrix 1,0,0,1,20,58
                           matrix 1,0,0,1,0,0
                             path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
                           end
@@ -104,7 +104,7 @@ element group
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,40,44
+                        matrix 1,0,0,1,40,46
                           text 0,8 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                         end
                       end
@@ -116,9 +116,9 @@ element group
                 element group
                   element group
                     element group
-                      rect 16,96 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                      rect 16,98 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
                       element drawing
-                        matrix 1,0,0,1,20,100
+                        matrix 1,0,0,1,20,102
                           matrix 1,0,0,1,0,0
                             path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
                           end
@@ -129,7 +129,7 @@ element group
                   element group
                     element group
                       element group
-                        matrix 1,0,0,1,40,88
+                        matrix 1,0,0,1,40,90
                           text 0,8 48.03x16.8 "Images" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                         end
                       end

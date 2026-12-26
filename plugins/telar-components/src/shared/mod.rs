@@ -418,6 +418,14 @@ pub fn heading_scale(level: telar::HeadingLevel) -> f32 {
     }
 }
 
+/// Space a scroll as tall as what it holds keeps inside itself above and below it, over a margin that takes it back so nothing around it moves: the underline of a last line may be drawn past the line's box, where the scroll would cut it.
+pub(crate) const LINE_ROOM: f32 = 2.0;
+
+/// [`LINE_ROOM`] in a scroll on a panel padded by `pad`, never more than that, so what is scrolled stays inside the panel.
+pub(crate) fn line_room(pad: f32) -> f32 {
+    LINE_ROOM.min(pad)
+}
+
 /// A caption's share of the text it labels.
 pub(crate) const CAPTION_RATIO: f32 = 0.85;
 /// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalog paints behind such a line.

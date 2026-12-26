@@ -10,24 +10,24 @@ element group
               rect 0,0 224x320 fill=#1c1f29ff border=0,1,0,0 border-color=#3d4252ff
               element group
                 element scrollarea
-                  clip 0,8 224x304
-                    matrix 1,0,0,1,0,8
+                  clip 0,6 224x308
+                    matrix 1,0,0,1,0,6
                       element group
                         element group
                           element group
                             element group
                               element group
                                 element button
-                                  rect 8,0 208x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
-                                  rect 10,2 204x28 border=1 border-color=#1c1f29ff radius=4
+                                  rect 8,2 208x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
+                                  rect 10,4 204x28 border=1 border-color=#1c1f29ff radius=4
                                   element group
-                                    matrix 1,0,0,1,16,0
+                                    matrix 1,0,0,1,16,2
                                       text 0,9 176x14.28 "Projects" size=11.9 family=sans-serif weight=600 color=#ebedf5b3 clamp=1 ellipsis=true lang=en
                                     end
                                   end
                                   element group
                                     element drawing
-                                      matrix 1,0,0,1,196,10
+                                      matrix 1,0,0,1,196,12
                                         matrix 1,0,0,1,2,4
                                           path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#ebedf5b3
                                         end
@@ -42,14 +42,14 @@ element group
                                     element button
                                       element group
                                         element drawing
-                                          matrix 1,0,0,1,16,42
+                                          matrix 1,0,0,1,16,44
                                             path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                           end
                                         end
                                       end
                                       element group
                                         element group
-                                          matrix 1,0,0,1,40,42
+                                          matrix 1,0,0,1,40,44
                                             text 0,0 168x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                           end
                                         end
@@ -64,14 +64,14 @@ element group
                                     element button
                                       element group
                                         element drawing
-                                          matrix 1,0,0,1,16,76
+                                          matrix 1,0,0,1,16,78
                                             path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                           end
                                         end
                                       end
                                       element group
                                         element group
-                                          matrix 1,0,0,1,40,76
+                                          matrix 1,0,0,1,40,78
                                             text 0,0 168x16.8 "Atlas" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                           end
                                         end
@@ -87,13 +87,13 @@ element group
                               element group
                                 element button
                                   element group
-                                    matrix 1,0,0,1,16,108
+                                    matrix 1,0,0,1,16,110
                                       text 0,9 150x14.28 "Archive" size=11.9 family=sans-serif weight=600 color=#ebedf5b3 clamp=1 ellipsis=true lang=en
                                     end
                                   end
                                   element group
                                     element drawing
-                                      matrix 1,0,0,1,170,118
+                                      matrix 1,0,0,1,170,120
                                         matrix 1,0,0,1,2,4
                                           path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#ebedf5b3
                                         end
@@ -102,10 +102,10 @@ element group
                                   end
                                 end
                                 element group
-                                  rect 192,114 16x20 fill=#7394ffff border=1 border-color=#00000000 radius=6
+                                  rect 192,116 16x20 fill=#7394ffff border=1 border-color=#00000000 radius=6
                                   element group
                                     element group
-                                      matrix 1,0,0,1,198,114
+                                      matrix 1,0,0,1,198,116
                                         text 0,4 4.25x12.5 "1" size=10.41 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                                       end
                                     end
@@ -120,14 +120,14 @@ element group
                                     element button
                                       element group
                                         element drawing
-                                          matrix 1,0,0,1,16,150
+                                          matrix 1,0,0,1,16,152
                                             path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                           end
                                         end
                                       end
                                       element group
                                         element group
-                                          matrix 1,0,0,1,40,150
+                                          matrix 1,0,0,1,40,152
                                             text 0,0 168x16.8 "Meridian" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                           end
                                         end

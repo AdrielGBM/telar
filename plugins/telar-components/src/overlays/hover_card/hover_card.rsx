@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::layout::control_part::control_part::PartMember;
-use crate::overlays::popover::popover_body::{PopoverBodyProps, panel_pad_y, popover_body};
+use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
@@ -147,7 +147,7 @@ let card = {
     Children::one(move || {
         let body_box = move || {
             LayoutStyle::column()
-                .pad_y(panel_pad_y(tokens.get().pad(size)))
+                .pad_y(tokens.get().pad(size))
                 .shrink(1.0)
                 .min_height(0.0)
         };

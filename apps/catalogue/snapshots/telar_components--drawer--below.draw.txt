@@ -54,16 +54,16 @@ element group
         end
       end
       element scrollarea
-        clip 0,494 800x46
-          matrix 1,0,0,1,0,494
+        clip 0,492 800x50
+          matrix 1,0,0,1,0,492
             element group
               element group
-                matrix 1,0,0,1,16,0
+                matrix 1,0,0,1,16,2
                   text 0,0 768x16.8 "Today, 10:42 — Logo moved to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,16,29
+                matrix 1,0,0,1,16,31
                   text 0,0 768x16.8 "Yesterday, 18:05 — Frame 1 added" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
