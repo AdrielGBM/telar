@@ -160,12 +160,7 @@ impl Component for FixedLayer {
 
     fn on_event(&mut self, event: &Event) -> EventResult {
         // Positioned pointer events arrive through the overlay registry, in surface coordinates; the tree walk would hand them over a second time, in the page's.
-        if matches!(
-            event,
-            Event::PointerPressed { .. }
-                | Event::PointerMoved { .. }
-                | Event::PointerReleased { .. }
-        ) {
+        if ui_tree::overlay_point(event).is_some() {
             return EventResult::Ignored;
         }
         if !receives_input(self.content) {

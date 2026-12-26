@@ -694,6 +694,10 @@ the catalog's `dialog`, `drawer` (but for a modeless one, below) and `command_me
 is the one `focus` already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
 
+The page behind it stays still as well: the wheel, and on a touch screen a finger, scrolls what scrolls under it
+inside the layer and nothing behind the layer, at the end of its travel too. In a document each box of the layer
+says so to the browser, which would otherwise go on to scroll the page.
+
 Menus are included on purpose. WAI-ARIA's menu button does not make the page inert, and a browser's own menus do
 not, but a Telar menu traps focus (Tab stays in it) and its backdrop takes every press outside it. What the
 keyboard and the pointer cannot reach while it is open, a reader is not offered either: one rule for every layer
@@ -748,7 +752,7 @@ after the page's (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)).
 
 | Target | While a modeless layer is up |
 | --- | --- |
-| Browser, document (`web-dom`) | Nothing is inert, and a `dialog` inside the layer carries no `aria-modal`. The layer comes after the page in the document, where the browser's Tab and a reader's browse order meet it. |
+| Browser, document (`web-dom`) | Nothing is inert, and a `dialog` inside the layer carries no `aria-modal`. The layer comes after the page in the document, where the browser's Tab and a reader's browse order meet it. A turn of the wheel nothing in the layer scrolls by goes on to the page, as the browser takes it over any box fixed there; on every other target the layer's own boxes keep it. |
 | Desktop | The page stays in the AccessKit tree, and a dialog inside the layer is not `modal`. |
 | Terminal | The reading holds the page and the layer, the dialog read as a dialog. |
 

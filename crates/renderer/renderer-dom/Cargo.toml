@@ -203,6 +203,10 @@ name = "copy"
 path = "src/copy.test.rs"
 
 [[test]]
+name = "modal_wheel"
+path = "src/modal_wheel.test.rs"
+
+[[test]]
 name = "selection"
 path = "src/selection.test.rs"
 

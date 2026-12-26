@@ -1608,6 +1608,10 @@ impl Walk<'_> {
         if element.semantics.click_through {
             paint::declare(&mut style, "pointer-events", "none");
         }
+        // A finger on a modal layer pans what scrolls inside it, which takes the gesture back for itself, and never the page behind.
+        if element.semantics.modal.is_some() && !scrolls {
+            paint::declare(&mut style, "touch-action", "pinch-zoom");
+        }
         // A transform its parent is still holding wraps this box rather than the parent: a scroll area moves its content, and moving the viewport instead takes the panel off the page.
         moved_with(
             self.open.last().and_then(|parent| parent.moved),

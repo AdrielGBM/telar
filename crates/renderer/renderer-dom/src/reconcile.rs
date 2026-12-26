@@ -20,6 +20,7 @@ use crate::document::{
 };
 use crate::inline::{Said, Shown};
 use crate::paint;
+use crate::wheel::WheelListener;
 
 const SVG_NS: &str = "http://www.w3.org/2000/svg";
 
@@ -77,7 +78,9 @@ struct Live {
     /// Kept alive for a box that scrolls itself: dropping the closure unregisters the listener behind it.
     _scrolls: Option<Closure<dyn FnMut(web_sys::Event)>>,
     /// Kept alive for a box a vertical wheel moves sideways: dropping it takes its wheel listener off.
-    sideways: Option<crate::sideways_wheel::SidewaysWheel>,
+    sideways: Option<WheelListener>,
+    /// Kept alive for a box of a modal layer, whose wheel never reaches the page behind it.
+    kept_inside: Option<WheelListener>,
     /// Where the box was last asked to glide to, while the app still asks: asked again every frame until the box reports where it went, and started again each time, a smooth scroll would start over from where it stands every frame.
     gliding_to: Option<(f32, f32)>,
     /// Taken over from the served page and not yet brought in line with a frame, so what it says is read off the element instead of assumed.
@@ -727,7 +730,13 @@ impl Reconciler {
         let sideways = node.described.wheel_scrolls_sideways;
         if live.sideways.is_some() != sideways {
             live.sideways = sideways
-                .then(|| crate::sideways_wheel::SidewaysWheel::on(element))
+                .then(|| WheelListener::slides_sideways(element))
+                .flatten();
+        }
+        let layer = node.modal.is_some();
+        if live.kept_inside.is_some() != layer {
+            live.kept_inside = layer
+                .then(|| WheelListener::keeps_inside(element))
                 .flatten();
         }
         if live.adopted {
@@ -798,6 +807,7 @@ impl Reconciler {
                 shown: None,
                 _scrolls: scrolls,
                 sideways: None,
+                kept_inside: None,
                 gliding_to: None,
                 adopted,
                 served_pieces,

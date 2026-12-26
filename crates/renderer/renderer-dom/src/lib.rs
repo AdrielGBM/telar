@@ -50,7 +50,7 @@ mod renderer;
 #[cfg(target_arch = "wasm32")]
 mod selected;
 #[cfg(target_arch = "wasm32")]
-mod sideways_wheel;
+mod wheel;
 
 pub use document::ID_ATTRIBUTE;
 pub use html::{Prerendered, prerender, reset_stylesheet};

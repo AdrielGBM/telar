@@ -180,6 +180,52 @@ fn blocking_overlay_consumes_press_in_empty_region() {
     unregister_overlay(id);
 }
 
+fn turned(x: f64, y: f64) -> Event {
+    Event::Scrolled {
+        delta: platform_core::ScrollDelta::Pixels { x: 0.0, y: -10.0 },
+        x,
+        y,
+        delivery: Delivery::Direct,
+    }
+}
+
+#[test]
+fn a_blocking_overlay_keeps_the_wheel_it_does_not_scroll_by() {
+    reset();
+    let (s, hits) = configured_sink(Rect::new(0.0, 0.0, 100.0, 100.0), true, false);
+    let id = register_overlay(s);
+
+    assert_eq!(dispatch_overlays(&turned(50.0, 50.0)), EventResult::Handled);
+    let ended = Event::ScrollEnded { x: 50.0, y: 50.0 };
+    assert_eq!(dispatch_overlays(&ended), EventResult::Handled);
+    assert_eq!(hits.get(), 2, "the overlay hears the turn and its end");
+    assert_eq!(
+        dispatch_overlays(&turned(500.0, 500.0)),
+        EventResult::Ignored,
+        "a turn off the overlay is the page's"
+    );
+
+    unregister_overlay(id);
+}
+
+#[test]
+fn a_press_held_in_the_tree_does_not_take_the_wheel_over_an_overlay() {
+    reset();
+    dispatch_overlays(&press(500.0, 500.0));
+    let (s, hits) = sink(Rect::new(0.0, 0.0, 100.0, 100.0));
+    let id = register_overlay(s);
+
+    assert_eq!(dispatch_overlays(&turned(50.0, 50.0)), EventResult::Handled);
+    assert_eq!(hits.get(), 1);
+    assert_eq!(
+        dispatch_overlays(&released(50.0, 50.0)),
+        EventResult::Ignored,
+        "the gesture is still the tree's"
+    );
+
+    unregister_overlay(id);
+}
+
 // A click-through overlay does not consume a press its children ignore: the click landed on the transparent area, not the visible panel, so it falls through to the tree behind.
 #[test]
 fn click_through_overlay_falls_through_when_child_ignores() {

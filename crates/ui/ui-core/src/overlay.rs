@@ -1000,12 +1000,7 @@ impl Component for Overlay {
 
     fn on_event(&mut self, event: &Event) -> EventResult {
         // Positioned pointer events already arrive with priority through the overlay registry, so dispatching them here too would double-fire. Non-positioned ones still flow through the tree.
-        if matches!(
-            event,
-            Event::PointerPressed { .. }
-                | Event::PointerMoved { .. }
-                | Event::PointerReleased { .. }
-        ) {
+        if ui_tree::overlay_point(event).is_some() {
             return EventResult::Ignored;
         }
         if !receives_input(self.content) {
@@ -1053,6 +1048,10 @@ mod styled_tests;
 #[cfg(test)]
 #[path = "overlay.disclosed.test.rs"]
 mod disclosed_tests;
+
+#[cfg(test)]
+#[path = "overlay.wheel.test.rs"]
+mod wheel_tests;
 
 #[cfg(test)]
 #[path = "overlay.autofocus.test.rs"]
