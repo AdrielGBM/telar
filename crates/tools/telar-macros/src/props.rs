@@ -5,7 +5,7 @@ use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Data, DeriveInput, Expr, Fields, Ident, Type};
-use telar_project::props::{Doc, PropDeclaration, argument_of, draws_on_a_layer};
+use telar_project::props::{Component, Doc, PropDeclaration, argument_of, draws_on_a_layer};
 
 use crate::props_schema::{self, Control};
 
@@ -905,7 +905,11 @@ fn retyped_params(input: &DeriveInput, props: &[Prop]) -> Result<Vec<Retyped>, s
     Ok(retyped)
 }
 
-pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
+/// Expands the derive for `input`, whose component is `function` where its source is at hand.
+pub fn expand(
+    input: DeriveInput,
+    function: Option<&Component>,
+) -> Result<TokenStream2, syn::Error> {
     let props = collect(&input)?;
     let retyped = retyped_params(&input, &props)?;
     let in_flow = !draws_on_a_layer(&input.attrs)?;
@@ -1319,7 +1323,8 @@ pub fn expand(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         }
     });
 
-    let schema = props_schema::expand(name, &input.generics, &Doc::of(&input.attrs), &props);
+    let doc = Doc::of_component(function, &Doc::of(&input.attrs));
+    let schema = props_schema::expand(name, &input.generics, &doc, &props);
     let actions = preview_actions(
         name,
         &builder,

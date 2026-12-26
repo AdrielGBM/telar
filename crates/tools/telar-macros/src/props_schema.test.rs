@@ -1,7 +1,7 @@
 use syn::DeriveInput;
 
 fn expand_str(source: &str) -> syn::Result<String> {
-    Ok(crate::props::expand(syn::parse_str::<DeriveInput>(source)?)?.to_string())
+    Ok(crate::props::expand(syn::parse_str::<DeriveInput>(source)?, None)?.to_string())
 }
 
 fn schema_of(source: &str) -> String {

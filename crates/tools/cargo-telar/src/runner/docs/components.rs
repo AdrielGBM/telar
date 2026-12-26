@@ -7,7 +7,7 @@ use serde::Serialize;
 use syn::ext::IdentExt;
 use syn::{Fields, FnArg, Item, Pat, Type, UseTree, Visibility};
 use telar_project::props::{
-    Doc, PropDeclaration, argument_of, draws_on_a_layer, expr_text, type_text,
+    Component, Doc, PropDeclaration, argument_of, draws_on_a_layer, expr_text, type_text,
 };
 use telar_project::{BuildFlavor, CargoManifest, ResolvedFeatures, TelarManifest};
 use telar_transpiler::PackageOptions;
@@ -339,15 +339,9 @@ struct Sources {
 struct Function {
     path: PathBuf,
     name: String,
-    doc: Doc,
-    takes: Takes,
-}
-
-enum Takes {
-    /// `fn card(props: CardProps)`.
-    Struct(String),
-    /// A `#[component]`, whose arguments are its props.
-    Arguments(Declared),
+    component: Component,
+    /// The arguments of a `#[component]`, which are its props.
+    arguments: Option<Declared>,
 }
 
 #[derive(Clone)]
@@ -381,14 +375,11 @@ impl Sources {
                     }
                 }
                 Item::Fn(function) if !matches!(function.vis, Visibility::Inherited) => {
-                    let Some(takes) = Takes::of(function) else {
-                        continue;
-                    };
                     self.functions.push(Function {
                         path: path.to_path_buf(),
                         name: function.sig.ident.unraw().to_string(),
-                        doc: Doc::of(&function.attrs),
-                        takes,
+                        component: Component::of(function),
+                        arguments: arguments_of(function),
                     });
                 }
                 _ => {}
@@ -415,50 +406,32 @@ fn last_is(path: &syn::Path, name: &str) -> bool {
     path.segments.last().is_some_and(|last| last.ident == name)
 }
 
-impl Takes {
-    fn of(function: &syn::ItemFn) -> Option<Self> {
-        let arguments = &function.sig.inputs;
-        if function
-            .attrs
-            .iter()
-            .any(|attr| last_is(attr.path(), "component"))
-        {
-            let props = arguments.iter().filter_map(|argument| match argument {
-                FnArg::Typed(typed) => match typed.pat.as_ref() {
-                    Pat::Ident(name) => {
-                        PropDeclaration::read(&name.ident, &typed.ty, &typed.attrs).ok()
-                    }
-                    _ => None,
-                },
-                FnArg::Receiver(_) => None,
-            });
-            return Some(Self::Arguments(Declared::of(Doc::default(), false, props)));
-        }
-        let (Some(FnArg::Typed(only)), 1) = (arguments.first(), arguments.len()) else {
-            return None;
-        };
-        let Type::Path(path) = only.ty.as_ref() else {
-            return None;
-        };
-        Some(Self::Struct(path.path.segments.last()?.ident.to_string()))
+fn arguments_of(function: &syn::ItemFn) -> Option<Declared> {
+    let written = |attr: &syn::Attribute| last_is(attr.path(), "component");
+    if !function.attrs.iter().any(written) {
+        return None;
     }
+    let props = function
+        .sig
+        .inputs
+        .iter()
+        .filter_map(|argument| match argument {
+            FnArg::Typed(typed) => match typed.pat.as_ref() {
+                Pat::Ident(name) => {
+                    PropDeclaration::read(&name.ident, &typed.ty, &typed.attrs).ok()
+                }
+                _ => None,
+            },
+            FnArg::Receiver(_) => None,
+        });
+    Some(Declared::of(Doc::default(), false, props))
 }
 
 impl Function {
     fn props<'a>(&'a self, structs: &'a BTreeMap<String, Declared>) -> Option<&'a Declared> {
-        match &self.takes {
-            Takes::Struct(name) => structs.get(name),
-            Takes::Arguments(declared) => Some(declared),
-        }
-    }
-
-    /// What the function says of itself, a prop it links to named alone.
-    fn told(&self) -> String {
-        let doc = told(&self.doc);
-        match &self.takes {
-            Takes::Struct(name) => doc.replace(&format!("`{name}::"), "`"),
-            Takes::Arguments(_) => doc,
-        }
+        self.arguments
+            .as_ref()
+            .or_else(|| structs.get(&self.component.props.as_ref()?.to_string()))
     }
 }
 
@@ -476,7 +449,7 @@ impl Declared {
                         .iter()
                         .map(|name| name.unraw().to_string())
                         .collect(),
-                    doc: told(&prop.doc),
+                    doc: prop.doc.text(),
                 };
                 (described, prop.ty)
             })
@@ -488,10 +461,7 @@ impl Declared {
         let mut component = ComponentDoc {
             name: function.name.clone(),
             path,
-            doc: match function.told() {
-                doc if doc.is_empty() => told(&self.doc),
-                doc => doc,
-            },
+            doc: Doc::of_component(Some(&function.component), &self.doc).text(),
             layer: self.layer,
             props: Vec::new(),
             slots: Vec::new(),
@@ -521,32 +491,6 @@ impl Declared {
         }
         component
     }
-}
-
-/// A doc as words. A link to another item of its crate leads nowhere outside the crate's own reference, so only its label is left, a prop of its own named alone.
-fn told(doc: &Doc) -> String {
-    let text = doc.text();
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text.as_str();
-    while let Some(start) = rest.find("[`") {
-        let (before, link) = rest.split_at(start);
-        out.push_str(before);
-        let Some(end) = link.find("`]") else {
-            rest = link;
-            break;
-        };
-        let (label, after) = link.split_at(end + 2);
-        let target = after
-            .strip_prefix('(')
-            .and_then(|target| target.split_once(')'));
-        let leads_out = target.is_some_and(|(target, _)| target.contains("://"));
-        out.push_str(if leads_out { label } else { &label[1..=end] });
-        rest = match target {
-            Some((_, after)) if !leads_out => after,
-            _ => after,
-        };
-    }
-    (out + rest).replace("`Self::", "`")
 }
 
 fn is_children(ty: &Type) -> bool {

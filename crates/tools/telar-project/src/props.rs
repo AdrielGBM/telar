@@ -1,9 +1,9 @@
-//! What a props struct declares, read from its Rust: the one reading of `#[props(…)]` that the derive builds from and that `cargo telar docs` describes a component by.
+//! What a component and its props struct declare, read from their Rust: the one reading that the derive builds from, that a docs page shows and that `cargo telar docs` describes a component by.
 
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
 use syn::ext::IdentExt;
-use syn::{Attribute, Expr, ExprLit, Ident, Lit, Meta, Type};
+use syn::{Attribute, Expr, ExprLit, FnArg, Ident, Item, ItemFn, Lit, Meta, Type};
 
 /// One prop as its field declares it.
 pub struct PropDeclaration {
@@ -19,7 +19,7 @@ pub struct PropDeclaration {
     pub some: bool,
     /// `#[props(retypes)]`: setting this prop changes the type parameter with a default that its type names to the type of the value set.
     pub retypes: bool,
-    /// `#[props(doc = …)]`, or else the field's doc comment.
+    /// `#[props(doc = …)]`, or else the field's doc comment, as [`Doc::told`] tells it.
     pub doc: Doc,
     /// `#[props(control = …)]`, as written.
     pub control: Option<Expr>,
@@ -85,6 +85,7 @@ impl PropDeclaration {
                 Ok(())
             })?;
         }
+        prop.doc = prop.doc.told(None);
         Ok(prop)
     }
 
@@ -159,6 +160,30 @@ impl Doc {
         }])
     }
 
+    /// What a component says of itself, as [`Self::told`] tells it: the doc of the function a call names it by, or that of its props struct where the function has none.
+    pub fn of_component(function: Option<&Component>, props: &Self) -> Self {
+        match function.filter(|function| !function.doc.0.is_empty()) {
+            Some(function) => function.doc.told(function.props.as_ref()),
+            None => props.told(None),
+        }
+    }
+
+    /// The doc as words for whoever calls the component. A link to another item of its crate leads nowhere outside the crate's own reference, so only its label is left, and a prop of its own, of `Self` or of the struct `props` names, is named alone.
+    fn told(&self, props: Option<&Ident>) -> Self {
+        let tell = |text: &str| {
+            let words = without_inner_links(text).replace("`Self::", "`");
+            match props {
+                Some(props) => words.replace(&format!("`{props}::"), "`"),
+                None => words,
+            }
+        };
+        let told = |piece: &DocPiece| match piece {
+            DocPiece::Text(text) => DocPiece::Text(tell(text)),
+            DocPiece::Computed(_) => piece.clone(),
+        };
+        Self(self.0.iter().map(told).collect())
+    }
+
     /// The part of the doc written out where it stands, without what only the compiler can compute.
     pub fn text(&self) -> String {
         self.0
@@ -185,6 +210,78 @@ impl ToTokens for Doc {
             _ => quote! { ::core::concat!(#(#pieces),*) },
         });
     }
+}
+
+fn without_inner_links(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("[`") {
+        let (before, link) = rest.split_at(start);
+        out.push_str(before);
+        let Some(end) = link.find("`]") else {
+            rest = link;
+            break;
+        };
+        let (label, after) = link.split_at(end + 2);
+        let target = after
+            .strip_prefix('(')
+            .and_then(|target| target.split_once(')'));
+        let leads_out = target.is_some_and(|(target, _)| target.contains("://"));
+        out.push_str(if leads_out { label } else { &label[1..=end] });
+        rest = match target {
+            Some((_, after)) if !leads_out => after,
+            _ => after,
+        };
+    }
+    out + rest
+}
+
+/// The function a call names a component by: what it says of itself, and the props struct it takes, which a `#[component]` has none of in its source.
+pub struct Component {
+    /// The function's doc comment.
+    pub doc: Doc,
+    /// The name of the struct it takes.
+    pub props: Option<Ident>,
+}
+
+impl Component {
+    /// Reads the function.
+    pub fn of(function: &ItemFn) -> Self {
+        Self {
+            doc: Doc::of(&function.attrs),
+            props: props_taken_by(function).cloned(),
+        }
+    }
+
+    /// The component among `items`, or in a module written out among them, whose props struct is `props`: the function named after it, `card` for `CardProps`, that takes it whole.
+    pub fn taking(props: &Ident, items: &[Item]) -> Option<Self> {
+        items.iter().find_map(|item| match item {
+            Item::Fn(function)
+                if props_taken_by(function) == Some(props)
+                    && *props == named_after(&function.sig.ident) =>
+            {
+                Some(Self::of(function))
+            }
+            Item::Mod(module) => Self::taking(props, &module.content.as_ref()?.1),
+            _ => None,
+        })
+    }
+}
+
+fn named_after(function: &Ident) -> String {
+    crate::naming::to_pascal_case(&function.unraw().to_string()) + "Props"
+}
+
+/// The struct a function takes as its one argument, as a component takes its props.
+fn props_taken_by(function: &ItemFn) -> Option<&Ident> {
+    let arguments = &function.sig.inputs;
+    let (Some(FnArg::Typed(only)), 1) = (arguments.first(), arguments.len()) else {
+        return None;
+    };
+    let Type::Path(path) = only.ty.as_ref() else {
+        return None;
+    };
+    Some(&path.path.segments.last()?.ident)
 }
 
 fn literal(expr: &Expr) -> Option<String> {

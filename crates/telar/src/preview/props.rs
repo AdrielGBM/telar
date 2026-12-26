@@ -16,14 +16,14 @@ pub trait HasPropsSchema {
 pub struct PropsSchema {
     /// The props type's name.
     pub name: &'static str,
-    /// The props type's doc comment.
+    /// What the component says of itself: the doc comment of its function where that is in the file of its props type, or the props type's own. A link to another item of its crate is left as the name alone.
     pub doc: &'static str,
     /// In declaration order.
     pub fields: &'static [PropField],
 }
 
 impl PropsSchema {
-    /// A schema for the props type `name`, with its doc comment, that lists no fields yet.
+    /// A schema for the props type `name`, with its component's doc, that lists no fields yet.
     pub const fn new(name: &'static str, doc: &'static str) -> Self {
         Self {
             name,
@@ -51,7 +51,7 @@ pub struct PropField {
     pub name: &'static str,
     /// The type as the struct declares it.
     pub ty: &'static str,
-    /// `#[props(doc = "…")]`, or else the field's doc comment.
+    /// `#[props(doc = "…")]`, or else the field's doc comment, a link to another item of its crate left as the name alone.
     pub doc: &'static str,
     /// What the prop holds when the builder is not given it.
     pub default: PropDefault,

@@ -1,10 +1,11 @@
-//! What `telar::preview::preview!` records of where a Rust preview is written: its body's source text as written, rather than as `stringify!` prints it, and the file it is in.
+//! What a preview shows of the source around what a macro is handed: a Rust preview's body as written, rather than as `stringify!` prints it, the file it is in, and the component a props struct is for.
 
 use std::path::{Path, PathBuf};
 
 use proc_macro::{Delimiter, Span, TokenStream, TokenTree};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use telar_project::props::Component;
 
 /// The body's text as written, or `None` where it has no source of its own, as when another macro wrote it.
 pub fn written(body: TokenStream) -> Option<String> {
@@ -40,6 +41,13 @@ fn between(first: Span, last: Span) -> Option<String> {
     let start = offset(&source, first.start().line(), first.start().column())?;
     let end = offset(&source, last.end().line(), last.end().column())?;
     source.get(start..end).map(str::to_string)
+}
+
+/// The component whose props struct is `props`, read from the file the struct is written in, or `None` where that file has none or cannot be read.
+pub fn component_of(props: &syn::Ident) -> Option<Component> {
+    let file = props.span().unwrap().local_file()?;
+    let source = std::fs::read_to_string(file).ok()?;
+    Component::taking(props, &syn::parse_file(&source).ok()?.items)
 }
 
 /// The byte offset of a 1-based line and a 1-based column counted in characters, as a span reports them.

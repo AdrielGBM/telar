@@ -60,7 +60,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// A **callback prop** holds an `Option<Handler<fn(…)>>`, declared `#[props(some, default)]` so it stays unset until a caller sets it, its type written that way since its arguments are read from the `fn(…)`. Its setter takes a closure of those arguments, `impl Fn(…) + 'static`, so `.on_toggle(|on| …)` needs no type on `on`; `maybe_<name>` takes a handler held already, as an `Option<Handler<…>>`, and leaves the prop as it was for `None`, which is how a component hands its own callback prop on: `.maybe_on_toggle(props.on_toggle)`. A `Handler<fn(…)>` held bare is a callback too, for a component that does something of its own when the call sets none, which its `default = expr` says, as a window's close button closes the window: `#[props(default = Handler::from(telar::window::close))]`. Either needs a default and takes no `into`.
 ///
-/// In a build with previews it also implements `telar::preview::HasPropsSchema`, inside `telar::__previews!`: the struct's and each field's doc comment, type, default and setter flags, and the control a preview arg feeding the prop gets — its type's, unless the field says otherwise:
+/// In a build with previews it also implements `telar::preview::HasPropsSchema`, inside `telar::__previews!`: the doc comment of the component's function, or the struct's where it has none, and each field's doc comment, type, default and setter flags, and the control a preview arg feeding the prop gets — its type's, unless the field says otherwise:
 ///
 /// - `#[props(doc = "…")]` — the prop's doc in the workshop, in place of its doc comment.
 /// - `#[props(control = …)]` — `range(min, max)` keeps a number within its ends, `step(step)` sets its increment, `slider` draws a ranged number as a slider, `multiline` grows a text field, and those four chain (`range(0, 1).step(0.01).slider`); they reach through an `Option` to the control it wraps and leave a control they do not fit as it was. `read_only` shows the value without a control.
@@ -186,7 +186,8 @@ pub fn derive_props(input: TokenStream) -> TokenStream {
         Ok(parsed) => parsed,
         Err(e) => return e.to_compile_error().into(),
     };
-    match props::expand(parsed) {
+    let function = preview_source::component_of(&parsed.ident);
+    match props::expand(parsed, function.as_ref()) {
         Ok(tokens) => tokens.into(),
         Err(e) => e.to_compile_error().into(),
     }

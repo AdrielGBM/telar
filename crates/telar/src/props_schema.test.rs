@@ -232,3 +232,30 @@ fn a_numeric_prop_takes_a_markup_number_or_its_own_type() {
         (4, 1.5, Some(6))
     );
 }
+
+/// What a [`gauge`] draws.
+#[derive(Props)]
+struct GaugeProps {
+    /// How full it is, as a [`Track`](crate::Track) holds it.
+    level: f32,
+}
+
+/// How full something is, as [`GaugeProps::level`] says, under a [`dot`](crate::dot).
+fn gauge(props: GaugeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let GaugeProps { level: _ } = props;
+    Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
+}
+
+#[test]
+fn a_component_is_documented_by_its_function_and_not_by_the_struct_of_its_props() {
+    let schema = <GaugeProps as HasPropsSchema>::schema();
+    assert_eq!(
+        schema.doc,
+        "How full something is, as `level` says, under a `dot`."
+    );
+    assert_eq!(
+        schema.field("level").expect("the prop is listed").doc,
+        "How full it is, as a `Track` holds it."
+    );
+    assert!(gauge(GaugeProps::props().level(0.5).build()).is_ok());
+}

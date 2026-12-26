@@ -1,7 +1,7 @@
 use quote::ToTokens;
 use syn::parse_quote;
 
-use super::{Doc, PropDeclaration, argument_of, type_text};
+use super::{Component, Doc, PropDeclaration, argument_of, type_text};
 
 fn read(field: syn::Field) -> Result<PropDeclaration, syn::Error> {
     PropDeclaration::read(
@@ -68,4 +68,43 @@ fn the_argument_of_a_type_is_found_by_whatever_path_it_is_written() {
         Some("Vec<u8>")
     );
     assert!(argument_of(&ty, "Vec").is_none());
+}
+
+fn told_of(props: &str, source: &str) -> Option<String> {
+    let file = syn::parse_str::<syn::File>(source).expect("the source parses");
+    let props = syn::parse_str(props).expect("a name");
+    Component::taking(&props, &file.items)
+        .map(|component| Doc::of_component(Some(&component), &Doc::default()).text())
+}
+
+#[test]
+fn a_component_is_the_function_named_after_its_props_that_takes_them() {
+    let source = "
+        /// The label of one.
+        fn label_of(props: ShapeCardProps) -> String { String::new() }
+        mod shapes {
+            /// A card, as wide as [`ShapeCardProps::width`] says, by a [`dial`](crate::dial).
+            pub fn shape_card(props: ShapeCardProps) -> Built { todo!() }
+        }
+        /// Something else.
+        fn dial(level: f32) -> Built { todo!() }
+    ";
+    assert_eq!(
+        told_of("ShapeCardProps", source).as_deref(),
+        Some("A card, as wide as `width` says, by a `dial`.")
+    );
+    assert_eq!(told_of("DialProps", source), None);
+}
+
+#[test]
+fn a_component_whose_function_says_nothing_is_told_by_its_props() {
+    let function =
+        syn::parse_str::<syn::ItemFn>("fn card(props: CardProps) {}").expect("it parses");
+    let card: syn::ItemStruct = parse_quote! {
+        /// A card, titled by [`Self::title`].
+        struct CardProps;
+    };
+    let props = Doc::of(&card.attrs);
+    let told = Doc::of_component(Some(&Component::of(&function)), &props);
+    assert_eq!(told.text(), "A card, titled by `title`.");
 }

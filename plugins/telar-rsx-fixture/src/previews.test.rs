@@ -128,7 +128,7 @@ telar::__previews! {
         fn a_preview_describes_its_component_by_its_props() {
             let schema = (entry("telar_rsx_fixture--tally--default").props.expect("named by the macro"))();
             assert_eq!(schema.name, "TallyProps");
-            assert_eq!(schema.doc, "A label beside how many of it there are.");
+            assert_eq!(schema.doc, "A label beside how many of it there are, as `label · count`.");
             let fields: Vec<&str> = schema.fields.iter().map(|field| field.name).collect();
             assert_eq!(fields, ["label", "count"]);
         }
