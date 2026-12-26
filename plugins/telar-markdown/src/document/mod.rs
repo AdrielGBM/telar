@@ -24,7 +24,7 @@ mod words;
 pub(crate) use growth::Growth;
 
 /// How many lists, quotes and footnotes may stand one inside another before the next is read as plain words.
-pub const MAX_NESTING: usize = 64;
+pub const MAX_NESTING: usize = 16;
 
 /// Blocks in reading order, each shared, so a copy of a document costs nothing and two copies of one block are told equal without reading it.
 pub type Blocks = Rc<[Rc<Block>]>;

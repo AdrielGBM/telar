@@ -6423,6 +6423,7 @@ dependencies = [
  "linkify",
  "pulldown-cmark 0.13.6",
  "telar",
+ "telar-components",
  "telar-test-generated",
  "unicase",
 ]

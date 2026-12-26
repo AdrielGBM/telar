@@ -208,8 +208,8 @@ takes no `size`: its size is its text's.
 `telar_components::metrics` is what the catalog draws from, public for an application's own controls:
 `control_height`, `control_pad_x`, `row_height`, `panel_pad`, `popup_offset`, `gap_xs/sm/md/lg/xl`, `spacing`, `icon_size`,
 `icon_pad`, `measure`, the radius roles and `pill`, `border_width(_strong)`, `focus_ring`, `hover_wash`/`held_wash`/
-`pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `control_text`, `ink_on` and
-`drawn_mark`, which draws a `telar_components::Mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
+`pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `heading_scale`, `control_text`, `ink_on`,
+`readable_on` and `drawn_mark`, which draws a `telar_components::Mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
 theme's `FocusRing`, which a control of an application's own draws on the item its keyboard cursor rests on with
 `StyledContainer::keyboard_cursor` (`keyboard_cursor:` in a view), the way a list, a tree and a toolbar do; a list or a tree that scrolls wears the
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
@@ -300,6 +300,7 @@ box radius:$tokens.radius() { … }
 | `KbdTokens` | `radius` → `radius_item`; `border_width` → `border_width` |
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |
 | `ListTokens` | the rows of a `list`, a `select`, a menu and the command menu, and the corner and padding of an `activity_item`: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
+| `MarkdownTokens` | of `telar_markdown`: `gap` (between two blocks) → `gap_lg`; `title_gap` (above a title, past that) → `gap_md`; `item_gap` (between the items of a tight list) → `gap_xs`; `quote_pad` (between a quote's bar and its words) → `gap_lg`; `quote_bar` → twice `border_width_strong` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike, and the rows of the `command_menu`: `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `pad` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
 | `NavigationMenuTokens` | `radius` (the panel) → `radius_surface`; `pad` (inside the panel) → `gap_lg`; `offset` (between the bar and the panel) → `popup_offset`; `line_width` (the line under the item whose panel shows) → `border_width_strong`; `slide` (how far what the panel holds travels in as the panel moves to another item) → `gap_xl` |
 | `NoticeTokens` | every `notice` and every notice of a `toaster`: `radius` → `radius_surface`; `pad` → `gap_lg`; `stripe_width` (along the start edge of one in the accent or a color of the caller's) → twice `border_width_strong` |

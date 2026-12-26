@@ -1,6 +1,7 @@
 # telar-markdown
 
-Markdown for Telar: a text read into blocks an application can walk, search and draw.
+Markdown for Telar: a text drawn in the look of [`telar-components`](https://crates.io/crates/telar-components), whole or as
+it arrives, and read into blocks an application can walk and search.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
 language, reactive signals and a self-contained renderer.
@@ -13,12 +14,34 @@ facade, so one that shows no Markdown compiles no parser.
 telar-markdown = "0.2.4"
 ```
 
-Then list it in the app's `telar.toml`, so every `.rsx` file sees `MarkdownDocument` without a `use`:
+Then list it in the app's `telar.toml`, so every `.rsx` file sees `markdown` and `MarkdownDocument` without a `use`:
 
 ```toml
 [telar]
 prelude = ["telar_markdown"]
 ```
+
+```rust
+[view]
+markdown source:$reply streaming:$arriving
+```
+
+It draws titles, lists, tasks, quotes, alerts, tables, code in a `code_view`, links and footnotes, each heard as what it
+is, and selected and copied as one text. `streaming:` says the text is still arriving, so no mark shows that the next
+letters would take away, and what is already drawn stays as it was. Colors, faces and sizes are the theme's;
+`MarkdownTokens` holds the spaces.
+
+- `heading_level:` is what a title of the first level is on the page: the second by default, under the page's own.
+- `languages:` are those code is colored in, by the name after its fence. Rust, `.rsx`, a terminal's output (`ansi`) and
+  `diff` are built in; any other is drawn plain unless a `Grammar` is given for it.
+- `on_task:` runs when a person presses the box of a task, with the place of its marker in the text to write the other
+  into. Without it the boxes are read and not pressed.
+- `anchors:true` makes each title a place on the page, reached by its words (`#getting-started`).
+- A picture is a link to it, named by its description: showing one would fetch an address the text chose.
+
+Each block takes the direction of its own words, so Arabic and English share a text.
+
+## Reading it yourself
 
 `MarkdownDocument::parse(text)` reads a whole text, and its `blocks()` are what the text holds: paragraphs, titles,
 lists, quotes, tables, code, pictures and footnotes, each with the bytes it was read from. It is a value of the
@@ -94,8 +117,8 @@ Quotes and dashes are left as they were typed.
   `<br>` breaks the line, and a comment is left out.
 - **An address is as it is written.** `Link::uri()` gives the `Uri` it is, and nothing for one no application may
   open, such as `javascript:`, or one relative to something else.
-- **Nothing is fetched.** A picture is its address and the words that describe it.
-- **A text cannot exhaust the stack.** Lists and quotes nested past 64 levels are read as plain words.
+- **Nothing is fetched.** A picture is its address and the words that describe it, drawn as a link.
+- **A text cannot exhaust the stack.** Lists and quotes nested past 16 levels are read as plain words.
 
 Keep it on the same version as `telar` — the same lockstep `telar` and `telar-macros` already have, and for
 the same reason.

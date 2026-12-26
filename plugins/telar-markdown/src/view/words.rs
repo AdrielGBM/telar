@@ -1,0 +1,216 @@
+//! The words of a block, drawn as one paragraph: its marks as styles, its links as links, and its references to footnotes as marks among them.
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use telar::{
+    Accessible, Destination, HeadingLevel, LayoutError, LayoutItem, LayoutStyle, PageAnchor, Props,
+    Reactive, ReadSignal, Role, Text, TextAlign, TextRun, TextWrap, box_item, use_theme_tokens,
+};
+use telar_components::metrics;
+
+use crate::document::{Held, Link, Marks, Picture, Words};
+use crate::view::drawing::{Drawing, declared};
+use crate::view::external_mark::{ExternalMarkProps, external_mark};
+use crate::view::reference_mark::{ReferenceMarkProps, reference_mark};
+
+/// One stretch of a paragraph, drawn alike.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Piece {
+    /// Words, and where they go.
+    Said {
+        text: String,
+        marks: Marks,
+        to: Option<Destination>,
+    },
+    /// The mark after a link that leaves the application.
+    Leaves,
+    /// The number of a footnote, and whether its note goes back to it.
+    Reference { number: usize, is_first: bool },
+}
+
+impl Piece {
+    /// What a piece in the same place must share with this one to be drawn by the same run.
+    fn kind(&self) -> (u8, usize) {
+        match self {
+            Self::Said { .. } => (0, 0),
+            Self::Leaves => (1, 0),
+            Self::Reference { number, .. } => (2, *number),
+        }
+    }
+}
+
+/// `words` cut into what is drawn alike.
+pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
+    let mut pieces = Vec::with_capacity(words.runs.len());
+    let mut leaving: Option<Destination> = None;
+    for (place, run) in words.runs.iter().enumerate() {
+        let to = link_of(run.held.as_ref()).and_then(|link| drawing.destination(&link));
+        if leaving.is_some() && leaving != to {
+            pieces.push(Piece::Leaves);
+        }
+        leaving = to
+            .clone()
+            .filter(|to| matches!(to, Destination::External(_)));
+        let said = &words.text[run.range.clone()];
+        let number = match &run.held {
+            Some(Held::Footnote(label)) => drawing.outline.with(|outline| {
+                let number = outline.number(label)?;
+                Some((number, outline.goes_back_to(number, words, place)))
+            }),
+            _ => None,
+        };
+        pieces.push(match (number, &run.held) {
+            (Some((number, is_first)), _) => Piece::Reference { number, is_first },
+            (None, Some(Held::Picture(picture))) if said.is_empty() => Piece::Said {
+                text: picture.address.to_string(),
+                marks: run.marks,
+                to,
+            },
+            _ => Piece::Said {
+                text: said.to_owned(),
+                marks: run.marks,
+                to,
+            },
+        });
+    }
+    if leaving.is_some() {
+        pieces.push(Piece::Leaves);
+    }
+    pieces
+}
+
+/// Where what a run holds goes: a picture that is no link of its own, to itself.
+fn link_of(held: Option<&Held>) -> Option<Link> {
+    match held? {
+        Held::Link(link) => Some(link.clone()),
+        Held::Picture(picture) => Some(link_to(picture)),
+        Held::Footnote(_) => None,
+    }
+}
+
+fn link_to(picture: &Picture) -> Link {
+    picture.link.clone().unwrap_or_else(|| Link {
+        address: Arc::clone(&picture.address),
+        title: picture.title.clone(),
+    })
+}
+
+/// `picture` in the words that describe it, which go to it.
+pub(crate) fn words_for(picture: &Picture) -> Words {
+    let text = match picture.description.is_empty() {
+        true => Arc::clone(&picture.address),
+        false => Arc::clone(&picture.description),
+    };
+    let run = crate::document::Run {
+        range: 0..text.len(),
+        marks: Marks::default(),
+        held: Some(Held::Picture(picture.clone())),
+    };
+    Words {
+        text,
+        runs: Rc::new([run]),
+    }
+}
+
+/// What a [`paragraph`] draws.
+#[derive(Props)]
+pub(crate) struct ParagraphProps {
+    #[props(into)]
+    pub(crate) words: Reactive<Words>,
+    pub(crate) drawing: Drawing,
+    /// The title it is, for one that is.
+    #[props(some, default)]
+    pub(crate) heading: Option<Reactive<HeadingLevel>>,
+    /// The name it is reached by.
+    #[props(some, default)]
+    pub(crate) anchor: Option<Reactive<Arc<str>>>,
+    /// Which side its lines keep to.
+    #[props(default)]
+    pub(crate) align: TextAlign,
+}
+
+/// Words as one text that wraps, in the style of the text around it, or in a title's.
+pub(crate) fn paragraph(props: ParagraphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let ParagraphProps {
+        words,
+        drawing,
+        heading,
+        anchor,
+        align,
+    } = props;
+    let held = drawing.clone();
+    let source = move || {
+        let pieces = pieces(&words.get(), &drawing);
+        pieces.into_iter().enumerate().collect::<Vec<_>>()
+    };
+    let runs = TextRun::each(
+        source,
+        |(place, piece): &(usize, Piece)| (*place, piece.kind()),
+        move |piece| run(piece, &held),
+    );
+    let layout = LayoutStyle::new().shrink(1.0).min_width(0.0);
+    let text = Text::runs(vec![runs], layout, move |inherited| {
+        let style = inherited
+            .with_text_wrap(TextWrap::Wrap)
+            .with_text_align(align);
+        match heading {
+            Some(level) => {
+                let size = style.font_size * metrics::heading_scale(level.get());
+                style
+                    .with_font_size(size)
+                    .with_font_weight(metrics::strong_weight())
+            }
+            None => style,
+        }
+    })?;
+    let text = match heading {
+        Some(level) => text.a11y_role(Reactive::of(move || Role::Heading(level.get()))),
+        None => text,
+    };
+    Ok(match anchor {
+        Some(anchor) => box_item(text.page_anchor(move || anchor.get())),
+        None => box_item(text),
+    })
+}
+
+/// The run that draws `piece`, and follows it while it stays of its kind.
+fn run(piece: ReadSignal<(usize, Piece)>, drawing: &Drawing) -> Result<Vec<TextRun>, LayoutError> {
+    let run = match piece.peek().1 {
+        Piece::Said { .. } => TextRun::new(move || {
+            piece.with(|(_, piece)| match piece {
+                Piece::Said { text, .. } => text.clone(),
+                _ => String::new(),
+            })
+        })
+        .declaring(move || {
+            piece.with(|(_, piece)| match piece {
+                Piece::Said { marks, to, .. } => declared(*marks, to.is_some()),
+                _ => Default::default(),
+            })
+        })
+        .fill(move || {
+            let is_code =
+                piece.with(|(_, piece)| matches!(piece, Piece::Said { marks, .. } if marks.code));
+            is_code.then(|| use_theme_tokens().surface_alt())
+        })
+        .to(move || {
+            piece.with(|(_, piece)| match piece {
+                Piece::Said { to, .. } => to.clone(),
+                _ => None,
+            })
+        }),
+        Piece::Leaves => TextRun::holding(external_mark(ExternalMarkProps::props().build())?),
+        Piece::Reference { number, .. } => {
+            let props = ReferenceMarkProps::props()
+                .number(number)
+                .is_first(Reactive::of(move || {
+                    piece
+                        .with(|(_, piece)| matches!(piece, Piece::Reference { is_first: true, .. }))
+                }))
+                .drawing(drawing.clone());
+            TextRun::holding(reference_mark(props.build())?)
+        }
+    };
+    Ok(vec![run])
+}

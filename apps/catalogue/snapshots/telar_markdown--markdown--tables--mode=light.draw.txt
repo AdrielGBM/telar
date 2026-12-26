@@ -1,0 +1,308 @@
+frame 560x520 lang=en
+element group
+  rect 0,0 560x520 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element scrollarea
+                        clip 16,16 520x210
+                          matrix 1,0,0,1,16,16
+                            element table
+                              element group
+                                element row
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,8,40
+                                        text 0,9 29.22x16.8 "Free" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..4[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,328,40
+                                        text 0,9 5.7x16.8 "1" size=14 family=sans-serif weight=400 color=#171a2eff align=end lang=en span=0..1[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,349,40
+                                        text 0,0 155x33.6 "Three projects, and every format" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..20[] span=20..25[style=italic] span=25..32[]
+                                      end
+                                    end
+                                  end
+                                end
+                                element row
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,8,82
+                                        text 0,33 36.38x16.8 "Team" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..4[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,319,82
+                                        text 0,33 14.53x16.8 "10" size=14 family=sans-serif weight=400 color=#171a2eff align=end lang=en span=0..2[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,349,82
+                                        rect 0,16.46 75.86x16.46 fill=#f5f7fcff
+                                        text 0,0 155x82.32 "Shared palettes, atlas.toml in the repository, and a history of thirty days for each file" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..17[] span=17..27[size=12.6 family="DejaVu Sans Mono",monospace] span=27..89[]
+                                      end
+                                    end
+                                  end
+                                end
+                                element row
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,8,172
+                                        text 0,9 42.2x16.8 "Studio" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..6[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,307,172
+                                        text 0,9 26.2x16.8 "200" size=14 family=sans-serif weight=400 color=#171a2eff align=end lang=en span=0..3[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,349,172
+                                        text 0,0 155x33.6 "Sign-in through your own provider￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..16[] span=16..33[color=#4261edff underline=font underline-offset=font] span=33..36[] box=15x12@12
+                                      end
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,439,190
+                                            matrix 1,0,0,1,2,2
+                                              path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element row
+                                rect 0,0 520x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                                element columnheader
+                                  element group
+                                    clip 8,0 29x36
+                                      matrix 1,0,0,1,8,0
+                                        text 0,10 29.31x16.8 "Plan" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 170,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 295,0 38x36
+                                      matrix 1,0,0,1,295,0
+                                        text 0,10 38.08x16.8 "Seats" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 340,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 349,0 85x36
+                                      matrix 1,0,0,1,349,0
+                                        text 0,10 85x16.8 "What it adds" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element status
+                      end
+                      element group
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,238
+                    text 0,0 520x16.8 "More columns than there is room for scroll sideways:" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..52[]
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element scrollarea
+                        clip 16,266 520x72
+                          matrix 1,0,0,1,16,266
+                            element table
+                              element group
+                                element row
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,8,40
+                                        text 0,6 44x16.8 "Layers" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..6[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,137,40
+                                        text 0,6 53x16.8 "Palettes" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..8[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,295,40
+                                        text 0,6 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..6[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,456,40
+                                        text 0,6 49.48x16.8 "Signing" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..7[]
+                                      end
+                                    end
+                                  end
+                                  element cell
+                                    element group
+                                      matrix 1,0,0,1,612,40
+                                        text 0,6 52.08x16.8 "Release" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..7[]
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element row
+                                rect 0,0 520x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                                element columnheader
+                                  element group
+                                    clip 8,0 111x36
+                                      matrix 1,0,0,1,8,0
+                                        text 0,10 111.05x16.8 "Monday the first" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 128,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 137,0 136x36
+                                      matrix 1,0,0,1,137,0
+                                        text 0,10 136.36x16.8 "Tuesday the second" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 286,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 295,0 140x36
+                                      matrix 1,0,0,1,295,0
+                                        text 0,10 140x16.8 "Wednesday the third" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 447,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 456,0 135x36
+                                      matrix 1,0,0,1,456,0
+                                        text 0,10 135x16.8 "Thursday the fourth" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        rect 603,4 2x28 fill=#dbdeedff radius=1
+                                      end
+                                    end
+                                  end
+                                end
+                                element columnheader
+                                  element group
+                                    clip 612,0 99x36
+                                      matrix 1,0,0,1,612,0
+                                        text 0,10 99x16.8 "Friday the fifth" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        rect 16,330 371.43x6 fill=#a8adc2ff radius=3
+                      end
+                    end
+                    element group
+                      element status
+                      end
+                      element group
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

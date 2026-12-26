@@ -25,6 +25,7 @@ include = [
 
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }
+telar-components = { workspace = true }
 
 linkify = { version = "0.12.0" }
 pulldown-cmark = { version = "0.13.6", default-features = false }

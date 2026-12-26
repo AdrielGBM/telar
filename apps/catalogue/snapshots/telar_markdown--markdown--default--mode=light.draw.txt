@@ -1,0 +1,34 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,16,16
+                    rect 363.39,0 37.93x15.96 fill=#f5f7fcff
+                    rect 0,15.96 45.52x15.96 fill=#f5f7fcff
+                    text 0,0 420x31.92 "The export takes two steps: group the layers, then run atlas export. See the guide￼ for the formats." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..17[] span=17..26[weight=600] span=26..55[] span=55..67[size=12.6 family="DejaVu Sans Mono",monospace] span=67..73[] span=73..82[color=#4261edff underline=font underline-offset=font] span=82..85[] box=15x12@12 span=85..102[]
+                  end
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,164,32
+                        matrix 1,0,0,1,2,2
+                          path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

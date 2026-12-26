@@ -1,6 +1,12 @@
-//! Markdown for Telar: a text read into blocks an application can walk.
+//! Markdown for Telar: a text drawn in the catalog's look, whole or as it arrives, and read into blocks an application can walk.
 //!
-//! [`MarkdownDocument`] is a text already read: paragraphs, titles, lists, quotes, tables, code, pictures and footnotes, each with the bytes it was read from. It is drawn by nothing here, so a table of contents, a search and a view of one's own read the same blocks:
+//! [`markdown`] draws one:
+//!
+//! ```text
+//! markdown source:$reply streaming:$arriving
+//! ```
+//!
+//! [`MarkdownDocument`] is a text already read: paragraphs, titles, lists, quotes, tables, code, pictures and footnotes, each with the bytes it was read from. It says nothing of how it is drawn, so a table of contents, a search and a view of one's own read the same blocks:
 //!
 //! ```
 //! use telar_markdown::MarkdownDocument;
@@ -35,6 +41,7 @@
 #![warn(missing_docs)]
 
 pub mod document;
+mod strings;
 
 use std::rc::Rc;
 
@@ -103,3 +110,10 @@ impl MarkdownDocument {
 
 telar::rsx_modules!();
 telar::library_previews!();
+
+pub use view::drawing::MarkdownTokens;
+pub use view::markdown::{MarkdownProps, markdown};
+
+#[cfg(test)]
+#[path = "view/markdown.test.rs"]
+mod markdown_test;

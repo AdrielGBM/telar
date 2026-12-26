@@ -407,7 +407,7 @@ pub fn popup_offset(size: ControlSize) -> f32 {
 }
 
 /// How large a heading of `level` is drawn, as a share of the text around it: the outline's steps, which a `heading` takes and a title that is no heading, such as a group's legend, borrows.
-pub(crate) fn heading_scale(level: telar::HeadingLevel) -> f32 {
+pub fn heading_scale(level: telar::HeadingLevel) -> f32 {
     match level {
         telar::HeadingLevel::One => 2.0,
         telar::HeadingLevel::Two => 1.5,

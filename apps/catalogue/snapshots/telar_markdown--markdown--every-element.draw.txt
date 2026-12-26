@@ -1,0 +1,395 @@
+frame 560x1200 lang=en
+element group
+  rect 0,0 560x1200 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,16,16
+                    text 0,0 520x25.2 "Release 2.4" size=21 family=sans-serif weight=600 color=#171a2eff lang=en span=0..11[]
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,53
+                    rect 274.29,0 68.27x15.96 fill=#f5f7fcff
+                    text 0,0 520x31.92 "An earlier draft said Friday, then Monday 2.4.0-rc1, and the notes￼ say why.￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..3[] span=3..10[style=italic] span=10..22[] span=22..28[weight=600] span=28..35[] span=35..41[strikethrough=font] span=41..42[] span=42..51[size=12.6 family="DejaVu Sans Mono",monospace] span=51..57[] span=57..66[color=#4261edff underline=font underline-offset=font] span=66..69[] box=15x12@12 span=69..78[] span=78..81[] box=7.28x12.6@10.12
+                  end
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,460,54
+                        matrix 1,0,0,1,2,2
+                          path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                        end
+                      end
+                    end
+                  end
+                  element link
+                    matrix 1,0,0,1,0,-4.72
+                      element group
+                      end
+                      element group
+                        matrix 1,0,0,1,18,71
+                          text 0,0 4.28x12.6 "1" size=10.5 family=sans-serif weight=400 color=#4261edff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,105
+                    text 0,0 520x21 "What changed" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en span=0..12[]
+                  end
+                end
+              end
+              element group
+                element list
+                  element listitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,20,138
+                            text 0,0 10x16.8 "1." size=14 family=sans-serif weight=400 color=#171a2eff wrap=none features=tnum:1 lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,38,138
+                              text 0,0 498.42x16.8 "Layers export at any scale" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..26[]
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element listitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,17,157
+                            text 0,0 13x16.8 "2." size=14 family=sans-serif weight=400 color=#171a2eff wrap=none features=tnum:1 lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,38,157
+                              text 0,0 498.42x16.8 "The palette keeps its order" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..27[]
+                            end
+                          end
+                        end
+                        element group
+                          element list
+                            element listitem
+                              element group
+                                element group
+                                  element group
+                                    rect 46,183 5x5 fill=#00000000 border=1 border-color=#171a2eff radius=2.5
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,59,176
+                                        text 0,0 477x16.8 "by name" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..7[]
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element listitem
+                              element group
+                                element group
+                                  element group
+                                    rect 46,205 5x5 fill=#00000000 border=1 border-color=#171a2eff radius=2.5
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,59,197
+                                        text 0,0 477x16.8 "by hue" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..6[]
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element listitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,17,219
+                            text 0,0 13x16.8 "3." size=14 family=sans-serif weight=400 color=#171a2eff wrap=none features=tnum:1 lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,38,219
+                              text 0,0 498.42x16.8 "Two fixes" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..9[]
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,256
+                    text 0,0 520x16.8 "Before it ships" size=14 family=sans-serif weight=600 color=#171a2eff lang=en span=0..15[]
+                  end
+                end
+              end
+              element group
+                element list
+                  element listitem
+                    element group
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,286 16x16 fill=#61668014 border=1.5 border-color=#00000000 radius=6
+                              element drawing
+                                matrix 1,0,0,1,20,290
+                                  matrix 1,0,0,1,0,0
+                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#616680ff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,40,285
+                              text 0,0 496x16.8 "Freeze the strings" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..18[]
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element listitem
+                    element group
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,308 16x16 fill=#ffffffff border=1.5 border-color=#616680ff radius=6
+                              element drawing
+                                matrix 1,0,0,1,20,312
+                                  matrix 1,0,0,1,0,0
+                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,40,306
+                              text 0,0 496x16.8 "Sign the builds" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..15[]
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element namedgroup
+                  element group
+                    rect 16,338 3x45 fill=#dbdeedff radius=1.5
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,31,338
+                            text 0,0 505x16.8 "Ship it when it is boring." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..26[]
+                          end
+                        end
+                      end
+                      element group
+                        element namedgroup
+                          element group
+                            rect 31,367 3x16 fill=#dbdeedff radius=1.5
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,46,367
+                                    text 0,0 490x16.8 "And not before." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..15[]
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element namedgroup
+                  element group
+                    rect 16,395 3x36 fill=#1f6bc7ff radius=1.5
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,31,395
+                        text 0,0 505x16.8 "Note" size=14 family=sans-serif weight=600 color=#1f6bc7ff lang=en
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,31,414
+                            text 0,0 505x16.8 "The old format still opens." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..27[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element namedgroup
+                  element group
+                    rect 16,443 3x36 fill=#995c05ff radius=1.5
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,31,443
+                        text 0,0 505x16.8 "Warning" size=14 family=sans-serif weight=600 color=#995c05ff lang=en
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,31,462
+                            text 0,0 505x16.8 "Files saved now do not open in 2.3." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..35[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element separator
+                  rect 16,493 520x1 fill=#dbdeedff
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,508
+                    text 0,0 520x16.8 "A poster of the release￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..23[color=#4261edff underline=font underline-offset=font] span=23..26[] box=15x12@12
+                  end
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,170,509
+                        matrix 1,0,0,1,2,2
+                          path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#4261edff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,536
+                    text 0,0 520x16.8 "Raw <b>HTML</b> is words." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..25[]
+                  end
+                end
+              end
+            end
+            element namedgroup
+              element separator
+                rect 16,567 520x1 fill=#dbdeedff
+              end
+              element list
+                element listitem
+                  element group
+                    matrix 1,0,0,1,16,582
+                      text 0,0 9x14.7 "1." size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,33,582
+                            text 0,0 169.75x14.7 "The signing keys arrived late." size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en span=0..30[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element link
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,210,582
+                              matrix 1,0,0,1,2,4
+                                path M0,5 L5,0 L10,5 stroke=1.5 stroke-color=#3d51c3ff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

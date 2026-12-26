@@ -1,0 +1,80 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element list
+                element listitem
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 16,18 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element drawing
+                              matrix 1,0,0,1,20,22
+                                matrix 1,0,0,1,0,0
+                                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,40,16
+                            text 0,0 119x16.8 "Freeze the strings" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..18[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element listitem
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 16,39 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            element drawing
+                              matrix 1,0,0,1,20,43
+                                matrix 1,0,0,1,0,0
+                                  path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,40,38
+                            text 0,0 119x16.8 "Sign the builds" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..15[]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

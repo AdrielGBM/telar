@@ -15,6 +15,7 @@ use telar_devtools::{
     InspectorPanelProps,
 };
 use telar_icons::IconProps;
+use telar_markdown::MarkdownProps;
 use telar_navigate::{NavHostProps, TabHostProps};
 use telar_project::AssetKind;
 
@@ -48,6 +49,7 @@ fn schemas() -> Vec<&'static PropsSchema> {
         InspectionTogglesProps::schema(),
         InspectorPanelProps::schema(),
         IconProps::schema(),
+        MarkdownProps::schema(),
         NavHostProps::<bool>::schema(),
         TabHostProps::<bool, bool>::schema(),
     ];

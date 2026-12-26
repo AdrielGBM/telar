@@ -1,0 +1,163 @@
+//! What every part of a drawn document is drawn with, handed down from the component to each.
+
+use std::num::NonZeroU32;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use telar::focus::SetPosition;
+use telar::{
+    Color, ControlSize, Declared, Destination, Direction, FontStyle, Handler, HeadingLevel,
+    LinkTarget, Memo, NodeId, ReadSignal, use_theme_tokens,
+};
+use telar_components::{Grammars, metrics};
+
+use crate::document::{BlockKind, Blocks, Held, Link, Marks, TaskMarker};
+use crate::view::outline::{Outline, words_of};
+
+/// The geometry of a [`markdown`](crate::markdown), which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// What it draws takes the colors, the faces and the radii of the pieces it is drawn with. Every field left `None` follows the measure named beside it, read as the document is drawn.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct MarkdownTokens {
+    /// Space between two blocks, and between the items of a list whose items stand apart. `None` is [`gap_lg`](telar_components::metrics::gap_lg).
+    #[token(or = || metrics::gap_lg(ControlSize::Regular))]
+    pub gap: Option<f32>,
+    /// Space above a title that follows another block, past the one between two blocks. `None` is [`gap_md`](telar_components::metrics::gap_md).
+    #[token(or = || metrics::gap_md(ControlSize::Regular))]
+    pub title_gap: Option<f32>,
+    /// Space between the items of a list whose items do not stand apart, and between what each holds. `None` is [`gap_xs`](telar_components::metrics::gap_xs).
+    #[token(or = || metrics::gap_xs(ControlSize::Regular))]
+    pub item_gap: Option<f32>,
+    /// Space between the bar of a quote and what it quotes. `None` is [`gap_lg`](telar_components::metrics::gap_lg).
+    #[token(or = || metrics::gap_lg(ControlSize::Regular))]
+    pub quote_pad: Option<f32>,
+    /// Width of the bar of a quote. `None` is twice [`border_width_strong`](telar_components::metrics::border_width_strong).
+    #[token(or = || metrics::border_width_strong() * 2.0)]
+    pub quote_bar: Option<f32>,
+}
+
+/// A code's share of the size of the words around it: a monospace face looks larger than another at the same size.
+const CODE_RATIO: f32 = 0.9;
+
+/// What a document is drawn with, wherever in it.
+#[derive(Clone)]
+pub(crate) struct Drawing {
+    pub(crate) languages: Rc<Grammars>,
+    /// What a title of the first level is drawn and heard as.
+    pub(crate) heading_level: HeadingLevel,
+    /// Whether a title is a place on the page.
+    pub(crate) anchors: bool,
+    pub(crate) on_task: Option<Handler<fn(TaskMarker)>>,
+    pub(crate) outline: Memo<Rc<Outline>>,
+    /// The box the document is drawn in, which tells its footnotes from those of another document on the page.
+    pub(crate) root: ReadSignal<Option<NodeId>>,
+}
+
+impl Drawing {
+    /// The level a title written at `level` is drawn and heard at.
+    pub(crate) fn level(&self, level: HeadingLevel) -> HeadingLevel {
+        let shifted = level.get() + self.heading_level.get() - 1;
+        HeadingLevel::new(shifted).unwrap_or(HeadingLevel::Six)
+    }
+
+    /// Where `link` goes: a title of this document it names, or an outside address. `None` where it goes nowhere an application may.
+    pub(crate) fn destination(&self, link: &Link) -> Option<Destination> {
+        if let Some(name) = link.address.strip_prefix('#') {
+            let is_here = self.outline.with(|outline| outline.has_title(name));
+            return is_here.then(|| Destination::page_anchor(name));
+        }
+        link.uri().map(Destination::External)
+    }
+
+    /// The name the footnote of `number` is reached by.
+    pub(crate) fn note_name(&self, number: usize) -> Arc<str> {
+        format!("note-{}-{number}", self.place()).into()
+    }
+
+    /// The name the place the footnote of `number` is referred to from is reached by.
+    pub(crate) fn reference_name(&self, number: usize) -> Arc<str> {
+        format!("note-{}-{number}-from", self.place()).into()
+    }
+
+    /// A link to that place, from the footnote.
+    pub(crate) fn back_from(&self, number: usize) -> LinkTarget {
+        let drawing = self.clone();
+        LinkTarget::of(move || Destination::page_anchor(drawing.reference_name(number)))
+    }
+
+    /// Which of the page's boxes the document is drawn in: the lower half of the node's number, which no two boxes there at once share.
+    fn place(&self) -> u32 {
+        self.root.get().map_or(0, |node| u64::from(node) as u32)
+    }
+}
+
+/// What a run marked as `marks` declares over the words around it, underlined where it is a link.
+pub(crate) fn declared(marks: Marks, is_link: bool) -> Declared {
+    let mut over = Declared::default();
+    if marks.emphasis {
+        over = over.with_font_style(FontStyle::Italic);
+    }
+    if marks.strong {
+        over = over.with_font_weight(metrics::strong_weight());
+    }
+    if marks.strikethrough {
+        over = over.with_strikethrough(true);
+    }
+    if marks.code {
+        over = over
+            .with_font_family(use_theme_tokens().font_family_mono())
+            .with_font_size(telar::TextLength::Em(CODE_RATIO));
+    }
+    if is_link {
+        over = over.with_underline(true).with_color(link_ink());
+    }
+    over
+}
+
+/// Where the item at `index` stands among `count`, in a list `depth` others hold, as a reader counts them.
+pub(crate) fn place(depth: usize, index: usize, count: usize) -> SetPosition {
+    let counted =
+        |n: usize| NonZeroU32::new(u32::try_from(n).unwrap_or(u32::MAX)).unwrap_or(NonZeroU32::MIN);
+    SetPosition {
+        level: counted(depth + 1),
+        position: counted(index + 1),
+        size: counted(count),
+    }
+}
+
+/// The ink of what goes somewhere: the theme's `primary`, taken toward the ink as far as it must go to read.
+pub(crate) fn link_ink() -> Color {
+    let theme = use_theme_tokens();
+    metrics::readable_on(theme.primary(), theme.surface())
+}
+
+/// The direction `kind` reads in: that of the first letter in it that has one. `None` where none does, and for code, which says its own.
+pub(crate) fn direction(kind: &BlockKind) -> Option<Direction> {
+    match kind {
+        BlockKind::Quote { blocks, .. } | BlockKind::Footnote { blocks, .. } => {
+            direction_of(blocks)
+        }
+        BlockKind::List { items, .. } => items.iter().find_map(|item| direction_of(&item.blocks)),
+        BlockKind::Picture(picture) => Direction::of_text(&picture.description),
+        kind => words_of(kind).find_map(|words| {
+            words
+                .runs
+                .iter()
+                .filter(|run| !run.marks.code && !matches!(run.held, Some(Held::Footnote(_))))
+                .find_map(|run| Direction::of_text(&words.text[run.range.clone()]))
+        }),
+    }
+}
+
+pub(crate) fn direction_of(blocks: &Blocks) -> Option<Direction> {
+    blocks.iter().find_map(|block| direction(&block.kind))
+}
+
+/// The words `blocks` start with, for what stands beside them and is named by them.
+pub(crate) fn first_words(blocks: &Blocks) -> Option<String> {
+    let words = blocks.iter().find_map(|block| match &block.kind {
+        BlockKind::Quote { blocks, .. } => first_words(blocks),
+        kind => words_of(kind).next().map(|words| words.text.to_string()),
+    })?;
+    (!words.trim().is_empty()).then_some(words)
+}

@@ -1,0 +1,72 @@
+[logic]
+use crate::MarkdownDocument;
+use crate::document::{Block, BlockKind, TaskMarker};
+use crate::view::blocks::{BlocksProps, blocks};
+use crate::view::drawing::{Drawing, MarkdownTokens};
+use crate::view::notes::{NotesProps, notes};
+use crate::view::outline::Outline;
+use std::cell::RefCell;
+use std::rc::Rc;
+use telar_components::Grammars;
+
+/// A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help, what a person wrote.
+///
+/// Each block is drawn as what it is and stays while it is there, so a text that grows, or is edited, keeps the reader's place and what they selected, and only what changed is drawn again. It takes the ink, the face and the size of the text around it, and the width it is given.
+///
+/// - **What it is drawn with**: titles, paragraphs, quotes and lists, a [`table`](telar_components::table) that scrolls sideways once its columns have no more room to give, a [`code_view`](telar_components::code_view) for a block of code, a [`checkbox`](telar_components::checkbox) for a task. An alert is a quote in its tone, under its name. Footnotes stand at the end, each with a link back to the words that refer to it.
+/// - **Raw HTML** is shown as it is written, never interpreted, and a picture is a link to it: nothing is fetched because a text names it.
+/// - **Direction**: each block reads in that of its first letter that has one, and in that of the page where none does. Code reads left to right.
+/// - **To a reader** it is a document: titles at their level, lists of so many items, tables with their headers, quotes and alerts by their name. The marks of a list are drawn and not heard, and no selection takes them.
+pub struct Props {
+    /// The text, as Markdown.
+    #[props(into)]
+    pub source: Reactive<String>,
+    /// Whether the text is still arriving. While it is, marks its last letters leave open are read as if they ended with it, and what may still be anything is held back, as [`MarkdownDocument::stream`] says, so no mark is drawn that the next letters take away. Off (the default), it is read as it is.
+    #[props(into, default)]
+    pub streaming: Reactive<bool>,
+    /// What a title of the first level, `#`, is drawn and heard as, each level under it one deeper. The second (the default) leaves the first to the page's own title.
+    pub heading_level: HeadingLevel = HeadingLevel::Two,
+    /// The languages code is colored in, by the name after its fence. [`Grammars::default`] knows Rust, `.rsx` and a terminal's output; a change, `diff`, is always told by its lines. Code in any other is drawn plain.
+    #[props(default)]
+    pub languages: Grammars,
+    /// Whether the text can be selected and copied, as one with whatever `selectable` box it stands in.
+    #[props(into)]
+    pub selectable: Reactive<bool> = Reactive::default_to(|| true),
+    /// Whether each title is a place on the page, reached by its words in lower case with a hyphen for each space (`#getting-started`), and a link in the text to one goes there. Off by default, since a page may hold several texts with the same titles.
+    #[props(default)]
+    pub anchors: bool,
+    /// Runs when a person presses the box of a task, with its marker: the place of the `[ ]` or `[x]` in [`source`](Self::source), and whether the text has it ticked. The box shows what the text says, so it is ticked once the application writes the other into its place. `None` (the default) leaves every box to be read and not pressed.
+    #[props(some, default)]
+    pub on_task: Option<Handler<fn(TaskMarker)>>,
+}
+
+let tokens = memo(MarkdownTokens::current);
+let document = {
+    let (source, streaming) = (props.source.clone(), props.streaming.clone());
+    let read = RefCell::new(MarkdownDocument::default());
+    memo(move || {
+        let mut read = read.borrow_mut();
+        match streaming.get() {
+            true => read.stream(&source.get()),
+            false => read.follow(&source.get()),
+        }
+        Rc::clone(read.blocks())
+    })
+};
+let anchors = props.anchors;
+let root: RwSignal<Option<telar::NodeId>> = signal(None);
+let drawing = Drawing {
+    languages: Rc::new(props.languages.clone()),
+    heading_level: props.heading_level,
+    anchors,
+    on_task: props.on_task,
+    outline: memo(move || document.with(|blocks| Rc::new(Outline::of(blocks, anchors)))),
+    root: root.read_only(),
+};
+let has_notes = drawing.outline;
+
+[view]
+col align:stretch min_width:0 gap:$tokens.gap() selectable:$props.selectable track_node_id:root
+    blocks blocks:$document drawing:(drawing.clone())
+    if $has_notes.notes.len() > 0
+        notes drawing:(drawing.clone())
