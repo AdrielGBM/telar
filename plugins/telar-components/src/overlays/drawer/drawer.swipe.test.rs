@@ -279,6 +279,31 @@ fn the_panel_follows_the_pointer_and_a_short_slow_swipe_springs_back() {
     assert_eq!(closed.get(), 0);
 }
 
+/// Escape while the panel is held is the swipe's: the drawer goes back where it rests, and only the next one closes it.
+#[test]
+fn a_swipe_given_up_leaves_the_drawer_open_where_it_rested() {
+    let (open, closed) = (signal(true), Rc::new(Cell::new(0)));
+    let mut tree = opened(
+        side(Side::End),
+        text_body("Drawer body"),
+        open,
+        Rc::clone(&closed),
+    );
+    let rest = title(&tree).unwrap();
+    let from = at(&tree, "Filters");
+    hold(&mut tree, Hand::Mouse, from, (200.0, 0.0), Pace::Slow);
+    telar::testing::route(&mut tree, &telar::testing::named(telar::NamedKey::Escape));
+    settle_motion();
+    assert_eq!(title(&tree), Some(rest));
+    let_go(&mut tree, Hand::Mouse, (from.0 + 200.0, from.1));
+    settle_motion();
+    assert_eq!((open.get(), closed.get()), (true, 0));
+    assert_eq!(title(&tree), Some(rest));
+
+    telar::testing::route(&mut tree, &telar::testing::named(telar::NamedKey::Escape));
+    assert!(!open.get());
+}
+
 #[test]
 fn a_quick_flick_toward_the_edge_puts_it_away_however_short() {
     let (open, closed) = (signal(true), Rc::new(Cell::new(0)));

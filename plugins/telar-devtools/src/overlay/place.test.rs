@@ -177,6 +177,22 @@ fn the_badge_dragged_toward_a_corner_settles_in_it_and_says_so() {
 }
 
 #[test]
+fn a_drag_of_the_badge_given_up_leaves_it_in_its_corner() {
+    let mut dev = devtools();
+    let from = center(badge(&mut dev).rect);
+    let away = (WIDTH * 0.3, HEIGHT * 0.3);
+    dev.on_event(&moved(from.0, from.1));
+    dev.on_event(&press(from.0, from.1));
+    dev.on_event(&moved(from.0 - 20.0, from.1 - 20.0));
+    dev.on_event(&moved(away.0, away.1));
+    frame(&mut dev);
+    dev.on_event(&key_with(Key::Named(NamedKey::Escape), hold(false, false)));
+    dev.on_event(&release(away.0, away.1));
+    settled(&mut dev);
+    assert!(stands_in(&mut dev, false, false));
+}
+
+#[test]
 fn a_badge_thrown_toward_a_corner_carries_on_to_it_and_one_let_go_slowly_settles_at_the_nearest() {
     let mut dev = devtools();
     let from = center(badge(&mut dev).rect);

@@ -592,3 +592,40 @@ fn its_words_follow_the_locale_and_the_caller() {
     play.expect(action("On")).unwrap();
     play.expect(action("Place 2")).unwrap();
 }
+
+#[test]
+fn a_swipe_of_a_fading_carousel_given_up_stays_on_its_slide() {
+    fresh_layout_runtime();
+    let mut tree = telar::testing::mount(
+        || {
+            shown(
+                CarouselProps::props()
+                    .label("Places")
+                    .children(places(3))
+                    .fade(true)
+                    .build(),
+            )
+            .unwrap()
+        },
+        800,
+        600,
+    );
+    let in_view = |tree: &telar::ComponentList| {
+        telar::relayout_if_dirty();
+        telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .find(|node| node.role == Role::NamedGroup && node.name.ends_with(" of 3"))
+            .expect("a slide in view")
+    };
+    let first = in_view(&tree);
+    let (x, y) = telar::testing::center(first.rect);
+    for event in [
+        telar::testing::press(x, y),
+        telar::testing::moved(x - 200.0, y),
+        telar::testing::named(NamedKey::Escape),
+        telar::testing::release(x - 200.0, y),
+    ] {
+        telar::testing::route(&mut tree, &event);
+    }
+    assert_eq!(in_view(&tree).name, first.name);
+}

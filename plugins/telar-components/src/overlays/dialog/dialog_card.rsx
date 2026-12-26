@@ -77,6 +77,9 @@ pub(crate) struct Props {
     /// Runs as that stroke ends, where it ended.
     #[props(some, default)]
     pub on_drag_end: Option<Handler<fn(f32, f32)>>,
+    /// Runs in place of [`on_drag_end`](Self::on_drag_end) where the stroke is given up: Escape, another button, or the window losing focus before it is let go.
+    #[props(some, default)]
+    pub on_drag_cancel: Option<Handler>,
     /// Kept at how tall the card would be laid out to hold everything it holds with its body unscrolled, whatever height it is laid out at now: for a drawer resting short of its whole panel. `None` (the default) keeps nothing.
     #[props(some, default)]
     pub whole: Option<RwSignal<f32>>,
@@ -144,7 +147,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
         radius_bottom_left:(corners.get().bottom_left)
         surface:(style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description)
         translate_x:($props.shift.x) translate_y:($props.shift.y)
-        drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end
+        drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end on_drag_cancel:props.on_drag_cancel
         presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
     if props.handle.is_handed() && !props.handle_last
         children props.handle

@@ -19,6 +19,7 @@ use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
 use crate::context::layout_signal;
+use crate::drag::{Held, HeldStroke, hold_stroke};
 use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, focus_ring};
 use crate::impl_leaf_widget;
@@ -672,11 +673,26 @@ pub(crate) fn command_offset(
 }
 
 /// A mouse press on the content of a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls), for as long as the button is held.
-#[derive(Clone, Copy)]
 struct MouseDrag {
     pressed: (f64, f64),
     last: (f64, f64),
-    moving: bool,
+    /// Where the view stood as the press landed, which is where giving the drag up puts it back.
+    found: (f32, f32),
+    /// The drag it became once it moved past the threshold.
+    stroke: Option<MouseStroke>,
+}
+
+struct MouseStroke {
+    canceled: Rc<Cell<bool>>,
+    _held: HeldStroke,
+}
+
+impl MouseDrag {
+    fn is_canceled(&self) -> bool {
+        self.stroke
+            .as_ref()
+            .is_some_and(|stroke| stroke.canceled.get())
+    }
 }
 
 impl ScrollCore {
@@ -1116,13 +1132,22 @@ impl ScrollCore {
                 return EventResult::Handled;
             }
             Event::PointerReleased { .. } if self.bar_drag.is_some() => {
-                self.bar_drag = None;
-                self.place.hold(false);
-                self.bars.hold(self.lane_hovered);
-                if self.snap.gestures_on().is_some() {
-                    self.snap.rest_after(0.0);
-                }
+                self.let_go_of_bar();
                 return EventResult::Handled;
+            }
+            // The release of what was held may never come, so a bar is let go of here and a hand on the content leaves it where it stands.
+            Event::FocusChanged { is_focused: false } => {
+                if self.bar_drag.is_some() {
+                    self.let_go_of_bar();
+                }
+                if self.press_active {
+                    self.motion.forget_gesture();
+                    self.let_go_of_content(viewport);
+                    if self.snap.gestures_on().is_some() {
+                        self.snap.rest_after(0.0);
+                    }
+                }
+                self.mouse_drag = None;
             }
             // A new press starts a fresh tap candidate; forget the prior gesture's accumulated scroll.
             Event::PointerPressed { x, y, .. } => {
@@ -1137,10 +1162,10 @@ impl ScrollCore {
             }
             // A drag that ends while still moving does not stop where it was let go of. Every area hears a release, so one of a press made elsewhere ends nothing here.
             Event::PointerReleased { .. } if self.press_active => {
-                self.press_active = false;
-                self.place.hold(false);
-                self.snap.let_go();
-                self.launch_fling(viewport);
+                if self.mouse_drag.as_ref().is_some_and(MouseDrag::is_canceled) {
+                    self.motion.forget_gesture();
+                }
+                self.let_go_of_content(viewport);
             }
             // Anything scrolling now owns the offset, so what was coasting does not. This also keeps a platform running its own inertia from having Telar's added on top.
             Event::Scrolled {
@@ -1174,7 +1199,48 @@ impl ScrollCore {
         }
     }
 
-    /// What the mouse does to a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls): a press on its content that nothing inside drags is held, and once the pointer has moved past the drag threshold it moves the content as a finger does, through the same path, so the press is no longer the content's and the release comes to rest as a lifted finger does.
+    fn let_go_of_bar(&mut self) {
+        self.bar_drag = None;
+        self.place.hold(false);
+        self.bars.hold(self.lane_hovered);
+        if self.snap.gestures_on().is_some() {
+            self.snap.rest_after(0.0);
+        }
+    }
+
+    fn let_go_of_content(&mut self, viewport: Rect) {
+        self.press_active = false;
+        self.place.hold(false);
+        self.snap.let_go();
+        self.launch_fling(viewport);
+    }
+
+    /// Holds the stroke the mouse is dragging the content with, so that giving it up puts the view back at `found`.
+    fn hold_content(&self, found: (f32, f32)) -> MouseStroke {
+        let canceled = Rc::new(Cell::new(false));
+        let (scroll_x, scroll_y) = (self.scroll_x, self.scroll_y);
+        let (commanded, snap) = (Rc::clone(&self.commanded), Rc::clone(&self.snap));
+        let told = Rc::clone(&canceled);
+        let held = hold_stroke(PointerButton::Primary, move |heard| {
+            if heard == Held::Canceled {
+                told.set(true);
+                command_offset(
+                    scroll_x,
+                    scroll_y,
+                    &commanded,
+                    ScrollTo::at(found.0, found.1),
+                );
+                snap.let_go();
+                snap.rest_after(0.0);
+            }
+        });
+        MouseStroke {
+            canceled,
+            _held: held,
+        }
+    }
+
+    /// What the mouse does to a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls): a press on its content that nothing inside drags is held, and once the pointer has moved past the drag threshold it moves the content as a finger does, through the same path, so the press is no longer the content's and the release comes to rest as a lifted finger does. Escape, another button or the window losing focus puts the content back where the press found it.
     fn mouse_drag_event(&mut self, event: &Event, viewport: Rect) -> EventResult {
         match *event {
             Event::PointerPressed {
@@ -1184,13 +1250,15 @@ impl ScrollCore {
                 source: PointerSource::Mouse,
                 ..
             } if viewport.contains(x as f32, y as f32) => {
+                let found = (self.scroll_x.peek(), self.scroll_y.peek());
                 let (result, claimed) =
                     crate::drag::claimed(|| handle_scroll_event(self, event, viewport));
                 if !claimed {
                     self.mouse_drag = Some(MouseDrag {
                         pressed: (x, y),
                         last: (x, y),
-                        moving: false,
+                        found,
+                        stroke: None,
                     });
                     crate::drag::claim();
                 }
@@ -1200,32 +1268,41 @@ impl ScrollCore {
                 x,
                 y,
                 source: PointerSource::Mouse,
-            } => match self.mouse_drag {
+            } => match self.mouse_drag.take() {
+                Some(drag) if drag.is_canceled() => {
+                    self.mouse_drag = Some(drag);
+                    EventResult::Handled
+                }
                 Some(drag)
-                    if drag.moving
+                    if drag.stroke.is_some()
                         || (x - drag.pressed.0).hypot(y - drag.pressed.1)
                             >= f64::from(crate::input_region::DRAG_THRESHOLD) =>
                 {
+                    let (pressed, last) = (drag.pressed, drag.last);
+                    let stroke = drag.stroke.unwrap_or_else(|| self.hold_content(drag.found));
                     self.mouse_drag = Some(MouseDrag {
                         last: (x, y),
-                        moving: true,
+                        stroke: Some(stroke),
                         ..drag
                     });
                     self.snap.drag(true);
                     // At the press, where the content was taken hold of: the pointer may well have left the view since.
                     let scrolled = Event::Scrolled {
                         delta: ScrollDelta::Pixels {
-                            x: (x - drag.last.0) as f32,
-                            y: (y - drag.last.1) as f32,
+                            x: (x - last.0) as f32,
+                            y: (y - last.1) as f32,
                         },
-                        x: drag.pressed.0,
-                        y: drag.pressed.1,
+                        x: pressed.0,
+                        y: pressed.1,
                         delivery: Delivery::Direct,
                     };
                     self.on_event(&scrolled, viewport);
                     EventResult::Handled
                 }
-                _ => handle_scroll_event(self, event, viewport),
+                resting => {
+                    self.mouse_drag = resting;
+                    handle_scroll_event(self, event, viewport)
+                }
             },
             Event::PointerReleased { .. } => {
                 self.mouse_drag = None;
@@ -2058,7 +2135,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold, the content follows the pointer, the press is no longer what it landed on, and letting go carries the content on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a carousel or a gallery, whose items a mouse is expected to slide. Off by default, so a press dragged across the content selects text or does nothing. The same on every target: where a document scrolls the box, the content is moved by asking it for each offset, and once let go the document glides it to where it comes to rest over its own smooth scroll, its snapping held off meanwhile.
+    /// Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold, the content follows the pointer, the press is no longer what it landed on, and letting go carries the content on and comes to rest at a snap point as a lifted finger does. Escape, another button or the window losing focus while it is held puts the content back where the press found it. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a carousel or a gallery, whose items a mouse is expected to slide. Off by default, so a press dragged across the content selects text or does nothing. The same on every target: where a document scrolls the box, the content is moved by asking it for each offset, and once let go the document glides it to where it comes to rest over its own smooth scroll, its snapping held off meanwhile.
     pub fn drag_scrolls(mut self) -> Self {
         self.core.drag_scrolls = true;
         self

@@ -100,7 +100,7 @@ fn sliding(
     Ok(box_item(scroll))
 }
 
-/// The cell a fading carousel's items share, which a swipe across, as long as the theme's `motion_swipe_share` of it, moves on from: toward the end of the line to the next item, toward its start to the one before.
+/// The cell a fading carousel's items share, which a swipe across, as long as the theme's `motion_swipe_share` of it, moves on from: toward the end of the line to the next item, toward its start to the one before. One given up before it is let go moves on from nothing.
 fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let pressed: Rc<Cell<Option<(f32, f32)>>> = Rc::default();
     let cell = StyledContainer::new(
@@ -124,7 +124,7 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
         };
         untrack(|| view.set_if_changed(along));
     });
-    let start = Rc::clone(&pressed);
+    let (start, given_up) = (Rc::clone(&pressed), Rc::clone(&pressed));
     let cell = cell
         .on_drag(move |x, y| {
             if start.get().is_none() {
@@ -145,7 +145,8 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
             if toward_end.abs() >= use_theme_tokens().motion_swipe_share() * view.peek() {
                 carousel.walk(if toward_end > 0.0 { 1 } else { -1 });
             }
-        });
+        })
+        .on_drag_cancel(move || given_up.set(None));
     Ok(box_item(cell))
 }
 

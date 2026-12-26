@@ -362,12 +362,23 @@ impl Place {
                 toward_start(speed.y, center.y, room.y + room.height / 2.0),
                 toward_start(speed.x, center.x, room.x + room.width / 2.0),
             );
-            match plays_instantly() {
-                true => self.offset.jump(Point::new(0.0, 0.0)),
-                false => self.offset.retarget(Point::new(0.0, 0.0)),
-            }
+            self.settle();
             self.model.corner.set_if_changed(corner);
         });
+    }
+
+    /// Gives up the drag in progress, the stats going back to where they stand.
+    pub(crate) fn give_up(&self) {
+        if self.grip.take().is_some() {
+            untrack(|| self.settle());
+        }
+    }
+
+    fn settle(&self) {
+        match plays_instantly() {
+            true => self.offset.jump(Point::new(0.0, 0.0)),
+            false => self.offset.retarget(Point::new(0.0, 0.0)),
+        }
     }
 
     /// Alt with an arrow steps the stats to the corner that way, and tells a reader the corner they stand in after it, or still stand in where the step had nowhere to go.

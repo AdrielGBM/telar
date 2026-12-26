@@ -165,6 +165,17 @@ fn the_horizontal_bar_drags_the_same_way() {
     assert_eq!(sa.core.scroll_x.get(), 300.0);
 }
 
+/// A window losing focus never sends the release of what was held, so a pointer that comes back with nothing held moves nothing.
+#[test]
+fn a_bar_is_let_go_of_as_the_window_loses_focus() {
+    let (mut sa, _built) = make_scroll_area_wide();
+    sa.on_event(&moved(80.0, 296.0));
+    sa.on_event(&press(80.0, 296.0));
+    sa.on_event(&Event::FocusChanged { is_focused: false });
+    sa.on_event(&moved(200.0, 296.0));
+    assert_eq!(sa.core.scroll_x.get(), 0.0);
+}
+
 /// How far a view `view` long goes over content `content` long, from its start.
 fn along(view: f32, content: f32) -> Travel {
     Travel::of(view, 0.0, content, false)

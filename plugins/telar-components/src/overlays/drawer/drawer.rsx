@@ -366,6 +366,13 @@ impl Swipe {
         });
     }
 
+    /// Gives up the stroke that held the panel, which settles back where it rested.
+    pub(crate) fn give_up(&self) {
+        if let Grip::Held(_) = self.grip.replace(Grip::Idle) {
+            untrack(|| self.settle(self.rest.peek(), self.pull_now(), false));
+        }
+    }
+
     /// Rests the panel at the place `at` of its snaps, moving it there from `from` px toward its edge over the theme's pace, or at once where motion plays instantly; `on_snapped_change` hears it where the `person` moved it to another place.
     fn settle(&self, at: usize, from: f32, person: bool) {
         let snap = self.snaps[at];
@@ -868,5 +875,6 @@ col
                         children:props.children footer:props.footer
                         handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
+                        on_drag_cancel:(move || swipe.give_up())
                         grow:1 shrink:1 min_width:0 min_height:0
                         presence:(shared::motion::crossing(side))

@@ -208,7 +208,12 @@ fn sheet_form(
         let pinned = Rc::clone(pinned);
         move || pinned.corners()
     };
-    let (shift, drag, let_go) = (Rc::clone(&swipe), Rc::clone(&swipe), swipe);
+    let (shift, drag, given_up, let_go) = (
+        Rc::clone(&swipe),
+        Rc::clone(&swipe),
+        Rc::clone(&swipe),
+        swipe,
+    );
     let held = StyledContainer::new(
         held(),
         move |rect| paint(rect).with_radius(corners()),
@@ -221,6 +226,7 @@ fn sheet_form(
     })
     .on_drag(move |_x, _y| drag.drag())
     .on_drag_end(move |_x, _y| let_go.let_go())
+    .on_drag_cancel(move || given_up.give_up())
     .drag_threshold(telar::DRAG_THRESHOLD)
     .input_opaque()
     .presence(shared::motion::crossing(pinned.side()))

@@ -291,3 +291,53 @@ fn on_a_document_a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
         "and the content was not"
     );
 }
+
+/// Whatever gives the drag up puts the content back where the press found it, and moving on and letting go afterwards take it nowhere.
+#[test]
+fn a_mouse_drag_given_up_puts_the_content_back() {
+    for given_up_by in [
+        Event::KeyPressed {
+            key: platform_core::Key::Named(platform_core::NamedKey::Escape),
+            modifiers: platform_core::ModifiersState::default(),
+            unmodified: None,
+            delivery: Delivery::Direct,
+        },
+        Event::PointerPressed {
+            x: 50.0,
+            y: AT.1,
+            button: PointerButton::Secondary,
+            source: PointerSource::Mouse,
+            count: None,
+        },
+        Event::FocusChanged { is_focused: false },
+    ] {
+        let (mut row, _built) = crate::OwnedBuild::run(|| row(true, false));
+        mouse_drag(&mut row.tree, 100.0, 10.0, 50);
+        settle();
+        let x = mouse_held_and_moved(&mut row.tree, 100.0, 10.0, 8);
+        relayout_if_dirty();
+        assert_ne!(start_of(row.items[1]), 0.0, "it follows the mouse");
+
+        if crate::dispatch_overlays(&given_up_by) != EventResult::Handled {
+            row.tree.on_event(&given_up_by);
+        }
+        settle();
+        assert_eq!(start_of(row.items[1]), 0.0, "{given_up_by:?}");
+
+        row.tree.on_event(&Event::PointerMoved {
+            x: x - 90.0,
+            y: AT.1,
+            source: PointerSource::Mouse,
+        });
+        row.tree.on_event(&Event::PointerReleased {
+            x: x - 90.0,
+            y: AT.1,
+            button: PointerButton::Primary,
+            source: PointerSource::Mouse,
+            delivery: Delivery::Direct,
+        });
+        settle();
+        assert_eq!(start_of(row.items[1]), 0.0, "{given_up_by:?}");
+        assert_eq!(row.pressed.get(), 0, "nor is it a press on the item");
+    }
+}
