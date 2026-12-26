@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::fmt;
 use std::num::NonZeroU32;
 use std::ops::{Deref, Range};
 use std::rc::Rc;
@@ -16,8 +17,6 @@ use telar::{
 use crate::display::code_view::code_view::CodeViewTokens;
 use crate::display::code_view::coloring::{Coloring, Share};
 use crate::display::code_view::language::CodeLanguage;
-use crate::display::code_view::terminal::{Screen, TerminalStyle};
-use crate::display::code_view::terminal_look;
 use crate::shared::{self, Wash};
 
 const TAB_WIDTH: usize = 4;
@@ -253,7 +252,7 @@ pub(crate) struct Row {
     /// Runs of `text` by kind of token.
     pub tokens: Vec<LineRun<TokenKind>>,
     /// Runs of `text` an output's escapes style, which any of `tokens` is drawn over.
-    pub styles: Vec<LineRun<TerminalStyle>>,
+    pub styles: Vec<LineRun<SharedLook>>,
     /// Runs of `text` a mark underlines, in its tone.
     pub marked: Vec<(Range<usize>, Tone)>,
     /// The tone a message's row is written in.
@@ -278,14 +277,48 @@ impl Deref for SharedRow {
     }
 }
 
+/// A code that is not drawn as it is written: a terminal's output, whose escapes say what it draws.
+pub(crate) trait Output {
+    /// Takes in the code as it is now, and answers the byte of [`text`](Self::text) the first line that may be drawn otherwise starts at.
+    fn follow(&mut self, written: &str) -> Option<usize>;
+
+    /// The lines as they are drawn.
+    fn text(&self) -> &str;
+
+    /// The runs of [`text`](Self::text) from byte `from` on that are drawn in a look of their own, in order and none over another.
+    fn looks(&self, from: usize) -> Vec<(&Range<usize>, SharedLook)>;
+}
+
+/// How an [`Output`] says a run of its text is drawn.
+pub(crate) trait Look {
+    /// The run over `range` of a row seen on `ground`.
+    fn span(&self, range: Range<u32>, ground: Color) -> Span;
+}
+
+/// A look the runs drawn alike share, equal to another when it is the same one.
+#[derive(Clone)]
+pub(crate) struct SharedLook(pub(crate) Rc<dyn Look>);
+
+impl PartialEq for SharedLook {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl fmt::Debug for SharedLook {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SharedLook(..)")
+    }
+}
+
 /// What draws the text of a block out of its code.
 pub(crate) enum Reader {
     /// The code is drawn as it is written.
     Plain,
     /// The code is drawn as it is written, with its tokens colored.
     Grammar(Box<dyn Coloring>),
-    /// The code is an output, and what is drawn what its escapes leave of it.
-    Terminal(Box<Screen>),
+    /// What is drawn is what the code leaves.
+    Output(Box<dyn Output>),
 }
 
 /// What a block is handed to draw.
@@ -386,7 +419,7 @@ impl Listing {
     pub(crate) fn is_colored(&self) -> bool {
         match &self.reader {
             Reader::Grammar(coloring) => coloring.is_finished(),
-            Reader::Plain | Reader::Terminal(_) => true,
+            Reader::Plain | Reader::Output(_) => true,
         }
     }
 
@@ -426,7 +459,7 @@ impl Listing {
     fn read_on(&mut self, share: Share) -> Option<Range<usize>> {
         match &mut self.reader {
             Reader::Grammar(coloring) => coloring.read_on(&self.written.code, &self.starts, share),
-            Reader::Plain | Reader::Terminal(_) => None,
+            Reader::Plain | Reader::Output(_) => None,
         }
     }
 
@@ -437,7 +470,7 @@ impl Listing {
                 let spans = coloring.spans();
                 &spans[spans.partition_point(|span| span.range.end <= from)..]
             }
-            Reader::Plain | Reader::Terminal(_) => &[],
+            Reader::Plain | Reader::Output(_) => &[],
         };
         self.written
             .spans
@@ -448,16 +481,12 @@ impl Listing {
             .collect()
     }
 
-    /// The runs of the code from byte `from` on that an output's escapes style.
-    fn styles(&self, from: usize) -> Vec<(&Range<usize>, TerminalStyle)> {
-        let runs = match &self.reader {
-            Reader::Terminal(screen) => screen.runs(),
-            Reader::Plain | Reader::Grammar(_) => &[],
-        };
-        runs[runs.partition_point(|run| run.range.end <= from)..]
-            .iter()
-            .map(|run| (&run.range, run.style.clone()))
-            .collect()
+    /// The runs of the code from byte `from` on that an output styles.
+    fn styles(&self, from: usize) -> Vec<(&Range<usize>, SharedLook)> {
+        match &self.reader {
+            Reader::Output(output) => output.looks(from),
+            Reader::Plain | Reader::Grammar(_) => Vec::new(),
+        }
     }
 
     /// The line the byte `at` is on.
@@ -468,9 +497,9 @@ impl Listing {
     /// Brings the rows in line with `now`, building again those from the first line it changes on, and lets its language read a share of the code where that changed and it is told to.
     pub(crate) fn follow(&mut self, mut now: Written, reads: bool) {
         let mut restyled = None;
-        if let Reader::Terminal(screen) = &mut self.reader {
-            restyled = screen.follow(&now.code);
-            now.code = screen.text().to_owned();
+        if let Reader::Output(output) = &mut self.reader {
+            restyled = output.follow(&now.code);
+            now.code = output.text().to_owned();
         }
         let same = shared_start(&self.written.code, &now.code);
         let recoded = self.written.code.len() != same || now.code.len() != same;
@@ -689,7 +718,7 @@ fn first_changed<T: PartialEq, P: Ord>(was: &[T], now: &[T], place: impl Fn(&T) 
 fn line_rows<'a>(
     written: &str,
     tokens: Vec<LineRun<TokenKind>>,
-    styles: Vec<LineRun<TerminalStyle>>,
+    styles: Vec<LineRun<SharedLook>>,
     notes: &[&'a CodeNote],
     number: u32,
     line: Option<LineMark>,
@@ -1010,11 +1039,11 @@ pub(crate) fn row_spans(
                 .styles
                 .iter()
                 .find(|(range, _)| range.start <= from && to <= range.end)
-                .map(|(_, style)| style);
+                .map(|(_, look)| look);
             let range = from as u32..to as u32;
             let mut span = match (token, style) {
                 (Some(kind), _) => Span::new(range, legible(styler.run(kind))),
-                (None, Some(style)) => terminal_look::span(range, style, ground),
+                (None, Some(look)) => look.0.span(range, ground),
                 (None, None) if mark.is_some() => Span::new(range, Declared::default()),
                 (None, None) => return None,
             };

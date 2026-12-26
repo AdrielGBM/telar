@@ -1696,7 +1696,7 @@ fn output(written: impl telar::IntoReactive<String>) -> CodeViewProps {
     CodeViewProps::props()
         .label("Output")
         .code(written)
-        .language(CodeLanguage::Terminal)
+        .language(CodeLanguage::Grammar(Grammar::terminal()))
         .line_numbers(false)
         .build()
 }
@@ -1748,6 +1748,7 @@ fn an_output_that_grows_and_rewrites_itself_is_followed() {
 
 #[test]
 fn every_color_of_a_terminal_reads_on_every_ground_in_either_mode_at_high_contrast() {
+    use crate::display::code_view::listing::Look;
     use crate::display::code_view::terminal::{TerminalColor, TerminalStyle};
     use crate::display::code_view::terminal_look;
 
@@ -1787,7 +1788,7 @@ fn every_color_of_a_terminal_reads_on_every_ground_in_either_mode_at_high_contra
                         faint,
                         ..TerminalStyle::default()
                     };
-                    let span = terminal_look::span(0..1, &style, block);
+                    let span = style.span(0..1, block);
                     let ink = span
                         .over
                         .color

@@ -1,5 +1,5 @@
 [logic]
-use crate::display::code_view::language::CodeLanguage;
+use crate::display::code_view::language::{CodeLanguage, Grammar};
 use crate::display::code_view::listing::{CodeNote, CodeSpan, LineMark, TokenKind};
 use crate::strings;
 use telar::preview::{by_role, by_text};
@@ -129,7 +129,7 @@ canvas.click(by_role(Role::Button).named("Show more"))?;
 canvas.expect(by_role(Role::Button).named("Show less"))?;
 
 [preview "A build log" matrix:themes]
-code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Terminal) title:"Terminal" line_numbers:false on_copy:(|_| {})
+code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Grammar(Grammar::terminal())) title:"Terminal" line_numbers:false on_copy:(|_| {})
 
 [play]
 canvas.expect(by_text("report.html"))?;
@@ -137,13 +137,13 @@ canvas.click(by_role(Role::Button).named(canvas.within(|| strings::text(strings:
 canvas.expect_action("on_copy", 1)?;
 
 [preview "A failed build" matrix:themes]
-code_view label:"Build output" code:BUILD_FAILURE language:(CodeLanguage::Terminal) tone:danger line_numbers:false
+code_view label:"Build output" code:BUILD_FAILURE language:(CodeLanguage::Grammar(Grammar::terminal())) tone:danger line_numbers:false
 
 [preview "A terminal's colors" matrix:themes]
-code_view label:"Terminal colors" code:(terminal_colors()) language:(CodeLanguage::Terminal) line_numbers:false copyable:false
+code_view label:"Terminal colors" code:(terminal_colors()) language:(CodeLanguage::Grammar(Grammar::terminal())) line_numbers:false copyable:false
 
 [preview "Part of an output selected"]
-code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Terminal) line_numbers:false copyable:false
+code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Grammar(Grammar::terminal())) line_numbers:false copyable:false
 
 [play]
 canvas.long_press(by_text("    Finished in 12.40s"))?;
@@ -152,4 +152,4 @@ canvas.expect(by_role(Role::Button).named("Copy"))?;
 [preview "An output among right-to-left words" matrix:((dir locale):[(rtl ar)])]
 col gap:12
     text "فشل البناء، وهذا ما كتبه المترجم:"
-    code_view label:"مخرجات البناء" code:BUILD_FAILURE language:(CodeLanguage::Terminal) line_numbers:false
+    code_view label:"مخرجات البناء" code:BUILD_FAILURE language:(CodeLanguage::Grammar(Grammar::terminal())) line_numbers:false

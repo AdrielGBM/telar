@@ -69,6 +69,14 @@ fn the_language_added_last_wins_a_name_two_go_by() {
 }
 
 #[test]
+fn a_terminal_s_output_is_known_only_where_it_is_handed_in() {
+    assert_eq!(Grammars::default().find("ansi"), CodeLanguage::Plain);
+    let terminal = Grammar::terminal();
+    let known = Grammars::default().with(terminal.clone());
+    assert_eq!(known.find("ANSI"), CodeLanguage::Grammar(terminal));
+}
+
+#[test]
 fn tokens_that_overlap_run_past_the_end_or_split_a_character_are_left_plain() {
     let code = "a\u{e9}b cd";
     let says = Says(

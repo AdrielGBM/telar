@@ -164,7 +164,7 @@ pub struct Props {
     /// How large the block is drawn: its padding, its lines and their numbers, and its buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans): one the block reads by itself, an application's own as [`CodeLanguage::Grammar`], or [`CodeLanguage::Terminal`] for what a program wrote to a terminal. A `.rsx` handle named bare, with no `$`, is left plain, since telling it from any other name takes a transpiler: a source baked with where they are, by [`rsx_source!`](telar::highlight::rsx_source), colors them through [`CodeSpan::handles`].
+    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans): one the block reads by itself, or one handed in as a [`CodeLanguage::Grammar`], an application's own or [`Grammar::terminal`](crate::Grammar::terminal) for what a program wrote to a terminal. A `.rsx` handle named bare, with no `$`, is left plain, since telling it from any other name takes a transpiler: a source baked with where they are, by [`rsx_source!`](telar::highlight::rsx_source), colors them through [`CodeSpan::handles`].
     #[props(default)]
     pub language: CodeLanguage,
     /// Runs of `code` by byte range, which color their text over what [`language`](Self::language) says of it. A run that does not start and end on a character boundary of `code` is left plain.

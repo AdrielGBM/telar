@@ -8,6 +8,17 @@ use anstyle_parse::{DefaultCharAccumulator, Params, Parser, Perform};
 use telar::Destination;
 use unicode_width::UnicodeWidthChar;
 
+use crate::display::code_view::listing::{Output, Reader, SharedLook};
+
+/// The language of what a program writes to a terminal.
+pub(crate) struct Terminal;
+
+impl Terminal {
+    pub(crate) fn reader() -> Reader {
+        Reader::Output(Box::new(Screen::default()))
+    }
+}
+
 /// How far apart the columns a tab stops at are.
 const TAB_STOP: usize = 8;
 /// The farthest column an escape alone moves to, so a short output cannot ask for a line of any length.
@@ -55,7 +66,7 @@ pub(crate) struct TerminalStyle {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct TerminalRun {
     pub range: Range<usize>,
-    pub style: TerminalStyle,
+    pub style: Rc<TerminalStyle>,
 }
 
 /// An output read up to the end of what it has written so far, going on from there as more of it comes.
@@ -66,9 +77,9 @@ pub(crate) struct Screen {
     page: Page,
 }
 
-impl Screen {
-    /// Reads what `written` adds to the output read before, or all of it where it is another, and answers the byte of [`text`](Self::text) the first line that may have changed starts at.
-    pub(crate) fn follow(&mut self, written: &str) -> Option<usize> {
+impl Output for Screen {
+    /// Reads what `written` adds to the output read before, or all of it where it is another.
+    fn follow(&mut self, written: &str) -> Option<usize> {
         let read = match written.starts_with(&self.written) {
             true => self.written.len(),
             false => {
@@ -84,14 +95,16 @@ impl Screen {
         self.page.draw()
     }
 
-    /// The lines as they are drawn, with none of the escapes.
-    pub(crate) fn text(&self) -> &str {
+    fn text(&self) -> &str {
         &self.page.text
     }
 
-    /// The runs of [`text`](Self::text) an escape styles, in order and none over another.
-    pub(crate) fn runs(&self) -> &[TerminalRun] {
-        &self.page.runs
+    fn looks(&self, from: usize) -> Vec<(&Range<usize>, SharedLook)> {
+        let runs = &self.page.runs;
+        runs[runs.partition_point(|run| run.range.end <= from)..]
+            .iter()
+            .map(|run| (&run.range, SharedLook(Rc::clone(&run.style) as _)))
+            .collect()
     }
 }
 
@@ -202,7 +215,7 @@ struct Page {
     style: TerminalStyle,
     /// The place of `style` among `styles`, whose first is the style of plain text.
     pen: u32,
-    styles: Vec<TerminalStyle>,
+    styles: Vec<Rc<TerminalStyle>>,
     places: HashMap<TerminalStyle, u32>,
     /// Whether a program that takes the whole screen has it, which a terminal clears away with all it drew when the program ends.
     is_elsewhere: bool,
@@ -224,7 +237,7 @@ impl Default for Page {
             style: plain.clone(),
             pen: 0,
             places: HashMap::from([(plain.clone(), 0)]),
-            styles: vec![plain],
+            styles: vec![Rc::new(plain)],
             is_elsewhere: false,
             redrawn: None,
             text: String::new(),
@@ -304,7 +317,7 @@ impl Page {
             Some(place) => *place,
             None => {
                 let place = self.styles.len() as u32;
-                self.styles.push(self.style.clone());
+                self.styles.push(Rc::new(self.style.clone()));
                 self.places.insert(self.style.clone(), place);
                 place
             }
@@ -313,11 +326,11 @@ impl Page {
 }
 
 /// The run of the text from `run`'s start to `end` in its style, unless that is plain or the run is empty.
-fn styled(styles: &[TerminalStyle], run: (usize, u32), end: usize) -> Option<TerminalRun> {
+fn styled(styles: &[Rc<TerminalStyle>], run: (usize, u32), end: usize) -> Option<TerminalRun> {
     let (start, style) = run;
     (style != 0 && start < end).then(|| TerminalRun {
         range: start..end,
-        style: styles[style as usize].clone(),
+        style: Rc::clone(&styles[style as usize]),
     })
 }
 

@@ -5,14 +5,20 @@ use std::ops::Range;
 use telar::{Color, Declared, FontStyle, Span, use_theme_tokens};
 
 use crate::display::code_view::code_view::CodeViewTokens;
+use crate::display::code_view::listing::Look;
 use crate::display::code_view::terminal::{TerminalColor, TerminalStyle};
 use crate::shared;
 
 /// How far a faint run's ink goes toward its ground, before it is made to read.
 const FAINTNESS: f32 = 0.4;
 
-/// The run over `range` of a row seen on `ground`, as `style` says it is drawn.
-pub(crate) fn span(range: Range<u32>, style: &TerminalStyle, ground: Color) -> Span {
+impl Look for TerminalStyle {
+    fn span(&self, range: Range<u32>, ground: Color) -> Span {
+        span(range, self, ground)
+    }
+}
+
+fn span(range: Range<u32>, style: &TerminalStyle, ground: Color) -> Span {
     let theme_ink = || match style.link {
         Some(_) => CodeViewTokens::current().link(),
         None => use_theme_tokens().ink(),

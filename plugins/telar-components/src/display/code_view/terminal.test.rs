@@ -25,11 +25,8 @@ fn named(index: u8) -> TerminalStyle {
 fn styled_words(written: &str) -> Vec<(String, TerminalStyle)> {
     let screen = screen(written);
     let words = |run: &TerminalRun| screen.text()[run.range.clone()].to_owned();
-    screen
-        .runs()
-        .iter()
-        .map(|run| (words(run), run.style.clone()))
-        .collect()
+    let runs = screen.page.runs.iter();
+    runs.map(|run| (words(run), (*run.style).clone())).collect()
 }
 
 #[test]
@@ -217,7 +214,7 @@ fn an_output_told_in_any_pieces_is_the_same_as_told_whole() {
         }
         told.follow(&written);
         assert_eq!(told.text(), whole.text(), "{written:?}");
-        assert_eq!(told.runs(), whole.runs(), "{written:?}");
+        assert_eq!(told.page.runs, whole.page.runs, "{written:?}");
     });
 }
 
@@ -225,5 +222,5 @@ fn an_output_told_in_any_pieces_is_the_same_as_told_whole() {
 fn an_output_that_is_another_is_read_from_its_start() {
     let mut screen = screen("\u{1b}[31mone\ntwo");
     screen.follow("two\nthree");
-    assert_eq!((screen.text(), screen.runs().len()), ("two\nthree", 0));
+    assert_eq!((screen.text(), screen.page.runs.len()), ("two\nthree", 0));
 }

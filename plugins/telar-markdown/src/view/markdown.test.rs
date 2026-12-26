@@ -3,9 +3,10 @@ use std::collections::HashMap;
 
 use telar::testing::{center, counted_press, moved, press, release};
 use telar::{
-    AccessNode, Destination, Direction, Event, HeadingLevel, Key, PressCount, Role, RwSignal, Size,
-    SurfaceCanvas, signal,
+    AccessNode, Destination, Direction, DrawCommand, Event, HeadingLevel, Key, PressCount, Role,
+    RwSignal, Size, SurfaceCanvas, signal,
 };
+use telar_components::{Grammar, Grammars};
 
 use crate::document::TaskMarker;
 use crate::{MarkdownProps, markdown};
@@ -242,6 +243,29 @@ fn a_box_pressed_hands_its_marker_and_shows_what_the_text_then_says() {
     shown.click(&shown.node(Role::CheckBox, "Done"));
     assert_eq!(ticked(), [false, true]);
     assert_eq!(source.peek(), "- [ ] Done\n- [x] Open\n");
+}
+
+/// The text of the lines drawn, in order.
+fn drawn(source: &str, amend: impl FnOnce(MarkdownProps) -> MarkdownProps) -> Vec<String> {
+    let props = MarkdownProps::props().source(source.to_owned()).build();
+    let shown = Shown::new(amend(props));
+    let commands = shown.0.frame_commands();
+    let texts = commands.iter().filter_map(|command| match command {
+        DrawCommand::Text { text, .. } => Some(text.to_string()),
+        _ => None,
+    });
+    texts.collect()
+}
+
+#[test]
+fn an_output_is_drawn_as_a_terminal_does_where_that_language_is_handed_in() {
+    let source = "```ansi\n\u{1b}[31mfailed\u{1b}[0m\n```\n";
+    let handed = drawn(source, |props| MarkdownProps {
+        languages: Grammars::default().with(Grammar::terminal()),
+        ..props
+    });
+    assert!(handed.contains(&"failed".to_owned()), "{handed:?}");
+    assert!(!drawn(source, |props| props).contains(&"failed".to_owned()));
 }
 
 #[test]

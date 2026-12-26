@@ -26,7 +26,7 @@ pub struct Props {
     pub streaming: Reactive<bool>,
     /// What a title of the first level, `#`, is drawn and heard as, each level under it one deeper. The second (the default) leaves the first to the page's own title.
     pub heading_level: HeadingLevel = HeadingLevel::Two,
-    /// The languages code is colored in, by the name after its fence. [`Grammars::default`] knows Rust, `.rsx` and a terminal's output; a change, `diff`, is always told by its lines. Code in any other is drawn plain.
+    /// The languages code is colored in, by the name after its fence. [`Grammars::default`] knows Rust and `.rsx`, and [`Grammar::terminal`](telar_components::Grammar::terminal) added to it draws a fence named `ansi` as a terminal's output; a change, `diff`, is always told by its lines. Code in any other is drawn plain.
     #[props(default)]
     pub languages: Grammars,
     /// Whether the text can be selected and copied, as one with whatever `selectable` box it stands in.
