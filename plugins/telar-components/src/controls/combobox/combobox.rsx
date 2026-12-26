@@ -561,7 +561,7 @@ let holder = dropdown::drop_list(
         let landing = Rc::clone(&landing);
         move |options| {
             dropdown::land(options, landing.get());
-            dropdown::follow_query(options);
+            dropdown::follow_query(options, dropdown::Erased::Nowhere);
         }
     },
 )?;

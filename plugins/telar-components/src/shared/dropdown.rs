@@ -309,19 +309,32 @@ pub(crate) fn land<T: RowKey>(options: &Options<T>, landing: Landing) {
     }
 }
 
-/// Puts the cursor on the first row the query finds each time it changes after the list opens, so a list narrowed by typing always leads with its first match.
-pub(crate) fn follow_query<T: RowKey>(options: &Rc<Options<T>>) {
+/// Where the cursor of a list searched goes once what was typed is erased.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Erased {
+    /// Onto the first row, as with any query: a search beside the choice, which the erasing leaves as it is.
+    First,
+    /// Onto none: the text is the choice, and erasing it asks for none, so Enter picks nothing.
+    Nowhere,
+}
+
+/// Puts the cursor on the first row the query finds each time it changes after the list opens, so a list narrowed by typing always leads with its first match, and where `erased` says once nothing is typed.
+pub(crate) fn follow_query<T: RowKey>(options: &Rc<Options<T>>, erased: Erased) {
     let Some(query) = options.state.query() else {
         return;
     };
     let options = options.clone();
     let opened = Cell::new(true);
     effect(move || {
-        query.with(|_| ());
+        let typed = query.with(|query| !query.is_empty());
         if opened.replace(false) {
             return;
         }
         untrack(|| {
+            if !typed && erased == Erased::Nowhere {
+                options.state.lift_cursor();
+                return;
+            }
             let rows = options.shown();
             if let Some(first) = rows.first() {
                 options.state.move_to(&rows, first);
@@ -654,7 +667,7 @@ pub(crate) fn list_box<T: RowKey>(
             let landing = landing.clone();
             move |options| {
                 land(options, landing.get());
-                follow_query(options);
+                follow_query(options, Erased::First);
             }
         },
     )?;

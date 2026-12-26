@@ -624,3 +624,36 @@ fn a_press_on_an_option_picks_it_and_a_press_on_the_field_keeps_the_list_open() 
     assert_eq!(typed(&tree), "Ledger Mono");
     assert!(!is_open(&tree));
 }
+
+/// Erasing the text takes the cursor off the rows, so Enter shuts the list and picks nothing; the downward arrow goes on to the first row.
+#[test]
+fn erasing_the_text_leaves_enter_nothing_to_pick() {
+    let (held, selection) = one(Some("ledger"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .value(selection)
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::End);
+    for _ in "Ledger Mono".chars() {
+        key(&mut tree, NamedKey::Backspace);
+    }
+    assert!(is_open(&tree));
+    assert_eq!(shown(&tree).len(), 4);
+    assert_eq!(pointed(&tree), None);
+
+    key(&mut tree, NamedKey::Enter);
+    assert!(!is_open(&tree));
+    assert_eq!(typed(&tree), "");
+    key(&mut tree, NamedKey::Tab);
+    assert_eq!(held.get(), None);
+
+    focus_field();
+    type_in(&mut tree, "a");
+    key(&mut tree, NamedKey::Backspace);
+    key(&mut tree, NamedKey::ArrowDown);
+    assert_eq!(pointed(&tree).as_deref(), Some("Atlas Sans"));
+}
