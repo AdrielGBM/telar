@@ -175,7 +175,7 @@ fn is_open_picture(tail: &str) -> bool {
     }
 }
 
-/// The bare address `words` end in, or what may be the start of one.
+/// The bare address `words` end in, or what may be the start of one: not the address of a link that is written to its end.
 fn open_address(words: &str) -> Option<(usize, &str)> {
     let opens = |c: char| c.is_whitespace() || "()<>[]{}\"'*_~|`".contains(c);
     let is_start = |tail: &str| {
@@ -194,7 +194,10 @@ fn open_address(words: &str) -> Option<(usize, &str)> {
     std::iter::once(word)
         .chain(starts)
         .map(|at| (at, &words[at..]))
-        .find(|(_, tail)| is_start(tail))
+        .find(|(at, tail)| {
+            let is_closed_link = words[..*at].ends_with("](") && address_end(tail).is_some();
+            is_start(tail) && !is_closed_link
+        })
 }
 
 /// Where the address and the title of a link end, past the `)` that closes them; `address` starts past its `(`.

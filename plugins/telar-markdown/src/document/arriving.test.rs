@@ -150,6 +150,12 @@ fn a_link_still_arriving_is_its_words_and_goes_nowhere() {
     }
     shows("see **[the guide](/x \"a", "see **the guide**");
     shows("see [the guide](/x) now", "see [the guide](/x) now");
+    for whole in [
+        "see [the guide](https://example.com/a)",
+        "see [the guide](https://example.com/a).",
+    ] {
+        shows(whole, whole);
+    }
     let mail = outline_of(streamed("write to me@example.co").blocks());
     assert!(
         mail.contains("me@example.co") && !mail.contains("link="),
