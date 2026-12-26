@@ -66,6 +66,9 @@ mod collapsible_motion_test;
 #[path = "layout/collapsible/collapsible.test.rs"]
 mod collapsible_test;
 #[cfg(test)]
+#[path = "controls/color_input/color_input.test.rs"]
+mod color_input_test;
+#[cfg(test)]
 #[path = "controls/combobox/combobox.test.rs"]
 mod combobox_test;
 #[cfg(test)]

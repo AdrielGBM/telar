@@ -903,3 +903,93 @@ fn the_thumbs_follow_the_pointer_and_the_arrows_whichever_way_the_page_reads() {
     }
     telar::set_direction(Direction::Ltr);
 }
+
+/// A slider over a transaction of the caller's, and what each commit of it said: before and after.
+fn committed() -> (
+    Box<dyn LayoutItem>,
+    telar::Transaction<f32>,
+    Rc<std::cell::RefCell<Vec<(f32, f32)>>>,
+) {
+    crate::test_support::fresh_layout_runtime();
+    telar::testing::reset_keyboard();
+    let commits = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = Rc::clone(&commits);
+    let transaction = telar::Transaction::new(signal(0.2f32))
+        .on_commit(move |before, after| sink.borrow_mut().push((*before, *after)));
+    let widget = placed(
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .transaction(transaction)
+            .build(),
+        200.0,
+    );
+    (widget, transaction, commits)
+}
+
+#[test]
+fn a_drag_is_one_commit_of_the_transaction_and_one_given_up_is_none() {
+    let (widget, transaction, commits) = committed();
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+    let mut stroke = |last: telar::Event| {
+        telar::testing::route(&mut tree, &press(across(rect, 0.5), middle(rect)));
+        for share in [0.6, 0.7, 0.8] {
+            telar::testing::route(&mut tree, &moved(across(rect, share), middle(rect)));
+        }
+        telar::testing::route(&mut tree, &last);
+        telar::testing::route(&mut tree, &release(across(rect, 0.8), middle(rect)));
+    };
+
+    stroke(named(NamedKey::Escape));
+    assert!(commits.borrow().is_empty(), "{:?}", commits.borrow());
+    assert_eq!(transaction.target().peek(), 0.2);
+
+    stroke(moved(across(rect, 0.8), middle(rect)));
+    let commits = commits.borrow();
+    assert_eq!(commits.len(), 1, "{commits:?}");
+    assert_eq!(commits[0].0, 0.2);
+    assert!((commits[0].1 - 0.8).abs() < 0.01);
+}
+
+#[test]
+fn a_press_on_a_thumb_off_its_center_changes_nothing() {
+    let (widget, transaction, commits) = committed();
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+    let at = across(rect, 0.2) + f64::from(thumb_size(ControlSize::Regular)) / 3.0;
+
+    telar::testing::route(&mut tree, &press(at, middle(rect)));
+    telar::testing::route(&mut tree, &moved(at + 8.0, middle(rect)));
+    telar::testing::route(&mut tree, &moved(at, middle(rect)));
+    telar::testing::route(&mut tree, &release(at, middle(rect)));
+
+    assert!(commits.borrow().is_empty(), "{:?}", commits.borrow());
+    assert_eq!(transaction.target().peek(), 0.2);
+}
+
+#[test]
+fn every_step_from_the_keyboard_is_a_commit() {
+    let (widget, _transaction, commits) = committed();
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+    telar::testing::route(&mut tree, &press(across(rect, 0.2), middle(rect)));
+    telar::testing::route(&mut tree, &release(across(rect, 0.2), middle(rect)));
+    for _ in 0..3 {
+        telar::testing::route(&mut tree, &named(NamedKey::ArrowRight));
+    }
+    assert_eq!(commits.borrow().len(), 3, "{:?}", commits.borrow());
+}
+
+#[test]
+fn everyone_listening_to_a_slider_s_transaction_hears_its_commit() {
+    let (widget, transaction, commits) = committed();
+    let also = Rc::new(Cell::new(0));
+    let count = Rc::clone(&also);
+    let _ = transaction.on_commit(move |_, _| count.set(count.get() + 1));
+    let rect = lay_out(widget.layout_node());
+    let mut tree = telar::ComponentList::new(widget);
+    telar::testing::route(&mut tree, &press(across(rect, 0.6), middle(rect)));
+    telar::testing::route(&mut tree, &release(across(rect, 0.6), middle(rect)));
+    assert_eq!((commits.borrow().len(), also.get()), (1, 1));
+}

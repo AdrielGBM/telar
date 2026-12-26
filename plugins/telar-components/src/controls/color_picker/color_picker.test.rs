@@ -98,6 +98,7 @@ struct Mounted {
     tree: Scoped<ComponentList>,
     value: RwSignal<Color>,
     changes: Rc<RefCell<Vec<Color>>>,
+    commits: Rc<RefCell<Vec<(Color, Color)>>>,
 }
 
 impl Mounted {
@@ -108,11 +109,14 @@ impl Mounted {
         focus::clear();
         let value = signal(start);
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let sink = changes.clone();
+        let commits = Rc::new(RefCell::new(Vec::new()));
+        let (sink, kept) = (changes.clone(), commits.clone());
+        let transaction = Transaction::new(value)
+            .on_commit(move |before, after| kept.borrow_mut().push((*before, *after)));
         let props = ColorPickerProps::props()
             .label("Color")
             .label_hidden(true)
-            .value(value)
+            .transaction(transaction)
             .alpha(alpha)
             .children(swatches(vec![
                 (Color::rgb(1.0, 0.0, 0.0), "Red"),
@@ -124,6 +128,7 @@ impl Mounted {
             tree: laid_out(props, 400.0, 500.0),
             value,
             changes,
+            commits,
         };
         mounted.settle();
         mounted
@@ -176,6 +181,22 @@ impl Mounted {
 
     fn key(&mut self, key: NamedKey) {
         self.send(named(key));
+    }
+
+    /// Presses the part named `name` at `from` of it across and halfway down, and moves the pointer to `to` of it, still held.
+    fn hold(&mut self, name: &str, from: f32, to: f32) {
+        let part = self.rect(Role::Slider, name);
+        let y = f64::from(part.y + part.height / 2.0);
+        let x = |share: f32| f64::from(part.x + share * part.width);
+        self.send(press(x(from), y));
+        for step in 1..=4 {
+            let share = from + (to - from) * step as f32 / 4.0;
+            self.send(telar::testing::moved(x(share), y));
+        }
+    }
+
+    fn let_go(&mut self) {
+        self.send(release(0.0, 0.0));
     }
 }
 
@@ -604,6 +625,7 @@ fn fields_at(width: f32) -> (Rect, Vec<Rect>) {
         ),
         value: signal(Color::WHITE),
         changes: Rc::new(RefCell::new(Vec::new())),
+        commits: Rc::new(RefCell::new(Vec::new())),
     };
     mounted.settle();
     mounted.choose_format("RGB");
@@ -816,4 +838,111 @@ fn a_track_paints_under_its_thumb_the_value_it_holds_whichever_way_the_page_read
             agrees(mounted);
         }
     });
+}
+
+/// A drag on each part of the picker that changes the color, in the shares of what [`Mounted::hold`] presses.
+const DRAGS: [(&str, f32, f32); 3] = [
+    ("Saturation", 0.2, 0.8),
+    ("Hue", 0.5, 8.0),
+    ("Opacity", 0.5, -8.0),
+];
+
+/// The area, the hue and the opacity are parts of one color: a drag on any of them is one commit of its transaction, however many moves it made.
+#[test]
+fn a_drag_on_any_part_is_one_commit() {
+    for (part, from, to) in DRAGS {
+        let start = Color::rgb(0.5, 0.25, 0.25);
+        let mut mounted = Mounted::new(start, true);
+        mounted.hold(part, from, to);
+        assert!(mounted.changes.borrow().len() > 1, "{part}");
+        assert!(mounted.commits.borrow().is_empty(), "{part}");
+        mounted.let_go();
+        let commits = mounted.commits.borrow().clone();
+        assert_eq!(commits, [(start, mounted.value.get())], "{part}");
+    }
+}
+
+#[test]
+fn a_drag_given_up_puts_the_color_back_and_commits_nothing() {
+    for (part, from, to) in DRAGS {
+        let start = Color::rgb(0.5, 0.25, 0.25);
+        let mut mounted = Mounted::new(start, true);
+        mounted.hold(part, from, to);
+        assert_ne!(mounted.value.get(), start, "{part}");
+        mounted.key(NamedKey::Escape);
+        mounted.let_go();
+        assert_eq!(mounted.value.get(), start, "{part}");
+        assert_eq!(mounted.changes.borrow().last(), Some(&start), "{part}");
+        assert!(mounted.commits.borrow().is_empty(), "{part}");
+    }
+}
+
+/// A gray has no hue of its own, so the hue it is shown with moves alone: that is no change of the color, and one given up goes back with the rest.
+#[test]
+fn a_hue_moved_under_a_gray_changes_no_color_and_goes_back_when_given_up() {
+    let mut mounted = Mounted::new(Color::rgb(0.5, 0.5, 0.5), true);
+    mounted.hold("Hue", 0.5, 8.0);
+    assert!(mounted.reads(Role::Slider, "Hue") > 0.0);
+    mounted.key(NamedKey::Escape);
+    mounted.let_go();
+    assert_eq!(mounted.reads(Role::Slider, "Hue"), 0.0);
+
+    mounted.hold("Hue", 0.5, 8.0);
+    mounted.let_go();
+    assert!(mounted.reads(Role::Slider, "Hue") > 0.0);
+    assert!(mounted.changes.borrow().is_empty());
+    assert!(mounted.commits.borrow().is_empty());
+}
+
+#[test]
+fn a_press_on_the_area_s_thumb_changes_nothing_and_moving_it_starts_from_where_it_stood() {
+    let start = Color::from_rgb_u8(51, 102, 153);
+    let mut mounted = Mounted::new(start, true);
+    let thumb = area_thumb(&mounted);
+    mounted.click(thumb.x + 3.0, thumb.y - 3.0);
+    assert_eq!(mounted.value.get(), start);
+    assert!(mounted.commits.borrow().is_empty());
+}
+
+#[test]
+fn an_arrow_a_swatch_and_a_typed_color_are_a_commit_each() {
+    let mut mounted = Mounted::new(Color::rgb(0.5, 0.25, 0.25), true);
+    mounted.focus(Role::Slider, "Saturation");
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.commits.borrow().len(), 1);
+    let blue = center(mounted.rect(Role::Button, "Blue"));
+    mounted.click(blue.x, blue.y);
+    assert_eq!(mounted.commits.borrow().len(), 2);
+    mounted.click(blue.x, blue.y);
+    assert_eq!(mounted.commits.borrow().len(), 2, "it was that color");
+
+    mounted.focus(Role::TextInput, "Hex");
+    mounted.send(key_with(
+        Key::Char('a'),
+        ModifiersState {
+            is_ctrl: true,
+            ..Default::default()
+        },
+    ));
+    for c in "#00ff00".chars() {
+        mounted.send(key_with(Key::Char(c), ModifiersState::default()));
+    }
+    focus::clear();
+    mounted.settle();
+    assert_eq!(mounted.value.get(), Color::rgb(0.0, 1.0, 0.0));
+    assert_eq!(mounted.commits.borrow().len(), 3);
+}
+
+#[test]
+fn a_drag_on_a_channel_s_number_is_one_commit_of_the_color() {
+    let start = Color::from_rgb_u8(51, 102, 153);
+    let mut mounted = Mounted::new(start, true);
+    mounted.choose_format("RGB");
+    let red = center(mounted.rect(Role::SpinButton, "Red"));
+    mounted.send(press(f64::from(red.x), f64::from(red.y)));
+    mounted.send(telar::testing::moved(red.x + 20.0, red.y));
+    mounted.send(telar::testing::moved(red.x + 40.0, red.y));
+    mounted.send(release(f64::from(red.x) + 40.0, f64::from(red.y)));
+    let commits = mounted.commits.borrow().clone();
+    assert_eq!(commits, [(start, Color::from_rgb_u8(61, 102, 153))]);
 }

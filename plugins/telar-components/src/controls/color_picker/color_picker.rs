@@ -1,21 +1,23 @@
 //! [`color_picker`]: a color chosen on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, and a row of swatches.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
-    Color, ConsumedKeys, Container, Cursor, Direction, Gradient, Handler, Key, LayoutError,
-    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive,
-    Rect, RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer,
-    Text, Tone, Transform, Variant, amend_surface, box_item, children, effect,
+    Color, Container, Cursor, Direction, Gradient, Handler, Key, LayoutError, LayoutItem,
+    LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
+    RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text,
+    Tone, Transaction, Transform, Variant, amend_surface, box_item, children, effect,
     focus::{self, FocusId, Role, Step},
-    signal, step_factor, use_direction, use_direction_at,
+    signal, step_factor, untrack, use_direction, use_direction_at,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::layout::framed::framed::concentric;
 use crate::shared;
+use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{
@@ -95,12 +97,17 @@ fn rounded() -> BorderRadius {
 
 /// A color picked on a saturation and brightness area, a hue slider and, unless turned off, an opacity slider; typed as hex, RGB or HSL; or chosen from a row of swatches, the [`toggle_item`](crate::toggle_item)s it holds.
 ///
+/// Every change goes through its [`transaction`](ColorPickerProps::transaction), whichever part it is made on, a drag as one. A press on a thumb moves it only as the pointer does, and Escape, another button or the window losing focus before a drag is let go puts back the color, and the hue shown with one that has none.
+///
 /// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error, each swatch not pressed drawn with its frame in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[derive(Props)]
 pub struct ColorPickerProps {
-    /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
+    /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
     pub value: Option<Binding<Color>>,
+    /// The transaction every change goes through, joining one a popover already opened on the same value: a drag, an arrow, a color typed or a swatch is one commit each, so an application with a history of its own adds a step to it on each, and one that ends where it began is heard as a revert. `None` makes one over the value.
+    #[props(some, default)]
+    pub transaction: Option<Transaction<Color>>,
     /// Offers an opacity slider and reads and writes the color's alpha in its fields. On by default; off, the color's alpha is left as it was.
     #[props(default = true)]
     pub alpha: bool,
@@ -122,7 +129,7 @@ pub struct ColorPickerProps {
     /// Whether the picker is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, none of its parts takes a pointer, key or assistive change, they are skipped by Tab and announced as disabled, and the picker is drawn faded, since its colors are what it shows and cannot be drawn muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Fires with the color every drag, key, typed value or swatch picks.
+    /// Runs with the color whenever one is picked, at every move of a drag, and again with the color before it when a drag is given up. A [`transaction`](Self::transaction) says where a drag begins and ends.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
     /// Amends the paint of the saturation and brightness area — the picker's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`ColorPickerTokens`] is the right instrument instead.
@@ -194,9 +201,11 @@ fn same_rgb(a: Color, b: Color) -> bool {
 #[derive(Clone)]
 struct Picker {
     size: ControlSize,
+    edits: Edits<Color>,
     value: Binding<Color>,
     hsv: RwSignal<Hsv>,
-    on_change: Option<Handler<fn(Color)>>,
+    /// Whether a part's write changed the color, which a hue moved under a gray does not.
+    recolored: Rc<Cell<bool>>,
     disabled: Rc<dyn Fn() -> bool>,
 }
 
@@ -211,30 +220,53 @@ impl Picker {
         }
     }
 
-    fn commit(&self, color: Color) {
-        self.value.set_if_changed(color);
-        self.changed();
-    }
-
-    /// Reports the color the picker holds now to whoever asked to hear of every change.
-    fn changed(&self) {
-        if let Some(on_change) = &self.on_change {
-            on_change.run(self.value.peek());
+    /// `next`, or the color the gesture under way found where the two are drawn alike, so one that comes back to where it began changes nothing.
+    fn landing(&self, now: Color, next: Color) -> Color {
+        let before = self.edits.transaction().before().unwrap_or(now);
+        match before.to_rgba8() == next.to_rgba8() {
+            true => before,
+            false => next,
         }
     }
 
     fn set_hsv(&self, hsv: Hsv) {
-        self.hsv.set(hsv);
-        self.commit(from_hsv(hsv, self.value.peek().a));
-    }
-
-    fn set_alpha(&self, alpha: f32) {
-        self.commit(self.value.peek().with_alpha(alpha.clamp(0.0, 1.0)));
+        self.hsv.set_if_changed(hsv);
+        let now = self.value.peek();
+        self.edits.set(self.landing(now, from_hsv(hsv, now.a)));
     }
 
     fn set_color(&self, color: Color) {
-        self.hsv.set(Self::hsv_keeping(color, self.hsv.peek()));
-        self.commit(color);
+        self.hsv
+            .set_if_changed(Self::hsv_keeping(color, self.hsv.peek()));
+        self.edits.set(color);
+    }
+
+    /// One part of the color as an edit of it, `read` out of the color and what it is shown as, and `write` answering both with a new one in it.
+    fn part(
+        &self,
+        read: impl Fn(Color, Hsv) -> f32 + 'static,
+        write: impl Fn(Color, Hsv, f32) -> (Color, Hsv) + 'static,
+    ) -> Transaction<f32> {
+        let (hsv, picker) = (self.hsv, self.clone());
+        self.edits.transaction().bind(
+            move |color| read(*color, hsv.get()),
+            move |color, part| {
+                let (next, shown) = write(*color, hsv.peek(), part);
+                hsv.set_if_changed(shown);
+                let next = picker.landing(*color, next);
+                if next != *color {
+                    picker.recolored.set(true);
+                }
+                *color = next;
+            },
+        )
+    }
+
+    /// Reports the color a [part](Self::part) wrote.
+    fn tell(&self) {
+        if self.recolored.take() {
+            self.edits.tell();
+        }
     }
 
     /// Follows a color written from outside, leaving the shown hue alone when it is the same color.
@@ -250,6 +282,7 @@ impl Picker {
 pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ColorPickerProps {
         value,
+        transaction,
         alpha,
         size,
         label,
@@ -263,25 +296,33 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     } = props;
     let member = FieldMember::find();
     let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
-    let value = value.unwrap_or_else(|| signal(shared::accent()).into());
-    {
-        member.holds(move || value.get());
-    }
-    let start = value.peek();
+    let transaction = transaction.unwrap_or_else(|| {
+        Transaction::new(value.unwrap_or_else(|| signal(shared::accent()).into()))
+    });
+    let value = transaction.target();
+    member.holds(move || value.get());
+    let hsv = signal(Picker::hsv_keeping(
+        value.peek(),
+        Hsv {
+            h: 0.0,
+            s: 0.0,
+            v: 0.0,
+        },
+    ));
     let picker = Picker {
         size,
+        edits: Edits::new(transaction, on_change),
         value,
-        hsv: signal(Picker::hsv_keeping(
-            start,
-            Hsv {
-                h: 0.0,
-                s: 0.0,
-                v: 0.0,
-            },
-        )),
-        on_change,
+        hsv,
+        recolored: Rc::default(),
         disabled: Rc::clone(&unavailable),
     };
+    transaction.restore_with(move || {
+        let found = hsv.peek();
+        move |_: &Color| {
+            hsv.set_if_changed(found);
+        }
+    });
     {
         let picker = picker.clone();
         effect(move || picker.follow(value.get()));
@@ -344,7 +385,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             true => DISABLED_OPACITY,
             false => 1.0,
         });
-    let picker_box = std::cell::Cell::new(Some(box_item(picker_box)));
+    let picker_box = Cell::new(Some(box_item(picker_box)));
     captioned(
         CaptionedProps::props()
             .size(size)
@@ -487,6 +528,14 @@ fn area_key(picker: &Picker, own: Axis, sliders: [Option<FocusId>; 2], key: &Key
     true
 }
 
+/// Where a drag on the area took hold: a thumb pressed where it stands moves by what the pointer does rather than jump to be centered under it.
+#[derive(Clone, Copy)]
+struct Grab {
+    pressed: (f32, f32),
+    off_center: (f32, f32),
+    found: Option<Hsv>,
+}
+
 /// The saturation (across) and brightness (up) of the current hue, dragged as one or stepped as two sliders, one per axis, that are one Tab stop between them.
 fn area(
     picker: &Picker,
@@ -558,6 +607,8 @@ fn area(
     .a11y_hidden();
 
     let drag = picker.clone();
+    let grabbed: Rc<Cell<Option<Grab>>> = Rc::default();
+    let [ended, canceled] = [Rc::clone(&grabbed), Rc::clone(&grabbed)];
     let area = StyledContainer::new(
         LayoutStyle::new()
             .width(telar::SizeDimension::Percent(1.0))
@@ -586,25 +637,40 @@ fn area(
         if (drag.disabled)() {
             return;
         }
-        let h = drag.hsv.peek().h;
+        let shown = drag.hsv.peek();
         let area = area_rect.peek();
-        drag.set_hsv(Hsv {
-            h,
-            s: (x / area.width).clamp(0.0, 1.0),
-            v: (1.0 - y / area.height).clamp(0.0, 1.0),
+        let grab = grabbed.get().unwrap_or_else(|| {
+            let off = (x - shown.s * area.width, y - (1.0 - shown.v) * area.height);
+            let on_thumb = off.0.hypot(off.1) <= size / 2.0;
+            Grab {
+                pressed: (x, y),
+                off_center: if on_thumb { off } else { (0.0, 0.0) },
+                found: on_thumb.then_some(shown),
+            }
         });
-    });
+        grabbed.set(Some(grab));
+        let (across, down) = (x - grab.off_center.0, y - grab.off_center.1);
+        drag.set_hsv(match grab.found {
+            Some(found) if grab.pressed == (x, y) => found,
+            _ => Hsv {
+                h: shown.h,
+                s: (across / area.width).clamp(0.0, 1.0),
+                v: (1.0 - down / area.height).clamp(0.0, 1.0),
+            },
+        });
+    })
+    .on_drag_end(move |_, _| ended.set(None))
+    .drag_transaction(picker.edits.transaction())
+    .on_drag_cancel(move || canceled.set(None));
     area_node.set(Some(area.layout_node()));
     Ok(box_item(area))
 }
 
 /// One channel of the color as a slider: what it holds, up to `max`, the colors its track runs through, and what a reader calls it.
 struct Channel {
-    value: Binding<f32>,
+    value: Transaction<f32>,
     /// The announced range, from zero: degrees for the hue, a percentage for the opacity.
     range: f32,
-    /// Runs after the slider has written `value`, so the picker reports the color it now holds.
-    on_change: Handler<fn(f32)>,
     /// The colors from its start to its end, each at its share of the range.
     ramp: Rc<dyn Fn() -> Vec<(f32, Color)>>,
     /// The color the track shows under the thumb, which the thumb is drawn in.
@@ -614,15 +680,18 @@ struct Channel {
 }
 
 fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (written, under) = (picker.clone(), picker.clone());
+    let under = picker.clone();
     channel(
         picker,
         Channel {
-            value: picker.hsv.bind(|hsv| hsv.h, |hsv, h| hsv.h = h),
+            value: picker.part(
+                |_, hsv| hsv.h,
+                |color, hsv, h| {
+                    let hsv = Hsv { h, ..hsv };
+                    (from_hsv(hsv, color.a), hsv)
+                },
+            ),
             range: 360.0,
-            on_change: Handler::from(move |_h: f32| {
-                written.commit(from_hsv(written.hsv.peek(), written.value.peek().a));
-            }),
             ramp: Rc::new(|| {
                 (0..=6)
                     .map(|i| {
@@ -646,17 +715,21 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
+fn opacity_of(color: Color, _shown: Hsv) -> f32 {
+    color.a * 100.0
+}
+
+fn with_opacity(color: Color, shown: Hsv, percent: f32) -> (Color, Hsv) {
+    (color.with_alpha((percent / 100.0).clamp(0.0, 1.0)), shown)
+}
+
 fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (written, ramp, under) = (picker.clone(), picker.clone(), picker.clone());
+    let (ramp, under) = (picker.clone(), picker.clone());
     channel(
         picker,
         Channel {
-            value: picker.value.bind(
-                |color| color.a * 100.0,
-                |color, a| *color = color.with_alpha(a / 100.0),
-            ),
+            value: picker.part(opacity_of, with_opacity),
             range: 100.0,
-            on_change: Handler::from(move |_a: f32| written.changed()),
             ramp: Rc::new(move || {
                 let opaque = ramp.value.get().with_alpha(1.0);
                 vec![(0.0, opaque.with_alpha(0.0)), (1.0, opaque)]
@@ -687,7 +760,6 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
     let Channel {
         value,
         range,
-        on_change,
         ramp,
         under,
         checkered,
@@ -727,10 +799,10 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
             Container::new(LayoutStyle::new().height(height), layers)?.color_content(),
         ))
     });
-    let disabled = Rc::clone(&picker.disabled);
+    let (disabled, written) = (Rc::clone(&picker.disabled), picker.clone());
     let item = slider(
         SliderProps::props()
-            .value(value)
+            .transaction(value)
             .max(range)
             .step(1.0)
             .label(Reactive::of(move || strings::text(name)))
@@ -738,7 +810,7 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
             .size(size)
             .tone(Reactive::of(move || Tone::Color(under())))
             .disabled(Reactive::of(move || disabled()))
-            .on_change(move |at: f32| on_change.run(at))
+            .on_change(move |_: f32| written.tell())
             .track(track)
             .build(),
     )?;
@@ -822,7 +894,7 @@ pub(crate) fn chip(
     Ok(box_item(chip))
 }
 
-/// The color as hex: rewritten whenever the color moves, and applied on Enter or Tab when it parses. Escape, or text that does not parse, puts back the color's own.
+/// The color as hex: rewritten whenever the color moves, and applied on Enter or as the field is left when it was changed and parses. Escape, or text that does not parse, puts back the color's own.
 fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
     let value = picker.value;
@@ -836,25 +908,29 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
         let picker = picker.clone();
         Handler::from(move || {
             let typed = text.peek();
-            match Color::from_hex(typed.trim()) {
-                Some(parsed) => {
-                    let parsed = if alpha {
-                        parsed
-                    } else {
-                        parsed.with_alpha(picker.value.peek().a)
-                    };
-                    picker.set_color(parsed);
-                    text.set(hex_of(parsed, alpha));
-                }
-                None => text.set(hex_of(picker.value.peek(), alpha)),
+            let now = picker.value.peek();
+            if !typed.trim().eq_ignore_ascii_case(&hex_of(now, alpha))
+                && let Some(parsed) = Color::from_hex(typed.trim())
+            {
+                picker.set_color(match alpha {
+                    true => parsed,
+                    false => parsed.with_alpha(now.a),
+                });
             }
+            text.set_if_changed(hex_of(picker.value.peek(), alpha));
         })
     };
+    let held = signal(None::<FocusId>);
+    let had = Cell::new(false);
+    effect(move || {
+        let has = held.get().is_some_and(focus::is_focused);
+        if had.replace(has) && !has {
+            untrack(|| apply.run());
+        }
+    });
     let on_key = move |key: Key, _: ModifiersState| {
-        match key {
-            Key::Named(NamedKey::Tab) => apply.run(),
-            Key::Named(NamedKey::Escape) => text.set(hex_of(value.peek(), alpha)),
-            _ => {}
+        if key == Key::Named(NamedKey::Escape) {
+            text.set(hex_of(value.peek(), alpha));
         }
         false
     };
@@ -867,7 +943,7 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             .size(picker.size)
             .maybe_on_submit(Some(apply))
             .on_key(on_key)
-            .consumes_keys(ConsumedKeys::TAB)
+            .track_focus_id(held)
             .disabled(Reactive::of(move || disabled()))
             .build(),
     )?;
@@ -903,13 +979,13 @@ fn hsv_of(h: f32, s: f32, l: f32) -> Hsv {
     Hsv { h, s, v }
 }
 
-/// One channel of the color as a number field, named `name` for a reader and marked `short` inside its frame: shown as `read` works it out of the color, and set through `write` on every change the person makes.
+/// One channel of the color as a number field, named `name` for a reader and marked `short` under its frame, over the [part](Picker::part) of the color `read` and `write` make.
 struct ChannelField {
     name: &'static str,
     short: &'static str,
     max: f32,
-    read: Rc<dyn Fn(Color, Hsv) -> f32>,
-    write: Rc<dyn Fn(&Picker, f32)>,
+    read: Box<dyn Fn(Color, Hsv) -> f32>,
+    write: Box<dyn Fn(Color, Hsv, f32) -> (Color, Hsv)>,
 }
 
 fn channel_field(
@@ -924,19 +1000,11 @@ fn channel_field(
         write,
     } = channel;
     let size = picker.size;
-    let (value, hsv) = (picker.value, picker.hsv);
-    let shown = signal(read(value.peek(), hsv.peek()).round());
-    {
-        let read = read.clone();
-        effect(move || {
-            shown.set_if_changed(read(value.get(), hsv.get()).round());
-        });
-    }
-    let set = picker.clone();
-    let disabled = Rc::clone(&picker.disabled);
+    let part = picker.part(move |color, shown| read(color, shown).round(), write);
+    let (disabled, written) = (Rc::clone(&picker.disabled), picker.clone());
     let field = number_input(
         NumberInputProps::props()
-            .value(shown)
+            .transaction(part)
             .label(Reactive::of(move || strings::text(name)))
             .label_hidden(true)
             .min(0.0)
@@ -945,7 +1013,7 @@ fn channel_field(
             .buttons(NumberButtons::None)
             .size(size)
             .disabled(Reactive::of(move || disabled()))
-            .on_change(move |to: f32| write(&set, to))
+            .on_change(move |_: f32| written.tell())
             .build(),
     )?;
     telar::place_item(field.layout_node(), |style| {
@@ -979,9 +1047,10 @@ fn rgb_fields(alpha: bool) -> Vec<ChannelField> {
             name,
             short,
             max: 255.0,
-            read: Rc::new(move |color, _| pick(color) * 255.0),
-            write: Rc::new(move |picker: &Picker, to: f32| {
-                picker.set_color(put(picker.value.peek(), (to / 255.0).clamp(0.0, 1.0)));
+            read: Box::new(move |color, _| pick(color) * 255.0),
+            write: Box::new(move |color, shown, to| {
+                let next = put(color, (to / 255.0).clamp(0.0, 1.0));
+                (next, Picker::hsv_keeping(next, shown))
             }),
         };
     let mut fields = vec![
@@ -998,18 +1067,19 @@ fn hsl_fields(alpha: bool) -> Vec<ChannelField> {
         name,
         short,
         max,
-        read: Rc::new(move |_, hsv| {
+        read: Box::new(move |_, hsv| {
             let (h, s, l) = hsl_of(hsv);
             [h, s * 100.0, l * 100.0][part]
         }),
-        write: Rc::new(move |picker: &Picker, to: f32| {
-            let (h, s, l) = hsl_of(picker.hsv.peek());
+        write: Box::new(move |color, shown, to| {
+            let (h, s, l) = hsl_of(shown);
             let mut parts = [h, s, l];
             parts[part] = match part {
                 0 => to.clamp(0.0, max),
                 _ => (to / 100.0).clamp(0.0, 1.0),
             };
-            picker.set_hsv(hsv_of(parts[0], parts[1], parts[2]));
+            let hsv = hsv_of(parts[0], parts[1], parts[2]);
+            (from_hsv(hsv, color.a), hsv)
         }),
     };
     let mut fields = vec![
@@ -1026,8 +1096,8 @@ fn alpha_field() -> ChannelField {
         name: strings::OPACITY,
         short: "A",
         max: 100.0,
-        read: Rc::new(|color, _| color.a * 100.0),
-        write: Rc::new(|picker: &Picker, to: f32| picker.set_alpha(to / 100.0)),
+        read: Box::new(opacity_of),
+        write: Box::new(with_opacity),
     }
 }
 
@@ -1105,15 +1175,8 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
 /// The swatches the caller hands the picker, a group of their own: the one whose color the picker holds is pressed, and pressing one takes its color, pressing it again keeping it.
 fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
-    // A color stays chosen while the picker holds it, so pressing its swatch again, which releases it, keeps it pressed.
-    let held = picker.value.bind(
-        |color| Some(*color),
-        |color, picked| {
-            if let Some(picked) = picked {
-                *color = picked;
-            }
-        },
-    );
+    // Which swatch is pressed is read from the color alone, so pressing one again, which releases it, keeps it pressed, and choosing one goes through the transaction as every other change does.
+    let held = picker.value.bind(|color| Some(*color), |_, _| {});
     let choose = {
         let picker = picker.clone();
         move |color: Color, pressed: bool| {

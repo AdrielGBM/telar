@@ -4,20 +4,29 @@ use std::rc::Rc;
 
 use crate::controls::color_picker::color_picker::{chip, hex_of};
 use crate::shared::Mark;
+use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, TextInputTokens, shared, strings};
 use telar::focus::{self, FocusId};
-use telar::{Align, Characters, Key, ModifiersState, NamedKey, NodeId};
+use telar::{
+    Align, Characters, CloseCause, CloseRequest, Key, ModifiersState, NamedKey, NodeId,
+    OwnerCell, Transaction, TransactionGesture,
+};
 
 /// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
-/// The hex takes hex digits alone, six, or eight with [`alpha`](Self::alpha) for the opacity after the color, and the color changes as soon as they are all typed; Enter, or leaving the field, also takes three or four, a digit a channel, and puts back the color's own hex over anything that is no color, as Escape does. A reader calls the field by its `label` and hears the hex as its value. The button, or Down in the field, opens the picker, which takes the keyboard; Escape or a press away closes it, and the keyboard comes back to the button.
+/// The hex takes hex digits alone, six, or eight with [`alpha`](Self::alpha) for the opacity after the color, and the color changes as soon as they are all typed; Enter, or leaving the field, also takes three or four, a digit a channel, and puts back the color's own hex over anything that is no color. Escape puts back the color the typing began at. A reader calls the field by its `label` and hears the hex as its value. The button, or Down in the field, opens the picker, which takes the keyboard; Escape or going back closes it and puts back the color it opened on, any other way of closing it keeps the one picked, and the keyboard comes back to the button.
+///
+/// Every change goes through its [`transaction`](Self::transaction): a color typed is one, and all that is done while the picker is open another.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
-    /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
+    /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
     pub value: Option<Binding<Color>>,
+    /// The transaction every change goes through, joining one already opened on the same value: one commit for a color typed and one for what is picked while the picker is open, so an application with a history of its own adds a step to it on each, and what changes nothing is heard as a revert. `None` makes one over the value.
+    #[props(some, default)]
+    pub transaction: Option<Transaction<Color>>,
     /// Offers the picker's opacity slider, and shows the color's alpha in its hex while it is not opaque. On by default.
     #[props(default = true)]
     pub alpha: bool,
@@ -48,7 +57,7 @@ pub struct Props {
     /// Whether the field is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Fires with the color every change makes, typed or picked.
+    /// Runs with the color whenever one is typed or picked, at every move of a drag in the picker, and again with the color before it when a change is given up. A [`transaction`](Self::transaction) says where each begins and ends.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
     /// Amends the paint of the frame, the field's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
@@ -59,18 +68,36 @@ pub struct Props {
     pub children: Children,
 }
 
+/// Takes the gesture `held` holds, leaving none there.
+fn taken(held: OwnerCell<Option<TransactionGesture>>) -> Option<TransactionGesture> {
+    let mut gesture = None;
+    held.update(|held| gesture = held.take());
+    gesture
+}
+
 let size = props.size;
 let alpha = props.alpha;
-let value = props
-    .value
-    .unwrap_or_else(|| signal(shared::accent()).into());
+let transaction = props.transaction.unwrap_or_else(|| {
+    Transaction::new(
+        props
+            .value
+            .unwrap_or_else(|| signal(shared::accent()).into()),
+    )
+});
+let value = transaction.target();
+let edits = Edits::new(transaction, props.on_change);
+let typing = OwnerCell::new(None::<TransactionGesture>);
+let picking = OwnerCell::new(None::<TransactionGesture>);
+let keep = move |held| {
+    if let Some(gesture) = taken(held) {
+        gesture.commit();
+    }
+};
+on_cleanup(move || keep(typing));
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
-{
-    let value = value.clone();
-    member.holds(move || value.get());
-}
+member.holds(move || value.get());
 let unavailable = member.disabled(props.disabled.clone());
 let invalid = member.invalid();
 let described = member.description();
@@ -78,48 +105,40 @@ let required = member.required();
 let digits = move |color: Color| hex_of(color, alpha).trim_start_matches('#').to_string();
 let draft = signal(digits(value.peek()));
 let held = signal(None::<FocusId>);
-effect({
-    let value = value.clone();
-    move || {
-        let shown = digits(value.get());
-        if !untrack(|| draft.with(|typed| typed.eq_ignore_ascii_case(&shown))) {
-            draft.set(shown);
-        }
+effect(move || {
+    let shown = digits(value.get());
+    if !draft.peek_with(|typed| typed.eq_ignore_ascii_case(&shown)) {
+        draft.set(shown);
     }
 });
-let take: Handler<fn(String) -> bool> = {
-    let (on_change, value) = (props.on_change.clone(), value.clone());
-    Handler::from(move |typed: String| {
-        let Some(color) = Color::from_hex(&typed) else {
-            return false;
-        };
-        let color = if alpha {
-            color
-        } else {
-            color.with_alpha(value.peek().a)
-        };
-        if !digits(color).eq_ignore_ascii_case(&digits(value.peek())) {
-            value.set(color);
-            if let Some(on_change) = &on_change {
-                on_change.run(color);
-            }
-        }
-        true
-    })
+let take = move |typed: String| {
+    let Some(color) = Color::from_hex(&typed) else {
+        return;
+    };
+    let color = match alpha {
+        true => color,
+        false => color.with_alpha(value.peek().a),
+    };
+    if digits(color).eq_ignore_ascii_case(&digits(value.peek())) {
+        return;
+    }
+    if typing.with(Option::is_none) {
+        let gesture = transaction.gesture().ok();
+        typing.update(|held| *held = gesture);
+    }
+    edits.set(color);
 };
 effect(move || {
     let typed = draft.get();
     if typed.len() == 6 || (alpha && typed.len() == 8) {
-        untrack(|| take.run(typed));
+        untrack(|| take(typed));
     }
 });
-let settle: Handler = {
-    let (take, value) = (take, value.clone());
-    Handler::from(move || {
-        take.run(draft.peek());
-        draft.set(digits(value.peek()));
-    })
-};
+let settle = Handler::from(move || {
+    take(draft.peek());
+    keep(typing);
+    draft.set(digits(value.peek()));
+});
 let left = Cell::new(false);
 effect(move || {
     let typing = held.get().is_some_and(focus::is_focused);
@@ -127,11 +146,10 @@ effect(move || {
         untrack(|| settle.run());
     }
 });
-let submit = settle;
-let cancel = {
-    let value = value.clone();
-    Handler::from(move || draft.set(digits(value.peek())))
-};
+let cancel = Handler::from(move || {
+    drop(taken(typing));
+    draft.set(digits(value.peek()));
+});
 let keys = move |key: &Key, modifiers: ModifiersState| {
     let opens = matches!(key, Key::Named(NamedKey::ArrowDown))
         && (modifiers.is_plain() || modifiers == shared::ALT);
@@ -140,10 +158,17 @@ let keys = move |key: &Key, modifiers: ModifiersState| {
     }
     opens
 };
-let swatch = {
-    let value = value.clone();
-    Children::one(move || chip(size, value.clone(), shared::icon_size(size)))
+let begin_picking = move || {
+    settle.run();
+    let gesture = transaction.gesture().ok();
+    picking.update(|held| *held = gesture);
 };
+let given_up = move |asked: CloseRequest| {
+    if matches!(asked.cause(), CloseCause::Escape | CloseCause::Back) {
+        drop(taken(picking));
+    }
+};
+let swatch = Children::one(move || chip(size, value, shared::icon_size(size)));
 member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
@@ -171,12 +196,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 input value:draft a11y_label:(props.label.get()) track_focus_id:held
                         characters:(Characters::Hex) max_chars:(if alpha { 8 } else { 6 }) select_on_focus
                         grow:1 min_width:0 height:(shared::control_height(size))
-                        on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))
+                        on_submit:(Some(settle)) on_cancel:(Some(cancel)) on_key:(Some(keys))
                         accent:(shared::toned(props.tone.as_ref()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children trailing slot:"trailing"
             popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame
+                    on_open:begin_picking on_closing:given_up on_close:(|| keep(picking))
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
-                color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size
-                        on_change:(props.on_change.clone()) children:(props.children.clone())
+                color_picker label:(props.label.clone()) label_hidden transaction:transaction alpha:alpha size:size
+                        on_change:(|_| edits.tell()) children:(props.children.clone())
