@@ -158,6 +158,43 @@ pub(crate) trait AmongWords {
     fn rects(&self) -> Vec<Rect>;
 }
 
+/// The one of a group's controls that is its stop, which every control of the group asks for and which the group goes over all of them to answer.
+#[derive(Clone)]
+pub(crate) struct GroupStop {
+    /// Works it out as things stand now.
+    pub(crate) now: Rc<dyn Fn() -> Option<FocusId>>,
+    /// The same read reactively, worked out once for every control that follows it.
+    pub(crate) followed: Rc<dyn Fn() -> Option<FocusId>>,
+}
+
+/// How a reading of whether controls are stops asks the groups they are in.
+enum Asking {
+    /// Now, for an order taken at the moment it is asked for, each group once.
+    Now(RefCell<Vec<(GroupStop, Option<FocusId>)>>),
+    /// Following each group, for a control that says of itself whether it is a stop.
+    Followed,
+}
+
+impl Asking {
+    fn now() -> Self {
+        Self::Now(RefCell::default())
+    }
+
+    fn stop_of(&self, group: &GroupStop) -> Option<FocusId> {
+        let answers = match self {
+            Self::Now(answers) => answers,
+            Self::Followed => return (group.followed)(),
+        };
+        let is_it = |(asked, _): &&(GroupStop, _)| Rc::ptr_eq(&asked.now, &group.now);
+        let answered = answers.borrow().iter().find(is_it).map(|&(_, stop)| stop);
+        answered.unwrap_or_else(|| {
+            let stop = (group.now)();
+            answers.borrow_mut().push((group.clone(), stop));
+            stop
+        })
+    }
+}
+
 /// Whether Tab stops at an entry, and whether the entry may hold focus at all.
 #[derive(Clone)]
 enum Stop {
@@ -166,8 +203,10 @@ enum Stop {
     Never,
     /// A part of the control it is built inside, reached by that control: see [`ReachedBy::Control`]. It never holds focus.
     Part,
-    /// A control that holds focus whenever it is given it and is a stop only while `is_stop` reads true: an item of a [`RovingGroup`](crate::RovingGroup), so the group is one stop however many items it has, or one of several panels of a control of which only the one holding its keyboard is a stop.
+    /// A control that holds focus whenever it is given it and is a stop only while `is_stop` reads true: one of several panels of a control of which only the one holding its keyboard is a stop.
     While(Rc<dyn Fn() -> bool>),
+    /// A control that holds focus whenever it is given it and is a stop only while it is the one its group answers: an item of a [`RovingGroup`](crate::RovingGroup), so the group is one stop however many items it has.
+    Among(GroupStop),
     /// A box that holds focus when it is given it and is never a stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens. See [`register_given`].
     Given,
 }
@@ -177,11 +216,12 @@ impl Stop {
         !matches!(self, Self::Never | Self::Part)
     }
 
-    fn is_stop(&self) -> bool {
+    fn is_stop(&self, id: FocusId, asking: &Asking) -> bool {
         match self {
             Self::Always => true,
             Self::Never | Self::Part | Self::Given => false,
             Self::While(is_stop) => is_stop(),
+            Self::Among(group) => asking.stop_of(group) == Some(id),
         }
     }
 
@@ -1021,14 +1061,22 @@ pub(crate) fn announce_as(id: FocusId, role: Role) {
     });
 }
 
-/// Makes the control `id` a Tab stop only while `is_stop` reads true, as an item of a roving group is. It still takes focus whenever focus is given it, as a press or a reader moving to it does, and `is_stop` must then read true for it, so Tab leaves from the control that holds focus.
+/// Makes the control `id` a Tab stop only while `is_stop` reads true. It still takes focus whenever focus is given it, as a press or a reader moving to it does, and `is_stop` must then read true for it, so Tab leaves from the control that holds focus.
 pub(crate) fn stop_while(id: FocusId, is_stop: impl Fn() -> bool + 'static) {
-    let is_stop: Rc<dyn Fn() -> bool> = Rc::new(is_stop);
+    set_stop(id, Stop::While(Rc::new(is_stop)));
+}
+
+/// Makes the control `id` a Tab stop only while `group` answers it. It takes focus as one given to [`stop_while`] does, and `group` must then answer it.
+pub(crate) fn stop_among(id: FocusId, group: GroupStop) {
+    set_stop(id, Stop::Among(group));
+}
+
+fn set_stop(id: FocusId, stop: Stop) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id)
             && entry.stop.holds_focus()
         {
-            entry.stop = Stop::While(is_stop);
+            entry.stop = stop;
         }
     });
     roster_changed();
@@ -1848,10 +1896,11 @@ pub fn tab_order() -> Vec<TabStop> {
     // Filtered once the borrow drops: `showing` and a roving group's choice are the author's closures, and the reachability queries borrow the layout runtime.
     let reach = Reach::all();
     let idle = idle_scrollers(&reach);
+    let asking = Asking::now();
     let order = order
         .into_iter()
         .filter(|(stop, kind)| {
-            !idle.contains(&stop.id) && kind.is_stop() && !kept_out(stop.node, None)
+            !idle.contains(&stop.id) && kind.is_stop(stop.id, &asking) && !kept_out(stop.node, None)
         })
         .map(|(stop, _)| stop)
         .collect();
@@ -2846,6 +2895,7 @@ pub fn entry_of(node: NodeId) -> Option<FocusId> {
             })
             .collect()
     });
+    let asking = Asking::now();
     let inside: Vec<TabStop> = placed
         .into_iter()
         .filter(|(stop, _, _)| {
@@ -2853,7 +2903,7 @@ pub fn entry_of(node: NodeId) -> Option<FocusId> {
                 .is_some_and(|at| crate::input_region::is_inside(at, node))
         })
         .filter(|(stop, kind, scroller)| {
-            kind.is_stop()
+            kind.is_stop(stop.id, &asking)
                 && (!scroller || is_scroll_stop(stop.id))
                 && !kept_out(stop.node, Some(node))
                 && reachable(stop.node)
@@ -2983,7 +3033,9 @@ pub fn focusable_of(id: FocusId, role: Role, declared: Option<ConsumedKeys>) -> 
     let consumes = declared.unwrap_or_else(|| role.consumed_keys());
     let trapped = reach.is_trapped();
     Focusable {
-        tab_stop: stop.is_stop() && (!scroller || tracks_scroll_stop(id)) && !kept_out(node, None),
+        tab_stop: stop.is_stop(id, &Asking::Followed)
+            && (!scroller || tracks_scroll_stop(id))
+            && !kept_out(node, None),
         consumes: if trapped {
             consumes | ConsumedKeys::TAB
         } else {

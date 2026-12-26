@@ -2,16 +2,16 @@
 //!
 //! A set of tabs or of radios is one control made of several. Tab enters it once, on the item chosen, and leaves it on the next press; the arrows move focus from item to item and choose the one they reach. Unlike a toolbar, which keeps focus while a cursor walks items that never hold it, every item here is a control of its own that takes focus, so a reader follows the arrows the way it follows Tab. Only the item that is the group's stop right now is in the tab order, and the stop moves with focus: whichever item holds focus is it.
 
-use std::cell::RefCell;
-use std::rc::{Rc, Weak};
+use std::cell::{OnceCell, RefCell};
+use std::rc::Rc;
 
 use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{ConsumedKeys, Key, ModifiersState, NamedKey};
-use reactive_core::RwSignal;
+use reactive_core::{Memo, RwSignal, current_owner, memo, with_owner};
 
 use crate::context::peek_direction;
-use crate::focus::{self, FocusId};
+use crate::focus::{self, FocusId, GroupStop};
 use crate::inherit::use_direction_at;
 use crate::keynav::{KeyNav, KeyNavMove, key_nav_apply};
 use crate::members::{MemberId, Members};
@@ -118,8 +118,9 @@ impl<T> Clone for RovingGroup<T> {
 
 struct Group<T: 'static> {
     walk: Walk<T>,
-    each_a_stop: bool,
-    items: Members<Item<T>>,
+    /// The item that is the group's stop, `None` where each item is one.
+    stop: Option<GroupStop>,
+    items: Rc<Members<Item<T>>>,
 }
 
 struct Item<T> {
@@ -166,11 +167,26 @@ impl<T: Clone + 'static> RovingGroup<T> {
         each_a_stop: bool,
         group: impl Fn() -> Option<NodeId> + 'static,
     ) -> Self {
-        Self(Rc::new(Group {
-            walk,
-            each_a_stop,
-            items: Members::new(group),
-        }))
+        let items = Rc::new(Members::new(group));
+        let stop = (!each_a_stop).then(|| GroupStop {
+            // Weak: the group's closures own what the items are built from, and the focus registry outlives any one group.
+            now: {
+                let items = Rc::downgrade(&items);
+                Rc::new(move || items.upgrade()?.stop())
+            },
+            followed: {
+                let (items, owner) = (Rc::downgrade(&items), current_owner());
+                // Made as it is first followed, which only a host told of each control does.
+                let stop: OnceCell<Memo<Option<FocusId>>> = OnceCell::new();
+                Rc::new(move || {
+                    let items = items.upgrade()?;
+                    let stop =
+                        stop.get_or_init(|| with_owner(owner, || memo(move || items.stop())));
+                    stop.try_get()?
+                })
+            },
+        });
+        Self(Rc::new(Group { walk, stop, items }))
     }
 
     /// Makes the item being built one of the group's, holding `value`, its control the one whose focus id is written into `focus_id`: `chosen` reads whether it is the item chosen now, where Tab lands, and `choose` is what reaching it with the keys does besides giving it focus, such as selecting a tab or checking a radio. The item leaves when the owner it was claimed under is cleaned up.
@@ -233,7 +249,7 @@ impl<T: Clone + PartialEq + 'static> RovingGroup<T> {
 impl<T: Clone + 'static> Group<T> {
     /// The item drawn and in reach holding what `same` takes for `value`.
     fn holding(&self, value: &T, same: fn(&T, &T) -> bool) -> Option<MemberId> {
-        self.reachable().into_iter().find(|&item| {
+        self.items.reachable().into_iter().find(|&item| {
             self.items
                 .get(item)
                 .is_some_and(|item| same(&item.value, value))
@@ -251,14 +267,10 @@ impl<T: Clone + 'static> Group<T> {
 
 impl<T: Clone + 'static> Roving for RovingGroup<T> {
     fn rove(&self, id: FocusId, member: MemberId) {
-        if self.0.each_a_stop {
+        let Some(stop) = &self.0.stop else {
             return;
-        }
-        // Weak: the group's closures own what the items are built from, and the focus registry outlives any one group.
-        let group = Rc::downgrade(&self.0);
-        focus::stop_while(id, move || {
-            Weak::upgrade(&group).is_some_and(|group| group.stop() == Some(id))
-        });
+        };
+        focus::stop_among(id, stop.clone());
         if let Some(item) = self.0.awaited(member) {
             (item.choose)();
             focus::request(id);
@@ -299,11 +311,6 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
 }
 
 impl<T: Clone + 'static> Group<T> {
-    /// The control of `item`, while it is built.
-    fn control(&self, item: MemberId) -> Option<FocusId> {
-        self.items.get(item)?.focus_id.get()
-    }
-
     /// Chooses `item` and gives it focus.
     fn reach(&self, item: MemberId) {
         let Some(item) = self.items.get(item) else {
@@ -333,7 +340,8 @@ impl<T: Clone + 'static> Group<T> {
     }
 
     fn direction(&self, at: MemberId) -> Direction {
-        self.control(at)
+        self.items
+            .control(at)
             .and_then(focus::node_of)
             .map_or_else(peek_direction, use_direction_at)
     }
@@ -348,42 +356,13 @@ impl<T: Clone + 'static> Group<T> {
         let Some(movement) = self.movement(axis, at, key, modifiers) else {
             return false;
         };
-        let reachable = self.reachable();
+        let reachable = self.items.reachable();
         if reachable.is_empty() {
             return false;
         }
         let from = reachable.iter().position(|&item| item == at).unwrap_or(0);
         self.reach(reachable[key_nav_apply(from, reachable.len(), movement)]);
         true
-    }
-
-    /// The item Tab stops at: the one holding focus, else the one chosen while it is in reach, else the first in reach.
-    fn stop(&self) -> Option<FocusId> {
-        let reachable = self.reachable();
-        let controls: Vec<FocusId> = reachable
-            .iter()
-            .filter_map(|&item| self.control(item))
-            .collect();
-        if let Some(held) = focus::current()
-            && controls.contains(&held)
-        {
-            return Some(held);
-        }
-        reachable
-            .iter()
-            .copied()
-            .find(|&item| self.items.get(item).is_some_and(|item| (item.chosen)()))
-            .or_else(|| reachable.first().copied())
-            .and_then(|item| self.control(item))
-    }
-
-    /// The items the keys can reach now, in the order they are drawn, so an item built after the others and drawn between them is walked where it is drawn.
-    fn reachable(&self) -> Vec<MemberId> {
-        self.items
-            .drawn()
-            .into_iter()
-            .filter(|&item| self.control(item).is_some_and(focus::in_reach))
-            .collect()
     }
 
     fn movement(
@@ -408,6 +387,41 @@ impl<T: Clone + 'static> Group<T> {
             RovingAxis::Vertical => down(),
             RovingAxis::Both => across().or_else(down),
         }
+    }
+}
+
+impl<T: Clone + 'static> Members<Item<T>> {
+    /// The control of `item`, while it is built.
+    fn control(&self, item: MemberId) -> Option<FocusId> {
+        self.get(item)?.focus_id.get()
+    }
+
+    /// The item Tab stops at: the one holding focus, else the one chosen while it is in reach, else the first in reach.
+    fn stop(&self) -> Option<FocusId> {
+        let reachable = self.reachable();
+        let controls: Vec<FocusId> = reachable
+            .iter()
+            .filter_map(|&item| self.control(item))
+            .collect();
+        if let Some(held) = focus::current()
+            && controls.contains(&held)
+        {
+            return Some(held);
+        }
+        reachable
+            .iter()
+            .copied()
+            .find(|&item| self.get(item).is_some_and(|item| (item.chosen)()))
+            .or_else(|| reachable.first().copied())
+            .and_then(|item| self.control(item))
+    }
+
+    /// The items the keys can reach now, in the order they are drawn, so an item built after the others and drawn between them is walked where it is drawn.
+    fn reachable(&self) -> Vec<MemberId> {
+        self.drawn()
+            .into_iter()
+            .filter(|&item| self.control(item).is_some_and(focus::in_reach))
+            .collect()
     }
 }
 

@@ -10,7 +10,7 @@ use crate::EventResult;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime, set_direction};
 use crate::focus::{
-    Role, clear, current, focus_next, focus_previous, focusable_of, request_from_pointer,
+    Role, clear, current, focus_next, focus_previous, focusable_of, request_from_pointer, tab_order,
 };
 use crate::layout_item::{LayoutItem, box_item};
 use crate::styled_container::StyledContainer;
@@ -305,6 +305,58 @@ fn only_the_stop_is_a_tab_stop_to_a_host() {
         .map(|&id| focusable_of(id, Role::Radio, None).tab_stop)
         .collect();
     assert_eq!(stops, [false, false, true]);
+    clear();
+}
+
+/// A group goes over its items to say which is its stop, so an item asked about at each of the others' turns would make a month of days cost its square.
+#[test]
+fn each_item_is_asked_whether_it_is_chosen_once_however_many_ask_for_the_stop() {
+    const ITEMS: usize = 12;
+    reset_layout_runtime();
+    clear();
+    let was = ui_tree::set_element_capture(true);
+    let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+    let row = signal(None::<NodeId>);
+    let group = RovingGroup::new(RovingAxis::Horizontal, move || row.get());
+    let items: Vec<StyledContainer> = (0..ITEMS)
+        .map(|_| {
+            let held = signal(None);
+            let asked = asked.clone();
+            let chosen = move || {
+                asked.set(asked.get() + 1);
+                false
+            };
+            let member = group.claim(held, chosen, || {}, ());
+            let item = control().stop(Role::Radio).roving(&group, member);
+            held.set(item.focus_id());
+            item
+        })
+        .collect();
+    let ids: Vec<FocusId> = items.iter().filter_map(StyledContainer::focus_id).collect();
+    let page = Container::new(
+        LayoutStyle::row(),
+        items.into_iter().map(box_item).collect(),
+    )
+    .unwrap();
+    row.set(Some(page.layout_node()));
+    let tree = ComponentList::new(page);
+
+    asked.set(0);
+    let stops: Vec<FocusId> = tab_order().into_iter().map(|stop| stop.id).collect();
+    assert_eq!(stops, ids[..1]);
+    assert!(asked.get() <= ITEMS, "Tab asked {} times", asked.get());
+
+    crate::focus::request(ids[5]);
+    tree.commands();
+    asked.set(0);
+    crate::focus::release(ids[5]);
+    tree.commands();
+    assert!(
+        asked.get() <= ITEMS,
+        "a host was told by {} asks",
+        asked.get()
+    );
+    ui_tree::set_element_capture(was);
     clear();
 }
 
