@@ -691,7 +691,7 @@ fn disclosing(_: &PreviewContext) -> Built {
             .pad_top(120.0)
             .pad_left(crate::preview::host::PAGE_PADDING),
         |_: crate::CloseRequest| {},
-        crate::PressAway::Dismisses,
+        crate::PressAway::DismissesOnRelease,
         || Ok(vec![button(Some("Design"), 60.0, 40.0)]),
     )?
     .owned_by(owner);

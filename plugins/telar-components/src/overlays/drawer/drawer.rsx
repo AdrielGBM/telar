@@ -775,8 +775,8 @@ pub struct Props {
     pub on_opened: Option<Handler>,
     /// Draw a Close beside the title. On by default; turned off, Escape, Back, a press on the scrim and a swipe still close it, for a drawer closed from its own `footer`, a "Done" there.
     pub close_button: bool = true,
-    /// What a press on the scrim of a modal drawer does: [`PressAway::Dismisses`], the default, closes it and runs `on_close`; [`PressAway::Holds`] leaves it open, for what a stray press must not throw away, closed from its `footer`, its Close, a swipe, Escape or Back. A modeless drawer draws no scrim, and a press beside it reaches the page and leaves it open.
-    pub press_away: PressAway = PressAway::Dismisses,
+    /// What a press on the scrim of a modal drawer does: [`PressAway::DismissesOnRelease`], the default, closes it and runs `on_close` once a press begun and let go on it is over; [`PressAway::Holds`] leaves it open, for what a stray press must not throw away, closed from its `footer`, its Close, a swipe, Escape or Back. A modeless drawer draws no scrim, and a press beside it reaches the page and leaves it open.
+    pub press_away: PressAway = PressAway::DismissesOnRelease,
     /// Where the keyboard lands as the drawer opens: its first control, the default, or the panel itself. A control inside marked `autofocus` takes it over either.
     #[props(default)]
     pub initial_focus: InitialFocus,

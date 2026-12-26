@@ -137,8 +137,8 @@ pub struct Props {
     pub on_close: Option<Handler>,
     /// Draw a Close beside the title. On by default; turned off, Escape, Back and a press on the scrim still close it, for a dialog closed from its own `footer`. An [alert](DialogKind::Alert) never draws one.
     pub close_button: bool = true,
-    /// What a press on the scrim does: [`PressAway::Dismisses`], the default, closes the dialog and runs `on_close`; [`PressAway::Holds`] leaves it up, for what a stray press must not throw away, closed from its `footer`, its Close, Escape, Back or a swipe down its drawer. An [alert](DialogKind::Alert) always holds.
-    pub press_away: PressAway = PressAway::Dismisses,
+    /// What a press on the scrim does: [`PressAway::DismissesOnRelease`], the default, closes the dialog and runs `on_close` once a press begun and let go on it is over; [`PressAway::Holds`] leaves it up, for what a stray press must not throw away, closed from its `footer`, its Close, Escape, Back or a swipe down its drawer. An [alert](DialogKind::Alert) always holds.
+    pub press_away: PressAway = PressAway::DismissesOnRelease,
     /// Where the keyboard lands as the dialog opens: its first control, the default, or the dialog itself. A control inside marked `autofocus` takes it over either, as a deletion's Cancel does.
     #[props(default)]
     pub initial_focus: InitialFocus,

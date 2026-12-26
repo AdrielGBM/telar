@@ -79,7 +79,7 @@ impl Page {
                             .flex_row()
                             .justify(layout_core::JustifyContent::END),
                         move |_: crate::CloseRequest| open.set(false),
-                        PressAway::Dismisses,
+                        PressAway::DismissesOnPress,
                         move || {
                             let link = button("Canvas", 100.0, || {});
                             inside.set(link.focus_id());

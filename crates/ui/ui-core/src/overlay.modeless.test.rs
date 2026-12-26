@@ -260,21 +260,20 @@ fn a_press_on_the_page_reaches_it_and_a_press_on_the_panel_does_not() {
     assert_eq!(page.wide_presses.get(), 1, "the panel took the press");
 }
 
-#[test]
-fn a_press_away_closes_a_modeless_layer_only_when_asked_and_still_reaches_the_page() {
-    let mut page = Page::opened(PressAway::Dismisses);
-
-    page.click_page_beside_the_panel();
-    assert!(!page.open.get(), "the press away closed it");
-    assert_eq!(page.wide_presses.get(), 1, "and still pressed the page");
-
-    page.set_open(true);
-    page.play(MS + 50);
+fn assert_its_opener_closes_it_once(press_away: PressAway) {
+    let mut page = Page::opened(press_away);
     page.click(40.0, 15.0);
-    assert!(
-        !page.open.get(),
-        "a press on its opener closes it once, by the opener's own press"
-    );
+    assert!(!page.open.get());
+}
+
+#[test]
+fn a_press_on_its_opener_closes_a_layer_dismissed_on_press_once_by_the_openers_own_press() {
+    assert_its_opener_closes_it_once(PressAway::DismissesOnPress);
+}
+
+#[test]
+fn a_press_on_its_opener_closes_a_layer_dismissed_on_release_once_by_the_openers_own_press() {
+    assert_its_opener_closes_it_once(PressAway::DismissesOnRelease);
 }
 
 #[test]

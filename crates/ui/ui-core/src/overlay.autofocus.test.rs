@@ -38,7 +38,7 @@ fn opened(children: Vec<Box<dyn LayoutItem>>) -> Overlay {
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(children),
     )
     .unwrap()

@@ -327,5 +327,5 @@ col
             overlay disclosed on_dismiss:(on_dismiss.clone()) owned_by:anchor
                 children panel
         else
-            overlay on_dismiss:(on_dismiss.clone()) owned_by:anchor
+            overlay on_dismiss:(on_dismiss.clone()) press_away:dismisses_on_press owned_by:anchor
                 children panel

@@ -426,7 +426,7 @@ pub(crate) fn drop_list<T: RowKey>(
                 LayoutStyle::column(),
                 move |_: CloseRequest| open.set(false),
                 Modality::Modal,
-                PressAway::Dismisses,
+                PressAway::DismissesOnPress,
                 content,
             )?
             .owned_by(owner),

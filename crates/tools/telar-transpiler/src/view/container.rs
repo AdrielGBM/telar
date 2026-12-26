@@ -1109,7 +1109,7 @@ impl ViewGen<'_> {
                     "{ty}::disclosed({style}, {dismiss}, {}, __build)",
                     press_away
                         .as_deref()
-                        .unwrap_or("::telar::PressAway::Dismisses")
+                        .unwrap_or("::telar::PressAway::DismissesOnPress")
                 ),
                 format!(
                     "{ty}::dismissable({style}, {dismiss}, {modality}, {}, __build)",

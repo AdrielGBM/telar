@@ -14,6 +14,7 @@ use ui_tree::{
 
 use crate::context::layout_signal;
 use crate::dismiss::{CloseCause, CloseRequest, DismissRegistration, Heard};
+use crate::drag::{Held, HeldStroke, hold_stroke};
 use crate::focus::Walked;
 use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
@@ -23,6 +24,7 @@ use crate::input_region::{
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
 use crate::presence::Departure;
+use crate::press_away::{AwayPress, PressAway};
 use crate::surface::ScaffoldPlace;
 use crate::surface_context::HomeSurface;
 
@@ -389,8 +391,9 @@ struct OverlaySinkImpl {
     children: RefCell<TrackedChildren>,
     holds: Holds,
     content: NodeId,
-    // A modeless layer that a press away dismisses: the press finds nothing of it, so the layer hears of it here rather than through a backdrop.
-    pressed_away: Option<Rc<Dismissal>>,
+    // What a press away from a modeless layer does and closes: the press finds nothing of the layer, so it hears of it here rather than through a backdrop.
+    away: Option<(PressAway, Rc<Dismissal>)>,
+    away_press: RefCell<Option<HeldStroke>>,
 }
 
 impl OverlaySinkImpl {
@@ -408,22 +411,54 @@ impl OverlaySinkImpl {
         receives_input(self.content) && crate::pointer::covered_by(&self.children.borrow(), x, y)
     }
 
-    /// Dismisses a modeless layer a press away dismisses, for a press at `(x, y)` that found nothing of it, unless the press is on the control it was opened from, whose own press closes it.
-    fn press_away(&self, x: f32, y: f32) {
-        let Some(dismissal) = &self.pressed_away else {
+    /// Does what a press away from a modeless layer does, for the press `event` that found nothing of it, unless it is on the control the layer was opened from, whose own press closes it.
+    fn press_away(&self, event: &Event, x: f32, y: f32) {
+        let (Some((press_away, dismissal)), Some(press)) = (&self.away, AwayPress::begun_by(event))
+        else {
             return;
         };
-        if !receives_input(self.content)
-            || dismissal
-                .owner
-                .get()
-                .is_some_and(|owner| crate::input_region::pointable(owner, x, y))
-        {
+        let content = self.content;
+        let off_owner = {
+            let dismissal = Rc::clone(dismissal);
+            move |x: f32, y: f32| {
+                receives_input(content)
+                    && !dismissal
+                        .owner
+                        .get()
+                        .is_some_and(|owner| crate::input_region::pointable(owner, x, y))
+            }
+        };
+        if !off_owner(x, y) {
             return;
         }
-        dismissal
-            .dismiss
-            .run(CloseRequest::new(CloseCause::PressAway));
+        let dismiss = {
+            let dismissal = Rc::clone(dismissal);
+            move || {
+                dismissal
+                    .dismiss
+                    .run(CloseRequest::new(CloseCause::PressAway))
+            }
+        };
+        match press_away {
+            PressAway::Holds => {}
+            PressAway::DismissesOnPress => dismiss(),
+            PressAway::DismissesOnRelease => {
+                let children = self.children.borrow().clone();
+                let taken_back = Cell::new(false);
+                // The page has the rest of the stroke, so the layer follows it past where events are routed.
+                let stroke = hold_stroke(press.button, move |held| match held {
+                    Held::Moved(at) => taken_back.set(taken_back.get() || !press.holds_at(at)),
+                    Held::Released((x, y)) => {
+                        let away = off_owner(x, y) && !crate::pointer::covered_by(&children, x, y);
+                        if away && !taken_back.get() {
+                            dismiss();
+                        }
+                    }
+                    Held::Canceled => {}
+                });
+                self.away_press.replace(Some(stroke));
+            }
+        }
     }
 }
 
@@ -448,7 +483,7 @@ impl OverlaySink for OverlaySinkImpl {
             return EventResult::Handled;
         }
         if matches!(event, Event::PointerPressed { .. }) {
-            self.press_away(x, y);
+            self.press_away(event, x, y);
         }
         result
     }
@@ -555,15 +590,6 @@ impl IntoOverlayOwner for reactive_core::Memo<Option<NodeId>> {
     }
 }
 
-/// What a press on a dismissable overlay away from what it holds does. Escape and Back ask it to close whichever this is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PressAway {
-    /// Asks it to close, as Escape does: a menu, a popover, a dialog that can be set aside. Over a [modeless](Modality::Modeless) overlay the press still reaches what it lands on, unless that is the control the overlay was opened from, whose own press closes it.
-    Dismisses,
-    /// Does nothing to the overlay, which stays until Escape, Back or what it holds closes it: a dialog that asks for an answer, whose backdrop holds the press, or a [modeless](Modality::Modeless) panel, under which the press reaches the page.
-    Holds,
-}
-
 /// What a dismissable overlay does to the rest of its surface while it is up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Modality {
@@ -574,16 +600,16 @@ pub enum Modality {
 }
 
 impl Modality {
-    /// What a press away from what the overlay holds does when the overlay says nothing: it dismisses a modal one, as it does a menu, and leaves a modeless one up, since the page it leaves usable is what such a press is for.
+    /// What a press away from what the overlay holds does when the overlay says nothing: it dismisses a modal one as it is let go, and leaves a modeless one up, since the page it leaves usable is what such a press is for. A menu says [`DismissesOnPress`](PressAway::DismissesOnPress).
     pub fn press_away(self) -> PressAway {
         match self {
-            Self::Modal => PressAway::Dismisses,
+            Self::Modal => PressAway::DismissesOnRelease,
             Self::Modeless => PressAway::Holds,
         }
     }
 }
 
-/// The see-through sheet a dismissable overlay lays what it holds out in, by `style`, as large as the surface however much it holds: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is, when a press away [dismisses](PressAway::Dismisses) the overlay.
+/// The see-through sheet a dismissable overlay lays what it holds out in, by `style`, as large as the surface however much it holds: a press on it rather than on what it holds runs `dismiss` as `press_away` says.
 fn backdrop(
     style: &LayoutStyle,
     dismiss: KeptHandler<fn(CloseRequest)>,
@@ -595,12 +621,9 @@ fn backdrop(
         |_| renderer_core::RectStyle::default(),
         children,
     )?;
-    Ok(match press_away {
-        PressAway::Dismisses => Box::new(
-            sheet.on_press_start(move || dismiss.run(CloseRequest::new(CloseCause::PressAway))),
-        ),
-        PressAway::Holds => Box::new(sheet),
-    })
+    Ok(Box::new(sheet.on_press_away(press_away, move || {
+        dismiss.run(CloseRequest::new(CloseCause::PressAway))
+    })))
 }
 
 /// The overlay's own layout style as its sheet lays out by it: stretched over the surface the overlay fills, however much it holds.
@@ -713,7 +736,7 @@ impl Overlay {
 
     /// An overlay that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, or [holds](CloseRequest::hold) it open. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
     ///
-    /// A [modal](Modality::Modal) one lays what it holds out on a sheet as large as the surface, and a stroke on the sheet runs `dismiss` when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. A [modeless](Modality::Modeless) one lays what it holds out over the surface as the layout style places it and takes only a press on its own boxes, as a box of the page would: a press anywhere else reaches the page, and runs `dismiss` as it goes down when `press_away` dismisses it. Escape and Back run `dismiss` only while the keyboard is inside it or on the control it was [opened from](Self::owned_by), and are the page's while it is anywhere else on the page.
+    /// A [modal](Modality::Modal) one lays what it holds out on a sheet as large as the surface, and a press on the sheet runs `dismiss` as `press_away` says. A [modeless](Modality::Modeless) one lays what it holds out over the surface as the layout style places it and takes only a press on its own boxes, as a box of the page would: a press anywhere else reaches the page, and runs `dismiss` as `press_away` says. Escape and Back run `dismiss` only while the keyboard is inside it or on the control it was [opened from](Self::owned_by), and are the page's while it is anywhere else on the page.
     #[track_caller]
     pub fn dismissable(
         layout_style: LayoutStyle,
@@ -835,9 +858,10 @@ impl Overlay {
             children: RefCell::new(children.clone()),
             holds,
             content,
-            pressed_away: dismissal
-                .clone()
-                .filter(|_| holds == Holds::OwnBoxes && press_away == Some(PressAway::Dismisses)),
+            away: press_away
+                .zip(dismissal.clone())
+                .filter(|_| holds == Holds::OwnBoxes),
+            away_press: RefCell::new(None),
         });
         let overlay_id = register_overlay(sink);
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
@@ -1054,6 +1078,10 @@ mod disclosed_tests;
 #[cfg(test)]
 #[path = "overlay.drag.test.rs"]
 mod drag_tests;
+
+#[cfg(test)]
+#[path = "overlay.press_away.test.rs"]
+mod press_away_tests;
 
 #[cfg(test)]
 #[path = "overlay.wheel.test.rs"]

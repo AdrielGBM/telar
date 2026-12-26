@@ -95,7 +95,7 @@ fn a_dialog_without_its_close_still_closes_from_escape_and_the_scrim() {
 fn a_dialog_whose_scrim_holds_stays_up_when_the_scrim_is_pressed() {
     for (kind, press_away) in [
         (DialogKind::Standard, PressAway::Holds),
-        (DialogKind::Alert, PressAway::Dismisses),
+        (DialogKind::Alert, PressAway::DismissesOnRelease),
     ] {
         let open = signal(true);
         let mut tree = mounted(

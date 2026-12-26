@@ -4,7 +4,8 @@ use std::rc::Rc;
 use telar::__markup::{MarkupCall, markup};
 use telar::focus::FocusId;
 use telar::testing::{
-    Scoped, finger_tap, key_with, named, play_motion, press, route, secondary_click, settle_motion,
+    Scoped, finger_tap, key_with, named, play_motion, press, release, route, secondary_click,
+    settle_motion,
 };
 use telar::{
     AccessId, AccessNode, Children, ComponentList, DrawCommand, Event, Key, LayoutItem,
@@ -382,7 +383,8 @@ impl Mounted {
 
     /// A press on the scrim, at the top of the window, well above the sheet.
     fn press_away(&mut self) {
-        self.send(&[press(self.size.0 as f32 / 2.0, 8.0)]);
+        let (x, y) = (self.size.0 as f32 / 2.0, 8.0);
+        self.send(&[press(x, y), release(x, y)]);
     }
 
     /// A slow mouse swipe down from the grab handle over the top sheet's top edge, as far as the window is tall.
@@ -823,7 +825,6 @@ fn a_menu_and_its_open_submenu_move_onto_stacked_sheets_and_back() {
 #[test]
 fn a_field_on_a_popover_keeps_what_was_typed_as_the_popover_moves() {
     let mut mounted = Mounted::opened(Opener::FormPopover, NARROW);
-    mounted.type_text("north");
     let field = |mounted: &Mounted| {
         mounted
             .nodes()
@@ -831,6 +832,8 @@ fn a_field_on_a_popover_keeps_what_was_typed_as_the_popover_moves() {
             .find(|node| node.role == Role::TextInput)
             .expect("the field")
     };
+    mounted.tap(Role::TextInput, &field(&mounted).name);
+    mounted.type_text("north");
     let typed = field(&mounted);
     assert_eq!(typed.value, Some(Value::Text("north".into())));
     assert!(typed.focused);
@@ -980,7 +983,11 @@ fn the_handle_of_a_sheet_is_neither_heard_nor_a_tab_stop() {
         .into_iter()
         .map(|exposed| exposed.role)
         .collect();
-    assert_eq!(stops, [Role::Button, Role::Button], "the trigger and Apply");
+    assert_eq!(
+        stops,
+        [Role::Button, Role::Button, Role::Dialog],
+        "the trigger, Apply and the panel"
+    );
     mounted.key(NamedKey::Tab);
     assert!(mounted.keyboard_inside(), "Tab stays in the panel");
 }

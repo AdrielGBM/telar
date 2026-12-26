@@ -28,6 +28,7 @@ use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, ShownFollower, Stance, Transition};
 use crate::press::{Press, PressGesture};
+use crate::press_away::{AwayGesture, PressAway};
 use crate::surface_context::HomeSurface;
 use crate::{Handler, KeptHandler};
 
@@ -426,6 +427,7 @@ pub struct StyledContainer {
     drag: DragGesture,
     drag_source: Option<crate::drag_drop::DragSource>,
     drop_zone: Option<crate::drag_drop::DropZone>,
+    away: Option<AwayGesture>,
     pointer: PointerHooks,
     // A GLOBAL shortcut handler, not focused text input: key events carry no pointer position, so they are broadcast to every widget.
     on_key: Option<KeyTable>,
@@ -528,6 +530,7 @@ impl StyledContainer {
             drag: DragGesture::default(),
             drag_source: None,
             drop_zone: None,
+            away: None,
             pointer: PointerHooks::default(),
             on_key: None,
             focusable: Focusable::default(),
@@ -713,6 +716,9 @@ impl StyledContainer {
         source: &PointerSource,
     ) -> EventResult {
         self.press.track_move(event);
+        if let Some(away) = &mut self.away {
+            away.moved((x as f32, y as f32));
+        }
         let sourced = self
             .drag_source
             .as_mut()
@@ -764,7 +770,11 @@ impl StyledContainer {
     ) -> EventResult {
         // Pressed state and focus are primary-only. Other buttons route to the press or drag gesture of a box that asked for them, and fall through untouched otherwise.
         let primary = *button == PointerButton::Primary;
-        if !primary && !self.press.accepts(button) && !self.drag.arms(button) {
+        if !primary
+            && !self.press.accepts(button)
+            && !self.drag.arms(button)
+            && !self.answers_away(button)
+        {
             let below = self.dispatch_children(event);
             if self.swallows(hit, x, y) {
                 crate::drag::claim();
@@ -821,7 +831,13 @@ impl StyledContainer {
                 .drag_source
                 .as_mut()
                 .is_some_and(|source| source.press(event, hit));
-        if tapped || dragged || sourced || focused || swallows {
+        let away = !claimed
+            && hit.contains(x as f32, y as f32)
+            && self.away.as_mut().is_some_and(|away| away.pressed(event));
+        if away {
+            crate::drag::claim();
+        }
+        if tapped || dragged || sourced || focused || swallows || away {
             EventResult::Handled
         } else {
             EventResult::Ignored
@@ -837,7 +853,11 @@ impl StyledContainer {
         button: &PointerButton,
     ) -> EventResult {
         let primary = *button == PointerButton::Primary;
-        if !primary && !self.press.accepts(button) && !self.drag.arms(button) {
+        if !primary
+            && !self.press.accepts(button)
+            && !self.drag.arms(button)
+            && !self.answers_away(button)
+        {
             return self.dispatch_children(event);
         }
         if primary {
@@ -854,6 +874,7 @@ impl StyledContainer {
         }
         if self.dispatch_children(event) == EventResult::Handled {
             self.press.cancel();
+            self.cancel_away();
             self.drag.end(None);
             return EventResult::Handled;
         }
@@ -865,11 +886,35 @@ impl StyledContainer {
         let dragged = self.drag.arms(button) && self.drag.end(released_at);
         let tapped =
             self.press.is_set() && self.press.release(event, rect, hit) == EventResult::Handled;
-        if tapped || dragged {
+        let away = self.away.is_some() && self.let_go_away(event, hit, button);
+        if tapped || dragged || away {
             EventResult::Handled
         } else {
             EventResult::Ignored
         }
+    }
+
+    fn answers_away(&self, button: &PointerButton) -> bool {
+        self.away.as_ref().is_some_and(|away| away.arms(button))
+    }
+
+    fn cancel_away(&mut self) {
+        if let Some(away) = &mut self.away {
+            away.cancel();
+        }
+    }
+
+    /// Ends a press on the box away from what it holds, which was let go away only where the box itself is what a press would find.
+    fn let_go_away(&mut self, event: &Event, hit: Rect, button: &PointerButton) -> bool {
+        let on_box = event.point().is_some_and(|(x, y)| {
+            let at = (x as f32, y as f32);
+            hit.contains(at.0, at.1)
+                && !crate::pointer::pointer_occluded()
+                && !input_region::claimed_inside(self.node, at)
+        });
+        self.away
+            .as_mut()
+            .is_some_and(|away| away.released(button, on_box))
     }
 
     /// Whether the box wants nothing from an event and can route it straight to its children, exactly as a plain container would.
@@ -878,6 +923,7 @@ impl StyledContainer {
             && !self.drag.is_set()
             && self.drag_source.is_none()
             && self.drop_zone.is_none()
+            && self.away.is_none()
             && !self.state.repaints_on_pointer()
             && !self.pointer.is_set()
             && self.on_key.is_none()
@@ -1615,6 +1661,7 @@ impl StyledContainer {
     /// Drops everything that meant *the pointer is inside this box*: hover, the pressed look, and a tap still waiting for a release within the bounds. Deliberately not the drag — that one is measured from the press and does not care where the pointer has wandered to.
     fn end_containment(&mut self) {
         self.press.cancel();
+        self.cancel_away();
         self.set_active(false);
         if self.tracks_hover() && self.state.is_hovered.get() {
             self.state.is_hovered.set(false);
@@ -1950,7 +1997,16 @@ impl StyledContainer {
         self
     }
 
-    /// Runs `f` as a stroke of the primary button or the secondary one begins on this box, once, as the button goes down: what a press away from an overlay asks it to close with, since a hand that presses away and moves on never lets go over it.
+    /// Runs `f` for a press on this box that nothing it holds takes, by the primary button or the secondary one, when `press_away` says: what a backdrop puts away what stands on it with. A press let go over something drawn in front of the box, or over what it holds, is let go off it.
+    pub fn on_press_away(mut self, press_away: PressAway, f: impl Into<KeptHandler>) -> Self {
+        if press_away != PressAway::Holds {
+            self.away = Some(AwayGesture::new(press_away, f.into()));
+            self.mark_interactive(Answering::Operated);
+        }
+        self
+    }
+
+    /// Runs `f` as a stroke of the primary button or the secondary one begins on this box, once, as the button goes down.
     #[track_caller]
     pub fn on_press_start(self, f: impl Into<KeptHandler>) -> Self {
         let f = f.into();

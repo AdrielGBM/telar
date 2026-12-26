@@ -1456,6 +1456,38 @@ pub(crate) fn pierced(node: NodeId, x: f32, y: f32) -> bool {
         && decision_below(node, x, y) == Some(InputMode::Transparent)
 }
 
+/// Whether a box inside `node` takes the point `at`, in the space `node` is laid out in, from it as a press there would find it: one a person operates, or an opaque one nothing pierces.
+pub(crate) fn claimed_inside(node: NodeId, at: (f32, f32)) -> bool {
+    let (x, y) = to_surface(node, at);
+    let inside = |claim: NodeId| claim != node && is_inside(claim, node) && receives_input(claim);
+    // Read first and tested outside the borrow, since where a box is drawn reads the registry again.
+    let (answers, opaque) = with_input_ref(|r| {
+        let answers: Vec<_> = r
+            .answers
+            .iter()
+            .filter(|(_, answer)| answer.answering == Answering::Operated)
+            .map(|(&node, answer)| (node, answer.rect))
+            .collect();
+        let opaque: Vec<_> = r
+            .declared
+            .iter()
+            .filter(|d| d.mode == InputMode::Opaque)
+            .map(|d| (d.node, d.rect))
+            .collect();
+        (answers, opaque)
+    });
+    let drawn_at =
+        |claim: NodeId, area: Rect| drawn(claim, area).is_some_and(|shape| shape.contains(x, y));
+    answers
+        .into_iter()
+        .any(|(claim, rect)| inside(claim) && drawn_at(claim, target_area(claim, rect.peek())))
+        || opaque.into_iter().any(|(claim, rect)| {
+            inside(claim)
+                && drawn_at(claim, rect.peek())
+                && from_surface(claim, (x, y), false).is_some_and(|(x, y)| !pierced(claim, x, y))
+        })
+}
+
 pub(crate) fn covers(
     node: NodeId,
     layout: Rect,

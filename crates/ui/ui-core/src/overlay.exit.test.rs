@@ -76,7 +76,7 @@ impl Page {
                         LayoutStyle::new(),
                         move |_: crate::CloseRequest| open.set(false),
                         Modality::Modal,
-                        PressAway::Dismisses,
+                        PressAway::DismissesOnRelease,
                         move || {
                             let answer = button("Inside");
                             inside.set(answer.focus_id());

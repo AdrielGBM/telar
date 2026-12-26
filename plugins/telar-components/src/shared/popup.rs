@@ -288,7 +288,7 @@ pub(crate) fn popup(
             let sheet = Sheet {
                 size,
                 dismiss: Handler::from(move |_: CloseRequest| dismiss.run()),
-                press_away: PressAway::Dismisses,
+                press_away: PressAway::DismissesOnPress,
                 scrim: Scrim::OnSheet,
                 on_arrived: None,
             };

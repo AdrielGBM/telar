@@ -891,7 +891,7 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
         LayoutStyle::new(),
         move |_: crate::CloseRequest| counted.set(counted.get() + 1),
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(inside)]),
     )
     .unwrap();
@@ -942,7 +942,7 @@ fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(close), Box::new(body)]),
     )
     .unwrap();
@@ -994,7 +994,7 @@ fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothi
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(dialog)]),
     )
     .unwrap();
@@ -1034,7 +1034,7 @@ fn a_marked_start_wins_over_a_box_that_takes_focus() {
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(dialog)]),
     )
     .unwrap();
@@ -1058,7 +1058,7 @@ fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(dialog)]),
     )
     .unwrap();
@@ -1085,7 +1085,7 @@ fn a_dismissable_overlay_up_before_any_key_shows_no_ring() {
         LayoutStyle::new(),
         |_: crate::CloseRequest| {},
         Modality::Modal,
-        PressAway::Dismisses,
+        PressAway::DismissesOnRelease,
         || Ok(vec![Box::new(inside)]),
     )
     .unwrap();
@@ -1101,7 +1101,9 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    for (press_away, closed_by_the_press) in [(PressAway::Dismisses, 1), (PressAway::Holds, 0)] {
+    for (press_away, closed_by_the_press) in
+        [(PressAway::DismissesOnRelease, 1), (PressAway::Holds, 0)]
+    {
         reset_layout_runtime();
         focus::clear();
         let asked = Rc::new(Cell::new(0u32));

@@ -223,5 +223,5 @@ col
     col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
     if $asked.is_some()
-        overlay on_dismiss:on_dismiss owned_by:area
+        overlay on_dismiss:on_dismiss press_away:dismisses_on_press owned_by:area
             children panel

@@ -27,7 +27,7 @@ fn overlay(
             style,
             |_: crate::CloseRequest| {},
             Modality::Modal,
-            PressAway::Dismisses,
+            PressAway::DismissesOnRelease,
             content,
         ),
         Kind::DismissableModeless => Overlay::dismissable(

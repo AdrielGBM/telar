@@ -1395,7 +1395,8 @@ fn a_click_through_overlay_takes_no_pointer_and_nothing_asks_it_to_close() {
 fn a_disclosed_overlay_is_modeless_leaves_the_keyboard_and_closes_on_a_press_away_unless_said() {
     let code = transpiled("overlay disclosed on_dismiss:close owned_by:anchor\n    text \"x\"\n");
     assert!(
-        code.contains("Overlay::disclosed(") && code.contains("::telar::PressAway::Dismisses, ||"),
+        code.contains("Overlay::disclosed(")
+            && code.contains("::telar::PressAway::DismissesOnPress, ||"),
         "{code}"
     );
     assert!(code.contains(".owned_by(anchor)"), "{code}");
@@ -1425,10 +1426,11 @@ fn modality_says_whether_an_overlay_holds_the_page_and_sets_what_a_press_away_do
     );
     assert!(!modeless.contains("compile_error!"), "{modeless}");
     let dismissed = transpiled(
-        "overlay on_dismiss:close modality:modeless press_away:dismisses\n    text \"x\"\n",
+        "overlay on_dismiss:close modality:modeless press_away:dismisses_on_release\n    text \"x\"\n",
     );
     assert!(
-        dismissed.contains("::telar::Modality::Modeless, ::telar::PressAway::Dismisses, ||"),
+        dismissed
+            .contains("::telar::Modality::Modeless, ::telar::PressAway::DismissesOnRelease, ||"),
         "{dismissed}"
     );
     let chosen = transpiled("overlay on_dismiss:close modality:(props.modality)\n    text \"x\"\n");

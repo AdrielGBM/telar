@@ -166,7 +166,7 @@ let panel = {
             Sheet {
                 size,
                 dismiss: dismiss.clone(),
-                press_away: PressAway::Dismisses,
+                press_away: PressAway::DismissesOnRelease,
                 scrim: Scrim::OnSheet,
                 on_arrived: None,
             },

@@ -771,8 +771,8 @@ keyboard to its dialog, which a reader hears focused, so a second Escape closes 
 It shuts nothing out: a reader still hears the page beside it, and a dialog inside
 it is a dialog that is not modal. Only a press on its own boxes is its own, and so are the wheel, a finger and a file
 dragged over them, which neither scroll the page nor land on it; a press anywhere else reaches the page,
-and puts the layer away too only where it asks to be (`PressAway::Dismisses`), a press on the control it was opened
-from excepted, which closes it with its own press. Tab walks out of it into the page and back, its controls coming
+and puts the layer away too only where it asks to be (`PressAway::DismissesOnPress` or `DismissesOnRelease`), a press
+on the control it was opened from excepted, which closes it with its own press. Tab walks out of it into the page and back, its controls coming
 after the page's (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)).
 
 | Target | While a modeless layer is up |

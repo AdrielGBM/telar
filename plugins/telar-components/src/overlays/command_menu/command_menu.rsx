@@ -15,7 +15,7 @@ use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
-use telar::{CloseRequest, ControlSize, LayoutItem, NodeId, OverlayOpen, PressAway, untrack};
+use telar::{CloseRequest, ControlSize, LayoutItem, NodeId, OverlayOpen, untrack};
 
 /// How many ems wide the command menu is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
 const WIDTH_EMS: f32 = 40.0;
@@ -180,7 +180,7 @@ col
         col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(on_dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
+        overlay on_dismiss:(on_dismiss.clone()) owned_by:anchor
             col grow:1 min_height:0 align:center justify:start track_node_id:backdrop
                     pad_top:($kept.top + $tokens.inset_top(size)) pad_bottom:($kept.bottom + pad)
                     pad_start:($kept.start + pad) pad_end:($kept.end + pad)

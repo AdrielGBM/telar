@@ -47,9 +47,9 @@ pub(crate) fn filling() -> impl Fn() -> bool + Clone + 'static {
 pub(crate) struct Sheet {
     /// How large its handle and the lane the handle stands in are drawn.
     pub size: ControlSize,
-    /// Puts the sheet away, or holds it where it stood: a swipe that throws it down, or a press on its scrim that [dismisses](PressAway::Dismisses).
+    /// Puts the sheet away, or holds it where it stood: a swipe that throws it down, or a press on its scrim as `press_away` says.
     pub dismiss: Handler<fn(CloseRequest)>,
-    /// What a press on the scrim does: puts the panel away, or [holds](PressAway::Holds) against it, for a dialog a stray press must not throw away.
+    /// What a press on the scrim does: puts the panel away as it goes down, for a menu, or once it is let go, or [holds](PressAway::Holds) against it, for a dialog a stray press must not throw away.
     pub press_away: PressAway,
     /// Where the scrim dims the page.
     pub scrim: Scrim,
@@ -115,14 +115,11 @@ pub(crate) fn standing(
         false => 1.0,
     })
     .input_opaque()
-    .presence(Transition::default());
-    let scrim = match sheet.press_away {
-        PressAway::Dismisses => {
-            let dismiss = sheet.dismiss;
-            scrim.on_press_start(move || dismiss.run(CloseRequest::new(CloseCause::PressAway)))
-        }
-        PressAway::Holds => scrim,
-    };
+    .presence(Transition::default())
+    .on_press_away(sheet.press_away, {
+        let dismiss = sheet.dismiss;
+        move || dismiss.run(CloseRequest::new(CloseCause::PressAway))
+    });
     pinned.backdrop().set(Some(scrim.layout_node()));
     let paint: Rc<dyn Fn(Rect) -> RectStyle> = Rc::new(paint);
     let on_arrived = sheet.on_arrived;

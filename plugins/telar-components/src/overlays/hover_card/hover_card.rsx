@@ -205,7 +205,7 @@ let card = {
             Sheet {
                 size,
                 dismiss: dismiss.clone(),
-                press_away: PressAway::Dismisses,
+                press_away: PressAway::DismissesOnRelease,
                 scrim: Scrim::OnSheet,
                 on_arrived: None,
             },
@@ -223,5 +223,5 @@ col align:stretch
             on_long_press:long_pressed
         children props.trigger
     if $showing
-        overlay disclosed on_dismiss:(dismiss.clone()) owned_by:trigger
+        overlay disclosed on_dismiss:(dismiss.clone()) press_away:dismisses_on_release owned_by:trigger
             children card
