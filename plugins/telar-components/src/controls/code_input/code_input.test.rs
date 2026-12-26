@@ -1,3 +1,6 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use telar::testing::{Scoped, key_with, lay_out, press, release, route, scoped};
 use telar::{AccessNode, ComponentList, Key, RwSignal, focus, relayout_if_dirty, signal};
 
@@ -6,26 +9,45 @@ use crate::{CodeInputProps, code_input};
 struct Mounted {
     tree: Scoped<ComponentList>,
     value: RwSignal<String>,
+    completed: Rc<RefCell<Vec<String>>>,
 }
 
 impl Mounted {
     fn holding(code: &str) -> Self {
+        Self::told(code, |_| {})
+    }
+
+    /// A code input holding `code`, which runs `then` with what holds it each time it tells a whole code.
+    fn told(code: &str, then: impl Fn(RwSignal<String>) + 'static) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
         let value = signal(code.to_string());
+        let completed: Rc<RefCell<Vec<String>>> = Rc::default();
+        let on_complete = {
+            let completed = Rc::clone(&completed);
+            move |code: String| {
+                completed.borrow_mut().push(code);
+                then(value);
+            }
+        };
         let tree = scoped(|| {
             let item = code_input(
                 CodeInputProps::props()
                     .label("Verification code")
                     .label_hidden(true)
                     .value(value)
+                    .on_complete(on_complete)
                     .build(),
             )
             .unwrap();
             lay_out(item.layout_node(), 600.0, 200.0);
             ComponentList::new(item)
         });
-        let mut mounted = Self { tree, value };
+        let mut mounted = Self {
+            tree,
+            value,
+            completed,
+        };
         mounted.settle();
         mounted
     }
@@ -83,6 +105,34 @@ fn a_full_code_is_typed_over_cell_by_cell_from_a_pressed_cell() {
         code.type_char(c);
     }
     assert_eq!(code.value.get(), "987656");
+}
+
+#[test]
+fn every_whole_code_the_person_leaves_is_told_and_none_the_app_writes() {
+    let mut code = Mounted::holding("12345");
+    code.press_cell(5);
+    code.type_char('6');
+    code.press_cell(0);
+    code.type_char('9');
+    assert_eq!(*code.completed.borrow(), ["123456", "923456"]);
+
+    code.press_cell(0);
+    code.type_char('9');
+    code.value.set("000000".to_string());
+    code.settle();
+    assert_eq!(code.completed.borrow().len(), 2, "the same code, or the app's");
+}
+
+#[test]
+fn a_code_cleared_as_it_is_told_is_told_again_once_typed_again() {
+    let mut code = Mounted::told("12345", |value| value.set(String::new()));
+    code.press_cell(5);
+    code.type_char('6');
+    assert_eq!(code.value.get(), "");
+    for c in "123456".chars() {
+        code.type_char(c);
+    }
+    assert_eq!(*code.completed.borrow(), ["123456", "123456"]);
 }
 
 #[test]

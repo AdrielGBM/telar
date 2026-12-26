@@ -5,11 +5,12 @@ use crate::shared;
 use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{LabelPlacement, TextInputTokens, captioned};
+use std::cell::Cell;
 use std::rc::Rc;
 use telar::focus::{AccessAction, TextSelection};
 use telar::{
     Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, RectStyle, TextKind,
-    Tone, focus, use_membership,
+    Tone, focus, untrack, use_membership,
 };
 
 /// The bullet a secret cell draws in place of what was typed.
@@ -19,7 +20,7 @@ const BULLET: char = '•';
 ///
 /// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; a phone raises its keyboard of digits for a code of digits and its full keyboard for any other, and the platform offers a code it received by text message.
 ///
-/// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it, outside its frame so the frame's color still shows, when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Filling the last cell runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
+/// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it, outside its frame so the frame's color still shows, when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Leaving every cell filled runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while the field shows an error and required while it is, and its cells are framed in the danger tone while invalid. Inside a form, a code with cells left empty is wrong ("Enter all 6 digits."), as an empty one is while required. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
@@ -53,10 +54,10 @@ pub struct Props {
     /// Draws a dot in each filled cell in place of its character, for a PIN.
     #[props(default)]
     pub secret: bool,
-    /// Runs with the whole code each time the last empty cell is filled.
+    /// Runs with the whole code each time the person changes it, by typing or pasting, and leaves every cell filled: as the last empty cell is filled, and as a character of a whole code is corrected. Not for a code the application writes, nor one pasted over itself.
     #[props(some, default)]
     pub on_complete: Option<Handler<fn(String)>>,
-    /// Fires with the whole code each time the person changes it, by typing, deleting or pasting.
+    /// Fires with what the cells hold each time the person changes it, by typing, deleting or pasting.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(String)>>,
     /// What the code's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the cell the next character goes into is framed in while the code holds the keyboard. The characters keep the ink of the region around them.
@@ -89,10 +90,36 @@ let value: Binding<String> = props
     .value
     .clone()
     .unwrap_or_else(|| signal(String::new()).into());
-let value = match props.on_change.clone() {
-    Some(on_change) => value.on_set(move |code: &String| on_change.run(code.clone())),
-    None => value,
+let completed: RwSignal<Option<String>> = signal(None);
+let value = {
+    let on_change = props.on_change.clone();
+    let changed = Rc::new(Cell::new(false));
+    let differs = Rc::clone(&changed);
+    value
+        .bind(String::clone, move |code: &mut String, typed: String| {
+            differs.set(*code != typed);
+            *code = typed;
+        })
+        .on_set(move |code: &String| {
+            if !changed.get() {
+                return;
+            }
+            if let Some(on_change) = &on_change {
+                on_change.run(code.clone());
+            }
+            if code.chars().count() == length {
+                completed.set(Some(code.clone()));
+            }
+        })
 };
+// Told once the write is over, so a handler may write the code it hears, as one that refuses it clears the cells.
+if let Some(on_complete) = props.on_complete.clone() {
+    effect(move || {
+        if let Some(code) = completed.get() {
+            untrack(|| on_complete.run(code));
+        }
+    });
+}
 let line: RwSignal<Option<FocusId>> = signal(None);
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let member = FieldMember::find();
@@ -124,20 +151,6 @@ let required = member.required();
 let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
 let described = member.description();
 let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
-effect({
-    let (on_complete, value, filled) =
-        (props.on_complete.clone(), value.clone(), filled.clone());
-    let was = std::cell::Cell::new(filled());
-    move || {
-        let now = filled();
-        if now == length && was.replace(now) < length {
-            if let Some(on_complete) = &on_complete {
-                on_complete.run(value.peek());
-            }
-        }
-        was.set(now);
-    }
-});
 let focused = move || line.get().is_some_and(focus::is_focused);
 let active = move |cell: usize| {
     let Some(selection) = line.get().and_then(focus::text_selection_state) else {
