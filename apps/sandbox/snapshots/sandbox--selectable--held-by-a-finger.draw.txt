@@ -1,0 +1,52 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              rect 137.03,16.8 35.35x16.8 fill=#14161f40
+              text 0,0 320x50.4 "Drag across these lines to select them, double-click a word or click three times for a paragraph." size=14 family=sans-serif weight=600 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,74
+              text 0,0 320x67.2 "Shift with the arrows stretches the selection; the primary modifier with A takes the whole block, and with C copies it. A run keeps its style and is copied as written." size=14 family=sans-serif weight=400 color=#14161fff lang=en span=120..141[underline=font underline-offset=font]
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,129.03,49.6
+    rect 0,0 24x24 fill=#3b5bdbff radius=12,0,12,12
+  end
+end
+element group
+  matrix 1,0,0,1,188.38,49.6
+    rect 0,0 24x24 fill=#3b5bdbff radius=0,12,12,12
+  end
+end
+element group
+  matrix 1,0,0,1,80,81
+    rect 0,0 181x57 fill=#ffffffff border=1 border-color=#e2e5eeff radius=6
+    element button
+      element group
+        matrix 1,0,0,1,22,1
+          text 0,20 35x16.8 "Copy" size=14 family=sans-serif weight=400 color=#14161fff
+        end
+      end
+    end
+    element button
+      element group
+        matrix 1,0,0,1,99,1
+          text 0,20 60x16.8 "Select all" size=14 family=sans-serif weight=400 color=#14161fff
+        end
+      end
+    end
+  end
+end

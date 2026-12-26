@@ -6,6 +6,7 @@
 //!
 //! A document selects its text itself: there a block's element is only marked ([`renderer_core::Element::selectable`]), and what the person selected is reported and held here ([`follow_document`]) with no band drawn for it, so the rows it ends in stay built and a copy takes the words it takes everywhere else.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::ops::Range;
 use std::rc::Rc;
@@ -14,15 +15,17 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
 use platform_core::{
-    DocumentSelection, Key, ModifiersState, NamedKey, TextPlace, TextWay, keyboard_convention,
+    DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace, TextWay,
+    keyboard_convention,
 };
-use reactive_core::{ReadSignal, RwSignal, memo, reads_state, signal};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, memo, reads_state, signal};
 use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use ui_tree::EventResult;
 
 use crate::cap_band::CapBandCache;
 use crate::caret_keys::{CaretKey, Reach};
+use crate::edge_scroll::{EdgeScroll, Holding};
 use crate::input_region::document_position;
 use crate::layout_item::LayoutItem;
 use crate::text_edit::{
@@ -51,7 +54,7 @@ enum TablePart {
 #[derive(Default)]
 struct Selections {
     /// What each box marked [`selectable`](Selectable::selectable) says of the text in it.
-    marks: Marks<Rc<dyn Fn() -> bool>>,
+    marks: Marks<Mark>,
     holders: Marks<()>,
     paragraphs: Marks<Rc<Paragraph>>,
     /// The boxes that [copy](Selectable::copies) words of their own, each as a paragraph of one character that stands for all it holds.
@@ -64,7 +67,16 @@ struct Selections {
     /// Keeps the bands on the paragraphs the selection covers as layout moves, brings and takes them, while one is held.
     follows: Option<RelayoutHook>,
     pressed: bool,
+    /// Where a finger that may be tapping landed, off the text of every block: lifted there it lets the selection go, and moved away it scrolled and leaves it.
+    tapping: Option<(f32, f32)>,
     made: u64,
+}
+
+/// What a box marked [`selectable`](Selectable::selectable) says of its text, and the owner it was built under, whose theme and language what is drawn over the block follows.
+#[derive(Clone)]
+struct Mark {
+    selects: Rc<dyn Fn() -> bool>,
+    owner: Option<OwnerId>,
 }
 
 /// Forgets every block and paragraph, for a tree being replaced wholesale.
@@ -103,9 +115,13 @@ pub trait Selectable: LayoutItem + Sized {
     /// While `selects` reads false, the text is left out of the block around: passed over by a selection that runs across it, in no copy, with no text cursor over it, as the numbers beside the lines of code are. The nearest box that says either wins.
     fn selectable(self, selects: impl Fn() -> bool + 'static) -> Self {
         let selects: Rc<dyn Fn() -> bool> = Rc::new(selects);
-        mark(self.layout_node(), Rc::clone(&selects), |s| &mut s.marks);
+        let said = Mark {
+            selects: Rc::clone(&selects),
+            owner: current_owner(),
+        };
+        mark(self.layout_node(), said, |s| &mut s.marks);
         if reads_state(|| selects()).1 {
-            let is_first = std::cell::Cell::new(true);
+            let is_first = Cell::new(true);
             reactive_core::effect(move || {
                 selects();
                 if !is_first.replace(false) {
@@ -134,26 +150,26 @@ pub(crate) fn selecting_of(node: NodeId) -> Selecting {
     if stand_in(node).is_some() && is_selected_at(node) {
         return Selecting::Whole;
     }
-    match mark_of(node).map(|selects| selects()) {
+    match mark_of(node).map(|mark| (mark.selects)()) {
         Some(true) => Selecting::Text,
         Some(false) => Selecting::Nothing,
         None => Selecting::Inherited,
     }
 }
 
-fn mark_of(node: NodeId) -> Option<Rc<dyn Fn() -> bool>> {
-    with_selections_ref(|s| s.marks.get(&node).map(|(_, selects)| Rc::clone(selects)))
+fn mark_of(node: NodeId) -> Option<Mark> {
+    with_selections_ref(|s| s.marks.get(&node).map(|(_, mark)| mark.clone()))
 }
 
 fn starts_block(node: NodeId) -> bool {
-    mark_of(node).is_some_and(|selects| selects())
+    mark_of(node).is_some_and(|mark| (mark.selects)())
 }
 
 /// Whether the text of `node` is text a block selects, as the nearest box at or above it that says so says.
 fn is_selected_at(node: NodeId) -> bool {
     crate::input_region::lineage(node)
         .find_map(mark_of)
-        .is_some_and(|selects| selects())
+        .is_some_and(|mark| (mark.selects)())
 }
 
 /// Notes what `node`, given `role`, is of a table: the cells of a row are copied on one line, a tab between them.
@@ -459,15 +475,34 @@ impl Laid {
         self.lines.get(self.row_of(at)).is_some_and(|line| line.rtl)
     }
 
+    fn row_top(&self, row: usize) -> f32 {
+        self.origin.1 + row as f32 * self.row_h
+    }
+
     fn row_middle(&self, row: usize) -> f32 {
-        self.origin.1 + (row as f32 + 0.5) * self.row_h
+        self.row_top(row) + 0.5 * self.row_h
+    }
+
+    /// Where a selection's `edge` at `at` is drawn: the x beside the letter it takes there, the row that letter is on, and whether the letter runs right to left.
+    fn edge_at(&self, at: usize, edge: Edge) -> (f32, usize, bool) {
+        let of = |cluster: &TextCluster| match edge {
+            Edge::Start => (cluster.bytes.start == at).then(|| cluster.leading_x()),
+            Edge::End => (cluster.bytes.end == at).then(|| cluster.trailing_x()),
+        };
+        let rows = self.lines.iter().enumerate();
+        let taken = rows.flat_map(|(row, line)| line.clusters.iter().map(move |at| (row, at)));
+        taken
+            .filter_map(|(row, cluster)| Some((of(cluster)?, row, cluster.is_rtl())))
+            .map(|(x, row, is_rtl)| (self.origin.0 + x, row, is_rtl))
+            .next()
+            .unwrap_or_else(|| (self.x_of(at), self.row_of(at), self.rtl_at(at)))
     }
 
     /// The rects the band behind `range` covers, one for each stretch of a line it holds, where a right-to-left run inside a line splits it.
     pub(crate) fn bands(&self, range: Range<usize>) -> Vec<Rect> {
         let mut bands = Vec::new();
         for (row, line) in self.lines.iter().enumerate() {
-            let top = self.origin.1 + row as f32 * self.row_h;
+            let top = self.row_top(row);
             let mut run: Option<(f32, f32)> = None;
             let mut close = |run: &mut Option<(f32, f32)>| {
                 if let Some((left, right)) = run.take() {
@@ -500,16 +535,16 @@ enum Stop {
     Row { list: NodeId, key: u64 },
 }
 
-/// One end of a paragraph, of a row or of a whole block.
+/// One end of a paragraph, of a row, of a whole block or of what is selected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Edge {
+pub(crate) enum Edge {
     Start,
     End,
 }
 
 /// A place in a block's text: a paragraph and a byte of it, or an edge of a row that is not built, whose paragraphs nothing knows yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Spot {
+pub(crate) enum Spot {
     In { paragraph: NodeId, at: usize },
     Row { list: NodeId, key: u64, edge: Edge },
 }
@@ -988,7 +1023,7 @@ fn spot_in(paragraph: &Paragraph, inside: Option<NodeId>, byte: Option<usize>, e
 
 /// The selection a surface holds: the block it is in, where it started and where it reaches now.
 #[derive(Clone)]
-struct Selected {
+pub(crate) struct Selected {
     block: NodeId,
     /// What the block held as it was last read, which places what left among what is still there. Read again by [`standing`] before anything is decided by it.
     order: Rc<Order>,
@@ -1000,6 +1035,8 @@ struct Selected {
     goal_x: Option<f32>,
     /// A move of the focus out of a row that is not built, made once it is.
     awaiting: Option<Move>,
+    /// Whether a finger made it, which works it with [handles](crate::selection_handles) where a mouse and a keyboard need none.
+    by_finger: bool,
 }
 
 /// A move a caret key makes: `key` reaching `reach` to the side `way`.
@@ -1157,9 +1194,30 @@ fn bands_of(selected: &Selected) -> Vec<(Rc<Paragraph>, Band)> {
         .collect()
 }
 
+/// The block a finger selected in and what of it, for what is drawn over it.
+#[derive(Clone, Copy)]
+pub(crate) struct Handled {
+    pub(crate) block: NodeId,
+    /// The owner the block was built under.
+    pub(crate) owner: OwnerId,
+    pub(crate) ends: (Spot, Spot),
+}
+
 impl Selected {
     fn ends(&self) -> (Spot, Spot) {
         self.order.ordered(self.anchor, self.focus)
+    }
+
+    /// What it hands the handles, or `None` where it has none: nothing is selected, a finger did not make it, or a document draws it.
+    fn handled(&self) -> Option<Handled> {
+        let ends = self.ends();
+        let has_handles = self.by_finger && ends.0 != ends.1 && !ui_tree::element_capture();
+        let owner = mark_of(self.block)?.owner?;
+        has_handles.then_some(Handled {
+            block: self.block,
+            owner,
+            ends,
+        })
     }
 
     /// What it takes of the paragraph on `node`, whose text starts at `place`, or `None` for one outside it.
@@ -1254,6 +1312,7 @@ fn hold(selected: Option<Selected>) {
         .iter()
         .map(|(paragraph, _)| Rc::as_ptr(paragraph))
         .collect();
+    let handled = selected.as_ref().and_then(Selected::handled);
     let follows = match (&selected, with_selections(|s| s.follows.take())) {
         (Some(_), None) => Some(follow_layout()),
         (Some(_), follows) => follows,
@@ -1280,11 +1339,12 @@ fn hold(selected: Option<Selected>) {
             }
         }
     });
+    crate::selection_handles::follow(handled);
 }
 
 /// Holds the selection again over the paragraphs as they stand after each layout pass, until the hook is dropped: one that arrived among those selected is drawn selected, and an end whose paragraph left is found another place while its neighbors are still known.
 fn follow_layout() -> RelayoutHook {
-    let seen = std::cell::Cell::new(layout_reactive::layout_passes());
+    let seen = Cell::new(layout_reactive::layout_passes());
     layout_reactive::on_relayout(move || {
         let passes = layout_reactive::layout_passes();
         if seen.replace(passes) != passes {
@@ -1303,15 +1363,42 @@ pub(crate) fn clear() {
     }
 }
 
-/// Runs `dispatch` over a primary press and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own, or a document holds it and says itself when it goes.
-pub(crate) fn pressing<R>(dispatch: impl FnOnce() -> R) -> R {
-    with_selections(|s| s.pressed = false);
+/// Runs `dispatch` over a primary press at `at` and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own, or a document holds it and says itself when it goes. A finger has not said yet whether it taps or scrolls: it lets go as it [lifts](tap).
+pub(crate) fn pressing<R>(
+    source: &PointerSource,
+    at: (f32, f32),
+    dispatch: impl FnOnce() -> R,
+) -> R {
+    with_selections(|s| {
+        s.pressed = false;
+        s.tapping = None;
+    });
     let answer = dispatch();
     let landed = with_selections(|s| std::mem::take(&mut s.pressed));
-    if !landed && !ui_tree::element_capture() {
-        clear();
+    if landed || ui_tree::element_capture() {
+        return answer;
+    }
+    match source {
+        PointerSource::Mouse => clear(),
+        PointerSource::Touch { .. } => with_selections(|s| s.tapping = Some(at)),
     }
     answer
+}
+
+/// Hears a finger that landed off the text of every block move or lift: one that lifts where it landed was a tap, which lets the selection go, and one that moved away was not.
+pub(crate) fn tap(event: &Event) {
+    match event {
+        Event::PointerMoved { x, y, .. } => {
+            let at = (*x as f32, *y as f32);
+            with_selections(|s| {
+                s.tapping = s
+                    .tapping
+                    .filter(|from| (at.0 - from.0).hypot(at.1 - from.1) <= platform_core::TAP_SLOP);
+            });
+        }
+        Event::PointerReleased { .. } if with_selections(|s| s.tapping.take()).is_some() => clear(),
+        _ => {}
+    }
 }
 
 /// What a press on `paragraph` lands on, the block that is selected in and what the block holds, or `None` where it is in none or is inside a control of one.
@@ -1359,7 +1446,7 @@ fn run_at(text: &str, hit: Hit, granularity: Granularity) -> Range<usize> {
     }
 }
 
-/// A primary press at `(x, y)`, in the space `paragraph`'s leaf is laid out in: selects the run `granularity` takes there, or with `extending` stretches the selection the block holds to it. Answers whether a block selects the paragraph, so a drag from there goes on stretching it ([`drag_to`]).
+/// A primary press at `(x, y)`, in the space `paragraph`'s leaf is laid out in: selects the run `granularity` takes there, or with `extending` stretches the selection the block holds to it. Answers whether a block selects the paragraph, so a drag from there goes on stretching it ([`Dragging`]).
 pub(crate) fn press(
     paragraph: &Paragraph,
     x: f32,
@@ -1397,16 +1484,63 @@ pub(crate) fn press(
         origin,
         goal_x: None,
         awaiting: None,
+        by_finger: false,
     }));
     with_selections(|s| s.pressed = true);
     true
 }
 
-/// The pointer moved while the press that made the selection is held: the selection runs from what the press took to where the pointer is now, a whole word or paragraph at a time where `granularity`, what the press took, is one.
-pub(crate) fn drag_to(granularity: Granularity) {
-    let Some((sx, sy)) = crate::pointer::pointer_position() else {
+/// A finger held at `(x, y)`, in the space `paragraph`'s leaf is laid out in: selects the word there, worked from then on with handles.
+pub(crate) fn hold_word(paragraph: &Paragraph, x: f32, y: f32) {
+    if !press(paragraph, x, y, Granularity::Word, false) {
         return;
-    };
+    }
+    with_selections(|s| s.tapping = None);
+    hold(
+        with_selections_ref(|s| s.selected.clone()).map(|held| Selected {
+            by_finger: true,
+            ..held
+        }),
+    );
+}
+
+/// The press of a mouse that made the selection, held: the selection follows the pointer, and what holds the text scrolls while the pointer is past its edge.
+pub(crate) struct Dragging {
+    granularity: Granularity,
+    at: Rc<Cell<(f32, f32)>>,
+    scroll: Rc<EdgeScroll>,
+}
+
+impl Dragging {
+    /// `granularity` is what the press took, which the drag goes on by.
+    pub(crate) fn new(granularity: Granularity) -> Self {
+        let at = Rc::new(Cell::new((0.0, 0.0)));
+        let pointed = Rc::clone(&at);
+        let scroll = EdgeScroll::new(
+            Holding::Past,
+            || moving_in().into_iter().collect(),
+            move || drag_to(pointed.get(), granularity),
+        );
+        Self {
+            granularity,
+            at,
+            scroll,
+        }
+    }
+
+    /// The pointer moved.
+    pub(crate) fn follow(&self) {
+        let Some(at) = crate::pointer::pointer_position() else {
+            return;
+        };
+        self.at.set(at);
+        drag_to(at, self.granularity);
+        self.scroll.follow(at);
+    }
+}
+
+/// Runs the selection from what the press that made it took to the surface point `(sx, sy)`, a whole word or paragraph at a time where `granularity` is one.
+fn drag_to((sx, sy): (f32, f32), granularity: Granularity) {
     let Some(mut held) = standing() else {
         return;
     };
@@ -1423,6 +1557,100 @@ pub(crate) fn drag_to(granularity: Granularity) {
     held.goal_x = None;
     held.awaiting = None;
     hold(Some(held));
+}
+
+/// Takes the selection by its `edge`, which [`stretch_to`] then moves while the other stays, answering what was selected so [`put_back`] may undo it.
+pub(crate) fn take_edge(edge: Edge) -> Option<Selected> {
+    let held = standing()?;
+    let (start, end) = held.ends();
+    let (anchor, focus) = match edge {
+        Edge::Start => (end, start),
+        Edge::End => (start, end),
+    };
+    hold(Some(Selected {
+        anchor,
+        focus,
+        origin: (anchor, anchor),
+        goal_x: None,
+        awaiting: None,
+        ..held.clone()
+    }));
+    Some(held)
+}
+
+/// Moves the edge [taken](take_edge) to the letter nearest the surface point `(x, y)`, past the other edge too, but never onto it: something is always left selected.
+pub(crate) fn stretch_to((x, y): (f32, f32)) {
+    let Some(mut held) = standing() else {
+        return;
+    };
+    let Some((low, high)) = run_under(&held.order, x, y, Granularity::Cluster) else {
+        return;
+    };
+    held.focus = match held.order.ordered(low, held.anchor).0 == low {
+        true => low,
+        false => high,
+    };
+    if held.order.place_of(held.focus) != held.order.place_of(held.anchor) {
+        hold(Some(held));
+    }
+}
+
+/// Selects again what `held` did, as that stands now.
+pub(crate) fn put_back(held: Selected) {
+    with_selections(|s| s.selected = Some(held));
+    hold(standing());
+}
+
+/// The paragraph the edge that moves is in.
+pub(crate) fn moving_in() -> Option<NodeId> {
+    with_selections_ref(|s| match s.selected.as_ref()?.focus {
+        Spot::In { paragraph, .. } => Some(paragraph),
+        Spot::Row { list, .. } => Some(list),
+    })
+}
+
+/// Where one edge of a selection is drawn on the surface.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct EdgeLine {
+    /// The top and the foot of the row it is on, beside the letter it takes there.
+    pub(crate) top: (f32, f32),
+    pub(crate) foot: (f32, f32),
+    /// Whether what is selected lies to its left.
+    pub(crate) closes: bool,
+    /// Whether the scroll areas around leave it in view.
+    pub(crate) in_view: bool,
+}
+
+/// Where the selection's `edge`, at `spot`, is drawn, read reactively: the caller runs again as its paragraph changes, is laid out anew or scrolls. `None` in a row that is not built.
+pub(crate) fn use_edge_line(spot: Spot, edge: Edge) -> Option<EdgeLine> {
+    let Spot::In {
+        paragraph: node,
+        at,
+    } = spot
+    else {
+        return None;
+    };
+    for viewport in crate::scroll_viewports_of(node) {
+        let (x, y) = viewport.offset();
+        let _ = (x.get(), y.get());
+        let _ = layout_reactive::layout_signal(viewport.area()).map(|rect| rect.get());
+    }
+    let laid = paragraph(node)?.laid();
+    let (x, row, is_rtl) = laid.edge_at(floor_boundary(&laid.text, at), edge);
+    let top = laid.row_top(row);
+    let closes = (edge == Edge::End) != is_rtl;
+    let inside = match closes {
+        true => x - 0.5,
+        false => x + 0.5,
+    };
+    let on_surface = |x, y| crate::input_region::to_surface(node, (x, y));
+    let middle = on_surface(inside, laid.row_middle(row));
+    Some(EdgeLine {
+        top: on_surface(x, top),
+        foot: on_surface(x, top + laid.row_h),
+        closes,
+        in_view: crate::input_region::from_surface(node, middle, true).is_some(),
+    })
 }
 
 /// The paragraph `order` holds nearest the surface point `(sx, sy)`, with the edges of the run `granularity` takes there: the start of a paragraph the point is above, the end of the last one past them all.
@@ -1523,6 +1751,7 @@ pub(crate) fn follow_document(selection: Option<DocumentSelection>) -> bool {
             origin: (start, end),
             goal_x: None,
             awaiting: None,
+            by_finger: false,
         })
     });
     let held = with_selections_ref(|s| s.selected.is_some());
@@ -1652,7 +1881,8 @@ pub(crate) fn key(key: &Key, mods: &ModifiersState) -> EventResult {
     }
 }
 
-fn select_all() -> EventResult {
+/// Selects all of the block the selection is in, or that the control holding the keyboard is in where nothing is selected.
+pub(crate) fn select_all() -> EventResult {
     let block = with_selections_ref(|s| s.selected.as_ref().map(|held| held.block)).or_else(|| {
         let focused = crate::focus::current().and_then(crate::focus::node_of)?;
         let lineage: Vec<NodeId> = crate::input_region::lineage(focused).collect();
@@ -1674,6 +1904,7 @@ fn select_all() -> EventResult {
         origin: (anchor, focus),
         goal_x: None,
         awaiting: None,
+        by_finger: with_selections_ref(|s| s.selected.as_ref().is_some_and(|held| held.by_finger)),
     }));
     EventResult::Handled
 }

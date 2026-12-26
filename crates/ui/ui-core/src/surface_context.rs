@@ -35,6 +35,7 @@ use crate::loading::LoadingClockContext;
 use crate::named_overlay::NamedOverlaysContext;
 use crate::presence::ExitsContext;
 use crate::scroll_viewports::ViewportsContext;
+use crate::selection_handles::SelectionHandlesContext;
 use crate::shortcut_keys::ShortcutTablesContext;
 use crate::surface_font::SurfaceFontContext;
 use crate::surface_links::SurfaceLinksContext;
@@ -102,6 +103,7 @@ surface_worlds! {
     font: SurfaceFontContext,
     text_metrics: TextMetricsContext,
     text_selection: TextSelectionContext,
+    selection_handles: SelectionHandlesContext,
     window_commands: WindowCommandContext,
     direction: DirectionContext,
     locale: LocaleContext,

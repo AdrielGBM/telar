@@ -414,6 +414,15 @@ nothing around it; a finger dragged scrolls, as it does over any page. The point
 text a block selects. A press on a block is still the press of the box it lands in, so a card made of
 selectable text keeps its tap.
 
+What a finger selected gets a handle at each end and a bar beside it, on every target that draws its own selection.
+Dragging a handle stretches the selection from that end, past the other one too, into the paragraphs around and into
+what a scroll area shows as the finger rests near its edge; Escape mid-drag puts the selection back. The bar offers
+Copy, which lets the selection go once it is on the clipboard, and Select all, which takes the block. It takes no
+focus, a reader finds its two buttons after the block, and it stands on the theme's `surface`, `border` and
+`radius_surface`, the handles in its `primary`. Escape, Back and a tap elsewhere put all of it away; a finger that
+scrolls does not. Its words are `copy` and `select_all` under `[telar]` in the application's catalog, which carries
+English, Spanish and Arabic already. A mouse dragged past the edge of a scroll area scrolls it as it selects.
+
 Once something is selected, keys nothing focused took act on it: Shift with the arrows, the word chords,
 Home and End and the edge chords of the keyboard convention stretch it as they would a field's selection,
 from one paragraph into the next at their ends; `Mod+A` takes all of the block the selection is in, or the

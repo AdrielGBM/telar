@@ -20,7 +20,7 @@ use crate::text_edit::Granularity;
 use crate::text_fit::Fitting;
 use crate::text_links::TextLinks;
 use crate::text_runs::{Runs, TextRun};
-use crate::text_selection::Paragraph;
+use crate::text_selection::{Dragging, Paragraph};
 
 /// What a text was last measured from: its string, its declared style, what of its spans changes its extent, and the fit it asked for with the surface that fit read.
 type Measured = (
@@ -465,7 +465,7 @@ fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
 #[derive(Default)]
 struct Selecting {
     presses: PressRun,
-    drag: Option<Granularity>,
+    drag: Option<Dragging>,
     held: Option<Held>,
     cursor: Option<crate::cursor::CursorClaim>,
 }
@@ -597,7 +597,7 @@ impl Text {
                             granularity,
                             extending,
                         )
-                        .then_some(granularity);
+                        .then(|| Dragging::new(granularity));
                     }
                     PointerSource::Touch { .. } => self.hold(x, y),
                 }
@@ -605,8 +605,8 @@ impl Text {
             }
             Event::PointerMoved { x, y, source } => {
                 let (x, y) = (*x as f32, *y as f32);
-                if let Some(granularity) = self.selecting.drag {
-                    crate::text_selection::drag_to(granularity);
+                if let Some(drag) = &self.selecting.drag {
+                    drag.follow();
                 }
                 if let Some(held) = &self.selecting.held
                     && !held.fired.get()
@@ -644,7 +644,7 @@ impl Text {
             let paragraph = Rc::clone(&self.paragraph);
             move || {
                 fired.set(true);
-                crate::text_selection::press(&paragraph, x, y, Granularity::Word, false);
+                crate::text_selection::hold_word(&paragraph, x, y);
             }
         });
         self.selecting.held = Some(Held {

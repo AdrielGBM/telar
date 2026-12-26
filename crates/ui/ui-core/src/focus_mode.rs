@@ -9,7 +9,7 @@ use crate::focus;
 ///
 /// Both modes let the keyboard go when a primary press lands on nothing focusable: focus is only ever *taken*, by a press on a focusable or by Tab, so without this a field clicked away from keeps the caret, eats the keys and tells an application asking [`text_entry_focused`](crate::focus::text_entry_focused) that somebody is still typing.
 ///
-/// Both also hand the surface's text selection ([`crate::text_selection`]) what the tree leaves: a primary press that lands on no selectable text lets it go, and a key nothing took may copy, stretch or widen it.
+/// Both also hand the surface's text selection ([`crate::text_selection`]) what the tree leaves: a primary press that lands on no selectable text lets it go, a finger's as it lifts where it landed, and a key nothing took may copy, stretch or widen it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FocusMode {
     /// The tree holds a keyboard of its own, as a window's does: Tab with nothing focused moves to the first focusable, or Shift+Tab to the last, unless the tree takes the key itself.
@@ -30,12 +30,15 @@ impl FocusMode {
             x,
             y,
             button: PointerButton::Primary,
+            source,
             ..
         } = event
         {
-            focus::blur_from_pointer(*x as f32, *y as f32);
-            return crate::text_selection::pressing(|| dispatch(event));
+            let at = (*x as f32, *y as f32);
+            focus::blur_from_pointer(at.0, at.1);
+            return crate::text_selection::pressing(source, at, || dispatch(event));
         }
+        crate::text_selection::tap(event);
         match event {
             // Tab is answered by the box that holds focus, which leaves the first one: with nothing focused the key reaches nobody. Asked last, so a control that wants Tab for itself has already taken it.
             Event::KeyPressed {

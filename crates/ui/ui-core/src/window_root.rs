@@ -38,7 +38,7 @@ impl WindowRoot {
 
 impl Component for WindowRoot {
     fn view(&self) -> RenderNode {
-        self.content.view()
+        RenderNode::group([self.content.view(), crate::selection_handles::drawn()])
     }
 
     /// Lays out first, then passes the resize on, so anything that has to run once the tree has real rects — a first-layout autofocus — sees it in that order.

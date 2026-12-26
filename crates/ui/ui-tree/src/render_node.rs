@@ -266,6 +266,12 @@ impl RenderNode {
         }
     }
 
+    /// Children drawn over every overlay, those opened from inside another included, whichever of them opened last.
+    pub fn over_everything(children: impl IntoIterator<Item = RenderNode>) -> Self {
+        let within = Self::overlay(children);
+        (1..crate::segment::OVERLAY_LEVELS).fold(within, |within, _| Self::overlay([within]))
+    }
+
     /// A layer fixed over the page (see [`RenderNode::Fixed`]).
     pub fn fixed(children: impl IntoIterator<Item = RenderNode>) -> Self {
         Self::Fixed {

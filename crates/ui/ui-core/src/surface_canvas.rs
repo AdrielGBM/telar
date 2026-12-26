@@ -90,6 +90,23 @@ impl Component for SurfaceRoot {
     }
 }
 
+/// A tree with what is drawn over a selection a finger made on its surface.
+struct UnderHandles<C>(C);
+
+impl<C: Component> Component for UnderHandles<C> {
+    fn view(&self) -> RenderNode {
+        RenderNode::group([self.0.view(), crate::selection_handles::drawn()])
+    }
+
+    fn on_event(&mut self, event: &Event) -> EventResult {
+        self.0.on_event(event)
+    }
+
+    fn debug_name(&self) -> &'static str {
+        self.0.debug_name()
+    }
+}
+
 impl SurfaceCanvas {
     /// Builds `build`'s content on a new surface of `size` logical units, filling it. The canvas holds a keyboard of its own, as a window's does: Tab with nothing focused moves to the first focusable, or Shift+Tab to the last, unless the tree takes the key itself, and Tab past the last focusable follows the [`FocusBoundary`](platform_core::FocusBoundary) of its conventions. For a canvas drawn inside another tree's focus order, build a [`NestedCanvas`] instead.
     ///
@@ -152,7 +169,7 @@ impl SurfaceCanvas {
             }
             let _scope = root_scope();
             let (component, root) = build()?;
-            Ok::<_, LayoutError>((ComponentList::new(component), root, signals))
+            Ok::<_, LayoutError>((ComponentList::new(UnderHandles(component)), root, signals))
         })?;
         let (size, safe_area, scale) = signals;
         Ok(Self {

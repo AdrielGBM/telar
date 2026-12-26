@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::cmp::Reverse;
 use std::ops::Range;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,39 +14,23 @@ use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{Cursor, PointerButton};
 use reactive_core::{
-    OwnerId, Reactive, RwSignal, Timer, clock_now, dispose_owner, effect, on_cleanup, root_scope,
-    run_after, signal, untrack,
+    OwnerId, Reactive, RwSignal, Timer, dispose_owner, effect, on_cleanup, root_scope, run_after,
+    signal, untrack,
 };
-use web_time::Instant;
 
 use crate::Axis;
 use crate::context::layout_signal;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
+use crate::edge_scroll::{EdgeScroll, Holding};
 use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
-use crate::input_region::{
-    DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
-};
+use crate::input_region::{DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface};
 use crate::layout_item::LayoutItem;
 use crate::reorder::{Run, insertion_index, item_lines};
-use crate::scroll_area::{ScrollViewport, Travel};
-use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
 
 /// How long the pointer rests on one item of an area before the area hears it was [held there](DropArea::on_hold).
 const HOLD_DELAY: Duration = Duration::from_millis(700);
-
-/// How far in from a scroll area's edge the pointer starts scrolling it, or a quarter of the area where that is less.
-const SCROLL_EDGE: f32 = 40.0;
-
-/// How fast a scroll area scrolls with the pointer at its very edge, in logical px a second; it slows to nothing at the inner side of the band.
-const SCROLL_SPEED: f32 = 1200.0;
-
-/// How often a scroll area held at its edge moves on.
-const SCROLL_TICK: Duration = Duration::from_millis(16);
-
-/// The most time one scroll step makes up for, so a loop that stalled does not jump the content by what the stall would have scrolled.
-const MAX_SCROLL_STEP: Duration = Duration::from_millis(100);
 
 /// Where in a [`DropArea`] a drop lands: between two of its items, or onto one of them.
 ///
@@ -248,8 +232,7 @@ struct Session<P: Clone + 'static> {
     hold_delay: Cell<Duration>,
     resting: Cell<Option<(DropAreaId, usize)>>,
     hold: RefCell<Option<Timer>>,
-    scroll: RefCell<Option<Timer>>,
-    scrolled_at: Cell<Instant>,
+    scroll: Rc<EdgeScroll>,
 }
 
 /// Carries a payload of the app's type `P` from an [item](Self::item) to an [area](Self::area), wherever in the app either was built.
@@ -276,7 +259,7 @@ impl<P: Clone + 'static> Default for DragSession<P> {
 impl<P: Clone + 'static> DragSession<P> {
     /// A session with no drag in progress and no areas.
     pub fn new() -> Self {
-        Self(Rc::new(Session {
+        Self(Rc::new_cyclic(|session: &Weak<Session<P>>| Session {
             stroke: signal(None),
             hand: RefCell::new(None),
             areas: RefCell::new(Vec::new()),
@@ -284,8 +267,21 @@ impl<P: Clone + 'static> DragSession<P> {
             hold_delay: Cell::new(HOLD_DELAY),
             resting: Cell::new(None),
             hold: RefCell::new(None),
-            scroll: RefCell::new(None),
-            scrolled_at: Cell::new(clock_now()),
+            scroll: EdgeScroll::new(
+                Holding::Inside,
+                {
+                    let session = Weak::clone(session);
+                    move || session.upgrade().map_or_else(Vec::new, |s| s.area_nodes())
+                },
+                {
+                    let session = Weak::clone(session);
+                    move || {
+                        if let Some(session) = session.upgrade() {
+                            session.remeasure();
+                        }
+                    }
+                },
+            ),
         }))
     }
 
@@ -524,7 +520,7 @@ impl<P: Clone + 'static> Session<P> {
             over: reading.over,
             ..stroke
         }));
-        self.autoscroll(at);
+        self.scroll.follow(at);
     }
 
     /// Measures the stroke again where the pointer already is: for when what is under it moved and the pointer did not.
@@ -566,7 +562,7 @@ impl<P: Clone + 'static> Session<P> {
     fn settle(&self) {
         self.resting.set(None);
         self.hold.borrow_mut().take();
-        self.scroll.borrow_mut().take();
+        self.scroll.stop();
     }
 
     fn area_of(&self, id: DropAreaId) -> Option<Rc<DropArea<P>>> {
@@ -582,6 +578,11 @@ impl<P: Clone + 'static> Session<P> {
         let mut areas = self.areas.borrow().clone();
         areas.sort_by_cached_key(|(_, area)| Reverse(placement_depth(area.node)));
         areas
+    }
+
+    fn area_nodes(&self) -> Vec<NodeId> {
+        let areas = self.areas_inside_out().into_iter();
+        areas.map(|(_, area)| area.node).collect()
     }
 
     /// Where `payload` would land with the pointer at `at` on the surface, and which item the pointer rests on.
@@ -637,109 +638,6 @@ impl<P: Clone + 'static> Session<P> {
         if let Some(on_hold) = self.area_of(id).and_then(|area| area.on_hold.clone()) {
             on_hold(&stroke.payload, index);
         }
-    }
-
-    /// Starts scrolling when the pointer at `at` holds a scroll area near its edge, and stops when it no longer does.
-    fn autoscroll(self: &Rc<Self>, at: (f32, f32)) {
-        let wanted = self.scroll_at(at).is_some();
-        let running = self.scroll.borrow().is_some();
-        match (wanted, running) {
-            (true, false) => {
-                self.scrolled_at.set(clock_now());
-                let session = Rc::downgrade(self);
-                let timer = run_after(SCROLL_TICK, move || {
-                    if let Some(session) = session.upgrade() {
-                        session.scroll_step();
-                    }
-                });
-                *self.scroll.borrow_mut() = Some(timer);
-            }
-            (false, true) => {
-                self.scroll.borrow_mut().take();
-            }
-            _ => {}
-        }
-    }
-
-    fn scroll_step(self: &Rc<Self>) {
-        self.scroll.borrow_mut().take();
-        let Some(stroke) = self.stroke.peek() else {
-            return;
-        };
-        let Some((viewport, (across, down))) = self.scroll_at(stroke.at) else {
-            return;
-        };
-        let now = clock_now();
-        let seconds = now
-            .saturating_duration_since(self.scrolled_at.get())
-            .min(MAX_SCROLL_STEP)
-            .as_secs_f32();
-        let (x, y) = viewport.peek_offset();
-        let Some((along_x, along_y)) = viewport.peek_travels() else {
-            return;
-        };
-        viewport.scroll_to(
-            along_x.clamp(x + across * seconds),
-            along_y.clamp(y + down * seconds),
-        );
-        // The content moved under a pointer that did not, so what it is over is measured again.
-        self.update(stroke);
-    }
-
-    /// The scroll area an area of the session sits in that the pointer at `at` holds near an edge it can still scroll toward, innermost first, and how fast it scrolls across and down.
-    fn scroll_at(&self, at: (f32, f32)) -> Option<(ScrollViewport, (f32, f32))> {
-        let mut seen: Vec<NodeId> = Vec::new();
-        for (_, area) in self.areas_inside_out() {
-            for viewport in scroll_viewports_of(area.node) {
-                if seen.contains(&viewport.area()) {
-                    continue;
-                }
-                seen.push(viewport.area());
-                let Some(rect) = visible_rect(viewport.area()) else {
-                    continue;
-                };
-                if !rect.contains(at.0, at.1) {
-                    continue;
-                }
-                let Some((along_x, along_y)) = viewport.peek_travels() else {
-                    continue;
-                };
-                let (x, y) = viewport.peek_offset();
-                let across = edge_speed(
-                    at.0 - rect.x,
-                    rect.x + rect.width - at.0,
-                    rect.width,
-                    x,
-                    along_x,
-                );
-                let down = edge_speed(
-                    at.1 - rect.y,
-                    rect.y + rect.height - at.1,
-                    rect.height,
-                    y,
-                    along_y,
-                );
-                if across != 0.0 || down != 0.0 {
-                    return Some((viewport, (across, down)));
-                }
-            }
-        }
-        None
-    }
-}
-
-/// How fast a scroll area `extent` long, scrolled to `offset` of `travel`, scrolls along one axis with the pointer `from_low` past its left or top edge and `from_high` short of its right or bottom one: toward the lower offset near the lower edge, toward the higher near the higher, faster the closer to the edge.
-fn edge_speed(from_low: f32, from_high: f32, extent: f32, offset: f32, travel: Travel) -> f32 {
-    let band = SCROLL_EDGE.min(extent / 4.0);
-    if band <= 0.0 {
-        return 0.0;
-    }
-    if from_low < band && offset > travel.lowest() {
-        -SCROLL_SPEED * (1.0 - from_low / band)
-    } else if from_high < band && offset < travel.highest() {
-        SCROLL_SPEED * (1.0 - from_high / band)
-    } else {
-        0.0
     }
 }
 

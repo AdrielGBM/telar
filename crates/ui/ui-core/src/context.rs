@@ -17,6 +17,7 @@ pub fn reset_layout_runtime() {
     crate::input_region::reset();
     crate::joined::reset();
     crate::link::reset();
+    crate::selection_handles::reset();
     crate::text_selection::reset();
     crate::focus::forget_nodes();
     crate::presence::reset_exits();
@@ -42,8 +43,17 @@ pub(crate) fn stand_against_surface(
     content: NodeId,
     site: NodeId,
 ) -> Result<crate::input_region::InputHandle, layout_core::LayoutError> {
-    layout_reactive::lay_out_against_surface(content, site)?;
+    let input = declare_at(content, site)?;
     layout_reactive::free_with(content, site);
+    Ok(input)
+}
+
+/// [`stand_against_surface`] for content that goes before `site` does and is freed by whoever built it.
+pub(crate) fn declare_at(
+    content: NodeId,
+    site: NodeId,
+) -> Result<crate::input_region::InputHandle, layout_core::LayoutError> {
+    layout_reactive::lay_out_against_surface(content, site)?;
     crate::inherit::restructured();
     let mut input = crate::input_region::InputHandle::new();
     // Linked as hoisted: whether it takes input is asked of where it was declared, but its geometry is the surface's own.

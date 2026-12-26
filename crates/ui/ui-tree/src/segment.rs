@@ -16,6 +16,9 @@ use crate::render_node::RenderNode;
 /// (index into `own` where the child's commands splice, child segment, the stratum the splice point sits in).
 type ChildSlots = Vec<(usize, Rc<Segment>, Stratum)>;
 
+/// How many overlays opened one from inside another get a level each; one nested deeper is drawn in the last level, in the document's order, inside the clip and transform of the overlay it was opened from.
+pub(crate) const OVERLAY_LEVELS: usize = 6;
+
 /// Which part of the frame a command is drawn in, bottom to top: the page, the layers fixed over it, and the overlays above both, an overlay opened from inside another a level above it.
 ///
 /// Composed in that order whatever order they were declared in, so a dialog opened from inside the page still covers a bar fixed over it, and a list opened from inside the dialog is drawn over it, free of its clip and its transform. Within one stratum the order is the document's. A tooltip opened from a fixed bar is an overlay, and a layer declared inside an overlay stays in its level.
@@ -25,9 +28,7 @@ pub(crate) struct Stratum(u8);
 impl Stratum {
     const PAGE: Self = Self(0);
     const FIXED: Self = Self(1);
-    /// How many overlays opened one from inside another get a level each; one nested deeper is drawn in the last level, in the document's order, inside the clip and transform of the overlay it was opened from.
-    const OVERLAY_LEVELS: usize = 6;
-    const COUNT: usize = 2 + Self::OVERLAY_LEVELS;
+    const COUNT: usize = 2 + OVERLAY_LEVELS;
 
     /// The overlay `depth` levels up, one for an overlay opened from the page.
     fn overlay(depth: usize) -> Self {
