@@ -6,6 +6,7 @@ use crate::display::code_view::language::CodeLanguage;
 use crate::display::code_view::listing::{
     self, CodeNote, CodeSpan, LineMark, Lines, TokenKind, Written,
 };
+use crate::display::code_view::terminal_look;
 use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
 use crate::strings;
@@ -99,6 +100,54 @@ pub struct CodeViewTokens {
     /// What the language does not allow. `None` is a red of the mode in force.
     #[token(or = || listing::default_token_color(TokenKind::Invalid))]
     pub invalid: Option<Color>,
+    /// Black, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(0))]
+    pub terminal_black: Option<Color>,
+    /// Red, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(1))]
+    pub terminal_red: Option<Color>,
+    /// Green, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(2))]
+    pub terminal_green: Option<Color>,
+    /// Yellow, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(3))]
+    pub terminal_yellow: Option<Color>,
+    /// Blue, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(4))]
+    pub terminal_blue: Option<Color>,
+    /// Magenta, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(5))]
+    pub terminal_magenta: Option<Color>,
+    /// Cyan, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(6))]
+    pub terminal_cyan: Option<Color>,
+    /// White, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(7))]
+    pub terminal_white: Option<Color>,
+    /// Bright black, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(8))]
+    pub terminal_bright_black: Option<Color>,
+    /// Bright red, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(9))]
+    pub terminal_bright_red: Option<Color>,
+    /// Bright green, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(10))]
+    pub terminal_bright_green: Option<Color>,
+    /// Bright yellow, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(11))]
+    pub terminal_bright_yellow: Option<Color>,
+    /// Bright blue, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(12))]
+    pub terminal_bright_blue: Option<Color>,
+    /// Bright magenta, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(13))]
+    pub terminal_bright_magenta: Option<Color>,
+    /// Bright cyan, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(14))]
+    pub terminal_bright_cyan: Option<Color>,
+    /// Bright white, as a terminal's output names it. `None` is one of the mode in force.
+    #[token(or = || terminal_look::default_color(15))]
+    pub terminal_bright_white: Option<Color>,
 }
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
@@ -115,7 +164,7 @@ pub struct Props {
     /// How large the block is drawn: its padding, its lines and their numbers, and its buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans): one the block reads by itself, or an application's own as [`CodeLanguage::Grammar`]. A `.rsx` handle named bare, with no `$`, is left plain: only the editor, holding the whole project, tells it from any other name.
+    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans): one the block reads by itself, an application's own as [`CodeLanguage::Grammar`], or [`CodeLanguage::Terminal`] for what a program wrote to a terminal. A `.rsx` handle named bare, with no `$`, is left plain: only the editor, holding the whole project, tells it from any other name.
     #[props(default)]
     pub language: CodeLanguage,
     /// Runs of `code` by byte range, which color their text over what [`language`](Self::language) says of it. A run that does not start and end on a character boundary of `code` is left plain.

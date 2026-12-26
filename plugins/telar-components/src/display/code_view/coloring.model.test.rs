@@ -5,7 +5,7 @@ use std::cell::Cell;
 use test_generated::{Strategy, any, collection, law, prop_oneof};
 
 use super::*;
-use crate::display::code_view::language::{Grammar, CodeLanguage, Reading};
+use crate::display::code_view::language::{CodeLanguage, Grammar, Reading};
 use crate::display::code_view::listing::{Listing, Row, TokenKind, Written};
 
 /// Strings between quotes, which cross lines, and words of digits outside them.
@@ -108,7 +108,12 @@ fn changed(code: &str, at: usize, taken: usize, more: &str) -> String {
     let letters: Vec<char> = code.chars().collect();
     let at = at % (letters.len() + 1);
     let rest = letters.iter().skip(at + taken);
-    letters[..at].iter().copied().chain(more.chars()).chain(rest.copied()).collect()
+    letters[..at]
+        .iter()
+        .copied()
+        .chain(more.chars())
+        .chain(rest.copied())
+        .collect()
 }
 
 #[test]
@@ -146,7 +151,11 @@ fn a_letter_added_to_a_long_code_reads_a_stretch_of_it_again_and_no_more() {
     listing.follow(written(&code), true);
 
     assert!(listing.is_colored());
-    assert!(lines_read.get() <= 2 * LINES_BETWEEN_PLACES, "{}", lines_read.get());
+    assert!(
+        lines_read.get() <= 2 * LINES_BETWEEN_PLACES,
+        "{}",
+        lines_read.get()
+    );
     assert_eq!(rows(&listing), read_at_once(&code));
 }
 
@@ -187,5 +196,10 @@ fn a_string_opened_above_colors_what_follows_it() {
     listing.follow(written(&format!("a\n{below}")), true);
     listing.follow(written(&format!("a\"\n{below}")), true);
     assert_eq!(rows(&listing), read_at_once(&format!("a\"\n{below}")));
-    assert!(rows(&listing)[3].tokens.iter().all(|(_, kind)| *kind == TokenKind::String));
+    assert!(
+        rows(&listing)[3]
+            .tokens
+            .iter()
+            .all(|(_, kind)| *kind == TokenKind::String)
+    );
 }

@@ -6232,6 +6232,7 @@ dependencies = [
 name = "telar-components"
 version = "0.2.4"
 dependencies = [
+ "anstyle-parse",
  "criterion",
  "icu_normalizer",
  "image",
@@ -6241,6 +6242,7 @@ dependencies = [
  "telar-i18n",
  "telar-icons",
  "telar-test-generated",
+ "unicode-width",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",

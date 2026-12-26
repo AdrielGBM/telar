@@ -1,0 +1,106 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          clip 16,16 295x165 radius=12
+            rect 16,16 295x165 fill=#12141cff border=1 border-color=#3d4252ff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,24,28
+                    text 0,0 57x16.8 "Terminal" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true lang=en
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element button
+                      rect 271,20 32x32 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,279,28
+                            path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                            path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 16,56 295x1 fill=#3d4252ff
+            end
+            element scrollarea
+              clip 16,57 295x124
+                matrix 1,0,0,1,16,57
+                  element list
+                    element group
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,8
+                            text 0,0 279.17x15.46 "$ atlas build --release" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=0..23[color=#8b8e96ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,23
+                            text 0,0 279.17x15.46 "   Compiling atlas-core v2.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=0..12[weight=600 color=#80d980ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,39
+                            text 0,0 279.17x15.46 "warning: unused variable: `scale`" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=0..7[weight=600 color=#e0c766ff] span=7..33[weight=600]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,54
+                            text 0,0 279.17x15.46 " --> src/frame.rs:41:9" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=1..4[weight=600 color=#7aadffff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,70
+                            text 0,0 279.17x15.46 "    Finished in 12.40s" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=0..12[weight=600 color=#80d980ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,85
+                            rect 0,0 46.53x15.46 fill=#ebedf5ff
+                            text 0,0 279.17x15.46 " PASS  128 passed, 3 skipped, 1 slow" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=0..6[color=#12141cff] span=7..17[color=#80d980ff] span=19..28[color=#a8adb8ff] span=30..36[color=#ff8700ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,101
+                            text 0,0 279.17x15.46 "Report: report.html" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#ebedf5ff wrap=none lang=en span=8..19[color=#80bfffff underline=font underline-offset=font]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

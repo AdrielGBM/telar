@@ -1,0 +1,107 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element section
+          clip 16,16 384x155 radius=12
+            rect 16,16 384x155 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element scrollarea
+              clip 16,16 384x155
+                matrix 1,0,0,1,16,16
+                  element list
+                    element group
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,8
+                            rect 139.58,0 69.79x15.46 fill=#26292eff
+                            rect 217.12,0 69.79x15.46 fill=#575c66ff
+                            text 0,0 364.47x15.46 "black    black     black     black   " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#26292eff] span=9..17[color=#575c66ff] span=18..27[color=#989ba5ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,23
+                            rect 139.58,0 69.79x15.46 fill=#b81a1fff
+                            rect 217.12,0 69.79x15.46 fill=#cc1f14ff
+                            text 0,0 364.47x15.46 "red      red       red       red     " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#b81a1fff] span=9..17[color=#cc1f14ff] span=18..27[color=#e4e5e8ff] span=28..37[color=#ffffffff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,39
+                            rect 139.58,0 69.79x15.46 fill=#0d6b26ff
+                            rect 217.12,0 69.79x15.46 fill=#1f7005ff
+                            text 0,0 364.47x15.46 "green    green     green     green   " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#0d6b26ff] span=9..17[color=#1f7005ff] span=18..27[color=#e4e5e8ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,54
+                            rect 139.58,0 69.79x15.46 fill=#805c00ff
+                            rect 217.12,0 69.79x15.46 fill=#8c5c00ff
+                            text 0,0 364.47x15.46 "yellow   yellow    yellow    yellow  " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#805c00ff] span=9..17[color=#8c5c00ff] span=18..27[color=#e4e5e8ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,70
+                            rect 139.58,0 69.79x15.46 fill=#1a59bfff
+                            rect 217.12,0 69.79x15.46 fill=#2e47e6ff
+                            text 0,0 364.47x15.46 "blue     blue      blue      blue    " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#1a59bfff] span=9..17[color=#2e47e6ff] span=18..27[color=#e4e5e8ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,85
+                            rect 139.58,0 69.79x15.46 fill=#992199ff
+                            rect 217.12,0 69.79x15.46 fill=#b31f9eff
+                            text 0,0 364.47x15.46 "magenta  magenta   magenta   magenta " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#992199ff] span=9..17[color=#b31f9eff] span=18..27[color=#e4e5e8ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,101
+                            rect 139.58,0 69.79x15.46 fill=#006b80ff
+                            rect 217.12,0 69.79x15.46 fill=#006e70ff
+                            text 0,0 364.47x15.46 "cyan     cyan      cyan      cyan    " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#006b80ff] span=9..17[color=#006e70ff] span=18..27[color=#e4e5e8ff] span=28..37[color=#e4e5e8ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,116
+                            rect 139.58,0 69.79x15.46 fill=#666b73ff
+                            rect 217.12,0 69.79x15.46 fill=#474a52ff
+                            text 0,0 364.47x15.46 "white    white     white     white   " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..8[color=#666b73ff] span=9..17[color=#474a52ff] span=18..27[color=#ffffffff] span=28..37[color=#caccd1ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          matrix 1,0,0,1,8,132
+                            rect 271.4,0 54.28x15.46 fill=#171a2eff
+                            text 0,0 364.47x15.46 "bold faint italic underline struck inverse full" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..4[weight=600] span=5..10[color=#656a7aff] span=11..17[style=italic] span=18..27[underline=font underline-offset=font] span=28..34[strikethrough=font] span=35..42[color=#f5f7fcff] span=43..47[color=#a2446bff]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

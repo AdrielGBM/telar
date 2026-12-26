@@ -16,6 +16,29 @@ const COUNTER: &str = "[logic]\n/// How many layers are picked.\npub struct Prop
 
 const FAILED_EXPORT: &str = "$ atlas export poster.atlas --format png\nError: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again.\n";
 
+const BUILD_LOG: &str = "\u{1b}[2m$ atlas build --release\u{1b}[0m\n\u{1b}[1;32m   Compiling\u{1b}[0m atlas-core v2.4.0\n\u{1b}[1;33mwarning\u{1b}[0m\u{1b}[1m: unused variable: `scale`\u{1b}[0m\n \u{1b}[1;34m-->\u{1b}[0m src/frame.rs:41:9\n\u{1b}[1;36m    Building\u{1b}[0m [====>      ] 41/120\r\u{1b}[K\u{1b}[1;36m    Building\u{1b}[0m [==========>] 119/120\r\u{1b}[K\u{1b}[1;32m    Finished\u{1b}[0m in 12.40s\n\u{1b}[7m PASS \u{1b}[0m \u{1b}[32m128 passed\u{1b}[0m, \u{1b}[90m3 skipped\u{1b}[0m, \u{1b}[38;5;208m1 slow\u{1b}[0m\nReport: \u{1b}]8;;https://example.com/report\u{1b}\\report.html\u{1b}]8;;\u{1b}\\\n";
+
+const BUILD_FAILURE: &str = "\u{1b}[1;31merror[E0308]\u{1b}[0m\u{1b}[1m: mismatched types\u{1b}[0m\n  \u{1b}[1;34m--> \u{1b}[0msrc/frame.rs:42:21\n   \u{1b}[1;34m|\u{1b}[0m\n\u{1b}[1;34m42 |\u{1b}[0m     frame.width *= turns;\n   \u{1b}[1;34m|\u{1b}[0m                    \u{1b}[1;31m^^^^^ expected `f32`, found `i32`\u{1b}[0m\n\n\u{1b}[41;97m FAIL \u{1b}[0m could not compile `atlas-core`\n";
+
+/// Every color a terminal names, as the ink of a word and as the ground of another, beside the styles it gives one.
+fn terminal_colors() -> String {
+    let names = [
+        "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    ];
+    let line = |(index, name): (usize, &&str)| {
+        let (ink, ground) = (30 + index, 40 + index);
+        format!(
+            "\u{1b}[{ink}m{name:<8}\u{1b}[0m \u{1b}[{}m{name:<8}\u{1b}[0m \u{1b}[{ground}m {name:<8}\u{1b}[0m \u{1b}[{}m {name:<8}\u{1b}[0m\n",
+            ink + 60,
+            ground + 60
+        )
+    };
+    let colors: String = names.iter().enumerate().map(line).collect();
+    format!(
+        "{colors}\u{1b}[1mbold\u{1b}[0m \u{1b}[2mfaint\u{1b}[0m \u{1b}[3mitalic\u{1b}[0m \u{1b}[4munderline\u{1b}[0m \u{1b}[9mstruck\u{1b}[0m \u{1b}[7minverse\u{1b}[0m \u{1b}[38;2;255;120;0mfull\u{1b}[0m\n"
+    )
+}
+
 /// Each first occurrence of a needle in `source`, marked as its kind of token.
 fn spans_of(source: &str, marked: &[(&str, TokenKind)]) -> Vec<CodeSpan> {
     marked
@@ -104,3 +127,29 @@ code_view label:"Render log" code:(tall_log()) max_height:(if expanded.get() { 3
 [play]
 canvas.click(by_role(Role::Button).named("Show more"))?;
 canvas.expect(by_role(Role::Button).named("Show less"))?;
+
+[preview "A build log" matrix:themes]
+code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Terminal) title:"Terminal" line_numbers:false on_copy:(|_| {})
+
+[play]
+canvas.expect(by_text("report.html"))?;
+canvas.click(by_role(Role::Button).named(canvas.within(|| strings::text(strings::COPY))))?;
+canvas.expect_action("on_copy", 1)?;
+
+[preview "A failed build" matrix:themes]
+code_view label:"Build output" code:BUILD_FAILURE language:(CodeLanguage::Terminal) tone:danger line_numbers:false
+
+[preview "A terminal's colors" matrix:themes]
+code_view label:"Terminal colors" code:(terminal_colors()) language:(CodeLanguage::Terminal) line_numbers:false copyable:false
+
+[preview "Part of an output selected"]
+code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Terminal) line_numbers:false copyable:false
+
+[play]
+canvas.long_press(by_text("    Finished in 12.40s"))?;
+canvas.expect(by_role(Role::Button).named("Copy"))?;
+
+[preview "An output among right-to-left words" matrix:((dir locale):[(rtl ar)])]
+col gap:12
+    text "فشل البناء، وهذا ما كتبه المترجم:"
+    code_view label:"مخرجات البناء" code:BUILD_FAILURE language:(CodeLanguage::Terminal) line_numbers:false

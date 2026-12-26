@@ -1665,3 +1665,120 @@ fn a_long_block_is_drawn_plain_at_once_and_colored_from_the_top_as_frames_pass()
     assert_eq!(drawn_runs(&mounted), ["over Operator"; 8]);
     assert!(!telar::motion::has_active());
 }
+
+fn output(written: impl telar::IntoReactive<String>) -> CodeViewProps {
+    CodeViewProps::props()
+        .label("Output")
+        .code(written)
+        .language(CodeLanguage::Terminal)
+        .line_numbers(false)
+        .build()
+}
+
+const BUILD: &str = "\u{1b}]0;a title\u{7}\u{1b}[1;31merror\u{1b}[0m: no \u{1b}[7mspace\u{1b}[27m\n\r\u{1b}[Kpart 1\r\u{1b}[Kpart 2\nsee \u{1b}]8;;https://example.com/e\u{1b}\\the docs\u{1b}]8;;\u{1b}\\\n";
+const BUILD_WORDS: &str = "error: no space\npart 2\nsee the docs";
+
+#[test]
+fn a_program_s_output_is_drawn_in_its_styles_and_heard_and_copied_as_its_words() {
+    let shown = Shown::new(output(BUILD));
+    shown.click(center(shown.node(Role::Button, "Copy").rect));
+    assert_eq!(shown.copied().as_deref(), Some(BUILD_WORDS));
+
+    let mounted = Mounted::new(output(BUILD));
+    assert_eq!(mounted.items().len(), 3, "a line rewritten is one line");
+    let runs: Vec<(String, Span)> = mounted
+        .texts()
+        .into_iter()
+        .flat_map(|(text, spans)| {
+            let run = move |span: Span| {
+                let words = &text[span.range.start as usize..span.range.end as usize];
+                (words.to_string(), span)
+            };
+            spans.unwrap_or_default().into_iter().map(run)
+        })
+        .collect();
+    let words: Vec<&str> = runs.iter().map(|(words, _)| words.as_str()).collect();
+    assert_eq!(words, ["error", "space", "the docs"]);
+    assert!(runs[0].1.over.font_weight.is_some() && runs[0].1.over.color.is_some());
+    assert!(runs[1].1.fill.is_some(), "its ink is its ground");
+    let link = telar::Destination::external("https://example.com/e").ok();
+    assert_eq!(runs[2].1.link, link);
+}
+
+#[test]
+fn an_output_that_grows_and_rewrites_itself_is_followed() {
+    let written = signal(String::from("one\npart 1"));
+    let mut mounted = Mounted::new(CodeViewProps {
+        copyable: false,
+        ..output(written.read_only())
+    });
+    written.update(|written| written.push_str("\r\u{1b}[32mpart 2\n\u{1b}["));
+    mounted.settle();
+    assert_eq!(mounted.drawn(), ["one", "part 2"]);
+    written.update(|written| written.push_str("2A\u{1b}[31mONE"));
+    mounted.settle();
+    assert_eq!(mounted.drawn(), ["ONE", "part 2"]);
+}
+
+#[test]
+fn every_color_of_a_terminal_reads_on_every_ground_in_either_mode_at_high_contrast() {
+    use crate::display::code_view::terminal::{TerminalColor, TerminalStyle};
+    use crate::display::code_view::terminal_look;
+
+    let named = (0..16).map(TerminalColor::Named);
+    let full = [[0; 3], [255; 3], [255, 0, 0], [128; 3], [0, 0, 160]].map(TerminalColor::Full);
+    let colors: Vec<Option<TerminalColor>> = std::iter::once(None)
+        .chain(named.chain(full).map(Some))
+        .collect();
+    for scheme in [ColorScheme::Light, ColorScheme::Dark] {
+        for high in [false, true] {
+            crate::test_support::fresh_layout_runtime();
+            let mode = telar::register_mode(format!("{scheme:?}"), || {});
+            telar::set_mode_scheme(&mode, scheme);
+            telar::set_mode(&mode);
+            telar::set_high_contrast_override(Some(high));
+            let block = listing::row_ground(None, crate::shared::surface_alt());
+            for index in 0..16 {
+                let ratio = terminal_look::default_color(index).contrast_ratio(block);
+                assert!(
+                    ratio >= telar::BODY_TEXT_CONTRAST,
+                    "{scheme:?} {index}: {ratio:.2}:1"
+                );
+            }
+            let owed = match high {
+                true => telar::ENHANCED_TEXT_CONTRAST,
+                false => telar::BODY_TEXT_CONTRAST,
+            };
+            for (ink, ground) in colors
+                .iter()
+                .flat_map(|a| colors.iter().map(move |b| (*a, *b)))
+            {
+                for (inverse, faint) in [(false, false), (true, false), (false, true)] {
+                    let style = TerminalStyle {
+                        ink,
+                        ground,
+                        inverse,
+                        faint,
+                        ..TerminalStyle::default()
+                    };
+                    let span = terminal_look::span(0..1, &style, block);
+                    let ink = span
+                        .over
+                        .color
+                        .expect("every run says its ink")
+                        .solid_color();
+                    let ratio = ink.contrast_ratio(span.fill.unwrap_or(block));
+                    let most = span.fill.unwrap_or(block);
+                    let reachable = most
+                        .contrast_ratio(Color::BLACK)
+                        .max(most.contrast_ratio(Color::WHITE));
+                    assert!(
+                        ratio >= owed.min(reachable) - 0.01,
+                        "{scheme:?} high:{high} {style:?} at {ratio:.2}:1"
+                    );
+                }
+            }
+        }
+    }
+    telar::set_high_contrast_override(None);
+}

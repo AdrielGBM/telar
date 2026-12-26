@@ -7,7 +7,7 @@ use std::rc::Rc;
 use telar::highlight::{SyntaxKind, SyntaxStep};
 
 use crate::display::code_view::coloring::{Colored, Coloring};
-use crate::display::code_view::listing::{CodeSpan, TokenKind};
+use crate::display::code_view::listing::{CodeSpan, Reader, TokenKind};
 
 /// Reads the tokens of a language, for a [`Grammar`] to color code with.
 ///
@@ -188,6 +188,8 @@ pub enum CodeLanguage {
     Rust,
     /// A `.rsx` file: its markup and the Rust it holds.
     Rsx,
+    /// What a program wrote to a terminal, its escapes and all: a build log, a command's output. Its colors and styles are drawn, the sixteen a terminal names in [`CodeViewTokens`](crate::CodeViewTokens)'s, each held to what reads on its ground; a link it writes is one; what rewrites a line, as a progress bar does, leaves the line it ends as; and no other escape is drawn or does anything, a title or a clipboard it would set included. Only the words are heard, selected and copied, and [`spans`](crate::CodeViewProps::spans), [`notes`](crate::CodeViewProps::notes) and [`line_marks`](crate::CodeViewProps::line_marks) are of them, as drawn.
+    Terminal,
     /// A language read from outside this crate.
     Grammar(Grammar),
 }
@@ -198,14 +200,15 @@ impl CodeLanguage {
         Grammars::default().of_path(path)
     }
 
-    /// What colors a code in this language, with none of it read, or `None` where nothing does.
-    pub(crate) fn coloring(&self) -> Option<Box<dyn Coloring>> {
-        Some(match self {
-            Self::Plain => return None,
-            Self::Rust => Rc::new(RUST).coloring(),
-            Self::Rsx => Rc::new(RSX).coloring(),
-            Self::Grammar(grammar) => Rc::clone(&grammar.0).coloring(),
-        })
+    /// What draws a code in this language, with none of it read.
+    pub(crate) fn reader(&self) -> Reader {
+        match self {
+            Self::Plain => Reader::Plain,
+            Self::Terminal => Reader::Terminal(Box::default()),
+            Self::Rust => Reader::Grammar(Rc::new(RUST).coloring()),
+            Self::Rsx => Reader::Grammar(Rc::new(RSX).coloring()),
+            Self::Grammar(grammar) => Reader::Grammar(Rc::clone(&grammar.0).coloring()),
+        }
     }
 
     fn goes_by(&self, name: &str) -> bool {
@@ -213,6 +216,7 @@ impl CodeLanguage {
             Self::Plain => return false,
             Self::Rust => Highlighter::names(&RUST),
             Self::Rsx => Highlighter::names(&RSX),
+            Self::Terminal => &["ansi"],
             Self::Grammar(grammar) => grammar.names(),
         };
         names.iter().any(|known| known.eq_ignore_ascii_case(name))
@@ -225,7 +229,11 @@ pub struct Grammars(Vec<CodeLanguage>);
 
 impl Default for Grammars {
     fn default() -> Self {
-        Self(vec![CodeLanguage::Rust, CodeLanguage::Rsx])
+        Self(vec![
+            CodeLanguage::Rust,
+            CodeLanguage::Rsx,
+            CodeLanguage::Terminal,
+        ])
     }
 }
 
