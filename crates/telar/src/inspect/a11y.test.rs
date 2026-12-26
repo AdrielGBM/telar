@@ -5,9 +5,9 @@ use std::sync::Arc;
 use super::*;
 use crate::preview::{Play, PreviewContext, PreviewEntry};
 use crate::{
-    Accessible, Border, Clip, ClippedItem, Container, FixedLayer, LayoutError, LayoutItem,
-    LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle, StyledContainer, Text,
-    TextStyle, box_item,
+    Accessible, Border, Clip, ClippedItem, Container, Declared, FixedLayer, LayoutError,
+    LayoutItem, LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle, StyledContainer,
+    Text, TextRun, TextStyle, box_item,
 };
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
@@ -326,6 +326,50 @@ fn contrast_is_measured_against_the_fill_behind_the_text() {
         found(&report(gray_on_a_translucent_veil), Rule::Contrast),
         1,
         "gray on white darkened by half no longer reaches 3:1"
+    );
+}
+
+#[test]
+fn each_run_of_a_text_is_measured_in_its_own_ink_on_its_own_ground() {
+    fn runs(spans: Vec<TextRun>) -> Built {
+        let body = |_: TextStyle| TextStyle::new(14.0, INK);
+        column(vec![box_item(Text::runs(spans, LayoutStyle::new(), body)?)])
+    }
+    fn said(words: &'static str) -> TextRun {
+        TextRun::new(move || words.to_string())
+    }
+    fn readable(_: &PreviewContext) -> Built {
+        runs(vec![
+            said("Plain and then "),
+            said("in the middle, reversed")
+                .declaring(|| Declared::default().with_color(PAPER))
+                .fill(|| INK),
+            said(" and on"),
+        ])
+    }
+    fn unreadable(_: &PreviewContext) -> Built {
+        runs(vec![
+            said("Plain and "),
+            said("faint").declaring(|| Declared::default().with_color(GRAY)),
+            said(" and "),
+            said("lost").fill(|| INK),
+        ])
+    }
+    let report_of_readable = report(readable);
+    assert_eq!(
+        found(&report_of_readable, Rule::Contrast),
+        0,
+        "{report_of_readable}"
+    );
+    let report_of_unreadable = report(unreadable);
+    let told: Vec<&str> = report_of_unreadable
+        .of(Rule::Contrast)
+        .map(|violation| violation.message.as_str())
+        .collect();
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert!(
+        told[0].contains("faint") && told[1].contains("lost"),
+        "{told:?}"
     );
 }
 

@@ -4,6 +4,7 @@
 
 use geometry_core::Bands;
 use renderer_core::{FillRule, LayerMask, PathData};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
@@ -14,7 +15,7 @@ use ui_core::focus::{self, TabStop};
 use crate::backend::{for_each_with_matrix, transform_clip_rect};
 use crate::{
     AccessNode, Color, ContrastLevel, ContrastUse, Direction, DrawCommand, MIN_TARGET, NodeId,
-    Paint, Point, Rect, Role, Transform,
+    Paint, Point, Rect, Role, Size, Span, Transform,
 };
 
 use super::Frame;
@@ -99,7 +100,7 @@ impl fmt::Display for Report {
 /// - **Unnamed controls and pictures:** a control whose name is empty, and a picture (a bitmap or vector art outside every control) that is neither named nor hidden from readers.
 /// - **Unnamed widgets:** a list box, a tree, a grid, a tab list, a radio group, a dialog or a progress bar whose name is empty.
 /// - **Symbol-only names:** a control activated by pressing it whose name has no letter or number in it, such as "×" or "⋯".
-/// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. Text over a picture or a gradient, and text in a disabled control, is not judged.
+/// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. A text made of several runs is judged by each, in its own ink on its own ground. Text over a picture or a gradient, and text in a disabled control, is not judged.
 /// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged, nor, as with text, one a scroll or a clip keeps out of view; one partly in view is judged by the part that shows.
 /// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle, centered on it, reaches another target or another small target's circle, measured where a reader is told it stands: where the pointer reaches it, its drawn box and the part of its grown area it wins against the controls of its own layer, as far along each axis through its center as the pointer keeps finding it. Two small controls crowded together are each told only their own side of what lies between them, and a control a layer draws over is covered, not crowded.
 /// - **Hidden focusables:** a Tab stop a reader is not told about, or one collapsed to no size.
@@ -490,9 +491,13 @@ fn contrast(
         {
             continue;
         }
-        let Some(backdrop) = walk.backdrop(x, y, run.over, behind(x, y)) else {
-            continue;
+        let painted = || walk.behind_run(run, (x, y), behind(x, y));
+        let backdrop = match run.ground {
+            Some(ground) if ground.a >= OPAQUE => Some(ground),
+            Some(ground) => painted().map(|under| ground.over(under)),
+            None => painted(),
         };
+        let Some(backdrop) = backdrop else { continue };
         let ink = ink.over(backdrop);
         let ratio = ink.contrast_ratio(backdrop);
         let large = run.size >= 24.0 || (run.size >= 18.66 && run.weight >= 700);
@@ -950,8 +955,20 @@ struct Run {
     color: Option<Color>,
     size: f32,
     weight: u16,
-    /// How many fills were painted before it.
+    /// The ground its own span draws under it, over everything painted before.
+    ground: Option<Color>,
+    /// Whether it is all of its text, drawn in one look.
+    is_whole: bool,
+    /// How many fills were painted before its text.
     over: usize,
+}
+
+impl Run {
+    /// Whether `other`, of the same text, is drawn in the same ink, at the same size and on the same ground.
+    fn looks_like(&self, other: &Run) -> bool {
+        (self.color, self.size, self.weight, self.ground)
+            == (other.color, other.size, other.weight, other.ground)
+    }
 }
 
 struct Art {
@@ -1229,26 +1246,49 @@ impl Walk {
                     walk.push_shape(rect, fill, edge, under);
                 }
                 DrawCommand::Text {
-                    text, rect, style, ..
+                    text,
+                    rect,
+                    style,
+                    spans,
                 } => {
                     if text.trim().is_empty() {
                         return;
                     }
                     let Some(rect) = placed(*rect) else { return };
                     walk.art.push(Art { index, rect });
-                    let color = match Ink::of(&style.color, layer.opacity) {
-                        Some(Ink::Solid(color)) => Some(color),
-                        Some(Ink::Unknown) => None,
-                        None => return,
-                    };
-                    walk.text.push(Run {
-                        text: text.to_string(),
-                        rect,
-                        color,
-                        size: style.font_size * matrix.scale(),
-                        weight: style.font_weight,
-                        over: walk.fills.len(),
-                    });
+                    let spans = spans.as_deref().unwrap_or_default();
+                    let mut runs: Vec<Run> = Vec::new();
+                    for segment in renderer_core::span_segments(text, spans) {
+                        let words = &text[segment.range];
+                        if words.trim().is_empty() {
+                            continue;
+                        }
+                        let span = segment.span.map(|(_, span)| span);
+                        let style = match span {
+                            Some(span) => Cow::Owned(span.over.over(style, Size::ZERO)),
+                            None => Cow::Borrowed(&**style),
+                        };
+                        let color = match Ink::of(&style.color, layer.opacity) {
+                            Some(Ink::Solid(color)) => Some(color),
+                            Some(Ink::Unknown) => None,
+                            None => continue,
+                        };
+                        let run = Run {
+                            text: words.to_owned(),
+                            rect,
+                            color,
+                            size: style.font_size * matrix.scale(),
+                            weight: style.font_weight,
+                            ground: span.and_then(|span| ground_of(span, layer.opacity)),
+                            is_whole: spans.is_empty(),
+                            over: walk.fills.len(),
+                        };
+                        match runs.iter_mut().find(|seen| seen.looks_like(&run)) {
+                            Some(seen) => seen.text += words,
+                            None => runs.push(run),
+                        }
+                    }
+                    walk.text.extend(runs);
                 }
                 _ => {}
             }
@@ -1293,9 +1333,30 @@ impl Walk {
 
     /// The color at (`x`, `y`) under the first `under` fills: the nearest opaque fill there, or `background` under everything, with the translucent fills between composited over it. `None` where something whose color is unknown is in the way, or nothing is.
     fn backdrop(&self, x: f32, y: f32, under: usize, background: Option<Color>) -> Option<Color> {
+        Self::composited(self.fills_under(y, under), x, y, background)
+    }
+
+    /// The color `run` is drawn on at (`x`, `y`), its own ground left out. The frame does not say where in its text a run stands, so what covers only part of the text, as another run's ground or the band of a selection does, is not taken to be behind it.
+    fn behind_run(
+        &self,
+        run: &Run,
+        (x, y): (f32, f32),
+        background: Option<Color>,
+    ) -> Option<Color> {
+        let fills = self.fills_under(y, run.over);
+        let behind = fills.filter(|fill| run.is_whole || within(run.rect, fill.rect()));
+        Self::composited(behind, x, y, background)
+    }
+
+    fn composited<'a>(
+        fills: impl Iterator<Item = &'a Fill>,
+        x: f32,
+        y: f32,
+        background: Option<Color>,
+    ) -> Option<Color> {
         let mut between = Vec::new();
         let mut base = None;
-        for fill in self.fills_under(y, under) {
+        for fill in fills {
             match fill.at(x, y) {
                 None => {}
                 Some(Ink::Unknown) => return None,
@@ -1314,6 +1375,11 @@ impl Walk {
                 .fold(base, |under, top| top.over(under)),
         )
     }
+}
+
+/// The ground `span` draws under its words, on a layer of `opacity`.
+fn ground_of(span: &Span, opacity: f32) -> Option<Color> {
+    span.fill.map(|fill| fill.with_alpha(fill.a * opacity))
 }
 
 fn center(rect: Rect) -> (f32, f32) {
