@@ -1290,6 +1290,16 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface selectable blocks, their paragraphs and the selection held among them",
     ),
     (
+        "crates/ui/ui-core/src/selection_handles.rs",
+        "STANDING",
+        "the app's own per-surface handles and bar, over the selection this copy holds",
+    ),
+    (
+        "crates/ui/ui-core/src/selection_handles.rs",
+        "CATALOG",
+        "the words of that bar compiled into this copy",
+    ),
+    (
         "crates/ui/ui-core/src/surface_font.rs",
         "DEFAULT_FAMILY",
         "the app's own per-surface default font family",
