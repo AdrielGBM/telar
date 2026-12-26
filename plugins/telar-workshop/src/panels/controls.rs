@@ -274,7 +274,7 @@ fn doc(name: &'static str, doc: &'static str) -> Result<Box<dyn LayoutItem>, Lay
             .build(),
     )?;
     place_item(hinted.layout_node(), |style| {
-        style.grow(1.0).align_self_stretch()
+        style.grow(1.0).align_self(telar::AlignItems::STRETCH)
     })?;
     Ok(hinted)
 }

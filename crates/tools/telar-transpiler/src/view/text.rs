@@ -6,7 +6,6 @@ use std::fmt::Write;
 use telar_parser::{Attr, Element, Value};
 
 use crate::registry;
-use crate::style::number_or;
 use crate::theme_access::ThemeAccess;
 
 use super::signals::emit_transition_prelude;
@@ -368,7 +367,14 @@ impl ViewGen<'_> {
     ) -> String {
         let mut modifiers =
             self.inheritable_modifiers(attrs, transitions, hoists, StyleTarget::Text);
-        let asserted = |key: &str| attrs.iter().any(|a| a.key == key && a.value.is_flag());
+        let ellipsis = match attrs.iter().find(|a| a.key == "ellipsis") {
+            None => "false".to_string(),
+            Some(attr) if attr.value.is_flag() => "true".to_string(),
+            Some(attr) => {
+                let (read, _) = super::unparenthesized(attr);
+                super::substitute_reads(read, self.theme_access)
+            }
+        };
         // One call, because they are one decision: `ellipsis` without `max_lines` did nothing, the clamp returning first. Not inheritable — clamping a subtree to two lines means nothing.
         if let Some(lines) = attrs
             .iter()
@@ -377,9 +383,13 @@ impl ViewGen<'_> {
             .filter(|value| !value.is_empty())
         {
             match clamp_lines(&lines, self.theme_access) {
-                Ok(max) => {
-                    modifiers.push_str(&format!(".with_clamp({max}, {})", asserted("ellipsis")))
-                }
+                Ok(max) => modifiers.push_str(&match max.starts_with("const {") {
+                    true => format!(".with_clamp({max}, {ellipsis})"),
+                    false => format!(
+                        ".declaring_if({}, |__s, __v| __s.with_clamp(__v, {ellipsis}))",
+                        crate::style::declared(&max)
+                    ),
+                }),
                 Err(message) => errors.push(message),
             }
         }
@@ -464,10 +474,12 @@ impl ViewGen<'_> {
             .ok()
         }) {
             let align = match align {
-                crate::style::Spelled::Keyword(variant) => variant.to_string(),
-                crate::style::Spelled::Expression(expr) => expr,
+                crate::style::Spelled::Keyword(variant) => format!(".with_text_align({variant})"),
+                crate::style::Spelled::Expression(expr) => {
+                    crate::style::declared_when_handed(format!(".with_text_align({expr})"))
+                }
             };
-            modifiers.push_str(&format!(".with_text_align({align})"));
+            modifiers.push_str(&align);
         }
         if let Some(variant) = attrs
             .iter()
@@ -484,7 +496,8 @@ impl ViewGen<'_> {
         {
             modifiers.push_str(&crate::style::declared_when_handed(format!(
                 ".with_line_height({})",
-                number_or(&lh, "1.0", self.theme_access)
+                crate::style::format_number(&lh, self.theme_access)
+                    .unwrap_or_else(|_| "1.0".to_string())
             )));
         }
         if let Some(ls) = attrs
@@ -563,15 +576,19 @@ impl ViewGen<'_> {
             };
             if value.contains('$') {
                 let read = super::signals::substitute_reads(&value, self.theme_access);
-                let _ = write!(modifiers, ".{method}(({read}) as f32)");
+                let _ = write!(
+                    modifiers,
+                    ".declaring_if({}, |__s, __v| __s.{method}(__v as f32))",
+                    crate::style::declared(&read)
+                );
             } else {
-                modifiers.push_str(&length_modifier(
+                modifiers.push_str(&crate::style::declared_when_handed(length_modifier(
                     method,
                     &value,
                     "0.0",
                     target,
                     self.theme_access,
-                ));
+                )));
             }
         }
         if let Some(a) = attrs.iter().find(|a| a.key == "decoration_color") {
@@ -621,6 +638,7 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
         "underline_offset",
         "decoration_thickness",
         "decoration_color",
+        "ellipsis",
     ]
     .iter()
     .filter_map(|key| attrs.iter().find(|a| a.key == *key))
@@ -908,7 +926,11 @@ fn length_modifier(
             };
             format!(".{method}_in({length}, {on})")
         }
-        (None, _) => format!(".{method}({})", number_or(value, fallback, theme)),
+        (None, _) => {
+            let number =
+                crate::style::format_number(value, theme).unwrap_or_else(|_| fallback.to_string());
+            format!(".{method}({number})")
+        }
     }
 }
 

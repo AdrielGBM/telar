@@ -265,7 +265,7 @@ fn a_scroll_declares_its_arrival_margin_in_the_shorthand_or_by_edge() {
     );
     assert!(
         by_edge.contains(
-            "?.arrival_margin({ let footer = footer.clone(); move || Insets::new(48.0, 0.0, footer.get(), 0.0) })"
+            "?.arrival_margin({ let footer = footer.clone(); move || Insets::new(48.0, 0.0, (&::telar::__markup::Handed(footer.get())).declared().unwrap_or(0.0), 0.0) })"
         ),
         "{by_edge}"
     );
@@ -733,12 +733,12 @@ fn self_alignment_maps_to_align_self() {
     let src = "[view]\ncol\n    box align_self:center width:20 height:20\n    box align_self:stretch\n    text \"x\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".align_self_center()"),
-        "align_self:center should emit align_self_center:\n{code}"
+        code.contains(".align_self(AlignItems::CENTER)"),
+        "align_self:center should center it:\n{code}"
     );
     assert!(
-        code.contains(".align_self_stretch()"),
-        "align_self:stretch should still emit align_self_stretch:\n{code}"
+        code.contains(".align_self(AlignItems::STRETCH)"),
+        "align_self:stretch should still stretch it:\n{code}"
     );
 }
 
@@ -1145,7 +1145,7 @@ fn svg_generates_src_color_and_layout() {
         "missing src closure:\n{code}"
     );
     assert!(
-        code.contains("move || Some(Color::hex(\"#ff5722\")),"),
+        code.contains("move || (&::telar::__markup::Handed(Color::hex(\"#ff5722\"))).declared(),"),
         "missing color closure:\n{code}"
     );
     assert!(
@@ -1163,7 +1163,7 @@ fn svg_color_signal_reads_reactively_and_clones_into_the_closure() {
         "a signal color must not error:\n{code}"
     );
     assert!(
-        code.contains("{ let accent = accent.clone(); move || Some(accent.get()) }"),
+        code.contains("{ let accent = accent.clone(); move || (&::telar::__markup::Handed(accent.get())).declared() }"),
         "the color should reactively read the cloned signal:\n{code}"
     );
 }
@@ -1475,7 +1475,7 @@ fn a_cursor_is_a_keyword_or_the_expression_that_answers_with_one() {
     assert!(
         worked_out
             .rust_code
-            .contains(".cursor(Reactive::follow(move || along(axis)))"),
+            .contains(".maybe_cursor(::telar::__markup::follow_declared(move || (&::telar::__markup::Handed(along(axis))).declared()))"),
         "and anything else is the expression the author wrote, without its delimiters, followed as it reads:\n{}",
         worked_out.rust_code
     );
@@ -1493,7 +1493,7 @@ fn a_cursor_that_reads_a_signal_keeps_reading_it() {
     .unwrap();
     assert!(
         out.rust_code
-            .contains("Reactive::follow(move || shape(busy.get()))"),
+            .contains("::telar::__markup::follow_declared(move || (&::telar::__markup::Handed(shape(busy.get()))).declared())"),
         "the read is kept as one:\n{}",
         out.rust_code
     );
@@ -1519,7 +1519,7 @@ fn a_computed_number_reaches_the_property_it_was_written_on() {
         "so is a line height:\n{code}"
     );
     assert!(
-        code.contains(".with_clamp(rows.saturating_add(1),"),
+        code.contains(".declaring_if((&::telar::__markup::Handed(rows.saturating_add(1))).declared(), |__s, __v| __s.with_clamp(__v, false))"),
         "and a count stays a count, not a float:\n{code}"
     );
 }
@@ -1627,7 +1627,8 @@ fn a_field_can_open_focused_say_so_and_be_given_up() {
         "escape is answerable, with its own copy of the signal `value:` reads too:\n{code}"
     );
     assert!(
-        code.contains("let __id = Some(__field.focus_id());") && code.contains("holds.set(__id);"),
+        code.contains("let __id = Some(__field.focus_id());")
+            && code.contains("holds.set(__id.clone());"),
         "and it publishes the id it holds the keyboard under:\n{code}"
     );
     assert!(
@@ -1988,11 +1989,11 @@ fn transition_opacity_hoists_animated_and_wraps_reactive_read() {
     let src = "[logic]\nlet fade = signal(1.0f32);\n[view]\nbox opacity:$fade transition(opacity 200ms ease_out)\n    text \"hi\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains("let __transition_0 = motion::Animated::new(fade.get(), motion::tween(std::time::Duration::from_millis(200), motion::Easing::EaseOut));"),
+        code.contains("let __transition_0 = motion::Animated::new((&::telar::__markup::Handed(fade.get())).declared().unwrap_or(1.0), motion::tween(std::time::Duration::from_millis(200), motion::Easing::EaseOut));"),
         "missing hoisted Animated:\n{code}"
     );
     assert!(
-        code.contains(".opacity({ let fade = fade.clone(); move || { __transition_0.retarget(fade.get()); __transition_0.get() } })"),
+        code.contains(".opacity({ let fade = fade.clone(); move || { __transition_0.retarget((&::telar::__markup::Handed(fade.get())).declared().unwrap_or(1.0)); __transition_0.get() } })"),
         "missing opacity retarget+get:\n{code}"
     );
 }
@@ -2117,7 +2118,7 @@ fn reactive_opacity_without_transition_reads_signal_each_run() {
     let src = "[logic]\nlet fade = signal(0.5f32);\n[view]\nbox opacity:$fade\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".opacity({ let fade = fade.clone(); move || fade.get() })"),
+        code.contains(".opacity({ let fade = fade.clone(); move || (&::telar::__markup::Handed(fade.get())).declared().unwrap_or(1.0) })"),
         "reactive opacity should read the signal in a closure:\n{code}"
     );
     assert!(
@@ -2194,7 +2195,7 @@ fn dynamic_radius_forwards_the_expression_not_zero() {
     .unwrap()
     .rust_code;
     assert!(
-        code.contains("with_radius(BorderRadius::all(rad))"),
+        code.contains("with_radius(BorderRadius::all((&::telar::__markup::Handed(rad)).declared().unwrap_or(0.0)))"),
         "a variable radius should forward verbatim:\n{code}"
     );
     let lit = transpile_source(
@@ -2247,8 +2248,10 @@ fn a_uniform_stroke_width_that_reads_is_not_replaced_by_a_hairline() {
     );
     let called = paint_code("box stroke:#ff0000 stroke_width:(hairline() * 2.0)");
     assert!(
-        called.contains("[hairline() * 2.0; 4])"),
-        "an expression is spliced as written:\n{called}"
+        called.contains(
+            "[(&::telar::__markup::Handed(hairline() * 2.0)).declared().unwrap_or(1.0); 4])"
+        ),
+        "an expression is spliced as written, a hairline only where it answers `None`:\n{called}"
     );
     let unwritten = paint_code("box stroke:#ff0000");
     assert!(
@@ -2264,7 +2267,11 @@ fn a_shadow_number_that_reads_is_emitted_as_written() {
         "box fill:#ff0000 shadow_x:offset() shadow_y:$theme.lift shadow_blur:(blur * 2.0)",
     );
     assert!(
-        code.contains("Shadow::new(offset(), ") && code.contains(".lift, blur * 2.0, "),
+        code.contains(
+            "Shadow::new((&::telar::__markup::Handed(offset())).declared().unwrap_or(0.0), "
+        ) && code.contains(
+            ".lift, (&::telar::__markup::Handed(blur * 2.0)).declared().unwrap_or(8.0), "
+        ),
         "every shadow number reaches `Shadow::new`:\n{code}"
     );
     let unwritten = paint_code("box fill:#ff0000 shadow_color:#000000");
@@ -2971,7 +2978,7 @@ fn path_tag_signal_fill_is_cloned() {
         "the signal fill is cloned into the closure:\n{code}"
     );
     assert!(
-        code.contains("Paint::Solid(c.get())"),
+        code.contains("fill: (&::telar::__markup::Handed(c.get())).declared().map(Paint::Solid)"),
         "the fill re-reads the signal inside the style closure:\n{code}"
     );
 }
@@ -3593,7 +3600,12 @@ fn layout_and_opacity_values_leave_their_delimiters_behind() {
         "{code}"
     );
     assert!(!code.contains(".shown(("), "{code}");
-    assert!(code.contains("move || fade.get() * 0.5"), "{code}");
+    assert!(
+        code.contains(
+            "move || (&::telar::__markup::Handed(fade.get() * 0.5)).declared().unwrap_or(1.0)"
+        ),
+        "{code}"
+    );
     assert!(!code.contains("|| (fade"), "{code}");
 }
 

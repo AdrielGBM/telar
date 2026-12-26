@@ -15,6 +15,7 @@ pub use frame::{FrameProps, frame};
 pub use greeting_card::{GreetingCardProps, greeting_card};
 pub use marker::marker;
 pub use panes::{PanesProps, panes};
+pub use pickers::{PickersProps, pickers};
 pub use rule::{RuleProps, rule};
 pub use tally::{TallyProps, tally};
 
@@ -25,6 +26,10 @@ mod channels_tests;
 #[cfg(test)]
 #[path = "panes.test.rs"]
 mod panes_tests;
+
+#[cfg(test)]
+#[path = "pickers.test.rs"]
+mod pickers_tests;
 
 telar::__previews! {
     mod previews;

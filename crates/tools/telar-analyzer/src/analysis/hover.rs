@@ -83,8 +83,10 @@ fn value_kind_label(kind: Option<ValueKind>) -> Option<String> {
     let spellings = |table: &'static [(&'static str, &'static str)]| {
         table
             .iter()
-            .map(|(name, _)| *name)
-            .filter(|name| !name.is_empty())
+            .map(|(name, _)| match name.is_empty() {
+                true => "no value",
+                false => *name,
+            })
             .collect::<Vec<_>>()
             .join(" | ")
     };
@@ -105,7 +107,10 @@ fn hover_tag(tag: &str) -> Option<Hover> {
         .iter()
         .find(|(name, _)| *name == tag)
         .map(|(_, ctor)| *ctor)?;
-    let signature = format!("`{tag}` → `{rust_type}()`");
+    let signature = match rust_type {
+        telar_transpiler::TAG_PLACEHOLDER => format!("`{tag}`"),
+        rust_type => format!("`{tag}` → `{rust_type}()`"),
+    };
     Some(make_hover(match telar_transpiler::builtin_tag_doc(tag) {
         Some(doc) => format!("{signature}\n\n{doc}"),
         None => signature,

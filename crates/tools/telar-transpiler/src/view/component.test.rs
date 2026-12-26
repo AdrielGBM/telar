@@ -544,3 +544,11 @@ fn a_keyed_loop_over_a_value_may_be_virtual() {
         "{windowed}"
     );
 }
+
+#[test]
+fn a_call_writes_the_node_of_what_the_component_returns_into_the_signal_it_names() {
+    let code = transpiled("[view]\nbadge track_node_id:trigger\n").rust_code;
+    assert!(code.contains(".layout_node())"), "{code}");
+    assert!(code.contains("trigger"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}

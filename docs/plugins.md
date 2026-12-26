@@ -494,7 +494,7 @@ toolbar's cursor rests on it as it does for focus, which the catalog's `tooltip`
 
 A control that holds the keyboard to type or to walk keys of its own does not read `PartMember`, and needs nothing
 of its own to be a cell either: written in a row's `action`, the box the grid builds around it is marked
-`entered(leave)`, a `StyledContainer` builder over the kernel's `focus::mark_entered`. Its controls are then no Tab
+`on_leave(leave)`, a `StyledContainer` builder (`on_leave:` in a view) over the kernel's `focus::mark_entered`. Its controls are then no Tab
 stops while the keyboard is outside it; `focus::enter(node)` hands the keyboard to the first of them in reading
 order that is a stop, as Enter and F2 on the cell do; and Escape runs `leave`, through the field's own Escape
 (`focus::hand_back`) or a dismiss registration held while the keyboard is inside, so a list the control opened

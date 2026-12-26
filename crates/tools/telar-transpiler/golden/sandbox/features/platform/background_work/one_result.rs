@@ -79,7 +79,7 @@ pub fn one_result(props: OneResultProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         };
         let __row_2 = {
             let __sbox_0 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let beat = beat.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (beat.get()) as f32, (beat.get()) as f32, (0) as f32, (0) as f32) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let beat = beat.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (&::telar::__markup::Handed(beat.get())).declared().map_or(1.0, |__v| __v as f32), (&::telar::__markup::Handed(beat.get())).declared().map_or(1.0, |__v| __v as f32), (0) as f32, (0) as f32) })
             };
             let __text_1 = {
                 Text::declaring(

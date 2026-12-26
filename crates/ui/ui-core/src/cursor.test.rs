@@ -164,6 +164,33 @@ fn a_shape_that_reads_a_signal_follows_it_while_hovered() {
 }
 
 #[test]
+fn a_box_with_no_shape_of_its_own_leaves_it_to_the_one_it_sits_in() {
+    reset_layout_runtime();
+    let _ = platform_core::take_window_commands();
+    let shape = signal(None);
+    let size = || LayoutStyle::new().width(50.0).height(50.0);
+    let grip = StyledContainer::new(size(), |_| RectStyle::default(), vec![])
+        .unwrap()
+        .maybe_cursor(shape);
+    let mut card = StyledContainer::new(size(), |_| RectStyle::default(), vec![Box::new(grip)])
+        .unwrap()
+        .cursor(Cursor::Grab);
+    compute_layout(
+        card.layout_node(),
+        AvailableSpace::Definite(50.0),
+        AvailableSpace::Definite(50.0),
+    )
+    .unwrap();
+
+    card.on_event(&moved(10.0, 10.0));
+    assert_eq!(requested_cursor(), Cursor::Grab);
+    shape.set(Some(Cursor::EwResize));
+    assert_eq!(requested_cursor(), Cursor::EwResize);
+    shape.set(None);
+    assert_eq!(requested_cursor(), Cursor::Grab);
+}
+
+#[test]
 fn a_tree_dropped_after_a_reset_leaves_the_new_trees_claims_alone() {
     reset_layout_runtime();
     let (old, built) = OwnedBuild::run(card_with_grip);

@@ -307,7 +307,7 @@ fn the_controls_of_a_box_entered_from_around_it_are_stops_only_once_the_keyboard
         vec![box_item(first), box_item(second)],
     )
     .unwrap()
-    .entered({
+    .on_leave({
         let left = Rc::clone(&left);
         move || {
             left.set(left.get() + 1);

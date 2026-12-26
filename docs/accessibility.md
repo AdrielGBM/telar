@@ -345,7 +345,7 @@ the name, role and state, as help rather than identity: a field's description, w
 `invalid`, `required` and `readonly` say that what a field holds fails its checks, that it must be filled in,
 and that it can be read but not changed. A control declares them with `focus::set_description`,
 `set_invalid`, `set_required` and `set_readonly` (or `StyledContainer::described`, `invalid`, `required` and
-`readonly`; `described:`, `invalid:` and `required:` in a view), each read again whenever what it reads changes, and every target reads them from there. A box that is no control says a description and `invalid` the same way, as a group of controls does; `required` is a control's alone. A control's description is made of parts, one per source, each declared with its `focus::DescriptionPart`: what the control says of itself (`Own`, which `described:` declares), then what a box wrapped around it says (`Wrapper`, a tooltip's text), read in that order and joined by a space whichever was declared first; a source declaring again replaces only its own part. A control, or a group of controls, may also be described by a box drawn elsewhere, such as a note beside a field's label: `StyledContainer::described_by` (`described_by:` on an `input` or any box, `focus::set_described_by` for a control) names that box, and the words drawn inside it are read after the rest of the description, on every target, in the one description a target carries (`aria-description` in a document, where `aria-describedby` would take the place of the rest). The box is still read where it stands. A
+`readonly`; `described:`, `invalid:`, `required:` and `readonly:` in a view), each read again whenever what it reads changes, and every target reads them from there. A box that is no control says a description and `invalid` the same way, as a group of controls does; `required` is a control's alone. A control's description is made of parts, one per source, each declared with its `focus::DescriptionPart`: what the control says of itself (`Own`, which `described:` declares), then what a box wrapped around it says (`Wrapper`, a tooltip's text), read in that order and joined by a space whichever was declared first; a source declaring again replaces only its own part. A control, or a group of controls, may also be described by a box drawn elsewhere, such as a note beside a field's label: `StyledContainer::described_by` (`described_by:` on an `input` or any box, `focus::set_described_by` for a control) names that box, and the words drawn inside it are read after the rest of the description, on every target, in the one description a target carries (`aria-description` in a document, where `aria-describedby` would take the place of the rest). The box is still read where it stands. A
 control inside a `field`, a `checkbox` or a `text_input`, sets them from the field's `description`, `error` and `required` (see [Fields and field groups](#fields-and-field-groups)), and a `tooltip` describes the controls in its
 trigger by what it says, showing for the keyboard as it does for the pointer and put away with Escape. `busy`
 says a control is at work on what it was last asked and takes no other press until it is done; it keeps focus,
@@ -554,7 +554,8 @@ are being fetched, a `status` under the rows says so. It is `role="combobox"` in
 `textbox` is, and AccessKit's editable combo box on the desktop.
 
 Two relations carry the rest, from Rust `StyledContainer::controls(|| …)` and `active_descendant(|| …)`
-(a scroll area takes the second, a `text_input` both as props, and a box in `.rsx` the first as `controls:`): the list a control opened, or the panel a
+(a scroll area takes the second, a `text_input` both as props, and a box in `.rsx` writes them as `controls:` and
+`active_descendant:`, as a `scroll` with a `role:` does the second; it makes the box the control, and a `role:listbox` or `role:grid` without it only describes a group of items that are Tab stops of their own): the list a control opened, or the panel a
 chosen tab shows (see [Tabs and radio groups](#tabs-and-radio-groups)), or what an open `collapsible` holds, a `group`
 its trigger points at, and the row its cursor rests on while
 focus stays where it is. The row may sit inside the control or inside the list it controls.
@@ -571,7 +572,8 @@ A box with no name of its own is called what the control controlling it is when 
 
 A control that opens a list also says which kind, so a reader names it before it is pressed: from Rust
 `StyledContainer::has_popup(HasPopup::Menu)` on a menu button or a submenu row, `HasPopup::ListBox` on a
-select's combobox. It never changes; whether the list is open now is `expanded(|| …)`. It is
+select's combobox, `has_popup:menu` and `has_popup:listbox` in a view. It never changes; whether the list is open
+now is `expanded(|| …)`, `expanded:$open` in a view. It is
 `aria-haspopup="menu"` or `"listbox"` in a document, AccessKit `has_popup` on the desktop, and `, has menu` or
 `, has listbox` in the terminal's reading (`File, button, has menu, collapsed`).
 
@@ -924,7 +926,7 @@ the box's element beside its role, as the snapshot reads both along the frame's 
 ## Lists that take several rows
 
 A `list`, a `tree_view` or a `table` bound to a `Selection::Many`, or a signal of a `Vec` of keys, takes any
-number of rows and says so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
+number of rows and says so, `multiselectable` in a view, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
 the list box, tree or grid. Every option or row still says whether it is chosen with `toggled`, the ones left out
 included.
 
@@ -984,7 +986,7 @@ whose cursor walks from cell to cell, each a `gridcell`, building only the rows 
 none of them, it is a `table` a reader walks with its own table commands: no Tab stop of its own, each cell a `cell`
 read as the words it shows, and every row built, since those commands reach only rows that exist and a reader moving
 through a table tells the application nothing. A sortable column's header there holds a button named by the column, a Tab stop of
-its own, and the header says which way the rows are sorted (`aria-sort`) though it is no control.
+its own, and the header says which way the rows are sorted (`aria-sort`, `sorted:` in a view) though it is no control.
 
 | Target | A table read rather than walked |
 | --- | --- |

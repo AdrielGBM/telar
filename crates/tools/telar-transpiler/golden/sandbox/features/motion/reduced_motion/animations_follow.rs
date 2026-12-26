@@ -26,8 +26,8 @@ pub fn animations_follow(props: AnimationsFollowProps) -> Result<Box<dyn LayoutI
         };
         let __sbox_0 = {
             let __sbox_1 = {
-                let __transition_0 = motion::Animated::new(((pulse.get() * 220.0)) as f32, motion::tween(std::time::Duration::from_millis(1200), motion::Easing::EaseInOut));
-                StyledContainer::new(LayoutStyle::new().flex_column().height(12.0).width(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.transform({ let pulse = pulse.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, { __transition_0.retarget(((pulse.get() * 220.0)) as f32); __transition_0.get() }, (0) as f32) })
+                let __transition_0 = motion::Animated::new((&::telar::__markup::Handed(pulse.get() * 220.0)).declared().map_or(0.0, |__v| __v as f32), motion::tween(std::time::Duration::from_millis(1200), motion::Easing::EaseInOut));
+                StyledContainer::new(LayoutStyle::new().flex_column().height(12.0).width(40.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![])?.transform({ let pulse = pulse.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, { __transition_0.retarget((&::telar::__markup::Handed(pulse.get() * 220.0)).declared().map_or(0.0, |__v| __v as f32)); __transition_0.get() }, (0) as f32) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(12.0).width(260.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(6.0)) }, children![__sbox_1])?
         };

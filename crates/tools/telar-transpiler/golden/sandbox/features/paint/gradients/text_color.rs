@@ -20,14 +20,14 @@ pub fn text_color(props: TextColorProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         let __text_0 = {
             Text::declaring(
                 || "Horizon".to_string(),
-                LayoutStyle::new().align_self_start(),
+                LayoutStyle::new().align_self(AlignItems::START),
                 move |__inherited: TextStyle| __inherited.with_font_size(40.0).with_font_weight(900),
             )?.gradient({ let theme = theme.clone(); move |r: Rect| Gradient::linear(Point::new(r.x, r.y + r.height * 0.5), Point::new(r.x + r.width, r.y + r.height * 0.5), &[(0.0, theme.get().primary), (0.5, theme.get().purple), (1.0, theme.get().danger)]) })
         };
         let __text_1 = {
             Text::declaring(
                 || "Sunrise".to_string(),
-                LayoutStyle::new().align_self_start(),
+                LayoutStyle::new().align_self(AlignItems::START),
                 move |__inherited: TextStyle| __inherited.with_font_size(40.0).with_font_weight(900),
             )?.gradient({ let theme = theme.clone(); move |r: Rect| Gradient::linear(Point::new(r.x + r.width * 0.5, r.y), Point::new(r.x + r.width * 0.5, r.y + r.height), &[(0.0, theme.get().warning), (1.0, theme.get().danger)]) })
         };

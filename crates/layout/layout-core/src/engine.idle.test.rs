@@ -186,7 +186,7 @@ fn a_box_with_contents_refuses_everything_but_whether_it_is_shown() {
         ("basis", bare().basis(4.0)),
         ("grow", bare().grow(1.0)),
         ("shrink", bare().shrink(0.0)),
-        ("align_self", bare().align_self_center()),
+        ("align_self", bare().align_self(AlignItems::CENTER)),
         ("margin", bare().margin(Margin::all(4.0))),
         ("margin", bare().margin_top(4.0)),
         ("margin", bare().margin_end(4.0)),

@@ -453,7 +453,7 @@ pub struct StyledContainer {
     value: Option<Rc<dyn Fn() -> Option<Value>>>,
     help: BoxHelp,
     // The axis a box that is no control runs along, such as a rule; a control keeps it in the focus order.
-    orientation: Option<Rc<dyn Fn() -> Axis>>,
+    orientation: Option<Rc<dyn Fn() -> Option<Axis>>>,
     loading: Option<crate::loading::Loading>,
     joined_registrations: Vec<crate::joined::Registration>,
     surface_probe: Option<Rc<crate::joined::SurfaceProbe>>,
@@ -586,7 +586,7 @@ impl StyledContainer {
             Some(id) => focus::describe(id, &mut semantics),
             None => {
                 semantics.disabled = focus::disabled_at(self.node);
-                semantics.orientation = self.orientation.as_ref().map(|axis| axis());
+                semantics.orientation = self.orientation.as_ref().and_then(|axis| axis());
                 semantics = self.help.said_on(semantics);
             }
         }
@@ -1344,6 +1344,22 @@ impl StyledContainer {
         }
     }
 
+    /// [`expanded`](Self::expanded) for a state the caller may not have, as [`maybe_toggled`](Self::maybe_toggled) takes one: `None` is a leaf, with nothing to open.
+    pub fn maybe_expanded(self, state: impl IntoToggled) -> Self {
+        match state.into_toggled() {
+            Some(state) => self.expanded(move || state.get()),
+            None => self,
+        }
+    }
+
+    /// [`checked`](Self::checked) for a state the caller may not have, as [`maybe_toggled`](Self::maybe_toggled) takes one: `None` is a control without a check.
+    pub fn maybe_checked(self, state: impl IntoToggled) -> Self {
+        match state.into_toggled() {
+            Some(state) => self.checked(move || state.get()),
+            None => self,
+        }
+    }
+
     /// Declares the value this box carries, so a reader says where a slider stands, what a field holds or how far a bar has filled, and not only that it is one: a [`NumericValue`](platform_core::NumericValue) or a [`Value`]. The counterpart of [`toggled`](Self::toggled) for a box whose state is a value.
     ///
     /// Any box may carry one, not only a control: a progress bar the keyboard never stops at still says how far along it is. `read` answers `None` while there is nothing a reader could say, such as a reading [`NumericValue::new`](platform_core::NumericValue::new) refused.
@@ -1401,10 +1417,20 @@ impl StyledContainer {
     }
 
     /// Declares the axis this box runs along, re-read as it changes, so a reader hears a splitter's direction or a separator's. Meaningful for [`Role::Splitter`](renderer_core::Role::Splitter), [`Role::Separator`](renderer_core::Role::Separator) and the other roles with an axis. A control keeps it in the focus order, so declare it once the box is a control; a box that is none keeps it itself.
-    pub fn oriented(mut self, orientation: impl IntoReactive<Axis>) -> Self {
+    pub fn oriented(self, orientation: impl IntoReactive<Axis>) -> Self {
+        let orientation = orientation.into_source().keep();
+        self.runs_along(Rc::new(move || Some(orientation())))
+    }
+
+    /// [`oriented`](Self::oriented) where there may be no axis to say: `None` says none.
+    pub fn maybe_oriented(self, orientation: impl IntoReactive<Option<Axis>>) -> Self {
+        self.runs_along(orientation.into_source().keep())
+    }
+
+    fn runs_along(mut self, orientation: Rc<dyn Fn() -> Option<Axis>>) -> Self {
         match self.focusable.id {
             Some(id) => focus::set_orientation(id, orientation),
-            None => self.orientation = Some(orientation.into_source().keep()),
+            None => self.orientation = Some(orientation),
         }
         self
     }
@@ -1600,24 +1626,36 @@ impl StyledContainer {
     }
 
     /// Requests `cursor` from the platform while the pointer is over this box, or while a drag that started on it runs; nested boxes resolve innermost first, a dragged box winning over any hovered one, and leaving a box hands the shape back to the one it sits in.
-    pub fn cursor(mut self, cursor: impl IntoReactive<Cursor>) -> Self {
-        let cursor = cursor.into_source().settled();
-        let claim = CursorClaim::new(Cursor::Default);
+    pub fn cursor(self, cursor: impl IntoReactive<Cursor>) -> Self {
+        self.shaped(cursor.into_source(), Some)
+    }
+
+    /// [`cursor`](Self::cursor) where the shape may be absent: while it is `None` the box asks for none, and the box it sits in decides.
+    pub fn maybe_cursor(self, cursor: impl IntoReactive<Option<Cursor>>) -> Self {
+        self.shaped(cursor.into_source(), |cursor| cursor)
+    }
+
+    fn shaped<T: Clone + 'static>(
+        mut self,
+        cursor: ReactiveSource<T>,
+        shape: fn(T) -> Option<Cursor>,
+    ) -> Self {
+        let claim = CursorClaim::new(None);
         let id = claim.id();
-        match cursor {
+        match cursor.settled() {
             ReactiveSource::Reading(cursor) => {
-                effect(move || id.set_shape(cursor.get()));
+                effect(move || id.set_shape(shape(cursor.get())));
             }
-            ReactiveSource::Constant(shape) => id.set_shape(shape),
+            ReactiveSource::Constant(cursor) => id.set_shape(shape(cursor)),
         }
         self.pointer.cursor = Some(claim);
         self.mark_interactive(Answering::Watches);
         self
     }
 
-    /// Makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
+    /// Hands the keyboard back with `leave`, which makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
     #[track_caller]
-    pub fn entered(mut self, leave: impl Into<KeptHandler>) -> Self {
+    pub fn on_leave(mut self, leave: impl Into<KeptHandler>) -> Self {
         let leave: KeptHandler = leave.into();
         let node = self.node;
         focus::mark_entered(node, leave.clone());
@@ -1637,6 +1675,15 @@ impl StyledContainer {
         reactive_core::on_cleanup(move || drop(escape.take()));
         self.focusable.entered = Some(leave);
         self
+    }
+
+    /// [`on_leave`](Self::on_leave) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_leave(self, leave: Option<Handler>) -> Self {
+        match leave {
+            Some(leave) => self.on_leave(leave),
+            None => self,
+        }
     }
 
     /// Declares what this box is, as [`role`](Self::role) does, and lets it hold the keyboard when it is given it without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so the first Escape closes it rather than a tooltip of the first control inside (see [`focus::pass_to_first_in`]).
@@ -1916,6 +1963,15 @@ impl StyledContainer {
         .drag_button(platform_core::PointerButton::Secondary)
     }
 
+    /// [`on_press_start`](Self::on_press_start) for a handler the caller may not have supplied.
+    #[track_caller]
+    pub fn maybe_on_press_start(self, f: Option<Handler>) -> Self {
+        match f {
+            Some(f) => self.on_press_start(f),
+            None => self,
+        }
+    }
+
     /// Let `button` start the drag too, on top of the primary one that always does.
     ///
     /// A slider or a splitter wants exactly one button and gets it by default. A surface with more than one thing to drag needs the others: a modeler orbits with the primary button and pans with the secondary, which is what the OS and every 3D application call those gestures. The handler is the same one — read [`crate::pointer_buttons`] inside it to tell which button is doing the dragging.
@@ -1934,6 +1990,14 @@ impl StyledContainer {
         self
     }
 
+    /// [`drag_threshold`](Self::drag_threshold) where there may be none: while it is `None` a press is a drag from its first instant.
+    pub fn maybe_drag_threshold(mut self, px: impl IntoReactive<Option<f32>>) -> Self {
+        let px = px.into_source().keep();
+        self.drag
+            .set_threshold(Rc::new(move || px().unwrap_or(0.0)));
+        self
+    }
+
     /// Makes this box, when `moves` is true, the band the window is moved by, as a title bar is: a stroke from it that travels a few pixels asks the platform to move the window, and a shorter one is a press, so a double press can still maximize it ([`on_double_press`](Self::on_double_press)). A control inside keeps its press, and a stroke started on one that [holds it](Self::holds_stroke). Inert on a surface with no window to move.
     pub fn moves_window(self, moves: bool) -> Self {
         if !moves {
@@ -1948,6 +2012,18 @@ impl StyledContainer {
     /// What a gesture with one meaning owes its reader. A strip reordered along its own axis, a slider, a splitter — each takes one number and throws the other away, and the ones that forget let what they are dragging wander off the line it lives on.
     pub fn drag_axis(mut self, axis: impl IntoReactive<crate::drag::DragAxis>) -> Self {
         self.drag.lock_to(axis.into_source().keep());
+        self
+    }
+
+    /// [`drag_axis`](Self::drag_axis) where there may be no axis to hold to: while it is `None` the drag is free, as one that names no axis.
+    pub fn maybe_drag_axis(
+        mut self,
+        axis: impl IntoReactive<Option<crate::drag::DragAxis>>,
+    ) -> Self {
+        let axis = axis.into_source().keep();
+        self.drag.lock_to(Rc::new(move || {
+            axis().unwrap_or(crate::drag::DragAxis::Free)
+        }));
         self
     }
 
@@ -1982,6 +2058,17 @@ impl StyledContainer {
     pub fn maybe_on_drag_cancel(self, on_cancel: Option<Handler>) -> Self {
         match on_cancel {
             Some(on_cancel) => self.on_drag_cancel(on_cancel),
+            None => self,
+        }
+    }
+
+    /// Makes this box an item `session` carries, as [`DragSession::item`](crate::DragSession::item) does, where the caller hands one: what markup's `drag_item:` hands it, the session beside the item, or an `Option` of both.
+    pub fn maybe_drag_item<P: Clone + 'static>(
+        self,
+        carried: impl Into<Option<(crate::DragSession<P>, crate::DragItem<P>)>>,
+    ) -> Self {
+        match carried.into() {
+            Some((session, item)) => session.item(self, item),
             None => self,
         }
     }
@@ -2331,7 +2418,7 @@ impl StyledContainer {
                         position: self.position.as_ref().map(|read| read()),
                         sort: self.sort.as_ref().and_then(|read| read()),
                         value: self.value.as_ref().and_then(|read| read()),
-                        orientation: self.orientation.as_ref().map(|axis| axis()),
+                        orientation: self.orientation.as_ref().and_then(|axis| axis()),
                         current: self.is_current(),
                         ..semantics
                     })

@@ -57,11 +57,7 @@ impl ViewGen<'_> {
             corners => format!(".radius({})", self.followed_radius(corners, &el.attributes)),
         };
 
-        let priority = if el.attributes.iter().any(|a| a.key == "priority") {
-            ".priority()"
-        } else {
-            ""
-        };
+        let priority = self.flag(el, "priority").chained(".priority()");
 
         let code = format!(
             "{refused}{pad}let {var} = {{\n\
@@ -141,8 +137,12 @@ impl ViewGen<'_> {
         if v.is_empty() {
             return "|| None".to_string();
         }
-        let expr = self.color_expr(a.value.text(), Some(a.value_start));
-        self.owning(&[v], &format!("move || Some({expr})"))
+        let color = self.color_expr(a.value.text(), Some(a.value_start));
+        let read = match crate::style::color_may_be_absent(v) {
+            true => crate::style::declared_option(color),
+            false => format!("Some({color})"),
+        };
+        self.owning(&[v], &format!("move || {read}"))
     }
 
     /// `stroke:` on an `svg`, overriding the stroke width the document declares. A theme that draws its icons at one weight sets it here rather than editing every asset, which is why the override exists on `Svg` at all — it was simply unreachable from `[view]`.
@@ -154,12 +154,10 @@ impl ViewGen<'_> {
         if v.is_empty() {
             return "|| None".to_string();
         }
-        let expr = substitute_reads(
-            &crate::style::number_or(v, "1.0", self.theme_access),
-            self.theme_access,
-        );
-        // `.into()` rather than `Some(…)`, so a width and an already-optional one both work — std gives `From<T> for Option<T>` and the identity, and `with_stroke`'s parameter fixes the target.
-        self.owning(&[v], &format!("move || ({expr}).into()"))
+        let width =
+            crate::style::format_number(v, self.theme_access).unwrap_or_else(|_| "1.0".to_string());
+        let read = crate::style::declared_option(width);
+        self.owning(&[v], &format!("move || {read}"))
     }
 
     /// Resolves a media widget's `src` attribute into `(setup, data_fn)` fragments that slot into its construction block.

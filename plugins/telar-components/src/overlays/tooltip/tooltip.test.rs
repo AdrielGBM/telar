@@ -544,7 +544,9 @@ fn placed_button(
 fn a_hinted_trigger_is_placed_as_it_would_be_without_the_hint() {
     let start = || LayoutStyle::column().align(telar::AlignItems::START);
     let placements: [(LayoutStyle, fn(LayoutStyle) -> LayoutStyle); 3] = [
-        (start(), |style| style.align_self_stretch()),
+        (start(), |style| {
+            style.align_self(telar::AlignItems::STRETCH)
+        }),
         (LayoutStyle::row(), |style| style.grow(1.0)),
         (start(), |style| style.width(200.0).height(60.0)),
     ];

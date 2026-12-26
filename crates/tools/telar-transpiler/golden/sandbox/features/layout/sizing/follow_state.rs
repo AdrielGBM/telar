@@ -46,7 +46,7 @@ pub fn follow_state(props: FollowStateProps) -> Result<Box<dyn LayoutItem>, Layo
                     || "Dot",
                     move || Raster::Smooth,
                     move || ObjectFit::Contain,
-                )?.styled_by({ let side = side.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(side.get())).declared(), |__s, __v| __s.width(__v)) }).radius({ let side = side.clone(); Reactive::follow(move || BorderRadius::all(side.get() / 4.0)) })
+                )?.styled_by({ let side = side.clone(); move || LayoutStyle::new().declaring_if((&::telar::__markup::Handed(side.get())).declared(), |__s, __v| __s.width(__v)) }).radius({ let side = side.clone(); Reactive::follow(move || BorderRadius::all((&::telar::__markup::Handed(side.get() / 4.0)).declared().unwrap_or(0.0))) })
             };
             let __path_0 = {
                 let __path_data = std::sync::Arc::new(PathData::new().move_to(Point::new(4.0, 12.0)).cubic_to(Point::new(4.0, 7.581722), Point::new(7.581722, 4.0), Point::new(12.0, 4.0)).cubic_to(Point::new(16.418278, 4.0), Point::new(20.0, 7.581722), Point::new(20.0, 12.0)).line_to(Point::new(20.0, 20.0)));

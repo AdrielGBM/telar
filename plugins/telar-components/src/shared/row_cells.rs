@@ -533,7 +533,7 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
         move || rows.cells().reach(&stop)
     };
     cursor_drawn_by(rows, stop, entry);
-    cell.entered(leave).on_press(move |_| {
+    cell.on_leave(leave).on_press(move |_| {
         focus::enter(node);
     })
 }

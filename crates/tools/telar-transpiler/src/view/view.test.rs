@@ -1642,12 +1642,8 @@ fn a_second_spelling_of_a_value_is_not_a_value() {
         ("[view]\ntext \"x\" font_weight:demibold\n", "`semibold`"),
         ("[view]\ntext \"x\" font_weight:black\n", "`heavy`"),
         (
-            "[view]\ncol wrap:wrap\n    text \"x\"\n",
-            "`wrap` takes no value",
-        ),
-        (
-            "[view]\ntext \"x\" max_lines:2 ellipsis:true\n",
-            "`ellipsis` takes no value",
+            "[view]\nbox input_opaque:true\n    text \"x\"\n",
+            "`input_opaque` takes no value",
         ),
         (
             "[view]\ngrid cols(240px 1fr)\n    text \"x\"\n",
@@ -2505,7 +2501,7 @@ fn a_backdrop_blur_is_read_and_animated_like_opacity() {
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(code.contains(".backdrop_blur(|| 20.0)"), "{code}");
     assert!(
-        code.contains("motion::Animated::new(frost.get(),"),
+        code.contains("motion::Animated::new((&::telar::__markup::Handed(frost.get())).declared().unwrap_or(0.0),"),
         "a transition animates it:\n{code}"
     );
     let promoted = crate::transpile_source(
@@ -2950,7 +2946,7 @@ fn a_prop_read_by_several_paint_closures_of_one_box_is_copied_into_each() {
     );
     assert!(
         code.contains(
-            ".opacity({ let __props_tint = props.tint.clone(); move || __props_tint.get().a })"
+            ".opacity({ let __props_tint = props.tint.clone(); move || (&::telar::__markup::Handed(__props_tint.get().a)).declared().unwrap_or(1.0) })"
         ),
         "{code}"
     );
@@ -3458,7 +3454,7 @@ fn text_align_takes_an_expression_beside_its_keywords() {
         .rust_code;
     assert!(
         code.contains(
-            ".with_text_align(if centered { TextAlign::Center } else { TextAlign::Start })"
+            ".declaring_if((&::telar::__markup::Handed(if centered { TextAlign::Center } else { TextAlign::Start })).declared(), |__s, __v| __s.with_text_align(__v))"
         ),
         "{code}"
     );
@@ -3543,7 +3539,7 @@ fn a_template_binding_may_be_a_pattern() {
     );
 }
 
-/// The children of one prop are built in one closure taking one value, so they name it alike, and a block among them cannot name it at all.
+/// The children of one prop are built in one closure taking one value, so they name it alike, those of a block among them too.
 #[test]
 fn the_children_of_a_template_name_one_binding() {
     let differing = transpile_view(

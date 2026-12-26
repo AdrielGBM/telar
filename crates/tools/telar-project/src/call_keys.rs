@@ -15,6 +15,9 @@ pub const ROLE: &str = "role";
 /// Where the keyboard lands as a layer around the item a component returns opens, over where the layer would start it.
 pub const AUTOFOCUS: &str = "autofocus";
 
+/// The signal the node of the item a component returns is written into.
+pub const TRACK_NODE_ID: &str = "track_node_id";
+
 /// The `Children` or `Template` prop a child of a call is handed through.
 pub const SLOT: &str = "slot";
 
@@ -83,6 +86,7 @@ pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
         AUTOFOCUS => Some(
             "lands the keyboard on the item the component returns as a layer around it opens, or with `fallback` starts it there where nothing is marked `autofocus`",
         ),
+        TRACK_NODE_ID => Some("writes the node of the item the component returns into a signal"),
         SLOT => {
             Some("hands a child of the call through the `Children` or `Template` prop it names")
         }

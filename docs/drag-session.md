@@ -56,7 +56,8 @@ other widget of the same session and gives its own to them.
 
 `session.item(container, DragItem::new(payload))` makes a `StyledContainer` an item. It sets the box's drag
 handlers and threshold, so neither is set on it elsewhere, and shows the grab cursor over it and the grabbing one
-while it is the item carried.
+while it is the item carried. A box in `.rsx` is one with `drag_item:(session, DragItem::new(payload))`, where an
+`Option` of both is a box carried only where there is one.
 
 | `DragItem` | Says |
 | --- | --- |

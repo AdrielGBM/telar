@@ -1681,6 +1681,13 @@ impl ScrollViewport {
 }
 
 /// The page as a platform sees it: what a location adapter reads and moves when it keeps a scroll position per history entry.
+/// Two handles are the same viewport when they are handles to one scroll area.
+impl PartialEq for ScrollViewport {
+    fn eq(&self, other: &Self) -> bool {
+        self.area == other.area
+    }
+}
+
 impl platform_core::PrimaryScroll for ScrollViewport {
     fn offset(&self) -> (f32, f32) {
         (self.set_x.peek(), self.set_y.peek())
@@ -2026,9 +2033,17 @@ impl LayoutScrollArea {
     }
 
     /// Fire `f(&key)` for keys pressed while this control holds focus; a key it answers `true` for does not also scroll. See [`StyledContainer::on_key`](crate::StyledContainer::on_key).
-    pub fn on_key(mut self, keys: impl Fn(&Key) -> bool + 'static) -> Self {
-        if let Some(host) = &mut self.host {
-            host.keys = Some(Box::new(keys));
+    pub fn on_key<A: crate::KeyAnswer>(self, keys: impl Fn(&Key) -> A + 'static) -> Self {
+        self.maybe_on_key(Some(keys))
+    }
+
+    /// [`on_key`](Self::on_key) for a handler the caller may not have supplied.
+    pub fn maybe_on_key<A: crate::KeyAnswer>(
+        mut self,
+        keys: Option<impl Fn(&Key) -> A + 'static>,
+    ) -> Self {
+        if let (Some(host), Some(keys)) = (&mut self.host, keys) {
+            host.keys = Some(Box::new(move |key| keys(key).took()));
         }
         self
     }
@@ -2047,6 +2062,17 @@ impl LayoutScrollArea {
             }
         });
         self
+    }
+
+    /// [`on_focus`](Self::on_focus) for a handler the caller may not have supplied.
+    pub fn maybe_on_focus(self, f: Option<crate::Handler<fn(bool)>>) -> Self {
+        match f {
+            Some(f) => {
+                let f = f.keep();
+                self.on_focus(move |focused| f.run(focused))
+            }
+            None => self,
+        }
     }
 
     /// Declares which control inside this one the cursor rests on while focus stays here. See [`StyledContainer::active_descendant`](crate::StyledContainer::active_descendant).

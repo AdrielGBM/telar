@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use geometry_core::Insets;
-use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
+use layout_core::{AlignItems, AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::{Event, PrimaryScrollClaim};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -42,7 +42,7 @@ impl ScrollPage {
     {
         let mut viewport = None;
         let mut scroll_area = LayoutScrollArea::new_with(
-            LayoutStyle::new().grow(1.0).align_self_stretch(),
+            LayoutStyle::new().grow(1.0).align_self(AlignItems::STRETCH),
             |handed| {
                 viewport = Some(handed.clone());
                 build(handed)

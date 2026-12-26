@@ -228,7 +228,15 @@ Down, the paging keys and Space to the page around it, and a key held with Ctrl,
 app's shortcuts, as one held with Shift, but for Space, is to the text selected in it. A press inside it focuses it as a tap does, without a ring, which is also what a browser does
 with the element, and Tab or the app focusing it shows the ring. A control scroll area (a tree, a list box)
 keeps its role's keys and the ones it declares with `consumes_keys` (a list box adds the paging keys and the
-characters it finds a row by), answers them with `on_key` first, and scrolls with the keys it leaves.
+characters it finds a row by), answers them with `on_key` first, and scrolls with the keys it leaves. In a view it is
+the `scroll` itself that has the `role:`, with `consumes_keys:`, `on_key:`, `active_descendant:` and the rest of what a
+control says:
+
+```rsx
+scroll role:listbox a11y_label:"Fruit" on_key:(|key| walk(key)) active_descendant:(cursor.get()) multiselectable
+    for fruit in $fruits key:fruit.id
+        text "{fruit.name}"
+```
 
 ## Per target
 

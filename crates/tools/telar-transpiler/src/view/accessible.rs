@@ -12,9 +12,9 @@ impl ViewGen<'_> {
         let builtin = crate::registry::is_builtin_tag(&el.tag);
         let mut calls = String::new();
         if let Some(label) = find(crate::registry::A11Y_LABEL_ATTR) {
-            // A `scroll` is never a control in markup, so its name is the one a reader hears while it is a Tab stop of its own; `a11y_label` there would name a region that fits as well, said again on the way into it.
+            // The name of a `scroll` that is no control is the one a reader hears while it is a Tab stop of its own; `a11y_label` there would name a region that fits as well, said again on the way into it.
             let method = match el.tag.as_str() {
-                "scroll" => "stop_label",
+                "scroll" if find("role").is_none() => "stop_label",
                 _ => "a11y_label",
             };
             calls.push_str(&format!(".{method}({})", self.annotation_text(label)));

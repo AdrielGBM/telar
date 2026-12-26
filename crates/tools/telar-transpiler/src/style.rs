@@ -7,7 +7,49 @@ use crate::theme_access::ThemeAccess;
 
 /// A number for a key [`crate::registry::value_kind`] describes, where a value the key cannot mean has already been reported on the attribute itself. What stands in its place only has to be *something*: the build stops before anything reads it.
 pub fn number_or(value: &str, fallback: &str, theme: ThemeAccess) -> String {
-    format_number(value, theme).unwrap_or_else(|_| fallback.to_string())
+    match format_number(value, theme) {
+        Ok(number) => declared_or(number, fallback),
+        Err(_) => fallback.to_string(),
+    }
+}
+
+/// `expr`, or `fallback` where it is an `Option` holding nothing: the value of a number that stands inside a larger expression, where no declaration can be left out.
+pub fn declared_or(expr: String, fallback: &str) -> String {
+    match always_declares(&expr) {
+        true => expr,
+        false => format!("{}.unwrap_or({fallback})", declared(&expr)),
+    }
+}
+
+/// [`declared_or`] for a number of any type, cast to the `f32` it is drawn with.
+pub fn cast_or(expr: String, fallback: &str) -> String {
+    match always_declares(&expr) {
+        true => format!("({expr}) as f32"),
+        false => format!("{}.map_or({fallback}, |__v| __v as f32)", declared(&expr)),
+    }
+}
+
+/// The `Option` `expr` declares: itself when it is one, and `Some` of any other value.
+pub fn declared(expr: &str) -> String {
+    let expr = crate::view::redundant_parens(expr).unwrap_or(expr);
+    format!("(&::telar::__markup::Handed({expr})).declared()")
+}
+
+/// The `Option` `expr` declares, written out where it is plain that it declares one.
+pub fn declared_option(expr: String) -> String {
+    match always_declares(&expr) {
+        true => format!("Some({expr})"),
+        false => declared(&expr),
+    }
+}
+
+/// Whether `expr` is plainly a value and never an `Option`: a literal, a constant, or a read that is never absent.
+fn always_declares(expr: &str) -> bool {
+    let expr = crate::view::redundant_parens(expr).unwrap_or(expr);
+    expr.parse::<f32>().is_ok()
+        || matches!(expr, "true" | "false")
+        || crate::rust::is_const_expr(expr)
+        || never_absent(expr)
 }
 
 /// A number in a position with no attribute of its own to carry a diagnostic — a nested `hover_style(…)` property — where the error has to travel inside the expression or not at all.
@@ -166,9 +208,11 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "max_height" => format!(".max_height({})", format_number(value, theme)?),
         "basis" => format!(".basis({})", format_size(value, theme)?),
         "aspect" => format!(".aspect({})", format_number(value, theme)?),
-        "wrap" => format!(".{}()", keyword(key, value, registry::WRAP_VALUES)?),
-        "contents" => format!(".{}()", keyword(key, value, registry::CONTENTS_VALUES)?),
-        "align_self" => format!(".{}()", keyword(key, value, registry::ALIGN_SELF_VALUES)?),
+        "wrap" | "contents" => while_read(key, value, theme),
+        "align_self" => match keyword_or_expression(key, written, registry::ALIGN_VALUES, theme)? {
+            Spelled::Keyword(align) => format!(".align_self({align})"),
+            Spelled::Expression(align) => format!(".align_self({align})"),
+        },
         "pad" => format!(".pad({})", format_number(value, theme)?),
         "pad_x" => format!(".pad_x({})", format_number(value, theme)?),
         "pad_y" => format!(".pad_y({})", format_number(value, theme)?),
@@ -186,7 +230,12 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "inset_top" => format!(".inset_top({})", format_number(value, theme)?),
         "inset_bottom" => format!(".inset_bottom({})", format_number(value, theme)?),
         // `absolute_fill` is the all-four-at-zero shorthand `overlay` uses; a floating panel wants three edges and its own size on the fourth.
-        "absolute" => format!(".{}()", keyword(key, value, registry::ABSOLUTE_VALUES)?),
+        "absolute" => {
+            match keyword_or_expression(key, written, registry::ABSOLUTE_VALUES, theme)? {
+                Spelled::Keyword(call) => format!(".{call}()"),
+                Spelled::Expression(_) => while_read("absolute", value, theme),
+            }
+        }
         "sticky" => match value.is_empty() {
             true => ".sticky()".to_string(),
             false => format!(
@@ -256,6 +305,17 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
     Ok(Some(call))
 }
 
+/// `.method()` for a key written bare, or applied only while the `value` it was given reads true.
+fn while_read(method: &str, value: &str, theme: ThemeAccess) -> String {
+    match value.is_empty() {
+        true => format!(".{method}()"),
+        false => format!(
+            ".declaring_if(bool::then_some({}, ()), |__s, ()| __s.{method}())",
+            crate::view::substitute_reads(value, theme)
+        ),
+    }
+}
+
 /// The Rust name `value` generates under `key`, or the message naming what the key does accept.
 pub fn keyword(
     key: &str,
@@ -275,7 +335,7 @@ pub fn keyword(
         };
         let flag = table.iter().any(|(name, _)| name.is_empty());
         if spellings.is_empty() {
-            return format!("`{key}` takes no value: writing it is the assertion itself");
+            return format!("`{key}` takes no value: writing it is the assertion itself, and one that holds only sometimes takes the condition in parentheses, `{key}:(…)`");
         }
         let bare = if flag { ", or the bare flag" } else { "" };
         match value.is_empty() {
@@ -595,16 +655,12 @@ pub fn declared_when_handed(call: String) -> String {
     let Some((method, arg)) = single_argument_call(&call) else {
         return call;
     };
-    let arg = crate::view::redundant_parens(arg).unwrap_or(arg);
-    if arg.parse::<f32>().is_ok()
-        || matches!(arg, "true" | "false")
-        || crate::rust::is_const_expr(arg)
-        || never_absent(arg)
-    {
+    if always_declares(arg) {
         return call;
     }
     format!(
-        ".declaring_if((&::telar::__markup::Handed({arg})).declared(), |__s, __v| __s.{method}(__v))"
+        ".declaring_if({}, |__s, __v| __s.{method}(__v))",
+        declared(arg)
     )
 }
 

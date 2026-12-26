@@ -43,7 +43,7 @@ pub fn idle_sway(props: IdleSwayProps) -> Result<Box<dyn LayoutItem>, LayoutErro
         };
         let __sbox_0 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let swing = swing.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (swing.get()) as f32, (0) as f32) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(24.0).height(24.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let swing = swing.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (1) as f32, (1) as f32, (&::telar::__markup::Handed(swing.get())).declared().map_or(0.0, |__v| __v as f32), (0) as f32) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(24.0).width(260.0).align(AlignItems::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
         };

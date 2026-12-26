@@ -8,6 +8,7 @@ fn every_key_a_call_keeps_says_what_it_does() {
         A11Y,
         ROLE,
         AUTOFOCUS,
+        TRACK_NODE_ID,
         SLOT,
         WITH,
         FORMER_LANG,

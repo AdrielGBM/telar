@@ -10,7 +10,8 @@ use crate::surface_context::HomeSurface;
 struct Claim {
     id: u64,
     depth: u32,
-    cursor: Cursor,
+    /// The shape it asks for; `None` leaves the shape to the boxes around it.
+    cursor: Option<Cursor>,
     hovered: bool,
     dragging: bool,
 }
@@ -33,11 +34,12 @@ impl Cursors {
             self.claims
                 .iter()
                 .filter(|claim| pick(claim))
-                .max_by_key(|claim| claim.depth)
+                .filter_map(|claim| Some((claim.depth, claim.cursor?)))
+                .max_by_key(|(depth, _)| *depth)
         };
         deepest(|claim| claim.dragging)
             .or_else(|| deepest(|claim| claim.hovered))
-            .map_or(Cursor::Default, |claim| claim.cursor)
+            .map_or(Cursor::Default, |(_, cursor)| cursor)
     }
 }
 
@@ -88,7 +90,8 @@ pub(crate) struct CursorClaim {
 }
 
 impl CursorClaim {
-    pub(crate) fn new(cursor: Cursor) -> Self {
+    pub(crate) fn new(cursor: impl Into<Option<Cursor>>) -> Self {
+        let cursor = cursor.into();
         let id = NEXT_CLAIM.with(|next| {
             next.set(next.get() + 1);
             next.get()
@@ -139,7 +142,8 @@ impl Drop for CursorClaim {
 pub(crate) struct CursorId(u64);
 
 impl CursorId {
-    pub(crate) fn set_shape(self, cursor: Cursor) {
+    pub(crate) fn set_shape(self, cursor: impl Into<Option<Cursor>>) {
+        let cursor = cursor.into();
         self.edit(|claim| claim.cursor = cursor);
     }
 

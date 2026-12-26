@@ -68,11 +68,17 @@ impl ViewGen<'_> {
                 .map(|a| crate::style::number_or(a.value.text(), unwritten, self.theme_access))
                 .unwrap_or_else(|| unwritten.to_string())
         };
-        let color = attrs
-            .iter()
-            .find(|a| a.key == "shadow_color")
-            .map(|a| self.color_expr(a.value.text(), Some(a.value_start)))
-            .unwrap_or_else(|| "Color::rgba(0.0, 0.0, 0.0, 0.25)".to_string());
+        const SHADE: &str = "Color::rgba(0.0, 0.0, 0.0, 0.25)";
+        let color = match attrs.iter().find(|a| a.key == "shadow_color") {
+            None => SHADE.to_string(),
+            Some(a) => {
+                let color = self.color_expr(a.value.text(), Some(a.value_start));
+                match crate::style::color_may_be_absent(a.value.text()) {
+                    true => crate::style::declared_or(color, SHADE),
+                    false => color,
+                }
+            }
+        };
         Some(format!(
             "Some(Shadow::new({}, {}, {}, {color}))",
             number("shadow_x", "0.0"),
@@ -157,10 +163,10 @@ impl ViewGen<'_> {
             );
         }
         let mut layer_calls = String::new();
-        for (key, method) in [("opacity", "opacity"), ("backdrop_blur", "backdrop_blur")] {
+        for (key, unset) in [("opacity", "1.0"), ("backdrop_blur", "0.0")] {
             if let Some(a) = pattrs.iter().find(|a| a.key == key) {
-                let closure = self.scalar_closure(a, transitions, hoists);
-                let _ = write!(layer_calls, ".{method}({closure})");
+                let closure = self.scalar_closure(a, unset, transitions, hoists);
+                let _ = write!(layer_calls, ".{key}({closure})");
             }
         }
         // Every paint value the closure reads, not just colors: a `$signal` reaching it through a radius or a border side has to be cloned in for the same reason a fill does. Opacity and backdrop blur are closures of their own.
@@ -201,7 +207,7 @@ impl ViewGen<'_> {
             return format!("[{all}; 4]");
         }
         if edges.is_empty() {
-            return "[1.0; 4]".to_string();
+            return format!("[{}; 4]", crate::edges::HAIRLINE);
         }
         let [top, right, bottom, left] = edges.resolved("0.0");
         if edges.has_logical() {
@@ -245,6 +251,7 @@ impl ViewGen<'_> {
     fn scalar_closure(
         &mut self,
         attr: &Attr,
+        unset: &str,
         transitions: &HashMap<String, String>,
         hoists: &mut Vec<String>,
     ) -> String {
@@ -259,6 +266,7 @@ impl ViewGen<'_> {
         } else {
             value.to_string()
         };
+        let expr = crate::style::declared_or(expr, unset);
         if let Some(curve) = transitions.get(attr.key.as_str()) {
             let name = self.next_transition_name();
             hoists.push(format!(
@@ -325,9 +333,32 @@ impl ViewGen<'_> {
     /// Builds the `LayoutStyle` expression for a container: the tag's own direction, then its attributes chained on, a later one overriding an earlier.
     pub(super) fn make_layout_style(&self, tag: &str, attrs: &[Attr]) -> String {
         // A box with `contents` lays nothing out, so its tag's direction would be one more thing it cannot apply.
-        let lays_out = !attrs.iter().any(|a| a.key == "contents");
+        let contents = attrs.iter().find(|a| a.key == "contents");
+        if let Some(contents) = contents.filter(|a| !a.value.is_flag()) {
+            let (condition, _) = super::unparenthesized(contents);
+            let without: Vec<Attr> = attrs
+                .iter()
+                .filter(|a| a.key != "contents")
+                .cloned()
+                .collect();
+            let shown: Vec<Attr> = without
+                .iter()
+                .filter(|a| a.key == "shown")
+                .cloned()
+                .chain([Attr {
+                    value: telar_parser::Value::Flag,
+                    ..contents.clone()
+                }])
+                .collect();
+            return format!(
+                "match {} {{ true => {}, false => {} }}",
+                super::substitute_reads(condition, self.theme_access),
+                self.make_layout_style(tag, &shown),
+                self.make_layout_style(tag, &without)
+            );
+        }
         let mut expr = match tag {
-            _ if !lays_out => "LayoutStyle::new()".to_string(),
+            _ if contents.is_some() => "LayoutStyle::new()".to_string(),
             "row" => "LayoutStyle::new().flex_row()".to_string(),
             // Regression: `lazy` became flex only as a side effect of `set_display(true)` forcing `Display::Flex`, which stopped once that call began restoring the node's declared display.
             "col" | "box" | "overlay" | "layer" | "lazy" | "outlet" => {

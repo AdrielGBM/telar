@@ -1310,9 +1310,9 @@ impl LayoutStyle {
         self
     }
 
-    /// Stretches this child across the cross axis, overriding the parent's `align`.
-    pub fn align_self_stretch(mut self) -> Self {
-        self.inner.align_self = Some(taffy::AlignSelf::STRETCH);
+    /// Where this child stands across the axis its parent lays it out along, over the parent's own `align`: centered, a child of a fixed size keeps it where a stretched one would not.
+    pub fn align_self(mut self, value: AlignItems) -> Self {
+        self.inner.align_self = value.into();
         self
     }
 
@@ -1327,24 +1327,6 @@ impl LayoutStyle {
     /// Says that this leaf centers what it draws in the height it is given, as a text centers its lines by their capitals rather than by their line box. A box that would center it up and down gives it its whole height instead, unless an `align_self` is written on it; anywhere else it stands where the box's `align` places it.
     pub fn centers_in_its_height(mut self) -> Self {
         self.logical.centers_in_its_height = true;
-        self
-    }
-
-    /// Overrides the parent's `align` for this child, centering it on the cross axis instead of stretching — so a fixed-size child (e.g. a square icon chip) keeps its size and stays centered.
-    pub fn align_self_center(mut self) -> Self {
-        self.inner.align_self = Some(taffy::AlignSelf::CENTER);
-        self
-    }
-
-    /// Aligns this child to the start of the cross axis, overriding the parent's `align`.
-    pub fn align_self_start(mut self) -> Self {
-        self.inner.align_self = Some(taffy::AlignSelf::FLEX_START);
-        self
-    }
-
-    /// Aligns this child to the end of the cross axis, overriding the parent's `align`.
-    pub fn align_self_end(mut self) -> Self {
-        self.inner.align_self = Some(taffy::AlignSelf::FLEX_END);
         self
     }
 

@@ -456,7 +456,7 @@ fn a_hit_outset_edge_reads_state_when_the_pointer_asks() {
     let code = transpiled("row hit_outset_y:(reach($open))\n    text \"x\"\n");
     assert!(
         code.contains(
-            "{ let open = open.clone(); move || Insets::new(reach(open.get()), 0.0, reach(open.get()), 0.0) }"
+            "{ let open = open.clone(); move || Insets::new((&::telar::__markup::Handed(reach(open.get()))).declared().unwrap_or(0.0), 0.0, (&::telar::__markup::Handed(reach(open.get()))).declared().unwrap_or(0.0), 0.0) }"
         ),
         "{code}"
     );
@@ -818,7 +818,7 @@ fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either()
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let (controlled, uncontrolled) = role_arms(&code);
-    assert!(controlled.contains("held.set(__id);"), "{code}");
+    assert!(controlled.contains("held.set(__id.clone());"), "{code}");
     assert!(!uncontrolled.contains("held.set("), "{code}");
     for arm in [controlled, uncontrolled] {
         assert!(
@@ -957,7 +957,7 @@ fn a_focus_id_is_written_from_the_built_box_and_withdrawn_with_it() {
     let code = transpiled("box role:button track_focus_id:held on_press:(|| ())\n    text \"x\"\n");
     let built = position(&code, "let __built = StyledContainer::new(");
     let read = position(&code, "let __id = __built.focus_id();");
-    let written = position(&code, "held.set(__id);");
+    let written = position(&code, "held.set(__id.clone());");
     assert!(built < read && read < written, "{code}");
     assert!(
         code.contains("on_cleanup(move || if held.peek() == __id { held.set(None); });"),
@@ -976,7 +976,7 @@ fn a_presented_box_writes_the_focus_id_it_was_given() {
         transpiled("box role:treeitem reached_by:reach track_focus_id:held\n    text \"x\"\n");
     let presented = position(&code, "let __presented = match");
     let built = position(&code, "let __built = __presented");
-    let written = position(&code, "held.set(__id);");
+    let written = position(&code, "held.set(__id.clone());");
     assert!(presented < built && built < written, "{code}");
 }
 
@@ -1212,7 +1212,9 @@ fn oriented_tells_a_reader_the_axis_spelled_or_worked_out_once_the_box_is_what_i
         "{code}"
     );
     assert!(
-        code.contains(".oriented(::telar::Axis::Horizontal)"),
+        code.contains(
+            ".maybe_oriented((&::telar::__markup::Handed(::telar::Axis::Horizontal)).declared())"
+        ),
         "{code}"
     );
     assert!(!code.contains("compile_error!"), "{code}");
@@ -1278,7 +1280,7 @@ fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
         code.contains("let __id = Some(__built.layout_node());"),
         "{code}"
     );
-    assert!(code.contains("note.set(__id);"), "{code}");
+    assert!(code.contains("note.set(__id.clone());"), "{code}");
     assert!(
         code.contains("on_cleanup(move || if note.peek() == __id { note.set(None); });"),
         "{code}"
@@ -1523,7 +1525,7 @@ fn a_transparent_box_cannot_move_the_window() {
 fn a_box_moves_the_window_as_an_expression_decides_when_it_is_built() {
     let code = transpiled("row moves_window:(open.get_untracked())\n    text \"x\"\n");
     assert!(
-        code.contains(".moves_window(open.get_untracked())"),
+        code.contains(".declaring_if(bool::then_some(open.get_untracked(), ()), |__s, ()| __s.moves_window(true))"),
         "{code}"
     );
 }
@@ -1565,4 +1567,200 @@ fn an_anchored_box_with_contents_is_refused() {
         refused.contains("`anchored` says nothing on a box with `contents`"),
         "{refused}"
     );
+}
+
+#[test]
+fn a_flag_written_with_a_condition_holds_only_where_it_does_as_the_box_is_built() {
+    for (written, call) in [
+        ("box input_opaque:(props.solid)", "__s.input_opaque()"),
+        ("scroll bars_hidden:(props.solid)", "__s.bars_hidden()"),
+        (
+            "input value:text select_on_focus:(props.solid)",
+            "__s.select_on_focus()",
+        ),
+    ] {
+        let code = transpiled(&format!("{written}\n"));
+        let expected = format!(".declaring_if(bool::then_some(props.solid, ()), |__s, ()| {call})");
+        assert!(code.contains(&expected), "{written}: {code}");
+        assert!(!code.contains("compile_error!"), "{written}: {code}");
+    }
+    let refused = transpiled("box input_opaque:true\n");
+    assert!(
+        refused.contains("takes the condition in parentheses"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn two_flags_contradict_each_other_only_when_both_always_hold() {
+    let code = transpiled("box input_opaque input_transparent:(props.through)\n    text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn an_overlay_whose_flag_is_a_condition_opens_as_one_or_the_other() {
+    let code = transpiled("overlay click_through:(props.passive)\n    text \"x\"\n");
+    assert!(
+        code.contains("(match props.passive { true => ::telar::Overlay::click_through(")
+            || code.contains("(match props.passive { true => Overlay::click_through("),
+        "{code}"
+    );
+    assert!(code.contains("let __build = || {"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn contents_that_holds_under_a_condition_lays_the_box_out_by_its_other_keys_while_it_does_not() {
+    let code = transpiled("row gap:4 contents:$open\n    text \"x\"\n");
+    assert!(
+        code.contains(
+            "true => LayoutStyle::new().contents(), false => LayoutStyle::new().flex_row().gap(4"
+        ),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_control_says_what_it_opens_shows_and_lets_be_chosen() {
+    let code = transpiled(
+        "box role:button on_press:(|| ()) has_popup:menu expanded:$open checked:open readonly:$open active_descendant:(cursor.get()) on_assign:assign\n    text \"x\"\n",
+    );
+    for call in [
+        ".has_popup(::telar::HasPopup::Menu)",
+        ".expanded(",
+        ".maybe_checked(",
+        ".readonly(",
+        ".active_descendant(",
+        ".on_assign(",
+    ] {
+        assert!(code.contains(call), "{call}: {code}");
+    }
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_list_the_keyboard_stays_on_is_the_control_its_items_are_reached_from() {
+    let code = transpiled(
+        "col role:listbox a11y_label:\"Fruit\" multiselectable active_descendant:(cursor.get())\n    text \"x\"\n",
+    );
+    assert!(code.contains(".stop(::telar::Role::ListBox)"), "{code}");
+    assert!(code.contains(".multiselectable()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let nameless = transpiled("col active_descendant:(cursor.get())\n    text \"x\"\n");
+    assert!(nameless.contains("it needs a role"), "{nameless}");
+    let described = transpiled("col role:listbox\n    text \"x\"\n");
+    assert!(
+        described.contains(".role(::telar::Role::ListBox)"),
+        "one whose items are stops of their own is none: {described}"
+    );
+    let worked_out =
+        transpiled("col role:(kind.role()) active_descendant:(cursor.get())\n    text \"x\"\n");
+    assert!(
+        worked_out.contains("::core::option::Option::Some(__role) => {"),
+        "{worked_out}"
+    );
+}
+
+#[test]
+fn a_number_handed_none_is_what_the_box_has_without_the_key() {
+    for (written, unset) in [
+        ("opacity:(props.fade)", ".unwrap_or(1.0)"),
+        ("backdrop_blur:(props.blur)", ".unwrap_or(0.0)"),
+        ("rotate:(props.turn)", ".map_or(0.0, |__v| __v as f32)"),
+        ("scale:(props.zoom)", ".map_or(1.0, |__v| __v as f32)"),
+        ("hit_outset:(props.reach)", ".unwrap_or(0.0)"),
+        (
+            "stroke:$theme.border stroke_width:(props.line)",
+            ".unwrap_or(1.0)",
+        ),
+        ("radius:8 radius_top:(props.corner)", ".unwrap_or(8.0)"),
+        ("shadow_y:(props.lift)", ".unwrap_or(4.0)"),
+    ] {
+        let code = transpiled(&format!("box {written}\n"));
+        assert!(code.contains(unset), "{written}: {code}");
+    }
+    let fixed = transpiled("box opacity:0.5 radius:$theme.border_radius\n");
+    assert!(!fixed.contains("Handed("), "{fixed}");
+}
+
+#[test]
+fn what_only_a_control_says_is_refused_on_a_box_no_one_operates() {
+    for key in [
+        "has_popup:menu",
+        "expanded:$open",
+        "checked:$open",
+        "multiselectable",
+        "readonly:$open",
+        "active_descendant:(cursor.get())",
+        "on_assign:assign",
+    ] {
+        let code = transpiled(&format!("box role:navigation {key}\n    text \"x\"\n"));
+        assert!(
+            code.contains("compile_error!") && code.contains("a person operates"),
+            "{key}: {code}"
+        );
+    }
+    let sorted = transpiled("box role:columnheader sorted:(by.get())\n    text \"x\"\n");
+    assert!(sorted.contains(".sorted("), "{sorted}");
+    assert!(!sorted.contains("compile_error!"), "{sorted}");
+}
+
+#[test]
+fn an_item_a_session_carries_sets_the_drag_of_its_box_itself() {
+    let code = transpiled("box drag_item:(session, DragItem::new(payload))\n    text \"x\"\n");
+    assert!(
+        code.contains(".maybe_drag_item((session, DragItem::new(payload)))"),
+        "{code}"
+    );
+    let both = transpiled("box drag_item:(carried) on_drag:(|_, _| ())\n    text \"x\"\n");
+    assert!(both.contains("compile_error!"), "{both}");
+}
+
+#[test]
+fn a_scroll_with_a_role_is_the_control_itself_and_says_what_a_control_says() {
+    let code = transpiled(
+        "scroll role:listbox a11y_label:\"Fruit\" on_key:walk consumes_keys:arrows active_descendant:(cursor.get()) multiselectable stop_while:$open track_focus_id:held\n    text \"x\"\n",
+    );
+    for call in [
+        "__s.stop(__role)",
+        ".a11y_label(",
+        ".consumes_keys(",
+        ".active_descendant(",
+        ".multiselectable()",
+        ".stop_while(",
+        ".focus_id()",
+    ] {
+        assert!(code.contains(call), "{call}: {code}");
+    }
+    assert!(!code.contains("stop_label"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_scroll_that_is_no_control_says_nothing_only_a_control_does() {
+    for key in [
+        "on_key:walk",
+        "multiselectable",
+        "presented",
+        "track_focus_id:held",
+    ] {
+        let code = transpiled(&format!("scroll {key}\n    text \"x\"\n"));
+        assert!(
+            code.contains("compile_error!") && code.contains("give it the `role:`"),
+            "{key}: {code}"
+        );
+    }
+    let described = transpiled("scroll role:navigation\n    text \"x\"\n");
+    assert!(
+        described.contains("write it on a box around the scroll"),
+        "{described}"
+    );
+}
+
+#[test]
+fn a_scroll_hands_its_viewport_to_the_signal_it_names() {
+    let code = transpiled("scroll track_viewport:view\n    text \"x\"\n");
+    assert!(code.contains("Some(__viewport.clone())"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
 }

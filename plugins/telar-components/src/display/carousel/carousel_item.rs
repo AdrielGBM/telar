@@ -5,8 +5,9 @@ use std::rc::Rc;
 use telar::focus::Role;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Accessible, Axis, Children, LayoutError, LayoutItem, LayoutStyle, NodeId, Props, Reactive,
-    RectStyle, RwSignal, StyledContainer, box_item, effect, signal, untrack, use_membership,
+    Accessible, AlignItems, Axis, Children, LayoutError, LayoutItem, LayoutStyle, NodeId, Props,
+    Reactive, RectStyle, RwSignal, StyledContainer, box_item, effect, signal, untrack,
+    use_membership,
 };
 
 use crate::display::carousel::context::{Carousel, CarouselContext};
@@ -113,7 +114,7 @@ fn placed(carousel: &Carousel, index: Option<usize>) -> LayoutStyle {
     };
     let auto_height = carousel.arrangement.auto_height;
     let style = match auto_height {
-        true => style.align_self_start(),
+        true => style.align_self(AlignItems::START),
         false => style,
     };
     if carousel.arrangement.fade {

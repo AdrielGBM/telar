@@ -106,6 +106,6 @@
 105	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-648..652	3787	`disc`
-1108..1113	8213	`ghost`
-1124..1142	8234	`|_| large.toggle()`
+648..652	3843	`disc`
+1108..1113	8269	`ghost`
+1124..1142	8290	`|_| large.toggle()`

@@ -74,7 +74,7 @@ fn align_self_start_in_a_column_mirrors_under_rtl() {
                 LayoutStyle::new()
                     .width(50.0)
                     .height(20.0)
-                    .align_self_start(),
+                    .align_self(AlignItems::START),
             )
             .unwrap();
         let column = engine

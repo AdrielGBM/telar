@@ -22,7 +22,7 @@ pub fn spring_retarget(props: SpringRetargetProps) -> Result<Box<dyn LayoutItem>
     let __row_0 = {
         let __sbox_0 = {
             let __sbox_1 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(60.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let scale = scale.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (scale.get()) as f32, (scale.get()) as f32, (0) as f32, (0) as f32) })
+                StyledContainer::new(LayoutStyle::new().flex_column().width(60.0).height(60.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(12.0)) }, children![])?.transform({ let scale = scale.clone(); move |__r: Rect| box_transform(__r, (0) as f32, (&::telar::__markup::Handed(scale.get())).declared().map_or(1.0, |__v| __v as f32), (&::telar::__markup::Handed(scale.get())).declared().map_or(1.0, |__v| __v as f32), (0) as f32, (0) as f32) })
             };
             StyledContainer::new(LayoutStyle::new().flex_column().width(100.0).height(100.0).align(AlignItems::CENTER).justify(JustifyContent::CENTER), move |_| RectStyle::default(), children![__sbox_1])?
         };

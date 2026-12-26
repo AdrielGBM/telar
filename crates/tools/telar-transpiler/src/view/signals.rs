@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, StyleClass, Value, ViewNode};
+use telar_parser::{Attr, Element, StyleClass, Value, ViewNode};
 
 use crate::lexer::contains_ident;
 use crate::theme_access::{ThemeAccess, TokensRead};
@@ -531,6 +531,18 @@ impl ViewGen<'_> {
         }
     }
 
+    /// [`Self::followed`] for a value that may be absent: the `Option` `read` declares, of a value or of a reading of one.
+    pub(super) fn followed_option(&self, value: &str, read: &str) -> String {
+        let read = crate::style::declared_option(read.to_string());
+        match crate::rust::is_fixed_expr(value) {
+            true => read,
+            false => self.owning(
+                &[value],
+                &format!("::telar::__markup::follow_declared(move || {read})"),
+            ),
+        }
+    }
+
     /// [`Self::owning`] for a closure that builds a subtree, from the subtree's scoped `snippets`, with its clones on lines of their own at `pad`.
     pub(super) fn owning_subtree(
         &self,
@@ -1016,13 +1028,72 @@ pub(super) fn written_handle(key: &str, value: &str) -> Result<String, String> {
     }
 }
 
-/// The lines that write `id`, an `Option` of an id read off a widget just built, into the signal `track_focus_id:` or `track_node_id:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes either, so a field and a box publish theirs alike.
+/// How a flag was written on an element: not at all, bare, or with the condition it holds under, worked out as the element is built.
+pub(super) enum Flag {
+    Unset,
+    Set,
+    When(String),
+}
+
+impl Flag {
+    /// `call`, chained where the flag holds.
+    pub(super) fn chained(&self, call: &str) -> String {
+        match self {
+            Self::Unset => String::new(),
+            Self::Set => call.to_string(),
+            Self::When(condition) => {
+                format!(".declaring_if(bool::then_some({condition}, ()), |__s, ()| __s{call})")
+            }
+        }
+    }
+
+    /// `holds` where the flag holds and `otherwise` where it does not, each an expression of one type. Under a condition it is a bare `match`, which a statement or a method call has to stand in parentheses.
+    pub(super) fn either(&self, holds: String, otherwise: String) -> String {
+        match self {
+            Self::Unset => otherwise,
+            Self::Set => holds,
+            Self::When(condition) => {
+                format!("match {condition} {{ true => {holds}, false => {otherwise} }}")
+            }
+        }
+    }
+
+    pub(super) fn is_written(&self) -> bool {
+        !matches!(self, Self::Unset)
+    }
+
+    /// Whether it holds however the element is built, which is what two flags contradicting each other must both do.
+    pub(super) fn always_holds(&self) -> bool {
+        matches!(self, Self::Set)
+    }
+}
+
+impl ViewGen<'_> {
+    /// The flag `key` on `el`. A value it cannot take is reported by the value check, and leaves it unset here.
+    pub(super) fn flag(&self, el: &Element, key: &str) -> Flag {
+        let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
+            return Flag::Unset;
+        };
+        match crate::style::keyword_or_expression(
+            key,
+            attr.value.text(),
+            crate::registry::FLAG_VALUES,
+            self.theme_access,
+        ) {
+            Ok(crate::style::Spelled::Keyword(_)) => Flag::Set,
+            Ok(crate::style::Spelled::Expression(condition)) => Flag::When(condition),
+            Err(_) => Flag::Unset,
+        }
+    }
+}
+
+/// The lines that write `id`, an `Option` of an id read off a widget just built, into the signal `track_focus_id:`, `track_node_id:` or `track_viewport:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes one, so a field and a box publish theirs alike.
 pub(super) fn publish_id(target: &str, id: &str, pad: &str) -> String {
     // Withdrawn only while it is still this build's: a widget built again, as a tooltip builds what it wraps, may publish before the build it replaces is cleaned up.
     format!(
         "{pad}let {target} = {target}.clone();\n\
          {pad}let __id = {id};\n\
-         {pad}{target}.set(__id);\n\
+         {pad}{target}.set(__id.clone());\n\
          {pad}on_cleanup(move || if {target}.peek() == __id {{ {target}.set(None); }});\n"
     )
 }

@@ -7,7 +7,7 @@ mod markup_number;
 mod markup_option;
 mod markup_placement;
 
-pub use markup_declared::{DeclaringIf, Handed, HandsItself};
+pub use markup_declared::{DeclaringIf, Handed, HandsItself, follow_declared};
 pub use markup_number::{Float, Int, PropNumber};
 pub use markup_option::{PropOption, prop_kind, prop_shape};
 pub use markup_placement::{InFlow, in_flow};

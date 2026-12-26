@@ -76,7 +76,10 @@ fn a_row_that_centers_a_word_gives_it_its_whole_height_to_center_itself_in() {
 #[test]
 fn a_word_that_says_where_it_stands_keeps_it_in_a_row_that_centers() {
     let mut engine = LayoutEngine::new();
-    let word = word(&mut engine, LayoutStyle::new().align_self_center());
+    let word = word(
+        &mut engine,
+        LayoutStyle::new().align_self(AlignItems::CENTER),
+    );
     let row = engine
         .new_container(sized(LayoutStyle::row()).align(AlignItems::CENTER), &[word])
         .unwrap();

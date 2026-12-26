@@ -135,8 +135,24 @@ impl ViewGen<'_> {
         }
     }
 
-    /// The statements placing the item a call returns, bound to `var`, after it: the placement keys its classes say, then its own, laid over the style the item declares and followed as they read. Empty for a call that places nothing.
+    /// The statements placing the item a call returns, bound to `var`, after it: the placement keys its classes say, then its own, laid over the style the item declares and followed as they read, and the signal `track_node_id:` names told its node. Empty for a call that says neither.
     fn placement(&self, el: &Element, var: &str, pad: &str) -> String {
+        let published = el
+            .attributes
+            .iter()
+            .find(|attr| attr.key == telar_project::call_keys::TRACK_NODE_ID)
+            .map(|attr| {
+                let lines = match super::signals::written_handle(&attr.key, attr.value.text()) {
+                    Ok(target) => super::signals::publish_id(
+                        &target,
+                        &format!("Some({var}.layout_node())"),
+                        &format!("{pad}    "),
+                    ),
+                    Err(message) => format!("{pad}    compile_error!({message:?});\n"),
+                };
+                format!("\n{pad}{{\n{lines}{pad}}}")
+            })
+            .unwrap_or_default();
         let placing = |key: &str| telar_project::call_keys::PLACEMENT_KEYS.contains(&key);
         let mut calls = String::new();
         let mut raw: Vec<&str> = Vec::new();
@@ -152,10 +168,10 @@ impl ViewGen<'_> {
             }
         }
         if calls.is_empty() {
-            return String::new();
+            return published;
         }
         let place = self.owning(&raw, &format!("move |__style: LayoutStyle| __style{calls}"));
-        format!("\n{pad}place_item({var}.layout_node(), {place})?;")
+        format!("\n{pad}place_item({var}.layout_node(), {place})?;{published}")
     }
 
     /// The closure is `Fn` rather than `FnOnce` — a dropdown remakes its rows on every open — so its body is a rebuilding region, which copies what it reads rather than moving it, exactly as a reactive `if`/`for` branch does.

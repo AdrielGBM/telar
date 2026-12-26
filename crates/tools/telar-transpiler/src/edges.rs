@@ -9,6 +9,9 @@ use crate::theme_access::ThemeAccess;
 /// What an edge whose value the key cannot mean contributes, once `value_kind` has reported it on the attribute: the build stops before any of these edges reach a `BorderRadius`.
 const ZERO: &str = "0.0";
 
+/// The width a stroke is drawn at while none is given.
+pub const HAIRLINE: &str = "1.0";
+
 /// Where a suffixed attribute puts its value.
 pub enum EdgeTarget {
     /// Indices into the property's own four slots.
@@ -81,7 +84,9 @@ pub fn is_radius_key(key: &str) -> bool {
 pub struct Edges {
     /// The value expression for each slot, or `None` where the author named no edge.
     pub slots: [Option<String>; 4],
+    /// The `Option` the start edge declares, as an expression.
     pub start: Option<String>,
+    /// The `Option` the end edge declares, as an expression.
     pub end: Option<String>,
     /// Set when the property still reduces to its one-value form — a bare shorthand of a single token and no edge named separately. This is what keeps `radius:8` emitting `BorderRadius::all(8.0)` and a plain `stroke_width:1` emitting no per-side data at all.
     pub uniform: Option<String>,
@@ -109,10 +114,7 @@ impl Edges {
 
     /// `Some(expr)` / `None` rendered as the `Option<f32>` argument the logical helpers take.
     pub fn logical_args(&self) -> (String, String) {
-        let arg = |v: &Option<String>| match v {
-            Some(e) => format!("Some({e})"),
-            None => "None".to_string(),
-        };
+        let arg = |edge: &Option<String>| edge.clone().unwrap_or_else(|| "None".to_string());
         (arg(&self.start), arg(&self.end))
     }
 
@@ -156,9 +158,14 @@ pub fn collect(
         })
         .collect();
     named.sort_by_key(|(t, _)| t.specificity());
-    let value_of = |value: &str| match base == "radius" {
+    let read = |value: &str| match base == "radius" {
         true => crate::style::format_radius(value, theme).unwrap_or_else(|_| ZERO.to_string()),
-        false => crate::style::number_or(value, ZERO, theme),
+        false => crate::style::format_number(value, theme).unwrap_or_else(|_| ZERO.to_string()),
+    };
+    let value_of = |value: &str, unset: &str| crate::style::declared_or(read(value), unset);
+    let unset = match base == "stroke_width" {
+        true => HAIRLINE,
+        false => ZERO,
     };
 
     let bare = attrs
@@ -172,25 +179,27 @@ pub fn collect(
         && named.is_empty()
         && tokens(value).len() == 1
     {
-        edges.uniform = Some(value_of(value));
+        edges.uniform = Some(value_of(value, unset));
         return edges;
     }
 
     if let Some(values) = bare.and_then(expand_shorthand) {
         for (slot, value) in edges.slots.iter_mut().zip(values) {
-            *slot = Some(value_of(value));
+            *slot = Some(value_of(value, unset));
         }
     }
     for (t, value) in named {
-        let value = value_of(value.trim());
+        let value = value.trim();
         match t {
+            // An edge handed `None` keeps what the shorthand or a wider name gave it.
             EdgeTarget::Slots(indices) => {
                 for i in indices {
-                    edges.slots[*i] = Some(value.clone());
+                    let wider = edges.slots[*i].take().unwrap_or_else(|| ZERO.to_string());
+                    edges.slots[*i] = Some(value_of(value, &wider));
                 }
             }
-            EdgeTarget::Start => edges.start = Some(value),
-            EdgeTarget::End => edges.end = Some(value),
+            EdgeTarget::Start => edges.start = Some(crate::style::declared_option(read(value))),
+            EdgeTarget::End => edges.end = Some(crate::style::declared_option(read(value))),
         }
     }
     edges

@@ -4,7 +4,7 @@ use crate::context::{
     compute_layout, layout_signal, new_container, relayout_if_dirty, reset_layout_runtime,
 };
 use crate::layout_item::LayoutItem;
-use layout_core::AvailableSpace;
+use layout_core::{AlignItems, AvailableSpace};
 use reactive_core::signal;
 use renderer_core::Color;
 
@@ -1062,7 +1062,9 @@ fn a_text_keeps_the_alignment_written_on_it() {
     reset_layout_runtime();
     let centered = Text::new(
         || "Centered".to_string(),
-        LayoutStyle::new().height(20.0).align_self_center(),
+        LayoutStyle::new()
+            .height(20.0)
+            .align_self(AlignItems::CENTER),
         || TextStyle::new(13.0, Color::BLACK),
     )
     .unwrap();

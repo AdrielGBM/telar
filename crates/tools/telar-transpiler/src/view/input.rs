@@ -195,21 +195,14 @@ impl ViewGen<'_> {
         if let Some(p) = placeholder {
             tail.push_str(&format!(".placeholder({p})"));
         }
-        if el
-            .attributes
-            .iter()
-            .any(|a| a.key == "overwrites_when_full")
-        {
-            tail.push_str(".overwrites_when_full()");
-        }
-        if el.attributes.iter().any(|a| a.key == "content_hidden") {
-            tail.push_str(".content_hidden()");
-        }
-        if el.attributes.iter().any(|a| a.key == "select_on_focus") {
-            tail.push_str(".select_on_focus()");
-        }
-        if el.attributes.iter().any(|a| a.key == "select_on_press") {
-            tail.push_str(".select_on_press()");
+        for key in [
+            "overwrites_when_full",
+            "content_hidden",
+            "select_on_focus",
+            "select_on_press",
+            "focus_when_built",
+        ] {
+            tail.push_str(&self.flag(el, key).chained(&format!(".{key}()")));
         }
         match el.attributes.iter().find(|a| a.key == "secret") {
             None => {}
@@ -221,9 +214,6 @@ impl ViewGen<'_> {
                 let revealed = self.owning(&[value], &format!("move || !({read})"));
                 tail.push_str(&format!(".secret().revealed({revealed})"));
             }
-        }
-        if el.attributes.iter().any(|a| a.key == "focus_when_built") {
-            tail.push_str(".focus_when_built()");
         }
         // Published by the field itself, because the answer exists only once the widget does.
         let held = el

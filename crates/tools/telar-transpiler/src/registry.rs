@@ -110,7 +110,9 @@ const PLACEMENT_ATTRS: &[AttrSpec] = &[
     ),
     AttrSpec::num("grow"),
     AttrSpec::num("shrink"),
-    AttrSpec::keywords("align_self", ALIGN_SELF_VALUES),
+    AttrSpec::keywords_or_expression("align_self", ALIGN_VALUES).doc(
+        "Where the box stands across the way its parent lays it out, over the parent's `align:`: `start`, `center`, `end` or `stretch`; or an expression yielding an `AlignItems`, or an `Option` of one whose `None` leaves it to the parent, re-read when what it reads changes.",
+    ),
     AttrSpec::num("margin_top"),
     AttrSpec::num("margin_bottom"),
     AttrSpec::num("margin_start"),
@@ -119,7 +121,9 @@ const PLACEMENT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("inset_end"),
     AttrSpec::num("inset_top"),
     AttrSpec::num("inset_bottom"),
-    AttrSpec::keywords("absolute", ABSOLUTE_VALUES),
+    AttrSpec::keywords_or_expression("absolute", ABSOLUTE_VALUES).doc(
+        "Takes the box out of the flow, pinned by the insets it names; `absolute:fill` is the four of them at zero, and `absolute:(…)` takes it out only while what it reads is true.",
+    ),
     AttrSpec::boolean("sticky").doc(
         "Stays in the flow but sticks to the edges its insets name while the nearest scroll viewport scrolls, never leaving its parent. `sticky inset_top:0` pins a header; `sticky:$pinned` follows state, and switched off the box is an ordinary one in the flow whose insets wait for it to stick again.",
     ),
@@ -205,7 +209,9 @@ const GAP_ATTRS: &[AttrSpec] = &[
 ];
 
 /// Whether a line of boxes that runs out of room goes on in another.
-const WRAP_ATTRS: &[AttrSpec] = &[AttrSpec::keywords("wrap", WRAP_VALUES)];
+const WRAP_ATTRS: &[AttrSpec] = &[AttrSpec::boolean("wrap").doc(
+    "Lets a line of boxes that runs out of room go on in another: bare, or only while `wrap:(…)` reads true.",
+)];
 
 /// One thing the layout attributes say, and so what a tag must have for them to mean anything on it: each tag declares the parts it has ([`layout_parts`]), and takes the attributes of those and of no other.
 ///
@@ -582,6 +588,9 @@ const COMPONENT_INSTANCE_ATTRS: &[AttrSpec] = &[
         "What the item the component returns is, where the component left it a plain box or a region: a landmark (`navigation`, `main`, `complementary`…), an `article`, a heading (`h1`–`h6`), a live region (`status`, `log`), an item of the list the call sits in (`listitem`), or `group`, by name or as an expression yielding one of them. A role a person operates, or one that promises what is inside the item, stays the component's to say; over a control the component made, this says nothing.",
     ),
     AUTOFOCUS,
+    AttrSpec::written(telar_project::call_keys::TRACK_NODE_ID).doc(
+        "Writes the node of the item the component returns into a signal of `Option<NodeId>`, named bare (`track_node_id:trigger`), each time the call builds it, and withdraws it with the item: what an `overlay` is `owned_by:` or set beside.",
+    ),
 ];
 
 /// The roles a component call may say about the item the component returns: the spellings of [`ROLE_VALUES`] whose role `Role::is_annotatable` accepts, those that describe a box from outside and ask nothing of what it holds.
@@ -776,6 +785,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::handler("on_double_press").doc(
         "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it. Where the second press does something in place of what the first did, read `press.count` in `on_press:` instead.",
     ),
+    AttrSpec::handler("on_press_start").doc(
+        "Runs once as a stroke of the primary or the secondary button begins on the box, as the button goes down: what a press away from an overlay closes it with, since a hand that presses away and moves on never lets go over it. It is the box's drag, so `on_drag:` is not written beside it.",
+    ),
     AttrSpec::handler("on_drag"),
     AttrSpec::handler("on_drag_end"),
     AttrSpec::handler("on_arrived").doc(
@@ -787,6 +799,12 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression("drag_axis", DRAG_AXIS_VALUES).doc(
         "Holds the drag to one axis, the other coordinate reported as it stood when the press landed: `horizontal` or `vertical`, or an expression yielding a `DragAxis`, read as each stroke goes. A slider or a splitter takes one number and throws the other away.",
     ),
+    AttrSpec::free("drag_within").doc(
+        "Keeps the point a drag reports inside these bounds, in the box's own coordinates, read at each report: an expression yielding a `Rect`, so a hand that overshoots a slider goes on setting its end.",
+    ),
+    AttrSpec::free("drag_item").doc(
+        "Makes the box an item the pointer picks a payload up from, which the session carries over the areas it may be dropped on: an expression yielding `(session, DragItem::new(…))`, or an `Option` of both, `None` being a box that is not carried. The session sets the box's drag and its threshold, so neither is written beside it.",
+    ).built_with(NAME_THE_HANDLE),
     AttrSpec::free("drag_transaction").doc(
         "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape, another button mid-stroke or the window losing focus, which then runs `on_drag_cancel:`. In a transaction already open elsewhere, a canceled drag puts back only what it changed.",
     ).built_with(NAME_THE_HANDLE),
@@ -808,6 +826,30 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::free("busy").doc(
         "Says a control is at work on what it was last asked while it reads true, re-read when what it reads changes: `busy:$saving` on a `role:button` showing a spinner. A reader hears it busy (`aria-busy` in a document), and it still holds focus; what it ignores meanwhile is its handler's to decide.",
+    ),
+    AttrSpec::free("expanded").doc(
+        "Whether a control shows what it opens, or the rows under it, re-read when what it reads changes: `expanded:$open` on a menu's trigger or a tree's branch. A handle written bare, `expanded:props.open`, may be an `Option` of a signal or a reading, `None` being a leaf, which a reader hears nothing to open of. `aria-expanded` in a document.",
+    ),
+    AttrSpec::free("checked").doc(
+        "Whether a control is ticked apart from its own on/off state, re-read when what it reads changes: a `bool` or a `Toggled`, on a tree's row that is selected and, at once, checked. A checkbox says its own with `toggled:`. A handle written bare may be an `Option` of one, `None` being a row with no check.",
+    ),
+    AttrSpec::keywords_or_expression("has_popup", HAS_POPUP_VALUES).doc(
+        "What the control opens, so a reader names it before the control is pressed: `menu`, `listbox` or `dialog`, or an expression yielding a `HasPopup` or an `Option` of one. Whether it is open now is `expanded:`'s to say.",
+    ).built_with(BUILD_ANOTHER),
+    AttrSpec::flag("multiselectable").doc(
+        "Says the control, a list box, a grid or a tree, lets more than one of its items be chosen at once, each saying so with `toggled:`.",
+    ),
+    AttrSpec::free("readonly").doc(
+        "Says what the control holds can be read, selected and copied but not changed while it reads true, re-read when what it reads changes. `aria-readonly` in a document.",
+    ),
+    AttrSpec::handler("on_assign").doc(
+        "How the control takes a value a reader hands it whole, answering whether it took it: a closure taking a `&Value`, beside the `on_step:` that moves it one step.",
+    ),
+    AttrSpec::free("active_descendant").doc(
+        "The item a cursor rests on while the keyboard stays on this box, a list's row or a tree's, which a reader announces as it moves, re-read when what it reads changes: an expression yielding an `Option<FocusId>`. Needs a `role:`, and makes the box a control whatever that role is: a `role:listbox` or a `role:grid` without it only describes what it holds, whose items may be stops of their own.",
+    ),
+    AttrSpec::free("sorted").doc(
+        "Which way the rows of a grid or a table are sorted by the column this header heads, re-read when what it reads changes: an expression yielding an `Option<SortDirection>`, `None` while they are sorted by another column or not at all.",
     ),
     AttrSpec::free("keyboard_shortcut").doc(
         "The chord that runs the control's command without the control, re-read when what it reads changes: an expression yielding an `Option<Chord>`, `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts` in a document); the name still carries the shortcut it shows. Needs a role a person operates, such as `role:button`.",
@@ -871,6 +913,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::flag("input_transparent")
         .doc("Lets the pointer through the box, cutting it out of an `input_opaque` ancestor's claim."),
     AUTOFOCUS,
+    AttrSpec::handler("on_leave").doc(
+        "Makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid: the controls inside are no Tab stops until the keyboard is handed in, and the handler hands it back to that control, as Escape does.",
+    ),
     AttrSpec::flag("takes_focus").doc(
         "Lets a box that is no control hold the keyboard when it is given it, without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so its first Escape closes it. Needs a `role:` a person does not operate, such as `role:dialog`, which a reader hears as holding focus while it does, with what it holds read inside it, or a role worked out when the box is built, such as `role:(kind.role())`. It draws no focus ring; Tab from it goes on to the first stop inside it, and a press on it that nothing inside takes gives it the keyboard.",
     ),
@@ -900,8 +945,8 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::flag("holds_stroke")
         .doc("A control inside something draggable, claiming the stroke that starts on it."),
-    AttrSpec::keywords_or_expression("moves_window", FLAG_VALUES).doc(
-        "Makes the box, written bare or with an expression yielding `true` when it is built, the band the window is moved by, as a title bar is: a stroke from it that travels a few pixels moves the window, and a shorter one is a press, so `on_double_press:window::toggle_maximize` can still maximize it. A control inside keeps its press, and a stroke started on one that `holds_stroke`. Inert on a surface with no window to move.",
+    AttrSpec::flag("moves_window").doc(
+        "Makes the box the band the window is moved by, as a title bar is: a stroke from it that travels a few pixels moves the window, and a shorter one is a press, so `on_double_press:window::toggle_maximize` can still maximize it. A control inside keeps its press, and a stroke started on one that `holds_stroke`. Inert on a surface with no window to move.",
     ).built_with(BUILD_ANOTHER),
     AttrSpec::free("hover_style"),
     AttrSpec::free("active_style"),
@@ -959,14 +1004,6 @@ pub const JUSTIFY_VALUES: &[(&str, &str)] = &[
     ("evenly", "JustifyContent::SPACE_EVENLY"),
 ];
 
-/// `align_self:` — one child's override of its parent's `align:`. Paired with the `LayoutStyle` builder it calls.
-pub const ALIGN_SELF_VALUES: &[(&str, &str)] = &[
-    ("stretch", "align_self_stretch"),
-    ("center", "align_self_center"),
-    ("start", "align_self_start"),
-    ("end", "align_self_end"),
-];
-
 /// `axis:` — which way a container lays its children out. `row_reverse` is reversed in both writing directions, unlike `row`, which follows the active one.
 ///
 /// Named for the axis rather than the direction because `direction` is the *writing* direction everywhere else, and this attribute had taken the word for the wrong property. The axis is already implied by the `col`/`row`/`grid` tag; this exists only to override it.
@@ -987,6 +1024,13 @@ pub const ORIENTED_VALUES: &[(&str, &str)] = &[
     ("vertical", "::telar::Axis::Vertical"),
 ];
 
+/// `has_popup:` — what a control opens.
+pub const HAS_POPUP_VALUES: &[(&str, &str)] = &[
+    ("menu", "::telar::HasPopup::Menu"),
+    ("listbox", "::telar::HasPopup::ListBox"),
+    ("dialog", "::telar::HasPopup::Dialog"),
+];
+
 /// `modality:` on an `overlay` — what it does to the page around it while it is up.
 pub const MODALITY_VALUES: &[(&str, &str)] = &[
     ("modal", "::telar::Modality::Modal"),
@@ -1004,12 +1048,6 @@ pub const PRESENCE_VALUES: &[(&str, &str)] = &[("fade", "::telar::Transition::de
 
 /// `absolute` — out of flow, pinned by the insets the author names; `absolute:fill` is the all-four-at-zero shorthand. The empty spelling is the bare flag.
 pub const ABSOLUTE_VALUES: &[(&str, &str)] = &[("", "absolute"), ("fill", "absolute_fill")];
-
-/// `wrap` — a flag, spelled bare or as its own name.
-pub const WRAP_VALUES: &[(&str, &str)] = &[("", "wrap")];
-
-/// `contents` — a flag: the box takes no part in layout.
-pub const CONTENTS_VALUES: &[(&str, &str)] = &[("", "contents")];
 
 /// A key that is the assertion itself: writing it turns the thing on and leaving it out leaves it off.
 ///
@@ -1266,9 +1304,9 @@ impl AttrSpec {
         Self::of(key, Some(ValueKind::Boolean))
     }
 
-    /// A key that is the assertion itself: writing it turns the thing on. See [`FLAG_VALUES`].
+    /// A key that is the assertion itself: writing it turns the thing on, and a condition in parentheses turns it on where that holds as the box is built. See [`FLAG_VALUES`].
     const fn flag(key: &'static str) -> Self {
-        Self::of(key, Some(ValueKind::Keywords(FLAG_VALUES)))
+        Self::of(key, Some(ValueKind::KeywordsOrExpression(FLAG_VALUES))).built_with(BUILD_ANOTHER)
     }
 
     const fn keywords(key: &'static str, table: &'static [(&'static str, &'static str)]) -> Self {
@@ -1477,7 +1515,9 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("max_lines").doc(
         "The most lines the paragraph shows, a whole number: what runs past them is cut, or ends in an ellipsis with `ellipsis`.",
     ),
-    AttrSpec::flag("ellipsis"),
+    AttrSpec::boolean("ellipsis").doc(
+        "Ends the last line `max_lines:` leaves in an ellipsis where the text is cut: bare, or only while `ellipsis:(…)` reads true.",
+    ),
     AttrSpec::boolean("shimmer").doc(
         "Moves the glyphs as the theme's `loading_motion` moves a placeholder, in step with every one on the surface: a pulse lightens the text's own ink and brings it back, a shimmer sends a band of it lightened across from the side the text starts at, once each theme `loading_period`. Bare, `true`/`false`, or a `$`-reading expression, so `shimmer:$running` stops once the work is done. What says a label names work still under way, such as \"Thinking…\" or a file still uploading. Held still, in the text's ink, while the person asked for less motion or the theme's `loading_motion` is still; the text is read as ever.",
     ),
@@ -1560,8 +1600,8 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             // A box is a grid *item* wherever its parent is a grid, so it carries the placement keys.
             specs.extend_from_slice(GRID_ITEM_ATTRS);
-            specs.push(AttrSpec::keywords("contents", CONTENTS_VALUES).doc(
-                "Takes the box out of layout, keeping what it holds in it: each is laid out by the box holding this one, as if held there directly, so a `grid` places them in its own columns. Its own box is the smallest covering them, where it is hit, drawn and read, so it takes no sizes, padding, gap or alignment. What a row of cells a reader hears as one needs, `box role:row contents`, its cells lined up with every other row's.",
+            specs.push(AttrSpec::boolean("contents").doc(
+                "Bare, or only while `contents:(…)` reads true, the box laid out by its other keys while it does not. Takes the box out of layout, keeping what it holds in it: each is laid out by the box holding this one, as if held there directly, so a `grid` places them in its own columns. Its own box is the smallest covering them, where it is hit, drawn and read, so it takes no sizes, padding, gap or alignment. What a row of cells a reader hears as one needs, `box role:row contents`, its cells lined up with every other row's.",
             ));
             specs.push(AttrSpec::free("anchored").doc(
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `track_node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
@@ -1618,6 +1658,42 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::flag("wheel_scrolls_sideways").doc(
                     "Moves the content sideways for a vertical turn of the wheel while it has nowhere to go down, for a row of tabs, tags or attachments that a mouse with one wheel could otherwise move only by dragging or by its bar: turning the wheel toward the reader goes on toward the end of the line, leftward right to left. Off by default, so a block that only scrolls sideways lets the page around it take the wheel.",
+                ),
+                AttrSpec::flag("reserve_bar").doc(
+                    "Keeps the vertical bar's width beside the content while there is more of it than shows, the content laid out that much narrower and the bar up for as long: for rows whose far edge says something a floating bar would cover.",
+                ),
+                AttrSpec::written("track_viewport").doc(
+                    "Writes the scroll's viewport into a signal of `Option<ScrollViewport>`, named bare (`track_viewport:view`), as the scroll is built, and withdraws it with the scroll: what code outside it reads its offset by, and brings a box into view with.",
+                ),
+                AttrSpec::keywords_or_expression("role", ROLE_VALUES).doc(
+                    "Makes the scroll itself the control of this role, for a list, a tree or a menu whose items a cursor walks while the keyboard stays on the control: a Tab stop whether or not its content overflows, which a reader meets as one element. A role a person operates, by name, or an expression yielding one or an `Option` of one, `None` being a plain scroll.",
+                ).built_with(BUILD_ANOTHER),
+                AttrSpec::flag("presented").doc(
+                    "With `role:`, a control that is announced and never takes focus: the list a combobox opens, whose keyboard stays on the combobox that `controls:` it.",
+                ),
+                AttrSpec::free("stop_while").doc(
+                    "With `role:`, makes the scroll a Tab stop only while it reads true, re-read when what it reads changes: one of the panels of a control, of which only the one holding the keyboard is a stop.",
+                ),
+                AttrSpec::handler("on_key").doc(
+                    "With `role:`, hears the keys pressed while the scroll holds focus, those its role keeps and those `consumes_keys:` adds; one it answers `true` for does not also scroll.",
+                ),
+                AttrSpec::free("consumes_keys").doc(
+                    "With `role:`, the keys and chords the control keeps on top of those of its role, named as a box's `consumes_keys:` names them.",
+                ),
+                AttrSpec::handler("on_focus").doc(
+                    "With `role:`, told `true` as the control takes the keyboard and `false` as it loses it.",
+                ),
+                AttrSpec::free("active_descendant").doc(
+                    "With `role:`, the item the cursor rests on while the keyboard stays on the control, which a reader announces as it moves: an expression yielding an `Option<FocusId>`.",
+                ),
+                AttrSpec::flag("multiselectable").doc(
+                    "With `role:`, says the control lets more than one of its items be chosen at once.",
+                ),
+                AttrSpec::free("focus_ring").doc(
+                    "With `role:`, the ring the control wears while the keyboard reached it, in place of the theme's, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, `None` where the item the cursor rests on wears it.",
+                ),
+                AttrSpec::written("track_focus_id").doc(
+                    "With `role:`, writes the id the control holds focus by into a signal of `Option<FocusId>`, named bare, and withdraws it with the scroll.",
                 ),
                 AttrSpec::flag("bars_hidden").doc(
                     "Draws no bars over the view, for a scroll moved by controls of its own, as a carousel's slides are by its Previous, Next and dots: a press where a bar would stand reaches the content, and the wheel, the keys and a finger still scroll it.",
@@ -1917,6 +1993,10 @@ pub fn role_variant(name: &str) -> Option<&'static str> {
         .find(|(spelling, _)| *spelling == name)
         .map(|(_, variant)| *variant)
 }
+
+#[cfg(test)]
+#[path = "registry.builders.test.rs"]
+mod builder_tests;
 
 #[cfg(test)]
 #[path = "registry.naming.test.rs"]

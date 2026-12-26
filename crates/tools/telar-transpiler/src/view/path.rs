@@ -146,10 +146,11 @@ impl ViewGen<'_> {
             .iter()
             .find(|a| a.key == "fill")
             .map(|a| {
-                format!(
-                    "Some(Paint::Solid({}))",
-                    self.color_expr(a.value.text(), Some(a.value_start))
-                )
+                let color = self.color_expr(a.value.text(), Some(a.value_start));
+                match crate::style::color_may_be_absent(a.value.text()) {
+                    true => format!("{}.map(Paint::Solid)", crate::style::declared(&color)),
+                    false => format!("Some(Paint::Solid({color}))"),
+                }
             })
             .unwrap_or_else(|| "None".to_string());
         let stroke = match el.attributes.iter().find(|a| a.key == "stroke") {
@@ -168,7 +169,13 @@ impl ViewGen<'_> {
                     .filter(|value| !value.is_empty())
                     .map(|value| crate::style::number_or(&value, &theme_width, self.theme_access))
                     .unwrap_or(theme_width);
-                format!("Some(Stroke::new({color}, {width}){stroke_calls})")
+                match crate::style::color_may_be_absent(a.value.text()) {
+                    true => format!(
+                        "{}.map(|__c| Stroke::new(__c, {width}){stroke_calls})",
+                        crate::style::declared(&color)
+                    ),
+                    false => format!("Some(Stroke::new({color}, {width}){stroke_calls})"),
+                }
             }
             None => "None".to_string(),
         };
