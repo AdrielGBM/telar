@@ -616,6 +616,53 @@ fn focus_order_follows_tab_and_not_the_order_the_frame_draws_in() {
     );
 }
 
+/// A list whose last row is scrolled out of its area, over a bar that stays put under it.
+fn a_long_list_over_a_bar(_: &PreviewContext) -> Built {
+    column(vec![
+        below_in_a_scroll(600.0, button(Some("Last row"), 60.0, 40.0))?,
+        button(Some("Settings"), 60.0, 40.0),
+    ])
+}
+
+/// The same list with the bar before it and walked after it.
+fn a_long_list_after_a_bar(_: &PreviewContext) -> Built {
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_row_reverse(),
+        vec![
+            below_in_a_scroll(600.0, button(Some("Last row"), 60.0, 40.0))?,
+            button(Some("Settings"), 60.0, 40.0),
+        ],
+    )?))
+}
+
+/// Two cards that clip what they hold, one under the other in an area that shows only the first.
+fn cards_in_a_scroll(_: &PreviewContext) -> Built {
+    Ok(box_item(crate::LayoutScrollArea::new(
+        LayoutStyle::new().width(200.0).height(200.0),
+        row(
+            LayoutStyle::new().flex_column(),
+            vec![
+                below_in_a_scroll(100.0, button(Some("Open the first"), 60.0, 40.0))?,
+                below_in_a_scroll(0.0, button(Some("Open the second"), 60.0, 40.0))?,
+            ],
+        )?,
+    )?))
+}
+
+#[test]
+fn what_a_card_out_of_view_holds_is_read_after_the_cards_before_it() {
+    let report = report(cards_in_a_scroll);
+    assert_eq!(found(&report, Rule::FocusOrder), 0, "{report}");
+}
+
+#[test]
+fn a_row_scrolled_out_of_its_list_is_read_where_the_list_brings_it() {
+    let onward = report(a_long_list_over_a_bar);
+    assert_eq!(found(&onward, Rule::FocusOrder), 0, "{onward}");
+    let back = report(a_long_list_after_a_bar);
+    assert_eq!(found(&back, Rule::FocusOrder), 1, "{back}");
+}
+
 fn troubled(_: &PreviewContext) -> Built {
     column(vec![
         box_item(square()),

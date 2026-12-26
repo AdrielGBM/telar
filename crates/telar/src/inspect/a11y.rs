@@ -6,6 +6,7 @@ use geometry_core::Bands;
 use renderer_core::{FillRule, LayerMask, PathData};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::rc::Rc;
 use std::sync::Arc;
 use ui_core::accessibility::{Artwork, FrameReading};
 use ui_core::focus::{self, TabStop};
@@ -714,10 +715,12 @@ fn focus_order(
         if left == entered {
             continue;
         }
-        let (Some(left), Some(entered)) = (read.get(&left), read.get(&entered)) else {
+        let (Some(left_read), Some(entered_read)) = (read.get(&left), read.get(&entered)) else {
             continue;
         };
-        if reads_before(entered.rect, left.rect, direction) {
+        let (left_at, entered_at) =
+            walk.focused_at((left, left_read.rect), (entered, entered_read.rect));
+        if reads_before(entered_at, left_at, direction) {
             out.push(Violation::new(
                 Rule::FocusOrder,
                 format!(
@@ -797,6 +800,8 @@ struct Walk {
     boxes: HashMap<NodeId, Rect>,
     /// The clip in force where the frame draws each box, for a box whose layer shows at all: the part of the canvas it can be seen in.
     views: HashMap<NodeId, Rect>,
+    /// The areas that clip each box, outermost first.
+    areas: HashMap<NodeId, Rc<[Area]>>,
     /// The box the frame first draws each box in, and for what a control discloses over the page, that control; a box drawn in none is left out.
     holders: HashMap<NodeId, NodeId>,
     /// The control each box a disclosed overlay's content hangs from belongs to, which Tab walks it right after.
@@ -954,6 +959,14 @@ struct Art {
     rect: Rect,
 }
 
+/// A box that shows only what stands in it, a scroll area or a rounded card.
+#[derive(Clone, Copy)]
+struct Area {
+    /// The command that opens it, which tells two areas standing at one place apart.
+    at: usize,
+    rect: Rect,
+}
+
 #[derive(Clone, Copy)]
 struct Layer {
     opacity: f32,
@@ -996,6 +1009,31 @@ impl Walk {
         (standing(from, &around_from), standing(to, &around_to))
     }
 
+    /// Where each of two boxes stands with the keyboard on it: one scrolled out of an area that shows it and not the other is brought to the nearest edge of that area.
+    fn focused_at(&self, a: (NodeId, Rect), b: (NodeId, Rect)) -> (Rect, Rect) {
+        let around = |node: NodeId| self.areas.get(&node).map_or(&[][..], |areas| &areas[..]);
+        let (around_a, around_b) = (around(a.0), around(b.0));
+        let shared = around_a
+            .iter()
+            .zip(around_b)
+            .take_while(|(a, b)| a.at == b.at)
+            .count();
+        let brought = |rect: Rect, areas: &[Area]| match areas.get(shared) {
+            Some(area) => Rect::new(
+                rect.x
+                    .min(area.rect.x + area.rect.width - rect.width)
+                    .max(area.rect.x),
+                rect.y
+                    .min(area.rect.y + area.rect.height - rect.height)
+                    .max(area.rect.y),
+                rect.width,
+                rect.height,
+            ),
+            None => rect,
+        };
+        (brought(a.1, around_a), brought(b.1, around_b))
+    }
+
     /// The innermost box the frame draws both `a` and `b` in, either of them included; `None` where only the surface holds both.
     fn holding_both(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
         let around_a: HashSet<NodeId> = self.lineage(a).collect();
@@ -1013,6 +1051,7 @@ impl Walk {
             art: Vec::new(),
             boxes: HashMap::new(),
             views: HashMap::new(),
+            areas: HashMap::new(),
             holders: HashMap::new(),
             disclosed: HashMap::new(),
         };
@@ -1024,6 +1063,7 @@ impl Walk {
             f32::MAX / 2.0,
         );
         let mut clips = vec![unbounded];
+        let mut areas: Vec<Rc<[Area]>> = vec![Rc::default()];
         let mut layers = vec![Layer {
             opacity: 1.0,
             hidden: false,
@@ -1062,6 +1102,9 @@ impl Walk {
                 DrawCommand::PushElement { element } => {
                     let node = NodeId::from(element.id.0);
                     walk.boxes.entry(node).or_insert(element.rect);
+                    if let Some(areas) = areas.last() {
+                        walk.areas.entry(node).or_insert_with(|| Rc::clone(areas));
+                    }
                     if shows {
                         walk.views.entry(node).or_insert(clip);
                     }
@@ -1081,13 +1124,24 @@ impl Walk {
                     held.pop();
                 }
                 DrawCommand::PushClip { rect, .. } => {
-                    let placed = transform_clip_rect(matrix, *rect)
+                    let area = Area {
+                        at: index,
+                        rect: transform_clip_rect(matrix, *rect),
+                    };
+                    let around = areas
+                        .last()
+                        .into_iter()
+                        .flat_map(|areas| areas.iter().copied());
+                    areas.push(around.chain([area]).collect());
+                    let placed = area
+                        .rect
                         .intersect(clip)
                         .unwrap_or(Rect::new(0.0, 0.0, 0.0, 0.0));
                     clips.push(placed);
                 }
                 DrawCommand::PopClip => {
                     clips.pop();
+                    areas.pop();
                 }
                 DrawCommand::PushLayer { opacity, mask, .. } => layers.push(Layer {
                     opacity: layer.opacity * opacity,
