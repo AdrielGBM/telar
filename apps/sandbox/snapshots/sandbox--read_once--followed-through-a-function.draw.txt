@@ -1,0 +1,35 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 16,16 103x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+            element group
+              matrix 1,0,0,1,37,16
+                text 0,14 61x16.8 "Count up" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,68
+              text 0,0 103x16.8 "A memo: 4" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,93
+              text 0,0 103x16.8 "A function: 4" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,118
+              text 0,0 103x16.8 "On purpose: 2" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

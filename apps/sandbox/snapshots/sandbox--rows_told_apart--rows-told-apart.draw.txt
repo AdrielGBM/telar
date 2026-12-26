@@ -1,0 +1,178 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 16,16 446x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+            element group
+              matrix 1,0,0,1,185,16
+                text 0,14 108x16.8 "Remove the first" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 16,86 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,23,93
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,46,72
+                          text 0,14 89x16.8 "Frame by key" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 16,134 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,23,141
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,46,120
+                          text 0,14 90.3x16.8 "Button by key" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 160,86 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,167,93
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,190,72
+                          text 0,14 102x16.8 "Frame by place" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 160,134 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,167,141
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,190,120
+                          text 0,14 103.16x16.8 "Button by place" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 317,86 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,324,93
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,347,72
+                          text 0,14 114x16.8 "Frame all at once" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 317,134 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,324,141
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,347,120
+                          text 0,14 115x16.8 "Button all at once" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

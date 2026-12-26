@@ -1,0 +1,69 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element switch
+            element group
+              element group
+                element group
+                  rect 16,27 39x23 fill=#3b5bdbff radius=11.5
+                  element group
+                    matrix 1,0,0,1,16,0
+                      rect 20,30 16x16 fill=#ffffffff radius=8
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,69,16
+                      text 0,14 128x16.8 "Show the inspector" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,68
+              text 0,0 181x16.8 "Built: 1" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            element group
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 16,107 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                      element drawing
+                        matrix 1,0,0,1,23,114
+                          matrix 1,0,0,1,0,0
+                            path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,46,93
+                          text 0,14 93x16.8 "Lock the layer" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

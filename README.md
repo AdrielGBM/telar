@@ -324,7 +324,7 @@ not there, of a class it does not declare, or of one it keeps private.
 
 Everything here is either always present or one word away. Nothing is bundled.
 
-- **Reactive signals** — a fine-grained graph of signals, memos and effects; no virtual DOM, no diffing.
+- **Reactive signals** — a fine-grained graph of signals, memos and effects; no virtual DOM, no diffing. What stays and what is built afresh as they change → [docs/when-built-again.md](docs/when-built-again.md)
 - **Background work** — `spawn_task`, `spawn_answer` and `spawn_stream` run work on a thread and hand what it returns to a callback on the UI thread, which writes signals directly. The callback goes with the component that started the work, unless it is started for another or for none; `run_after` calls back once a delay has passed. → [docs/background-work.md](docs/background-work.md)
 - **Flexbox and grid layout** on top of Taffy, with reactive writing direction (LTR/RTL), lengths relative to the surface, and width breakpoints that re-resolve only across a threshold. → [docs/surface-size.md](docs/surface-size.md)
 - **Sticky positioning** — `sticky inset_top:0` holds a box at a scroll viewport's edge inside its parent, placed by Telar on every target and by native `position: sticky` on web-dom. `sticky:$on` and `clip:$on` switch it, or a clip, by state without a rebuild. → [docs/sticky.md](docs/sticky.md)

@@ -1,0 +1,55 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 16,16 96x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,16
+                  text 0,14 54x16.8 "Rename" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 120,16 108x44 fill=#3b5bdb0f border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,141,16
+                  text 0,14 66.91x16.8 "Next layer" size=14 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,82 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,89
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,68
+                      text 0,14 77.34x16.8 "Lock Frame" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

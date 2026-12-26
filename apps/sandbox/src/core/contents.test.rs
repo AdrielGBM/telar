@@ -85,3 +85,25 @@ fn every_section_is_read_back_from_its_own_address() {
         None
     );
 }
+
+#[test]
+fn the_page_on_what_is_built_again_shows_the_examples_the_guide_runs() {
+    let page = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/when-built-again.md"
+    ))
+    .expect("the page is read");
+    let shown: Vec<&str> = page
+        .split("```rsx\n")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("```"))
+        .map(|(block, _)| block)
+        .collect();
+    let run: Vec<&str> = Section::BuiltAgain
+        .page()
+        .concepts
+        .iter()
+        .map(|concept| concept.source.text)
+        .collect();
+    assert_eq!(shown, run);
+}

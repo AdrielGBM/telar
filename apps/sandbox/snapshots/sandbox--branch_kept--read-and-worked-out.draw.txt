@@ -1,0 +1,170 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 16,16 222x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+            element group
+              matrix 1,0,0,1,90,16
+                text 0,14 74.63x16.8 "Add a layer" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,82 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,89
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,68
+                      text 0,14 146.33x16.8 "An arm over a reading" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,134 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,141
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,120
+                      text 0,14 151x16.8 "An arm over a function" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,186 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,193
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,172
+                      text 0,14 132.14x16.8 "Logo over a reading" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,238 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,245
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,224
+                      text 0,14 136.48x16.8 "Logo over a function" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,290 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,297
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,276
+                      text 0,14 184x16.8 "Logo by key over a function" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element checkbox
+            element group
+              element group
+                element group
+                  rect 16,342 16x16 fill=#ffffffff border=1.5 border-color=#84889aff radius=2.4
+                  element drawing
+                    matrix 1,0,0,1,23,349
+                      matrix 1,0,0,1,0,0
+                        path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#00000000
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,46,328
+                      text 0,14 192x16.8 "Frame by key over a function" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

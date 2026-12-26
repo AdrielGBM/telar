@@ -51,3 +51,19 @@ pub const VIRTUAL_LISTS: Page = Page {
             "row_height says every row is the same height, so the rows on screen are found by division. Without a key each row follows the note now at its index. copies says what each row copies, so a selection runs on through the rows scrolled away.";
     ],
 };
+
+pub const BUILT_AGAIN: Page = Page {
+    intro: "A component is built once, and what reads state decides again what it holds as the state changes. These show what stays then, with what was ticked in it, and what is built afresh.",
+    concepts: concepts![
+        reactivity/built_again/read_once(ReadOnceProps) "A value read once" =>
+            "let first = count.get() is worked out as the component is built, and never again. {$count} in a text is read each time the count changes.";
+        reactivity/built_again/branch_kept(BranchKeptProps) "A branch that stays" =>
+            "if $layers > 0 keeps the branch it built, tick and all, while its answer is the same, and builds it afresh once it is taken again.";
+        reactivity/built_again/branch_hidden(BranchHiddenProps) "Hidden rather than taken out" =>
+            "shown:$open hides a box and keeps all it holds, where an if would take it out.";
+        reactivity/built_again/arm_by_key(ArmByKeyProps) "An arm by key" =>
+            "match $layer as layer key layer.id follows the layer while its id is the same, and builds the arm again for another one.";
+        reactivity/built_again/rows_told_apart(RowsToldApartProps) "Rows told apart" =>
+            "By key a row goes with its item, by place it follows whatever item is now there, and a loop over a value a function worked out builds every row again.";
+    ],
+};
