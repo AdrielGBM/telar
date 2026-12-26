@@ -987,6 +987,21 @@ match $narrow swap
 An `outlet` is a box of its own, laid out by the keys written on it, that paints nothing and holds nothing else. A
 slot handed a `Movable` shows it the same way: `col slot:"floating" with:panel` over `outlet panel`.
 
+### Views kept in `.rsx`
+
+A package can ask `cargo telar check` to say where its Rust builds a view: a layout item, a component's props, or a
+`Children` around either, in a `[logic]` as in a `.rs` file.
+
+```toml
+[telar.views]
+in_rust = "warn"                # "allow", the default, "warn" or "fail"
+widgets = ["shared::marks"]     # the modules that hold a widget written by hand
+```
+
+A module of `widgets` builds what it likes, and has to hold a type that is a `LayoutItem` or a `Component`: one that
+holds none is reported on its line. Tests, previews and the modules declared for them alone are not read, and no comment
+exempts a line.
+
 ### Package and publish
 
 ```sh

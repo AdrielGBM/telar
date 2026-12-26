@@ -5,11 +5,12 @@ pub(crate) enum TokenKind {
     Punct(char),
 }
 
-/// A token and the number of `{` open around it; a brace counts as outside the block it opens and closes.
+/// A token, the number of `{` open around it, a brace counting as outside the block it opens and closes, and the 1-based line it ends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Token {
     pub(crate) kind: TokenKind,
     pub(crate) depth: usize,
+    pub(crate) line: usize,
 }
 
 impl Token {
@@ -42,6 +43,7 @@ pub(crate) fn tokens(source: &str) -> Vec<Token> {
         chars: source.chars().collect(),
         at: 0,
         depth: 0,
+        line: (1, 0),
         out: Vec::new(),
     };
     lexer.run();
@@ -52,6 +54,8 @@ struct Lexer {
     chars: Vec<char>,
     at: usize,
     depth: usize,
+    /// The line reached, and how many characters it was counted over.
+    line: (usize, usize),
     out: Vec<Token>,
 }
 
@@ -69,9 +73,13 @@ impl Lexer {
     }
 
     fn push(&mut self, kind: TokenKind) {
+        let (line, counted) = self.line;
+        let passed = self.chars[counted..self.at].iter();
+        self.line = (line + passed.filter(|&&c| c == '\n').count(), self.at);
         self.out.push(Token {
             kind,
             depth: self.depth,
+            line: self.line.0,
         });
     }
 

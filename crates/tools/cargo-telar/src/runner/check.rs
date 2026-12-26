@@ -60,6 +60,7 @@ pub(crate) fn run_check_cmd(args: CheckArgs) {
     report.add_all_semantic();
     report.add_all_prelude_problems();
     report.add_all_previews_include_problems();
+    report.add_all_rust_views();
 
     if report.has_diagnostics() {
         eprintln!();
@@ -133,6 +134,41 @@ impl diagnostics::Report {
                 self.add_prelude_problems(&problems);
             }
         }
+    }
+
+    /// Where each package that keeps its views in `.rsx` builds one in Rust, as its `[telar.views]` asks. An unreadable `telar.toml` is skipped, as the transpile reports it.
+    fn add_all_rust_views(&mut self) {
+        let dir = super::config::find_package_dir(&[]);
+        let root = telar_project::find_workspace_root(&dir).unwrap_or(dir);
+        for member in telar_project::workspace_member_dirs(&root) {
+            self.add_member_rust_views(&member);
+        }
+    }
+
+    fn add_member_rust_views(&mut self, member: &std::path::Path) {
+        let Ok(manifest) = telar_project::TelarManifest::load(member) else {
+            return;
+        };
+        let views = manifest.telar.views;
+        let level = match views.in_rust {
+            telar_project::RustViews::Allow => return,
+            telar_project::RustViews::Warn => "warning",
+            telar_project::RustViews::Fail => "error",
+        };
+        let logic: Vec<telar_project::Logic> = telar_project::find_rsx_files(&member.join("src"))
+            .into_iter()
+            .filter(|path| !path.to_string_lossy().ends_with(".preview.rsx"))
+            .filter_map(|path| {
+                let source = std::fs::read_to_string(&path).ok()?;
+                let logic = telar_parser::parse(&source).ok()?.logic;
+                Some(telar_project::Logic {
+                    path,
+                    first_line: logic.start_line,
+                    source: logic.source,
+                })
+            })
+            .collect();
+        self.add_rust_views(&telar_project::rust_views(member, &views, &logic), level);
     }
 
     /// The `[telar.previews] include` entries each package cannot reach, on the `telar.toml` lines that declare them, rather than as the unresolved path inside what `app!` expands to.

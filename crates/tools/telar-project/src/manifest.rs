@@ -15,6 +15,7 @@ use crate::icons::{IconMode, IconsSection};
 use crate::prelude::PreludeEntry;
 use crate::previews::PreviewsSection;
 use crate::protocol::RendererChoice;
+use crate::rust_views::ViewsSection;
 use crate::web::{OgImage, ThemeColor, WebHost};
 
 /// The file this describes, in the package root.
@@ -306,6 +307,9 @@ pub struct TelarSection {
     pub previews: PreviewsSection,
     /// Where the ids of `telar-icons`' `icon` tag resolve and whether they are baked. `None` bakes nothing: every id is then left for a runtime source.
     pub icons: Option<IconsSection>,
+    /// Whether the package keeps its views in `.rsx`, checked by `cargo telar check`. Never inherited: the modules it names are this package's.
+    #[serde(default)]
+    pub views: ViewsSection,
 }
 
 /// The whole file.
@@ -366,6 +370,7 @@ impl TelarManifest {
         let own = Self::read(package_root)?;
         let library = own.as_ref().is_some_and(|own| own.telar.library);
         let app_id = own.as_ref().and_then(|own| own.telar.app_id.clone());
+        let views = own.as_ref().map(|own| own.telar.views.clone());
         let inherited = Self::workspace_dir(package_root, library)
             .map(|root| Self::read(&root))
             .transpose()?
@@ -378,6 +383,7 @@ impl TelarManifest {
         };
         manifest.telar.library = library;
         manifest.telar.app_id = app_id;
+        manifest.telar.views = views.unwrap_or_default();
         let problems: Vec<String> = manifest
             .telar
             .web
@@ -489,6 +495,7 @@ impl TelarSection {
             previews: self.previews.over(base.previews),
             // Whole rather than merged: a package naming any source of its own is declaring where all of its icons come from.
             icons: self.icons.or(base.icons),
+            views: self.views,
         }
     }
 

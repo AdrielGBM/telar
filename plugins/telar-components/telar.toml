@@ -3,3 +3,7 @@ library = true
 
 [telar.icons]
 iconify = "icons"
+
+[telar.views]
+in_rust = "warn"
+widgets = ["shared::marks"]

@@ -29,6 +29,7 @@ mod previews;
 pub mod protocol;
 mod relative;
 mod rust_source;
+mod rust_views;
 #[cfg(test)]
 mod test_support;
 mod theme;
@@ -105,6 +106,7 @@ pub use previews::{
     previews_include_problems,
 };
 pub use relative::{NotUtf8Path, relative_slashed, utf8_components};
+pub use rust_views::{Logic, RustView, RustViews, ViewsSection, rust_views};
 pub use theme::{normalize_theme_path, theme_type_in_config};
 pub use vocabulary::{VOCABULARY, VocabularyAxis, vocabulary_axis, vocabulary_axis_of};
 pub use web::{OgImage, SchemeColors, ThemeColor, WebHost, is_absolute_url};

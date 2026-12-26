@@ -130,6 +130,20 @@ impl Report {
         }
     }
 
+    /// Adds the places a package builds a view in Rust, each at the `level` its `telar.toml` gives them.
+    pub(crate) fn add_rust_views(&mut self, views: &[telar_project::RustView], level: &str) {
+        for view in views {
+            self.push(Projected {
+                source: view.path.clone(),
+                line: view.line,
+                underline: None,
+                level: level.to_string(),
+                message: view.message.clone(),
+                notes: Vec::new(),
+            });
+        }
+    }
+
     pub(crate) fn has_diagnostics(&self) -> bool {
         !self.projected.is_empty() || !self.passthrough.is_empty()
     }

@@ -41,3 +41,31 @@ fn a_package_is_checked_against_its_catalog_and_its_style_classes() {
     assert!(rendered.contains("`@missing`"), "{rendered}");
     assert!(rendered.contains("`nope`"), "{rendered}");
 }
+
+#[test]
+fn a_package_that_keeps_its_views_in_rsx_is_told_where_it_builds_one_in_rust() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("src")).unwrap();
+    std::fs::write(
+        dir.path().join("src/card.rsx"),
+        "[logic]\nlet head = Text::new(said, style, look);\n\n[view]\ntext \"x\"\n",
+    )
+    .unwrap();
+    let checked = |manifest: &str| {
+        std::fs::write(dir.path().join("telar.toml"), manifest).unwrap();
+        let mut report = diagnostics::Report::default();
+        report.add_member_rust_views(dir.path());
+        report
+    };
+
+    assert!(!checked("[telar]\nlibrary = true\n").has_diagnostics());
+
+    let warned = checked("[telar]\nlibrary = true\n\n[telar.views]\nin_rust = \"warn\"\n");
+    let rendered = warned.render(false);
+    assert!(rendered.contains("`Text::new(…)`"), "{rendered}");
+    assert!(rendered.contains("card.rsx:2"), "{rendered}");
+    assert!(!warned.has_errors());
+
+    let failed = checked("[telar]\nlibrary = true\n\n[telar.views]\nin_rust = \"fail\"\n");
+    assert!(failed.has_errors());
+}

@@ -9,5 +9,9 @@ telar::app!(
 );
 
 #[cfg(all(test, feature = "tooling"))]
+#[path = "costs.test.rs"]
+mod cost_tests;
+
+#[cfg(all(test, feature = "tooling"))]
 #[path = "lib.test.rs"]
 mod tests;
