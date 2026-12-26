@@ -5,7 +5,7 @@ use crate::navigation::navigation_menu::context::{
 use crate::navigation::navigation_menu::navigation_menu::NavigationMenuTokens;
 use crate::shared;
 use telar::motion::Animated;
-use telar::{Axis, MemberId, NodeId, focus};
+use telar::{Axis, LinkWatch, MemberId, NodeId, focus};
 
 /// What a navigation menu's panel holds while it belongs to one item: the item's content, which slides in from the item's side as the panel moves to it from another, and where the keyboard enters the panel.
 pub(crate) struct Props {
@@ -76,11 +76,15 @@ effect({
 let label = panel.label.clone();
 let held = {
     let context = NavigationPanelContext {
-        menu: menu.clone(),
         panel: panel.clone(),
     };
+    let watch = {
+        let panel = panel.clone();
+        LinkWatch::new(move |_| panel.put_away())
+    };
     let content = panel.content.clone();
-    Children::new(move || content.build_with(context.clone()))
+    let content = Children::new(move || content.build_with(context.clone()));
+    Children::new(move || content.build_with(watch))
 };
 
 [view]

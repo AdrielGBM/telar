@@ -14,9 +14,9 @@ use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
 use ui_tree::EventResult;
 
-use crate::KeptHandler;
 use crate::pointer::{Pointing, TouchPress};
 use crate::press_count::PressRun;
+use crate::{KeptHandler, LinkWatch, use_context};
 
 reactive_core::dropless_thread_local! {
     /// Whether the press being dispatched right now has already armed a long press somewhere below. See [`long_press_claimed`].
@@ -121,6 +121,8 @@ struct Primary {
     on_press: RefCell<Option<KeptHandler<fn(Press)>>>,
     // Where a link goes on an activation, followed after `on_press` has run, opening it as the activation asked: a box that is a link and also does something keeps both.
     follow: RefCell<Option<Rc<dyn Fn() -> Option<Destination>>>>,
+    // What holds the link and hears it followed, read where the box is made a link.
+    watch: Cell<Option<LinkWatch>>,
 }
 
 impl Primary {
@@ -136,12 +138,15 @@ impl Primary {
             }
             _ => None,
         };
+        let opens = match followed_by {
+            FollowedBy::App(_) => destination.as_ref().map(|(_, opening)| *opening),
+            FollowedBy::Surface => follow.is_some().then_some(LinkOpening::Beside),
+        };
         if let Some(on_press) = &on_press {
-            let opens = match followed_by {
-                FollowedBy::App(_) => destination.as_ref().map(|(_, opening)| *opening),
-                FollowedBy::Surface => follow.is_some().then_some(LinkOpening::Beside),
-            };
             on_press.run(Press { opens, count });
+        }
+        if let (Some(watch), Some(opening)) = (self.watch.get(), opens) {
+            watch.followed(opening);
         }
         if let Some((destination, opening)) = destination {
             crate::link::go(&destination, opening);
@@ -172,6 +177,7 @@ impl PressGesture {
     /// Makes the box a link to where `follow` reads, opening it as the activation asked.
     pub(crate) fn set_follow(&mut self, follow: Rc<dyn Fn() -> Option<Destination>>) {
         *self.primary.follow.borrow_mut() = Some(follow);
+        self.primary.watch.set(use_context());
     }
 
     /// What activating the control without a pointer fires — from the keyboard, from assistive technology or from its owner — reporting whether there was anything to fire. It runs the handlers in place when it is called, so it can be taken before they are set.

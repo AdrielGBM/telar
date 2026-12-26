@@ -58,6 +58,7 @@ mod layout_transition;
 mod lazy;
 mod lease_rows;
 mod link;
+mod link_watch;
 mod loading;
 mod look;
 mod markup;
@@ -203,6 +204,7 @@ pub use link::{
     PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
     follow_pressed, has_page_anchor, reader_moved, register_page_anchor, reveal_page_anchor,
 };
+pub use link_watch::LinkWatch;
 pub use look::Look;
 pub use markup::{
     ChildrenSink, LoopAlone, LoopBeside, Markup, MarkupCall, MarkupCallKeys, MarkupEach,

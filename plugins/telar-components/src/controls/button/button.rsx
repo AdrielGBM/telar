@@ -3,7 +3,6 @@ use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
-use crate::navigation::navigation_menu::context;
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
@@ -146,7 +145,6 @@ let press = {
         opener.clone(),
         form,
     );
-    let followed = props.to.is_some().then(context::link_followed);
     move |pressed: Press| {
         if let Some((toolbar, member)) = &item {
             toolbar.select(*member);
@@ -160,9 +158,6 @@ let press = {
         opener.press();
         if let Some(on_press) = &on_press {
             on_press.run(pressed);
-        }
-        if let Some(followed) = &followed {
-            followed();
         }
         if let Some(form) = &form {
             form.submit();

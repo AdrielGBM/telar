@@ -116,6 +116,12 @@ to be focusable and show a focus ring. An item its owner presents (`reached_by:`
 can be a link too: it stays no Tab stop of its own, is walked to with the owner's keys, and is announced and
 followed as a link.
 
+What holds links hears one followed through a `LinkWatch`, a context it builds what it holds with: every box made
+a link under it tells the watch as it is activated, after its `on_press` and before it opens, and says whether it
+opens `InPlace` or `Beside`, whatever component draws the link. A `navigation_menu`'s panel and a `sidebar` in its
+drawer go that way once a page is picked from them. A watch made under another tells that one too. A link in a run
+of text tells no watch.
+
 ## A surface that keeps its links
 
 Where a followed link goes is the surface's to say, as its URI schemes are. A window's surface, and a canvas that

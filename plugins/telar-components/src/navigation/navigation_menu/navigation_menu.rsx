@@ -109,7 +109,6 @@ let menu = NavigationMenuContext(Rc::new(Bar {
     ),
     frame,
     reach: signal(None),
-    outer: outer.clone(),
 }));
 let open = {
     let menu = menu.clone();

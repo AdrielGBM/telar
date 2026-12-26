@@ -2,7 +2,6 @@
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
-use crate::navigation::navigation_menu::context;
 use crate::shared::{self, IconContent, IconContentProps, IconContentSize, Mark, icon_content};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
@@ -78,15 +77,6 @@ let around = signal(BoxText::initial());
 let in_text = move || IconContentSize::InText(Reactive::of(move || around.get().em));
 let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
-let pressed = {
-    let (on_press, followed) = (props.on_press.clone(), context::link_followed());
-    move |press: Press| {
-        if let Some(on_press) = &on_press {
-            on_press.run(press);
-        }
-        followed();
-    }
-};
 if let Some(frame) = &framed {
     frame.stands(move || laid.get().height);
 }
@@ -95,7 +85,7 @@ if let Some(frame) = &framed {
 tooltip text:hint names_trigger
     row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid track_text:around
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-            role:link to:props.to current:$props.current on_press:pressed track_focus_id:held reached_by:reach
+            role:link to:props.to current:$props.current on_press:props.on_press track_focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading

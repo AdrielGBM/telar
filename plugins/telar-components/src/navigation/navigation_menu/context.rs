@@ -71,8 +71,6 @@ pub(crate) struct Bar {
     pub(crate) frame: RwSignal<Option<NodeId>>,
     /// The item whose panel the keyboard goes into as soon as it is drawn.
     pub(crate) reach: RwSignal<Option<MemberId>>,
-    /// The panel of another navigation menu this one stands in, if any.
-    pub(crate) outer: Option<NavigationPanelContext>,
 }
 
 /// The membership a [`navigation_menu`](crate::navigation_menu) gives the items of its bar.
@@ -110,49 +108,27 @@ impl NavigationMenuContext {
         }
     }
 
-    /// Puts away the panel showing, if any, and every panel the menu stands in: a link of the bar followed.
+    /// Puts away the panel showing, if any: a link of the bar followed.
     pub(crate) fn chosen(&self) {
         if let Some((_, panel)) = untrack(|| self.open()) {
             panel.put_away();
         }
-        if let Some(outer) = &self.0.outer {
-            outer.chosen();
-        }
     }
 }
 
-/// What is built in a navigation menu's panel finds in force: a link followed there puts the panel away, and a navigation menu there keeps it open while its own panel shows.
+/// What a navigation menu built in another's panel finds in force: it keeps the panel open while its own shows.
 #[derive(Clone, telar::Context)]
 pub(crate) struct NavigationPanelContext {
-    pub(crate) menu: NavigationMenuContext,
     pub(crate) panel: Rc<Panel>,
 }
 
 impl NavigationPanelContext {
-    /// A link in the panel was followed: the panel goes, and every panel it stands in.
-    pub(crate) fn chosen(&self) {
-        self.panel.put_away();
-        if let Some(outer) = &self.menu.0.outer {
-            outer.chosen();
-        }
-    }
-
     /// A navigation menu inside the panel shows a panel of its own, or no longer does.
     pub(crate) fn holds(&self, shown: bool) {
         let nested = self.panel.nested;
         // Also called as the inner menu is torn down, which may be after the outer panel took its signal with it.
         if nested.is_alive() && nested.peek() != shown {
             nested.set(shown);
-        }
-    }
-}
-
-/// Puts away the navigation menu's panel a link built here stands in, if any, as the link is followed.
-pub(crate) fn link_followed() -> impl Fn() + Clone + 'static {
-    let panel = telar::use_context::<NavigationPanelContext>();
-    move || {
-        if let Some(panel) = &panel {
-            panel.chosen();
         }
     }
 }

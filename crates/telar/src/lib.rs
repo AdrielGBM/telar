@@ -368,7 +368,7 @@ pub use ui_core::{
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    FollowedLink, LinkCatcher, LinkFollowing, NestedCanvas, SurfaceCanvas, SurfaceEnv,
+    FollowedLink, LinkCatcher, LinkFollowing, LinkWatch, NestedCanvas, SurfaceCanvas, SurfaceEnv,
     SurfaceFrame, composite_surface,
 };
 #[cfg(feature = "runtime")]

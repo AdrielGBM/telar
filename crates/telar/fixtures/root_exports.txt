@@ -214,6 +214,7 @@ LinkCatcher
 LinkFollowing
 LinkOpening
 LinkTarget
+LinkWatch
 LoadingMotion
 LocalDate
 LocaleTag
