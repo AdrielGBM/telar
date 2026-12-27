@@ -30,6 +30,20 @@ declares a feature by that name, the command turns its `default` off and names t
 `--target tui` on a project whose default is a window compiles the terminal graph alone. Everything else in
 `default` comes back with it; only the other frontends are left behind.
 
+Without `--target`, `dev`, `preview`, `build` and `check` build the one `default` names, through the package's own feature
+or through `telar/<target>`:
+
+| `default` names | What is built |
+| --- | --- |
+| One target (`web` and `web-dom` are both the browser) | That one |
+| Several, `desktop` among them | Desktop, as a binary carrying a window and another frontend opens the window |
+| Several without `desktop` | Nothing: the command asks for `--target` |
+| None | Desktop |
+
+`cargo telar test`, `preview --list` and `preview --png` render on the host whatever it names. A `build --format` that
+the named target cannot be packaged as picks the one that can: `apk` builds for Android, and a native installer in a
+browser or Android project builds for desktop.
+
 ## Desktop
 
 ```toml
@@ -155,10 +169,10 @@ Both read the OS theme, reduced motion, high contrast and `navigator.languages` 
 [docs/system-preferences.md](system-preferences.md)), and both measure the host element's own box for surface
 size rather than the browser viewport (see [docs/surface-size.md](surface-size.md)).
 
-The document is the default: `--renderer` on `build` and `dev` is `dom` unless it says `canvas`, which also
-writes `data-telar-renderer="canvas"` into the page. A page whose renderer setting names the canvas draws one
-when the build carries it, and a link can set it with `?telar-renderer=canvas`; nothing probes the browser
-for a GPU first. Build with `--profile web`, which
+The document is the default: without `--renderer`, a build draws on the canvas when `default` names `web` and as a
+document otherwise. A canvas build also writes `data-telar-renderer="canvas"` into the page. A page whose renderer
+setting names the canvas draws one when the build carries it, and a link can set it with `?telar-renderer=canvas`;
+nothing probes the browser for a GPU first. Build with `--profile web`, which
 optimizes for size rather than cycles — a module crosses a network before it runs an instruction.
 `--profile web` needs a `[profile.web]` entry in the manifest, which `new` and `init` write for a web
 target; `doctor` and `build --target web` name the fix when it is missing (see

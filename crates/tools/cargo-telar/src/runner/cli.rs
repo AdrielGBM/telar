@@ -173,15 +173,15 @@ pub(crate) struct CommonArgs {
     /// Additional Cargo features
     #[arg(short = 'F', long, value_name = "FEATURES")]
     pub(crate) features: Option<String>,
-    /// Target platform; defaults to the one the package's own `default` feature names
+    /// Target platform; without it, the one the package's own `default` feature names, desktop when it names none or names desktop among several, and an error when it names several without desktop (`test` and a preview's `--list` and `--png` render on the host whatever it names)
     #[arg(long, value_enum)]
     pub(crate) target: Option<Target>,
     /// Renderer backend
     #[arg(long, value_enum)]
     pub(crate) backend: Option<BackendArg>,
-    /// Which renderer a browser build draws with (`--target web`)
-    #[arg(long, value_enum, default_value_t)]
-    pub(crate) renderer: WebRenderer,
+    /// Which renderer a browser build draws with; without it, canvas when the package's `default` names `web`, and dom otherwise
+    #[arg(long, value_enum)]
+    pub(crate) renderer: Option<WebRenderer>,
     /// Extra args passed directly to cargo (after --)
     #[arg(last = true)]
     pub(crate) cargo_args: Vec<String>,
@@ -295,7 +295,7 @@ pub(crate) struct BuildArgs {
     pub(crate) prerender: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub(crate) enum Target {
     /// A native window on Linux, macOS or Windows.
     Desktop,
@@ -308,6 +308,13 @@ pub(crate) enum Target {
 }
 
 impl Target {
+    /// Whether a build for this target is what `wanted`, a frontend feature, turns on.
+    pub(crate) fn answers_to(self, wanted: &str) -> bool {
+        [WebRenderer::Dom, WebRenderer::Canvas]
+            .into_iter()
+            .any(|renderer| self.feature(renderer) == wanted)
+    }
+
     /// The feature name that stands for this target, in both spellings a project can reach it by: its own `[features]` entry and `telar`'s.
     ///
     /// A browser has two of them, told apart by `--renderer`: `--renderer dom` is a build saying it will never draw pixels, and that is worth saying — the canvas renderer brings wgpu and a glyph shaper with it, and neither is reachable from a frame that becomes elements. `--renderer canvas` is the build that carries both, so a page can ask for the canvas.

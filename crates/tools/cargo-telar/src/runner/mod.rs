@@ -43,7 +43,9 @@ use cli::{
     BuildArgs, BuildFormat, Cli, CommonArgs, DevArgs, DevtoolsArg, HotArgs, PreviewArgs, Target,
     TelarCommand, WebRenderer,
 };
-use config::{TelarSection, load_config, missing_workshop, resolve_package};
+use config::{
+    Chosen, ResolvedPackage, TelarSection, load_config, missing_workshop, resolve_package,
+};
 use docs::run_docs_cmd;
 use doctor::run_doctor_cmd;
 use fmt::run_fmt_cmd;
@@ -142,7 +144,7 @@ fn default_dev_command() -> TelarCommand {
                 features: None,
                 target: None,
                 backend: None,
-                renderer: WebRenderer::Dom,
+                renderer: None,
                 cargo_args: vec![],
             },
             release: false,
@@ -161,29 +163,33 @@ struct BuildPlan {
     config: TelarSection,
     target: Target,
     renderer: WebRenderer,
-    /// Whether the application will run in the terminal this command was launched from, which only `--target tui` makes true.
+    /// Whether the application will run in the terminal this command was launched from.
     terminal: bool,
 }
 
 impl BuildPlan {
-    /// `select_frontend` is what names the feature the target needs and points the binary at it, so it runs for every command rather than the two that remembered.
     fn new(common: CommonArgs, release: bool) -> Self {
+        let Chosen { target, renderer } = chosen_target(&common);
         let CommonArgs {
             package,
             features,
-            target,
+            target: asked,
             backend,
-            renderer,
+            renderer: _,
             cargo_args: extra,
         } = common;
         // A browser build spells release as `--profile web` itself, which cargo refuses beside `--release`.
-        let cargo_release = release && target != Some(Target::Web);
+        let cargo_release = release && target != Target::Web;
         let mut cargo_args = build_cargo_args(&package, cargo_release, &features);
         cargo_args.extend(extra);
-        if matches!(target, Some(Target::Android)) {
+        if target == Target::Android {
             cargo_args.push("--android".to_string());
         }
-        let terminal = select_frontend(target, renderer, &mut cargo_args);
+        // Only a target the command line names has a feature to turn on: one `default` names is on already. A browser build names its own in `build_web_bundle`, beside the wasm target and the profile.
+        if let Some(asked) = asked.filter(|asked| *asked != Target::Web) {
+            let selected = frontend_args(asked, renderer, &cargo_args);
+            cargo_args.extend(selected);
+        }
         let mut config = load_config(&cargo_args);
         if let Some(backend) = backend {
             config.backend = Some(backend.into());
@@ -191,9 +197,10 @@ impl BuildPlan {
         Self {
             cargo_args,
             config,
-            target: target.unwrap_or(Target::Desktop),
+            target,
             renderer,
-            terminal,
+            // The hot loop hands a terminal run `TELAR_TARGET`, which picks it where the build kept a window beside it.
+            terminal: target == Target::Tui,
         }
     }
 }
@@ -339,7 +346,8 @@ fn hold_workshop(args: &PreviewArgs) -> Option<HeldWorkshop> {
         return Some(HeldWorkshop::default());
     }
     let (root, package) = (&resolved.workspace_root, resolved.name.clone());
-    if common.target == Some(Target::Web) {
+    let target = chosen_target(common).target;
+    if target == Target::Web {
         return match ServerClaim::claim(&workshop_server_file(root, &package)) {
             Ok(claim) => Some(HeldWorkshop {
                 page: Some(claim),
@@ -356,9 +364,8 @@ fn hold_workshop(args: &PreviewArgs) -> Option<HeldWorkshop> {
         return None;
     }
     // Only a hot-reload session in a window hands requests on, and only a cdylib reloads.
-    let takes_requests = matches!(common.target, None | Some(Target::Desktop))
-        && !args.hot.no_hot_reload
-        && resolved.produces_cdylib;
+    let takes_requests =
+        target == Target::Desktop && !args.hot.no_hot_reload && resolved.produces_cdylib;
     Some(HeldWorkshop {
         window: takes_requests
             .then(|| WorkshopChannel::open(file))
@@ -443,7 +450,7 @@ fn preview_once_app(common: &CommonArgs, release: bool, feature: &str) -> Result
     cargo_args.extend(extra);
     // A host binary either way, so a browser target names nothing here; the rest keep the terminal listing and the PNG render off the frontend the project does not build.
     if let Some(target) = common.target.filter(|target| *target != Target::Web) {
-        let selected = frontend_args(target, common.renderer, &cargo_args);
+        let selected = frontend_args(target, common.renderer.unwrap_or_default(), &cargo_args);
         cargo_args.extend(selected);
     }
     let tooling = format!("telar/{feature}");
@@ -465,7 +472,7 @@ fn run_build_cmd(args: BuildArgs) -> ! {
         prerender,
     } = args;
 
-    // All desktop formats reject `--target android`, and `--format apk` implies Android. Resolved before the plan is built, because the format can move the target and the plan is what the target decides.
+    // All desktop formats reject `--target android`, and a format implies a target that can be packaged as it. Resolved before the plan is built, because the format can move the target and the plan is what the target decides.
     match &format {
         Some(
             fmt @ (BuildFormat::Deb | BuildFormat::Appimage | BuildFormat::Dmg | BuildFormat::Nsis),
@@ -484,6 +491,10 @@ fn run_build_cmd(args: BuildArgs) -> ! {
                 "[cargo-telar] `--format dir` is desktop-only; use `--target android` (or `--format apk`) for Android."
             );
             std::process::exit(2);
+        }
+        Some(_) if common.target.is_none() => {
+            let named = resolved_common(&common).choose_target(None, None);
+            common.target = installer_target(named.map(|chosen| chosen.target).ok());
         }
         _ => {}
     }
@@ -514,6 +525,14 @@ fn run_build_cmd(args: BuildArgs) -> ! {
             Some(BuildFormat::Nsis) => build_nsis(plan.cargo_args, plan.config),
             _ => build_desktop_dir(plan.cargo_args, plan.config),
         }
+    }
+}
+
+/// The target a native installer has to be told when the command line names none, given what `default` settles on: none for a desktop or a terminal package, which it can be made from as it stands, and desktop for any other.
+fn installer_target(defaulted: Option<Target>) -> Option<Target> {
+    match defaulted {
+        Some(Target::Desktop | Target::Tui) => None,
+        Some(Target::Android | Target::Web) | None => Some(Target::Desktop),
     }
 }
 
@@ -551,27 +570,26 @@ fn frontend_args(target: Target, renderer: WebRenderer, cargo_args: &[String]) -
     args
 }
 
-/// Turns on the frontend a `--target` named returning whether the app will run in this terminal.
-///
-/// No target is a project left to say it in its manifest, which is where it says everything else about the build: nothing is named here, and the terminal is still answered for, because a package whose `default` is the terminal and no window runs in one whether or not anybody passed a flag.
-///
-/// The hot loop hands a terminal run `TELAR_TARGET` in its launch environment, which picks between the frontends a build ends up with. That is only still a question in the case where the package declared no feature for the target: there it kept a windowed default and the terminal rides along beside it.
-fn select_frontend(
-    target: Option<Target>,
-    renderer: WebRenderer,
-    cargo_args: &mut Vec<String>,
-) -> bool {
-    // A browser build names its own frontend in `build_web_bundle`, which is also where the wasm target and the profile that go with it are decided.
-    if let Some(target) = target.filter(|target| *target != Target::Web) {
-        let selected = frontend_args(target, renderer, cargo_args);
-        cargo_args.extend(selected);
-    }
-    match target {
-        Some(target) => target == Target::Tui,
-        None => resolve_package(cargo_args)
-            .unwrap_or_else(|error| error.exit())
-            .defaults_to_terminal(),
-    }
+/// The package `common` is about.
+fn resolved_common(common: &CommonArgs) -> ResolvedPackage {
+    resolve_package(&package_args(common)).unwrap_or_else(|error| error.exit())
+}
+
+/// What `resolve_package` reads which package is meant from.
+fn package_args(common: &CommonArgs) -> Vec<String> {
+    let mut args = build_cargo_args(&common.package, false, &None);
+    args.extend(common.cargo_args.clone());
+    args
+}
+
+/// The one place a command that takes `--target` learns what to build.
+fn chosen_target(common: &CommonArgs) -> Chosen {
+    resolved_common(common)
+        .choose_target(common.target, common.renderer)
+        .unwrap_or_else(|several| {
+            eprintln!("[cargo-telar] error: {several}");
+            std::process::exit(2);
+        })
 }
 
 #[cfg(test)]

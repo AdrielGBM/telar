@@ -11,6 +11,7 @@ use telar_project::protocol::RendererChoice;
 use telar_project::{CargoManifest, TelarManifest};
 
 use super::cargo_args::selected_package;
+use super::cli::{Target, WebRenderer};
 
 /// The three words the `--backend` flag takes.
 ///
@@ -247,14 +248,46 @@ impl ResolvedPackage {
         enabled.contains(wanted) || enabled.contains(&format!("telar/{wanted}"))
     }
 
-    /// Whether this package runs in the terminal without being told to: its `default` names the terminal frontend and nothing that opens a window.
+    /// What a command builds for this package: what it was told, and for what it was not, what the package's `default` names.
     ///
-    /// What `--target tui` says outright, for a project that already said it in its manifest — and what a `cargo telar dev` there needs to know, or it goes looking for a window to hot-reload behind.
-    pub(crate) fn defaults_to_terminal(&self) -> bool {
-        self.default_names("tui")
-            && !["desktop", "web", "web-dom", "android"]
-                .iter()
-                .any(|frontend| self.default_names(frontend))
+    /// A `default` naming several targets means desktop when that is one of them, as a binary carrying a window and another frontend opens the window. Without desktop among them there is no telling which is meant.
+    pub(crate) fn choose_target(
+        &self,
+        target: Option<Target>,
+        renderer: Option<WebRenderer>,
+    ) -> Result<Chosen, SeveralTargets> {
+        let target = match target {
+            Some(target) => target,
+            None => {
+                let named: Vec<Target> = Target::value_variants()
+                    .iter()
+                    .copied()
+                    .filter(|target| {
+                        FRONTENDS
+                            .iter()
+                            .any(|wanted| target.answers_to(wanted) && self.default_names(wanted))
+                    })
+                    .collect();
+                match named.as_slice() {
+                    [] => Target::Desktop,
+                    [only] => *only,
+                    several if several.contains(&Target::Desktop) => Target::Desktop,
+                    _ => {
+                        return Err(SeveralTargets {
+                            package: self.name.clone(),
+                            named,
+                        });
+                    }
+                }
+            }
+        };
+        let renderer = renderer.unwrap_or_else(|| {
+            match self.default_names(Target::Web.feature(WebRenderer::Canvas)) {
+                true => WebRenderer::Canvas,
+                false => WebRenderer::Dom,
+            }
+        });
+        Ok(Chosen { target, renderer })
     }
 
     /// Whether this package can be built for the browser at all — its `default` names one of the two web
@@ -287,6 +320,37 @@ impl ResolvedPackage {
                 }),
         );
         FrontendFeature::Package(named)
+    }
+}
+
+/// The target and renderer a command builds for; see [`ResolvedPackage::choose_target`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Chosen {
+    pub(crate) target: Target,
+    pub(crate) renderer: WebRenderer,
+}
+
+/// A package whose `default` names several targets, desktop not among them, run without `--target`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct SeveralTargets {
+    pub(crate) package: String,
+    pub(crate) named: Vec<Target>,
+}
+
+impl std::fmt::Display for SeveralTargets {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let flags: Vec<String> = self
+            .named
+            .iter()
+            .filter_map(|target| target.to_possible_value())
+            .map(|value| format!("`--target {}`", value.get_name()))
+            .collect();
+        write!(
+            f,
+            "the `default` feature of `{}` names several targets; say which with {}",
+            self.package,
+            flags.join(" or ")
+        )
     }
 }
 

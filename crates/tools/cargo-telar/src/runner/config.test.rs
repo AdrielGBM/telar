@@ -101,28 +101,6 @@ telemetry = []
     assert!(selected(manifest, "desktop").is_empty());
 }
 
-/// `cargo telar dev` with no flags in a terminal project used to go looking for a window to hot-reload behind, because only the flag ever said "terminal" and the manifest had already said it.
-#[test]
-fn a_terminal_project_is_one_without_being_told() {
-    let tui = r#"
-[package]
-name = "app"
-[features]
-default = ["tui"]
-desktop = ["telar/desktop"]
-tui = ["telar/tui"]
-"#;
-    assert!(resolved(tui).defaults_to_terminal());
-    assert!(
-        !resolved(MULTI_TARGET).defaults_to_terminal(),
-        "a default that opens a window is not a terminal project, whatever else it can compile"
-    );
-    assert!(
-        !resolved("[package]\nname = \"solo\"\n").defaults_to_terminal(),
-        "a package that named nothing keeps telar's own default, which is a window"
-    );
-}
-
 fn declared_features(manifest: &str) -> BTreeMap<String, toml::Value> {
     cargo_manifest(manifest)
         .view::<ManifestView>()
@@ -437,4 +415,105 @@ fn a_directory_without_a_manifest_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let resolved = resolve_package_in(dir.path().to_path_buf());
     assert!(matches!(resolved, Err(PackageError::NoManifest { .. })));
+}
+
+/// A package whose `default` is `named`, each of those a feature that turns `telar`'s of the same name on.
+fn defaulting_to(named: &[&str]) -> ResolvedPackage {
+    let default: Vec<String> = named.iter().map(|name| format!("\"{name}\"")).collect();
+    let mut manifest = format!(
+        "[package]\nname = \"app\"\n[features]\ndefault = [{}]\n",
+        default.join(", ")
+    );
+    for name in named {
+        manifest.push_str(&format!("{name} = [\"telar/{name}\"]\n"));
+    }
+    resolved(&manifest)
+}
+
+fn chosen(named: &[&str]) -> (Target, WebRenderer) {
+    let chosen = defaulting_to(named)
+        .choose_target(None, None)
+        .expect("the default settles on a target");
+    (chosen.target, chosen.renderer)
+}
+
+#[test]
+fn a_default_naming_one_target_is_what_is_built() {
+    for &target in Target::value_variants() {
+        for renderer in [WebRenderer::Dom, WebRenderer::Canvas] {
+            let feature = target.feature(renderer);
+            assert_eq!(chosen(&[feature]).0, target, "{feature}");
+        }
+    }
+}
+
+#[test]
+fn a_target_is_named_through_telar_or_through_a_feature_of_the_package() {
+    for named in [
+        "[package]\nname = \"app\"\n[features]\ndefault = [\"telar/web-dom\"]\n",
+        "[package]\nname = \"app\"\n[features]\ndefault = [\"page\"]\npage = [\"telar/web-dom\"]\n",
+    ] {
+        let chosen = resolved(named).choose_target(None, None);
+        assert_eq!(
+            chosen.map(|chosen| chosen.target),
+            Ok(Target::Web),
+            "{named}"
+        );
+    }
+}
+
+#[test]
+fn a_default_naming_no_target_means_desktop() {
+    assert_eq!(chosen(&[]).0, Target::Desktop);
+    assert_eq!(chosen(&["headless"]).0, Target::Desktop);
+    let bare = resolved("[package]\nname = \"solo\"\n").choose_target(None, None);
+    assert_eq!(bare.map(|chosen| chosen.target), Ok(Target::Desktop));
+}
+
+#[test]
+fn a_default_naming_desktop_among_several_means_desktop() {
+    for &other in Target::value_variants()
+        .iter()
+        .filter(|&&other| other != Target::Desktop)
+    {
+        let feature = other.feature(WebRenderer::Dom);
+        assert_eq!(
+            chosen(&["desktop", feature]).0,
+            Target::Desktop,
+            "{feature}"
+        );
+    }
+}
+
+#[test]
+fn a_default_naming_several_targets_without_desktop_has_to_be_told_which() {
+    let refused = defaulting_to(&["tui", "web-dom"])
+        .choose_target(None, None)
+        .expect_err("neither is meant more than the other");
+    assert_eq!(refused.named, vec![Target::Tui, Target::Web]);
+    let said = refused.to_string();
+    assert!(said.contains("`--target tui` or `--target web`"), "{said}");
+}
+
+#[test]
+fn a_target_the_command_line_names_wins_over_any_default() {
+    for &target in Target::value_variants() {
+        for named in [&[][..], &["desktop"], &["tui", "web-dom"], &["android"]] {
+            let chosen = defaulting_to(named).choose_target(Some(target), None);
+            assert_eq!(chosen.map(|chosen| chosen.target), Ok(target), "{named:?}");
+        }
+    }
+}
+
+#[test]
+fn the_browser_draws_as_the_default_names_unless_told_otherwise() {
+    assert_eq!(chosen(&["web-dom"]).1, WebRenderer::Dom);
+    assert_eq!(chosen(&["web"]).1, WebRenderer::Canvas);
+    assert_eq!(
+        chosen(&["web", "web-dom"]),
+        (Target::Web, WebRenderer::Canvas)
+    );
+    assert_eq!(chosen(&["desktop"]).1, WebRenderer::Dom);
+    let told = defaulting_to(&["web"]).choose_target(None, Some(WebRenderer::Dom));
+    assert_eq!(told.map(|chosen| chosen.renderer), Ok(WebRenderer::Dom));
 }

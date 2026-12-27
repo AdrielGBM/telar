@@ -82,7 +82,7 @@ fn an_export_is_neither_a_listing_a_render_nor_a_workshop_opened_somewhere() {
     }
 }
 
-fn build_renderer(argv: &[&str]) -> Result<WebRenderer, clap::Error> {
+fn build_renderer(argv: &[&str]) -> Result<Option<WebRenderer>, clap::Error> {
     let cli = Cli::try_parse_from(
         ["cargo-telar", "build", "--target", "web"]
             .iter()
@@ -96,11 +96,11 @@ fn build_renderer(argv: &[&str]) -> Result<WebRenderer, clap::Error> {
 }
 
 #[test]
-fn a_web_build_draws_as_a_document_unless_the_canvas_is_asked_for() {
-    assert_eq!(build_renderer(&[]).unwrap(), WebRenderer::Dom);
+fn a_renderer_is_left_to_the_package_unless_one_is_asked_for() {
+    assert_eq!(build_renderer(&[]).unwrap(), None);
     assert_eq!(
         build_renderer(&["--renderer", "canvas"]).unwrap(),
-        WebRenderer::Canvas
+        Some(WebRenderer::Canvas)
     );
     assert!(build_renderer(&["--renderer", "auto"]).is_err());
 }
@@ -109,6 +109,18 @@ fn a_web_build_draws_as_a_document_unless_the_canvas_is_asked_for() {
 fn the_renderer_names_the_browser_feature_it_needs() {
     assert_eq!(Target::Web.feature(WebRenderer::Dom), "web-dom");
     assert_eq!(Target::Web.feature(WebRenderer::Canvas), "web");
+}
+
+#[test]
+fn a_native_installer_is_made_for_desktop_from_a_browser_or_android_project() {
+    assert_eq!(installer_target(Some(Target::Desktop)), None);
+    assert_eq!(installer_target(Some(Target::Tui)), None);
+    assert_eq!(installer_target(Some(Target::Web)), Some(Target::Desktop));
+    assert_eq!(
+        installer_target(Some(Target::Android)),
+        Some(Target::Desktop)
+    );
+    assert_eq!(installer_target(None), Some(Target::Desktop));
 }
 
 #[test]

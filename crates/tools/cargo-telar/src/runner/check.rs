@@ -6,9 +6,10 @@ use std::process::Command;
 
 use super::artifacts::run_with_diagnostics;
 use super::cli::{CheckArgs, Target};
+use super::config::{Chosen, PackageError, resolve_package};
 use super::diagnostics;
-use super::frontend_args;
 use super::package::WASM_TARGET;
+use super::{chosen_target, frontend_args, package_args};
 
 pub(crate) fn run_check_cmd(args: CheckArgs) {
     let CheckArgs {
@@ -24,9 +25,16 @@ pub(crate) fn run_check_cmd(args: CheckArgs) {
         cargo_args.push("--features".to_string());
         cargo_args.push(features.clone());
     }
-    // Without this a check answers for the package's `default` frontend whatever `--target` asked about.
-    if let Some(target) = common.target {
-        let selected = frontend_args(target, common.renderer, &cargo_args);
+    // A workspace root with no package of its own names no target, and is checked for the host.
+    let chosen = match resolve_package(&package_args(&common)) {
+        Err(PackageError::NoPackage { .. }) if common.target.is_none() => None,
+        _ => Some(chosen_target(&common)),
+    };
+    // Without this a check answers for the package's `default` frontend whatever was asked about.
+    if let Some(Chosen { target, renderer }) = chosen
+        && (common.target.is_some() || target == Target::Web)
+    {
+        let selected = frontend_args(target, renderer, &cargo_args);
         cargo_args.extend(selected);
         // The browser frontends are target-gated, so naming one for a host check checks nothing at all. `--lib` because a browser loads a module, and the binary beside it need not compile for wasm.
         if target == Target::Web {
