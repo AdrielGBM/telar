@@ -2065,6 +2065,29 @@ fn a_text_changed_under_its_row_s_key_is_said_where_it_stands() {
     }
 }
 
+/// Markup of a table that reads something itself runs again as that changes, and the header goes on by what it declares then: the label written before went with its own run.
+#[test]
+fn a_column_the_markup_labels_anew_is_named_so_in_the_header() {
+    for walked in [false, true] {
+        let label = signal("Name");
+        let content = markup(move |table: &mut TableSink<Arc<str>>| {
+            Col::new("name", label.get())
+                .sortable(true)
+                .resizable(true)
+                .declare(table)
+        });
+        let mut props = over(signal(files()), signal(None), walked);
+        props.children = content;
+        let mut table = Grid::mount(props);
+        assert_eq!(table.names(Role::ColumnHeader), ["Name"]);
+
+        label.set("Title");
+        table.settle();
+        assert_eq!(table.names(Role::ColumnHeader), ["Title"]);
+        assert_eq!(table.names(Role::Splitter), ["Resize Title column"]);
+    }
+}
+
 /// Every row says how many there are once one is added, in a table read and in one walked as a grid.
 #[test]
 fn every_row_says_the_new_count_once_one_is_added() {

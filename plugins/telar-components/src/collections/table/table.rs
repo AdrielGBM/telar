@@ -237,6 +237,10 @@ fn built<K: RowKey>(
         });
         memo(move || order.with(Order::sorted))
     };
+    let labels = memo(move || {
+        let columns = listed().columns;
+        columns.iter().map(|column| column.label.get()).collect()
+    });
     let size = setup.size;
     let row_height = TableTokens::current().row_height(size);
     let wraps = columns.iter().any(|column| column.wrap);
@@ -255,6 +259,7 @@ fn built<K: RowKey>(
         });
         let table = Rc::new(Table {
             columns,
+            labels,
             rows: ordered,
             places,
             grid,
@@ -383,6 +388,8 @@ type Grid<K> = CollectionState<Rc<TableLine<K>>, GridCell<K>>;
 
 struct Table<K: RowKey> {
     columns: Rc<[Rc<ColumnDecl>]>,
+    /// What each column is called now, as the markup declares it: `columns` keeps the declarations the table was built from, whose labels go with the run of the markup that wrote them.
+    labels: Memo<Vec<String>>,
     rows: Memo<Collection<Rc<TableLine<K>>>>,
     places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
@@ -408,6 +415,12 @@ impl<K: RowKey> Table<K> {
 
     fn width(&self) -> usize {
         self.columns.len()
+    }
+
+    /// What the column at `index` is called, read as it changes.
+    fn label_of(&self, index: usize) -> impl Fn() -> String + Copy + 'static {
+        let labels = self.labels;
+        move || labels.with(|labels| labels.get(index).cloned().unwrap_or_default())
     }
 
     fn size(&self) -> ControlSize {
@@ -722,11 +735,9 @@ fn header_content<K: RowKey>(
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let column = &table.columns[index];
     let size = table.size();
-    let label = column.label;
-    let label = cell_text(
-        move || label.get(),
-        move |t| shared::control_text(size, t, 1.0).with_font_weight(shared::strong_weight()),
-    )?;
+    let label = cell_text(table.label_of(index), move |t| {
+        shared::control_text(size, t, 1.0).with_font_weight(shared::strong_weight())
+    })?;
     let mut content = vec![label];
     if column.sortable {
         let sorted = {
@@ -787,8 +798,7 @@ fn header_cell<K: RowKey>(
         None => read_cell(table, index, true, Role::ColumnHeader, content)?,
     };
     laid.set(layout_signal(cell.layout_node()));
-    let name = column.label;
-    let cell = cell.a11y_label(move || name.get());
+    let cell = cell.a11y_label(table.label_of(index));
     let cell = match column.sortable {
         true => {
             let (table, id) = (table.clone(), column.id.clone());
@@ -805,7 +815,7 @@ fn sort_button<K: RowKey>(
     index: usize,
     content: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let name = table.columns[index].label;
+    let name = table.label_of(index);
     let press = {
         let table = table.clone();
         move || table.sort_by(index)
@@ -833,7 +843,7 @@ fn sort_button<K: RowKey>(
     .hover_style(paint(true))
     .stop(Role::Button)
     .on_press(move |_| press())
-    .a11y_label(move || name.get());
+    .a11y_label(name);
     Ok(box_item(button))
 }
 
@@ -848,7 +858,7 @@ fn column_resizer<K: RowKey>(
     let edits = SizeEdit::new(table.widths, move |widths: &mut ColumnWidths, size| {
         widths.insert(id.clone(), size.width);
     });
-    let name = column.label;
+    let name = table.label_of(index);
     let handle = resize_handle(
         ResizeHandleProps::props()
             .edge(ResizeEdge::End)
@@ -859,7 +869,7 @@ fn column_resizer<K: RowKey>(
             .min(Size::new(column.min_width, 0.0))
             .divider(index + 1 < table.width())
             .label(Reactive::of(move || {
-                strings::text_with(strings::RESIZE_COLUMN, &[("label", &name.get())])
+                strings::text_with(strings::RESIZE_COLUMN, &[("label", &name())])
             }))
             .build(),
     )?;
