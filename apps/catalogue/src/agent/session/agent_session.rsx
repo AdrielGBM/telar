@@ -10,12 +10,6 @@ pub struct Props {
     pub session: Session,
 }
 
-#[derive(Clone, Copy, PartialEq, Hash)]
-enum Shown {
-    Nothing,
-    Conversation(Option<usize>),
-}
-
 let session = props.session;
 let (opened, turns) = (session.opened, session.turns);
 let titles = || {
@@ -26,10 +20,6 @@ let titles = || {
 };
 let conversations = SidebarContext::new();
 let is_empty = memo(move || session.turns.with(Vec::is_empty));
-let shown = memo(move || match is_empty.get() {
-    true => Shown::Nothing,
-    false => Shown::Conversation(session.opened.get()),
-});
 let title = move || match session.opened.get() {
     Some(at) => samples::sample().conversations[at].title.to_owned(),
     None => t!("session.new"),
@@ -62,11 +52,12 @@ sidebar label:t!("session.conversations") context:conversations
                         for turn in $turns key turn.id
                             link label:($turn.said.clone()) to:(page_anchor(&Turn::anchor(turn.peek().id))) on_press:(move |_| jumping.set(false))
                 button label:t!("session.download") icon:"lucide:download" size:small variant:ghost tone:ink on_press:download
-        match $shown as shown key *shown
-            Shown::Nothing
-                box grow:1 min_height:0 align:center justify:center pad:20
-                    empty_state title:t!("session.empty_title") description:t!("session.empty_detail") icon:"lucide:sparkles" heading_level:HeadingLevel::Two
-            Shown::Conversation(_)
-                thread session:session
+        if $is_empty
+            box grow:1 min_height:0 align:center justify:center pad:20
+                empty_state title:t!("session.empty_title") description:t!("session.empty_detail") icon:"lucide:sparkles" heading_level:HeadingLevel::Two
+        else
+            match $opened as conversation key *conversation
+                _
+                    thread session:session
         row justify:center pad:12 shrink:0
             composer session:session
