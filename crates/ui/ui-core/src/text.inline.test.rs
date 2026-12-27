@@ -178,7 +178,7 @@ fn a_box_that_does_not_fit_beside_the_words_moves_to_the_next_line_whole() {
 
 #[test]
 fn a_box_that_stays_beside_its_word_takes_it_to_the_next_line() {
-    let lines = |is_kept: bool, space: &'static str| {
+    let laid_out = |is_kept: bool, space: &'static str, width: u32| {
         fresh();
         let ((page, text_node, held_node), _built) = crate::OwnedBuild::run(|| {
             let held = button("Search it", Rc::default()).kept_with_word(move || is_kept);
@@ -190,16 +190,23 @@ fn a_box_that_stays_beside_its_word_takes_it_to_the_next_line() {
             ];
             let paragraph = Text::runs(runs, LayoutStyle::new(), |_| style()).unwrap();
             let text_node = paragraph.layout_node();
-            (Page::new(125, paragraph), text_node, held_node)
+            (Page::new(width, paragraph), text_node, held_node)
         });
         let text = crate::use_absolute_rect(text_node).unwrap();
         let held = crate::use_absolute_rect(held_node).unwrap();
-        assert!(held.y > text.y, "the box is on the second line");
         assert_eq!(
             page.read().len(),
             2,
             "the words and the box are heard as before"
         );
+        (held, text)
+    };
+    // One pixel short of what a single line takes, whatever face the machine writes it in.
+    let lines = |is_kept: bool, space: &'static str| {
+        let (held, text) = laid_out(is_kept, space, 2000);
+        let one_line = (held.x + held.width - text.x).floor() as u32;
+        let (held, text) = laid_out(is_kept, space, one_line - 1);
+        assert!(held.y > text.y, "the box is on the second line");
         held.x - text.x
     };
     let alone = lines(false, "");

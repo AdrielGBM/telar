@@ -109,7 +109,8 @@ fn doctor_reports_what_is_wrong_in_a_package_of_the_workspace() {
     let doctor = telar(root.path(), &["doctor"]);
     let text = stdout(&doctor);
     assert!(!doctor.status.success(), "{text}");
-    assert!(text.contains("studio/telar.toml:2"), "{text}");
+    let place = format!("studio{}telar.toml:2", std::path::MAIN_SEPARATOR);
+    assert!(text.contains(&place), "{text}");
 }
 
 #[test]

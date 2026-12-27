@@ -1587,7 +1587,8 @@ impl Shown {
     }
 
     fn press_with_primary(&self, letter: &str) {
-        let held = telar::ModifiersState::parse("Mod", telar::keyboard_convention()).unwrap();
+        let convention = self.0.with_entered(telar::keyboard_convention);
+        let held = telar::ModifiersState::parse("Mod", convention).unwrap();
         let key = telar::Key::Char(letter.chars().next().unwrap());
         self.send(&telar::testing::key_with(key, held));
     }

@@ -81,11 +81,17 @@ fn a_focused_field_keeps_what_it_types_from_every_table_but_not_their_commands()
     let field = focus::next_id();
     focus::register_as(field, FocusKind::TextEntry);
     focus::request(field);
-    assert_eq!(
-        shortcut_keys(),
-        save | walk,
-        "a slash is typed and Alt with a digit composes a character, while a command and an Alt arrow are no edit"
-    );
+    for (convention, left) in [
+        (KeyboardConvention::Pc, save | walk),
+        (KeyboardConvention::Mac, save),
+    ] {
+        platform_core::set_keyboard_convention(convention);
+        assert_eq!(
+            shortcut_keys(),
+            left,
+            "under {convention:?} a slash is typed, Alt with a digit composes a character and a command is no edit; an Alt arrow is one only on a Mac, where it moves by a word"
+        );
+    }
     focus::unregister(field);
     assert_eq!(shortcut_keys(), save | walk | find | view);
 }

@@ -621,34 +621,36 @@ mod measured {
         assert!(list.rows.is_measured(1));
     }
 
+    /// Working out the heights of every row again on each edit would show as soon as a long list is typed into.
     #[test]
-    fn a_thousand_single_row_edits_in_a_hundred_thousand_rows_stay_quick() {
+    fn a_row_added_to_a_hundred_thousand_or_taken_away_is_put_in_place_without_going_over_the_rest()
+    {
         let heights = (0..100_000).map(|at| (16 + at % 5 * 8) as f32);
         let list = Mounted::new(numbered(heights), 24.0, 50.0);
-        let mut keys: Vec<u64> = (0..100_000).map(|at| hash_key(&at)).collect();
-        let started = std::time::Instant::now();
-        for step in 0..1_000usize {
+        let rows = &list.rows.rows;
+        let measured = rows.measured.as_ref().expect("each row has a height");
+        let mut heights = rows.heights.borrow_mut();
+        let RowHeights::Each(heights) = &mut *heights else {
+            panic!("each row has a height");
+        };
+        let mut keys = rows.keys().order.clone();
+        for step in 0..20usize {
+            let before = keys.clone();
             let at = (step * 104_729) % keys.len();
             if step % 2 == 0 {
                 keys.insert(at, hash_key(&(1_000_000 + step)));
             } else {
                 keys.remove(at);
             }
-            list.rows
-                .rows
-                .adopt(Rc::new(Keys::new(keys.iter().copied())));
+            assert!(
+                measured.splice_changes(heights, &before, &keys),
+                "edit {step}, at row {at}, went over every row"
+            );
         }
-        let elapsed = started.elapsed();
-        assert_eq!(list.rows.len(), keys.len());
-        assert!(
-            elapsed < std::time::Duration::from_secs(3),
-            "a thousand edits took {elapsed:?}"
-        );
-        let heights = list.rows.rows.heights.borrow();
-        let mut top = 0.0f32;
-        for at in (0..keys.len()).step_by(997) {
-            assert!(heights.offset_of(at) >= top);
-            top = heights.offset_of(at);
+        let anew = measured.index(&keys);
+        assert_eq!(heights.len(), keys.len());
+        for at in (0..=keys.len()).step_by(97) {
+            assert_eq!(heights.offset_of(at), anew.offset_of(at), "row {at}");
         }
     }
 
