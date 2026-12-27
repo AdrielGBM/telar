@@ -455,6 +455,29 @@ any. A row taken from its first word to its last copies what the loop says of it
 inside copies what it shows from there; one whose words are `None` copies nothing, not even an empty line. The
 rows a selection starts and ends in stay built while it lasts, however far they are scrolled away.
 
+A copy carries what its words are beside their plain text, on every target whose clipboard takes it, so what is
+pasted into a document, a message or a sheet is a heading, a list, a table or a link there, in the look of where it
+lands: no color, face or size of the application goes with it. The parts are told by their roles, `h1`,
+`list` and `listitem`, `table`, `row` and `cell`, the marks by the style of the words (strong, italic, struck
+through, the theme's `font_family_mono`), and a link by where it goes, with its whole address: one inside the
+application has one where its [`LocationFormat`](location.md) says the origin it is served at, and is plain words
+where it does not. `copied_as:(…)` (`.copied_as(|| …)` in Rust) says what no role does: `CopiedAs::Code`,
+`CopiedAs::Quote`, `CopiedAs::NumberedList { first: 1 }` on a `role:list`, and `CopiedAs::Link(destination)` on a box
+that stands for a link's words. Words taken out of one paragraph go as words, and what the whole selection is inside
+of, one item of a list, is left out. A row of a `virtual` loop taken whole is an item, a row of cells or a line of
+code as the list it is in is; in Rust, one that holds more hands `VirtualRows::copies` a `ClipboardContent` with a
+`FormattedText` of its own.
+
+| Target | A copy carries |
+| --- | --- |
+| desktop | Plain text and HTML |
+| web | Plain text and HTML, or plain text alone in a browser whose clipboard takes no other |
+| TUI | Plain text: the terminal's sequence for it takes no other |
+| Android | Nothing: there is no clipboard service there yet |
+
+An application's own copy says the same: `copy_to_clipboard("words")`, or a `ClipboardContent` with its formatted
+version. What a field copies is plain text.
+
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
 value) is the control's and takes no part.
@@ -538,7 +561,7 @@ On web-dom the field declares the clipboard chords as it does everywhere, yet it
 browser run `Mod+C`, `Mod+X` and `Mod+V` rather than handing them to the app: the browser copies and cuts the
 element's selection, which is the field's, reports a cut as the deletion it makes, and hands a paste over as
 above, which is the one way a page is given the clipboard without asking for it. What the browser copies or cuts the
-element hands to the app's clipboard service too (`set_clipboard_text`), so an app reading it finds the same
+element hands to the app's clipboard service too (`copy_to_clipboard`), so an app reading it finds the same
 text on every target; the element of a secret field holds only its mask, and nothing is copied from it. On
 every target a secret field keeps `Mod+C` and `Mod+X` and does nothing with them while it is masked, so what
 was typed never reaches the clipboard; one revealed (`Input::revealed`) is copied from as any field. `Mod+A`

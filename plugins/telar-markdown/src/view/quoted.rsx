@@ -55,7 +55,7 @@ let depth = props.depth;
 let inner = props.blocks.clone();
 
 [view]
-row role:namedgroup a11y_label:(name($alert)) align:stretch min_width:0 gap:$tokens.quote_pad()
+row role:namedgroup a11y_label:(name($alert)) copied_as:(CopiedAs::Quote) align:stretch min_width:0 gap:$tokens.quote_pad()
     box width:$tokens.quote_bar() shrink:0 radius:full
             fill:(match $alert { None => $theme.border, alert => tone(alert).color($theme.ink) })
     col grow:1 shrink:1 min_width:0 align:stretch gap:$tokens.item_gap()

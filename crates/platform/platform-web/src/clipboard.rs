@@ -3,8 +3,8 @@
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
-use services_core::Clipboard;
-use wasm_bindgen::JsCast;
+use services_core::{Clipboard, ClipboardContent};
+use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
 // A thread-local rather than a field, so the clipboard is a unit struct and satisfies the `Send + Sync` the service is declared with — which on a single-threaded target means nothing, but has to be true for the type to be installed at all.
@@ -46,6 +46,22 @@ pub(crate) fn copying(event: &web_sys::Event, answer: impl FnOnce()) {
     }
 }
 
+const PLAIN: &str = "text/plain";
+const HTML: &str = "text/html";
+
+/// One thing for the clipboard to hold, said in plain text and in HTML.
+fn both_versions(text: &str, html: &str) -> Result<web_sys::ClipboardItem, JsValue> {
+    let versions = js_sys::Object::new();
+    for (kind, said) in [(PLAIN, text), (HTML, html)] {
+        let options = web_sys::BlobPropertyBag::new();
+        options.set_type(kind);
+        let parts = js_sys::Array::of1(&JsValue::from_str(said));
+        let blob = web_sys::Blob::new_with_str_sequence_and_options(&parts, &options)?;
+        js_sys::Reflect::set(&versions, &JsValue::from_str(kind), &blob)?;
+    }
+    web_sys::ClipboardItem::new_with_record_from_str_to_blob_promise(&versions)
+}
+
 fn start_read() {
     let promise = clipboard().read_text();
     wasm_bindgen_futures::spawn_local(async move {
@@ -64,13 +80,24 @@ impl Clipboard for WebClipboard {
         CACHED.with(|cached| cached.borrow().clone())
     }
 
-    fn set_text(&self, text: &str) {
-        CACHED.with(|cached| *cached.borrow_mut() = Some(text.to_string()));
+    fn put(&self, content: &ClipboardContent) {
+        let ClipboardContent { text, formatted } = content;
+        CACHED.with(|cached| *cached.borrow_mut() = Some(text.clone()));
         if let Some(carries) = COPYING.with(|copying| copying.take()) {
-            let _ = carries.set_data("text/plain", text);
+            let _ = carries.set_data(PLAIN, text);
+            if let Some(formatted) = formatted {
+                let _ = carries.set_data(HTML, formatted.html());
+            }
             return;
         }
-        let promise = clipboard().write_text(text);
+        // A browser with no `ClipboardItem`, or one that refuses it, takes the plain text.
+        let both = formatted
+            .as_ref()
+            .and_then(|formatted| both_versions(text, formatted.html()).ok());
+        let promise = match both {
+            Some(item) => clipboard().write(&js_sys::Array::of1(&item)),
+            None => clipboard().write_text(text),
+        };
         wasm_bindgen_futures::spawn_local(async move {
             let _ = JsFuture::from(promise).await;
         });

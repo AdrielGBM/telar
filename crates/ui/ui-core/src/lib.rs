@@ -284,7 +284,7 @@ pub use text_editor::{
     Caret, EnterKey, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline,
 };
 pub use text_runs::{IntoRubyReading, TextRun, TextRuns, text_runs};
-pub use text_selection::Selectable;
+pub use text_selection::{CopiedAs, Selectable};
 pub use theme_core::follow_theme;
 pub use theme_provider::{ScopeProvider, provide_theme};
 pub use transform_origin::{TransformOrigin, box_transform_about};

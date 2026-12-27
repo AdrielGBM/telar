@@ -566,7 +566,10 @@ wire_struct!(AccessAudit { nodes, violations });
 impl Shaped for LocationFormat {
     const SHAPE: u64 = fold_shape(
         fold_shape(
-            fold_shape(shape_named("LocationFormat"), String::SHAPE),
+            fold_shape(
+                fold_shape(shape_named("LocationFormat"), <Option<String>>::SHAPE),
+                String::SHAPE,
+            ),
             bool::SHAPE,
         ),
         <Vec<LocaleTag>>::SHAPE,
@@ -575,6 +578,7 @@ impl Shaped for LocationFormat {
 
 impl Wire for LocationFormat {
     fn put(&self, w: &mut Writer) {
+        self.origin().map(str::to_owned).put(w);
         w.str(self.base());
         self.trailing_slash().put(w);
         w.len(self.locales().len());
@@ -583,10 +587,15 @@ impl Wire for LocationFormat {
         }
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        let origin = <Option<String> as Wire>::take(r)?;
         let base = r.str()?;
-        Ok(LocationFormat::new(base)
+        let format = LocationFormat::new(base)
             .with_trailing_slash(bool::take(r)?)
-            .with_locales(Vec::<LocaleTag>::take(r)?))
+            .with_locales(Vec::<LocaleTag>::take(r)?);
+        Ok(match origin {
+            Some(origin) => format.with_origin(origin),
+            None => format,
+        })
     }
 }
 

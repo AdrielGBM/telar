@@ -6,6 +6,7 @@
 pub mod app_paths;
 pub mod clipboard;
 pub mod dialogs;
+mod formatted_text;
 pub mod guest;
 pub mod paths;
 pub mod preferences;
@@ -17,11 +18,14 @@ pub mod source;
 pub mod uri;
 mod wire;
 
-pub use clipboard::{Clipboard, clipboard, clipboard_text, set_clipboard, set_clipboard_text};
+pub use clipboard::{
+    Clipboard, ClipboardContent, clipboard, clipboard_text, copy_to_clipboard, set_clipboard,
+};
 pub use dialogs::{
     FileDialog, FileDialogs, FileFilter, PickedFile, PickedSource, Reply, file_dialogs,
     set_file_dialogs,
 };
+pub use formatted_text::{FormattedElement, FormattedRun, FormattedText, FormattedWriter};
 #[cfg(feature = "system-paths")]
 pub use paths::SystemPaths;
 pub use paths::{AppPathsProvider, NoPaths};

@@ -120,17 +120,35 @@ pub fn external(uri: &str) -> Result<Destination, UriError> {
 
 /// `destination` as the text a target writes where an address goes — an `href`, an accessibility URL: a route in the app's [`location_format()`] and in the locale its address carries, an anchor as the current location with that fragment, a locale as the current location in it, an external URI as itself.
 pub fn address_of(destination: &Destination) -> String {
-    match destination {
-        Destination::Route(location) => {
-            location_format().format(&in_location_locale(location.clone()))
-        }
-        Destination::PageAnchor(name) => {
-            let current = in_location_locale(location_history().pop().unwrap_or_default());
-            location_format().format(&current.with_fragment(name.to_string()))
-        }
-        Destination::Locale(locale) => location_format().format(&shown_in(locale)),
-        Destination::External(uri) => uri.to_string(),
+    match place_of(destination) {
+        Place::Inside(location) => location_format().format(&location),
+        Place::Outside(uri) => uri.to_string(),
     }
+}
+
+/// `destination` as an address that reaches it from outside the app, for a link that leaves with the words it is on: an external URI as itself, and a place in the app where its [`location_format()`] says the [origin](crate::LocationFormat::with_origin) it is served at. `None` where it says none, as for an app no address reaches.
+pub fn absolute_address_of(destination: &Destination) -> Option<Uri> {
+    match place_of(destination) {
+        Place::Inside(location) => location_format().absolute(&location),
+        Place::Outside(uri) => Some(uri.clone()),
+    }
+}
+
+enum Place<'a> {
+    Inside(Location),
+    Outside(&'a Uri),
+}
+
+fn place_of(destination: &Destination) -> Place<'_> {
+    Place::Inside(match destination {
+        Destination::Route(location) => in_location_locale(location.clone()),
+        Destination::PageAnchor(name) => {
+            in_location_locale(location_history().pop().unwrap_or_default())
+                .with_fragment(name.to_string())
+        }
+        Destination::Locale(locale) => shown_in(locale),
+        Destination::External(uri) => return Place::Outside(uri),
+    })
 }
 
 #[cfg(test)]

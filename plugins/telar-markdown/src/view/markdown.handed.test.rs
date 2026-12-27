@@ -59,7 +59,13 @@ fn a_citation_is_copied_as_the_words_of_its_link() {
     );
     shown.click(&shown.heard()[0]);
     shown.press_with_primary('a');
-    assert_eq!(shown.copied(), "Opened in 1931 the archive.");
+    let copied = shown.copied_content();
+    assert_eq!(copied.text, "Opened in 1931 the archive.");
+    let formatted = copied.formatted.expect("a selection says what it is");
+    assert_eq!(
+        formatted.html(),
+        "<p>Opened in 1931 <a href=\"https://a.example\">the archive</a>.</p>"
+    );
 }
 
 #[test]

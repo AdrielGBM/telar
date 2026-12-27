@@ -528,7 +528,7 @@ impl WorkshopState {
     /// Puts [`Self::link`] on the clipboard.
     pub(crate) fn copy_link(&self) {
         if let Some(link) = self.link() {
-            telar::set_clipboard_text(&link);
+            telar::copy_to_clipboard(link);
         }
     }
 

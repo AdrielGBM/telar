@@ -186,3 +186,19 @@ async fn a_replace_right_after_a_push_waits_out_the_interval_the_push_started() 
     wait(400).await;
     assert_eq!(path_now(), "/telar-test/p2");
 }
+
+#[wasm_bindgen_test]
+fn a_place_in_the_app_has_the_address_of_the_page_s_own_origin() {
+    let served = |format: LocationFormat| {
+        let source = WebLocation::new(Some(format));
+        let absolute = source.format().absolute(&at("/guide"));
+        absolute.expect("an address").to_string()
+    };
+    let origin = web_sys::window().unwrap().location().origin().unwrap();
+    assert_eq!(
+        served(LocationFormat::new("/telar-test")),
+        format!("{origin}/telar-test/guide")
+    );
+    let public = LocationFormat::root().with_origin("https://example.com");
+    assert_eq!(served(public), "https://example.com/guide");
+}

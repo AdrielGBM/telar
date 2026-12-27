@@ -201,3 +201,15 @@ fn a_locale_is_read_back_only_where_the_format_ships_it() {
         Some(Location::from_segments(["projects"]).with_locale(semantics_core::locale_tag!("en")))
     );
 }
+
+#[test]
+fn a_location_has_an_absolute_address_only_where_the_app_is_served_at_an_origin() {
+    let format = LocationFormat::new("/portfolio");
+    assert_eq!(format.absolute(&projects()), None);
+    let absolute = |origin: &str| format.clone().with_origin(origin).absolute(&projects());
+    assert_eq!(
+        absolute("https://example.com").map(|uri| uri.to_string()),
+        Some("https://example.com/portfolio/es/projects".to_owned())
+    );
+    assert_eq!(absolute("null"), None, "a page with no origin of its own");
+}

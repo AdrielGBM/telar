@@ -818,14 +818,14 @@ impl Editor {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
-                services_core::set_clipboard_text(&selected);
+                services_core::copy_to_clipboard(selected);
                 return EventResult::Handled;
             }
             Key::Char('x') | Key::Char('X') if *mods == convention.primary() => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
-                services_core::set_clipboard_text(&selected);
+                services_core::copy_to_clipboard(selected);
                 caret = replace(&mut text, caret, "");
                 edited = true;
             }

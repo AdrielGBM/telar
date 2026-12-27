@@ -9,6 +9,7 @@ use reactive_core::{
 };
 use renderer_core::Role;
 use rustc_hash::FxHashMap;
+use services_core::ClipboardContent;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
@@ -966,7 +967,7 @@ pub(crate) struct Rows {
     /// The keys of the rows kept built, by whoever keeps them, each under a number of its own.
     holders: RwSignal<Vec<(u64, Memo<Vec<u64>>)>>,
     /// What each row copies, by its key, one that repeats once for each row it names.
-    copies: RefCell<Option<Rc<dyn Fn() -> Vec<(u64, String)>>>>,
+    copies: RefCell<Option<Rc<dyn Fn() -> Vec<(u64, ClipboardContent)>>>>,
     /// What has been measured of the rows, in a list whose rows differ.
     measured: Option<Measured>,
     /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
@@ -1129,11 +1130,13 @@ impl<K> VirtualRows<K> {
 
     /// Says what the rows copy when a selection takes them whole, built or not: `words` gives the key of each row and its words, one row's cells with a tab between them, and is asked as a copy is made. With it every row is part of the [selectable](crate::Selectable::selectable) block the list is in, so a selection runs on through the rows scrolled away and all of the block is taken without building it; without it only the rows built are. A row the selection covers from its first word to its last copies these words, one it starts or ends inside copies what it shows from there, and one `words` says nothing of copies nothing.
     ///
+    /// Words alone are formatted by what the list is: an item of a [list](renderer_core::Role::List), the cells of a row of a [table](renderer_core::Role::Table), a line of [code](crate::CopiedAs::Code), a paragraph anywhere else. A row that holds more than that hands a [`ClipboardContent`] with a formatted version of its own: what is in the item, or the cells of the row, or the whole of the paragraph.
+    ///
     /// The row an end of the selection is in stays built until the selection goes, as if [kept](Self::keep_built).
     pub fn copies<Words>(&self, words: impl Fn() -> Vec<(K, Words)> + 'static)
     where
         K: Hash,
-        Words: Into<String>,
+        Words: Into<ClipboardContent>,
     {
         let words = move || {
             let said = words().into_iter();
@@ -1327,7 +1330,7 @@ impl Rows {
     }
 
     /// What each row copies now, by its key.
-    pub(crate) fn copied(&self) -> FxHashMap<u64, String> {
+    pub(crate) fn copied(&self) -> FxHashMap<u64, ClipboardContent> {
         let copies = self.copies.borrow().clone();
         let words = copies.map(|copies| copies()).unwrap_or_default();
         let mut occurrences = Occurrences::new();

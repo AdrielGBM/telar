@@ -1,11 +1,11 @@
 //! The system clipboard, over the wire.
 //!
-//! A terminal application has no connection to the display server, so it cannot read or write the clipboard directly. OSC 52 asks the *terminal emulator* to do it — which is the only mechanism that works over SSH as well as locally, and is why it is worth having despite what it cannot do.
+//! A terminal application has no connection to the display server, so it cannot read or write the clipboard directly. OSC 52 asks the *terminal emulator* to do it — which is the only mechanism that works over SSH as well as locally, and is why it is worth having despite what it cannot do. It carries plain text alone, so that is all a copy leaves in a terminal.
 
 use std::io::Write;
 use std::sync::Mutex;
 
-use services_core::Clipboard;
+use services_core::{Clipboard, ClipboardContent};
 
 /// Copies through the terminal, and reads back what this application last copied.
 ///
@@ -31,7 +31,8 @@ impl Clipboard for OscClipboard {
         (!text.is_empty()).then(|| text.clone())
     }
 
-    fn set_text(&self, text: &str) {
+    fn put(&self, content: &ClipboardContent) {
+        let text = &content.text;
         if let Ok(mut last) = self.last_copied.lock() {
             last.clear();
             last.push_str(text);

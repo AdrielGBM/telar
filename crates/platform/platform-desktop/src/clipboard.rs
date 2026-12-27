@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use services_core::Clipboard;
+use services_core::{Clipboard, ClipboardContent};
 
 /// The desktop clipboard, over `arboard`.
 ///
@@ -33,9 +33,24 @@ impl Clipboard for DesktopClipboard {
         self.with(|c| c.get_text().ok())?
     }
 
-    fn set_text(&self, text: &str) {
-        if let Some(Err(e)) = self.with(|c| c.set_text(text.to_owned())) {
+    fn put(&self, content: &ClipboardContent) {
+        let set = |c: &mut arboard::Clipboard| match &content.formatted {
+            Some(formatted) => c.set_html(
+                told_its_encoding(formatted.html()),
+                Some(content.text.clone()),
+            ),
+            None => c.set_text(&content.text),
+        };
+        if let Some(Err(e)) = self.with(set) {
             tracing::warn!("could not set the clipboard: {e}");
         }
+    }
+}
+
+/// `html` as the platform's clipboard takes it. X11 and Wayland carry its bytes with no word of their encoding, which an app may then read as Latin-1; Windows and macOS say it is UTF-8 by themselves.
+fn told_its_encoding(html: &str) -> String {
+    match cfg!(not(any(windows, target_os = "macos"))) {
+        true => format!("<meta charset=\"utf-8\">{html}"),
+        false => html.to_owned(),
     }
 }

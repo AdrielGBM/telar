@@ -7,14 +7,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::Size;
-use layout_core::LayoutStyle;
-use platform_core::{Delivery, Event, EventHandler, Platform, WindowConfig};
+use layout_core::{LayoutError, LayoutStyle};
+use platform_core::{Delivery, Destination, Event, EventHandler, Platform, Uri, WindowConfig};
 use platform_web::{PageNames, WebClipboard, WebPlatform, WebPlatformConfig, WebWindow};
-use renderer_core::{Color, RenderBackend, TextStyle};
+use renderer_core::{Color, Declared, RenderBackend, TextStyle};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
-    ComponentList, LayoutScrollArea, ScrollViewport, Selectable, Text, VirtualList, VirtualRows,
-    WindowRoot, box_item,
+    ComponentList, Container, LayoutItem, LayoutScrollArea, ScrollViewport, Selectable, Text,
+    TextRun, VirtualList, VirtualRows, WindowRoot, box_item,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -69,6 +69,26 @@ fn document() -> web_sys::Document {
         .expect("a document")
 }
 
+/// Words after the rows, some of them strong and in a link.
+fn closing() -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let to_the_guide = |words: &'static str| {
+        TextRun::new(move || words.to_string()).to(|| {
+            Uri::parse("https://example.com")
+                .map(Destination::External)
+                .ok()
+        })
+    };
+    let strong = || Declared::default().with_font_weight(700);
+    let runs = vec![
+        TextRun::new(|| "See ".to_string()),
+        to_the_guide("the "),
+        to_the_guide("guide").declaring(strong),
+    ];
+    Ok(box_item(Text::runs(runs, LayoutStyle::new(), |_| {
+        TextStyle::new(12.0, Color::BLACK)
+    })?))
+}
+
 /// The page's one app, mounted by whichever test asks first, with nothing selected in it.
 fn app() -> web_sys::HtmlElement {
     let _ = selection().remove_all_ranges();
@@ -104,7 +124,8 @@ fn app() -> web_sys::HtmlElement {
                 Ok(box_item(Text::new(move || line(at.get()), style, ink)?))
             },
         )?;
-        Ok(box_item(list))
+        let content = Container::new(LayoutStyle::column(), vec![box_item(list), closing()?])?;
+        Ok(box_item(content))
     });
     let page = built.expect("the page builds").selectable(|| true);
     let app = App {
@@ -166,8 +187,26 @@ fn words_of(host: &web_sys::HtmlElement, at: usize) -> Option<web_sys::Node> {
     })
 }
 
+/// What a copy put on the clipboard, in plain text and in HTML.
+#[derive(Debug, PartialEq)]
+struct Copied {
+    plain: String,
+    html: String,
+}
+
+impl Copied {
+    fn lines(places: impl IntoIterator<Item = usize>) -> Self {
+        let places: Vec<usize> = places.into_iter().collect();
+        let html = places.iter().map(|&at| format!("<p>{}</p>", line(at)));
+        Self {
+            html: html.collect(),
+            plain: lines(places),
+        }
+    }
+}
+
 /// What a copy the browser makes puts on the clipboard, read as the last listener on the page does, or `None` where it is left to copy what it selected.
-fn copied(host: &web_sys::HtmlElement) -> Option<String> {
+fn copied(host: &web_sys::HtmlElement) -> Option<Copied> {
     let carries = web_sys::DataTransfer::new().expect("a transfer");
     let init = web_sys::ClipboardEventInit::new();
     init.set_bubbles(true);
@@ -181,8 +220,11 @@ fn copied(host: &web_sys::HtmlElement) -> Option<String> {
             let carries = event
                 .clipboard_data()
                 .expect("a copy carries what it copies");
-            let text = carries.get_data("text/plain").expect("readable data");
-            *heard.borrow_mut() = event.default_prevented().then_some(text);
+            let read = |kind: &str| carries.get_data(kind).expect("readable data");
+            *heard.borrow_mut() = event.default_prevented().then(|| Copied {
+                plain: read("text/plain"),
+                html: read("text/html"),
+            });
         })
     };
     let window = web_sys::window().expect("a window");
@@ -206,7 +248,12 @@ async fn a_selection_stretched_past_the_rows_built_copies_every_row_between() {
         .set_base_and_extent(&first, 0, &first, 4)
         .expect("a word is selected");
     next_frames().await;
-    assert_eq!(copied(&host).as_deref(), Some("Line"));
+    let word = "Line".to_owned();
+    let word = Copied {
+        plain: word.clone(),
+        html: word,
+    };
+    assert_eq!(copied(&host), Some(word), "a word is no paragraph");
 
     scroll_to(900).await;
     assert!(words_of(&host, 20).is_none(), "rows scrolled away are gone");
@@ -217,11 +264,11 @@ async fn a_selection_stretched_past_the_rows_built_copies_every_row_between() {
         .expect("the selection is stretched");
     next_frames().await;
 
-    assert_eq!(copied(&host), Some(lines(3..=900)));
+    assert_eq!(copied(&host), Some(Copied::lines(3..=900)));
 }
 
 #[wasm_bindgen_test]
-async fn everything_selected_copies_every_row() {
+async fn everything_selected_copies_every_row_and_what_the_words_after_them_are() {
     let host = app();
     scroll_to(400).await;
     selection()
@@ -229,7 +276,13 @@ async fn everything_selected_copies_every_row() {
         .expect("all of the app is selected");
     next_frames().await;
 
-    assert_eq!(copied(&host), Some(lines(0..COUNT)));
+    let rows = Copied::lines(0..COUNT);
+    let all = Copied {
+        plain: rows.plain + "\nSee the guide",
+        html: rows.html
+            + "<p>See <a href=\"https://example.com\">the <strong>guide</strong></a></p>",
+    };
+    assert_eq!(copied(&host), Some(all));
 }
 
 #[wasm_bindgen_test]

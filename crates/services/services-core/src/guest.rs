@@ -26,8 +26,8 @@ use wire_core::{Wire, wire_struct};
 use crate::app_paths::Installed;
 use crate::dialogs::Reply as DialogReply;
 use crate::{
-    AppPathsProvider, Clipboard, FileDialog, FileDialogs, PickedFile, PreferenceStore,
-    SourceOpener, UriOpener, app_paths,
+    AppPathsProvider, Clipboard, ClipboardContent, FileDialog, FileDialogs, PickedFile,
+    PreferenceStore, SourceOpener, UriOpener, app_paths,
 };
 
 type LoopWaker = Arc<dyn Fn() + Send + Sync>;
@@ -77,7 +77,6 @@ impl ServedServices {
         HostServices {
             data: std::ptr::from_ref(backends).cast(),
             clipboard_text: some(backends.clipboard.is_some(), clipboard_text),
-            set_clipboard_text: some(backends.clipboard.is_some(), set_clipboard_text),
             open_uri: some(backends.uri_opener.is_some(), open_uri),
             open_beside: some(backends.uri_opener.is_some(), open_beside),
             stored_preference: Some(stored_preference),
@@ -89,6 +88,7 @@ impl ServedServices {
             join_thread: Some(platform_core::guest::join_thread),
             detach_thread: Some(platform_core::guest::detach_thread),
             upper: UpperTable {
+                copy: some(backends.clipboard.is_some(), copy),
                 open_files: some(backends.file_dialogs.is_some(), open_files),
                 save_file: some(backends.file_dialogs.is_some(), save_file),
                 app_paths: Some(app_dirs),
@@ -108,10 +108,11 @@ fn some<Entry>(present: bool, entry: Entry) -> Option<Entry> {
 /// What installing only some faces answers: the sources then, or why they could not be the only ones; `None` where the host has no font database.
 type OnlyFonts = Option<Result<FontSources, ExclusiveFontsError>>;
 
-/// The services of [`HostServices`] whose values live above `platform-core`: file dialogs, the app's name and directories, and the font database, each typed like the rest of the table.
+/// The services of [`HostServices`] whose values live above `platform-core`: what a copy carries, file dialogs, the app's name and directories, and the font database, each typed like the rest of the table.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct UpperTable {
+    pub(crate) copy: Service<ClipboardContent, ()>,
     pub(crate) open_files: Service<(FileDialog, bool), Vec<PathBuf>>,
     pub(crate) save_file: Service<(FileDialog, Vec<u8>), bool>,
     pub(crate) app_paths: Service<(), Option<AppDirs>>,
@@ -123,6 +124,7 @@ pub struct UpperTable {
 
 impl UpperServices for UpperTable {
     const NONE: Self = Self {
+        copy: None,
         open_files: None,
         save_file: None,
         app_paths: None,
@@ -132,6 +134,7 @@ impl UpperServices for UpperTable {
         open_source: None,
     };
     const LAYOUT: TypeLayout = platform_core::type_layout!(UpperTable {
+        copy,
         open_files,
         save_file,
         app_paths,
@@ -160,17 +163,22 @@ unsafe extern "C" fn clipboard_text(
     }
 }
 
-unsafe extern "C" fn set_clipboard_text(
+unsafe extern "C" fn copy(
     data: *const c_void,
-    request: LentBytes<String>,
+    request: LentBytes<ClipboardContent>,
     reply: Reply<()>,
 ) {
     unsafe {
-        serve(data, request, reply, |host: &Backends, text: String| {
-            if let Some(clipboard) = &host.clipboard {
-                clipboard.set_text(&text);
-            }
-        })
+        serve(
+            data,
+            request,
+            reply,
+            |host: &Backends, content: ClipboardContent| {
+                if let Some(clipboard) = &host.clipboard {
+                    clipboard.put(&content);
+                }
+            },
+        )
     }
 }
 
@@ -532,9 +540,8 @@ impl Clipboard for HostClipboard {
         self.0.ask(|table| table.clipboard_text, &()).flatten()
     }
 
-    fn set_text(&self, text: &str) {
-        self.0
-            .ask(|table| table.set_clipboard_text, &text.to_owned());
+    fn put(&self, content: &ClipboardContent) {
+        self.0.ask(|table| table.upper.copy, content);
     }
 }
 

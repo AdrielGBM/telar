@@ -300,7 +300,7 @@ let copy = {
     let (lines, on_copy) = (lines.clone(), props.on_copy.clone());
     move |_: Press| {
         let text = lines.written();
-        telar::set_clipboard_text(&text);
+        telar::copy_to_clipboard(text.clone());
         if let Some(on_copy) = &on_copy {
             on_copy.run(text);
         }
@@ -335,7 +335,7 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
                 if props.copyable
                     button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
-    scroll shrink:1 min_height:0 a11y_label:$props.label selectable follow_end:(props.follow_end)
+    scroll shrink:1 min_height:0 a11y_label:$props.label selectable copied_as:(CopiedAs::Code) follow_end:(props.follow_end)
             open_at:(if props.follow_end { OpenAt::End } else { OpenAt::Start })
         col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
                 pad_y:($look.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em

@@ -2430,6 +2430,23 @@ fn a_box_or_a_picture_says_what_it_copies() {
     }
 }
 
+#[test]
+fn a_box_or_a_text_says_what_its_words_are_copied_as() {
+    for tag in ["row", "scroll", "text \"x\""] {
+        let src = format!(
+            "[logic]\nlet quoted = signal(true);\n[view]\n{tag} copied_as:($quoted.then_some(CopiedAs::Quote))\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{tag}: {code}");
+        assert!(
+            code.contains("move || quoted.get().then_some(CopiedAs::Quote)"),
+            "{tag}: {code}"
+        );
+    }
+}
+
 /// A text's runs may come from data: `spans:` hands an expression yielding them, re-read with what it reads, and cannot meet `span` children.
 #[test]
 fn a_text_takes_its_runs_from_an_expression() {

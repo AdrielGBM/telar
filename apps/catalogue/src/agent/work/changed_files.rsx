@@ -39,7 +39,7 @@ let act = move |action: Action| {
     };
     match action {
         Action::Open => show(path),
-        Action::CopyPath => set_clipboard_text(path),
+        Action::CopyPath => copy_to_clipboard(path),
     }
 };
 let change = |path: &str| changed(path).map(|file| file.change);

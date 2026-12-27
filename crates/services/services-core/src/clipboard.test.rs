@@ -1,13 +1,15 @@
 use super::*;
+use crate::FormattedElement;
 
-struct Held(std::sync::Mutex<String>);
+#[derive(Default)]
+struct Held(std::sync::Mutex<ClipboardContent>);
 
 impl Clipboard for Held {
     fn text(&self) -> Option<String> {
-        Some(self.0.lock().unwrap().clone())
+        Some(self.0.lock().unwrap().text.clone())
     }
-    fn set_text(&self, text: &str) {
-        *self.0.lock().unwrap() = text.to_owned();
+    fn put(&self, content: &ClipboardContent) {
+        *self.0.lock().unwrap() = content.clone();
     }
 }
 
@@ -17,9 +19,21 @@ impl Clipboard for Held {
 #[test]
 fn a_paste_answers_with_a_backend_and_without_one() {
     assert_eq!(clipboard_text(), None, "nothing installed yet");
-    set_clipboard_text("dropped on the floor");
+    copy_to_clipboard("dropped on the floor");
 
-    set_clipboard(Arc::new(Held(std::sync::Mutex::new(String::new()))));
-    set_clipboard_text("copied");
+    let held = Arc::new(Held::default());
+    set_clipboard(held.clone());
+    let formatted = FormattedText::written(|out| {
+        out.within(FormattedElement::Strong, |out| out.say("copied"));
+    });
+    copy_to_clipboard(ClipboardContent::from("copied").with_formatted(formatted.clone()));
     assert_eq!(clipboard_text().as_deref(), Some("copied"));
+    assert_eq!(held.0.lock().unwrap().formatted, Some(formatted));
+
+    copy_to_clipboard("words alone");
+    assert_eq!(
+        *held.0.lock().unwrap(),
+        ClipboardContent::from("words alone"),
+        "the formatted version of what was there goes with it"
+    );
 }

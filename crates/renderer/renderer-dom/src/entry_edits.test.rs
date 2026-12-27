@@ -18,7 +18,7 @@ use platform_core::{
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, DrawCommand, RenderBackend, TextStyle};
-use services_core::Clipboard;
+use services_core::{Clipboard, ClipboardContent};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer};
 use ui_core::{ComponentList, Container, Input, Lines, WindowRoot, box_item};
 use wasm_bindgen::JsCast;
@@ -302,8 +302,8 @@ impl Clipboard for Recorded {
         CLIPBOARD.lock().expect("the clipboard").clone()
     }
 
-    fn set_text(&self, text: &str) {
-        *CLIPBOARD.lock().expect("the clipboard") = Some(text.to_string());
+    fn put(&self, content: &ClipboardContent) {
+        *CLIPBOARD.lock().expect("the clipboard") = Some(content.text.clone());
     }
 }
 

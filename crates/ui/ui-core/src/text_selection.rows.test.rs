@@ -7,6 +7,7 @@ use reactive_core::{RwSignal, signal};
 
 use super::Selectable;
 use super::tests::{Page, SHIFT, fresh, paragraph_saying};
+use crate::container::Container;
 use crate::layout_item::box_item;
 use crate::scroll_area::{LayoutScrollArea, ScrollViewport};
 use crate::virtual_list::{VirtualList, VirtualRows};
@@ -15,20 +16,29 @@ const ROW: f32 = 20.0;
 const VIEW: f32 = 200.0;
 
 /// A selectable list of numbered lines, ten to a view, whose rows are only built around the view.
-struct Log {
-    page: Page,
+pub(super) struct Log {
+    pub(super) page: Page,
     viewport: ScrollViewport,
     rows: VirtualRows<u32>,
     ids: RwSignal<Vec<u32>>,
     built: Rc<Cell<usize>>,
 }
 
-fn line(id: u32) -> String {
+pub(super) fn line(id: u32) -> String {
     format!("Line {id}")
 }
 
 impl Log {
     fn new(count: u32, says: impl FnOnce(&VirtualRows<u32>, RwSignal<Vec<u32>>)) -> Self {
+        Self::within(count, |list| list, says)
+    }
+
+    /// One whose list is in a box, as `around` makes it.
+    pub(super) fn within(
+        count: u32,
+        around: impl FnOnce(Container) -> Container,
+        says: impl FnOnce(&VirtualRows<u32>, RwSignal<Vec<u32>>),
+    ) -> Self {
         fresh();
         let ids = signal((0..count).collect::<Vec<u32>>());
         let built: Rc<Cell<usize>> = Rc::default();
@@ -51,7 +61,8 @@ impl Log {
                     paragraph_saying(move || line(id.get()), style)
                 },
             )?;
-            Ok(box_item(list))
+            let held = Container::new(LayoutStyle::column(), vec![box_item(list)])?;
+            Ok(box_item(around(held)))
         })
         .unwrap()
         .selectable(|| true);
@@ -75,7 +86,7 @@ impl Log {
         })
     }
 
-    fn settle(&mut self) {
+    pub(super) fn settle(&mut self) {
         for _ in 0..8 {
             self.page.settle();
         }
@@ -90,7 +101,7 @@ impl Log {
         self.rows.offset_of(row) - self.viewport.peek_offset().1 + ROW / 2.0
     }
 
-    fn start_of(&self, row: usize) -> (f32, f32) {
+    pub(super) fn start_of(&self, row: usize) -> (f32, f32) {
         (0.5, self.middle_of(row))
     }
 

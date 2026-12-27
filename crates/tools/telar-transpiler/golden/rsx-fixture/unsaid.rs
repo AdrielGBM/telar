@@ -49,6 +49,7 @@ pub fn unsaid(props: UnsaidProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             };
             StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_1])?.role(::telar::Role::ListItem).positioned_by(move || None::<telar::focus::SetPosition>)
         };
+        let __sbox_2 = __sbox_2.copied_as(move || None::<telar::CopiedAs>);
         let __input_0 = Input::declaring(held.clone(), (&::telar::__markup::Handed(None::<telar::Lines>)).declared().unwrap_or(::telar::Lines::One), LayoutStyle::new(), move |__inherited: TextStyle| __inherited)?.consumes_keys(move || None::<telar::ConsumedKeys>).accent(move || None::<Color>).characters(::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(None::<telar::Characters>)).declared())).text_kind(::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(None::<telar::TextKind>)).declared())).max_chars(::telar::__markup::follow_declared(move || (&::telar::__markup::Handed(most())).declared())).autofill(::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(None::<telar::Autofill>)).declared())).letter_case(::telar::__markup::follow_or_default(move || (&::telar::__markup::Handed(None::<telar::LetterCase>)).declared())).placeholder(Reactive::follow({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words().unwrap_or_default() }));
         let __node_0 = {
             let __text_2 = {

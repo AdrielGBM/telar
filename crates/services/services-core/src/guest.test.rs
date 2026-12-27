@@ -36,14 +36,15 @@ fn host(served: &ServedServices) -> Arc<Host> {
 }
 
 #[derive(Default)]
-struct Selection(Mutex<Option<String>>);
+struct Selection(Mutex<Option<ClipboardContent>>);
 
 impl Clipboard for Selection {
     fn text(&self) -> Option<String> {
-        self.0.lock().unwrap().clone()
+        let held = self.0.lock().unwrap();
+        held.as_ref().map(|content| content.text.clone())
     }
-    fn set_text(&self, text: &str) {
-        *self.0.lock().unwrap() = Some(text.to_owned());
+    fn put(&self, content: &ClipboardContent) {
+        *self.0.lock().unwrap() = Some(content.clone());
     }
 }
 
@@ -103,7 +104,7 @@ impl Clipboard for Broken {
     fn text(&self) -> Option<String> {
         panic!("the selection owner went away")
     }
-    fn set_text(&self, _: &str) {
+    fn put(&self, _: &ClipboardContent) {
         panic!("the selection owner went away")
     }
 }
@@ -140,10 +141,17 @@ fn the_guest_copies_to_and_pastes_from_the_host_clipboard() {
     });
     let clipboard = HostClipboard(host(&served));
     assert_eq!(clipboard.text(), None);
-    clipboard.set_text("copied in the guest");
+    let content = ClipboardContent::from("copied in the guest").with_formatted(
+        crate::FormattedText::written(|out| {
+            out.within(crate::FormattedElement::Strong, |out| {
+                out.say("copied in the guest")
+            });
+        }),
+    );
+    clipboard.put(&content);
     assert_eq!(
-        selection.text().as_deref(),
-        Some("copied in the guest"),
+        *selection.0.lock().unwrap(),
+        Some(content),
         "the host's selection holds it, and outlives the guest"
     );
     assert_eq!(clipboard.text().as_deref(), Some("copied in the guest"));
@@ -316,7 +324,7 @@ fn a_host_backend_that_panics_answers_as_an_absent_one() {
     let host = host(&served);
     let clipboard = HostClipboard(host.clone());
     assert_eq!(clipboard.text(), None);
-    clipboard.set_text("kept on this side");
+    clipboard.put(&"kept on this side".into());
     assert!(!HostUriOpener(host.clone()).open(&Uri::parse("https://example.com").unwrap()));
     let dialogs = HostFileDialogs(host);
     let picked = wait_for(|reply| dialogs.open(FileDialog::new(), false, reply)).unwrap();
@@ -330,7 +338,7 @@ fn a_host_backend_that_panics_answers_as_an_absent_one() {
 #[test]
 fn only_the_backends_the_host_has_are_in_its_table() {
     let table = served(nothing_served()).table();
-    assert!(table.clipboard_text.is_none() && table.set_clipboard_text.is_none());
+    assert!(table.clipboard_text.is_none() && table.upper.copy.is_none());
     assert!(table.open_uri.is_none() && table.open_beside.is_none());
     assert!(table.upper.open_files.is_none() && table.upper.save_file.is_none());
     assert!(table.wake_loop.is_none() && table.upper.install_fonts.is_none());
@@ -474,6 +482,12 @@ fn the_guest_shaper_defers_to_the_host_database_through_bytes() {
     );
 }
 
+fn served_format() -> LocationFormat {
+    LocationFormat::new("/portfolio")
+        .with_trailing_slash(true)
+        .with_origin("https://example.com")
+}
+
 static STARTED: AtomicUsize = AtomicUsize::new(0);
 
 unsafe extern "C" fn counting_spawn(
@@ -489,7 +503,7 @@ unsafe extern "C" fn counting_spawn(
 fn installing_takes_the_host_values_wakes_the_host_loop_and_starts_threads_there() {
     static WOKEN: AtomicUsize = AtomicUsize::new(0);
     let served = served(Backends {
-        location_format: Some(LocationFormat::new("/portfolio").with_trailing_slash(true)),
+        location_format: Some(served_format()),
         asset_base: Some("https://example.com/site/".to_owned()),
         loop_waker: Some(Arc::new(|| {
             WOKEN.fetch_add(1, Ordering::Relaxed);
@@ -506,7 +520,7 @@ fn installing_takes_the_host_values_wakes_the_host_loop_and_starts_threads_there
     let fonts = unsafe { install_host_services(table) };
     assert_eq!(
         platform_core::installed_location_format(),
-        Some(LocationFormat::new("/portfolio").with_trailing_slash(true))
+        Some(served_format())
     );
     assert_eq!(
         platform_core::asset_url("images/a.png"),
@@ -533,7 +547,7 @@ const BRIDGED: &[(&str, &str, &[&str])] = &[
     (
         "crates/services/services-core/src/clipboard.rs",
         "CLIPBOARD",
-        &["clipboard_text", "set_clipboard_text"],
+        &["clipboard_text", "copy"],
     ),
     (
         "crates/services/services-core/src/uri.rs",

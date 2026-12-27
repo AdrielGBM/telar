@@ -1,5 +1,7 @@
+use services_core::ClipboardContent;
+
 thread_local! {
-    static COPIED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+    static COPIED: std::cell::RefCell<Option<ClipboardContent>> = const { std::cell::RefCell::new(None) };
 }
 
 /// A clipboard each test thread reads its own copy from, so tests running side by side never see each other's.
@@ -7,10 +9,10 @@ struct ThreadClipboard;
 
 impl services_core::Clipboard for ThreadClipboard {
     fn text(&self) -> Option<String> {
-        COPIED.with(|copied| copied.borrow().clone())
+        COPIED.with(|copied| Some(copied.borrow().as_ref()?.text.clone()))
     }
-    fn set_text(&self, text: &str) {
-        COPIED.with(|copied| *copied.borrow_mut() = Some(text.to_string()));
+    fn put(&self, content: &ClipboardContent) {
+        COPIED.with(|copied| *copied.borrow_mut() = Some(content.clone()));
     }
 }
 
@@ -20,6 +22,11 @@ pub(crate) fn install_thread_clipboard() {
 }
 
 /// What this thread's tests last put on the clipboard, taken off it.
-pub(crate) fn take_copied() -> Option<String> {
+pub(crate) fn take_content() -> Option<ClipboardContent> {
     COPIED.with(|copied| copied.borrow_mut().take())
+}
+
+/// The plain text of [`take_content`].
+pub(crate) fn take_copied() -> Option<String> {
+    take_content().map(|content| content.text)
 }

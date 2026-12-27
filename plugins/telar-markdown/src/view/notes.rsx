@@ -30,7 +30,7 @@ let notes = {
 [view]
 col role:namedgroup a11y_label:(strings::text(strings::FOOTNOTES)) align:stretch min_width:0 gap:$tokens.gap() font_size:0.875em
     separator
-    col role:list align:stretch min_width:0 gap:$tokens.item_gap()
+    col role:list copied_as:(CopiedAs::NumberedList { first: 1 }) align:stretch min_width:0 gap:$tokens.item_gap()
         for (index, note) in $notes key (*index, note.id)
             let number = index.peek() + 1
             row role:listitem positioned:(place(0, $index, notes.with(Vec::len))) align:start min_width:0 gap:(metrics::gap_md(ControlSize::Regular)) page_anchor:(drawing.note_name(number))

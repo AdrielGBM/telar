@@ -16,7 +16,7 @@ col selectable
     box role:button a11y_label:$said role_description:$said copies:$said page_anchor:$said lang:(None::<telar::i18n::LocaleTag>) on_press:(|_| ()) drag_within:(None::<telar::Rect>) on_any_key:(|_| false) shortcut_keys:(None::<telar::ConsumedKeys>) font_family:(None::<telar::FontFamily>)
         text "Send"
     box role:status announces:(None::<telar::Announcement>)
-    box role:listitem positioned:(None::<telar::focus::SetPosition>)
+    box role:listitem copied_as:(None::<telar::CopiedAs>) positioned:(None::<telar::focus::SetPosition>)
         text "One"
     input value:held placeholder:$said max_chars:(most()) characters:(None::<telar::Characters>) text_kind:(None::<telar::TextKind>) letter_case:(None::<telar::LetterCase>) autofill:(None::<telar::Autofill>) lines:(None::<telar::Lines>) consumes_keys:(None::<telar::ConsumedKeys>) accent:(None::<Color>)
     scroll open_at:(None::<telar::OpenAt>) height:40

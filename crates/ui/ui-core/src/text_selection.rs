@@ -16,12 +16,13 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
 use platform_core::{
-    DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace, TextWay,
-    keyboard_convention,
+    Destination, DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace,
+    TextWay, keyboard_convention,
 };
 use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, memo, signal, without_state};
-use renderer_core::{Color, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
+use renderer_core::{Color, HeadingLevel, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
+use services_core::{ClipboardContent, FormattedRun};
 use ui_tree::EventResult;
 
 use crate::annotation::IntoWords;
@@ -36,6 +37,11 @@ use crate::text_edit::{
 };
 use crate::virtual_list::{Keys, Rows};
 
+mod formatted;
+mod runs;
+
+use runs::runs_of;
+
 reactive_core::surface_local! {
     /// Per surface: node ids are minted per surface, and each surface holds a selection of its own.
     slot SELECTIONS: Selections = Selections::default();
@@ -46,12 +52,54 @@ reactive_core::surface_local! {
 /// What is said of nodes, each with which saying it is, so the cleanup of one leaves a later one of the same node alone.
 type Marks<T> = FxHashMap<NodeId, (u64, T)>;
 
-/// What a box is of a table, which decides how its words are joined to those beside them.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum TablePart {
+/// What a box is of the structure of the text in it, which decides how its words are joined to those beside them and what they are in a formatted copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shape {
+    Heading(HeadingLevel),
+    List,
+    Item,
+    Table,
     Row,
+    ColumnHeader,
     Cell,
 }
+
+impl Shape {
+    fn of(role: &Role) -> Option<Self> {
+        Some(match role {
+            Role::Heading(level) => Self::Heading(*level),
+            Role::List => Self::List,
+            Role::ListItem => Self::Item,
+            Role::Table | Role::Grid | Role::TreeGrid => Self::Table,
+            Role::Row | Role::TreeRow => Self::Row,
+            Role::ColumnHeader => Self::ColumnHeader,
+            Role::Cell | Role::GridCell => Self::Cell,
+            _ => return None,
+        })
+    }
+
+    fn is_cell(self) -> bool {
+        matches!(self, Self::Cell | Self::ColumnHeader)
+    }
+}
+
+/// What the words of a box are in the formatted version of a copy, where the box's role does not say it ([`Selectable::copied_as`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CopiedAs {
+    /// Lines of code: each of its paragraphs is one, and its spaces are kept.
+    Code,
+    /// What somebody else said.
+    Quote,
+    /// A list whose items are numbered.
+    NumberedList {
+        /// The number of its first item, taken or not.
+        first: u64,
+    },
+    /// Words that go somewhere, for a box that [copies](Selectable::copies) them.
+    Link(Destination),
+}
+
+type ReadCopiedAs = Rc<dyn Fn() -> Option<CopiedAs>>;
 
 #[derive(Default)]
 struct Selections {
@@ -61,7 +109,8 @@ struct Selections {
     paragraphs: Marks<Rc<Paragraph>>,
     /// The boxes that [copy](Selectable::copies) words of their own, each as a paragraph of one character that stands for all it holds.
     stand_ins: Marks<Rc<Paragraph>>,
-    table_parts: Marks<TablePart>,
+    shapes: Marks<Shape>,
+    copied_as: Marks<ReadCopiedAs>,
     /// The windowed lists there are, by the box of each.
     lists: Marks<Rc<RowList>>,
     selected: Option<Selected>,
@@ -143,6 +192,13 @@ pub trait Selectable: LayoutItem + Sized {
         });
         self
     }
+
+    /// What the words of this box are in the formatted version of a copy, for a box whose role does not say it: a block of code, a quote, a numbered list. A heading, a list, a table and their parts are what their [roles](crate::Accessible::a11y_role) say, and a link goes where it goes. `None` says nothing. It is asked as a copy is made, and the plain text is the same whatever it answers.
+    fn copied_as<A: Into<Option<CopiedAs>>>(self, what: impl Fn() -> A + 'static) -> Self {
+        let what: ReadCopiedAs = Rc::new(move || what().into());
+        mark(self.layout_node(), what, |s| &mut s.copied_as);
+        self
+    }
 }
 
 impl<T: LayoutItem> Selectable for T {}
@@ -174,18 +230,25 @@ fn is_selected_at(node: NodeId) -> bool {
         .is_some_and(|mark| (mark.selects)())
 }
 
-/// Notes what `node`, given `role`, is of a table: the cells of a row are copied on one line, a tab between them.
+/// Notes what `node`, given `role`, is of the structure of the text in it: the cells of a row are copied on one line, a tab between them.
 pub(crate) fn given_role(node: NodeId, role: &Role) {
-    let part = match role {
-        Role::Row | Role::TreeRow => TablePart::Row,
-        Role::Cell | Role::GridCell | Role::ColumnHeader => TablePart::Cell,
-        _ => return,
-    };
-    mark(node, part, |s| &mut s.table_parts);
+    if let Some(shape) = Shape::of(role) {
+        mark(node, shape, |s| &mut s.shapes);
+    }
 }
 
-fn is_part(node: NodeId, part: TablePart) -> bool {
-    with_selections_ref(|s| s.table_parts.get(&node).is_some_and(|(_, is)| *is == part))
+fn shape_of(node: NodeId) -> Option<Shape> {
+    let given = with_selections_ref(|s| s.shapes.get(&node).map(|(_, shape)| *shape));
+    given.or_else(|| Shape::of(crate::annotation::peek(node)?.role.as_ref()?))
+}
+
+fn copied_as(node: NodeId) -> Option<CopiedAs> {
+    let read = with_selections_ref(|s| Some(Rc::clone(&s.copied_as.get(&node)?.1)))?;
+    read()
+}
+
+fn is_cell(node: NodeId) -> bool {
+    shape_of(node).is_some_and(Shape::is_cell)
 }
 
 /// Says the box `node` answers a finger held on it itself, as a long press or a request for its context menu, so a finger held on text inside it selects nothing.
@@ -1700,50 +1763,89 @@ fn on_surface(paragraph: &Paragraph) -> Option<Rect> {
     crate::input_region::surface_rect(paragraph.node, Rect::new(0.0, 0.0, r.width, r.height))
 }
 
-/// What is selected on the surface, each paragraph as it was written and a box or a row that copies words of its own as those: what a copy takes. Cells side by side in a row are joined by a tab, the paragraphs of one cell by a space and all others by a line break, so a table pastes into a sheet. `None` with nothing selected.
-fn selected_text() -> Option<String> {
-    let held = standing()?;
+/// What a copy takes of one thing the selection covers.
+enum Piece {
+    /// The words it takes of a paragraph, and whether that is all of them.
+    Stretch {
+        paragraph: Rc<Paragraph>,
+        runs: Vec<FormattedRun>,
+        is_whole: bool,
+    },
+    /// A row of the windowed list on `list`, as the list says it copies.
+    Row {
+        list: NodeId,
+        key: u64,
+        content: ClipboardContent,
+    },
+}
+
+/// What a copy takes of `held`, in reading order. A row its list says nothing of is left out.
+fn pieces_of(held: &Selected) -> Vec<Piece> {
     let controls = controls();
-    let mut said: FxHashMap<NodeId, FxHashMap<u64, String>> = FxHashMap::default();
-    let mut out = String::new();
-    let mut last: Option<Option<InRow>> = None;
-    for taken in held.taken() {
-        let (words, here) = match taken {
+    let mut said: FxHashMap<NodeId, FxHashMap<u64, ClipboardContent>> = FxHashMap::default();
+    let taken = held.taken().into_iter();
+    taken
+        .filter_map(|taken| match taken {
             Taken::Stretch(paragraph, band) => {
-                let words = match paragraph.said() {
-                    Some(_) if band.over(WHOLE).is_empty() => String::new(),
-                    Some(words) => words.to_string(),
-                    None => copied(&paragraph, band.over(&paragraph.text()), &controls),
-                };
-                let beside = last.as_ref().and_then(Option::as_ref);
-                (words, InRow::of(paragraph.node, beside))
+                let text = paragraph.text();
+                let range = band.over(&text);
+                let is_whole = range == (0..text.len());
+                Some(Piece::Stretch {
+                    runs: runs_of(&paragraph, range, &controls),
+                    paragraph,
+                    is_whole,
+                })
             }
             Taken::Row { list, key } => {
                 let rows = said.entry(list).or_insert_with(|| {
                     list_at(list).map_or_else(FxHashMap::default, |list| list.rows.copied())
                 });
-                match rows.remove(&key) {
-                    Some(words) => (words, None),
-                    None => continue,
-                }
+                let content = rows.remove(&key)?;
+                Some(Piece::Row { list, key, content })
             }
+        })
+        .collect()
+}
+
+/// The plain text of `pieces`, each paragraph as it was written and a box or a row that copies words of its own as those. Cells side by side in a row are joined by a tab, the paragraphs of one cell by a space and all others by a line break, so a table pastes into a sheet.
+fn plain(pieces: &[Piece]) -> String {
+    let mut out = String::new();
+    let mut last: Option<Option<InRow>> = None;
+    for piece in pieces {
+        let here = match piece {
+            Piece::Stretch { paragraph, .. } => {
+                let beside = last.as_ref().and_then(Option::as_ref);
+                InRow::of(paragraph.node, beside)
+            }
+            Piece::Row { .. } => None,
         };
         if let Some(last) = &last {
             out.push_str(&joint(last.as_ref(), here.as_ref()));
         }
-        out.push_str(&words);
+        match piece {
+            Piece::Stretch { runs, .. } => out.extend(runs.iter().map(|run| &*run.words)),
+            Piece::Row { content, .. } => out.push_str(&content.text),
+        }
         last = Some(here);
     }
-    (!out.is_empty()).then_some(out)
+    out
+}
+
+/// What is selected on the surface as a copy takes it, in plain text and with what its words are; `None` with nothing selected.
+fn selected_content() -> Option<ClipboardContent> {
+    let pieces = pieces_of(&standing()?);
+    let text = plain(&pieces);
+    let formatted = formatted::formatted(&pieces);
+    (!text.is_empty()).then_some(ClipboardContent { text, formatted })
 }
 
 /// Puts what is selected on the clipboard, answering whether anything is.
 pub(crate) fn copy() -> bool {
-    let selected = selected_text();
-    if let Some(text) = &selected {
-        services_core::set_clipboard_text(text);
-    }
-    selected.is_some()
+    let Some(selected) = selected_content() else {
+        return false;
+    };
+    services_core::copy_to_clipboard(selected);
+    true
 }
 
 /// Holds what a document selected by itself, or lets the selection go with none, answering whether anything changed hands. A document selects across every block on the surface, so all of them are taken as one.
@@ -1783,8 +1885,8 @@ impl InRow {
     /// Where `node` stands, `beside` being where the paragraph before it does; `None` outside every row.
     fn of(node: NodeId, beside: Option<&InRow>) -> Option<Self> {
         let mut above = crate::input_region::lineage(node);
-        let cell = above.find(|&at| is_part(at, TablePart::Cell))?;
-        let row = above.find(|&at| is_part(at, TablePart::Row))?;
+        let cell = above.find(|&at| is_cell(at))?;
+        let row = above.find(|&at| shape_of(at) == Some(Shape::Row))?;
         let cells = match beside.filter(|beside| beside.row == row) {
             Some(beside) => Rc::clone(&beside.cells),
             None => cells_of(row),
@@ -1801,7 +1903,7 @@ fn cells_of(row: NodeId) -> Rc<[NodeId]> {
         if layout_reactive::peek_display_none(node) {
             return false;
         }
-        let is_cell = is_part(node, TablePart::Cell);
+        let is_cell = is_cell(node);
         if is_cell && is_selected_at(node) {
             cells.push(node);
         }
@@ -1824,43 +1926,6 @@ fn joint(before: Option<&InRow>, after: Option<&InRow>) -> String {
             format!("{}\n{}", tabs(left), tabs(skipped))
         }
     }
-}
-
-/// What a copy takes of `range` of `paragraph`: its text as written, with each box set among its words that the range takes whole copied as the words it [copies](Selectable::copies) or shows, or as nothing where it does neither or is a control that says no words, as a document copies what of an inline element a selection may take. `controls` is every control on the surface.
-fn copied(paragraph: &Paragraph, range: Range<usize>, controls: &FxHashSet<NodeId>) -> String {
-    let text = paragraph.text();
-    let Some(spans) = paragraph.spans() else {
-        return text[range].to_string();
-    };
-    let boxes = layout_reactive::children(paragraph.node);
-    let mut out = String::new();
-    let mut from = range.start;
-    let held = spans.iter().filter(|span| span.inline.is_some());
-    for (span, held) in held.zip(boxes) {
-        let (start, end) = (span.range.start as usize, span.range.end as usize);
-        if start < range.start || end > range.end {
-            continue;
-        }
-        out.push_str(&text[from..start]);
-        out.push_str(&shown_in(held, controls));
-        from = end;
-    }
-    out.push_str(&text[from..range.end]);
-    out
-}
-
-/// The words box `held` gives a copy: those it says it copies, or each paragraph inside it and in no control, the box itself included, copied whole in the order a reader meets them, joined by spaces.
-fn shown_in(held: NodeId, controls: &FxHashSet<NodeId>) -> String {
-    paragraphs_in(held, controls)
-        .into_iter()
-        .filter_map(paragraph)
-        .map(|paragraph| match paragraph.said() {
-            Some(words) => words.to_string(),
-            None => copied(&paragraph, 0..paragraph.text().len(), controls),
-        })
-        .filter(|words| !words.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// A key nothing on the surface took: the primary modifier with C copies what is selected and with A selects all of the block the selection or the focused control is in, and Shift with a caret key stretches the selection as it would move a field's caret. Every other key is left alone, and so is every key while nothing is selected.
@@ -2050,3 +2115,7 @@ mod tests;
 #[cfg(test)]
 #[path = "text_selection.rows.test.rs"]
 mod rows_tests;
+
+#[cfg(test)]
+#[path = "text_selection.formatted.test.rs"]
+mod formatted_tests;

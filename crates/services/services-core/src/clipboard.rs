@@ -2,6 +2,40 @@
 
 use std::sync::Arc;
 
+use wire_core::wire_struct;
+
+use crate::FormattedText;
+
+/// What a copy puts on the clipboard: words, and the same words with what they are for a target that takes them. Where a platform's clipboard holds plain text only, that is all of it there is.
+///
+/// Anything that reads as a string is one with no formatted version.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ClipboardContent {
+    /// The plain text, which every clipboard takes.
+    pub text: String,
+    /// The same words with what they are.
+    pub formatted: Option<FormattedText>,
+}
+
+wire_struct!(ClipboardContent { text, formatted });
+
+impl ClipboardContent {
+    /// This with `formatted` as its formatted version.
+    pub fn with_formatted(mut self, formatted: FormattedText) -> Self {
+        self.formatted = Some(formatted);
+        self
+    }
+}
+
+impl<Text: Into<String>> From<Text> for ClipboardContent {
+    fn from(text: Text) -> Self {
+        Self {
+            text: text.into(),
+            formatted: None,
+        }
+    }
+}
+
 /// Reading and writing the system selection.
 ///
 /// `Send + Sync` for the same reason [`FileDialogs`](crate::dialogs::FileDialogs) is: a backend may have to serve the bytes from a thread of its own. Wayland in particular hands the compositor a *source* rather than a copy, and then serves whoever pastes — possibly minutes later — so a backend that owns a selection owns a thread with it.
@@ -10,8 +44,8 @@ use std::sync::Arc;
 pub trait Clipboard: Send + Sync + 'static {
     /// The text currently on the clipboard, or `None` when it holds nothing this can read.
     fn text(&self) -> Option<String>;
-    /// Puts `text` on the clipboard, replacing whatever was there.
-    fn set_text(&self, text: &str);
+    /// Puts `content` on the clipboard, replacing whatever was there: both its versions at once, so what is pasted into takes the one it reads, or its plain text alone where the platform takes no other.
+    fn put(&self, content: &ClipboardContent);
 }
 
 reactive_local::released_slot! {
@@ -33,10 +67,10 @@ pub fn clipboard_text() -> Option<String> {
     clipboard().and_then(|c| c.text())
 }
 
-/// Puts `text` on the clipboard if there is one. A no-op otherwise, which is the honest answer for a headless run: nothing to copy to.
-pub fn set_clipboard_text(text: &str) {
+/// Puts `content`, words alone or a [`ClipboardContent`], on the clipboard if there is one. A no-op otherwise, which is the honest answer for a headless run: nothing to copy to.
+pub fn copy_to_clipboard(content: impl Into<ClipboardContent>) {
     if let Some(c) = clipboard() {
-        c.set_text(text);
+        c.put(&content.into());
     }
 }
 

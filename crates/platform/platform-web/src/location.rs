@@ -48,6 +48,11 @@ impl WebLocation {
         if format.locales().is_empty() {
             format = format.with_locales(platform_core::location_locales());
         }
+        if format.origin().is_none()
+            && let Ok(origin) = dom::window().location().origin()
+        {
+            format = format.with_origin(origin);
+        }
         platform_core::set_location_format(format.clone());
         let shared = Rc::new(Shared {
             format,

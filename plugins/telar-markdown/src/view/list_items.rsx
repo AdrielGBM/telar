@@ -65,7 +65,7 @@ let tick = {
 };
 
 [view]
-col role:list align:stretch min_width:0 gap:(if $loose { $tokens.gap() } else { $tokens.item_gap() })
+col role:list copied_as:($first.map(|first| CopiedAs::NumberedList { first })) align:stretch min_width:0 gap:(if $loose { $tokens.gap() } else { $tokens.item_gap() })
     for (index, item) in $items key item.id
         row role:listitem min_height:(if $item.task.is_some() && ticks { metrics::control_height(ControlSize::Regular) } else { 0.0 }) positioned:(place(depth, $index, items.with(Vec::len))) align:start min_width:0 gap:(metrics::gap_md(ControlSize::Regular))
             if $item.task.is_some()

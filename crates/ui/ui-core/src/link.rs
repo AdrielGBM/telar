@@ -369,6 +369,17 @@ pub(crate) fn register_link(node: NodeId, read: ReadDestination, activate: Activ
     token
 }
 
+/// Where the box `node` goes now, for one that is a link.
+pub(crate) fn destination_of(node: NodeId) -> Option<Destination> {
+    let read = LINKS.with(|links| {
+        let links = links.borrow();
+        links
+            .get(&(current_surface(), node))
+            .map(|(_, read, _)| Rc::clone(read))
+    })?;
+    read()
+}
+
 pub(crate) fn unregister_link(home: HomeSurface, node: NodeId, token: u64) {
     LINKS.with(|links| {
         let mut links = links.borrow_mut();

@@ -648,7 +648,7 @@ fn on_copy(event: &web_sys::Event) {
     let end = (end as usize).min(units.len());
     let start = (start as usize).min(end);
     if start < end {
-        services_core::set_clipboard_text(&String::from_utf16_lossy(&units[start..end]));
+        services_core::copy_to_clipboard(String::from_utf16_lossy(&units[start..end]));
     }
 }
 

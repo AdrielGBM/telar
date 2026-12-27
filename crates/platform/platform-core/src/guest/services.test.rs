@@ -19,11 +19,11 @@ unsafe extern "C" fn greet(
 
 unsafe extern "C" fn panic_while_serving(
     data: *const c_void,
-    request: LentBytes<String>,
-    reply: Reply<()>,
+    request: LentBytes<()>,
+    reply: Reply<Option<String>>,
 ) {
     unsafe {
-        serve(data, request, reply, |_: &Greeter, _: String| {
+        serve(data, request, reply, |_: &Greeter, (): ()| {
             panic!("the backend went away")
         })
     }
@@ -45,7 +45,7 @@ fn table(greeter: &Greeter) -> HostServices<NoUpper> {
     HostServices {
         data: std::ptr::from_ref(greeter).cast(),
         stored_preference: Some(greet),
-        set_clipboard_text: Some(panic_while_serving),
+        asset_base: Some(panic_while_serving),
         ..HostServices::NONE
     }
 }
@@ -67,10 +67,7 @@ fn a_missing_entry_and_a_panicking_one_answer_nothing() {
     };
     let table = table(&greeter);
     assert_eq!(unsafe { table.ask(table.clipboard_text, &()) }, None);
-    assert_eq!(
-        unsafe { table.ask(table.set_clipboard_text, &"text".to_owned()) },
-        None
-    );
+    assert_eq!(unsafe { table.ask(table.asset_base, &()) }, None);
 }
 
 #[test]

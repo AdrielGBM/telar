@@ -2,7 +2,7 @@
 use telar::backend::{BuildError, NoteKind, SourceSpot};
 use telar::{
     Announcement, AtDisposal, ConsumedKeys, Key, NamedKey, Pace, Reactive, Tone,
-    set_clipboard_text,
+    copy_to_clipboard,
 };
 use telar_components::{
     ButtonProps, CodeNote, CodeViewProps, CopyTokens, LineMark, button, code_view,
@@ -94,7 +94,7 @@ let turn_back = Pace::debounce(Reactive::of(|| CopyTokens::current().feedback())
 let copy = {
     let text = props.text.clone();
     move |_: Press| {
-        set_clipboard_text(&text.get());
+        copy_to_clipboard(text.get());
         copied.set(true);
         said.update(|said| said.say(strings::text(COPIED)));
         turn_back.call(());

@@ -31,7 +31,7 @@ fn base64_matches_the_standard_vectors() {
 fn what_was_copied_reads_back() {
     let clipboard = OscClipboard::new(SharedBuffer::default());
     assert_eq!(clipboard.text(), None);
-    clipboard.set_text("hola");
+    clipboard.put(&"hola".into());
     assert_eq!(clipboard.text().as_deref(), Some("hola"));
 }
 
@@ -39,6 +39,6 @@ fn what_was_copied_reads_back() {
 fn copying_asks_the_terminal_with_one_osc_52_sequence() {
     let out = SharedBuffer::default();
     let clipboard = OscClipboard::new(out.clone());
-    clipboard.set_text("hola");
+    clipboard.put(&"hola".into());
     assert_eq!(out.0.lock().unwrap().as_slice(), b"\x1b]52;c;aG9sYQ==\x07");
 }

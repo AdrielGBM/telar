@@ -24,8 +24,10 @@ wasm-bindgen-futures = { workspace = true }
 web-sys = { workspace = true, features = [
     "AddEventListenerOptions",
     "Blob",
+    "BlobPropertyBag",
     "Clipboard",
     "ClipboardEvent",
+    "ClipboardItem",
     "CompositionEvent",
     "console",
     "CssStyleDeclaration",
@@ -118,3 +120,7 @@ path = "src/hover.test.rs"
 [[test]]
 name = "time"
 path = "src/time.test.rs"
+
+[[test]]
+name = "clipboard"
+path = "src/clipboard.test.rs"

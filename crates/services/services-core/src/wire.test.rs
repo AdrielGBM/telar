@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use wire_core::{decode, encode};
 
-use crate::{FileDialog, FileFilter};
+use crate::{ClipboardContent, FileDialog, FileFilter, FormattedElement, FormattedText};
 
 fn dialog() -> FileDialog {
     FileDialog {
@@ -14,6 +14,17 @@ fn dialog() -> FileDialog {
             FileFilter::new("Anything", &[]),
         ],
     }
+}
+
+#[test]
+fn the_bytes_of_a_copy_are_pinned_to_the_wire_version() {
+    let formatted = FormattedText::written(|out| {
+        out.within(FormattedElement::Strong, |out| out.say("1 < 2"));
+    });
+    let content = ClipboardContent::from("1 < 2").with_formatted(formatted);
+    let bytes = encode(&content);
+    assert_eq!(decode::<ClipboardContent>(&bytes).unwrap(), content);
+    wire_core::assert_golden!("src/wire_golden/copy.hex", &bytes);
 }
 
 #[test]

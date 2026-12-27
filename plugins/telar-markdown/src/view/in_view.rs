@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use telar::{
     Container, LayoutError, LayoutItem, LayoutStyle, Props, Reactive, ScrollViewport, VirtualList,
-    VirtualRows, box_item, memo,
+    VirtualRows, box_item, memo, use_direction, use_direction_at,
 };
 
 use crate::document::{Block, BlockId, Blocks};
@@ -41,10 +41,16 @@ pub(crate) fn blocks_in_view(props: BlocksInViewProps) -> Result<Box<dyn LayoutI
     let tokens = memo(MarkdownTokens::current);
     let drawn = memo(move || shown(&blocks.get()));
     let rows: VirtualRows<BlockId> = VirtualRows::measured(viewport, ESTIMATE);
-    let outline = drawing.outline;
-    rows.copies(move || {
-        let copy = |block: &Rc<Block>| Some((block.id, copied(block, &outline.peek())?));
-        drawn.with(|blocks| blocks.iter().filter_map(copy).collect::<Vec<_>>())
+    rows.copies({
+        let drawing = drawing.clone();
+        move || {
+            let around = drawing
+                .root
+                .get()
+                .map_or_else(use_direction, use_direction_at);
+            let copy = |block: &Rc<Block>| Some((block.id, copied(block, &drawing, around)?));
+            drawn.with(|blocks| blocks.iter().filter_map(copy).collect::<Vec<_>>())
+        }
     });
     rows.page_anchors({
         let drawing = drawing.clone();

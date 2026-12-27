@@ -2,7 +2,7 @@
 //!
 //! Every entry for a backend has one shape, a [`Service`]: the table's `data`, a request lent as bytes for the call, and a [`Reply`] the answer is lent to before the entry returns. Both are typed by the entry, so a host serving one type and a guest asking another do not compile, and a [`ContractStamp`](super::ContractStamp) holds the shape of every request and answer. Each side spells and reads with [`wire_core::Wire`], so what crosses is bytes the lending side owns, and the side reading them keeps a copy in its own allocator. The entries a guest's threads are started through take a [`ThreadStart`] and hand back a [`HostThread`] instead, since what crosses there is code to run rather than a value.
 //!
-//! The backends whose values this crate cannot name, file dialogs, the app's paths and the font database among them, are the `upper` table at the end of [`HostServices`], which the layer above declares as an [`UpperServices`].
+//! The backends whose values this crate cannot name, what a copy carries, file dialogs, the app's paths and the font database among them, are the `upper` table at the end of [`HostServices`], which the layer above declares as an [`UpperServices`].
 
 use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -83,8 +83,6 @@ pub struct HostServices<Upper> {
     pub data: *const c_void,
     /// The clipboard's text, or `None` when it holds none.
     pub clipboard_text: Service<(), Option<String>>,
-    /// Replaces the clipboard's text.
-    pub set_clipboard_text: Service<String, ()>,
     /// Opened as asked, on whichever thread asks: the guest judged it by the [`UriSchemes`](semantics_core::UriSchemes) it states before asking.
     pub open_uri: Service<Uri, bool>,
     /// Opens an address of the app in a view beside it, and answers whether there was one to open.
@@ -118,7 +116,6 @@ impl<Upper: UpperServices> HostServices<Upper> {
     pub const NONE: Self = Self {
         data: std::ptr::null(),
         clipboard_text: None,
-        set_clipboard_text: None,
         open_uri: None,
         open_beside: None,
         stored_preference: None,
@@ -136,7 +133,6 @@ impl<Upper: UpperServices> HostServices<Upper> {
     pub const LAYOUT: TypeLayout = crate::type_layout!(HostServices<Upper> {
         data,
         clipboard_text,
-        set_clipboard_text,
         open_uri,
         open_beside,
         stored_preference,

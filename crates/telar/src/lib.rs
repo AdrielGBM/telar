@@ -311,7 +311,10 @@ pub use renderer_cache::registry::snapshot as cache_stats;
 pub use renderer_cache::{Cache as LruCache, Policy as CachePolicy};
 pub use services_core::app_paths as paths;
 pub use services_core::{AppPathsProvider, NoPaths};
-pub use services_core::{Clipboard, clipboard, clipboard_text, set_clipboard, set_clipboard_text};
+pub use services_core::{
+    Clipboard, ClipboardContent, FormattedElement, FormattedRun, FormattedText, FormattedWriter,
+    clipboard, clipboard_text, copy_to_clipboard, set_clipboard,
+};
 pub use services_core::{
     FileStore, MemoryStore, PreferenceStore, preference_store, set_preference_store,
     store_preference, stored_preference,
@@ -338,8 +341,8 @@ pub use platform_core::{
 #[cfg(feature = "runtime")]
 pub use platform_core::{
     CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination,
-    LinkOpening, Route, RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale,
-    page_anchor,
+    LinkOpening, Route, RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of,
+    external, in_locale, page_anchor,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -409,32 +412,32 @@ pub use ui_core::{
     Accessible, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout, AuthoredText, Axis,
     BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, Clip, ClipAxis,
     ClipRadius, ClippedItem, CloseCause, CloseRequest, Component, ComponentList, Container,
-    Context, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart,
-    DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult, FixedLayer,
-    FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, Image, ImageSource, Inherited,
-    InlineItem, Input, IntoAnchorTarget, IntoClip, IntoDirection, IntoHandler, IntoLinkTarget,
-    IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, IntoWords, ItemCursor,
-    Joined, KeptChildren, KeptHandler, KeptTemplate, KeyAnswer, KeyNav, KeyNavMove, Landing,
-    LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, Look,
-    MIN_TARGET, Mask, MemberId, Members, Membership, Modality, NodeId, NodeVec, OpenAt, Overlay,
-    OverlayName, OverlayOpen, PasteAnswer, PasteRequest, Path, PointerButtons, Presence, Press,
-    PressAway, PressedBy, ReactiveList, Rectangle, Region, RelayoutHook, RenderNode, RovingAxis,
-    RovingGroup, RowGroup, RowItem, RowWindow, RunMotion, ScaffoldPlace, ScopeProvider, Scrim,
-    ScrollPage, ScrollViewport, ScrollbarStyle, Scrub, Selectable, Side, Snap, SnapFling, SnapRest,
-    StyledContainer, SurfaceFade, SurfaceTransition, TabKey, Template, Text, TextRun,
-    TransformOrigin, Transition, Underline, VirtualList, VirtualRows, WindowRoot, anchor_rect,
-    animate_layout, apply_move, box_item, box_transform, box_transform_about, chord_pressed,
-    close_overlay, compute_layout, confirm_top, control_height, declare, dismiss_top,
-    dismiss_with_transaction, dismiss_with_transaction_within, drag_start, exits_in_flight_signal,
-    focus, focus_ring, follow_theme, fragment, fragment_positional, item_lines, kept, key_held,
-    key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal, line_box, mark_dirty, modifiers,
-    new_container, new_leaf, on_relayout, open_overlay, overlay_signal, peek_direction,
-    peek_dismiss_depth, peek_hidden, peek_pointer_hover, place_item, pointer_buttons,
-    pointer_position, provide_theme, relayout_if_dirty, remove_node, set_children, set_direction,
-    set_display, shortcut_key, shortcut_keys, single_line_box, snap_landing, step_factor,
-    style_follows, transform_pointer, undeclare, use_absolute_rect, use_context, use_direction,
-    use_direction_at, use_dismiss_depth, use_hidden, use_inherited_text_style, use_inside,
-    use_membership, use_pointer_hover, visible_rect,
+    Context, CopiedAs, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession,
+    DragStart, DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult,
+    FixedLayer, FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, Image,
+    ImageSource, Inherited, InlineItem, Input, IntoAnchorTarget, IntoClip, IntoDirection,
+    IntoHandler, IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading,
+    IntoToggled, IntoWords, ItemCursor, Joined, KeptChildren, KeptHandler, KeptTemplate, KeyAnswer,
+    KeyNav, KeyNavMove, Landing, LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy,
+    Lines, LinkTarget, Look, MIN_TARGET, Mask, MemberId, Members, Membership, Modality, NodeId,
+    NodeVec, OpenAt, Overlay, OverlayName, OverlayOpen, PasteAnswer, PasteRequest, Path,
+    PointerButtons, Presence, Press, PressAway, PressedBy, ReactiveList, Rectangle, Region,
+    RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowGroup, RowItem, RowWindow, RunMotion,
+    ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub,
+    Selectable, Side, Snap, SnapFling, SnapRest, StyledContainer, SurfaceFade, SurfaceTransition,
+    TabKey, Template, Text, TextRun, TransformOrigin, Transition, Underline, VirtualList,
+    VirtualRows, WindowRoot, anchor_rect, animate_layout, apply_move, box_item, box_transform,
+    box_transform_about, chord_pressed, close_overlay, compute_layout, confirm_top, control_height,
+    declare, dismiss_top, dismiss_with_transaction, dismiss_with_transaction_within, drag_start,
+    exits_in_flight_signal, focus, focus_ring, follow_theme, fragment, fragment_positional,
+    item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
+    line_box, mark_dirty, modifiers, new_container, new_leaf, on_relayout, open_overlay,
+    overlay_signal, peek_direction, peek_dismiss_depth, peek_hidden, peek_pointer_hover,
+    place_item, pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node,
+    set_children, set_direction, set_display, shortcut_key, shortcut_keys, single_line_box,
+    snap_landing, step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect,
+    use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
+    use_inherited_text_style, use_inside, use_membership, use_pointer_hover, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

@@ -17,16 +17,16 @@ const REPLY: &str = "# Plan\n\nFirst *this*, then [that](https://example.com/a) 
 struct ThreadClipboard;
 
 thread_local! {
-    static HELD: RefCell<Option<String>> = const { RefCell::new(None) };
+    static HELD: RefCell<Option<telar::ClipboardContent>> = const { RefCell::new(None) };
 }
 
 impl telar::Clipboard for ThreadClipboard {
     fn text(&self) -> Option<String> {
-        HELD.with_borrow(Clone::clone)
+        HELD.with_borrow(|held| Some(held.as_ref()?.text.clone()))
     }
 
-    fn set_text(&self, text: &str) {
-        HELD.set(Some(text.to_owned()));
+    fn put(&self, content: &telar::ClipboardContent) {
+        HELD.set(Some(content.clone()));
     }
 }
 
@@ -133,6 +133,10 @@ impl Shown {
     }
 
     fn copied(&self) -> String {
+        self.copied_content().text
+    }
+
+    fn copied_content(&self) -> telar::ClipboardContent {
         self.press_with_primary('c');
         HELD.take().unwrap_or_default()
     }
@@ -413,3 +417,26 @@ mod telling;
 
 #[path = "markdown.in_view.test.rs"]
 mod in_view;
+
+#[test]
+fn all_of_a_text_selected_is_copied_as_what_its_marks_say() {
+    let source = "# Plan **now**\n\nSome *new* ~~old~~ `a < b` [site](https://example.com).\n\n3. One\n4. Two\n\n   - Inner\n\n> [!TIP]\n> Try it\n\n```sh\nls\n\npwd\n```\n\n| Name | Size |\n| --- | ---: |\n| **Logo** | |\n\nمرحبا\n";
+    let shown = Shown::of(source);
+    let title = shown.node(Role::Heading(HeadingLevel::Two), "Plan now");
+    shown.click(&title);
+    shown.press_with_primary('a');
+    let formatted = shown
+        .copied_content()
+        .formatted
+        .expect("words are selected");
+    let expected = [
+        "<h2>Plan now</h2>",
+        "<p>Some <em>new</em> <s>old</s> <code>a &lt; b</code> <a href=\"https://example.com\">site</a>.</p>",
+        "<ol start=\"3\"><li>One</li><li><p>Two</p><ul><li>Inner</li></ul></li></ol>",
+        "<blockquote><p>Try it</p></blockquote>",
+        "<pre><code>ls\n\npwd</code></pre>",
+        "<table><tr><th>Name</th><th>Size</th></tr><tr><td><strong>Logo</strong></td><td></td></tr></table>",
+        "<p dir=\"rtl\">مرحبا</p>",
+    ];
+    assert_eq!(formatted.html(), expected.concat());
+}

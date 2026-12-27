@@ -67,7 +67,7 @@ owner it was made under.
 | Item | What it is |
 | --- | --- |
 | `Location` | Segments, an optional locale, an optional fragment (an in-page anchor) and query-style params. Not a URL. |
-| `LocationFormat` | How a `Location` is written as text: `/base/es/a/b?k=v#frag`, percent-encoded, with an optional base path and trailing slash. `parse` also accepts relative references and absolute URIs, dropping their scheme and authority, and reads a first segment as the locale only for the locales `with_locales` names. |
+| `LocationFormat` | How a `Location` is written as text: `/base/es/a/b?k=v#frag`, percent-encoded, with an optional base path and trailing slash. `parse` also accepts relative references and absolute URIs, dropping their scheme and authority, and reads a first segment as the locale only for the locales `with_locales` names. `with_origin` says where the app is served, `https://example.com`, so `absolute` gives a location an address that works outside the app, as a link in what a person copies needs; the web platform says the page's own where none is given. |
 | `location_format()` | The format the running app's addresses use, for code that writes one without holding the source (a document renderer's `href`, a `--location` argument). The web platform installs its own; both read the locales the app declared. |
 | `LocationSource` | The platform side: `initial()`, `push`, `replace`, `back`. Each call receives the whole history, root-first. |
 | `Event::LocationChanged { history }` | The platform moved on its own. The runner consumes it; the tree never sees it. |
@@ -132,7 +132,8 @@ two segments there as it always was.
 
 Notes on the less obvious cases:
 
-- **Web base path.** `WebOptions::location` (a `LocationFormat`) sets the base path and the trailing slash.
+- **Web base path.** `WebOptions::location` (a `LocationFormat`) sets the base path, the trailing slash and, for a
+  page whose links are to name another host than the one it is read at, the origin.
   Left unset, the base comes from the page's `<base href>` directory, and is `/` when there is none; a packaged
   build writes that `<base href>` from `[telar.web] base`. A format that names no locales reads the ones the
   app declared.

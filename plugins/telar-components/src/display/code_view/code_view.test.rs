@@ -1532,16 +1532,16 @@ fn a_language_of_the_application_s_own_colors_a_block() {
 struct ThreadClipboard;
 
 thread_local! {
-    static HELD: RefCell<Option<String>> = const { RefCell::new(None) };
+    static HELD: RefCell<Option<telar::ClipboardContent>> = const { RefCell::new(None) };
 }
 
 impl telar::Clipboard for ThreadClipboard {
     fn text(&self) -> Option<String> {
-        HELD.with_borrow(Clone::clone)
+        HELD.with_borrow(|held| Some(held.as_ref()?.text.clone()))
     }
 
-    fn set_text(&self, text: &str) {
-        HELD.set(Some(text.to_owned()));
+    fn put(&self, content: &telar::ClipboardContent) {
+        HELD.set(Some(content.clone()));
     }
 }
 
@@ -1594,6 +1594,10 @@ impl Shown {
     }
 
     fn copied(&self) -> Option<String> {
+        self.copied_content().map(|content| content.text)
+    }
+
+    fn copied_content(&self) -> Option<telar::ClipboardContent> {
         HELD.take()
     }
 }
@@ -1618,7 +1622,13 @@ fn all_of_the_code_selected_is_what_the_copy_button_copies() {
     shown.press_with_primary("a");
     shown.press_with_primary("c");
 
-    assert_eq!(shown.copied(), Some(button));
+    let selected = shown.copied_content().expect("the code is selected");
+    assert_eq!(selected.text, button);
+    let formatted = selected.formatted.expect("a selection says what it is");
+    assert_eq!(
+        formatted.html(),
+        "<pre><code>\tlet a;\n\n\tlet b;</code></pre>"
+    );
 }
 
 #[test]

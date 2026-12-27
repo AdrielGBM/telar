@@ -1,6 +1,6 @@
 //! [`LocationFormat`]: a [`Location`] written as the path, query and fragment of a URI reference.
 
-use semantics_core::LocaleTag;
+use semantics_core::{LocaleTag, Uri};
 
 use crate::Location;
 
@@ -13,6 +13,7 @@ use crate::Location;
 /// A location's locale is the first segment under the base (`/base/es/projects`), and the root in a locale is that segment's directory (`/base/es/`), so each locale reads as a site of its own. Reading one back needs the locales the app ships ([`with_locales`](Self::with_locales)): without them, `/es/projects` is two segments.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocationFormat {
+    origin: Option<String>,
     base: String,
     trailing_slash: bool,
     locales: Vec<LocaleTag>,
@@ -28,6 +29,7 @@ impl LocationFormat {
     /// An app that owns its whole address space: the root location is `/`.
     pub fn root() -> Self {
         Self {
+            origin: None,
             base: "/".to_string(),
             trailing_slash: false,
             locales: Vec::new(),
@@ -43,6 +45,7 @@ impl LocationFormat {
             format!("/{trimmed}/")
         };
         Self {
+            origin: None,
             base,
             trailing_slash: false,
             locales: Vec::new(),
@@ -53,6 +56,23 @@ impl LocationFormat {
     pub fn with_trailing_slash(mut self, trailing_slash: bool) -> Self {
         self.trailing_slash = trailing_slash;
         self
+    }
+
+    /// Says the app is served at `origin`, a scheme and a host with no closing `/` (`https://example.com`), so its locations have an [absolute address](Self::absolute) a link outside the app can carry. A web page says its own.
+    pub fn with_origin(mut self, origin: impl Into<String>) -> Self {
+        self.origin = Some(origin.into());
+        self
+    }
+
+    /// Where the app is served, for one whose locations are reached from outside it.
+    pub fn origin(&self) -> Option<&str> {
+        self.origin.as_deref()
+    }
+
+    /// `location` as an address that reaches it from anywhere, or `None` for an app served at no [origin](Self::with_origin).
+    pub fn absolute(&self, location: &Location) -> Option<Uri> {
+        let address = format!("{}{}", self.origin.as_deref()?, self.format(location));
+        Uri::parse(&address).ok()
     }
 
     /// The path the root location is written as, always with a leading and a closing `/`.

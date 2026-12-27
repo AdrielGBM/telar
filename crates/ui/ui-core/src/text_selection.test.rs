@@ -26,7 +26,7 @@ fn style() -> TextStyle {
     TextStyle::new(16.0, Color::BLACK)
 }
 
-fn paragraph(content: &'static str) -> (Box<dyn LayoutItem>, NodeId) {
+pub(super) fn paragraph(content: &'static str) -> (Box<dyn LayoutItem>, NodeId) {
     let text = Text::new(move || content.to_string(), LayoutStyle::new(), style).unwrap();
     let node = text.layout_node();
     (box_item(text), node)
@@ -158,6 +158,16 @@ impl Page {
         self.holding(SHIFT, |page| page.click(at));
     }
 
+    /// The formatted version of what the primary modifier and C put on the clipboard, checked to say the very words `plain` does beside it.
+    pub(super) fn formatted(&mut self, plain: &str) -> String {
+        crate::test_support::take_copied();
+        self.chord('c');
+        let content = crate::test_support::take_content().expect("something is selected");
+        assert_eq!(content.text, plain);
+        let formatted = content.formatted.expect("a copy says what its words are");
+        formatted.html().to_owned()
+    }
+
     /// What the primary modifier and C put on the clipboard.
     pub(super) fn copied(&mut self) -> Option<String> {
         crate::test_support::take_copied();
@@ -185,13 +195,13 @@ fn rect(node: NodeId) -> Rect {
 }
 
 /// Where a press lands before a paragraph's first letter.
-fn start_of(node: NodeId) -> (f32, f32) {
+pub(super) fn start_of(node: NodeId) -> (f32, f32) {
     let r = rect(node);
     (r.x + 0.5, r.y + r.height / 2.0)
 }
 
 /// Where a press lands past a paragraph's last letter.
-fn end_of(node: NodeId) -> (f32, f32) {
+pub(super) fn end_of(node: NodeId) -> (f32, f32) {
     let r = rect(node);
     (r.x + r.width - 0.5, r.y + r.height / 2.0)
 }
@@ -208,11 +218,11 @@ pub(super) fn fresh() {
     crate::focus::clear();
 }
 
-fn column(children: Vec<Box<dyn LayoutItem>>) -> Container {
+pub(super) fn column(children: Vec<Box<dyn LayoutItem>>) -> Container {
     Container::new(LayoutStyle::new().flex_column().width(300.0), children).unwrap()
 }
 
-fn block(children: Vec<Box<dyn LayoutItem>>) -> Container {
+pub(super) fn block(children: Vec<Box<dyn LayoutItem>>) -> Container {
     column(children).selectable(|| true)
 }
 
@@ -772,7 +782,7 @@ fn a_paragraph_that_changed_places_is_copied_where_it_stands_now() {
     assert_eq!(selection_bands(&page), 2);
 }
 
-fn cells(role: Role, words: [&'static str; 3]) -> Container {
+pub(super) fn cells(role: Role, words: [&'static str; 3]) -> Container {
     let cells = words.map(|words| {
         let cell = Container::new(LayoutStyle::new().width(90.0), vec![paragraph(words).0]);
         box_item(cell.unwrap().role(role.clone()))

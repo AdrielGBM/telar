@@ -69,6 +69,7 @@ Clip
 ClipAxis
 ClipRadius
 Clipboard
+ClipboardContent
 ClippedItem
 CloseCause
 CloseRequest
@@ -86,6 +87,7 @@ ContrastPair
 ContrastShortfall
 ContrastUse
 ControlSize
+CopiedAs
 CurrentKind
 Cursor
 DEFAULT_URI_SCHEMES
@@ -148,6 +150,10 @@ FontTag
 FontVariations
 FontWeight
 ForcedColors
+FormattedElement
+FormattedRun
+FormattedText
+FormattedWriter
 FullscreenMode
 GestureVelocity
 GpuRedrawCheck
@@ -434,6 +440,7 @@ WindowEdge
 WindowPosition
 WindowRoot
 WorkerFuture
+absolute_address_of
 address_of
 after_settle
 amend_surface
@@ -465,6 +472,7 @@ confirm_top
 consumes
 contrast_shortfalls
 control_height
+copy_to_clipboard
 current_owner
 decimal_digit
 declare
@@ -614,7 +622,6 @@ scroll_viewports_of
 set_catalog
 set_children
 set_clipboard
-set_clipboard_text
 set_direction
 set_display
 set_font_family

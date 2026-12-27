@@ -12,7 +12,9 @@ fn long_text() -> String {
         )
     };
     let sections: String = (1..=SECTIONS).map(section).collect();
-    format!("To the [end](#part-{SECTIONS}), late.[^why]\n\n{sections}[^why]: The keys.\n")
+    format!(
+        "To the [end](#part-{SECTIONS}), late.[^why]\n\n3. **Three**\n4. - Deep\n\n   مرحبا\n\n> ![](https://example.com/q.png)\n\n{sections}[^why]: The keys.\n"
+    )
 }
 
 /// The long text in a scroll 400 px tall, building only what shows in it where it `is_virtualized`.
@@ -52,13 +54,15 @@ fn a_block_that_is_not_built_is_copied_as_one_that_is() {
             .find(|node| node.role == Role::Label);
         shown.click(&first.expect("words"));
         shown.press_with_primary('a');
-        shown.copied()
+        shown.copied_content()
     };
     let (whole, virtualized) = (copied(false), copied(true));
+    let text = &whole.text;
     assert!(
-        whole.contains("let a = 40;") && whole.contains("Logo\t40"),
-        "{whole}"
+        text.contains("let a = 40;") && text.contains("Logo\t40"),
+        "{text}"
     );
+    assert!(whole.formatted.is_some());
     assert_eq!(virtualized, whole);
 }
 

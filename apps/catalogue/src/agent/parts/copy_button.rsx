@@ -17,7 +17,7 @@ let face = IconContent::drawn(Children::one(move || {
     copy_face(CopyFaceProps::props().copied(copied).build())
 }));
 let copy = move |_: Press| {
-    set_clipboard_text(&untrack(|| words.get()));
+    copy_to_clipboard(untrack(|| words.get()));
     copied.set(true);
     said.update(|said| said.say(t!("answer.copied")));
     turn_back.call(());
