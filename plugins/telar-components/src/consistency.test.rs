@@ -282,8 +282,8 @@ struct Selection {
     role: Role,
     /// The drawn box's size at a given size.
     drawn: fn(ControlSize) -> (f32, f32),
-    /// The drawn box's corner, laid out at `rect`.
-    corner: fn(Rect) -> BorderRadius,
+    /// The drawn box's corner at a given size, laid out at `rect`.
+    corner: fn(ControlSize, Rect) -> BorderRadius,
 }
 
 fn selections() -> Vec<Selection> {
@@ -300,7 +300,7 @@ fn selections() -> Vec<Selection> {
             },
             role: Role::CheckBox,
             drawn: |size| (metrics::icon_size(size), metrics::icon_size(size)),
-            corner: |_| BorderRadius::all(Distinct.radius_item()),
+            corner: |size, _| BorderRadius::all(Distinct.radius_item() * size.scale()),
         },
         Selection {
             name: "radio",
@@ -317,7 +317,7 @@ fn selections() -> Vec<Selection> {
             },
             role: Role::Radio,
             drawn: |size| (metrics::icon_size(size), metrics::icon_size(size)),
-            corner: metrics::pill,
+            corner: |_, rect| metrics::pill(rect),
         },
         Selection {
             name: "switch",
@@ -334,7 +334,7 @@ fn selections() -> Vec<Selection> {
                 let (knob, inset) = (metrics::icon_size(size), metrics::gap_xs(size));
                 (knob * 2.0 + inset * 2.0, knob + inset * 2.0)
             },
-            corner: metrics::pill,
+            corner: |_, rect| metrics::pill(rect),
         },
     ]
 }
@@ -396,7 +396,7 @@ fn every_selection_control_stands_a_control_height_tall_with_a_box_scaled_to_the
                             selection.name
                         ));
                     }
-                    if radius != (selection.corner)(rect) {
+                    if radius != (selection.corner)(size, rect) {
                         failures.push(format!(
                             "`{}` at {size:?} rounds its box by {radius:?}",
                             selection.name

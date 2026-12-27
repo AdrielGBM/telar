@@ -18,8 +18,8 @@ pub struct CheckboxTokens {
     /// Side of the box at the regular size, scaled with the checkbox's own. `None` is [`metrics::icon_size`](crate::metrics::icon_size).
     #[token(or = shared::icon_size, scaled)]
     pub size: Option<f32>,
-    /// Corner radius of the box. `None` is the theme's `radius_item`.
-    #[token(or = shared::radius_item)]
+    /// Corner radius of the box at the regular size, scaled with the checkbox's own so the box keeps its shape. `None` is the theme's `radius_item`.
+    #[token(or = |size| shared::radius_item() * size.scale(), scaled)]
     pub radius: Option<f32>,
     /// Width of the box's frame. `None` is the theme's `border_width_strong`.
     #[token(or = shared::border_width_strong)]

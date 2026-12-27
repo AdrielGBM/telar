@@ -202,6 +202,34 @@ fn the_box_scales_with_the_checkbox_s_size() {
     }
 }
 
+/// A box whose corner kept its length as it shrank would close into the circle of a radio.
+#[test]
+fn the_box_keeps_its_shape_at_every_size() {
+    let corner_at = |size: ControlSize, tokens: Option<CheckboxTokens>| {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_theme(Squared {
+            item: 6.0,
+            checkboxes: tokens,
+        });
+        let mut props = checked(false);
+        props.size = size;
+        drawn(props).style.radius
+    };
+    let named = CheckboxTokens {
+        radius: Some(4.0),
+        ..CheckboxTokens::default()
+    };
+    for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
+        let scaled = |radius: f32| BorderRadius::all(radius * size.scale());
+        assert_eq!(corner_at(size, None), scaled(6.0), "{size:?}");
+        assert_eq!(
+            corner_at(size, Some(named.clone())),
+            scaled(4.0),
+            "{size:?}"
+        );
+    }
+}
+
 #[test]
 fn a_style_amendment_reshapes_the_box_checked_and_unchecked() {
     let round = |s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(5.0));

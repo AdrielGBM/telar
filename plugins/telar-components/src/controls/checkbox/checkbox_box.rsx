@@ -83,7 +83,7 @@ let framed = use_membership::<FramedContext>();
 row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
         fill:(box_fill(&look, $text.ink, lit(), $props.disabled)) stroke:(box_frame(&look, $text.ink, lit(), $props.disabled, $props.invalid))
         color:(mark_ink(&look, $text.ink, lit(), $props.disabled))
-        stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
+        stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(size), $tokens.size(size))) surface:props.style
     // The mark is always laid out and only inked while lit, so toggling never reflows.
     if $props.state == Toggled::Mixed
         fitted_mark name:Mark::Dash width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
