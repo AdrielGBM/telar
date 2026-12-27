@@ -33,7 +33,7 @@ use crate::strings;
 
 const OVERSCAN: usize = 4;
 
-/// Rows to choose one or several from, of any number, read by a screen reader as a list box, as a group of buttons in a `trigger` slot, or as a grid once a row holds an action.
+/// Rows to choose one or several from, of any number, read by a screen reader as a list box, as a group of buttons in a `trigger` slot, or as a grid once a row holds an action or is a link.
 ///
 /// Its rows are what its markup declares: [`item`](crate::item)s, each named by its `key:` or by the `key` of the loop it is written in, [`group`](crate::group)s of them under a heading, and [`separator`](crate::separator)s between them. Declaring a row builds nothing: the list lists every row from what its props say, and builds only the rows on screen and the row the keyboard's cursor is on, so two thousand rows cost what a screenful does.
 ///
@@ -41,11 +41,11 @@ const OVERSCAN: usize = 4;
 ///
 /// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where that is not `ink`; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
-/// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own: a list with one is a grid, each row a row of a cell named by its item's label, holding the link of an item with a `to`, and the cell of its action, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
+/// An option of a list box can hold nothing a reader presses, so a list with a row that does is a grid, each row a row of a cell named by its item's label. An item with a `to` holds a link in that cell: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses the row and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
 ///
 /// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end, a row naming the workspace a menu switches between, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron). There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
 ///
-/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). In a grid the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
+/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). Once a row holds an action the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
 #[derive(Props)]
 #[props(former(items = "write an `item` for each, in a `for` with a `key`", row = "write the `item` in a `for` with a `key`", selection_mode = "bind `selection:` to a `Selection::One` or a `Selection::Many`", selected = selection, selected_rows = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", on_selection_change = on_change, empty_label = "write an `empty_state slot:\"empty\"`", color = "the theme decides it"))]
 pub struct ListProps<K: RowKey> {
@@ -148,7 +148,7 @@ pub(crate) enum Shape {
     Cells,
 }
 
-/// What `rows` make the list, worked out again as they change: a grid once any row holds an action, else a group of buttons where the list `opens` what a `trigger` slot shows, else a list box. A list left with no rows keeps what it was, so taking its last row away leaves the keyboard where it was.
+/// What `rows` make the list, worked out again as they change: a grid once any row holds an action or is a link, which no option of a list box can be, else a group of buttons where the list `opens` what a `trigger` slot shows, else a list box. A list left with no rows keeps what it was, so taking its last row away leaves the keyboard where it was.
 fn shaped<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static, opens: bool) -> Memo<Shape> {
     let unacted = match opens {
         true => Shape::Buttons,
@@ -158,7 +158,7 @@ fn shaped<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static, opens: bool)
     memo(move || {
         let rows = rows();
         if rows.iter().any(|row| row.item().is_some()) {
-            was.set(match rows.iter().any(|row| acts(row)) {
+            was.set(match rows.iter().any(|row| acts(row) || goes(row)) {
                 true => Shape::Cells,
                 false => unacted,
             });
@@ -170,6 +170,11 @@ fn shaped<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static, opens: bool)
 /// Whether the row holds an action at its end.
 fn acts<K: RowKey>(row: &Row<K>) -> bool {
     row.item().is_some_and(|item| item.action.is_handed())
+}
+
+/// Whether the row holds the link its item is.
+fn goes<K: RowKey>(row: &Row<K>) -> bool {
+    row.item().is_some_and(|item| item.to.is_some())
 }
 
 /// The list as `shape` makes it of what `rows` reads.
@@ -381,12 +386,14 @@ impl<K: RowKey> Options<K> {
 
     fn on_key(&self, key: &Key, direction: Direction) -> bool {
         match self.shape {
-            Shape::Options | Shape::Buttons => self.option_key(key),
-            Shape::Cells => self.cell_key(key, direction),
+            Shape::Cells if self.shown().iter().any(|row| acts(row)) => {
+                self.cell_key(key, direction)
+            }
+            Shape::Options | Shape::Buttons | Shape::Cells => self.option_key(key),
         }
     }
 
-    /// What a key does to a list box or a group of buttons: walks its rows, chooses and activates them.
+    /// What a key does to a list whose rows are one cell each, a list box, a group of buttons or a grid of links: walks its rows, chooses and activates them.
     fn option_key(&self, key: &Key) -> bool {
         let rows = self.shown();
         if rows.is_empty() {
@@ -458,7 +465,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// What a key does to a grid of rows, as it does to a table's: the arrows walk its cells, across a row and on to the next at either end, and up and down its rows in the same column, stopping on a disabled row's action but not on its content; Home and End go to the first and the last cell of the row, with Ctrl or Command to the first and the last row. Enter and Space choose and activate a row from its content's cell, as in a list box, and press the control of an action's cell, which chooses nothing.
+    /// What a key does to a grid whose rows hold actions, as it does to a table's: the arrows walk its cells, across a row and on to the next at either end, and up and down its rows in the same column, stopping on a disabled row's action but not on its content; Home and End go to the first and the last cell of the row, with Ctrl or Command to the first and the last row. Enter and Space choose and activate a row from its content's cell, as in a list box, and press the control of an action's cell, which chooses nothing.
     fn cell_key(&self, key: &Key, direction: Direction) -> bool {
         let rows = self.shown();
         if rows.is_empty() {
@@ -744,7 +751,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// The option of a list box, or the button of a list in a `trigger` slot: named by its item's label and described by its detail, a link where the item has a `to`, chosen by a press, an option placed among the rows of its group and said chosen, a button said the current one of its set.
+    /// The option of a list box, or the button of a list in a `trigger` slot: named by its item's label and described by its detail, chosen by a press, an option placed among the rows of its group and said chosen, a button said the current one of its set.
     fn option(
         self: &Rc<Self>,
         row: &Row<K>,
@@ -754,10 +761,8 @@ impl<K: RowKey> Options<K> {
         let id = row.id.clone();
         let stop = RowCell::content(id.clone());
         let tint = row_tone(item.tone, self.tone);
-        let (label, detail, disabled, to) =
-            (item.label, item.detail, item.disabled, item.to.clone());
-        let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
-        let drawn = vec![self.content(&id, item, leaves)?];
+        let (label, detail, disabled) = (item.label, item.detail, item.disabled);
+        let drawn = vec![self.content(&id, item, false)?];
         let places = self.state.places().clone();
         let row_box = move || {
             let size = places.size();
@@ -768,7 +773,6 @@ impl<K: RowKey> Options<K> {
                     .pad_x(ListTokens::current().pad_x(size)),
             )
         };
-        let linked = to.is_some();
         let selected = self.selected(&id);
         let role = match self.shape {
             Shape::Buttons => Role::Button,
@@ -781,21 +785,14 @@ impl<K: RowKey> Options<K> {
                 .keyboard_cursor(self.ring(&stop))
                 .disabled(move || disabled.get())
                 .presented(role, self.reach(&stop))
-                .maybe_to(to)
-                .a11y_label(move || shared::link_name(label.get(), leaves))
+                .a11y_label(move || label.get())
                 .described(move || detail.as_ref().map(Reactive::get))
                 .on_press(self.press(&id))
                 .on_double_press(self.double_press(&stop));
         let built = match self.shape {
             Shape::Buttons => built.current(selected),
             Shape::Options | Shape::Cells => {
-                let built = built
-                    .positioned_by(move || place(shown))
-                    .toggled(selected.clone());
-                match linked {
-                    true => built.current(selected),
-                    false => built,
-                }
+                built.positioned_by(move || place(shown)).toggled(selected)
             }
         };
         self.claimed(stop.clone(), &built);
@@ -848,7 +845,8 @@ impl<K: RowKey> Options<K> {
                 .pad_end(if acted { 0.0 } else { pad })
         };
         let unavailable = disabled;
-        let content = StyledContainer::new(content_box(), |_| RectStyle::default(), vec![drawn])?
+        let rounded = |_| RectStyle::default().with_radius(ListTokens::current().radius().into());
+        let content = StyledContainer::new(content_box(), rounded, vec![drawn])?
             .styled_by(content_box)
             .keyboard_cursor(self.ring(&stop))
             .disabled(move || unavailable.get())

@@ -312,11 +312,12 @@ list selection:(signal(Some("design"))) label:"Editor" width:260 height:200
 
 [play]
 let page = |name| by_role(Role::Link(Link::default())).named(name);
-canvas.expect(by_role(Role::ListBox).named("Editor"))?;
+canvas.expect(by_role(Role::Grid).named("Editor"))?;
 canvas.click(page("Prototype"))?;
 canvas.expect_followed(Location::root().segment("prototype"))?;
 canvas.press(Key::Named(NamedKey::End))?;
-canvas.expect_cursor(page("Help center (external link)"))?;
+canvas.expect(page("Help center (external link)"))?;
+canvas.expect_cursor(by_role(Role::GridCell).named("Help center"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_followed(external("https://example.com/help"))?;
 canvas.expect_accessible()?;

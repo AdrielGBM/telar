@@ -1004,32 +1004,32 @@ its own, and the header says which way the rows are sorted (`aria-sort`, `sorted
 | Desktop | AccessKit `Table`, its rows and `Cell`s, with the row and column counts and indexes a grid has. |
 | Terminal | `Plans, table`, then each row's cells by their words. |
 
-## Rows that hold an action
+## Rows that hold an action or a link
 
-A row a person chooses holds nothing else a reader can press: an `option` or a `treeitem` takes no control inside it.
-So a `list` any of whose items holds an `action`, and a `tree_view` handed one, are grids instead, decided by what
-the caller hands them as a `table`'s role is. A list's grid is a `grid` of `row`s, a tree's a `treegrid` of `row`s
-that say their level, their place and whether they are open, as its items would. Each row holds a `gridcell` named
-by the row's label, which the cursor chooses the row from (holding the link of an item with a `to`, and a tree's
-checkbox, a `checkbox` there since a grid's row carries no check), then a `gridcell` for each control of the action,
-named by it as a `<td>` is by what it holds: each control written in the `action` slot is a cell of its own, and one
-box holding two controls is refused as the row builds, the error naming the fix. Every control a person presses
-joins the grid this way, a `button`, a `switch`, a `checkbox`, a `link` or a filter `tag` alike (`PartMember`, see
-docs/plugins.md), and so does a control that types or walks keys of its own, a text field, a number input, a slider,
-a select, a combobox, a radio group, a toggle group or a date, time or color input: none is a Tab stop beside the
-grid.
+A row a person chooses holds nothing else a reader can press: an `option` or a `treeitem` takes no control inside
+it. So a `list` any of whose items holds an `action` or goes somewhere with a `to`, and a `tree_view` handed an
+`action`, are grids instead, decided by what the caller hands them as a `table`'s role is. A list's grid is a `grid`
+of `row`s, a tree's a `treegrid` of `row`s that say their level, their place and whether they are open, as its items
+would. Each row holds a `gridcell` named by the row's label, which the cursor chooses the row from (holding the link
+of an item with a `to`, and a tree's checkbox, a `checkbox` there since a grid's row carries no check), then a
+`gridcell` for each control of the action, named by it as a `<td>` is by what it holds: each control written in the
+`action` slot is a cell of its own, and one box holding two controls is refused as the row builds, the error naming
+the fix. Every control a person presses joins the grid this way, a `button`, a `switch`, a `checkbox`, a `link` or a
+filter `tag` alike (`PartMember`, see docs/plugins.md), and so does a control that types or walks keys of its own, a
+text field, a number input, a slider, a select, a combobox, a radio group, a toggle group or a date, time or color
+input: none is a Tab stop beside the grid.
 
 The grid stays the one Tab stop: the cursor walks onto each control itself, so a reader hears it by its own role and
 name, and Enter or Space presses it without choosing the row, as a press anywhere on its cell does. Left and Right
-walk across a row, a list's going on to the next row or back to the one before at either end and a tree's opening
-and shutting its branches from the node's cell first; Up and Down keep the column, resting on the nearest control
-a row has there; Home and End go to the row's first and last cell, and with Ctrl or Command to the first and last
-row, as in a table walked as a grid. A disabled row's content cell is passed over, and heard disabled, while the
-controls of its action stay as they are, so the cursor stops on those that are not disabled; a disabled control is
-passed over wherever it stands. A reader that moves to a control itself, as a desktop reader's own navigation does,
-moves the grid's cursor onto its cell and the keyboard onto the grid, as a toolbar's item does, and a hint around a
-control shows while the cursor rests on it, as it shows for a focused control. A list's groups are `rowgroup`s
-named by their headings, the rows inside them keeping their places among all the grid's.
+walk across a row that holds actions, a list's going on to the next row or back to the one before at either end and
+a tree's opening and shutting its branches from the node's cell first; Up and Down keep the column, resting on the
+nearest control a row has there; Home and End go to the row's first and last cell, and with Ctrl or Command to the
+first and last row, as in a table walked as a grid. A disabled row's content cell is passed over, and heard
+disabled, while the controls of its action stay as they are, so the cursor stops on those that are not disabled; a
+disabled control is passed over wherever it stands. A reader that moves to a control itself, as a desktop reader's
+own navigation does, moves the grid's cursor onto its cell and the keyboard onto the grid, as a toolbar's item does,
+and a hint around a control shows while the cursor rests on it, as it shows for a focused control. A list's groups
+are `rowgroup`s named by their headings, the rows inside them keeping their places among all the grid's.
 
 A control that keeps the keyboard is a cell the grid enters, as an editable cell of a grid is. While the cursor rests
 on it a reader hears the control it would enter, by its role, name and value: a radio group's checked radio, a
