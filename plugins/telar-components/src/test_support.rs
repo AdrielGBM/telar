@@ -509,8 +509,7 @@ pub(crate) fn find_text(cmds: &[telar::DrawCommand], needle: &str) -> bool {
         .any(|c| matches!(c, telar::DrawCommand::Text { text, .. } if text.as_ref() == needle))
 }
 
-/// The paint each icon `cmds` draw is inked in: its artwork's fills and strokes where `telar-icons` draws it.
-#[cfg(feature = "icons")]
+/// The paint each icon `cmds` draw is inked in: its artwork's fills and strokes.
 pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
     cmds.iter()
         .flat_map(|c| match c {
@@ -520,21 +519,6 @@ pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
             _ => [None, None],
         })
         .flatten()
-        .collect()
-}
-
-/// The paint each icon `cmds` draw is inked in: its stand-in glyph's color where no icon set is built in.
-#[cfg(not(feature = "icons"))]
-pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
-    cmds.iter()
-        .filter_map(|c| match c {
-            telar::DrawCommand::Text { text, style, .. }
-                if text.as_ref() == crate::shared::glyph_for("lucide:search") =>
-            {
-                Some(style.color)
-            }
-            _ => None,
-        })
         .collect()
 }
 

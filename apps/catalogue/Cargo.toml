@@ -35,7 +35,7 @@ tooling = [
 
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }
-telar-components = { workspace = true, features = ["icons"] }
+telar-components = { workspace = true }
 telar-devtools = { workspace = true }
 telar-i18n = { workspace = true }
 telar-icons = { workspace = true }

@@ -559,7 +559,7 @@ pub(crate) struct FittedMarkProps {
     pub name: Reactive<Mark>,
 }
 
-/// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon, as [`mark`] is.
+/// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn as large as an icon, as [`mark`] is.
 pub(crate) fn fitted_mark(props: FittedMarkProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let FittedMarkProps { name } = props;
     marks::filling_mark(move || name.get(), |text| text.color)
@@ -568,9 +568,9 @@ pub(crate) fn fitted_mark(props: FittedMarkProps) -> Result<Box<dyn LayoutItem>,
 /// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`IconContent::drawn`].
 #[derive(Clone)]
 pub enum IconContent {
-    /// An icon from a set: under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
+    /// An icon from a set, drawn as the `icon` tag of `telar-icons` draws it.
     Icon(IconName),
-    /// One of the catalog's marks, drawn as the marks are in every build, or as the icon the theme maps it to.
+    /// One of the catalog's marks, drawn as the theme maps it.
     Mark(Mark),
     /// What the caller builds, centered in the square an icon stands in with no padding of its own, so its size says how far it stands from the control's edge: a disc of a color a swatch offers, a preview of a style.
     Drawn(telar::Children),
@@ -661,7 +661,6 @@ fn centered(content: telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError
     Ok(box_item(place))
 }
 
-#[cfg(feature = "icons")]
 fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_icons::{IconProps, icon as draw};
 
@@ -671,77 +670,6 @@ fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, L
             .icon_size(Reactive::of(move || size.side()))
             .build(),
     )
-}
-
-#[cfg(not(feature = "icons"))]
-fn drawn(icon: IconName, size: IconContentSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    use telar::{Accessible, JustifyContent, Text, TextWrap, children};
-
-    let text = match &size {
-        IconContentSize::Control(size) => *size,
-        IconContentSize::InText(_) => ControlSize::Regular,
-    };
-    let glyph = Text::declaring(
-        move || glyph_for(&icon.id()).to_string(),
-        LayoutStyle::new(),
-        move |t| control_text(text, t, 1.0).with_text_wrap(TextWrap::NoWrap),
-    )?;
-    let framed = move || {
-        let side = size.side();
-        LayoutStyle::row()
-            .align(AlignItems::CENTER)
-            .justify(JustifyContent::CENTER)
-            .width(side)
-            .height(side)
-            .shrink(0.0)
-    };
-    let frame = Container::new(framed(), children![glyph])?;
-    telar::style_follows(frame.layout_node(), framed);
-    Ok(box_item(frame.a11y_hidden()))
-}
-
-/// The Unicode stand-in for an icon id, read by its name alone so any set's `search` draws the same glyph. A name with no stand-in draws a dot rather than nothing, so the control still has a body.
-#[cfg(any(test, not(feature = "icons")))]
-pub(crate) fn glyph_for(icon: &str) -> &'static str {
-    let name = icon.rsplit(':').next().unwrap_or(icon);
-    match name {
-        "search" | "magnifying-glass" | "zoom" => "⚲",
-        "close" | "x" | "cross" => "✕",
-        "plus" | "add" => "+",
-        "minus" | "remove" => "−",
-        "check" | "done" => "✓",
-        "settings" | "cog" | "gear" => "⚙",
-        "menu" => "☰",
-        "ellipsis" | "more-horizontal" | "dots-horizontal" => "…",
-        "ellipsis-vertical" | "more-vertical" | "dots-vertical" => "⋮",
-        "play" => "▶",
-        "pause" => "‖",
-        "stop" | "square" => "■",
-        "circle" => "●",
-        "refresh" | "rotate-cw" | "reload" => "↻",
-        "undo" | "rotate-ccw" => "↺",
-        "chevron-left" => "‹",
-        "chevron-right" => "›",
-        "chevron-up" => "˄",
-        "chevron-down" => "˅",
-        "arrow-left" => "←",
-        "arrow-right" => "→",
-        "arrow-up" => "↑",
-        "arrow-down" => "↓",
-        "external-link" | "square-arrow-out-up-right" | "arrow-up-right" | "open-in-new" => "↗",
-        "link" => "⚯",
-        "home" | "house" => "⌂",
-        "pencil" | "edit" => "✎",
-        "alert" | "warning" | "triangle-alert" => "⚠",
-        "panel-left" | "sidebar" => "◧",
-        "star" => "★",
-        "info" => "ℹ",
-        "copy" => "❐",
-        "grid" | "layout-grid" | "grid-3x3" => "▦",
-        "sun" => "☀",
-        "moon" => "☾",
-        _ => "•",
-    }
 }
 
 /// The state a control is bound to when `selected` or `on_toggle` makes it a toggle: the caller's `selected`, or a state of its own that starts off. `None` while neither is given, for a control that does not toggle.

@@ -29,9 +29,9 @@ pub(crate) struct Props {
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
-/// The side of the mark in a box of side `side`: inset from the box's edge by the gap between the parts of a control.
+/// The side of the square the mark is drawn in inside a box of side `side`: inset from the box's edge by half the gap between the parts of a control, an icon having air of its own round its drawing.
 fn mark_side(side: f32, size: ControlSize) -> f32 {
-    (side - shared::gap_sm(size) * 2.0).max(0.0)
+    (side - shared::gap_sm(size)).max(0.0)
 }
 
 /// What a disabled box is filled with while on: the theme's `muted` as a wash, as a disabled filled button is.

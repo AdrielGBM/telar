@@ -7,7 +7,7 @@ use renderer_assets::SvgData;
 
 /// An icon, as a prop that names one is given it: an id baked ahead of time, or one left to resolve as the application runs.
 ///
-/// It is the same type in every build, so a prop's type never depends on which crate draws it: `telar-icons` draws the artwork, and a widget built without it can still read the id, such as to draw a stand-in glyph.
+/// It is the same type in every build, so a prop's type never depends on which crate draws it: `telar-icons` draws the artwork, and a widget that draws none can still read the id.
 ///
 /// Written in `.rsx` as `name:"mdi:home"` or `icon:"mdi:home"`. Where `[telar.icons]` bakes, the transpiler hands the prop the triple the artifact holds for that literal, `("mdi:home", Arc<SvgData>, monochrome)`, and it becomes [`Baked`](Self::Baked); a bare name written where `[telar.icons] default_set` is configured arrives already read in that set. Anywhere else — a signal, an expression, a package that bakes nothing — it is the id as written, [`Named`](Self::Named), for a runtime source to resolve.
 #[derive(Clone)]

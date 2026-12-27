@@ -33,9 +33,6 @@ all-features = true
 
 default = []
 
-## Draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids and draw a Unicode stand-in read from the icon's name.
-icons = ["dep:telar-icons"]
-
 ## Draws a thumbnail of a picture an `attachment` is handed as a `PickedFile`, read from the file and decoded through `telar-dynamic`'s PNG and JPEG decoder; without it, and for a file it cannot decode, the attachment draws the mark for a picture.
 pictures = ["dep:telar-dynamic"]
 
@@ -43,7 +40,7 @@ pictures = ["dep:telar-dynamic"]
 telar = { workspace = true, features = ["highlight", "runtime", "svg"] }
 telar-dynamic = { workspace = true, features = ["image"], optional = true }
 telar-i18n = { workspace = true }
-telar-icons = { workspace = true, optional = true }
+telar-icons = { workspace = true }
 
 anstyle-parse = "1.0.0"
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }

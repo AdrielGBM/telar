@@ -89,7 +89,9 @@ impl Mounted {
         self.tree
             .commands()
             .iter()
-            .filter(|command| matches!(command, DrawCommand::Path { .. }))
+            .filter(|command| {
+                matches!(command, DrawCommand::PushElement { element } if element.semantics.role == Role::Drawing)
+            })
             .count()
     }
 }

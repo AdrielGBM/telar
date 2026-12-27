@@ -2,11 +2,11 @@
 //!
 //! An application depends on it beside `telar`. Every widget is in every build, and an application links only the ones it calls; a feature brings in a dependency, and none is on by default:
 //!
-//! - `icons`: draws `icon:"set:name"` ids through `telar-icons`, baked with the application. Without it, icon buttons and icon tabs take the same ids, a [`telar::IconName`] in every build, and draw a Unicode stand-in read from the icon's name. The icons a theme maps marks to ([`MarkTokens`]) are drawn through it too; without it, those marks stay drawn.
+//! - `pictures`: draws a thumbnail of the picture an `attachment` is handed as a file.
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-components = { version = "0.2.5", features = ["icons"] }
+//! telar-components = "0.2.5"
 //!
 //! # telar.toml
 //! [telar]
@@ -14,6 +14,8 @@
 //! ```
 //!
 //! The prelude entry is what lets `.rsx` call `button` or `dialog` without a `use`: generated code glob-imports it after `telar`'s own items.
+//!
+//! The marks its widgets draw, a caret, a tick, a cross ([`Mark`]), are icons of the [Lucide](https://lucide.dev) set, baked with the catalog, so they need no icon set of the application's; a theme maps any of them to an icon of its own with [`MarkTokens`]. Their notice is in the one every application built with the catalog ships, and `telar_icons::licenses()` reads.
 //!
 //! **Keep this crate on the same version as `telar`.** Every kernel type a widget here takes or returns is reached through the facade, so a mismatch resolves two copies of the kernel and a widget built here stops being the `LayoutItem` a tree over there accepts — a type error naming one trait twice. It is the same lockstep `telar` and `telar-macros` already have, and for the same reason.
 

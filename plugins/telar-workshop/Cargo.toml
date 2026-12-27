@@ -26,7 +26,7 @@ include = [
 
 [dependencies]
 telar = { workspace = true, features = ["previews"] }
-telar-components = { workspace = true, features = ["icons"] }
+telar-components = { workspace = true }
 telar-devtools = { workspace = true }
 telar-icons = { workspace = true }
 telar-markdown = { workspace = true }

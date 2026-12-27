@@ -1,13 +1,9 @@
 use telar::testing::Scoped;
-use telar::{
-    AlignItems, ComponentList, Container, Direction, DrawCommand, LayoutStyle, PathVerb, Role,
-    signal,
-};
+use telar::{AlignItems, ComponentList, Container, DrawCommand, PathVerb, Point, signal};
 
 use super::*;
-use crate::{CheckboxProps, checkbox};
-#[cfg(feature = "icons")]
-use crate::{SpinnerProps, TagProps, spinner, tag};
+use crate::shared::{MarkProps, mark};
+use crate::{CheckboxProps, SpinnerProps, TagProps, checkbox, spinner, tag};
 
 #[derive(Clone)]
 struct Marked(MarkTokens);
@@ -22,8 +18,9 @@ fn mapping(icons: impl IntoIterator<Item = (Mark, IconName)>) -> Marked {
     Marked(icons.into_iter().collect())
 }
 
+/// A theme that draws a check as the catalog draws a dash, so one is told from the other.
 fn check_as_an_icon() -> Marked {
-    mapping([(Mark::Check, telar::icon!("lucide:check"))])
+    mapping([(Mark::Check, telar::icon!("lucide:minus"))])
 }
 
 /// What `build` makes, laid out alone in a row of a 200 × 100 window.
@@ -43,6 +40,16 @@ fn shown_under(
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(theme);
     shown(build)
+}
+
+fn mixed_box() -> Box<dyn LayoutItem> {
+    checkbox(
+        CheckboxProps::props()
+            .label("Snap to grid")
+            .indeterminate(true)
+            .build(),
+    )
+    .unwrap()
 }
 
 fn checked_box() -> Box<dyn LayoutItem> {
@@ -123,97 +130,62 @@ fn heard(tree: &ComponentList) -> Vec<(Role, String)> {
 }
 
 #[test]
-fn a_mark_the_theme_leaves_out_stays_drawn() {
-    let indeterminate = || {
-        checkbox(
-            CheckboxProps::props()
-                .label("Export all layers")
-                .indeterminate(true)
-                .build(),
-        )
-        .unwrap()
-    };
-    let drawn = outline(&shown_under(mapping([]), indeterminate));
-    let beside_a_mapped_check = outline(&shown_under(check_as_an_icon(), indeterminate));
-    assert!(same_shape(&beside_a_mapped_check, &drawn));
+fn a_mark_the_theme_leaves_out_stays_the_catalogs() {
+    let own = outline(&shown_under(mapping([]), mixed_box));
+    let beside_a_mapped_check = outline(&shown_under(check_as_an_icon(), mixed_box));
+    assert_eq!(beside_a_mapped_check, own);
 }
 
-#[cfg(feature = "icons")]
-fn icon_alone(name: IconName) -> Scoped<ComponentList> {
-    crate::test_support::fresh_layout_runtime();
-    shown(|| {
-        telar_icons::icon(
-            telar_icons::IconProps::props()
-                .name(name)
-                .icon_size(24.0)
-                .build(),
-        )
-        .unwrap()
-    })
-}
-
-#[cfg(feature = "icons")]
 #[test]
-fn a_mapped_mark_draws_its_icon_in_place_of_the_strokes() {
-    let drawn = outline(&shown_under(mapping([]), checked_box));
+fn a_mapped_mark_draws_its_icon_where_the_catalogs_own_would_stand() {
+    let own = outline(&shown_under(mapping([]), checked_box));
     let mapped = outline(&shown_under(check_as_an_icon(), checked_box));
-    let icon = outline(&icon_alone(telar::icon!("lucide:check")));
-    assert!(same_shape(&mapped, &icon), "the check is the icon's");
-    assert!(!same_shape(&mapped, &drawn), "and no longer the drawn one");
+    let dash = outline(&shown_under(mapping([]), mixed_box));
+    assert_eq!(mapped, dash, "the check is the dash's icon");
+    assert_ne!(mapped, own, "and no longer the catalog's");
 }
 
-#[cfg(feature = "icons")]
 #[test]
 fn every_component_showing_a_mapped_mark_draws_the_icon() {
-    let icon = outline(&icon_alone(telar::icon!("lucide:check")));
-    let filter = outline(&shown_under(check_as_an_icon(), || {
-        tag(TagProps::props()
-            .label("Frames")
-            .selected(signal(true))
-            .build())
-        .unwrap()
-    }));
-    let box_ = outline(&shown_under(check_as_an_icon(), checked_box));
-    assert!(same_shape(&filter, &icon), "a selected filter");
-    assert!(same_shape(&box_, &icon), "a checked box");
+    let filter = |theme: Marked| {
+        outline(&shown_under(theme, || {
+            tag(TagProps::props()
+                .label("Frames")
+                .selected(signal(true))
+                .build())
+            .unwrap()
+        }))
+    };
+    let dash = outline(&shown(|| lone(Mark::Dash)));
+    let mapped = filter(check_as_an_icon());
+    assert!(same_shape(&mapped, &dash), "a selected filter: {mapped:?}");
+    assert!(!same_shape(&filter(mapping([])), &dash));
 }
 
-#[cfg(not(feature = "icons"))]
-#[test]
-fn without_the_icons_feature_a_mapped_mark_stays_drawn() {
-    let drawn = outline(&shown_under(mapping([]), checked_box));
-    let mapped = outline(&shown_under(check_as_an_icon(), checked_box));
-    assert!(same_shape(&mapped, &drawn));
-}
-
-#[cfg(feature = "icons")]
 #[test]
 fn a_mark_follows_the_theme_mapping_it_and_letting_it_go() {
-    let icon = outline(&icon_alone(telar::icon!("lucide:check")));
+    let dash = outline(&shown_under(mapping([]), mixed_box));
     let tree = shown_under(mapping([]), checked_box);
-    let drawn = outline(&tree);
+    let own = outline(&tree);
 
     telar::set_theme(check_as_an_icon());
-    assert!(same_shape(&outline(&tree), &icon), "redrawn as the icon");
+    assert_eq!(outline(&tree), dash, "redrawn as the icon");
 
     telar::set_theme(mapping([]));
-    assert!(same_shape(&outline(&tree), &drawn), "and drawn again");
+    assert_eq!(outline(&tree), own, "and as the catalog's again");
 }
 
-#[cfg(feature = "icons")]
 #[test]
-fn a_mapped_mark_is_inked_as_the_drawn_one_and_unseen_where_it_is() {
+fn a_mapped_mark_is_inked_as_the_catalogs_and_unseen_where_it_is() {
     let inks = |tree: &ComponentList| crate::test_support::icon_inks(&tree.commands());
-    let drawn = inks(&shown_under(mapping([]), checked_box));
+    let own = inks(&shown_under(mapping([]), checked_box));
     let mapped = inks(&shown_under(check_as_an_icon(), checked_box));
-    assert_eq!(drawn.len(), 1, "{drawn:?}");
-    assert!(!mapped.is_empty());
-    assert!(mapped.iter().all(|ink| *ink == drawn[0]), "{mapped:?}");
+    assert!(!own.is_empty());
+    assert_eq!(mapped, own);
 
     let unchecked = inks(&shown_under(check_as_an_icon(), || {
         checkbox(CheckboxProps::props().label("Snap to grid").build()).unwrap()
     }));
-    assert!(!unchecked.is_empty());
     assert!(
         unchecked
             .iter()
@@ -230,11 +202,11 @@ fn forward_in(direction: Direction, theme: Marked) -> Vec<Point> {
 }
 
 fn forward_as_an_icon() -> Marked {
-    mapping([(Mark::ChevronForward, telar::icon!("lucide:chevron-right"))])
+    mapping([(Mark::ChevronForward, telar::icon!("lucide:play"))])
 }
 
 #[test]
-fn a_mark_along_the_line_is_mirrored_right_to_left_drawn_or_mapped() {
+fn a_mark_along_the_line_is_mirrored_right_to_left_mapped_or_not() {
     for theme in [mapping([]), forward_as_an_icon()] {
         let ltr = forward_in(Direction::Ltr, theme.clone());
         let rtl = forward_in(Direction::Rtl, theme);
@@ -243,14 +215,10 @@ fn a_mark_along_the_line_is_mirrored_right_to_left_drawn_or_mapped() {
     }
 }
 
-#[cfg(feature = "icons")]
 #[test]
 fn a_mapped_chevron_is_its_icon_left_to_right() {
-    let icon = outline(&icon_alone(telar::icon!("lucide:chevron-right")));
-    assert!(same_shape(
-        &forward_in(Direction::Ltr, forward_as_an_icon()),
-        &icon
-    ));
+    let play = outline(&shown_under(mapping([]), || lone(Mark::Play)));
+    assert_eq!(forward_in(Direction::Ltr, forward_as_an_icon()), play);
 }
 
 #[test]
@@ -272,10 +240,12 @@ fn a_mapped_mark_stays_unheard() {
     assert_eq!(mapped, drawn);
 }
 
-#[cfg(feature = "icons")]
 #[test]
 fn a_spinner_turns_the_icon_its_arc_is_mapped_to() {
-    let icon = outline(&icon_alone(telar::icon!("lucide:rotate-cw")));
+    let icon = outline(&shown_under(mapping([]), || {
+        let icon = telar_icons::IconProps::props().name(telar::icon!("lucide:rotate-cw"));
+        telar_icons::icon(icon.build()).unwrap()
+    }));
     let tree = shown_under(
         mapping([(Mark::Arc, telar::icon!("lucide:rotate-cw"))]),
         || {
@@ -325,7 +295,7 @@ fn words_after(theme: Marked, shape: Mark) -> f32 {
 }
 
 #[test]
-fn every_mark_stands_in_the_square_of_its_icon_size_drawn_or_mapped() {
+fn every_mark_stands_in_the_square_of_its_icon_size_mapped_or_not() {
     let side = icon_size(ControlSize::Regular);
     for shape in [
         Mark::ChevronDown,
@@ -333,9 +303,9 @@ fn every_mark_stands_in_the_square_of_its_icon_size_drawn_or_mapped() {
         Mark::Close,
         Mark::Info,
     ] {
-        assert_eq!(words_after(mapping([]), shape), side, "{shape:?} drawn");
+        assert_eq!(words_after(mapping([]), shape), side, "{shape:?}");
     }
-    let mapped = mapping([(Mark::ChevronDown, telar::icon!("lucide:chevron-down"))]);
+    let mapped = mapping([(Mark::ChevronDown, telar::icon!("lucide:star"))]);
     assert_eq!(
         words_after(mapped, Mark::ChevronDown),
         side,
@@ -343,25 +313,113 @@ fn every_mark_stands_in_the_square_of_its_icon_size_drawn_or_mapped() {
     );
 }
 
-/// The mark of each kind of file is the page of a file with what sets the kind apart drawn on it, so no two kinds look alike.
+const MARKS: [Mark; 35] = [
+    Mark::ChevronDown,
+    Mark::ChevronUp,
+    Mark::ChevronForward,
+    Mark::ChevronBack,
+    Mark::Close,
+    Mark::Check,
+    Mark::Dash,
+    Mark::Plus,
+    Mark::Ellipsis,
+    Mark::Minimize,
+    Mark::Maximize,
+    Mark::Restore,
+    Mark::Ring,
+    Mark::Arc,
+    Mark::Search,
+    Mark::Calendar,
+    Mark::Clock,
+    Mark::External,
+    Mark::PanelStart,
+    Mark::PanelEnd,
+    Mark::Eye,
+    Mark::EyeStruck,
+    Mark::Play,
+    Mark::Pause,
+    Mark::Retry,
+    Mark::File,
+    Mark::Image,
+    Mark::Audio,
+    Mark::Video,
+    Mark::Archive,
+    Mark::Document,
+    Mark::Info,
+    Mark::Success,
+    Mark::Warning,
+    Mark::Danger,
+];
+
+/// A dash and the control that sends a window away are the one level stroke; no other two marks look alike.
 #[test]
-fn each_kind_of_file_is_a_page_with_its_own_sign_on_it() {
-    crate::test_support::fresh_layout_runtime();
-    let page = outline(&shown(|| lone(Mark::File)));
-    let kinds = [Mark::Audio, Mark::Video, Mark::Archive, Mark::Document];
-    let drawn: Vec<Vec<Point>> = kinds
-        .iter()
-        .map(|kind| outline(&shown(|| lone(*kind))))
+fn no_two_marks_look_alike() {
+    let drawn: Vec<(Mark, Vec<Point>)> = MARKS
+        .into_iter()
+        .map(|shape| {
+            (
+                shape,
+                outline(&shown_under(mapping([]), move || lone(shape))),
+            )
+        })
         .collect();
-    for (kind, points) in kinds.iter().zip(&drawn) {
-        assert!(
-            points.len() > page.len() && points[..page.len()] == page[..],
-            "{kind:?} is a page with more on it"
-        );
-    }
-    for (at, points) in drawn.iter().enumerate() {
-        for other in &drawn[at + 1..] {
-            assert_ne!(points, other);
+    for (at, (shape, points)) in drawn.iter().enumerate() {
+        assert!(!points.is_empty(), "{shape:?} is drawn");
+        for (other, others) in &drawn[at + 1..] {
+            let is_one_stroke = (*shape, *other) == (Mark::Dash, Mark::Minimize);
+            assert_eq!(points == others, is_one_stroke, "{shape:?} and {other:?}");
         }
     }
+}
+
+#[test]
+fn every_mark_is_stroked_in_whole_pixels_of_its_surface() {
+    crate::test_support::fresh_layout_runtime();
+    for density in [1.0, 1.5, 2.0] {
+        telar::backend::set_surface_scale_factor(density);
+        for (shape, size) in MARKS.into_iter().flat_map(|shape| {
+            [ControlSize::Small, ControlSize::Regular, ControlSize::Large].map(|size| (shape, size))
+        }) {
+            let tree = shown(|| mark(MarkProps::props().name(shape).size(size).build()).unwrap());
+            for command in tree.commands().iter() {
+                let DrawCommand::Path { style, .. } = command else {
+                    continue;
+                };
+                let width = style.stroke.expect("a mark is drawn in strokes").width * density;
+                assert!(
+                    width >= 1.0 && (width - width.round()).abs() < 0.001,
+                    "{shape:?} {size:?} at {density}: {width}"
+                );
+            }
+        }
+    }
+    telar::backend::set_surface_scale_factor(1.0);
+}
+
+#[derive(Clone)]
+struct Weighted(IconTokens);
+
+impl telar::ThemeTokens for Weighted {
+    fn register_extensions(&self, extensions: &mut telar::ThemeExtensions) {
+        extensions.insert(self.0);
+    }
+}
+
+#[test]
+fn a_mark_is_as_heavy_as_the_theme_draws_every_icon() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_theme(Weighted(IconTokens {
+        stroke_width: Some(3.0),
+        stroke_in_pixels: Some(true),
+    }));
+    let tree = shown(|| lone(Mark::Check));
+    let widths: Vec<f32> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { style, .. } => Some(style.stroke?.width),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(widths, vec![3.0]);
 }

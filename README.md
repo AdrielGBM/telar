@@ -337,7 +337,7 @@ Everything here is either always present or one word away. Nothing is bundled.
 - **Keyboard** — each focusable control declares the keys it keeps, so a browser build shares Tab and scrolling with the host page instead of fighting it for them. → [docs/keyboard.md](docs/keyboard.md)
 - **Internationalization** — translation catalogs baked at build time; `t!` validates keys and arguments at compile time. A locale is a `LocaleTag`, a BCP 47 tag read once into its canonical casing wherever it enters (a catalog file name, `telar.toml`, an address, the platform), so `en_us`, `EN-US` and `en-US` are one locale everywhere and a tag that does not parse is an error where it is read; `locale_tag!("es-CL")` checks one written in source at compile time. Full CLDR plural rules and locale-aware number and date formatting are in the plugin [`telar-i18n`](plugins/telar-i18n).
 - **Two renderers** — a CPU rasterizer on `tiny-skia` and a GPU one on `wgpu`, behind the same drawing vocabulary. `desktop` and `android` bring both, and `backend = "auto"` picks per machine.
-- **A widget catalog** — buttons, fields, selects, menus, dialogs, tabs, sliders, and the rest — in the plugin [`telar-components`](plugins/telar-components): add it, with `icons` to draw icons through `telar-icons`, and list it as a `prelude` in `telar.toml`. → [docs/targets.md](docs/targets.md#the-rest-of-the-features)
+- **A widget catalog** — buttons, fields, selects, menus, dialogs, tabs, sliders, and the rest — in the plugin [`telar-components`](plugins/telar-components): add it and list it as a `prelude` in `telar.toml`. → [docs/targets.md](docs/targets.md#the-rest-of-the-features)
 - **Navigation** — a reactive page stack with animated transitions, or one stack per tab, that follows the app's address — in the plugin [`telar-navigate`](plugins/telar-navigate): add it and list it as a `prelude` in `telar.toml`. A tab can wrap its pages in UI of the app's own that lives as long as the tab. → [docs/navigation.md](docs/navigation.md), [docs/targets.md](docs/targets.md#the-rest-of-the-features)
 - **Location** — one address per app on every target: browser history with scroll restoration, `--location` deep links remembered between runs, Android `ACTION_VIEW` and the back button. → [docs/location.md](docs/location.md)
 - **Surface title** — the window, tab, recents label or terminal title is derived from the app's title, the current route's title and the locale, and follows all three. → [docs/surface-title.md](docs/surface-title.md)
@@ -384,7 +384,7 @@ Two exceptions. [`cargo-telar`](crates/tools/cargo-telar) is a binary you instal
 
 | Plugin | What it adds |
 | --- | --- |
-| [`telar-components`](plugins/telar-components) | The widget catalog, every widget in every build. No default features; `icons` draws icon ids through `telar-icons` |
+| [`telar-components`](plugins/telar-components) | The widget catalog, every widget in every build. Its marks are icons baked with it. No default features; `pictures` draws the thumbnail of an attached picture |
 | [`telar-navigate`](plugins/telar-navigate) | The page stack: `Navigator`, the host that animates between pages, per-tab stacks |
 | [`telar-markdown`](plugins/telar-markdown) | Markdown drawn in the catalog's look, whole or as it arrives: `markdown`; and read into blocks an application can walk: `MarkdownDocument` |
 | [`telar-grammars`](plugins/telar-grammars) | Languages for `code_view` and the code of a `markdown` to color: `common`, `all`, or one at a time, linked only where they are named |
@@ -401,7 +401,7 @@ Two exceptions. [`cargo-telar`](crates/tools/cargo-telar) is a binary you instal
 **Adding one.** Add the crate, name the features whose dependencies you want, and, for a plugin that ships `.rsx` tags, list it in `telar.toml` so every `.rsx` file sees them without a `use`:
 
 ```sh
-cargo add telar-components --features icons
+cargo add telar-components --features pictures
 cargo add telar-navigate
 ```
 

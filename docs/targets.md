@@ -276,12 +276,12 @@ there is nothing to list in `telar.toml`.
 Nor are the widgets. Buttons, fields, menus, dialogs and the rest are
 [`telar-components`](https://docs.rs/telar-components), a plugin you add beside `telar`, with no default
 features. Every widget is in every build, and an application links only the ones it calls; a feature brings in a
-dependency, such as `icons` for drawing icon ids through `telar-icons`. List it in `telar.toml` so `.rsx` sees
+dependency, such as `pictures` for the thumbnail of an attached picture. List it in `telar.toml` so `.rsx` sees
 its tags without a `use`:
 
 ```toml
 # Cargo.toml
-telar-components = { version = "0.2.5", features = ["icons"] }
+telar-components = "0.2.5"
 
 # telar.toml
 [telar]

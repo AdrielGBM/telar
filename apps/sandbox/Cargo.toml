@@ -57,7 +57,7 @@ telar = { workspace = true, features = [
     "svg",
 ] }
 # `icons` draws the icons this app bakes in its icon buttons, rather than their Unicode stand-ins.
-telar-components = { workspace = true, features = ["icons"] }
+telar-components = { workspace = true }
 telar-devtools = { workspace = true, optional = true }
 telar-dynamic = { workspace = true, features = ["svg"] }
 telar-icons = { workspace = true }

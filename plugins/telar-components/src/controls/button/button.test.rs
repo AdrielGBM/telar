@@ -765,7 +765,7 @@ fn drawn_marks(tree: &ComponentList) -> Vec<Drawn> {
         .collect()
 }
 
-/// Whether `tree` draws what the picture of `icon` draws alone: its paths under the `icons` feature, its stand-in glyph without it.
+/// Whether `tree` draws what the picture of `icon` draws alone.
 fn draws_icon(tree: &ComponentList, icon: impl Into<telar::IconName>) -> bool {
     let alone = centered(|| {
         shared::icon_content(shared::IconContentProps::props().icon(icon).build()).unwrap()
@@ -790,9 +790,9 @@ fn an_icon_is_drawn_in_place_of_the_label_which_stays_the_name() {
     assert_eq!(heard_button(&tree).name, "Search");
 }
 
-/// `button icon:"lucide:x"` in a package that bakes icons hands the prop the artifact's triple, which the one prop type takes whether or not `telar-icons` is in the build.
+/// `button icon:"lucide:x"` in a package that bakes icons hands the prop the artifact's triple, which the prop takes as it does an id.
 #[test]
-fn the_triple_a_baked_rsx_literal_becomes_draws_in_every_build() {
+fn the_triple_a_baked_rsx_literal_becomes_draws_its_icon() {
     let tree = mounted(
         ButtonProps::props()
             .label("Remove")

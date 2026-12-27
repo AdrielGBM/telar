@@ -50,7 +50,7 @@ pub struct Props {
     /// What the button is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
     #[props(into)]
     pub label: Reactive<String>,
-    /// Drawn in place of the label, in a square button: an icon, `set:name` (`icon:"lucide:search"`), which `telar-icons` draws under the `icons` feature and a Unicode glyph read from its name stands in for without it; or one of the catalog's marks (`icon:Mark::Close`), drawn in every build as the theme maps it.
+    /// Drawn in place of the label, in a square button: an icon, `set:name` (`icon:"lucide:search"`), drawn as the `icon` tag of `telar-icons` draws it; or one of the catalog's marks (`icon:Mark::Close`), drawn as the theme maps it.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
     /// The key binding that runs the same command, written portably as [`KeySequence`] reads it (`"Mod+S"`), shown in the button's tooltip as the platform writes it and announced with it.

@@ -73,14 +73,24 @@ fn asked() -> Vec<WindowCommand> {
         .collect()
 }
 
-fn marks(tree: &ComponentList) -> Vec<PathData> {
-    tree.commands()
-        .iter()
-        .filter_map(|command| match command {
-            DrawCommand::Path { data, .. } => Some((**data).clone()),
-            _ => None,
-        })
-        .collect()
+/// The paths of each mark `tree` draws, in order.
+fn marks(tree: &ComponentList) -> Vec<Vec<PathData>> {
+    let mut marks: Vec<Vec<PathData>> = Vec::new();
+    for command in tree.commands().iter() {
+        match command {
+            DrawCommand::PushElement { element } if element.semantics.role == Role::Drawing => {
+                marks.push(Vec::new());
+            }
+            DrawCommand::Path { data, .. } => {
+                marks
+                    .last_mut()
+                    .expect("a path is a mark's")
+                    .push((**data).clone());
+            }
+            _ => {}
+        }
+    }
+    marks
 }
 
 #[test]

@@ -3,7 +3,7 @@ use crate::shared::{MarkTokens, gap_lg, gap_md, radius_surface};
 use telar::preview::by_role;
 use telar::{ControlSize, Role, external};
 
-/// A theme that draws every mark as an icon of an icon set: what an application whose controls wear its icons supplies.
+/// A theme that draws some marks as other icons: what an application whose controls wear its own supplies.
 #[derive(Clone, telar::ThemeTokens)]
 #[theme(default(
     primary,
@@ -31,31 +31,27 @@ struct EditorTheme {
     marks: MarkTokens,
 }
 
-fn icon_marks() -> EditorTheme {
+fn other_marks() -> EditorTheme {
     EditorTheme {
         marks: MarkTokens::from([
-            (Mark::Check, telar::icon!("lucide:check")),
-            (Mark::Dash, telar::icon!("lucide:minus")),
-            (Mark::Plus, telar::icon!("lucide:plus")),
-            (Mark::ChevronDown, telar::icon!("lucide:chevron-down")),
-            (Mark::ChevronUp, telar::icon!("lucide:chevron-up")),
-            (Mark::ChevronForward, telar::icon!("lucide:chevron-right")),
-            (Mark::ChevronBack, telar::icon!("lucide:chevron-left")),
-            (Mark::Close, telar::icon!("lucide:x")),
-            (Mark::Search, telar::icon!("lucide:search")),
-            (Mark::External, telar::icon!("lucide:external-link")),
+            (Mark::Check, telar::icon!("lucide:star")),
+            (Mark::ChevronDown, telar::icon!("lucide:plus")),
+            (Mark::ChevronUp, telar::icon!("lucide:minus")),
+            (Mark::Close, telar::icon!("lucide:trash")),
+            (Mark::Search, telar::icon!("lucide:zoom-in")),
+            (Mark::External, telar::icon!("lucide:copy")),
         ]),
     }
 }
 
 [previews "Display/Mark" layout:padded]
-One of the catalog's marks as a component, in the ink of the text around it: a chevron, a check, the magnifying glass a search field leads with. Every mark is drawn by default; a theme draws any of them as an icon of its set instead through `MarkTokens`, and every control that wears the mark follows.
+One of the catalog's marks as a component, in the ink of the text around it: a chevron, a check, the magnifying glass a search field leads with. A theme draws any of them as an icon of its own instead through `MarkTokens`, and every control that wears the mark follows.
 
 [preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 mark name:Mark::Search size:regular
 
-[preview "Drawn as icons" matrix:themes]
-col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap_lg(ControlSize::Regular))
+[preview "Drawn as other icons" matrix:themes]
+col theme:(other_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap_lg(ControlSize::Regular))
         fill:$theme.surface radius:(radius_surface())
     row align:center gap:(gap_lg(ControlSize::Regular))
         checkbox label:"Snap to grid" selected:(signal(true))
