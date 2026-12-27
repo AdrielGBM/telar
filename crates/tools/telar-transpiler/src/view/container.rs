@@ -908,9 +908,10 @@ impl ViewGen<'_> {
                             None => "__built.stop(__role)".to_string(),
                         };
                         let kept = format!(
-                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{loading}{presence}"
+                            "{anchored}{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{loading}{presence}"
                         );
                         let styled_kept = [
+                            &anchored,
                             &keyboard_cursor,
                             &disabled,
                             &on_any_key,

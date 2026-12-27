@@ -1411,6 +1411,18 @@ fn an_anchored_box_writes_the_side_it_is_on_into_the_signal_it_names() {
 }
 
 #[test]
+fn a_box_whose_role_is_worked_out_is_still_set_beside_its_target() {
+    let code = transpiled(
+        "col role:(props.role()) anchored:(Anchored::below(anchor)) track_side:side\n    text \"x\"\n",
+    );
+    for branch in code.split("StyledContainer::new(").skip(1) {
+        assert!(branch.contains(".anchored("), "{branch}");
+        assert!(branch.contains(".track_side(side.clone())"), "{branch}");
+    }
+    assert!(!code.contains("= Container::new("), "{code}");
+}
+
+#[test]
 fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
     let code =
         transpiled("overlay on_dismiss:(|_| open.set(false)) owned_by:anchor\n    text \"x\"\n");
