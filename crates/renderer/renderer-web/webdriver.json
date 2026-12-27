@@ -1,0 +1,17 @@
+{
+  "goog:chromeOptions": {
+    "args": [
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--enable-unsafe-webgpu",
+      "--enable-features=Vulkan",
+      "--use-webgpu-adapter=swiftshader",
+      "--use-vulkan=swiftshader",
+      "--use-angle=swiftshader"
+    ]
+  },
+  "moz:firefoxOptions": {
+    "args": ["-headless"]
+  }
+}

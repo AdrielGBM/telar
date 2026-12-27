@@ -174,7 +174,8 @@ size rather than the browser viewport (see [docs/surface-size.md](surface-size.m
 The document is the default: without `--renderer`, a build draws on the canvas when `default` names `web` and as a
 document otherwise. A canvas build also writes `data-telar-renderer="canvas"` into the page. A page whose renderer
 setting names the canvas draws one when the build carries it, and a link can set it with `?telar-renderer=canvas`;
-nothing probes the browser for a GPU first. Build with `--profile web`, which
+nothing probes the browser for a GPU first. A canvas says on the page why it has no GPU, both where the browser gives
+none and where it takes one back, and the app behind it goes on without drawing until the page is loaded again. Build with `--profile web`, which
 optimizes for size rather than cycles — a module crosses a network before it runs an instruction.
 `--profile web` needs a `[profile.web]` entry in the manifest, which `new` and `init` write for a web
 target; `doctor` and `build --target web` name the fix when it is missing (see

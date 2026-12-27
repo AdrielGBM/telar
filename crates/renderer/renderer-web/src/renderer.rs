@@ -2,6 +2,8 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use renderer_core::{
     BuiltRenderer, Color, DrawCommand, RenderBackend, RendererBuild, RendererError, RendererFactory,
@@ -16,8 +18,12 @@ type Gpu = HardwareRenderer<CanvasSurface>;
 enum Device {
     /// The promise is still in flight. There is nothing to draw a frame on yet, and saying so is what keeps the runtime owing one to the device that lands.
     Building,
-    Ready(Box<Gpu>),
-    /// The browser refused. Recorded rather than retried: a machine with no WebGPU adapter will not grow one while the page is open, and a frame loop retrying a failing device every 16ms is a hot loop.
+    Ready {
+        gpu: Box<Gpu>,
+        /// Set once the browser takes the device back.
+        is_lost: Arc<AtomicBool>,
+    },
+    /// The browser refused, or took back the device it gave. Recorded rather than retried: a machine with no WebGPU adapter will not grow one while the page is open, and a frame loop retrying a failing device every 16ms is a hot loop.
     Failed,
 }
 
@@ -38,6 +44,7 @@ impl WebGpuRenderer {
         let device = Rc::new(RefCell::new(Device::Building));
         let build_into = Rc::clone(&device);
         let build_on = canvas.clone();
+        let notice_on = canvas.clone();
         wasm_bindgen_futures::spawn_local(async move {
             // Asked before wgpu, so a browser that cannot draw says so in words rather than throwing a `TypeError` out of the generated glue. See `probe`.
             if let Err(reason) = crate::webgpu_available().await {
@@ -60,7 +67,10 @@ impl WebGpuRenderer {
             )
             .await;
             *build_into.borrow_mut() = match built {
-                Ok(renderer) => Device::Ready(Box::new(renderer)),
+                Ok(renderer) => Device::Ready {
+                    gpu: Box::new(renderer),
+                    is_lost: tell_once_lost(notice_on),
+                },
                 Err(e) => {
                     tracing::error!("the browser could not open a GPU device: {e}");
                     Device::Failed
@@ -79,6 +89,24 @@ impl WebGpuRenderer {
     }
 }
 
+const DEVICE_LOST: &str = "the browser took the GPU away from this page, which happens when its GPU process or \
+     the graphics driver restarts, or when it has no way to put what the GPU draws on the page. \
+     Reloading the page asks for it again.";
+
+/// Says on the page that the browser took the GPU device back once it does, and answers with what says so to the renderer drawing with it.
+fn tell_once_lost(canvas: CanvasSurface) -> Arc<AtomicBool> {
+    let is_lost = Arc::new(AtomicBool::new(false));
+    let telling = is_lost.clone();
+    if let Some(gpu) = renderer_hardware::gpu::shared() {
+        gpu.device.set_device_lost_callback(move |_, message| {
+            tracing::error!("the browser took the GPU device away: {message}");
+            telling.store(true, Ordering::Relaxed);
+            report_on_page(&canvas, DEVICE_LOST);
+        });
+    }
+    is_lost
+}
+
 impl RenderBackend for WebGpuRenderer {
     fn begin_frame(
         &mut self,
@@ -89,8 +117,14 @@ impl RenderBackend for WebGpuRenderer {
     ) -> Result<(), RendererError> {
         // The backing store follows the surface even while the device is coming up, so the first frame that lands finds a canvas already the right size rather than one it has to resize mid-frame.
         self.canvas.resize(width, height);
-        match &mut *self.device.borrow_mut() {
-            Device::Ready(gpu) => gpu.begin_frame(width, height, scale_factor, generation),
+        let device = &mut *self.device.borrow_mut();
+        match device {
+            // A browser throws when a device it took back is asked for a buffer, which wgpu turns into a panic, and a panic ends the page's module.
+            Device::Ready { is_lost, .. } if is_lost.load(Ordering::Relaxed) => {
+                *device = Device::Failed;
+                Ok(())
+            }
+            Device::Ready { gpu, .. } => gpu.begin_frame(width, height, scale_factor, generation),
             Device::Building | Device::Failed => Ok(()),
         }
     }
@@ -101,7 +135,7 @@ impl RenderBackend for WebGpuRenderer {
         clear_color: Option<Color>,
     ) -> Result<(), RendererError> {
         match &mut *self.device.borrow_mut() {
-            Device::Ready(gpu) => {
+            Device::Ready { gpu, .. } => {
                 gpu.render_frame(&self.pictures.resolve(commands), clear_color)?;
                 self.canvas.release_served();
                 Ok(())
@@ -173,3 +207,7 @@ fn report_on_page(canvas: &CanvasSurface, message: &str) {
     );
     let _ = host.append_child(&element);
 }
+
+#[cfg(test)]
+#[path = "renderer.test.rs"]
+mod tests;
