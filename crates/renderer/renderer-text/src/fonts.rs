@@ -281,14 +281,28 @@ pub fn install(config: FontConfig) -> Arc<Fonts> {
     add(wanted, Some(families))
 }
 
-/// Adds `faces` to the database every shaper uses, keeping whichever family the installed configuration routes the default face to.
+/// Adds `faces` to the database every shaper uses, the platform's own first when nothing has installed any, keeping whichever family the installed configuration routes the default face to.
 ///
 /// The seam a face that *arrives* needs — fetched by a page, downloaded, picked by the user — as opposed to one a surface is configured with. Every shaper takes it on its next use, a `Stack` naming its family re-resolves, and layout measures its text again once.
 pub fn add_faces(faces: Vec<FontAsset>) -> Arc<Fonts> {
     if let Some(host) = host() {
         return mirror(host.add_faces(faces));
     }
-    add(
+    add_faces_into(&mut installed_slot(), &FACES_GENERATION, faces)
+}
+
+fn add_faces_into(
+    slot: &mut Option<Arc<Fonts>>,
+    generation: &AtomicU64,
+    faces: Vec<FontAsset>,
+) -> Arc<Fonts> {
+    // A face can arrive before anything is laid out, in a page opened out of sight say, and text in any other family still needs one.
+    if slot.is_none() {
+        add_into(slot, generation, FaceSources::platform(), None);
+    }
+    add_into(
+        slot,
+        generation,
         FaceSources {
             faces,
             ..FaceSources::none()
@@ -504,19 +518,7 @@ pub fn installed() -> Arc<Fonts> {
     if let Some(fonts) = slot.as_ref() {
         return fonts.clone();
     }
-    let sources = FaceSources::platform();
-    let (locale, database) = sources.load();
-    replace(
-        &mut slot,
-        Fonts {
-            locale,
-            database,
-            sources,
-            families: Vec::new(),
-            faces: faces_generation(),
-            listed: OnceLock::new(),
-        },
-    )
+    add_into(&mut slot, &FACES_GENERATION, FaceSources::platform(), None)
 }
 
 fn replace(slot: &mut Option<Arc<Fonts>>, fonts: Fonts) -> Arc<Fonts> {
@@ -604,31 +606,45 @@ impl FaceSources {
     }
 
     fn load(&self) -> (String, FaceDatabase) {
-        let database = if self.system_scan && self.dirs.is_empty() && self.faces.is_empty() {
+        let mut database = FaceDatabase::default();
+        if self.system_scan && self.dirs.is_empty() && self.faces.is_empty() {
             // cosmic-text's own default database, taken from a `FontSystem` rather than rebuilt here: a hand-rolled copy of its system scan and generic-family choices would drift from every other consumer's.
-            FaceDatabase {
-                db: FontSystem::new().into_locale_and_db().1,
-                ..FaceDatabase::default()
+            database.db = FontSystem::new().into_locale_and_db().1;
+            if database.db.is_empty() {
+                load_fallback_face(&mut database.db);
             }
         } else {
-            let mut database = FaceDatabase::default();
             self.load_into(&mut database);
-            database
-        };
+        }
         (database_locale(), database)
     }
 
     fn load_into(&self, database: &mut FaceDatabase) {
+        let held = database.db.len();
         if self.system_scan {
             database.db.load_system_fonts();
         }
         for dir in &self.dirs {
             database.db.load_fonts_dir(dir);
         }
+        let reads_the_platform = self.system_scan || !self.dirs.is_empty();
+        if reads_the_platform && database.db.len() == held {
+            load_fallback_face(&mut database.db);
+        }
         for face in &self.faces {
             load_asset(database, face);
         }
     }
+}
+
+/// Telar Fallback: the regular weight of Inter 4.1 over Latin, renamed, under the SIL Open Font License (`fonts/OFL.txt` beside this crate). The face text is set in where the platform has none, which is every browser's canvas until the page's own faces arrive, and a system no font is installed on.
+const FALLBACK_FACE: &[u8] = include_bytes!("../fonts/TelarFallback.ttf");
+const FALLBACK_FAMILY: &str = ".Telar Fallback";
+
+/// cosmic-text panics shaping any text in a database where no face answers, so a platform always brings one.
+fn load_fallback_face(db: &mut fontdb::Database) {
+    db.load_font_source(fontdb::Source::Binary(Arc::new(FALLBACK_FACE)));
+    db.set_sans_serif_family(FALLBACK_FAMILY);
 }
 
 fn database_locale() -> String {

@@ -1,7 +1,7 @@
-//! Regenerates `test-fonts/` from Inter 4.1: Telar Test, the copies of it that declare another ascent and descent, and the copy that paints the letter L as a COLR v1 glyph. `cargo run -p telar-renderer-text --example build-test-font -- "$(nix build nixpkgs#inter --no-link --print-out-paths)/share/fonts/truetype/InterVariable.ttf"`
+//! Regenerates `fonts/` and `test-fonts/` from Inter 4.1: Telar Fallback, the face of a platform that has none; Telar Test, the copies of it that declare another ascent and descent, and the copy that paints the letter L as a COLR v1 glyph. `cargo run -p telar-renderer-text --example build-fonts -- "$(nix build nixpkgs#inter --no-link --print-out-paths)/share/fonts/truetype/InterVariable.ttf"`
 
 use std::error::Error;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use skera::{Plan, SubsetFlags, subset_font};
 use write_fonts::FontBuilder;
@@ -39,10 +39,28 @@ fn unicodes() -> Vec<u32> {
     set
 }
 
-fn subset(source: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
+/// What Telar Test has, with every letter of Latin-1 and Latin Extended-A.
+fn fallback_unicodes() -> Vec<u32> {
+    let mut set = unicodes();
+    set.extend(0xA0..=0x17F);
+    set.extend([0x201A, 0x201E, 0x2010, 0x2011]);
+    set
+}
+
+/// The tables that place a face on its axes or its letters by one another, which a face of one weight that only stands in does without.
+const VARIATION_AND_LAYOUT: [&[u8; 4]; 10] = [
+    b"fvar", b"gvar", b"avar", b"cvar", b"HVAR", b"MVAR", b"STAT", b"GDEF", b"GPOS", b"GSUB",
+];
+
+fn subset(
+    source: &[u8],
+    unicodes: Vec<u32>,
+    dropped: &[&[u8; 4]],
+) -> Result<Vec<u8>, Box<dyn Error>> {
     let font = FontRef::new(source)?;
     let mut codepoints = IntSet::<u32>::empty();
-    codepoints.extend(unicodes());
+    codepoints.extend(unicodes);
+    let dropped: IntSet<Tag> = dropped.iter().map(|tag| Tag::new(tag)).collect();
     let mut layout_features = IntSet::<Tag>::empty();
     layout_features.insert(Tag::new(b"kern"));
     let name_ids: IntSet<NameId> = (0..=255).map(NameId::new).collect();
@@ -51,7 +69,7 @@ fn subset(source: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
         &codepoints,
         &font,
         SubsetFlags::SUBSET_FLAGS_NOTDEF_OUTLINE | SubsetFlags::SUBSET_FLAGS_GLYPH_NAMES,
-        &IntSet::<Tag>::empty(),
+        &dropped,
         &IntSet::<Tag>::all(),
         &layout_features,
         &name_ids,
@@ -60,8 +78,9 @@ fn subset(source: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
     Ok(subset_font(&font, &plan)?)
 }
 
-/// A face the example writes: Telar Test itself, a copy of it that declares another ascent and descent, for tests of where a line sits in its box whatever a face declares, or a copy that paints the letter L as a COLR v1 color glyph.
+/// A face the example writes: Telar Fallback, Telar Test itself, a copy of it that declares another ascent and descent, for tests of where a line sits in its box whatever a face declares, or a copy that paints the letter L as a COLR v1 color glyph.
 struct Face {
+    /// Where it is written, from the crate's root.
     file: &'static str,
     family: &'static str,
     postscript: &'static str,
@@ -71,6 +90,15 @@ struct Face {
     colored: bool,
 }
 
+// Named with a dot, as a platform names a face it keeps for itself, so no list of families offers it.
+const FALLBACK: Face = Face {
+    file: "fonts/TelarFallback.ttf",
+    family: ".Telar Fallback",
+    postscript: "TelarFallback",
+    vertical: None,
+    colored: false,
+};
+
 const COLOR_GLYPH_PAINT: ColorRecord = ColorRecord {
     red: 255,
     green: 0,
@@ -79,9 +107,9 @@ const COLOR_GLYPH_PAINT: ColorRecord = ColorRecord {
 };
 const COLOR_GLYPH_ALPHA: f32 = 0.5;
 
-const FACES: [Face; 4] = [
+const TEST_FACES: [Face; 4] = [
     Face {
-        file: "TelarTest.ttf",
+        file: "test-fonts/TelarTest.ttf",
         family: "Telar Test",
         postscript: "TelarTest",
         vertical: None,
@@ -89,7 +117,7 @@ const FACES: [Face; 4] = [
     },
     // Room above the capitals for stacked accents, as a platform's UI face reserves, so a line centered on what it declares hangs its descenders below a 1.2 em line box.
     Face {
-        file: "TelarTestHighAscent.ttf",
+        file: "test-fonts/TelarTestHighAscent.ttf",
         family: "Telar Test High Ascent",
         postscript: "TelarTestHighAscent",
         vertical: Some((2560, -494)),
@@ -97,14 +125,14 @@ const FACES: [Face; 4] = [
     },
     // A descent so deep that a line centered on what it declares lifts its ascenders above a 1.2 em line box.
     Face {
-        file: "TelarTestDeepDescent.ttf",
+        file: "test-fonts/TelarTestDeepDescent.ttf",
         family: "Telar Test Deep Descent",
         postscript: "TelarTestDeepDescent",
         vertical: Some((1984, -2048)),
         colored: false,
     },
     Face {
-        file: "TelarTestColor.ttf",
+        file: "test-fonts/TelarTestColor.ttf",
         family: "Telar Test Color",
         postscript: "TelarTestColor",
         vertical: None,
@@ -112,7 +140,7 @@ const FACES: [Face; 4] = [
     },
 ];
 
-fn rename(subset: &[u8], face: &Face) -> Result<Vec<u8>, Box<dyn Error>> {
+fn rename(subset: &[u8], face: &Face, coverage: &str) -> Result<Vec<u8>, Box<dyn Error>> {
     let font = FontRef::new(subset)?;
     let mut name: Name = font.name()?.to_owned_table();
     let copyright = name
@@ -139,7 +167,7 @@ fn rename(subset: &[u8], face: &Face) -> Result<Vec<u8>, Box<dyn Error>> {
         (
             NameId::COPYRIGHT_NOTICE,
             format!(
-                "{copyright}. {family} is a Basic Latin and typographic-symbol subset of Inter 4.1, renamed{altered}."
+                "{copyright}. {family} is a {coverage} and typographic-symbol subset of Inter 4.1, renamed{altered}."
             ),
         ),
         (NameId::FAMILY_NAME, (*family).to_owned()),
@@ -190,14 +218,22 @@ fn is_english_record(record: &NameRecord, name_id: NameId) -> bool {
 fn main() -> Result<(), Box<dyn Error>> {
     let source = std::env::args()
         .nth(1)
-        .ok_or("usage: build-test-font <InterVariable.ttf> [directory]")?;
-    let directory = std::env::args().nth(2).map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("test-fonts"),
-        PathBuf::from,
-    );
-    let subset = subset(&std::fs::read(source)?)?;
-    for face in &FACES {
-        std::fs::write(directory.join(face.file), rename(&subset, face)?)?;
+        .ok_or("usage: build-fonts <InterVariable.ttf> [directory]")?;
+    let directory = std::env::args()
+        .nth(2)
+        .map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")), PathBuf::from);
+    let source = std::fs::read(source)?;
+    let fallback = subset(&source, fallback_unicodes(), &VARIATION_AND_LAYOUT)?;
+    std::fs::write(
+        directory.join(FALLBACK.file),
+        rename(&fallback, &FALLBACK, "Latin")?,
+    )?;
+    let test = subset(&source, unicodes(), &[])?;
+    for face in &TEST_FACES {
+        std::fs::write(
+            directory.join(face.file),
+            rename(&test, face, "Basic Latin")?,
+        )?;
     }
     Ok(())
 }

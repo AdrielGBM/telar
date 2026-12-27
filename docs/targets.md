@@ -149,7 +149,9 @@ Two ways to draw, and they are genuinely different rather than a fallback order:
   canvas. No GPU, no shaper, no font bytes in the module — text is the browser's own, searchable, selected
   with the document's own selection inside a block marked `selectable`, and screen readers see a document.
 - **`web`** adds pixels on a canvas through WebGPU, which draws exactly what the desktop build draws. It
-  carries a glyph shaper and needs a face, because a canvas has no fonts of its own. It is chosen only
+  carries a glyph shaper and one plain Latin face, which text is drawn in until the faces the page declares
+  arrive, because a canvas has no fonts of its own (see
+  [docs/fonts.md](fonts.md#where-the-platform-has-no-face)). It is chosen only
   explicitly, with `--renderer canvas`. A screen reader reads the canvas through a document nobody sees
   beside it, built after each frame from the accessibility snapshot the desktop publishes and saying each
   control in the document renderer's words; what is drawn is not itself text, so the browser cannot find it,

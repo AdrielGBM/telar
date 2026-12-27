@@ -27,3 +27,4 @@ web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "CssStyleD
 geometry-core = { workspace = true }
 
 wasm-bindgen-test = { workspace = true }
+web-sys = { workspace = true, features = ["Blob", "Url"] }

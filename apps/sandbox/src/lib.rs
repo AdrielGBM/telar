@@ -23,7 +23,7 @@ telar::app!(
 
 /// The faces this app shapes its text in.
 ///
-/// A browser build that shapes its own glyphs has to bring them: there is no font directory behind a page, so a shaper handed nothing finds nothing and every string measures to zero. Every other target reads the system's.
+/// A browser build that shapes its own glyphs brings one: there is no font directory behind a page, and the face a shaper stands in for it has the Latin letters alone, at one weight. Every other target reads the system's.
 ///
 /// One that draws as a document shapes nothing — the browser lays the text out in its own fonts — and the face would be three quarters of a megabyte in a module that never opens it.
 fn app_config() -> telar::AppConfig {

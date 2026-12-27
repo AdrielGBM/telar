@@ -48,7 +48,21 @@ size_adjust = 1.05                    # web only: scales the glyphs, written as 
 | headless | Like desktop, when it shapes glyphs. |
 
 Nothing waits for a face. Text is laid out and drawn in its fallback until the face lands, then measured
-again once; hydration of a prerendered page does not wait for fonts either.
+again once; hydration of a prerendered page does not wait for fonts either. A face that never lands, offline or
+a 404, leaves its text in that fallback.
+
+### Where the platform has no face
+
+A page can read none of the system's fonts, so a canvas starts with none, and so does a program on a system
+with no font installed. Text is set there in a face the shaper carries: the regular weight of Inter over the
+Latin of European languages and common symbols, without kerning. It answers for `sans_serif` and for every
+family with no face of its own; bold text is drawn regular in it, and a letter it lacks (Greek, Cyrillic, CJK)
+is an empty box until a face that has it arrives. `font_families()` leaves it out.
+
+It adds 28 KB to a build that shapes glyphs, about 16 KB of a canvas page's compressed download. A document and a
+terminal carry none of it. An app that needs its own face from the first frame of a canvas embeds it in
+`AppConfig::fonts` instead of having the page fetch it, at the cost of that much more to download before anything
+is drawn.
 
 ### Who measures a surface's text
 

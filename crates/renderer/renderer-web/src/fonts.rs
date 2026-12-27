@@ -16,7 +16,7 @@ pub struct FaceAttributes {
 
 /// Fetches every face the page preloads for this app, each preload declaring its face in `attributes`, and adds each to the shaper's database as it lands.
 ///
-/// A canvas cannot use an `@font-face`: its glyphs are shaped from bytes, and the browser never hands a loaded face's bytes to the page. So the faces are fetched again — from the cache the preload already filled, since both are anonymous CORS requests for the same URL. Nothing waits for them: the app starts drawing in the faces it has, and each one that lands re-measures and redraws once.
+/// A canvas cannot use an `@font-face`: its glyphs are shaped from bytes, and the browser never hands a loaded face's bytes to the page. So the faces are fetched again — from the cache the preload already filled, since both are anonymous CORS requests for the same URL. Nothing waits for them: the app starts drawing in the faces it has, the shaper's own when it has no other, and each one that lands re-measures and redraws once.
 pub fn load_page_fonts(attributes: &FaceAttributes) {
     let Some(document) = crate::dom_window().document() else {
         return;

@@ -295,3 +295,71 @@ fn a_bundled_database_and_a_system_one_are_shaped_in_the_same_locale() {
     let (system_locale, _) = FaceSources::platform().load();
     assert_eq!(bundled_locale, system_locale);
 }
+
+fn empty_directory(name: &str) -> PathBuf {
+    let directory = std::env::temp_dir().join(format!("telar-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    directory
+}
+
+#[test]
+fn text_is_set_on_a_platform_that_has_no_face_of_its_own() {
+    // A shaper built at another generation than the process's takes the faces installed in it.
+    let _stable = FACES_STABLE
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let directory = empty_directory("no-fonts");
+    let mut slot = None;
+    let bare = add_into(
+        &mut slot,
+        &AtomicU64::new(faces_generation()),
+        FaceSources::of(Some(directory.clone()), Vec::new()),
+        Some(Vec::new()),
+    );
+    let mut shaper = TextShaper::with_fonts(&bare);
+    let mut width = |family: FontFamily, weight| {
+        let style = TextStyle::new(16.0, Color::BLACK)
+            .with_font_family(family)
+            .with_font_weight(weight);
+        shaper.measure_text("Programación", None, 1000.0, &style).0
+    };
+    let sans = width(FontFamily::SansSerif, 400);
+    assert!(sans > 0.0);
+    for family in [
+        FontFamily::Serif,
+        FontFamily::Monospace,
+        FontFamily::SystemUi,
+        FontFamily::named("Display"),
+    ] {
+        for weight in [100, 400, 700] {
+            assert_eq!(
+                width(family.clone(), weight),
+                sans,
+                "{family:?} at {weight}"
+            );
+        }
+    }
+    assert!(
+        bare.family_names().is_empty(),
+        "the face that stands in is not one to choose"
+    );
+    std::fs::remove_dir(directory).unwrap();
+}
+
+#[test]
+fn a_face_that_arrives_before_any_text_is_set_joins_the_platforms_own() {
+    let platform = add_into(&mut None, &AtomicU64::new(0), FaceSources::platform(), None);
+    let arrived = add_faces_into(
+        &mut None,
+        &AtomicU64::new(0),
+        vec![FontAsset::embedded(TEST_FACE).named("Arrived")],
+    );
+    let mut expected = platform.family_names().to_vec();
+    expected.push("Arrived".to_string());
+    expected.sort();
+    assert_eq!(arrived.family_names(), expected);
+    assert_eq!(
+        resolved_face(&arrived, fontdb::Family::SansSerif),
+        resolved_face(&platform, fontdb::Family::SansSerif)
+    );
+}
