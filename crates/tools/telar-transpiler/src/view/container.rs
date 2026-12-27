@@ -71,6 +71,34 @@ const OPERATED_ONLY: &[(&str, &str)] = &[
     ),
 ];
 
+/// The keys that make a box take focus whatever its role, or that need a role of their own to: a box with none of them, and no role a person operates, never holds the keyboard.
+const TAKING_FOCUS: &[&str] = &[
+    "to",
+    "focus_style",
+    "on_focus",
+    "takes_focus",
+    "reached_by",
+    "active_descendant",
+    "walks",
+    "roving",
+];
+
+/// The keys that say something of a box only while it holds focus, each with what it needs.
+const ONLY_WITH_FOCUS: &[(&str, &str)] = &[
+    (
+        "track_focus_id",
+        "writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `active_descendant:`, `reached_by:`, `to:`, `on_focus:`, `focus_style` or `takes_focus`",
+    ),
+    (
+        "on_key",
+        "hears keys only while the box holds focus, and nothing lets this one hold it: write `on_any_key:` to hear every key, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `takes_focus` beside a role that only describes it",
+    ),
+    (
+        "consumes_keys",
+        "names the keys the box keeps while it holds focus, and nothing lets this one hold it: name those of an `on_any_key:` table in `shortcut_keys:`, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `takes_focus` beside a role that only describes it",
+    ),
+];
+
 const GRID_NEEDS_COLS: &str = "a `grid` needs `cols:`, the columns its children are placed in: a count (`cols:3`), sizes (`cols(240 1fr)`) or `cols(fill 260)`; boxes that only run side by side are a `row`";
 
 /// The input declarations one box cannot hold together, as compile errors: two answers to whether it takes the pointer, or a transparent box that also answers the pointer and so claims its rect. One that holds only under a condition contradicts nothing here.
@@ -128,7 +156,7 @@ pub(super) fn answers_pointer(el: &Element) -> bool {
         || role_of(el).is_some_and(|(_, role)| role.is_control())
 }
 
-/// What a role cannot be said together with, or what cannot be said without one, as compile errors: a destination the box always reads, which makes it a link whatever else it claimed, an on/off state on a role that has none to carry it in, a control's state or shortcut on a box no one operates, a presented item without the role it is announced with, and a focus id on a box that never takes focus.
+/// What a role cannot be said together with, or what cannot be said without one, as compile errors: a destination the box always reads, which makes it a link whatever else it claimed, an on/off state on a role that has none to carry it in, a control's state or shortcut on a box no one operates, a presented item without the role it is announced with, and what is said only of a box that holds focus on one that never takes it.
 ///
 /// `hands_target` is a `to:` written as a bare handle: a target the box may not be handed, so a control role says what the box is without one.
 fn role_contradictions(
@@ -237,14 +265,12 @@ fn role_contradictions(
                 .to_string(),
         );
     }
-    if has("track_focus_id")
-        && !operated
-        && !["to", "focus_style", "takes_focus"].into_iter().any(has)
-    {
-        errors.push(
-            "`track_focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `active_descendant:`, `reached_by:`, `to:`, `focus_style` or `takes_focus`"
-                .to_string(),
-        );
+    if !operated && !TAKING_FOCUS.iter().any(|key| has(key)) {
+        for (key, says) in ONLY_WITH_FOCUS {
+            if has(key) {
+                errors.push(format!("`{key}:` {says}"));
+            }
+        }
     }
     if has("takes_focus") {
         if !computed && !role.as_ref().is_some_and(|role| !role.is_control()) {

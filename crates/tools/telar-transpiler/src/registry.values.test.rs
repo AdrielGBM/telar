@@ -26,7 +26,7 @@ fn beside(tag: &str, key: &str) -> String {
         (
             "box" | "row" | "col" | "grid",
             "busy" | "controls" | "current" | "keyboard_shortcut" | "toggled" | "expanded"
-            | "checked" | "has_popup" | "readonly" | "on_assign",
+            | "checked" | "has_popup" | "readonly" | "on_assign" | "consumes_keys",
         ) => &[("role", "button"), ("on_press", "press")],
         ("box" | "row" | "col" | "grid", "multiselectable") => {
             &[("role", "listbox"), ("active_descendant", "(held)")]

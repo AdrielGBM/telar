@@ -1010,7 +1010,7 @@ fn no_transform_no_call() {
 
 #[test]
 fn event_callbacks_emit_on_hover_and_on_key() {
-    let src = "[logic]\nlet hot = signal(false);\nlet n = signal(0i32);\n[view]\ncol\n    box fill:primary on_hover:(|h| hot.set(h)) on_key:(|_k| $n += 1)\n        text \"x\"\n";
+    let src = "[logic]\nlet hot = signal(false);\nlet n = signal(0i32);\n[view]\ncol\n    box fill:primary on_hover:(|h| hot.set(h)) on_focus:(|on| hot.set(on)) on_key:(|_k| $n += 1)\n        text \"x\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;

@@ -994,6 +994,39 @@ fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
 }
 
 #[test]
+fn keys_on_a_box_that_can_never_hold_focus_are_refused_with_the_attribute_that_hears_every_key() {
+    for (attrs, named) in [
+        ("on_key:keys", "`on_any_key:`"),
+        ("on_press:(|_| go()) on_key:keys", "`on_any_key:`"),
+        ("role:navigation on_key:keys", "`on_any_key:`"),
+        ("consumes_keys:arrows", "`shortcut_keys:`"),
+    ] {
+        let code = transpiled(&format!("box {attrs}\n    text \"x\"\n"));
+        assert!(
+            code.contains("nothing lets this one hold it") && code.contains(named),
+            "{attrs}: {code}"
+        );
+    }
+    for attrs in [
+        "role:slider",
+        "role:(role)",
+        "to:target",
+        "on_focus:held",
+        "focus_style(stroke:#ff0000)",
+        "role:navigation takes_focus",
+        "role:listbox active_descendant:(cursor.get())",
+    ] {
+        let code = transpiled(&format!(
+            "box {attrs} consumes_keys:arrows on_key:keys\n    text \"x\"\n"
+        ));
+        assert!(
+            !code.contains("nothing lets this one hold it"),
+            "{attrs}: {code}"
+        );
+    }
+}
+
+#[test]
 fn a_focus_id_the_box_cannot_have_or_one_read_with_a_dollar_is_a_build_error() {
     for view in [
         "box track_focus_id:held\n    text \"x\"\n",
