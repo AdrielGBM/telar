@@ -306,15 +306,18 @@ jobs:
       - uses: ./.github/actions/rust
       # Every failing crate in one run: a platform-only failure is otherwise found one crate per round, since nothing past the first failing test binary runs.
       - run: cargo test --no-fail-fast --workspace --exclude telar-analyzer --exclude telar-diagnostics
-      # No workspace member enables `headless` or `dev`, so the offscreen rasterizer and the `cargo telar dev` host compile nowhere else.
-      - run: cargo test -p telar --features headless,dev
+      # No workspace member enables `hot-reload`, and the workspace run has `headless` and `dev` only because another member asks for them.
+      - run: cargo test -p telar --features headless,hot-reload
       # The workspace run has `telar/previews` on through `telar`'s dev-dependencies; built alone, the fixture proves Rust previews compile to nothing without it.
       - run: cargo test -p telar-rsx-fixture --test previews
       # Nothing in the workspace loads a plugin, so the host half of `telar-embed` compiles nowhere else.
       - run: cargo test -p telar-embed --all-features
-      # The workspace run turns `async-assets` on only because another member asks for it, so the asset loader's tests would go with that dependency. Nothing in them depends on the platform.
+      # Tests behind features no workspace member turns on, or only by chance, as with `async-assets`. Nothing in them depends on the platform.
       - if: runner.os == 'Linux'
-        run: cargo test -p telar-ui-core --features async-assets
+        run: |
+          cargo test -p telar-ui-core --features async-assets,dynamic-svg
+          cargo test -p telar-dynamic --features catalog,image-gif,svg
+          cargo test -p telar-components --features pictures
 
   # Every preview of the three sample apps, built, played, audited and compared with its golden, drawn on the CPU rasterizer in each app's declared fonts so one runner decides.
   previews:
@@ -326,6 +329,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/rust
       - run: cargo run -q -p cargo-telar -- test -p catalogue --a11y error --report junit target/telar-snapshots/catalogue.xml
+      # What holds for every preview at once, which needs the catalogue's whole list; in this job because it has just built and transpiled what they mount.
+      - run: cargo test -p catalogue --features tooling,telar-workshop --lib
       - run: cargo run -q -p cargo-telar -- test -p sandbox --a11y error --report junit target/telar-snapshots/sandbox.xml
       - run: cargo run -q -p cargo-telar -- test -p landing --a11y error --report junit target/telar-snapshots/landing.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
