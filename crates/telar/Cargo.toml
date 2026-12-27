@@ -250,6 +250,7 @@ runtime = [
     "dep:renderer-core",
     "dep:reactive-core",
     "dep:layout-core",
+    "dep:lifecycle-core",
     "dep:theme-core",
     "dep:ui-core",
     "dep:ui-tree",
@@ -295,6 +296,7 @@ geometry-core = { workspace = true, optional = true }
 i18n-core = { workspace = true }
 icons-core = { workspace = true, optional = true }
 layout-core = { workspace = true, optional = true }
+lifecycle-core = { workspace = true, optional = true }
 # Always-on: the motion engine is small, and the facade must expose `motion::*` for transpiler codegen whatever else is off.
 motion-core = { workspace = true }
 platform-core = { workspace = true, optional = true }
@@ -492,6 +494,10 @@ path = "src/max_width_wrapping.test.rs"
 [[test]]
 name = "path_lays_out"
 path = "src/path_lays_out.test.rs"
+
+[[test]]
+name = "lifecycle_flow"
+path = "src/lifecycle_flow.test.rs"
 
 [[test]]
 name = "pointer_hover_flow"

@@ -1,8 +1,8 @@
 //! The frame loop: one surface's [`EventHandler`](platform_core::EventHandler), from resume to teardown.
 
 use platform_core::{
-    Delivery, Event, EventHandler, PointerButton, PointerHover, SystemPreferences, Window,
-    WindowCommand,
+    AppAttention, Connection, Delivery, Event, EventHandler, PointerButton, PointerHover,
+    SystemPreferences, Window, WindowCommand,
 };
 use reactive_core::{FlushNotifyHandle, set_flush_notify};
 use renderer_core::RenderBackend;
@@ -68,6 +68,9 @@ where
     pub(super) system_preferences: Option<SystemPreferences>,
     // The hover last applied, so a hot swap can hand the new runtime what the old one knew.
     pub(super) pointer_hover: Option<PointerHover>,
+    // Who was last said to look at the app and what of the network, likewise.
+    pub(super) attention: Option<AppAttention>,
+    pub(super) connection: Option<Connection>,
     // Only the surface that owns the app's address has one; a window opened beside it moves no history.
     pub(super) location: Option<super::location::LocationBinding>,
     // `None` where the entry point named no window title, which leaves the app's part of the derived title unset.
@@ -172,6 +175,8 @@ where
         frame_text: Vec::new(),
         system_preferences: None,
         pointer_hover: None,
+        attention: None,
+        connection: None,
         location: None,
         title: None,
         hydration: None,
@@ -442,6 +447,35 @@ where
         self.pointer_hover = Some(hover);
     }
 
+    /// Writes who is looking at the app into its runtime, batched as a snapshot of the preferences is.
+    fn apply_app_attention(&mut self, attention: AppAttention) {
+        let app = &self.app;
+        app.event_batch(|| app.set_app_attention(attention));
+        self.attention = Some(attention);
+    }
+
+    /// Writes whether there is a network into the app's runtime, batched likewise.
+    fn apply_connection(&mut self, connection: Connection) {
+        let app = &self.app;
+        app.event_batch(|| app.set_connection(connection));
+        self.connection = Some(connection);
+    }
+
+    /// Hands a freshly loaded runtime who the previous one had been told is looking and what of the network, since its own copy starts out at the defaults.
+    #[cfg(all(
+        feature = "dev",
+        not(target_os = "android"),
+        not(target_arch = "wasm32")
+    ))]
+    fn replay_lifecycle(&mut self) {
+        if let Some(attention) = self.attention {
+            self.apply_app_attention(attention);
+        }
+        if let Some(connection) = self.connection {
+            self.apply_connection(connection);
+        }
+    }
+
     /// Hands a freshly loaded runtime the hover the previous one had been told, since its own copy starts out at the default.
     #[cfg(all(
         feature = "dev",
@@ -464,6 +498,8 @@ where
             Some(hydration) => {
                 self.apply_system_preferences(hydration.preferences.clone());
                 self.apply_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
+                self.apply_app_attention(super::hydration::PAGE_ATTENTION);
+                self.apply_connection(super::hydration::PAGE_CONNECTION);
                 hydration.restore();
                 hydration.surface
             }
@@ -493,6 +529,12 @@ where
         }
         if let Some(hover) = hydration.reported_pointer_hover {
             self.apply_pointer_hover(hover);
+        }
+        if let Some(attention) = hydration.reported_attention {
+            self.apply_app_attention(attention);
+        }
+        if let Some(connection) = hydration.reported_connection {
+            self.apply_connection(connection);
         }
         crate::user_preferences::follow_stored_choices();
         super::hydration::settle_motion(self.app.as_ref(), &mut self.loop_batch);
@@ -680,6 +722,8 @@ where
     fn swap_app(&mut self, app: Box<dyn AppRuntime>, window: &W) {
         // Taken while the old tree and its signals are still alive.
         let snapshot = self.app.hot_snapshot();
+        // While the tree that asked is still there.
+        self.app.leaving();
         // Dropped first, so effect closures holding old-dylib code are destroyed while that lib is still mapped; only then does replacing `self.app` dlclose it.
         self.tree = None;
         self.forget_frames();
@@ -689,6 +733,7 @@ where
         // Preferences before the snapshot: the incoming `follow_system_scheme` re-drives the mode as its scheme goes from unknown to known, and a mode the user picked by hand must land after that to survive the reload.
         self.replay_system_preferences();
         self.replay_pointer_hover();
+        self.replay_lifecycle();
         if let Some(blob) = snapshot {
             self.app.hot_restore(&blob);
         }
@@ -1210,6 +1255,24 @@ where
                 window.request_redraw();
                 return;
             }
+            Event::AppAttentionChanged { attention } => {
+                if let Some(hydration) = self.hydration.as_mut() {
+                    hydration.reported_attention = Some(*attention);
+                    return;
+                }
+                self.apply_app_attention(*attention);
+                window.request_redraw();
+                return;
+            }
+            Event::ConnectionChanged { connection } => {
+                if let Some(hydration) = self.hydration.as_mut() {
+                    hydration.reported_connection = Some(*connection);
+                    return;
+                }
+                self.apply_connection(*connection);
+                window.request_redraw();
+                return;
+            }
             Event::LocationChanged { history } => {
                 self.follow_location(history.clone(), window);
                 return;
@@ -1421,6 +1484,14 @@ where
     /// Releases everything that presents the surface and keeps the tree, so a later [`on_resume`](EventHandler::on_resume) shows the same UI again.
     fn on_suspend(&mut self) {
         self.entered(Self::suspend);
+    }
+
+    /// With the turn's batch closed, where the platform tells of it inside one: what is written here has to have reached its effects before this returns.
+    fn on_leaving(&mut self) {
+        self.entered(|this| {
+            let app = &this.app;
+            this.loop_batch.lift(|| app.leaving());
+        });
     }
 
     fn owe_presentation(&mut self) {

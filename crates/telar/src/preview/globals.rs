@@ -129,6 +129,8 @@ impl Globals {
             locale: self.locale.peek(),
             direction: self.direction.peek(),
             high_contrast: self.high_contrast.peek(),
+            attention: None,
+            connection: None,
             safe_area: self.safe_area.peek(),
             conventions: ui_core::surface_conventions(),
             uri_schemes: ui_core::surface_uri_schemes(),

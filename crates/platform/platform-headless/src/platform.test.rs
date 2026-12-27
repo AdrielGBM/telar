@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use platform_core::{
-    ColorScheme, Event, EventHandler, MultiSurfacePlatform, Platform, PointerHover, SurfaceId,
-    SystemPreferences, TextScale, Window, WindowConfig,
+    AppAttention, ColorScheme, Connection, Event, EventHandler, MultiSurfacePlatform, Platform,
+    PointerHover, SurfaceId, SystemPreferences, TextScale, Window, WindowConfig,
 };
 
 use super::HeadlessPlatform;
@@ -13,6 +13,8 @@ use crate::HeadlessWindow;
 enum Step {
     Preferences(SystemPreferences),
     Hover(PointerHover),
+    Attention(AppAttention),
+    Connection(Connection),
     Resumed,
 }
 
@@ -30,6 +32,12 @@ impl EventHandler<HeadlessWindow> for Recorder {
                 self.0.borrow_mut().push(Step::Preferences(preferences))
             }
             Event::PointerHoverChanged { hover } => self.0.borrow_mut().push(Step::Hover(hover)),
+            Event::AppAttentionChanged { attention } => {
+                self.0.borrow_mut().push(Step::Attention(attention));
+            }
+            Event::ConnectionChanged { connection } => {
+                self.0.borrow_mut().push(Step::Connection(connection));
+            }
             _ => {}
         }
     }
@@ -64,6 +72,8 @@ fn declared_preferences_arrive_before_the_first_resume() {
         [
             Step::Preferences(declared()),
             Step::Hover(PointerHover::Available),
+            Step::Attention(AppAttention::Focused),
+            Step::Connection(Connection::Unknown),
             Step::Resumed
         ]
     );
@@ -83,6 +93,8 @@ fn undeclared_preferences_are_unknown_but_for_a_fixed_date() {
                 ..SystemPreferences::default()
             }),
             Step::Hover(PointerHover::Available),
+            Step::Attention(AppAttention::Focused),
+            Step::Connection(Connection::Unknown),
             Step::Resumed
         ]
     );
@@ -95,6 +107,8 @@ fn every_surface_is_told_before_it_resumes() {
     HeadlessPlatform::new(4, 4)
         .with_system_preferences(declared())
         .with_pointer_hover(PointerHover::Unavailable)
+        .with_attention(AppAttention::Visible)
+        .with_connection(Connection::Offline)
         .run_surfaces(
             vec![
                 (SurfaceId(1), WindowConfig::default()),
@@ -108,10 +122,59 @@ fn every_surface_is_told_before_it_resumes() {
         [
             Step::Preferences(declared()),
             Step::Hover(PointerHover::Unavailable),
+            Step::Attention(AppAttention::Visible),
+            Step::Connection(Connection::Offline),
             Step::Resumed,
             Step::Preferences(declared()),
             Step::Hover(PointerHover::Unavailable),
+            Step::Attention(AppAttention::Visible),
+            Step::Connection(Connection::Offline),
             Step::Resumed,
+        ]
+    );
+}
+
+/// What it hears of the application's end, and which window heard it.
+struct Ending(SurfaceId, Rc<RefCell<Vec<(SurfaceId, &'static str)>>>);
+
+impl EventHandler<HeadlessWindow> for Ending {
+    fn on_resume(&mut self, _window: &HeadlessWindow) -> bool {
+        true
+    }
+
+    fn on_event(&mut self, _event: Event, _at: web_time::Instant, _window: &HeadlessWindow) {}
+
+    fn on_redraw(&mut self, _window: &HeadlessWindow) {}
+
+    fn on_leaving(&mut self) {
+        self.1.borrow_mut().push((self.0, "leaving"));
+    }
+
+    fn on_suspend(&mut self) {
+        self.1.borrow_mut().push((self.0, "suspended"));
+    }
+}
+
+#[test]
+fn an_application_is_told_once_that_it_leaves_while_every_window_is_still_there() {
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let factory_log = log.clone();
+    let (first, second) = (SurfaceId(1), SurfaceId(2));
+    HeadlessPlatform::new(4, 4)
+        .run_surfaces(
+            vec![
+                (first, WindowConfig::default()),
+                (second, WindowConfig::default()),
+            ],
+            move |id| Ending(id, factory_log.clone()),
+        )
+        .unwrap();
+    assert_eq!(
+        *log.borrow(),
+        [
+            (first, "leaving"),
+            (first, "suspended"),
+            (second, "suspended")
         ]
     );
 }

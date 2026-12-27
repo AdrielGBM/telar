@@ -827,3 +827,54 @@ mod in_a_window {
         Ok(())
     }
 }
+
+/// A page that says who looks at it and whether it has a network.
+fn status() -> Box<dyn LayoutItem> {
+    label(|| {
+        format!(
+            "{:?}, {:?}",
+            crate::use_app_attention(),
+            crate::remote::use_connection()
+        )
+    })
+}
+
+struct Status;
+
+impl App for Status {
+    fn root(&self) -> Box<dyn LayoutItem> {
+        status()
+    }
+}
+
+#[test]
+fn a_canvas_goes_offline_and_out_of_sight_beside_an_application_that_does_not() {
+    let around = (
+        crate::peek_app_attention(),
+        crate::remote::peek_connection(),
+    );
+    let mut visitor = over_a_canvas(status);
+    visitor.set_connection(Connection::Offline).unwrap();
+    visitor.expect_text("Focused, Offline").unwrap();
+    visitor.set_app_attention(AppAttention::Hidden).unwrap();
+    visitor.expect_text("Hidden, Offline").unwrap();
+    assert_eq!(
+        around,
+        (
+            crate::peek_app_attention(),
+            crate::remote::peek_connection()
+        )
+    );
+}
+
+#[cfg(feature = "headless")]
+#[test]
+fn an_application_hears_of_its_network_and_of_whoever_leaves_it() {
+    let mut visitor = Visitor::of(Status).unwrap();
+    visitor.expect_text("Focused, Unknown").unwrap();
+    visitor.set_connection(Connection::Offline).unwrap();
+    visitor.set_app_attention(AppAttention::Visible).unwrap();
+    visitor.expect_text("Visible, Offline").unwrap();
+    visitor.set_connection(Connection::Online).unwrap();
+    visitor.expect_text("Visible, Online").unwrap();
+}

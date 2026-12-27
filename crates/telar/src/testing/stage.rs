@@ -3,6 +3,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use platform_core::{AppAttention, Connection};
 use platform_headless::{HeadlessSeat, SeatStep};
 
 use ui_core::accessibility::{Located, located};
@@ -53,6 +54,12 @@ pub(super) trait Stage {
 
     /// Gives the surface a new size, in logical pixels, laid out by the time it settles.
     fn resize(&self, size: Size);
+
+    /// Has what the surface shows find somebody using it, only seeing it, or neither.
+    fn set_app_attention(&self, attention: AppAttention);
+
+    /// Has what the surface shows find a network, or none.
+    fn set_connection(&self, connection: Connection);
 
     /// Runs the background work the surface held, and hands back what it found. Answers whether there was any.
     fn run_tasks(&self) -> bool;
@@ -208,6 +215,14 @@ impl Stage for CanvasStage {
 
     fn resize(&self, size: Size) {
         self.canvas.resize(size);
+    }
+
+    fn set_app_attention(&self, attention: AppAttention) {
+        self.canvas.set_app_attention(Some(attention));
+    }
+
+    fn set_connection(&self, connection: Connection) {
+        self.canvas.set_connection(Some(connection));
     }
 
     fn run_tasks(&self) -> bool {

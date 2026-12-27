@@ -69,12 +69,16 @@ fn taken_by(source: &str) -> BTreeSet<String> {
     items
 }
 
-/// What either root exports, by name: the root also brings some of `platform_core` in through the crates above it, under the same names.
+/// What the roots and `remote` export, by name: the root also brings some of `platform_core` in through the crates above it, under the same names.
 fn offered() -> BTreeSet<String> {
-    [include_str!("lib.rs"), include_str!("backend.rs")]
-        .into_iter()
-        .flat_map(|source| exports_of(source).into_keys())
-        .collect()
+    [
+        include_str!("lib.rs"),
+        include_str!("backend.rs"),
+        include_str!("remote.rs"),
+    ]
+    .into_iter()
+    .flat_map(|source| exports_of(source).into_keys())
+    .collect()
 }
 
 fn without_comments(source: &str) -> String {

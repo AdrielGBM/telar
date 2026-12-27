@@ -449,6 +449,16 @@ pub enum Event {
         /// Whether it can hover now.
         hover: PointerHover,
     },
+    /// Whether anybody is looking at the application, sent to every surface before its first resume and again as it changes. The application's as a whole and not this surface's: one whose windows trade focus is told nothing, where [`FocusChanged`](Self::FocusChanged) tells each of them.
+    AppAttentionChanged {
+        /// Who is looking now.
+        attention: AppAttention,
+    },
+    /// Whether there is a network, sent to every surface before its first resume and again as it changes.
+    ConnectionChanged {
+        /// What the system says of the network now.
+        connection: Connection,
+    },
     /// The platform moved the app's history by itself — back or forward in a browser, a link opened into the running app, an address edited by hand — and this is the whole of it now, root-first.
     ///
     /// A fact, like [`BoxScrolled`](Self::BoxScrolled): the address has already changed, and the app's pages are what need to follow. The runner consumes it; the tree never sees it.
@@ -520,6 +530,8 @@ impl Event {
             | Self::SafeAreaChanged { .. }
             | Self::SystemPreferencesChanged { .. }
             | Self::PointerHoverChanged { .. }
+            | Self::AppAttentionChanged { .. }
+            | Self::ConnectionChanged { .. }
             | Self::LocationChanged { .. }
             | Self::DragLeft
             | Self::DragEnded { .. } => None,
@@ -612,6 +624,35 @@ pub enum PointerHover {
     Available,
     /// A finger on a touch screen, or no pointer at all: nothing hears the pointer until it presses, so what hover would reveal has to be shown.
     Unavailable,
+}
+
+/// Whether somebody is using the application, can see it, or neither.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AppAttention {
+    /// Somebody is using it: one of its windows has the keyboard, or its page or its screen is the one in front. Coming back to this is when what is on screen is worth asking for again.
+    Focused,
+    /// Nobody is using it and it can still be seen, as a dashboard on a second monitor is: what it shows has to stay true.
+    Visible,
+    /// Nobody can see it: its page is in another tab, its windows are minimized or covered, its phone shows something else. Nothing it draws reaches anybody.
+    Hidden,
+}
+
+/// Whether there is a network, as far as the system can say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Connection {
+    /// There is one, which does not say that what is asked over it answers.
+    Online,
+    /// There is none, so nothing asked over it can answer.
+    Offline,
+    /// The system does not say, or says there is something short of the internet. Taken as [`Online`](Self::Online) is: what is asked is tried, and its failure is the answer.
+    Unknown,
+}
+
+impl Connection {
+    /// Whether something asked over the network may answer, which only [`Offline`](Self::Offline) rules out.
+    pub fn may_answer(self) -> bool {
+        self != Self::Offline
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

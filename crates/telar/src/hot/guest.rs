@@ -330,6 +330,29 @@ pub(super) unsafe extern "C" fn set_pointer_hover(
     })
 }
 
+pub(super) unsafe extern "C" fn set_app_attention(
+    attention: LentBytes<crate::AppAttention>,
+    returns: u64,
+) -> CallOutcome {
+    guest_entry(|| {
+        let attention: crate::AppAttention = unsafe { attention.read() };
+        lifecycle_core::mirror_app_attention(attention, returns);
+    })
+}
+
+pub(super) unsafe extern "C" fn set_connection(
+    connection: LentBytes<crate::remote::Connection>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let connection: crate::remote::Connection = unsafe { connection.read() };
+        lifecycle_core::set_connection(connection);
+    })
+}
+
+pub(super) extern "C" fn leaving() -> CallOutcome {
+    guest_entry(crate::backend::tell_leaving)
+}
+
 pub(super) unsafe extern "C" fn set_surface_conventions(
     conventions: LentBytes<crate::SurfaceConventions>,
 ) -> CallOutcome {

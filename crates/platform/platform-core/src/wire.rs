@@ -18,14 +18,14 @@ use wire_core::{
 use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessOrigin, AccessPart, AccessRule,
-    AccessSeverity, AccessViolation, ActionSupport, ActivatedBy, AppId, ColorScheme, Cursor,
-    Delivery, DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer,
-    DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode, HistoryStep,
-    HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate, LocationFormat,
-    MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource,
-    PressCount, RegionalPreferences, Representation, ScrollDelta, SurfaceConventions,
-    SystemPreferences, TextDeletion, TextScale, TextSelection, TextWay, WindowCommand,
-    WindowConfig, WindowEdge, WindowPosition,
+    AccessSeverity, AccessViolation, ActionSupport, ActivatedBy, AppAttention, AppId, ColorScheme,
+    Connection, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer, DragOutcome,
+    DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
+    HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate,
+    LocationFormat, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover,
+    PointerSource, PressCount, RegionalPreferences, Representation, ScrollDelta,
+    SurfaceConventions, SystemPreferences, TextDeletion, TextScale, TextSelection, TextWay,
+    WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -136,6 +136,16 @@ wire_enum!(PointerButton {
 wire_enum!(PointerHover {
     Available = 0,
     Unavailable = 1
+});
+wire_enum!(AppAttention {
+    Focused = 0,
+    Visible = 1,
+    Hidden = 2
+});
+wire_enum!(Connection {
+    Online = 0,
+    Offline = 1,
+    Unknown = 2
 });
 wire_enum!(Ime {
     Enabled = 0,
@@ -292,6 +302,8 @@ wire_enum!(Event {
     DocumentSelected { selection } = 33,
     Copy = 34,
     RunFocused { box_id, run } = 35,
+    AppAttentionChanged { attention } = 36,
+    ConnectionChanged { connection } = 37,
 });
 
 wire_struct!(crate::DocumentSelection { start, end });

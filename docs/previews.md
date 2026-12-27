@@ -281,7 +281,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `hover_toward`, `scroll`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `hover_toward`, `scroll`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back`, `set_app_attention`, `set_connection` |
 | Waits | `settle`, `advance`, `finish_tasks` |
 | Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_current`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
@@ -300,6 +300,14 @@ has not cleared it of a header that stays put. That holds for a box no reader is
 keyboard on to the target, as the cells drawn over a field for a code do. The steps of the keyboard, `press`,
 `press_with`, `tab` and `tab_back`, go where the focus is, which scrolls into view as it does for a person, and an
 `expect` reads the tree, where what is scrolled away still is.
+
+`set_app_attention` and `set_connection` say of the canvas alone what the system would say of the application
+([what each target says](targets.md#what-each-target-says-of-the-app)), so a preview is offline in a workshop that is not:
+
+```rust
+canvas.set_connection(Connection::Offline)?;
+canvas.expect_text("No connection")?;
+```
 
 `scroll(row, dx, dy)` turns the wheel over `row` toward the end of what it scrolls. No other step needs it: it is for a
 play about the scrolling itself, as one that loads more rows at the end of a list:

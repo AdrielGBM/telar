@@ -68,6 +68,8 @@ pub mod probe;
 #[cfg(feature = "headless")]
 mod raster;
 #[cfg(feature = "runtime")]
+pub mod remote;
+#[cfg(feature = "runtime")]
 mod runner;
 #[cfg(feature = "runtime")]
 mod surface;
@@ -299,8 +301,10 @@ pub fn font_families() -> Vec<String> {
 pub use renderer_text::fonts::install_face as install_font_face;
 
 pub use fs_atomic::write_atomically;
+#[cfg(feature = "runtime")]
+pub use lifecycle_core::{AppAttention, on_leaving, peek_app_attention, use_app_attention};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
-pub use platform_web::{PageHidden, WebStorage};
+pub use platform_web::WebStorage;
 #[cfg(any(feature = "software", feature = "hardware", feature = "async-assets"))]
 pub use renderer_cache::CacheStat;
 /// What the renderer's caches are holding, summed over every rendering thread and the GPU's shared set. Exposed so an app can answer "is the memory in the renderer?" from outside the renderer, which nothing short of a heap profiler could do before.

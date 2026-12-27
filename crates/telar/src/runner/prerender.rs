@@ -105,6 +105,8 @@ pub fn prerender_page<A: App>(
     });
     app.set_system_preferences(&peek_system_preferences(&request.preferences));
     app.set_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
+    app.set_app_attention(super::hydration::PAGE_ATTENTION);
+    app.set_connection(super::hydration::PAGE_CONNECTION);
     let size = geometry_core::Size::new(surface.width as f32, surface.height as f32);
     app.set_surface_size(size);
     app.set_location_history(&[location_of(&request.page)]);

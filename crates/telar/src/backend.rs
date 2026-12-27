@@ -6,6 +6,7 @@
 
 use crate::Event;
 
+pub use lifecycle_core::{set_app_attention, tell_leaving};
 #[cfg(feature = "local-day")]
 pub use platform_core::LocalDay;
 pub use platform_core::accessibility::transcript;

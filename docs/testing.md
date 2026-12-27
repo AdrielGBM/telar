@@ -97,7 +97,8 @@ fn main() -> PlayResult {
 
 `Visitor::on` is `Visitor::of` with the platform said: the window's size, the address it opens at
 ([location.md](location.md)), the system's preferences ([system-preferences.md](system-preferences.md)). To cross a
-breakpoint in the middle of a script, `resize` the window.
+breakpoint in the middle of a script, `resize` the window. To lose the network or send the person to another program,
+`set_connection` and `set_app_attention` ([what each target says](targets.md#what-each-target-says-of-the-app)).
 
 The run is real, and so is what it reaches: an application that calls a server calls it here. Point it at one of your
 own before you drive it. When the application closes its window the run is over, and every step after that fails.

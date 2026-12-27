@@ -89,6 +89,7 @@ fn subscribing(node: NodeId) -> Vec<(&'static str, bool)> {
         ("use_text_scale", read(crate::use_text_scale)),
         ("use_today", read(crate::use_today)),
         ("use_pointer_hover", read(crate::use_pointer_hover)),
+        ("use_app_attention", read(crate::use_app_attention)),
         ("use_font_family", read(crate::use_font_family)),
         (
             "use_text_metrics_generation",
@@ -145,6 +146,7 @@ fn peeking(node: NodeId) -> Vec<(&'static str, bool)> {
             read(crate::peek_high_contrast_override),
         ),
         ("peek_pointer_hover", read(crate::peek_pointer_hover)),
+        ("peek_app_attention", read(crate::peek_app_attention)),
         (
             "peek_text_metrics_generation",
             read(crate::peek_text_metrics_generation),

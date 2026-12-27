@@ -10,8 +10,10 @@ use platform_core::guest::{
     CWaker, CallOutcome, FrameContext, Handle, LentBytes, Timestamp, WallTimestamp,
 };
 use platform_core::{
-    AppContext, Event, PointerButton, PointerHover, SystemPreferences, WindowCommand,
+    AppAttention, AppContext, Connection, Event, PointerButton, PointerHover, SystemPreferences,
+    WindowCommand,
 };
+use reactive_core::{OwnerId, detached, dispose_owner, on_leaving, owner_scope};
 use renderer_core::Color;
 use renderer_core::wire::FrameDecoder;
 use services_core::guest::GuestLibrary;
@@ -29,6 +31,8 @@ use crate::{DrawList, EmbedEntries, GuestPanic, GuestStop, WindowCommands};
 ///
 /// The guest's surface is a [`ForeignSurface`] of the host's: its frame is marked with its [`boundary`](Self::boundary), so a screen reader reads what the guest reports of it where the host shows it, and acts on it, and its keyboard sits behind the one [focus stop](Self::focus_stop) the host keeps for it, the only way keys reach it.
 ///
+/// Whether anybody is looking at the host and whether it has a network are the guest's too, kept up with every [frame](Self::on_frame), and what the guest asked to run as it leaves runs as the host leaves and right before the guest is dropped.
+///
 /// Its drags are the host window's. The drag the guest starts, the drop it accepts and whether the picture following the drag shows are performed for the surface the host is dispatching when the guest asks, as that surface's own [`WindowCommand`]s. A drag over the host reaches the guest only over the area it is laid out to, leaving that area reaches it as [`DragLeft`](Event::DragLeft), and the host's [`DragEnded`](Event::DragEnded) reaches it only while a drag it started is in flight.
 pub struct LoadedEmbed {
     instance: Handle<GuestInstance>,
@@ -45,6 +49,10 @@ pub struct LoadedEmbed {
     held_commands: RefCell<WindowCommands>,
     drag_hovers: Cell<bool>,
     drag_started: Cell<bool>,
+    attention: Cell<Option<(AppAttention, u64)>>,
+    connection: Cell<Option<Connection>>,
+    /// The owner what the host runs as it leaves is asked for under, so it is asked for as long as the guest is here.
+    leaving: OwnerId,
 }
 
 /// Loads a guest cdylib and creates one instance from it, its `create` entry handed `args`, on a surface put on the conventions and URI schemes of the active one, the host's surface it is drawn inside: a link the guest draws goes only where the host's surface lets its own go.
@@ -95,7 +103,6 @@ impl LoadedEmbed {
         let source: Rc<dyn ForeignSurface> = surface.clone();
         let embed = Self {
             instance,
-            library,
             boundary: ForeignBoundary::new(&source),
             surface,
             focus: RefCell::default(),
@@ -106,10 +113,15 @@ impl LoadedEmbed {
             held_commands: RefCell::default(),
             drag_hovers: Cell::new(false),
             drag_started: Cell::new(false),
+            attention: Cell::default(),
+            connection: Cell::default(),
+            leaving: tell_as_the_host_leaves(&library),
+            library,
         };
         // A guest starts with a store of its own that knows nothing, and a host only forwards changes; without this one opened mid-session would draw light on a dark desktop until the user next changed a setting.
         embed.set_system_preferences(&preferences_core::peek_system_preferences());
         embed.set_pointer_hover(ui_core::peek_pointer_hover());
+        embed.follow_lifecycle();
         match embed.stopped() {
             Some(stop) => Err(stop.clone()),
             None => Ok(embed),
@@ -387,6 +399,27 @@ impl LoadedEmbed {
         });
     }
 
+    /// Hands the guest who is looking at the host and whether it has a network, when either is news to it.
+    fn follow_lifecycle(&self) {
+        let looked_at = (
+            lifecycle_core::peek_app_attention(),
+            lifecycle_core::peek_app_returns(),
+        );
+        if self.attention.replace(Some(looked_at)) != Some(looked_at) {
+            let (attention, returns) = looked_at;
+            self.library.send(&attention, |entries, attention| unsafe {
+                (entries.set_app_attention)(attention, returns)
+            });
+        }
+        let connection = lifecycle_core::peek_connection();
+        if self.connection.replace(Some(connection)) != Some(connection) {
+            self.library
+                .send(&connection, |entries, connection| unsafe {
+                    (entries.set_connection)(connection)
+                });
+        }
+    }
+
     /// Tells the guest its content became visible, which may focus a field of its own: the focus stop then takes focus, so the keys reach it.
     pub fn activate(&self) {
         let instance = self.instance;
@@ -427,7 +460,7 @@ impl LoadedEmbed {
             .unwrap_or_default()
     }
 
-    /// Call once per frame. Hands the guest the host's loop waker for its tasks the first time there is one, runs the guest's due timers, its finished tasks and its own hook, then keeps the host's loop waking for the guest's next timer.
+    /// Call once per frame. Hands the guest the host's loop waker for its tasks the first time there is one and what changed of who looks at the host and of its network, runs the guest's due timers, its finished tasks and its own hook, then keeps the host's loop waking for the guest's next timer.
     pub fn on_frame(&self, ctx: &mut AppContext) {
         if !self.task_waker_installed.get()
             && let Some(waker) = ctx.redraw_waker()
@@ -438,6 +471,7 @@ impl LoadedEmbed {
             self.task_waker_installed.set(true);
         }
         follow_clock(&self.library);
+        self.follow_lifecycle();
         let instance = self.instance;
         FrameContext::lend(ctx, |frame| {
             self.library
@@ -474,6 +508,18 @@ fn follow_clock(library: &GuestLibrary<EmbedEntries>) {
     library.call(|entries| unsafe { (entries.advance_clock)(now, wall) });
 }
 
+/// Has the guest told as the host leaves, for as long as the owner handed back is there.
+fn tell_as_the_host_leaves(library: &Rc<GuestLibrary<EmbedEntries>>) -> OwnerId {
+    let scope = detached(owner_scope);
+    let library = Rc::clone(library);
+    on_leaving(move || tell_leaving(&library));
+    scope.id()
+}
+
+fn tell_leaving(library: &GuestLibrary<EmbedEntries>) {
+    library.call(|entries| unsafe { (entries.leaving)() });
+}
+
 fn stop_of(library: &GuestLibrary<EmbedEntries>) -> GuestStop {
     library.guest().stop().cloned().unwrap_or_else(|| {
         GuestStop::Panicked(GuestPanic {
@@ -506,6 +552,9 @@ impl TimerMirror {
 impl Drop for LoadedEmbed {
     // A guest that panicked keeps its instance: releasing it would run that guest's code again. Its library is unloaded after, as the field drops, unless a share of its surface someone kept holds it until that goes.
     fn drop(&mut self) {
+        // While the guest's tree is still there, and the share of the library this holds with it.
+        tell_leaving(&self.library);
+        dispose_owner(self.leaving);
         drop(self.focus.take());
         self.surface.forget();
         let instance = self.instance;

@@ -1,0 +1,15 @@
+[package]
+name = "telar-lifecycle-core"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "What the system says about a running Telar application, as reactive state: whether anybody is looking at it, whether there is a network, and the last moment it is sure to run."
+keywords = ["telar", "lifecycle", "network", "focus", "reactive"]
+categories = ["gui"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+platform-core = { workspace = true }
+reactive-core = { workspace = true }

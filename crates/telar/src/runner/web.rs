@@ -254,6 +254,10 @@ mod described {
             self.handler.on_suspend();
         }
 
+        fn on_leaving(&mut self) {
+            self.handler.on_leaving();
+        }
+
         fn accessibility(&self) -> Vec<AccessNode> {
             self.handler.accessibility()
         }

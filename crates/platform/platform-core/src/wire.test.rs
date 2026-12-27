@@ -8,14 +8,14 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, ActivatedBy, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery,
-    Destination, DocumentSelection, DragActions, DragData, DragIcon, DragOutcome, DropAction,
-    DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode, HasPopup,
-    HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link, LinkOpening,
-    LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue, OutgoingDrag,
-    PointerButton, PointerHover, PointerSource, PressCount, Role, ScrollDelta, SetPosition,
-    SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextKind, TextPlace, TextScale,
-    TextSelection, TextWay, Toggled, Value, WindowCommand, WindowConfig, WindowEdge,
+    ActionSupport, ActivatedBy, AppAttention, AppId, Axis, ColorScheme, Connection, CurrentKind,
+    Cursor, Delivery, Destination, DocumentSelection, DragActions, DragData, DragIcon, DragOutcome,
+    DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode,
+    HasPopup, HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link,
+    LinkOpening, LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue,
+    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, Role, ScrollDelta,
+    SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextKind, TextPlace,
+    TextScale, TextSelection, TextWay, Toggled, Value, WindowCommand, WindowConfig, WindowEdge,
     WindowPosition,
 };
 
@@ -270,6 +270,12 @@ fn every_event() -> Vec<Event> {
         Event::PointerHoverChanged {
             hover: PointerHover::Unavailable,
         },
+        Event::AppAttentionChanged {
+            attention: AppAttention::Visible,
+        },
+        Event::ConnectionChanged {
+            connection: Connection::Offline,
+        },
         Event::LocationChanged { history: history() },
         Event::DragOver {
             x: 12.5,
@@ -324,12 +330,12 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 36);
+    assert_eq!(tags.len(), 38);
     assert_eq!(
-        decode::<Event>(&[36]),
+        decode::<Event>(&[38]),
         Err(WireError::Tag {
             of: "Event",
-            tag: 36
+            tag: 38
         })
     );
 }
@@ -344,6 +350,12 @@ fn every_pointer_button_hover_and_cursor_has_a_tag_of_its_own() {
     every_tag_decodes_to_a_value_of_its_own::<PointerButton>(3, "PointerButton");
     every_tag_decodes_to_a_value_of_its_own::<PointerHover>(2, "PointerHover");
     every_tag_decodes_to_a_value_of_its_own::<Cursor>(15, "Cursor");
+}
+
+#[test]
+fn every_attention_and_connection_has_a_tag_of_its_own() {
+    every_tag_decodes_to_a_value_of_its_own::<AppAttention>(3, "AppAttention");
+    every_tag_decodes_to_a_value_of_its_own::<Connection>(3, "Connection");
 }
 
 #[test]

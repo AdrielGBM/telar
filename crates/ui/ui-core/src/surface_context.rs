@@ -1,6 +1,6 @@
 //! `Surface` — one RSX surface's complete per-surface world.
 //!
-//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, and the writing direction, locale, theme mode and high contrast it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
+//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, and the writing direction, locale, theme mode, high contrast, attention and connection it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
 //!
 //! Single-window apps never build a `Surface`: the reactive current-surface stays `None`, every effect captures no surface, and entering none is a no-op — so they run against the ambient thread-local worlds exactly as before, at zero added cost.
 
@@ -14,6 +14,7 @@ use layout_reactive::{
     DirectionContext, HostsContext, LayoutContext, LayoutGridContext, ParentsContext,
     SurfaceSizeContext,
 };
+use lifecycle_core::{AppAttentionContext, AppReturnsContext, ConnectionContext};
 use platform_core::{KeyboardConventionContext, WindowCommandContext};
 use preferences_core::HighContrastContext;
 use reactive_core::{
@@ -109,6 +110,9 @@ surface_worlds! {
     locale: LocaleContext,
     mode: ModeContext,
     high_contrast: HighContrastContext,
+    attention: AppAttentionContext,
+    returns: AppReturnsContext,
+    connection: ConnectionContext,
 }
 
 impl Surface {

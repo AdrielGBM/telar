@@ -25,6 +25,7 @@ geometry-core = { workspace = true }
 i18n-core = { workspace = true }
 layout-core = { workspace = true }
 layout-reactive = { workspace = true }
+lifecycle-core = { workspace = true }
 motion-core = { workspace = true }
 platform-core = { workspace = true }
 preferences-core = { workspace = true }

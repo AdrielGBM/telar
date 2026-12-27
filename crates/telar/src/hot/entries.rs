@@ -5,8 +5,8 @@ use platform_core::guest::{
 };
 
 use platform_core::{
-    AccessAudit, Event, Location, PointerHover, SurfaceConventions, SystemPreferences, UriSchemes,
-    WindowCommand, WindowConfig,
+    AccessAudit, AppAttention, Connection, Event, Location, PointerHover, SurfaceConventions,
+    SystemPreferences, UriSchemes, WindowCommand, WindowConfig,
 };
 use renderer_core::wire::{DrawList, Pixels};
 use renderer_core::{Color, FontFamily};
@@ -57,6 +57,9 @@ platform_core::entry_table! {
         set_safe_area_insets: fn(f32, f32, f32, f32);
         set_surface_maximized: fn(bool);
         set_pointer_hover: fn(LentBytes<PointerHover>);
+        set_app_attention: fn(LentBytes<AppAttention>, u64);
+        set_connection: fn(LentBytes<Connection>);
+        leaving: fn();
         set_surface_conventions: fn(LentBytes<SurfaceConventions>);
         set_surface_uri_schemes: fn(LentBytes<UriSchemes>);
         drain_window_commands: fn(*mut LentBytes<Vec<WindowCommand>>);

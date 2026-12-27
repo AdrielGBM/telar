@@ -121,7 +121,7 @@ fn target_store() -> Option<telar::WebStorage> {
 
 /// Where a workshop's state is read from as it opens and written to as it changes: the store [`install`] installed, or nothing.
 ///
-/// A change is written once the state has rested for [`WRITE_DELAY`], so a splitter dragged across the window writes the file once rather than on every step; what is still waiting is written as the owner it was opened under goes, on [`flush`](Self::flush), or, in a browser, as the page is hidden.
+/// A change is written once the state has rested for [`WRITE_DELAY`], so a splitter dragged across the window writes the file once rather than on every step; what is still waiting is written as the owner it was opened under goes, or the workshop may not run again.
 #[derive(Clone)]
 pub(crate) struct Keeper(Option<Kept>);
 
@@ -149,8 +149,6 @@ impl Keeper {
                 }
             }
         });
-        #[cfg(target_arch = "wasm32")]
-        flush_when_hidden(write);
         Self(Some(Kept {
             store,
             waiting,
@@ -189,20 +187,6 @@ impl Keeper {
             kept.write.call(());
         });
     }
-
-    /// Writes what is waiting now.
-    pub(crate) fn flush(&self) {
-        if let Some(kept) = &self.0 {
-            kept.write.flush();
-        }
-    }
-}
-
-/// A page is reloaded or closed without dropping anything, so what is waiting is written as it goes out of view.
-#[cfg(target_arch = "wasm32")]
-fn flush_when_hidden(write: Paced<()>) {
-    let page_hidden = telar::PageHidden::new(move || write.flush());
-    telar::on_cleanup(move || drop(page_hidden));
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

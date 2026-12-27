@@ -6,7 +6,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use platform_core::{
-    Event, EventHandler, Location, PlatformError, SurfaceId, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, Location, PlatformError, SurfaceId, Window,
+    WindowConfig,
 };
 use web_time::Instant;
 
@@ -24,6 +25,8 @@ pub struct HeadlessRun {
     surface: SurfaceId,
     resizes: VecDeque<(u32, u32)>,
     location_changes: VecDeque<Vec<Location>>,
+    attention_changes: VecDeque<Vec<AppAttention>>,
+    connection_changes: VecDeque<Connection>,
     closed: bool,
 }
 
@@ -49,6 +52,8 @@ impl HeadlessRun {
             surface: platform.surface,
             resizes: platform.resizes.into(),
             location_changes: platform.location_changes.into(),
+            attention_changes: platform.attention_changes.into(),
+            connection_changes: platform.connection_changes.into(),
             closed: false,
         };
         // Mirror the winit loop's iteration shape (new_events → dispatch → about_to_wait) so the handler's reactive batching brackets stay balanced exactly as they do under winit.
@@ -58,6 +63,12 @@ impl HeadlessRun {
         });
         run.deliver(Event::PointerHoverChanged {
             hover: platform.pointer_hover,
+        });
+        run.deliver(Event::AppAttentionChanged {
+            attention: platform.attention,
+        });
+        run.deliver(Event::ConnectionChanged {
+            connection: platform.connection,
         });
         let resumed = run.handler.on_resume(&run.window);
         run.handler.about_to_wait();
@@ -95,6 +106,16 @@ impl HeadlessRun {
         self.resizes.push_back((width, height));
     }
 
+    /// Says who looks at the app now, which it hears of in the next turn, as from a person who left for another window or came back.
+    pub fn set_attention(&mut self, attention: AppAttention) {
+        self.attention_changes.push_back(vec![attention]);
+    }
+
+    /// Says what becomes of the network, which the app hears of in the next turn.
+    pub fn set_connection(&mut self, connection: Connection) {
+        self.connection_changes.push_back(connection);
+    }
+
     /// Whether the app asked for its window to close, which ended the run: it takes no more turns, and nothing its seat does over the window reaches it.
     pub fn has_closed(&self) -> bool {
         self.closed
@@ -116,6 +137,12 @@ impl HeadlessRun {
         }
         if let Some(history) = self.location_changes.pop_front() {
             self.deliver(Event::LocationChanged { history });
+        }
+        for attention in self.attention_changes.pop_front().unwrap_or_default() {
+            self.deliver(Event::AppAttentionChanged { attention });
+        }
+        if let Some(connection) = self.connection_changes.pop_front() {
+            self.deliver(Event::ConnectionChanged { connection });
         }
         for event in self.seat.take_events(self.surface) {
             self.deliver(event);
@@ -159,6 +186,7 @@ impl HeadlessRun {
     fn close_if_asked(&mut self) {
         if self.handler.take_exit_request() {
             self.closed = true;
+            self.handler.on_leaving();
             self.seat.close(self.surface);
         }
     }
@@ -168,7 +196,7 @@ impl HeadlessRun {
             .on_event(event, self.window.now(), &self.window);
     }
 
-    /// Drives the run a frame at a time to its end: at least `frames` of them, one for each scripted resize and move of the history, and as many more as the seat still has something to say in, or until the app closes its window.
+    /// Drives the run a frame at a time to its end: at least `frames` of them, one for each scripted resize, move of the history and change of who looks or of the network, and as many more as the seat still has something to say in, or until the app closes its window.
     pub(crate) fn play_out(
         mut self,
         frames: u32,
@@ -176,7 +204,9 @@ impl HeadlessRun {
     ) -> Result<(), PlatformError> {
         let frames = frames
             .max(self.resizes.len() as u32)
-            .max(self.location_changes.len() as u32);
+            .max(self.location_changes.len() as u32)
+            .max(self.attention_changes.len() as u32)
+            .max(self.connection_changes.len() as u32);
         let mut frame = 0;
         while !self.closed && (frame < frames || self.seat.is_busy()) {
             if let Some(turns) = frame.checked_sub(frames) {
@@ -198,6 +228,9 @@ impl HeadlessRun {
 
 impl Drop for HeadlessRun {
     fn drop(&mut self) {
+        if !self.closed {
+            self.handler.on_leaving();
+        }
         self.handler.on_suspend();
         self.seat.close(self.surface);
     }

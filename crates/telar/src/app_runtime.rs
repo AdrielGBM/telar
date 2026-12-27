@@ -170,6 +170,21 @@ pub trait AppRuntime: 'static {
         ui_core::set_pointer_hover(hover);
     }
 
+    /// Reports who is looking at the application into the store [`use_app_attention`](crate::use_app_attention) reads.
+    fn set_app_attention(&self, attention: platform_core::AppAttention) {
+        lifecycle_core::set_app_attention(attention);
+    }
+
+    /// Reports whether there is a network into the store [`use_connection`](crate::remote::use_connection) reads.
+    fn set_connection(&self, connection: platform_core::Connection) {
+        lifecycle_core::set_connection(connection);
+    }
+
+    /// Runs what the application asked to run while it is still sure to; see [`on_leaving`](crate::on_leaving).
+    fn leaving(&self) {
+        lifecycle_core::tell_leaving();
+    }
+
     /// Hands over the history the platform stands on, in the store [`location_history`](crate::location_history) reads and a following navigator adopts.
     fn set_location_history(&self, history: &[platform_core::Location]) {
         platform_core::receive_location_history(history.to_vec());

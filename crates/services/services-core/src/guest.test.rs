@@ -984,6 +984,21 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the high-contrast choice code of this copy makes for one of its own surfaces",
     ),
     (
+        "crates/services/lifecycle-core/src/attention.rs",
+        "attention",
+        "the platform's value, which the host hands this copy's signal through the `set_app_attention` entry on every change",
+    ),
+    (
+        "crates/services/lifecycle-core/src/attention.rs",
+        "returns",
+        "counted by the host, which hands the count to this copy's signal through the `set_app_attention` entry with the attention it goes with",
+    ),
+    (
+        "crates/services/lifecycle-core/src/connection.rs",
+        "connection",
+        "the platform's value, which the host hands this copy's signal through the `set_connection` entry on every change",
+    ),
+    (
         "crates/reactive/reactive-core/src/leaving.rs",
         "REGISTRY",
         "what the app asked to run as it leaves, which the host tells this copy of through the `leaving` entry",

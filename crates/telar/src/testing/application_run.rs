@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use platform_core::{PlatformError, SurfaceId, Window};
+use platform_core::{AppAttention, Connection, PlatformError, SurfaceId, Window};
 use platform_headless::{HeadlessClock, HeadlessPlatform, HeadlessRun, KeyStep, RunSink, SeatStep};
 use renderer_core::{
     BuiltRenderer, RenderBackend, RendererBuild, RendererError, RendererFactory, TextMetrics,
@@ -258,6 +258,14 @@ impl Stage for ApplicationRun {
 
     fn run_tasks(&self) -> bool {
         reactive_core::run_held_tasks(self.surface.handle())
+    }
+
+    fn set_app_attention(&self, attention: AppAttention) {
+        self.with_run(|run| run.set_attention(attention));
+    }
+
+    fn set_connection(&self, connection: Connection) {
+        self.with_run(|run| run.set_connection(connection));
     }
 
     fn resize(&self, size: Size) {

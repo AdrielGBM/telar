@@ -426,6 +426,66 @@ unsafe extern "C" fn record_hover(hover: LentBytes<platform_core::PointerHover>)
     CallOutcome::OK
 }
 
+thread_local! {
+    static ATTENTION: std::cell::RefCell<Vec<(platform_core::AppAttention, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static CONNECTION: std::cell::Cell<Option<platform_core::Connection>> = const { std::cell::Cell::new(None) };
+    static LEFT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+unsafe extern "C" fn record_attention(
+    attention: LentBytes<platform_core::AppAttention>,
+    returns: u64,
+) -> CallOutcome {
+    ATTENTION.with_borrow_mut(|heard| heard.push((unsafe { attention.read() }, returns)));
+    CallOutcome::OK
+}
+
+unsafe extern "C" fn record_connection(
+    connection: LentBytes<platform_core::Connection>,
+) -> CallOutcome {
+    CONNECTION.set(Some(unsafe { connection.read() }));
+    CallOutcome::OK
+}
+
+extern "C" fn record_leaving() -> CallOutcome {
+    LEFT.set(true);
+    CallOutcome::OK
+}
+
+#[test]
+fn what_the_system_says_of_the_app_crosses_into_the_library_and_stays_on_this_side() {
+    use platform_core::{AppAttention, Connection};
+
+    let entries = HotEntries {
+        set_app_attention: record_attention,
+        set_connection: record_connection,
+        leaving: record_leaving,
+        ..HotEntries::serving(build_blank)
+    };
+    let app = HotApp::start(entries, None);
+    let before = lifecycle_core::peek_app_returns();
+    let app_runtime: &dyn crate::app_runtime::AppRuntime = &app;
+    app_runtime.set_app_attention(AppAttention::Hidden);
+    app_runtime.set_app_attention(AppAttention::Focused);
+    app_runtime.set_connection(Connection::Offline);
+    app_runtime.leaving();
+
+    ATTENTION.with_borrow(|heard| {
+        assert_eq!(
+            *heard,
+            [
+                (AppAttention::Hidden, before),
+                (AppAttention::Focused, before + 1)
+            ],
+            "with the returns this side counted"
+        );
+    });
+    assert_eq!(CONNECTION.get(), Some(Connection::Offline));
+    assert_eq!(lifecycle_core::peek_connection(), Connection::Offline);
+    assert!(LEFT.get());
+    drop(app);
+}
+
 /// The library's views read its own copy of the store, so whether the pointer can hover has to cross into it, and the host's devtools read the host's.
 #[test]
 fn whether_the_pointer_hovers_crosses_into_the_library_and_stays_on_this_side() {

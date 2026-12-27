@@ -394,6 +394,30 @@ impl crate::app_runtime::AppRuntime for HotApp {
         });
     }
 
+    // The host keeps its copies of these two as well, and counts the returns the library's copy is handed.
+    fn set_app_attention(&self, attention: platform_core::AppAttention) {
+        lifecycle_core::set_app_attention(attention);
+        let returns = lifecycle_core::peek_app_returns();
+        self.library()
+            .send(&attention, |entries, attention| unsafe {
+                (entries.set_app_attention)(attention, returns)
+            });
+    }
+
+    fn set_connection(&self, connection: platform_core::Connection) {
+        lifecycle_core::set_connection(connection);
+        self.library()
+            .send(&connection, |entries, connection| unsafe {
+                (entries.set_connection)(connection)
+            });
+    }
+
+    fn leaving(&self) {
+        lifecycle_core::tell_leaving();
+        self.library()
+            .call(|entries| unsafe { (entries.leaving)() });
+    }
+
     fn set_surface_conventions(&self, conventions: platform_core::SurfaceConventions) {
         self.library()
             .send(&conventions, |entries, conventions| unsafe {

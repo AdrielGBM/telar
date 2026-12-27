@@ -1,6 +1,6 @@
 //! [`SurfaceCanvas`]: a tree with a [`Surface`] of its own, driven by whatever holds it rather than by a runner.
 //!
-//! Its overlays, dismiss stack, focus, size, safe area and breakpoints are its own, and so are the writing direction, locale, theme mode and high contrast wherever it is given one, so it can sit inside another tree — as a [`NestedCanvas`] a [`SurfaceFrame`](crate::SurfaceFrame) shows — or inside an application's texture, or stand as a window-sized layer over an app, without either side reaching into the other.
+//! Its overlays, dismiss stack, focus, size, safe area and breakpoints are its own, and so are the writing direction, locale, theme mode, high contrast, attention and connection wherever it is given one, so it can sit inside another tree — as a [`NestedCanvas`] a [`SurfaceFrame`](crate::SurfaceFrame) shows — or inside an application's texture, or stand as a window-sized layer over an app, without either side reaching into the other.
 
 use std::cell::{Cell, Ref};
 use std::ops::Deref;
@@ -9,6 +9,7 @@ use std::rc::Rc;
 use geometry_core::{Insets, Rect, Size, Transform};
 use i18n_core::{Direction, LocaleTag};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
+use lifecycle_core::{AppAttention, Connection};
 use platform_core::{
     AccessNode, ConsumedKeys, Event, FocusBoundary, ImeTarget, SurfaceConventions, UriSchemes,
     WindowCommand,
@@ -49,6 +50,10 @@ pub struct SurfaceEnv {
     pub direction: Option<Direction>,
     /// `Some(true)` for more contrast, `Some(false)` for the regular palette, whatever the application and the system say.
     pub high_contrast: Option<bool>,
+    /// Whether anybody is looking at the surface, whoever looks at the application.
+    pub attention: Option<AppAttention>,
+    /// Whether the surface has a network, whatever the system has.
+    pub connection: Option<Connection>,
     /// How far in from each edge the system keeps the surface for itself, as a device's notch and home indicator do. Zero keeps nothing.
     pub safe_area: Insets,
     /// What the platform the canvas is shown on says about its surface: the grid it lays out on, the keyboard its shortcuts are matched for, its wheel and what Tab past an end of a standalone canvas's focus order does. A [`NestedCanvas`] always releases focus past either end, whatever its conventions say.
@@ -68,6 +73,8 @@ impl SurfaceEnv {
         i18n_core::set_surface_locale(self.locale.as_ref());
         layout_reactive::set_surface_direction(self.direction);
         preferences_core::set_surface_high_contrast(self.high_contrast);
+        lifecycle_core::set_surface_app_attention(self.attention);
+        lifecycle_core::set_surface_connection(self.connection);
     }
 }
 
@@ -301,6 +308,20 @@ impl SurfaceCanvas {
     pub fn set_high_contrast(&self, high: Option<bool>) {
         self.with_entered(|| {
             preferences_core::set_surface_high_contrast(high);
+        })
+    }
+
+    /// Shows the surface as an application in `attention`, whoever looks at the one it is drawn in, or with `None` as that one again. Going back to [`AppAttention::Focused`] is a return, as an application's is.
+    pub fn set_app_attention(&self, attention: Option<AppAttention>) {
+        self.with_entered(|| {
+            lifecycle_core::set_surface_app_attention(attention);
+        })
+    }
+
+    /// Gives the surface a `connection` of its own whatever the system says, or with `None` the application's again: a canvas offline beside a window that is not.
+    pub fn set_connection(&self, connection: Option<Connection>) {
+        self.with_entered(|| {
+            lifecycle_core::set_surface_connection(connection);
         })
     }
 

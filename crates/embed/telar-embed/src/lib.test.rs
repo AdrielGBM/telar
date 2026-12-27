@@ -116,6 +116,29 @@ fn the_export_macro_builds_a_table_that_answers_in_bytes() {
     assert_eq!(outcome.status(), CallOutcome::RETURNED);
 }
 
+#[test]
+fn a_guest_hears_who_looks_at_its_host_what_of_the_network_and_that_it_leaves() {
+    use platform_core::{AppAttention, Connection};
+
+    let visible = wire_core::encode(&AppAttention::Visible);
+    let outcome = unsafe { (TELAR_EMBED_ENTRIES.set_app_attention)(LentBytes::lend(&visible), 5) };
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert_eq!(lifecycle_core::peek_app_attention(), AppAttention::Visible);
+    assert_eq!(lifecycle_core::peek_app_returns(), 5, "as the host counts");
+
+    let offline = wire_core::encode(&Connection::Offline);
+    let outcome = unsafe { (TELAR_EMBED_ENTRIES.set_connection)(LentBytes::lend(&offline)) };
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert_eq!(lifecycle_core::peek_connection(), Connection::Offline);
+
+    let left = Rc::new(std::cell::Cell::new(false));
+    let leaving = Rc::clone(&left);
+    lifecycle_core::on_leaving(move || leaving.set(true));
+    let outcome = unsafe { (TELAR_EMBED_ENTRIES.leaving)() };
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert!(left.get());
+}
+
 // These deliberately never observe on the caller's behalf, so they fail the moment either observe call leaves `EmbedInstance::on_event`.
 #[test]
 fn a_guest_records_the_modifiers_it_is_handed() {

@@ -234,16 +234,16 @@ mod writes {
     }
 
     #[test]
-    fn a_flush_writes_what_is_waiting_at_once() {
+    fn a_workshop_that_may_not_run_again_writes_what_is_waiting_at_once() {
         let store = Arc::new(Counting::default());
         let keeper = Keeper::in_store(store.clone());
         let collapsed = signal(false);
         keeper.keep(collapsed, keys::PANEL_COLLAPSED);
         collapsed.set(true);
-        keeper.flush();
+        telar::backend::tell_leaving();
         assert_eq!(store.get(keys::PANEL_COLLAPSED).as_deref(), Some("true"));
         advance_time(WRITE_DELAY);
-        assert_eq!(store.writes(), 1, "the wait ended with the flush");
+        assert_eq!(store.writes(), 1, "the wait ended with the write");
     }
 
     #[test]

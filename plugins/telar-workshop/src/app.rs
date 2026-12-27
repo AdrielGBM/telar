@@ -1,6 +1,5 @@
 //! [`WorkshopApp`]: the workshop as the application a preview build runs.
 
-use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -15,7 +14,6 @@ use telar_devtools::{WorkbenchTheme, use_workbench_tokens, workbench_scope};
 use crate::canvas::env::follow_reduced_motion;
 use crate::shell::shell;
 use crate::state::WorkshopState;
-use crate::store::Keeper;
 use crate::{address, canvas, store};
 
 /// The component workshop: a sidebar listing `entries`, a canvas rendering the selected one, and panels to edit its args.
@@ -28,7 +26,6 @@ pub struct WorkshopApp {
     requested: PreviewRequest,
     project_name: Option<String>,
     report: Option<PathBuf>,
-    keeper: RefCell<Keeper>,
 }
 
 impl WorkshopApp {
@@ -44,7 +41,6 @@ impl WorkshopApp {
             requested: requested_preview(),
             project_name: None,
             report: test_report_path(),
-            keeper: RefCell::new(Keeper::none()),
         }
     }
 
@@ -72,7 +68,6 @@ impl App for WorkshopApp {
     fn root(&self) -> Box<dyn LayoutItem> {
         reset_layout_runtime();
         let keeper = store::install();
-        self.keeper.replace(keeper.clone()).flush();
         let state = WorkshopState::kept_in(
             Rc::clone(&self.entries),
             &self.requested,
@@ -89,12 +84,6 @@ impl App for WorkshopApp {
 
     fn clear_color(&self) -> Option<Color> {
         Some(WorkbenchTheme::for_scheme(use_resolved_scheme()).surface)
-    }
-}
-
-impl Drop for WorkshopApp {
-    fn drop(&mut self) {
-        self.keeper.get_mut().flush();
     }
 }
 

@@ -393,7 +393,7 @@ fn whether_a_play_runs_on_mount_is_kept_between_runs_of_the_workshop() {
         "a play runs on mount at first"
     );
     state.interactions().auto_run().set(false);
-    keeper.flush();
+    telar::backend::tell_leaving();
     assert_eq!(
         telar::PreferenceStore::get(&*store, keys::PLAY_AUTO_RUN).as_deref(),
         Some("false")

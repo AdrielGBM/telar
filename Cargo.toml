@@ -35,6 +35,7 @@ members = [
     "crates/renderer/renderer-tui",
     "crates/renderer/renderer-web",
     "crates/semantics/semantics-core",
+    "crates/services/lifecycle-core",
     "crates/services/services-core",
     "crates/telar",
     "crates/testing/test-generated",
@@ -79,6 +80,7 @@ default-members = [
     "crates/renderer/renderer-hardware",
     "crates/renderer/renderer-text",
     "crates/reactive/reactive-core",
+    "crates/services/lifecycle-core",
     "crates/services/services-core",
     "crates/geometry/geometry-core",
     "crates/semantics/semantics-core",
@@ -137,6 +139,7 @@ i18n-core = { package = "telar-i18n-core", path = "crates/i18n/i18n-core", versi
 icons-core = { package = "telar-icons-core", path = "crates/icons/icons-core", version = "0.2.5" }
 layout-core = { package = "telar-layout-core", path = "crates/layout/layout-core", version = "0.2.5" }
 layout-reactive = { package = "telar-layout-reactive", path = "crates/layout/layout-reactive", version = "0.2.5" }
+lifecycle-core = { package = "telar-lifecycle-core", path = "crates/services/lifecycle-core", version = "0.2.5" }
 motion-core = { package = "telar-motion-core", path = "crates/motion/motion-core", version = "0.2.5" }
 platform-accesskit = { package = "telar-platform-accesskit", path = "crates/platform/platform-accesskit", version = "0.2.5" }
 # `default-features = false` so `telar/a11y` decides whether an Android build carries screen-reader support, as it does for `platform-desktop`.

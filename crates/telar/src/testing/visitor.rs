@@ -5,6 +5,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
+use platform_core::{AppAttention, Connection};
 use platform_headless::{FingerStep, KeyStep, PointerStep, SeatStep};
 
 use crate::{
@@ -517,6 +518,20 @@ impl<V> Visitor<V> {
         self.stage.resize(Size::new(width, height));
         self.settle_now();
         self.step(format!("resize to {width}×{height}"), Ok(()))
+    }
+
+    /// Leaves the application for another window, puts it out of sight, or comes back to it, as [`use_app_attention`](crate::use_app_attention) reads it on the surface. A canvas goes on being shown to whoever looks at what it is drawn in: only what it shows is told otherwise.
+    pub fn set_app_attention(&mut self, attention: AppAttention) -> PlayResult {
+        self.stage.set_app_attention(attention);
+        self.settle_now();
+        self.step(format!("attention {attention:?}"), Ok(()))
+    }
+
+    /// Takes the network away from the surface, or gives it back, as [`use_connection`](crate::remote::use_connection) reads it there: what is drawn around a canvas keeps its own.
+    pub fn set_connection(&mut self, connection: Connection) -> PlayResult {
+        self.stage.set_connection(connection);
+        self.settle_now();
+        self.step(format!("connection {connection:?}"), Ok(()))
     }
 
     /// Runs what the last input left pending — animations, layout, a [`run_after`](crate::run_after) already due — to its end, with no time passing. Every action settles before it returns; this is for what a caller changes by other means, such as an arg. Background work is [`finish_tasks`](Self::finish_tasks)'s.

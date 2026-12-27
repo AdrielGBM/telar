@@ -6210,6 +6210,7 @@ dependencies = [
  "telar-i18n-core",
  "telar-icons-core",
  "telar-layout-core",
+ "telar-lifecycle-core",
  "telar-macros",
  "telar-motion-core",
  "telar-parser",
@@ -6359,6 +6360,7 @@ dependencies = [
  "libloading 0.9.1",
  "telar-geometry-core",
  "telar-layout-core",
+ "telar-lifecycle-core",
  "telar-motion-core",
  "telar-platform-core",
  "telar-preferences-core",
@@ -6479,6 +6481,14 @@ dependencies = [
  "telar-layout-core",
  "telar-reactive-core",
  "tracing",
+]
+
+[[package]]
+name = "telar-lifecycle-core"
+version = "0.2.5"
+dependencies = [
+ "telar-platform-core",
+ "telar-reactive-core",
 ]
 
 [[package]]
@@ -7003,6 +7013,7 @@ dependencies = [
  "telar-i18n-core",
  "telar-layout-core",
  "telar-layout-reactive",
+ "telar-lifecycle-core",
  "telar-motion-core",
  "telar-platform-core",
  "telar-preferences-core",

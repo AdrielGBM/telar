@@ -5,8 +5,8 @@ use platform_core::guest::{
     WallTimestamp, guest_entry, host_epoch,
 };
 use platform_core::{
-    AccessAction, AccessNode, ConsumedKeys, Event, ImeTarget, PointerHover, SurfaceConventions,
-    SystemPreferences, UriSchemes,
+    AccessAction, AccessNode, AppAttention, Connection, ConsumedKeys, Event, ImeTarget,
+    PointerHover, SurfaceConventions, SystemPreferences, UriSchemes,
 };
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
@@ -235,6 +235,21 @@ pub(crate) unsafe extern "C" fn set_pointer_hover(
         let hover: PointerHover = unsafe { hover.read() };
         unsafe { instance.get() }.instance.set_pointer_hover(hover);
     })
+}
+
+pub(crate) unsafe extern "C" fn set_app_attention(
+    attention: LentBytes<AppAttention>,
+    returns: u64,
+) -> CallOutcome {
+    guest_entry(|| lifecycle_core::mirror_app_attention(unsafe { attention.read() }, returns))
+}
+
+pub(crate) unsafe extern "C" fn set_connection(connection: LentBytes<Connection>) -> CallOutcome {
+    guest_entry(|| lifecycle_core::set_connection(unsafe { connection.read() }))
+}
+
+pub(crate) extern "C" fn leaving() -> CallOutcome {
+    guest_entry(lifecycle_core::tell_leaving)
 }
 
 pub(crate) unsafe extern "C" fn activate(instance: Handle<GuestInstance>) -> CallOutcome {

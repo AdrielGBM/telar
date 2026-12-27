@@ -5,9 +5,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use platform_core::{
-    Event, EventHandler, FixedLocation, HistorySink, KeyboardConvention, Location, LocationSource,
-    MultiSurfacePlatform, Platform, PlatformError, PointerHover, SurfaceConventions, SurfaceId,
-    SystemPreferences, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, FixedLocation, HistorySink, KeyboardConvention,
+    Location, LocationSource, MultiSurfacePlatform, Platform, PlatformError, PointerHover,
+    SurfaceConventions, SurfaceId, SystemPreferences, Window, WindowConfig,
 };
 
 use crate::HeadlessClock;
@@ -42,6 +42,10 @@ pub struct HeadlessPlatform {
     run_sink: Option<RunSink>,
     pub(crate) system_preferences: SystemPreferences,
     pub(crate) pointer_hover: PointerHover,
+    pub(crate) attention: AppAttention,
+    pub(crate) attention_changes: Vec<Vec<AppAttention>>,
+    pub(crate) connection: Connection,
+    pub(crate) connection_changes: Vec<Connection>,
     pub(crate) resizes: Vec<(u32, u32)>,
     location: Vec<Location>,
     location_sink: Option<HistorySink>,
@@ -53,7 +57,7 @@ pub struct HeadlessPlatform {
 }
 
 impl HeadlessPlatform {
-    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, the system preferences of [`SystemPreferences::headless`] and a pointer that hovers.
+    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, the system preferences of [`SystemPreferences::headless`], a pointer that hovers, somebody using the app and nothing known of a network.
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -64,6 +68,10 @@ impl HeadlessPlatform {
             run_sink: None,
             system_preferences: SystemPreferences::headless(),
             pointer_hover: PointerHover::Available,
+            attention: AppAttention::Focused,
+            attention_changes: Vec::new(),
+            connection: Connection::Unknown,
+            connection_changes: Vec::new(),
             resizes: Vec::new(),
             location: Vec::new(),
             location_sink: None,
@@ -102,6 +110,36 @@ impl HeadlessPlatform {
     /// Whether every surface is told its pointer can hover, delivered before it first resumes; [`PointerHover::Available`] unless declared, as a seat's mouse does.
     pub fn with_pointer_hover(mut self, hover: PointerHover) -> Self {
         self.pointer_hover = hover;
+        self
+    }
+
+    /// Who every surface is told is looking at the app, delivered before it first resumes; [`AppAttention::Focused`] unless declared.
+    pub fn with_attention(mut self, attention: AppAttention) -> Self {
+        self.attention = attention;
+        self
+    }
+
+    /// Who comes to look at the app from then on, one entry before each frame in order. An entry with several is heard within one turn of the loop, as a browser that ran no turn while its page was hidden reports the leaving and the return together. The run drives at least one frame per entry. Only the single-surface run follows them.
+    pub fn with_attention_changes(
+        mut self,
+        changes: impl IntoIterator<Item = Vec<AppAttention>>,
+    ) -> Self {
+        self.attention_changes = changes.into_iter().collect();
+        self
+    }
+
+    /// Whether every surface is told there is a network, delivered before it first resumes; [`Connection::Unknown`] unless declared, there being no system here to ask.
+    pub fn with_connection(mut self, connection: Connection) -> Self {
+        self.connection = connection;
+        self
+    }
+
+    /// What becomes of the network from then on, one change before each frame in order. The run drives at least one frame per change. Only the single-surface run follows them.
+    pub fn with_connection_changes(
+        mut self,
+        changes: impl IntoIterator<Item = Connection>,
+    ) -> Self {
+        self.connection_changes = changes.into_iter().collect();
         self
     }
 
@@ -167,18 +205,32 @@ pub(crate) fn seat_stalled() -> PlatformError {
     PlatformError("the seat still has steps for a surface that never took them".to_string())
 }
 
-/// Whether the app of `surface` asked for its window to close, which the seat is told and the app let go of as a window that closes does.
+/// Whether the app of `surface` asked for its window to close, which the seat is told and the app let go of as a window that closes does, the last of them ending the application.
 fn closed<H: EventHandler<HeadlessWindow>>(
     seat: &HeadlessSeat,
     surface: SurfaceId,
     handler: &mut H,
+    is_last: bool,
 ) -> bool {
     let asked = handler.take_exit_request();
     if asked {
+        if is_last {
+            handler.on_leaving();
+        }
         handler.on_suspend();
         seat.close(surface);
     }
     asked
+}
+
+/// Ends the application of every window still open, telling it once that it will not run again.
+fn end<H: EventHandler<HeadlessWindow>>(states: &mut [(SurfaceId, HeadlessWindow, H)]) {
+    if let Some((_, _, handler)) = states.first_mut() {
+        handler.on_leaving();
+    }
+    for (_, _, handler) in states {
+        handler.on_suspend();
+    }
 }
 
 fn headless_conventions() -> SurfaceConventions {
@@ -244,6 +296,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
         let sink = self.surface_sink.clone();
         let preferences = self.system_preferences;
         let hover = self.pointer_hover;
+        let (attention, connection) = (self.attention, self.connection);
         let seat = self.seat;
         let clock = self.clock.unwrap_or_default();
         let wake = Arc::new(Wake::default());
@@ -260,6 +313,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
         }
 
         // A surface whose renderer fails or whose build panics is dropped rather than being fatal to the run. The `new_events`/`about_to_wait` bracket keeps the reactive batch balanced even then, since `about_to_wait` runs regardless and a handler that is dropped ends the batch it holds. Effective only under `panic=unwind`.
+        let mut open = states.len();
         states.retain_mut(|(id, window, handler)| {
             handler.new_events();
             let resumed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -270,7 +324,13 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                     window.now(),
                     window,
                 );
-                handler.on_event(Event::PointerHoverChanged { hover }, window.now(), window);
+                for reported in [
+                    Event::PointerHoverChanged { hover },
+                    Event::AppAttentionChanged { attention },
+                    Event::ConnectionChanged { connection },
+                ] {
+                    handler.on_event(reported, window.now(), window);
+                }
                 handler.on_resume(window)
             }));
             let _ =
@@ -278,8 +338,9 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             if resumed.is_err() {
                 tracing::error!(?id, "the surface panicked during build; unmounting it");
             }
-            let stays = matches!(resumed, Ok(true));
-            stays && !closed(&seat, *id, handler)
+            let stays = matches!(resumed, Ok(true)) && !closed(&seat, *id, handler, open == 1);
+            open -= usize::from(!stays);
+            stays
         });
 
         // Drive the scripted frame count: let a frame's time pass once per round, for every surface at once, then redraw every surface. A surface that panics mid-frame is unmounted so the rest keep rendering.
@@ -288,9 +349,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             let ids: Vec<SurfaceId> = states.iter().map(|(id, ..)| *id).collect();
             let others_stalled = frame >= frames && !seat.wait_on_others(&ids, SEAT_WAIT);
             if frame >= frames + SEAT_PATIENCE || others_stalled {
-                for (_, _, handler) in &mut states {
-                    handler.on_suspend();
-                }
+                end(&mut states);
                 return Err(seat_stalled());
             }
             frame += 1;
@@ -312,7 +371,9 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                 if drawn.is_err() {
                     tracing::error!(?id, "the surface panicked during redraw; unmounting it");
                 }
-                drawn.is_ok() && !closed(&seat, *id, handler)
+                let stays = drawn.is_ok() && !closed(&seat, *id, handler, open == 1);
+                open -= usize::from(!stays);
+                stays
             });
             if idle {
                 wake.sleep(FRAME_BUDGET);
@@ -327,9 +388,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             }
         }
 
-        for (_, _, handler) in &mut states {
-            handler.on_suspend();
-        }
+        end(&mut states);
         Ok(())
     }
 }
