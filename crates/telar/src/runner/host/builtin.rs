@@ -7,7 +7,9 @@ use telar_project::protocol::RendererChoice;
 
 #[cfg(feature = "hardware")]
 use super::background_build::BackgroundBuild;
-use super::{RendererHost, RendererRequest, RendererStart, SurfaceWindow, loop_wake};
+#[cfg(any(feature = "hardware", feature = "software"))]
+use super::loop_wake;
+use super::{RendererHost, RendererRequest, RendererStart, SurfaceWindow};
 #[cfg(any(feature = "hardware", feature = "software"))]
 use crate::runner::font_config::SystemFonts;
 use crate::runner::frame_queue::RenderThread;
