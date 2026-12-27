@@ -219,6 +219,19 @@ and the message says which build the CLI is, which formats that `telar` reads an
 with it. `cargo telar --version` prints the build, commit included, and `cargo telar doctor` says whether it is the
 one the project needs.
 
+The build learns its commit from the repository it is compiled in, or from what cargo recorded in a published crate.
+Sources with neither, as a Nix derivation or another system package has them, leave a CLI that names only its version,
+so whoever packages it states the commit in `TELAR_COMMIT`, its hash of 7 digits or more:
+
+```nix
+rustPlatform.buildRustPackage {
+  pname = "cargo-telar";
+  src = telar;                    # a flake input
+  env.TELAR_COMMIT = telar.rev;
+  # …
+}
+```
+
 That matters most for a library taken by path, whose `.telar/` every project that takes it shares. Projects whose
 `telar` reads the same formats can share one; projects on different ones need a checkout each, since a
 directory holds one format at a time.
