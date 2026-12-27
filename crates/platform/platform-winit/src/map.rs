@@ -147,6 +147,8 @@ pub enum SurfaceIntent {
     Resized(Event),
     /// Render now (winit `RedrawRequested`).
     Redraw,
+    /// The window is in sight again. Make the next frame owed to the compositor and request a redraw: a system can refuse a hidden window's frames, and nothing in the UI changed that would ask for one.
+    Uncovered,
     /// Deliver `WindowCloseRequested`, then close this surface.
     Close(Event),
     /// A finger that moved: the scroll it amounts to, then the move itself. Both, because a drag is both — the list under the finger scrolls while a slider under that same finger tracks the movement.
@@ -289,6 +291,7 @@ pub fn map_window_event(
             }
             SurfaceIntent::Event(Event::FocusChanged { is_focused })
         }
+        WindowEvent::Occluded(false) => SurfaceIntent::Uncovered,
         WindowEvent::CursorEntered { .. } => SurfaceIntent::Event(Event::CursorEntered),
         WindowEvent::CursorLeft { .. } => SurfaceIntent::Event(Event::CursorLeft),
         WindowEvent::ScaleFactorChanged {

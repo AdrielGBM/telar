@@ -20,6 +20,7 @@ mod desktop;
 ))]
 mod dev_window;
 pub mod font_config;
+mod frame_queue;
 mod frame_thread;
 mod state;
 #[cfg(feature = "hardware")]

@@ -13,6 +13,8 @@ pub trait RenderBackend {
         generation: u64,
     ) -> Result<(), RendererError>;
     /// Process and present all draw commands for this frame. Must be called exactly once per frame after `begin_frame`.
+    ///
+    /// `Ok` says the frame is on its way to the screen. A backend that could not show it answers an error, [`SurfaceUnavailable`](RendererError::SurfaceUnavailable) where nothing is wrong and the surface just had no room for it, and is handed the frame again, or a newer one in its place, until one is shown: nothing else would bring the screen up to date.
     fn render_frame(
         &mut self,
         commands: &[DrawCommand],
@@ -50,6 +52,11 @@ pub trait RenderBackend {
 
     /// Makes the next [`render_frame`](Self::render_frame) reach the compositor even if it draws nothing new, for surface state that only a commit applies. A backend that presents every frame it is handed has nothing to do.
     fn owe_present(&mut self) {}
+
+    /// Whether the last frame was shown short of something still being made elsewhere, such as a large shadow blurred on a worker. It is drawn again until it is whole, since nothing else would ask for a frame when that part is ready.
+    fn is_unfinished(&self) -> bool {
+        false
+    }
 
     /// Drops every command this backend kept from the frames it drew, and every value taken from one, so the next frame is drawn in full. A command can point into the image of the code that built it: an empty `Arc<[T]>` or `Arc<str>` made by `Default` shares one static allocation in that image, and a trait object's vtable lives there too. The runner calls this before it unloads a hot-reloaded library, so a backend that keeps anything of a frame past [`render_frame`](Self::render_frame), such as the commands it diffs the next frame against, has to let go of it here.
     fn forget_frames(&mut self) {}
@@ -106,6 +113,10 @@ impl RenderBackend for Box<dyn RenderBackend + Send> {
 
     fn owe_present(&mut self) {
         (**self).owe_present()
+    }
+
+    fn is_unfinished(&self) -> bool {
+        (**self).is_unfinished()
     }
 
     fn forget_frames(&mut self) {

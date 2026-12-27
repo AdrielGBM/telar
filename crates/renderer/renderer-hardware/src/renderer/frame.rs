@@ -48,12 +48,6 @@ struct TexturePlacement {
     texture_height_logical: u32,
 }
 
-enum Acquired {
-    Texture(wgpu::SurfaceTexture),
-    // Nothing to render into, and nothing wrong: the surface was lost, timed out or is occluded. Any reconfigure has already happened, so the caller just drops the frame.
-    SkipFrame,
-}
-
 // One entry of the clip stack, shaped as what its `PopClip` has to undo.
 enum ClipEntry {
     // A plain scissor rect: only the draw-state clip stack unwinds.
@@ -500,10 +494,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             && self.width > 0
             && self.height > 0
         {
-            let output = match self.acquire_surface_texture("hw idle-blit")? {
-                Acquired::Texture(t) => t,
-                Acquired::SkipFrame => return Ok(true),
-            };
+            let output = self.acquire_surface_texture()?;
             let surface_view = output
                 .texture
                 .create_view(&wgpu::TextureViewDescriptor::default());
@@ -591,26 +582,19 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         )
     }
 
-    /// This frame's swapchain texture, or [`Acquired::SkipFrame`] when the surface has none to give.
-    ///
-    /// Lost/Outdated reconfigures and drops the frame; Timeout and Occluded just drop it. `what` names the caller in the logs, which is the only thing that ever differed between the two copies of this.
-    fn acquire_surface_texture(&mut self, what: &str) -> Result<Acquired, RendererError> {
+    /// This frame's swapchain texture, or [`SurfaceUnavailable`](RendererError::SurfaceUnavailable) when the surface has none to give, one lost or outdated having been configured afresh for the next try.
+    fn acquire_surface_texture(&mut self) -> Result<wgpu::SurfaceTexture, RendererError> {
         let acquired = {
             let _swapchain = super::swapchain_lock();
             self.surface.as_ref().unwrap().get_current_texture()
         };
-        match acquired {
-            wgpu::CurrentSurfaceTexture::Success(t) => Ok(Acquired::Texture(t)),
+        let unavailable = match acquired {
+            wgpu::CurrentSurfaceTexture::Success(t) => return Ok(t),
             wgpu::CurrentSurfaceTexture::Suboptimal(t) => {
-                tracing::debug!("{what}: suboptimal surface, rendering anyway");
-                Ok(Acquired::Texture(t))
+                tracing::debug!("suboptimal surface, rendering anyway");
+                return Ok(t);
             }
             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
-                tracing::warn!(
-                    "{what}: surface Lost/Outdated, reconfiguring {}x{}",
-                    self.width,
-                    self.height
-                );
                 if let Some(config) = &self.config.clone() {
                     let _swapchain = super::swapchain_rebuild_lock();
                     self.surface
@@ -618,24 +602,18 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         .unwrap()
                         .configure(&self.device, config);
                 }
-                self.clear_pending();
-                Ok(Acquired::SkipFrame)
+                RendererError::SurfaceUnavailable("it was lost or changed size".into())
             }
             wgpu::CurrentSurfaceTexture::Timeout => {
-                tracing::warn!("{what}: surface Timeout, skipping frame");
-                self.clear_pending();
-                Ok(Acquired::SkipFrame)
+                RendererError::SurfaceUnavailable("no image came free in time".into())
             }
             wgpu::CurrentSurfaceTexture::Occluded => {
-                tracing::warn!("{what}: surface Occluded, skipping frame");
-                self.clear_pending();
-                Ok(Acquired::SkipFrame)
+                RendererError::SurfaceUnavailable("its window is out of sight".into())
             }
-            other => {
-                self.clear_pending();
-                Err(RendererError::Present(format!("surface error: {other:?}")))
-            }
-        }
+            other => RendererError::Present(format!("surface error: {other:?}")),
+        };
+        self.clear_pending();
+        Err(unavailable)
     }
 
     /// The surface in logical pixels, at the window's corner.
@@ -1595,10 +1573,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
         // Headless has no surface, so `output` stays `None` and every draw targets `offscreen_output`.
         let output: Option<wgpu::SurfaceTexture> = if self.surface.is_some() {
-            match self.acquire_surface_texture("hw render_frame")? {
-                Acquired::Texture(t) => Some(t),
-                Acquired::SkipFrame => return Ok(true),
-            }
+            Some(self.acquire_surface_texture()?)
         } else {
             None
         };

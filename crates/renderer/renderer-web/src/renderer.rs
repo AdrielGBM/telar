@@ -14,7 +14,7 @@ type Gpu = HardwareRenderer<CanvasSurface>;
 
 /// What the device build left behind.
 enum Device {
-    /// The promise is still in flight. Frames drawn now are dropped, which is correct rather than unfortunate: there is nothing to draw them on yet, and the runtime asks for another as soon as one can land.
+    /// The promise is still in flight. There is nothing to draw a frame on yet, and saying so is what keeps the runtime owing one to the device that lands.
     Building,
     Ready(Box<Gpu>),
     /// The browser refused. Recorded rather than retried: a machine with no WebGPU adapter will not grow one while the page is open, and a frame loop retrying a failing device every 16ms is a hot loop.
@@ -106,7 +106,11 @@ impl RenderBackend for WebGpuRenderer {
                 self.canvas.release_served();
                 Ok(())
             }
-            Device::Building | Device::Failed => Ok(()),
+            Device::Building => Err(RendererError::SurfaceUnavailable(
+                "the browser is still opening the GPU device".into(),
+            )),
+            // Nothing drawn again would ever be shown, so no frame is asked for.
+            Device::Failed => Ok(()),
         }
     }
 

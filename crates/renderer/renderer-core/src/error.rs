@@ -12,6 +12,9 @@ pub enum RendererError {
     /// A finished frame could not be presented.
     #[error("frame present failed: {0}")]
     Present(String),
+    /// The surface has nothing to draw into just now: it was resized under the frame, its window is out of sight, or the device behind it is still being opened.
+    #[error("the surface is not available: {0}")]
+    SurfaceUnavailable(String),
     /// Any other failure inside the backend.
     #[error("backend error: {0}")]
     Backend(String),

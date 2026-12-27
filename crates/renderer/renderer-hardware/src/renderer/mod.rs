@@ -857,6 +857,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     }
 
     fn reconfigure(&mut self, width: u32, height: u32) {
+        // A validation error unwinds out of here, and with the old configuration left in place the next frame would take the surface for ready.
+        self.config = None;
         // COPY_DST is needed for the single-sample copy path.
         let surface_usage = if self.msaa_samples == 1 {
             wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST

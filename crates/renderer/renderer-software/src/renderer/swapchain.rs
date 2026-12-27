@@ -219,8 +219,15 @@ pub(super) trait AlphaPresenter: Send {
     /// The renderer draws straight into the buffers, through [`begin`](Self::begin), [`target`](Self::target) and [`present`](Self::present), rather than handing over a pixmap to [`present_converted`](Self::present_converted).
     fn draws_in_place(&self) -> bool;
 
-    /// Presents a premultiplied-RGBA frame (tiny-skia's pixmap byte order) as premultiplied `Argb8888`. `log` must already hold this frame's change, and is advanced only when the frame reaches the compositor.
-    fn present_converted(&mut self, rgba: &[u8], width: u32, height: u32, log: &mut PresentLog);
+    /// Presents a premultiplied-RGBA frame (tiny-skia's pixmap byte order) as premultiplied `Argb8888`. `log` must already hold this frame's change, and is advanced only when the frame reaches the compositor, which the answer says.
+    #[must_use]
+    fn present_converted(
+        &mut self,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+        log: &mut PresentLog,
+    ) -> bool;
 
     /// Picks the buffer this frame is drawn into and, unless `whole` says all of the frame is drawn anyway, brings it up to the frame on screen: `Some(false)` when that was not done and the whole of this frame must be drawn, `None` when there is no buffer to draw into.
     fn begin(&mut self, width: u32, height: u32, log: &PresentLog, whole: bool) -> Option<bool>;
@@ -228,8 +235,9 @@ pub(super) trait AlphaPresenter: Send {
     /// The buffer `begin` picked, as a pixmap to draw into.
     fn target(&mut self) -> Option<PixmapMut<'_>>;
 
-    /// Commits what was drawn since `begin`, declaring `log`'s pending change, which must already hold this frame's. Does nothing without a `begin`.
-    fn present(&mut self, log: &mut PresentLog);
+    /// Commits what was drawn since `begin`, declaring `log`'s pending change, which must already hold this frame's. Does nothing without a `begin`, and answers whether the frame reached the compositor.
+    #[must_use]
+    fn present(&mut self, log: &mut PresentLog) -> bool;
 
     /// The last frame committed, as premultiplied RGBA bytes, when the buffers hold that layout.
     fn presented(&self) -> Option<&[u8]>;
@@ -307,12 +315,18 @@ impl<W: Wire> AlphaPresenter for ShmPresenter<W> {
         self.layout == ShmLayout::Rgba
     }
 
-    fn present_converted(&mut self, rgba: &[u8], width: u32, height: u32, log: &mut PresentLog) {
+    fn present_converted(
+        &mut self,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+        log: &mut PresentLog,
+    ) -> bool {
         let size = (width as usize, height as usize);
         let changed = {
             let _acquire = perf::span(Phase::Acquire);
             let Some(chain) = self.acquire(width, height) else {
-                return;
+                return false;
             };
             let caught_up = chain.catch_up(log, size, matches!(log.pending(), FrameOp::Full));
             drop(_acquire);
@@ -323,6 +337,7 @@ impl<W: Wire> AlphaPresenter for ShmPresenter<W> {
         };
         self.commit(&changed, width, height);
         log.presented();
+        true
     }
 
     fn begin(&mut self, width: u32, height: u32, log: &PresentLog, whole: bool) -> Option<bool> {
@@ -340,16 +355,17 @@ impl<W: Wire> AlphaPresenter for ShmPresenter<W> {
         PixmapMut::from_bytes(rgba_bytes_mut(pixels), width, height)
     }
 
-    fn present(&mut self, log: &mut PresentLog) {
+    fn present(&mut self, log: &mut PresentLog) -> bool {
         let Some(Drawing { width, height }) = self.drawing.take() else {
-            return;
+            return false;
         };
         let Some(chain) = &mut self.chain else {
-            return;
+            return false;
         };
         chain.filled((width as usize, height as usize));
         self.commit(log.pending(), width, height);
         log.presented();
+        true
     }
 
     fn presented(&self) -> Option<&[u8]> {

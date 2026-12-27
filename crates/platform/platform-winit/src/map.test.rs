@@ -151,6 +151,14 @@ fn losing_focus_forgets_what_was_down() {
     assert_eq!(released_as(released), Some(Key::Char('º')));
 }
 
+/// What a hidden window drew may never have been shown, so coming back into sight is worth a frame, and going out of it none.
+#[test]
+fn a_window_back_in_sight_is_owed_a_frame() {
+    let occluded = |is_occluded| map_alone(WindowEvent::Occluded(is_occluded));
+    assert!(matches!(occluded(false), SurfaceIntent::Uncovered));
+    assert!(matches!(occluded(true), SurfaceIntent::Ignore));
+}
+
 /// Option+T types `†` on macOS, so the logical key says nothing about which key was held; the key without modifiers is what a shortcut can match.
 #[test]
 fn a_press_carries_the_key_the_layout_makes_without_modifiers() {

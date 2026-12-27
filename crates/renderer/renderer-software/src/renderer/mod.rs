@@ -377,17 +377,19 @@ where
                 }
                 return Ok(());
             }
-            if alpha.draws_in_place() {
-                alpha.present(&mut self.present_log);
+            let reached = if alpha.draws_in_place() {
+                alpha.present(&mut self.present_log)
             } else if let Some(pixmap) = &self.target.pixmap {
                 alpha.present_converted(
                     pixmap.data(),
                     self.width,
                     self.height,
                     &mut self.present_log,
-                );
-            }
-            return Ok(());
+                )
+            } else {
+                false
+            };
+            return if reached { Ok(()) } else { Err(no_buffer()) };
         }
 
         let Some(pixmap) = &self.target.pixmap else {
@@ -464,6 +466,10 @@ where
         renderer.target.alpha = Some(presenter);
         renderer
     }
+}
+
+fn no_buffer() -> RendererError {
+    RendererError::SurfaceUnavailable("there is no buffer to draw into".into())
 }
 
 // Where frames are drawn: a pixmap the present copies or converts, or, where the compositor takes tiny-skia's byte order, the present buffers themselves, which keep the last frame as the pixmap otherwise would.

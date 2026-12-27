@@ -474,6 +474,10 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 #[cfg(feature = "a11y")]
                 self.publish_accessibility();
             }
+            SurfaceIntent::Uncovered => {
+                self.handler.owe_presentation();
+                window.request_redraw();
+            }
             SurfaceIntent::Close(e) => {
                 self.handler.on_event(e, at, &window);
                 event_loop.exit();

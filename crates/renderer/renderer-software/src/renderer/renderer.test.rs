@@ -73,7 +73,9 @@ fn draw(size: (u32, u32), frames: &[&[DrawCommand]], poison: bool) -> Drawn {
         renderer
             .begin_frame(width, height, 1.0, generation as u64)
             .unwrap();
-        frame_op = renderer.render(frame, Some(Color::from_rgb_u8(r, g, b)));
+        frame_op = renderer
+            .render(frame, Some(Color::from_rgb_u8(r, g, b)))
+            .expect("the frame has a buffer");
     }
     Drawn {
         pixels: renderer
@@ -451,7 +453,10 @@ fn render_until_something_changes(
     let [r, g, b, _] = BACKGROUND;
     for _ in 0..200 {
         renderer.begin_frame(width, height, 1.0, 0).unwrap();
-        match renderer.render(commands, Some(Color::from_rgb_u8(r, g, b))) {
+        match renderer
+            .render(commands, Some(Color::from_rgb_u8(r, g, b)))
+            .expect("the frame has a buffer")
+        {
             FrameOp::NoChange => std::thread::sleep(std::time::Duration::from_millis(5)),
             op => return op,
         }
@@ -503,6 +508,50 @@ fn a_shadow_that_finished_blurring_repaints_its_own_footprint() {
         on_pixels(changed, SMALL),
         on_pixels(&[shadow_footprint(rect, shadow)], SMALL),
         "the frame the blur lands on repaints where that shadow paints and nothing else"
+    );
+}
+
+#[test]
+fn a_frame_short_of_a_shadow_still_blurring_says_so_until_the_shadow_is_drawn() {
+    let shadow = Shadow::new(0.0, 0.0, 12.0, Color::from_rgba_u8(21, 5, 17, 205));
+    let style = RectStyle::filled(Color::from_rgb_u8(235, 232, 228), 10.0).with_shadow(shadow);
+    let commands = [boxed(40.0, 40.0, 300.0, 300.0, style)];
+    let size = (420, 420);
+    let config = |synchronous_shadows| SoftwareRendererConfig {
+        synchronous_shadows,
+        ..Default::default()
+    };
+    let draw = |renderer: &mut SoftwareRenderer<HeadlessWindow, HeadlessWindow>| {
+        renderer.begin_frame(size.0, size.1, 1.0, 0).unwrap();
+        renderer
+            .render_frame(&commands, Some(Color::BLACK))
+            .unwrap();
+        (
+            renderer.is_unfinished(),
+            renderer.read_rgba().unwrap().to_vec(),
+        )
+    };
+    let mut renderer = SoftwareRenderer::new_headless(size.0, size.1, config(false));
+
+    let (is_unfinished, mut shown) = draw(&mut renderer);
+    assert!(is_unfinished, "a blur this large is left to a worker");
+    for _ in 0..2000 {
+        if !renderer.is_unfinished() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        shown = draw(&mut renderer).1;
+    }
+
+    let whole = draw(&mut SoftwareRenderer::new_headless(
+        size.0,
+        size.1,
+        config(true),
+    ));
+    assert!(!whole.0);
+    assert!(
+        shown == whole.1,
+        "the frame that says it is whole has the shadow in it"
     );
 }
 
@@ -969,6 +1018,33 @@ mod in_place {
     }
 
     #[test]
+    fn a_frame_with_no_buffer_to_go_in_says_so_and_is_shown_when_drawn_again() {
+        let scenario = dirty_scenarios::all()
+            .into_iter()
+            .next()
+            .expect("a shared scenario");
+        let size = scenario.size;
+        for layout in [ShmLayout::Rgba, ShmLayout::Argb] {
+            let (mut renderer, screen) = presenting(size, Compositor::Copies, layout);
+            screen.lock().unwrap().refuse_buffers = true;
+            let [r, g, b, _] = BACKGROUND;
+            renderer.begin_frame(size.0, size.1, 1.0, 0).unwrap();
+            let refused = renderer.render_frame(&scenario.new, Some(Color::from_rgb_u8(r, g, b)));
+            assert!(
+                matches!(
+                    refused,
+                    Err(renderer_core::RendererError::SurfaceUnavailable(_))
+                ),
+                "{layout:?}: {refused:?}"
+            );
+
+            screen.lock().unwrap().refuse_buffers = false;
+            frame(&mut renderer, size, &scenario.new);
+            assert_eq!(screen.lock().unwrap().commits.len(), 1, "{layout:?}");
+        }
+    }
+
+    #[test]
     fn a_frame_that_panics_part_way_leaves_nothing_behind_in_the_buffers() {
         for (compositor, layout) in [
             (Compositor::Copies, ShmLayout::Rgba),
@@ -1172,10 +1248,10 @@ fn a_renderer_that_forgot_its_frames_holds_none_of_their_values_and_draws_the_ne
         SoftwareRendererConfig::default(),
     );
     renderer.begin_frame(width, height, 1.0, 0).unwrap();
-    renderer.render(&frame, None);
+    let _ = renderer.render(&frame, None);
     renderer.begin_frame(width, height, 1.0, 0).unwrap();
     assert!(
-        matches!(renderer.render(&frame, None), FrameOp::NoChange),
+        matches!(renderer.render(&frame, None), Ok(FrameOp::NoChange)),
         "precondition: an unchanged frame is not drawn again"
     );
     assert!(
@@ -1190,5 +1266,5 @@ fn a_renderer_that_forgot_its_frames_holds_none_of_their_values_and_draws_the_ne
         "only the frame here holds the style"
     );
     renderer.begin_frame(width, height, 1.0, 0).unwrap();
-    assert!(matches!(renderer.render(&frame, None), FrameOp::Full));
+    assert!(matches!(renderer.render(&frame, None), Ok(FrameOp::Full)));
 }

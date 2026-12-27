@@ -4,7 +4,7 @@ use std::rc::Rc;
 use super::*;
 use crate::app::App;
 use crate::app_runtime::LocalApp;
-use crate::runner::host::RenderChannels;
+use crate::runner::frame_queue::frame_queue;
 use crate::runner::{FRAME_BUDGET, IDLE_GRACE};
 use platform_headless::HeadlessWindow;
 use test_process::OwnProcess;
@@ -376,7 +376,7 @@ impl RendererHost<HeadlessWindow> for BackgroundHost {
         RendererStart::Building
     }
 
-    fn poll(&mut self) -> Option<RendererStart> {
+    fn poll(&mut self, _window: &HeadlessWindow) -> Option<RendererStart> {
         if !self.landed.get() || self.collected.get() {
             return None;
         }
@@ -391,7 +391,7 @@ impl RendererHost<HeadlessWindow> for BackgroundHost {
         Some(Arc::new(renderer_text::ShaperMetrics))
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
+    fn render_thread(&self) -> Option<&RenderThread> {
         None
     }
 
@@ -672,8 +672,8 @@ impl RendererHost<HeadlessWindow> for LoggedHost {
         Some(Arc::new(renderer_text::ShaperMetrics))
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
-        self.inner.channels()
+    fn render_thread(&self) -> Option<&RenderThread> {
+        self.inner.render_thread()
     }
 
     fn suspend(&mut self) {
@@ -2556,8 +2556,8 @@ impl RendererHost<HeadlessWindow> for ForgettingHost {
         Some(Arc::new(renderer_text::ShaperMetrics))
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
-        self.0.channels()
+    fn render_thread(&self) -> Option<&RenderThread> {
+        self.0.render_thread()
     }
 
     fn forget_frames(&mut self) {
@@ -2635,7 +2635,7 @@ fn closing_forgets_every_frame_before_the_app_is_unloaded() {
 }
 
 struct DeadThreadHost {
-    channels: Option<RenderChannels>,
+    thread: Option<RenderThread>,
     started: Rc<Cell<u32>>,
     retired: Rc<Cell<u32>>,
 }
@@ -2653,31 +2653,24 @@ impl RendererHost<HeadlessWindow> for DeadThreadHost {
         Some(Arc::new(renderer_text::ShaperMetrics))
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
-        self.channels.as_ref()
+    fn render_thread(&self) -> Option<&RenderThread> {
+        self.thread.as_ref()
     }
 
     fn suspend(&mut self) {}
 
     fn retire(&mut self) {
         self.retired.set(self.retired.get() + 1);
-        self.channels = None;
+        self.thread = None;
     }
 }
 
 #[test]
 fn a_render_thread_that_died_is_rebuilt_instead_of_leaving_the_window_frozen() {
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    let (_ret_tx, ret_rx) = std::sync::mpsc::channel();
-    drop(rx);
     let started = Rc::new(Cell::new(0));
     let retired = Rc::new(Cell::new(0));
     let mut handler = handler();
-    handler.renderer_host = Box::new(DeadThreadHost {
-        channels: Some(RenderChannels { tx, ret_rx }),
-        started: Rc::clone(&started),
-        retired: Rc::clone(&retired),
-    });
+    handler.renderer_host = dead_host(&started, &retired);
     let window = HeadlessWindow::new(120, 80);
     handler.tree = Some(handler.app.mount());
 
@@ -2687,16 +2680,15 @@ fn a_render_thread_that_died_is_rebuilt_instead_of_leaving_the_window_frozen() {
     assert_eq!(started.get(), 1, "a fresh renderer is started");
     assert!(
         handler.pacer.presentation_owed,
-        "the dropped frame is still owed to the new renderer"
+        "the frame it never drew is owed to the new renderer"
     );
 }
 
 fn dead_host(started: &Rc<Cell<u32>>, retired: &Rc<Cell<u32>>) -> Box<DeadThreadHost> {
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    let (_ret_tx, ret_rx) = std::sync::mpsc::channel();
-    drop(rx);
+    let (thread, end) = frame_queue(None);
+    drop(end);
     Box::new(DeadThreadHost {
-        channels: Some(RenderChannels { tx, ret_rx }),
+        thread: Some(thread),
         started: Rc::clone(started),
         retired: Rc::clone(retired),
     })

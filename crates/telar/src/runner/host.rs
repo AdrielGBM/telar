@@ -8,13 +8,12 @@
 mod background_build;
 mod builtin;
 
-use std::sync::mpsc::{Receiver, SyncSender};
-
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
-use renderer_core::{DrawCommand, RenderBackend, RendererError, RendererFactory};
+use renderer_core::{RenderBackend, RendererError, RendererFactory};
 use telar_project::protocol::RendererChoice;
 
-use super::frame_thread::{RenderMsg, spawn_render_thread};
+use super::frame_queue::{RenderThread, Waker};
+use super::frame_thread::spawn_render_thread;
 
 pub(super) use builtin::BuiltinHost;
 
@@ -59,7 +58,7 @@ impl<W: SurfaceWindow> SurfaceRenderer<W> {
     }
 }
 
-impl<W: 'static> SurfaceRenderer<W> {
+impl<W: platform_core::Window + 'static> SurfaceRenderer<W> {
     /// A renderer installed from outside. Raw handles come back `None`: nothing here promises the window has any.
     pub(super) fn installed<F: RendererFactory<W>>(factory: F) -> Self {
         Self {
@@ -69,21 +68,9 @@ impl<W: 'static> SurfaceRenderer<W> {
     }
 }
 
-/// The frame channels of a running render thread: composed frames out, spent command buffers back.
-pub(super) struct RenderChannels {
-    pub(super) tx: SyncSender<RenderMsg>,
-    pub(super) ret_rx: Receiver<Vec<DrawCommand>>,
-}
-
-impl RenderChannels {
-    /// A thread that is gone holds nothing to wait for.
-    fn forget_frames(&self) {
-        let (answer, answered) = std::sync::mpsc::channel();
-        if self.tx.send(RenderMsg::Forget(answer)).is_ok() {
-            let _ = answered.recv();
-        }
-        while self.ret_rx.try_recv().is_ok() {}
-    }
+/// Wakes the UI loop from any thread: the process's wake where the platform installed one, else the window's own, and none where neither can be handed out.
+pub(super) fn loop_wake<W: platform_core::Window>(window: &W) -> Option<Waker> {
+    platform_core::loop_waker().or_else(|| window.redraw_waker())
 }
 
 /// What a renderer is built from that the handler happens to own: the app's fonts, paths and surface facts.
@@ -107,7 +94,7 @@ pub(super) enum RendererStart {
         keepalive: bool,
         label: &'static str,
     },
-    /// A build is in flight; until it lands there is no renderer and frames are dropped. Only wgpu takes long enough to be worth building in the background.
+    /// A build is in flight; until it lands there is no renderer and a frame goes nowhere, so the one that lands is owed one. Only wgpu takes long enough to be worth building in the background.
     #[cfg_attr(not(feature = "hardware"), allow(dead_code))]
     Building,
     Failed(RendererError),
@@ -119,7 +106,7 @@ pub(super) trait RendererHost<W>: 'static {
     fn start(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart;
 
     /// Collects a build left running in the background. `None` while there is none or it is still going.
-    fn poll(&mut self) -> Option<RendererStart> {
+    fn poll(&mut self, _window: &W) -> Option<RendererStart> {
         None
     }
 
@@ -139,13 +126,13 @@ pub(super) trait RendererHost<W>: 'static {
         None
     }
 
-    /// The channels of the running renderer, or `None` when there is none to send to.
-    fn channels(&self) -> Option<&RenderChannels>;
+    /// The thread of the running renderer, or `None` when there is none to leave a frame for.
+    fn render_thread(&self) -> Option<&RenderThread>;
 
     /// Returns only once every renderer this host holds has forgotten them, as [`RenderBackend::forget_frames`] says.
     fn forget_frames(&mut self) {
-        if let Some(channels) = self.channels() {
-            channels.forget_frames();
+        if let Some(thread) = self.render_thread() {
+            thread.forget_frames();
         }
     }
 
@@ -170,7 +157,7 @@ pub(super) trait RendererHost<W>: 'static {
 /// Builds inline where the built-in host goes off-thread: a factory's build is its own business, and there is no `Auto` to fall back from and no device worth keeping warm.
 pub(super) struct FactoryHost<W, F> {
     factory: F,
-    channels: Option<RenderChannels>,
+    thread: Option<RenderThread>,
     join: Option<std::thread::JoinHandle<Box<dyn RenderBackend + Send>>>,
     /// A renderer that cannot leave this thread, waiting to be taken and driven here.
     inline: Option<Box<dyn RenderBackend>>,
@@ -181,7 +168,7 @@ impl<W, F> FactoryHost<W, F> {
     pub(super) fn new(factory: F) -> Self {
         Self {
             factory,
-            channels: None,
+            thread: None,
             join: None,
             inline: None,
             _window: std::marker::PhantomData,
@@ -216,7 +203,7 @@ where
 
 impl<W, F> RendererHost<W> for FactoryHost<W, F>
 where
-    W: 'static,
+    W: platform_core::Window + 'static,
     F: RendererFactory<W>,
 {
     fn start(&mut self, window: &W, req: &RendererRequest<'_>) -> RendererStart {
@@ -226,8 +213,8 @@ where
         };
         match renderer {
             renderer_core::BuiltRenderer::Threaded(renderer) => {
-                let (tx, ret_rx, join) = spawn_render_thread(renderer);
-                self.channels = Some(RenderChannels { tx, ret_rx });
+                let (thread, join) = spawn_render_thread(renderer, loop_wake(window));
+                self.thread = Some(thread);
                 self.join = Some(join);
             }
             renderer_core::BuiltRenderer::Inline(renderer) => self.inline = Some(renderer),
@@ -250,8 +237,8 @@ where
         self.inline.take()
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
-        self.channels.as_ref()
+    fn render_thread(&self) -> Option<&RenderThread> {
+        self.thread.as_ref()
     }
 
     fn suspend(&mut self) {
@@ -259,8 +246,8 @@ where
     }
 
     fn retire(&mut self) {
-        // The thread parks on the frame channel, so it only ever exits once the sender is gone.
-        self.channels = None;
+        // The thread waits for frames, so it only ever exits once this end of its queue is gone.
+        self.thread = None;
         self.inline = None;
         if let Some(join) = self.join.take() {
             let _ = join.join();

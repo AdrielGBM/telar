@@ -45,7 +45,7 @@ fn convert(
     op: FrameOp,
 ) {
     log.record(op);
-    presenter.present_converted(rgba, width as u32, height as u32, log);
+    assert!(presenter.present_converted(rgba, width as u32, height as u32, log));
 }
 
 fn regions(op: &FrameOp, width: usize, height: usize) -> Vec<Rect> {
@@ -83,7 +83,7 @@ fn draw_in_place(
         }
     }
     log.record(drawn);
-    presenter.present(log);
+    assert!(presenter.present(log));
     caught_up
 }
 
@@ -479,7 +479,7 @@ fn a_present_without_a_begin_commits_nothing() {
     let (mut presenter, screen) = presenter(Compositor::Copies, ShmLayout::Rgba);
     let mut log = PresentLog::new();
     log.record(FrameOp::Full);
-    presenter.present(&mut log);
+    assert!(!presenter.present(&mut log));
     assert!(presenter.target().is_none());
     assert!(presenter.presented().is_none());
     assert!(screen.lock().unwrap().commits.is_empty());

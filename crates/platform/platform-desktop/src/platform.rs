@@ -374,6 +374,10 @@ fn dispatch_intent<H: EventHandler<WinitWindow>>(
             window.request_redraw();
         }
         SurfaceIntent::Redraw => handler.on_redraw(window),
+        SurfaceIntent::Uncovered => {
+            handler.owe_presentation();
+            window.request_redraw();
+        }
         SurfaceIntent::Close(e) => {
             handler.on_event(e, at, window);
             return WindowEventOutcome::CloseRequested;

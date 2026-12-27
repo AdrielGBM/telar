@@ -7,9 +7,10 @@ use telar_project::protocol::RendererChoice;
 
 #[cfg(feature = "hardware")]
 use super::background_build::BackgroundBuild;
-use super::{RenderChannels, RendererHost, RendererRequest, RendererStart, SurfaceWindow};
+use super::{RendererHost, RendererRequest, RendererStart, SurfaceWindow, loop_wake};
 #[cfg(any(feature = "hardware", feature = "software"))]
 use crate::runner::font_config::SystemFonts;
+use crate::runner::frame_queue::RenderThread;
 #[cfg(any(feature = "hardware", feature = "software"))]
 use crate::runner::frame_thread::spawn_render_thread;
 
@@ -23,7 +24,7 @@ const NO_SOFTWARE: &str = "telar was built without its `software` feature, so th
                            your own with `run_with_platform_and_renderer`";
 
 pub(crate) struct BuiltinHost<W: SurfaceWindow> {
-    channels: Option<RenderChannels>,
+    thread: Option<RenderThread>,
     // Typed per backend rather than boxed: joining hardware must hand back a concrete `HardwareRenderer` for the next resume to rebind, which a `Box<dyn RenderBackend>` could not.
     #[cfg(feature = "hardware")]
     hw_join: Option<std::thread::JoinHandle<renderer_hardware::HardwareRenderer<W>>>,
@@ -41,7 +42,7 @@ pub(crate) struct BuiltinHost<W: SurfaceWindow> {
 impl<W: SurfaceWindow> BuiltinHost<W> {
     pub(crate) fn new() -> Self {
         Self {
-            channels: None,
+            thread: None,
             #[cfg(feature = "hardware")]
             hw_join: None,
             #[cfg(feature = "software")]
@@ -64,8 +65,8 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
     /// Waits for the render thread, keeping the hardware device when `keep_warm`: its caches, pipelines and adapter are what make a resume cheap. Software has nothing worth carrying, and neither has a retire, which drops a device kept by an earlier suspend too: it was built for the transparency and backend being replaced.
     #[cfg_attr(not(feature = "hardware"), allow(unused_variables))]
     fn join_thread(&mut self, keep_warm: bool) {
-        // First, and load-bearing: the thread parks on the frame channel, so it only exits once the sender is gone.
-        self.channels = None;
+        // First, and load-bearing: the thread waits for frames, so it only exits once this end of its queue is gone.
+        self.thread = None;
         // A build still in flight was asked for by the surface being let go, and whatever starts next builds its own.
         #[cfg(feature = "hardware")]
         {
@@ -108,7 +109,7 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
         // Only the surface is rebound, which is fast and cannot be done off this thread.
         if let Some(mut warm) = self.warm.take() {
             match warm.rebind_surface(std::sync::Arc::new(window.clone())) {
-                Ok(()) => return self.run_hardware(warm),
+                Ok(()) => return self.run_hardware(window, warm),
                 Err(e) => tracing::warn!("rebinding the suspended renderer failed ({e})"),
             }
         }
@@ -128,9 +129,13 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
     }
 
     #[cfg(feature = "hardware")]
-    fn run_hardware(&mut self, renderer: renderer_hardware::HardwareRenderer<W>) -> RendererStart {
-        let (tx, ret_rx, join) = spawn_render_thread(renderer);
-        self.channels = Some(RenderChannels { tx, ret_rx });
+    fn run_hardware(
+        &mut self,
+        window: &W,
+        renderer: renderer_hardware::HardwareRenderer<W>,
+    ) -> RendererStart {
+        let (thread, join) = spawn_render_thread(renderer, loop_wake(window));
+        self.thread = Some(thread);
         self.hw_join = Some(join);
         RendererStart::Started {
             keepalive: true,
@@ -168,7 +173,7 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
     }
 
     #[cfg(feature = "hardware")]
-    fn poll_hardware_build(&mut self) -> Option<RendererStart> {
+    fn poll_hardware_build(&mut self, window: &W) -> Option<RendererStart> {
         let built = match self.pending.take()?.try_take() {
             Ok(built) => built,
             Err(still_building) => {
@@ -179,13 +184,13 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
         // Retire whichever backend was driving before the new one takes the surface.
         self.join_thread(false);
         Some(match built {
-            Ok(renderer) => self.run_hardware(renderer),
+            Ok(renderer) => self.run_hardware(window, renderer),
             Err(e) => RendererStart::Failed(e),
         })
     }
 
     #[cfg(not(feature = "hardware"))]
-    fn poll_hardware_build(&mut self) -> Option<RendererStart> {
+    fn poll_hardware_build(&mut self, _window: &W) -> Option<RendererStart> {
         None
     }
 
@@ -200,8 +205,8 @@ impl<W: SurfaceWindow> BuiltinHost<W> {
         );
         match renderer_software::SoftwareRenderer::new(window.clone(), window.clone(), config) {
             Ok(renderer) => {
-                let (tx, ret_rx, join) = spawn_render_thread(renderer);
-                self.channels = Some(RenderChannels { tx, ret_rx });
+                let (thread, join) = spawn_render_thread(renderer, loop_wake(window));
+                self.thread = Some(thread);
                 self.sw_join = Some(join);
                 RendererStart::Started {
                     keepalive: false,
@@ -271,17 +276,17 @@ impl<W: SurfaceWindow> RendererHost<W> for BuiltinHost<W> {
         }
     }
 
-    fn poll(&mut self) -> Option<RendererStart> {
-        self.poll_hardware_build()
+    fn poll(&mut self, window: &W) -> Option<RendererStart> {
+        self.poll_hardware_build(window)
     }
 
-    fn channels(&self) -> Option<&RenderChannels> {
-        self.channels.as_ref()
+    fn render_thread(&self) -> Option<&RenderThread> {
+        self.thread.as_ref()
     }
 
     fn forget_frames(&mut self) {
-        if let Some(channels) = &self.channels {
-            channels.forget_frames();
+        if let Some(thread) = &self.thread {
+            thread.forget_frames();
         }
         #[cfg(feature = "hardware")]
         if let Some(warm) = &mut self.warm {

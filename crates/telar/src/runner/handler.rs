@@ -18,7 +18,8 @@ use crate::user_preferences;
 
 use super::COMMAND_BUF_POOL_CAP;
 use super::HW_KEEPALIVE_INTERVAL;
-use super::frame_thread::{FrameMsg, Recovery, RenderMsg, RenderRecovery, frame_step_succeeded};
+use super::frame_queue::{FrameMsg, RenderThread};
+use super::frame_thread::{Recovery, RenderRecovery, Retry, draw};
 use super::host::{RawHandles, RendererHost, RendererRequest, RendererStart, SurfaceRenderer};
 use super::state::{AppEnv, FramePacer, LoopBatch, WindowTitle};
 
@@ -790,12 +791,13 @@ where
             app_name: &self.env.app_name,
             debug: self.env.debug,
         };
+        self.pacer.retry = Retry::default();
         match self.renderer_host.start(window, &request) {
             RendererStart::Started { keepalive, label } => {
                 self.pacer.renderer_keepalive = keepalive;
                 self.pacer.presentation_owed = true;
                 self.dev.set_renderer_info(label);
-                // A renderer that cannot leave this thread is driven here. `channels()` stays empty, which routes the frame to `render_inline`.
+                // A renderer that cannot leave this thread is driven here. `render_thread()` stays empty, which routes the frame to `render_inline`.
                 self.renderer = self.renderer_host.take_inline();
                 true
             }
@@ -808,7 +810,7 @@ where
     }
 
     fn poll_pending_renderer(&mut self, window: &W) {
-        let Some(outcome) = self.renderer_host.poll() else {
+        let Some(outcome) = self.renderer_host.poll(window) else {
             return;
         };
         match outcome {
@@ -933,33 +935,17 @@ where
             .unwrap_or(false)
     }
 
-    /// Offscreen renderers read their pixels back in the same call and `!Send` renderers can't move, so both draw here, without `catch_unwind`: a panic in a test is a failure to surface, not a frame to drop.
-    fn render_inline(&mut self, msg: FrameMsg) -> bool {
-        let Some(renderer) = &mut self.renderer else {
-            return false;
-        };
-        let began = renderer.begin_frame(msg.width, msg.height, msg.scale_factor, msg.generation);
-        if !frame_step_succeeded("begin_frame", Ok(began)) {
-            return false;
+    /// Offscreen renderers read their pixels back in the same call and `!Send` renderers can't move, so both draw here, without `catch_unwind`: a panic in a test is a failure to surface, not a frame to draw again.
+    ///
+    /// With no renderer the frame goes nowhere, and whichever starts next is owed one.
+    fn render_inline(&mut self, frame: FrameMsg, now: web_time::Instant) {
+        if let Some(renderer) = &mut self.renderer {
+            let drawn = draw(renderer.as_mut(), &frame, &mut self.scale_scratch);
+            self.pacer.presentation_owed = !self.pacer.retry.settle(Ok(drawn), now);
         }
-        if msg.owed {
-            renderer.owe_present();
-        }
-        let commands: &[renderer_core::DrawCommand] =
-            if renderer.applies_scale_factor() || msg.scale_factor == 1.0 {
-                &msg.commands
-            } else {
-                self.scale_scratch
-                    .scale_into(&msg.commands, msg.scale_factor)
-            };
-        let rendered = frame_step_succeeded(
-            "render_frame",
-            Ok(renderer.as_mut().render_frame(commands, msg.clear)),
-        );
         if self.command_buf_pool.len() < COMMAND_BUF_POOL_CAP {
-            self.command_buf_pool.push(msg.commands);
+            self.command_buf_pool.push(frame.commands);
         }
-        rendered
     }
 
     /// Whether a frame starting at `now` may run: not while the previous one is still inside [`FRAME_BUDGET`], which leaves the frame owed, for `about_to_wait` to schedule once the budget allows it.
@@ -1054,8 +1040,8 @@ where
     fn build_frame(&mut self, pass: &FramePass) -> FrameMsg {
         renderer_core::perf::tick();
         // Reclaim buffers the render thread finished with, capped so the free-list stays tiny.
-        if let Some(channels) = self.renderer_host.channels() {
-            while let Ok(buf) = channels.ret_rx.try_recv() {
+        if let Some(thread) = self.renderer_host.render_thread() {
+            while let Some(buf) = thread.take_spent() {
                 if self.command_buf_pool.len() < COMMAND_BUF_POOL_CAP {
                     self.command_buf_pool.push(buf);
                 }
@@ -1114,12 +1100,19 @@ where
             generation: pass.generation,
             commands,
             clear,
-            timestamp: web_time::Instant::now(),
             owed: self.pacer.presentation_owed,
         }
     }
 
+    /// Replaces a render thread that died, with the frame it held: the wake it sent as it went asks for no frame of its own, so this looks whether or not one is due.
     fn recover_lost_render_thread(&mut self, window: &W) {
+        let is_lost = self
+            .renderer_host
+            .render_thread()
+            .is_some_and(RenderThread::is_lost);
+        if !is_lost || self.recovery.abandoned() {
+            return;
+        }
         let running_software = matches!(self.backend, RendererChoice::Software);
         match self.recovery.thread_lost(running_software) {
             Recovery::Restart => {
@@ -1143,28 +1136,16 @@ where
         window.request_redraw();
     }
 
-    /// Hands the frame to the render thread, or rasterizes it inline when this surface has no thread of its own. Returns whether a renderer took it.
-    fn submit_frame(&mut self, msg: FrameMsg, window: &W) -> bool {
-        // Dropped if the render thread is still busy, which keeps input handling off the rasterizer's critical path. On a dropped or disconnected send, the buffer is recovered for the free-list.
-        if let Some(channels) = self.renderer_host.channels() {
-            let Err(e) = channels.tx.try_send(RenderMsg::Frame(msg)) else {
-                self.recovery.frame_accepted();
-                return true;
-            };
-            let disconnected = matches!(e, std::sync::mpsc::TrySendError::Disconnected(_));
-            let (std::sync::mpsc::TrySendError::Full(unsent)
-            | std::sync::mpsc::TrySendError::Disconnected(unsent)) = e;
-            if let RenderMsg::Frame(msg) = unsent
-                && self.command_buf_pool.len() < COMMAND_BUF_POOL_CAP
-            {
-                self.command_buf_pool.push(msg.commands);
-            }
-            if disconnected {
-                self.recover_lost_render_thread(window);
-            }
-            return false;
+    /// Leaves the frame for the render thread, which never waits for one still being drawn and so keeps input handling off the rasterizer's critical path, or draws it inline when this surface has no thread of its own.
+    fn submit_frame(&mut self, frame: FrameMsg, now: web_time::Instant) {
+        let Some(thread) = self.renderer_host.render_thread() else {
+            self.render_inline(frame, now);
+            return;
+        };
+        if thread.submit(frame) {
+            self.recovery.frame_accepted();
+            self.pacer.presentation_owed = false;
         }
-        self.render_inline(msg)
     }
 
     fn handle_event(&mut self, event: Event, at: web_time::Instant, window: &W) {
@@ -1291,11 +1272,10 @@ where
         }
         self.advance_reactive_state();
         self.run_app_frame(window);
+        self.recover_lost_render_thread(window);
         if let Some(pass) = self.open_frame_pass(now, window) {
-            let msg = self.build_frame(&pass);
-            if self.submit_frame(msg, window) {
-                self.pacer.presentation_owed = false;
-            }
+            let frame = self.build_frame(&pass);
+            self.submit_frame(frame, now);
         }
         self.report_ime_target(window);
         self.report_tab_leaves(window);
@@ -1312,6 +1292,7 @@ where
         self._flush_notify = None;
         // Owed to a surface that is gone: kept, it would wake a suspended loop every frame, and the resume asks for its own first frame.
         self.pacer.frame_owed = false;
+        self.pacer.retry = Retry::default();
     }
 
     fn resume(&mut self, window: &W) -> bool {
@@ -1349,8 +1330,7 @@ where
         let sf = window.scale_factor() as f32;
         self.scale_factor = sf;
         // The process-global loop wake redraws every surface without holding any window, so an app can cache it or hand it to a worker and it still reaches content later moved to another window. Falls back to the window's own waker, and to none where a window cannot hand one out.
-        self.redraw_waker = platform_core::loop_waker()
-            .or_else(|| window.redraw_waker())
+        self.redraw_waker = super::host::loop_wake(window)
             .map(|wake| platform_core::RedrawWaker::new(move || wake()));
         // The same wake reaches the app's reactive runtime, so `spawn_task` needs no waker ceremony. Under the per-window fallback this points at whichever surface resumed last, which is enough: every frame drains the whole task queue.
         self.install_task_waker();
@@ -1477,10 +1457,8 @@ where
         };
         // Timers fire inside the frame pass, so the same budget bounds how early one may wake the loop.
         let timer = self.app.next_timer_due().map(|due| due.max(budget_ends));
-        match (frame, timer) {
-            (Some(frame), Some(timer)) => Some(frame.min(timer)),
-            (frame, timer) => frame.or(timer),
-        }
+        let retry = self.pacer.retry.at().map(|due| due.max(budget_ends));
+        [frame, timer, retry].into_iter().flatten().min()
     }
 
     // Only the windowless software renderer holds a readable pixmap; the windowed paths present and return `None`.
@@ -1509,3 +1487,7 @@ mod unload_tests;
 #[cfg(test)]
 #[path = "handler.scale_factor.test.rs"]
 mod scale_factor_tests;
+
+#[cfg(test)]
+#[path = "handler.frames.test.rs"]
+mod frames_tests;

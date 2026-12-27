@@ -203,20 +203,18 @@ where
         &mut self,
         commands: &[DrawCommand],
         clear_color: Option<Color>,
-    ) -> FrameOp {
+    ) -> Result<FrameOp, RendererError> {
         let plan_start = perf::now_if_enabled();
         let action = self.plan_frame(commands, clear_color);
         perf::record_since(Phase::Plan, plan_start);
-        let Some(action) = self.bind(action, commands) else {
-            return FrameOp::NoChange;
-        };
+        let action = self.bind(action, commands).ok_or_else(super::no_buffer)?;
         let FramePlan {
             frame_op,
             damage,
             input_hash,
             blit,
         } = match action {
-            FrameAction::Present(op) => return op,
+            FrameAction::Present(op) => return Ok(op),
             FrameAction::Render(plan) => plan,
         };
 
@@ -259,10 +257,10 @@ where
         self.pixmap_pool.end_frame();
         self.mask_pool.end_frame();
         perf::record_since(Phase::Interpret, interpret_start);
-        frame_op
+        Ok(frame_op)
     }
 
-    // On the in-place path the frame is drawn into a present buffer, which is picked and caught up with the frame on screen first; one that cannot be is drawn whole. `None` when there is no buffer to draw into, and the frame is lost.
+    // On the in-place path the frame is drawn into a present buffer, which is picked and caught up with the frame on screen first; one that cannot be is drawn whole. `None` when there is no buffer to draw into.
     fn bind(&mut self, action: FrameAction, commands: &[DrawCommand]) -> Option<FrameAction> {
         #[cfg(target_os = "linux")]
         if let Some(alpha) = self
@@ -724,6 +722,14 @@ where
         self.present_owed = true;
     }
 
+    fn is_unfinished(&self) -> bool {
+        crate::caches::with_caches(|c| {
+            !(c.pending_shadows.is_empty()
+                && c.pending_text_shadows.is_empty()
+                && c.pending_path_shadows.is_empty())
+        })
+    }
+
     // Built up front on the thread that will draw, so the first frame does not pay for loading fonts mid-frame.
     fn bind_to_render_thread(&mut self) {
         self.ensure_caches();
@@ -810,8 +816,11 @@ where
         {
             self.idle_retries = 0;
         }
+        if self.width == 0 || self.height == 0 {
+            return Ok(());
+        }
         let frame = FrameInFlight(self);
-        let frame_op = frame.0.render(commands, clear_color);
+        let frame_op = frame.0.render(commands, clear_color)?;
         frame.0.present_pixmap(frame_op)
     }
 }

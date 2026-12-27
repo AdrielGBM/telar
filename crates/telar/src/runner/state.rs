@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use services_core::AppPathsProvider;
 
+use super::frame_thread::Retry;
 use super::{FRAME_BUDGET, HW_KEEPALIVE_INTERVAL, IDLE_GRACE};
 
 /// The clocks and flags that decide whether a frame is due, and whether the GPU should be held awake between them.
@@ -27,6 +28,8 @@ pub(super) struct FramePacer {
     pub(super) frame_owed: bool,
     /// A renderer started with nothing of this tree retained, so the next frame goes out whether or not the tree changed. Cleared once a renderer takes one, not when one is composed: frames composed while a renderer is still being built reach nobody.
     pub(super) presentation_owed: bool,
+    /// When a frame drawn on this thread that did not reach the screen, or not whole, is composed and drawn again. A render thread keeps its own.
+    pub(super) retry: Retry,
 }
 
 impl FramePacer {
@@ -41,6 +44,7 @@ impl FramePacer {
             last_submit: None,
             frame_owed: false,
             presentation_owed: false,
+            retry: Retry::default(),
         }
     }
 
