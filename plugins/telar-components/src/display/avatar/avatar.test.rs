@@ -3,10 +3,11 @@ use std::time::Duration;
 use telar::testing::{Scoped, advance_time, scoped, settle_motion, texts};
 use telar::{
     AvailableSpace, Children, Color, ComponentList, ControlSize, DrawCommand, ImageData,
-    ImageSource, LayoutItem, Reactive, ThemeTokens, compute_layout, relayout_if_dirty, set_theme,
-    signal,
+    ImageSource, LayoutItem, LayoutStyle, Reactive, RectStyle, SizeDimension, StyledContainer,
+    ThemeTokens, box_item, compute_layout, place_item, relayout_if_dirty, set_theme, signal,
 };
 
+use crate::shared::IconContent;
 use crate::test_support::fresh_layout_runtime;
 use crate::{AvatarGroupProps, AvatarProps, AvatarTokens, avatar, avatar_group};
 
@@ -310,4 +311,104 @@ fn initials_given_are_drawn_in_place_of_the_worked_out_ones() {
             .build(),
     );
     assert_eq!(texts(&tree), ["AL"]);
+}
+
+/// An avatar its call lays out `width` px wide.
+fn as_wide_as(width: f32, props: AvatarProps) -> Scoped<ComponentList> {
+    fresh_layout_runtime();
+    let tree = scoped(|| {
+        let avatar = avatar(props).unwrap();
+        place_item(avatar.layout_node(), move |style| style.width(width)).unwrap();
+        compute_layout(
+            avatar.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(avatar)
+    });
+    after(&tree, Duration::ZERO);
+    tree
+}
+
+fn filled_boxes(tree: &ComponentList) -> Vec<(telar::Rect, RectStyle)> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { rect, style }
+                if style.fill.is_some_and(|fill| fill.solid_color().a > 0.0) =>
+            {
+                Some((*rect, **style))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn an_avatar_its_call_makes_wider_is_a_disc_that_wide_with_its_initials_grown_alike() {
+    let initials = |tree: &ComponentList| {
+        tree.commands()
+            .iter()
+            .find_map(|command| match command {
+                DrawCommand::Text { style, .. } => Some(style.font_size),
+                _ => None,
+            })
+            .expect("the initials are drawn")
+    };
+    let control = mounted(named("Ada Lovelace"));
+    let (side, beside_controls) = (first_fill_width(&control), initials(&control));
+    drop(control);
+    let tree = as_wide_as(side * 3.0, named("Ada Lovelace"));
+    let (disc, style) = filled_boxes(&tree).remove(0);
+    assert_eq!((disc.width, disc.height), (side * 3.0, side * 3.0));
+    assert_eq!(style.radius.top_left, side * 1.5);
+    assert_eq!(initials(&tree), beside_controls * 3.0);
+}
+
+#[test]
+fn the_indicator_of_a_wider_avatar_grows_with_it_and_stays_on_its_corner() {
+    let dot = |tree: &ComponentList| filled_boxes(tree).pop().expect("the dot is drawn").0;
+    let online = || {
+        AvatarProps::props()
+            .label("Mira Okafor")
+            .indicator("Online")
+            .build()
+    };
+    let small = dot(&mounted(online()));
+    let large = dot(&as_wide_as(96.0, online()));
+    assert!(large.width > small.width, "{large:?} against {small:?}");
+    let center = large.x + large.width / 2.0;
+    let on_the_arc = 48.0 + 48.0 * std::f32::consts::FRAC_1_SQRT_2;
+    assert!((center - on_the_arc).abs() <= 1.0, "{center}");
+}
+
+#[test]
+fn content_of_the_caller_s_fills_an_avatar_of_any_size() {
+    const PAINT: Color = Color::rgb(0.1, 0.2, 0.3);
+    let drawn = || {
+        IconContent::drawn(Children::one(|| {
+            let fills = LayoutStyle::new()
+                .width(SizeDimension::Percent(1.0))
+                .height(SizeDimension::Percent(1.0));
+            Ok(box_item(StyledContainer::new(
+                fills,
+                |_| RectStyle::filled(PAINT, 0.0),
+                vec![],
+            )?))
+        }))
+    };
+    for width in [32.0, 96.0] {
+        let tree = as_wide_as(
+            width,
+            AvatarProps::props().label("Weather").icon(drawn()).build(),
+        );
+        let content = filled_boxes(&tree)
+            .into_iter()
+            .find(|(_, style)| style.fill.map(|fill| fill.solid_color()) == Some(PAINT))
+            .expect("the content is drawn")
+            .0;
+        assert_eq!((content.width, content.height), (width, width));
+        assert!(texts(&tree).is_empty());
+    }
 }

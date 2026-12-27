@@ -6,7 +6,7 @@ use crate::display::avatar::avatar_group::AvatarGroupContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, IconContent, IconContentProps, icon_content};
+use crate::shared::{self, IconContent, IconContentProps, IconContentSize, icon_content};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{ControlSize, ImageSource, Look, Rect, Tone, Variant, delayed, use_membership};
@@ -37,6 +37,8 @@ pub struct AvatarTokens {
 ///
 /// A reader hears it once, as a picture named by its `label`, the person's name, followed by what its `indicator` says; the picture and the initials say nothing of their own. The initials are the first letter of the label's first word and of its last, so "Ada Lovelace" is "AL" and "Mira" is "M", unless `initials` gives them ("AL" for "Dr. Ada Lovelace"); an `icon` stands in their place for a thing that has no initials, a team or a bot. They stand in where the picture is missing or cannot be had, and where it is still loading once [`AvatarTokens::stand_in_delay`] has passed, so a picture that arrives quickly shows no initials for a moment first; until then the avatar is its fill alone. With no picture it is filled with a hue worked out from the label, the same each time it is drawn, unless the theme turns that off ([`AvatarTokens::name_hues`]).
 ///
+/// It is a control's height square, as its `size` says, unless its call says otherwise: `width:96` draws the disc of a profile page 96 px across, as tall as it is wide, and its corner, initials, icon and indicator grow with it.
+///
 /// An `indicator` is a dot on its bottom end corner, the bottom left in right-to-left text, in its `indicator_tone`, or holding an `indicator_icon`: "Online" on a dot in `success`. Its words join the avatar's name, since a colored dot alone says nothing to a reader.
 ///
 /// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer), it joins it as every control there does ([`TriggerMember`]): a button by its name that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it, the account menu an avatar in a toolbar opens. It draws no caret there, since the mark would break its shape. Elsewhere it is no control and no Tab stop.
@@ -52,10 +54,10 @@ pub struct Props {
     /// The letters drawn where there is no picture, in place of the ones worked out from the label: "AL" for "Dr. Ada Lovelace", whose first word is a title. Drawn as given and, like the worked-out ones, heard by no reader, who hears the label. `None` (the default) works them out.
     #[props(some, into, default)]
     pub initials: Option<Reactive<String>>,
-    /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:users"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
+    /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:users"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is; or content of the caller's ([`IconContent::drawn`]), centered in the avatar and cut to its shape, which `width:100% height:100%` fills: an application's own icon, a picture that is drawn rather than decoded.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
-    /// How large the avatar is drawn, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out. `None` (the default) is the regular size, or in an [`avatar_group`](crate::avatar_group) the group's, which an avatar there takes alone: one given a size of its own in a group is refused.
+    /// How large the avatar is drawn beside controls, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out; the `width:` of its call draws it at any other size. `None` (the default) is the regular size, or in an [`avatar_group`](crate::avatar_group) the group's, which an avatar there takes alone: one given a size of its own in a group is refused.
     #[props(some, default)]
     pub size: Option<ControlSize>,
     /// What the dot on the avatar's bottom end corner says, which a reader hears after its name: "Online", "Away". `None` (the default) draws no dot.
@@ -171,7 +173,18 @@ let lies_over = {
     move || group.as_ref().map_or(0.0, AvatarGroupContext::overlap)
 };
 let tokens = memo(AvatarTokens::current);
-let side = move || shared::control_height(size);
+let laid = signal(Rect::default());
+let across = move || match laid.get().width {
+    width if width > 0.0 => width,
+    _ => shared::control_height(size),
+};
+let side = move || match laid.get().height {
+    height if height > 0.0 => across().min(height),
+    _ => across(),
+};
+let grown = move |length: f32| (length * side() / shared::control_height(size)).round();
+let icon_side = move || grown(shared::icon_size(size));
+let indicator_icon_side = move || grown(shared::icon_size(indicator_icon_size(size)));
 let corner = {
     let style = props.style.clone();
     move || {
@@ -240,8 +253,8 @@ let mark_icon = props.indicator_icon.clone();
 let mark_across = {
     let shows_icon = mark_icon.is_some();
     move || match shows_icon {
-        true => shared::side_around(shared::icon_size(indicator_icon_size(size)), ring()),
-        false => shared::gap_md(size) + ring() * 2.0,
+        true => shared::side_around(indicator_icon_side(), ring()),
+        false => grown(shared::gap_md(size)) + ring() * 2.0,
     }
 };
 let mark_inset = {
@@ -252,7 +265,7 @@ let mark_inset = {
 [view]
 row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
         track_focus_id:held reached_by:reach on_press:(press.clone()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
-        width:(side()) height:(side()) shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
+        track_rect:laid width:(shared::control_height(size)) height:(across()) shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
     row align:center justify:center width:100% height:100% clip a11y:hidden
             fill:(fill.fill($text.ink)) color:(fill.ink($text.ink)) radius:(corner()) surface:props.style
             font_size:(side() * INITIALS_SHARE) font_weight:$theme.font_weight_strong
@@ -260,8 +273,10 @@ row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
             Face::Picture
                 image src:(picture_now()) alt:"" fit:cover width:100% height:100%
             Face::StandIn
-                if let Some(icon) = props.icon.clone()
-                    icon_content icon:icon size:size
+                if let Some(IconContent::Drawn(content)) = props.icon.clone()
+                    children content
+                else if let Some(icon) = props.icon.clone()
+                    icon_content icon:icon size:(IconContentSize::Side(Reactive::of(icon_side)))
                 else
                     text "{$initials}" text_wrap:nowrap
             Face::Waiting
@@ -276,4 +291,4 @@ row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
                 align:center justify:center radius:(BorderRadius::FULL) a11y:hidden
                 fill:(mark.fill($text.ink)) color:(mark.ink($text.ink)) stroke:(shared::surface()) stroke_width:(ring())
             if let Some(icon) = mark_icon.clone()
-                icon_content icon:icon size:(indicator_icon_size(size))
+                icon_content icon:icon size:(IconContentSize::Side(Reactive::of(indicator_icon_side)))

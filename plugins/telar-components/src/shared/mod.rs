@@ -602,6 +602,8 @@ impl From<Mark> for IconContent {
 pub(crate) enum IconContentSize {
     /// As a control of this size draws one, at the theme's icon size for it.
     Control(ControlSize),
+    /// In a square this many px across, for a control drawn at a size no [`ControlSize`] names.
+    Side(Reactive<f32>),
     /// As an icon set in running text, whose size in px this reads: the theme's icon size where the text is the body's, and as much larger or smaller as the text is.
     InText(Reactive<f32>),
 }
@@ -611,6 +613,7 @@ impl IconContentSize {
     fn side(&self) -> f32 {
         match self {
             Self::Control(size) => icon_size(*size),
+            Self::Side(side) => side.get(),
             Self::InText(em) => icon_size(ControlSize::Regular) * em.get() / BoxText::initial().em,
         }
     }

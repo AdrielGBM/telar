@@ -203,6 +203,9 @@ Nothing inherits a size. A box, a theme or a surface has none to hand down, and 
 its `avatar_group`, is drawn at its group's size and takes none of its own. A text-like component (`heading`, `text`)
 takes no `size`: its size is its text's.
 
+Whoever places a component still sizes its box, and an `avatar` draws itself to it: `avatar width:96` is a disc 96 px
+across, for a profile or a lock screen, its corner, initials, icon and indicator grown with it.
+
 ## Drawing like the catalog
 
 `telar_components::metrics` is what the catalog draws from, public for an application's own controls:

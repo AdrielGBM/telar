@@ -1,0 +1,94 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element drawing
+            element group
+              clip 200,252 96x96 radius=48
+                rect 200,252 96x96 fill=#00806cff radius=48
+                element group
+                  element drawing
+                    matrix 1,0,0,1,200,252
+                      clip 0,0 96x96
+                        image 0,0 96x96 source=64x64
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 268,320 27x27 fill=#4dc78cff border=1.5 border-color=#1c1f29ff radius=13.5
+            end
+          end
+          element drawing
+            element group
+              clip 308,252 96x96 radius=48
+                rect 308,252 96x96 fill=#a74639ff radius=48
+                element group
+                  matrix 1,0,0,1,331,252
+                    text 0,25 50.41x46.08 "TR" size=38.4 family=sans-serif weight=600 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+            element group
+              rect 370,314 40x40 fill=#f5b847ff border=1.5 border-color=#1c1f29ff radius=20
+              element group
+                element drawing
+                  matrix 1,0,0,1,372,316
+                    path M31.48,18.73 C31.09,25.99 25.02,31.63 17.75,31.5 C10.49,31.37 4.63,25.51 4.5,18.24 C4.37,10.98 10.01,4.91 17.27,4.52 C17.88,4.49 18.19,5.21 17.87,5.73 C15.65,9.28 16.18,13.9 19.14,16.86 C22.1,19.82 26.72,20.35 30.27,18.13 C30.79,17.81 31.51,18.12 31.48,18.73 stroke=3 stroke-color=#0d0f1fff cap=round join=round
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              clip 416,268 64x64 radius=32
+                rect 416,268 64x64 fill=#a24466ff radius=32
+                element group
+                  element drawing
+                    matrix 1,0,0,1,432,284
+                      path M21.33,28 L21.33,25.33 C21.33,22.39 18.95,20 16,20 L8,20 C5.05,20 2.67,22.39 2.67,25.33 L2.67,28 M21.33,4.17 C23.69,4.78 25.33,6.9 25.33,9.33 C25.33,11.76 23.69,13.89 21.33,14.5 M29.33,28 L29.33,25.33 C29.33,22.9 27.69,20.78 25.33,20.17 stroke=2.67 stroke-color=#ebedf5ff cap=round join=round
+                      path M17.33,9.33 C17.33,12.28 14.95,14.67 12,14.67 C9.05,14.67 6.67,12.28 6.67,9.33 C6.67,6.39 9.05,4 12,4 C14.95,4 17.33,6.39 17.33,9.33 Z stroke=2.67 stroke-color=#ebedf5ff cap=round join=round
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              clip 492,268 64x64 radius=32
+                rect 492,268 64x64 fill=#914a8cff radius=32
+                element group
+                  rect 492,268 64x64 fill=#1a5273ff
+                  element group
+                    rect 508,284 32x32 fill=#fac740ff radius=16
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              clip 568,284 32x32 radius=16
+                rect 568,284 32x32 fill=#914a8cff radius=16
+                element group
+                  rect 568,284 32x32 fill=#1a5273ff
+                  element group
+                    rect 576,292 16x16 fill=#fac740ff radius=8
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
