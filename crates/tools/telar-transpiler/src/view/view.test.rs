@@ -3636,6 +3636,20 @@ fn a_block_whose_elements_name_several_slots_is_an_error() {
     );
 }
 
+/// The value a template's child names is its own: a call nested in another takes no copy of it, in words as in attributes.
+#[test]
+fn the_words_of_a_templates_child_read_its_value_and_nothing_around_the_call() {
+    for child in ["text \"{$state}\"", "text \"a\" opacity:$state"] {
+        let code = transpile_view(&format!(
+            "[view]\ncard\n    shelf slot:\"footer\"\n        {child} slot:\"row\" with:state\n"
+        ));
+        let (around, _) = code
+            .split_once("__template_row(")
+            .expect("the row is a template");
+        assert!(!around.contains("state"), "{code}");
+    }
+}
+
 /// `with:` reaches an element only where no call routed it, so on anything else it is an error on its line rather than a key quietly dropped.
 #[test]
 fn a_binding_outside_a_call_is_an_error() {

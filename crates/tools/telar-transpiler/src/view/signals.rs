@@ -734,6 +734,10 @@ fn collect_snippets(
         }
         match node {
             ViewNode::Element(el) => {
+                let binding = super::component::template_binding(el);
+                if let Some(pattern) = binding {
+                    scope.extend(arm_bindings(pattern));
+                }
                 // Only the `{…}` holes are source. Pushing the whole string made `syn` lex prose, where an `I"` or a stray exponent is a hard lexer error inside a proc macro rather than a `Result`.
                 if let Some(content) = &el.content {
                     for segment in parse_interpolation(content) {
@@ -741,10 +745,6 @@ fn collect_snippets(
                             out.push(ScopedSnippet::new(text, scope));
                         }
                     }
-                }
-                let binding = super::component::template_binding(el);
-                if let Some(pattern) = binding {
-                    scope.extend(arm_bindings(pattern));
                 }
                 for attr in &el.attributes {
                     if binding.is_some() && attr.key == crate::registry::WITH_ATTR {
