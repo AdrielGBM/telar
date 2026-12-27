@@ -399,7 +399,7 @@ impl TextShaper {
             width: max_width,
             height: 100000.0,
         };
-        let cased = shown(text, spans, style);
+        let cased = shown(&mut self.font_system, &mut self.matcher, text, spans, style);
         let laid = make_cased_buffer(
             &mut self.font_system,
             &mut self.matcher,
@@ -484,7 +484,7 @@ impl TextShaper {
             width: max_width,
             height: 100000.0,
         };
-        let cased = shown(text, spans, style);
+        let cased = shown(&mut self.font_system, &mut self.matcher, text, spans, style);
         let buffer = shape_buffer(
             &mut self.font_system,
             &mut self.matcher,
@@ -553,7 +553,7 @@ impl TextShaper {
             width: 0.0,
             height: 100000.0,
         };
-        let cased = shown(text, spans, style);
+        let cased = shown(&mut self.font_system, &mut self.matcher, text, spans, style);
         let mut buffer = shape_buffer(
             &mut self.font_system,
             &mut self.matcher,

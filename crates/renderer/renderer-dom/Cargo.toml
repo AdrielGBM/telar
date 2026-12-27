@@ -75,6 +75,10 @@ name = "font_load"
 path = "src/font_load.test.rs"
 
 [[test]]
+name = "font_list"
+path = "src/font_list.test.rs"
+
+[[test]]
 name = "font_variation"
 path = "src/font_variation.test.rs"
 

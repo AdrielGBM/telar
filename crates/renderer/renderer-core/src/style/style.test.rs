@@ -91,3 +91,19 @@ fn the_faces_a_family_names_leave_out_its_generics() {
     assert_eq!(family.named_faces(), ["Iosevka", "Fira Code"]);
     assert!(FontFamily::SansSerif.named_faces().is_empty());
 }
+
+#[test]
+fn a_letter_is_looked_for_in_every_member_and_after_a_bare_name_in_the_default() {
+    let (mono, code) = (FontFamily::named("Iosevka"), FontFamily::named("Fira Code"));
+    let nested = FontFamily::stack([
+        mono.clone(),
+        FontFamily::stack([code.clone(), FontFamily::Serif]),
+        FontFamily::Monospace,
+    ]);
+    assert_eq!(
+        nested.tried(),
+        [&mono, &code, &FontFamily::Serif, &FontFamily::Monospace]
+    );
+    assert_eq!(mono.tried(), [&mono, &FontFamily::SansSerif]);
+    assert_eq!(FontFamily::Serif.tried(), [&FontFamily::Serif]);
+}

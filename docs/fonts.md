@@ -98,8 +98,8 @@ A reading set above a run, furigana, is a property of the run: see [Ruby](ruby.m
 
 ## A weight or a slant the family lacks
 
-Text stays in its family whatever the weight asked for: the first family of the list that has a face is the
-one drawn, at the nearest weight it has, by the rules of CSS Fonts:
+Text stays in its family whatever the weight asked for, at the nearest weight that family has, by the rules of
+CSS Fonts:
 
 - asked for 400 to 500, the next heavier up to 500, then the nearest lighter, then heavier than 500;
 - asked for less than 400, the nearest lighter, then heavier; for more than 500, the nearest heavier, then
@@ -114,8 +114,16 @@ No bolder drawing is made up for a family without one, on any target: `font_weig
 weight draws that face as it is, and a document says `font-synthesis: style`. A slant is made up: an italic
 over a family without one leans its upright face.
 
-A glyph the family lacks comes from the family the platform falls back to for it, at the nearest that family
-has to the weight asked for, not to the one the text's own family ended up with.
+## A letter the family lacks
+
+Each letter is set in the first family of the `font_family` list that has it, as in a document, at the weight and
+slant matched inside that family. A family whose face of that weight lacks the letter is passed over, even where
+another of its faces has it. A family named alone is followed by the default one, `sans_serif`; a list is
+followed by nothing it does not say.
+
+Only a letter no family of the list has comes from the family the platform falls back to for it, at the nearest
+that family has to the weight asked for. An emoji is a letter like any other: it comes from the platform's emoji
+font unless a family of the list has it.
 
 ## Faces that arrive later
 
@@ -201,7 +209,7 @@ in the new family on the next frame. Nothing is reopened or rebuilt. `use_font_f
   surface's text in that surface's family and every target draws it: a document writes it as
   `font-family`, and a terminal ignores it like any other face.
 - **A missing face falls back.** A named family is followed by the platform's sans-serif, the way a
-  document's `font-family` list is, so a family the system lacks draws in the platform's own.
+  document's `font-family` list is, so a family the system lacks, or a letter it lacks, draws in the platform's own.
   `font_family_available` says which it will be.
 - **A whole style opts out.** `Text::new` takes a complete `TextStyle`, which says the tree above has no
   business in that text, the surface's family included. `Text::declaring` starts from what the tree says.

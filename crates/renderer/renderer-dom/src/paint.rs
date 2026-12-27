@@ -288,35 +288,25 @@ pub fn text_cut_at_its_box(style: &TextStyle) -> bool {
 /// The CSS `font-family` value for `family`, or `None` for the bare default — nobody named anything, so nothing is declared and the document's own stylesheet decides, exactly as before there was a generic to name.
 pub fn font_family_list(family: &renderer_core::FontFamily) -> Option<String> {
     use renderer_core::FontFamily;
-    let mut pieces = Vec::new();
-    match family {
-        FontFamily::SansSerif => return None,
-        // A bare name with no author-written fallback still degrades to the platform's sans-serif, as it always has.
-        FontFamily::Named(name) => {
-            pieces.push(renderer_core::css_string(name));
-            pieces.push("sans-serif".to_string());
-        }
-        other => push_family_piece(other, &mut pieces),
+    if *family == FontFamily::SansSerif {
+        return None;
     }
+    let pieces: Vec<String> = family.tried().into_iter().map(family_piece).collect();
     Some(pieces.join(","))
 }
 
-/// One member of a `Stack`, or the sole family when there is no stack at all — every generic goes out as its CSS keyword, unquoted, which is the fix: quoting `monospace` is what kept the generic from ever applying.
-fn push_family_piece(family: &renderer_core::FontFamily, out: &mut Vec<String>) {
+/// One family of the list — every generic goes out as its CSS keyword, unquoted: quoted, `monospace` would name a face.
+fn family_piece(family: &renderer_core::FontFamily) -> String {
     use renderer_core::FontFamily;
     match family {
-        FontFamily::SansSerif => out.push("sans-serif".to_string()),
-        FontFamily::Serif => out.push("serif".to_string()),
-        FontFamily::Monospace => out.push("monospace".to_string()),
-        FontFamily::SystemUi => out.push("system-ui".to_string()),
-        FontFamily::Cursive => out.push("cursive".to_string()),
-        FontFamily::Fantasy => out.push("fantasy".to_string()),
-        FontFamily::Named(name) => out.push(renderer_core::css_string(name)),
-        FontFamily::Stack(families) => {
-            for member in families.iter() {
-                push_family_piece(member, out);
-            }
-        }
+        FontFamily::SansSerif => "sans-serif".to_string(),
+        FontFamily::Serif => "serif".to_string(),
+        FontFamily::Monospace => "monospace".to_string(),
+        FontFamily::SystemUi => "system-ui".to_string(),
+        FontFamily::Cursive => "cursive".to_string(),
+        FontFamily::Fantasy => "fantasy".to_string(),
+        FontFamily::Named(name) => renderer_core::css_string(name),
+        FontFamily::Stack(_) => unreachable!("a list is opened out before it is written"),
     }
 }
 

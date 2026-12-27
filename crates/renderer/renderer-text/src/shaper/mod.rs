@@ -39,7 +39,7 @@ pub use colr::ColrGlyph;
 pub use decoration::DecorationStroke;
 
 use crate::fonts::{self, Fonts};
-use faces::{FaceMatcher, Wanted, cosmic_family};
+use faces::{FaceList, FaceMatcher};
 use ruby::Laid;
 
 use cache::{GlyphPositions, ShapingCacheKey};
@@ -166,16 +166,11 @@ fn cosmic_align(align: TextAlign) -> Option<Align> {
     }
 }
 
-/// The cosmic-text attributes one resolved style asks for.
-fn text_attrs<'a>(
-    style: &'a TextStyle,
-    font_system: &mut FontSystem,
-    matcher: &mut FaceMatcher,
-) -> Attrs<'a> {
-    let family = matcher.resolve(&style.font_family, font_system.db());
+/// The cosmic-text attributes one resolved style asks for, set where `list` says.
+fn text_attrs<'a>(style: &TextStyle, list: &'a FaceList) -> Attrs<'a> {
     let mut attrs = Attrs::new()
-        .family(cosmic_family(family))
-        .weight(matcher.weight(family, Wanted::of(style), font_system))
+        .family(list.family())
+        .weight(list.weight())
         .style(cosmic_style(style.font_style));
     if !style.font_features.is_empty() {
         let mut features = cosmic_text::FontFeatures::new();
@@ -245,6 +240,8 @@ fn placeholder_style(run_style: TextStyle) -> TextStyle {
 
 /// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]), each of its paragraphs opened by a mark saying the style's direction where its first strong letter would say the other, and the runs of a word read right to left parted where its font changes.
 fn shown<'a>(
+    font_system: &mut FontSystem,
+    matcher: &mut FaceMatcher,
     text: &'a str,
     spans: Option<&'a [Span]>,
     style: &TextStyle,
@@ -252,7 +249,7 @@ fn shown<'a>(
     let opened = renderer_core::case_text(text, spans, style)
         .glued()
         .opened_by(|paragraph| direction_mark(style.direction, paragraph));
-    let changes = font_changes_in_a_word_read_right_to_left(&opened, style);
+    let changes = font_changes_in_a_word_read_right_to_left(font_system, matcher, &opened, style);
     opened.parted_by(RUN_PARTING, &changes)
 }
 
@@ -261,37 +258,42 @@ fn shown<'a>(
 /// cosmic-text shapes a word a run of one font at a time and turns its glyphs round as a whole, which puts the runs of a word read right to left in each other's place: a bold word after the comma that follows it.
 const RUN_PARTING: &str = "\u{200F}\u{202A}\u{200E}\u{202C}\u{200F}";
 
-/// Where the font changes between two letters of one word that both read right to left.
+/// Where the font changes between two letters of one word that both read right to left: from one run to the next, or where a family of the list lacks a letter.
 fn font_changes_in_a_word_read_right_to_left(
+    font_system: &mut FontSystem,
+    matcher: &mut FaceMatcher,
     shown: &renderer_core::CasedText<'_>,
     style: &TextStyle,
 ) -> Vec<usize> {
     let text: &str = &shown.text;
-    let Some(spans) = shown.spans.as_deref() else {
-        return Vec::new();
-    };
-    if style.direction == Direction::Ltr && !text.contains(reads_right_to_left) {
+    let spans = shown.spans.as_deref().unwrap_or_default();
+    if text.is_ascii()
+        || (spans.is_empty() && matcher.list(style, font_system).is_settled())
+        || !text.contains(reads_right_to_left)
+    {
         return Vec::new();
     }
+    let mut changes = Vec::new();
+    let mut start = 0;
     let runs = styled_runs(text, spans, style);
-    let mut at = 0;
-    let changes: Vec<usize> = runs
-        .windows(2)
-        .filter_map(|pair| {
-            at += pair[0].text.len();
-            let is_in_a_word = !pair[0].text.ends_with(char::is_whitespace)
-                && !pair[1].text.starts_with(char::is_whitespace);
-            (is_in_a_word && font_of(&pair[0].style) != font_of(&pair[1].style)).then_some(at)
-        })
-        .collect();
+    for alike in runs.chunk_by(|a, b| font_of(&a.style) == font_of(&b.style)) {
+        let end = start + alike.iter().map(|run| run.text.len()).sum::<usize>();
+        if start > 0 {
+            changes.push(start);
+        }
+        let within = matcher.family_changes(&text[start..end], &alike[0].style, font_system);
+        changes.extend(within.into_iter().map(|at| start + at));
+        start = end;
+    }
+    changes.retain(|&at| {
+        !text[..at].ends_with(char::is_whitespace) && !text[at..].starts_with(char::is_whitespace)
+    });
     if changes.is_empty() {
         return changes;
     }
     let levels = unicode_bidi::BidiInfo::new(text, None).levels;
+    changes.retain(|&at| levels[at - 1].is_rtl() && levels[at].is_rtl());
     changes
-        .into_iter()
-        .filter(|&at| levels[at - 1].is_rtl() && levels[at].is_rtl())
-        .collect()
 }
 
 fn font_of(style: &TextStyle) -> (&FontFamily, u16, FontStyle) {
@@ -419,20 +421,24 @@ fn build_buffer(
         Some(rect.width).filter(|width| width.is_finite()),
         Some(rect.height),
     );
-    let attrs = text_attrs(style, font_system, matcher);
+    let list = matcher.list(style, font_system);
+    let attrs = text_attrs(style, &list);
     let runs = match spans.filter(|s| !s.is_empty()) {
         None => Vec::new(),
         Some(spans) => styled_runs(text, spans, style),
     };
+    let lists: Vec<Arc<FaceList>> = runs
+        .iter()
+        .map(|run| matcher.list(&run.style, font_system))
+        .collect();
     // `set_text` rather than a one-span `set_rich_text`: the same call underneath, but this is the one the byte-exact software golden was recorded against.
     match runs.is_empty() {
         true => buffer.set_text(text, &attrs, Shaping::Advanced, None),
         false => {
-            // A loop rather than `.iter().map(...).collect()`: each run resolves its family against the font database through the same `&mut` cache, which a closure re-invoked per item cannot reborrow as readily as a plain loop body can.
             let mut resolved: Vec<(&str, Attrs<'_>)> = Vec::with_capacity(runs.len());
             for (run, styled) in runs.iter().enumerate() {
                 let run_style = &styled.style;
-                let mut run_attrs = text_attrs(run_style, font_system, matcher).metadata(run + 1);
+                let mut run_attrs = text_attrs(run_style, &lists[run]).metadata(run + 1);
                 if run_style.font_size != style.font_size
                     && run_style.font_size > 0.0
                     && effective_line_height(run_style) > 0.0
@@ -479,8 +485,8 @@ fn build_buffer(
     }
     buffer.shape_until_scroll(font_system, false);
     matcher.settle_fallbacks(&mut buffer, font_system, |metadata| match metadata {
-        0 => style,
-        run => &runs[run - 1].style,
+        0 => &*list,
+        run => &*lists[run - 1],
     });
     buffer
 }
@@ -569,7 +575,7 @@ fn make_buffer(
     rect: Rect,
     style: &TextStyle,
 ) -> Laid {
-    let cased = shown(text, spans, style);
+    let cased = shown(font_system, matcher, text, spans, style);
     make_cased_buffer(
         font_system,
         matcher,

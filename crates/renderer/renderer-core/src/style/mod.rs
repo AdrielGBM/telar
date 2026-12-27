@@ -186,7 +186,7 @@ impl Clamp {
 ///
 /// [`SansSerif`](Self::SansSerif) is whatever the surface's font configuration resolves it to — the application's own family, an OEM stack, or the platform's default — and it is a *value* rather than a `None` on purpose: a property that flows down a tree has to be able to tell "nobody named a family" from "somebody named the default one", and an `Option` collapses those into the same thing.
 ///
-/// The other bare variants are the CSS generic families (`serif`, `monospace`, `system-ui`, `cursive`, `fantasy`), each a value rather than a string, so a backend translates it instead of pattern-matching text: web-dom emits the CSS keyword unquoted, the shaper resolves it to an installed face. [`Stack`](Self::Stack) orders several of these (bare or [`Named`](Self::Named)) as one property, tried in turn — the same idea as CSS's comma list, and walked the same way: web-dom hands the whole list to the browser and the GPU/software shaper walks it against its own font database, in order, shaping in the first member that has an installed face rather than only ever trying the first preference. TUI ignores the whole property, the same as it ignores every other axis a character cell has no room for.
+/// The other bare variants are the CSS generic families (`serif`, `monospace`, `system-ui`, `cursive`, `fantasy`), each a value rather than a string, so a backend translates it instead of pattern-matching text: web-dom emits the CSS keyword unquoted, the shaper resolves it to an installed face. [`Stack`](Self::Stack) orders several of these (bare or [`Named`](Self::Named)) as one property, tried in turn — the same idea as CSS's comma list, and walked the same way: web-dom hands the whole list to the browser and the GPU/software shaper walks it against its own font database, setting each letter in the first member that has it. TUI ignores the whole property, the same as it ignores every other axis a character cell has no room for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub enum FontFamily {
     /// The generic sans-serif family, as the surface's font configuration resolves it.
@@ -232,6 +232,22 @@ impl FontFamily {
     /// The face called `name`, taken as a face's name whatever it spells: a generic is one of the bare variants, never a name, so `named("monospace")` asks for a face that is called that.
     pub fn named(name: impl Into<Arc<str>>) -> FontFamily {
         FontFamily::Named(name.into())
+    }
+
+    /// The families a letter is looked for in, first-preferred first: every member of a [`Stack`](Self::Stack), with a stack among them opened out, and the default after a bare name, which says no fallback of its own. Only a letter none of them has comes from the platform's fallbacks.
+    pub fn tried(&self) -> Vec<&FontFamily> {
+        fn open<'a>(family: &'a FontFamily, out: &mut Vec<&'a FontFamily>) {
+            match family {
+                FontFamily::Stack(members) => members.iter().for_each(|member| open(member, out)),
+                leaf => out.push(leaf),
+            }
+        }
+        let mut tried = Vec::new();
+        open(self, &mut tried);
+        if let FontFamily::Named(_) = self {
+            tried.push(&FontFamily::SansSerif);
+        }
+        tried
     }
 
     /// The faces this family names, in the order they are tried; the generics it falls back on are not among them.

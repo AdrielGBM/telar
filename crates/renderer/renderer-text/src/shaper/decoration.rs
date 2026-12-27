@@ -56,7 +56,7 @@ impl TextShaper {
             return Vec::new();
         }
         self.sync_fonts();
-        let cased = shown(text, spans, style);
+        let cased = shown(&mut self.font_system, &mut self.matcher, text, spans, style);
         let run_styles: Vec<TextStyle> = match cased.spans.as_deref() {
             Some(spans) => styled_runs(&cased.text, spans, style)
                 .into_iter()

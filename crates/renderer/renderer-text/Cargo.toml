@@ -49,3 +49,8 @@ path = "src/font_host.test.rs"
 [[test]]
 name = "font_weight"
 path = "src/font_weight.test.rs"
+
+# A process of its own: its faces are the only ones it loads.
+[[test]]
+name = "font_list"
+path = "src/font_list.test.rs"

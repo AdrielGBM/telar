@@ -14,12 +14,29 @@ fn bench_measure_text(c: &mut Criterion) {
         FontFamily::named("No Such Family"),
         FontFamily::Monospace,
     ]));
+    let list = regular.clone().with_font_family(FontFamily::stack([
+        FontFamily::Monospace,
+        FontFamily::SansSerif,
+        FontFamily::Serif,
+    ]));
+    let installed = TextShaper::new().family_available("DejaVu Sans").then(|| {
+        regular
+            .clone()
+            .with_font_family(FontFamily::named("DejaVu Sans"))
+    });
     let mut group = c.benchmark_group("measure_text");
     for (name, style, label) in [
         ("regular", &regular, "ui label number"),
         ("semibold", &semibold, "ui label number"),
         ("semibold_stack", &stack, "ui label number"),
         ("semibold_fallback", &semibold, "ラベル number"),
+        ("regular_list", &list, "ui label number"),
+        (
+            "regular_installed",
+            installed.as_ref().unwrap_or(&regular),
+            "ui label number",
+        ),
+        ("regular_list_fallback", &list, "ラベル number"),
     ] {
         let mut shaper = TextShaper::new();
         let next = Cell::new(0_u64);
