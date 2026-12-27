@@ -11,11 +11,11 @@ and no row below that pays for another:
 | Your app runs in | `default = [...]` | Crates compiled |
 | --- | --- | --- |
 | A desktop window (Linux, macOS, Windows) | `["desktop"]` | 433 |
-| The terminal it was launched from | `["tui"]` | 143 |
-| A browser, drawing as a document | `["web-dom"]` | 117 |
-| A browser, document **and** WebGPU canvas | `["web"]` | 246 |
-| Android | `["android"]` | 359 |
-| Nothing — draw commands in, pixels out | `["headless"]` | 204 |
+| The terminal it was launched from | `["tui"]` | 157 |
+| A browser, drawing as a document | `["web-dom"]` | 121 |
+| A browser, document **and** WebGPU canvas | `["web"]` | 261 |
+| Android | `["android"]` | 362 |
+| Nothing — draw commands in, pixels out | `["headless"]` | 209 |
 
 Counted with `cargo tree -p telar --no-default-features --features "<target>" -e normal --target all --prefix none`,
 so every platform's dependencies are in the figure at once. The figure is the number of distinct lines of that
@@ -220,6 +220,19 @@ Reads color scheme, reduced motion, high contrast, the font scale and the locale
 Hands a screen reader the same accessibility tree the desktop does, on API 26 and later (see
 [docs/accessibility.md](accessibility.md#the-android-tree)); `a11y`, which `android` turns on, is what carries it.
 
+### Permissions
+
+A dependency that opens a connection needs `INTERNET` in the manifest, and [`use_connection`](#what-each-target-says-of-the-app)
+needs `ACCESS_NETWORK_STATE`; without the second it answers `Connection::Unknown`. Neither asks the person anything:
+
+```toml
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.ACCESS_NETWORK_STATE"
+```
+
 ## Headless
 
 ```toml
@@ -238,6 +251,40 @@ Nothing is read from a real user: a caller declares the `SystemPreferences` snap
 resize through (see [docs/system-preferences.md](system-preferences.md) and
 [docs/surface-size.md](surface-size.md)). Left undeclared, every preference is unknown but the date, fixed at
 2024-03-15 so a run draws the same whatever day it runs on, and the surface keeps the size it was created with.
+
+## What each target says of the app
+
+Three facts reach a component the same way everywhere, as the platform learns them:
+
+- `use_app_attention()` says whether anybody looks at the application, whichever of its windows they look at.
+  `Focused` is being used, `Visible` is on a screen while the person is somewhere else, and `Hidden` is seen by nobody. Work
+  that keeps a screen up to date can stop while `Hidden`, and only then: a dashboard on a second monitor is `Visible`.
+- `remote::use_connection()` says whether the machine has a network. Take `Unknown` as `Online` and try: only
+  `Offline` is a reason not to. `Online` promises a network and not that a server answers.
+- `on_leaving(f)` runs `f` when the application may not run again, while its signals can still be read: the last
+  moment to write. See [Timing](timing.md#what-is-left-when-the-component-goes).
+
+```rust
+use telar::remote::{Connection, use_connection};
+use telar::{AppAttention, use_app_attention};
+
+let is_polling = move || {
+    use_app_attention() != AppAttention::Hidden && use_connection() != Connection::Offline
+};
+```
+
+| Target | Attention | Connection | Leaving |
+| --- | --- | --- | --- |
+| Desktop | `Focused` while any window is, so going from one window to another is no change; `Hidden` once every window is minimized or covered, where the window system says so | Linux: the desktop portal. Windows and macOS: the system. `Unknown` where they do not answer | the last window closes, or the app exits |
+| Terminal | `Focused` or `Visible`, from a terminal that reports its focus; `Focused` from one that does not | the same as the desktop, on Linux with the `connection` feature and `Unknown` without it | the app exits. A terminal closed around it ends the app with no word |
+| Browser | `Focused` or `Hidden`, from the page being shown: a page is not told that the person is in another window | `navigator.onLine` | the page is hidden or closed |
+| Android | `Focused` in front, `Hidden` in the background | the system's default network, with [a permission](#permissions) | the app goes to the background |
+| Headless | `Focused`, or what the caller declares | `Unknown`, or what the caller declares | the run ends |
+
+The `connection` feature is in `desktop`; a terminal app names it itself, because on Linux it links a D-Bus client,
+some forty crates more. A page written by `--prerender` is built `Focused` and `Online`, and hears of its visitor
+once it is taken over. An app that knows better than the system, as one that reaches its server over a wire of its own does, calls
+`remote::set_connection`. A surface embedded in another application follows its host.
 
 ## More than one target from one codebase
 
