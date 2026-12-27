@@ -99,21 +99,11 @@ fn no_preview_keeps_more_each_time_what_it_follows_changes() {
 /// Every component, host and devtool the catalogue shows opens on a `Default` drawn left to right and right to left, each way in a locale written that way, so its own words read as they would there.
 #[test]
 fn every_component_host_and_tool_opens_on_a_default_shown_both_ways() {
-    crate::theme::register_modes();
-    let matrices = Matrices::installed();
     let entries: Vec<PreviewEntry> = crate::__telar_app_previews()
         .into_iter()
-        .filter(|entry| {
-            [
-                "telar_components--",
-                "telar_markdown--",
-                "telar_navigate--",
-                "telar_devtools--",
-            ]
-            .iter()
-            .any(|package| entry.id.starts_with(package))
-        })
+        .filter(|entry| entry.package != Some(env!("CARGO_PKG_NAME")))
         .collect();
+    let matrices = Matrices::installed();
     let mut titles: Vec<&str> = entries.iter().map(|entry| entry.title).collect();
     titles.dedup();
     assert!(!titles.is_empty());

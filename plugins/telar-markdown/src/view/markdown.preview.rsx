@@ -61,7 +61,7 @@ fn whole() -> usize {
 [previews "Display/Markdown" layout:padded]
 A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help. It takes the ink, the face and the size of the text around it, each of its blocks stays while it is there, and it can be read while it is still being written. Raw HTML is shown as it is written and no picture is fetched.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 col width:420
     markdown source:NOTE
 
