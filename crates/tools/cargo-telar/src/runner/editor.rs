@@ -35,7 +35,9 @@ impl Editor {
 
     /// The command that opens `spot`, its file taken from `root` where it is relative; the first column where it names none.
     pub(crate) fn command(&self, spot: &SourceSpot, root: &Path) -> Option<Command> {
-        let file = root.join(&spot.file);
+        // Joined part by part: a place is written with `/` everywhere, and the editor is handed the system's own separator.
+        let mut file = root.to_path_buf();
+        file.extend(Path::new(&spot.file).components());
         let column = spot.columns.as_ref().map_or(1, |columns| columns.start);
         let fill = |argument: &str| {
             argument

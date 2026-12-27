@@ -10,6 +10,13 @@ fn spot(columns: Option<std::ops::Range<u32>>) -> SourceSpot {
     }
 }
 
+/// Where `spot` is under the root `/work`, as the system writes a path.
+fn file() -> String {
+    let parts = ["/work", "src", "my app", "home.rsx"];
+    let path: std::path::PathBuf = parts.iter().collect();
+    path.display().to_string()
+}
+
 fn spelled(command: &Command) -> Vec<String> {
     std::iter::once(command.get_program())
         .chain(command.get_args())
@@ -24,7 +31,10 @@ fn the_command_names_the_file_from_the_root_its_line_and_its_column() {
     let command = editor
         .command(&spot(Some(9..14)), Path::new("/work"))
         .expect("a command");
-    assert_eq!(spelled(&command), ["zed", "/work/src/my app/home.rsx:12:9"]);
+    assert_eq!(
+        spelled(&command),
+        ["zed".to_string(), format!("{}:12:9", file())]
+    );
 }
 
 #[test]
@@ -35,7 +45,11 @@ fn a_place_with_no_column_opens_at_the_first() {
         .expect("a command");
     assert_eq!(
         spelled(&command),
-        ["code", "--goto", "/work/src/my app/home.rsx:12:1"]
+        [
+            "code".to_string(),
+            "--goto".to_string(),
+            format!("{}:12:1", file())
+        ]
     );
 }
 
