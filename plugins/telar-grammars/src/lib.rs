@@ -36,7 +36,7 @@ impl Highlighter for Baked {
     }
 
     fn start(&self) -> Rc<State> {
-        LIBRARY.with_borrow_mut(|library| Rc::new(State::start(self.0, library)))
+        LIBRARY.with(|library| Rc::new(State::start(self.0, &mut library.borrow_mut())))
     }
 
     fn lines_per_frame(&self) -> usize {
@@ -50,7 +50,8 @@ impl Highlighter for Baked {
         mut state: Rc<State>,
         out: &mut Tokens<Rc<State>>,
     ) -> Reading {
-        LIBRARY.with_borrow_mut(|library| {
+        LIBRARY.with(|library| {
+            let library = &mut *library.borrow_mut();
             let mut budget = Budget::of_a_frame();
             let mut line = String::new();
             for written in lines_from(code, at) {

@@ -12,6 +12,7 @@ repository = { workspace = true }
 include = ["/README.md", "/LICENSES.md", "/src/**", "/syntaxes/**"]
 
 [dependencies]
+telar = { workspace = true }
 telar-components = { workspace = true }
 
 fancy-regex = { version = "0.16.2" }

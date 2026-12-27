@@ -6399,6 +6399,7 @@ dependencies = [
  "fancy-regex",
  "serde_json",
  "syntect",
+ "telar",
  "telar-components",
  "two-face",
 ]

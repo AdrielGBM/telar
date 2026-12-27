@@ -1,6 +1,6 @@
 //! The syntaxes the plugin ships, as they are baked: the contexts of each, and the rules a context reads by.
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -93,8 +93,8 @@ pub(crate) struct Library {
     recalled: HashMap<String, Option<Rc<Regex>>>,
 }
 
-thread_local! {
-    pub(crate) static LIBRARY: RefCell<Library> = RefCell::default();
+telar::dropless_thread_local! {
+    pub(crate) static LIBRARY: released Library = Library::default();
 }
 
 /// How many expressions made of what a match held are kept built.
