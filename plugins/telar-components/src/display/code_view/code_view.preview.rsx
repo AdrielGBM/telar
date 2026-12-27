@@ -146,7 +146,7 @@ code_view label:"Terminal colors" code:(terminal_colors()) language:(CodeLanguag
 code_view label:"Build log" code:BUILD_LOG language:(CodeLanguage::Grammar(Grammar::terminal())) line_numbers:false copyable:false
 
 [play]
-canvas.long_press(by_text("    Finished in 12.40s"))?;
+canvas.long_press(by_text("warning: unused variable: `scale`"))?;
 canvas.expect(by_role(Role::Button).named("Copy"))?;
 
 [preview "An output among right-to-left words" matrix:((dir locale):[(rtl ar)])]
