@@ -13,7 +13,7 @@ repository = { workspace = true }
 [features]
 default = []
 # Dependency-injection scope/registry. Off by default: ui-core turns it on for every surface it builds, and a platform crate that runs without ui-core has no scope to inject from.
-di = ["dep:rustc-hash", "dep:thiserror"]
+di = ["dep:reactive-core", "dep:rustc-hash", "dep:thiserror"]
 # The host OS's user directories. Opt-in: a target with no filesystem (the web) must not link a crate
 # whose whole job is to name paths on one.
 system-paths = ["dep:dirs"]
@@ -24,7 +24,7 @@ system-opener = []
 fs-atomic = { workspace = true }
 geometry-core = { workspace = true }
 platform-core = { workspace = true }
-reactive-core = { workspace = true }
+reactive-core = { workspace = true, optional = true }
 reactive-local = { workspace = true }
 renderer-core = { workspace = true }
 semantics-core = { workspace = true }
