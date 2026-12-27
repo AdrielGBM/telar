@@ -98,7 +98,7 @@ element group
                       end
                     end
                     element row
-                      element group
+                      element cell
                       end
                       element gridcell
                         rect 316,226 32x32 fill=#ffffff0d radius=10
@@ -321,30 +321,28 @@ element group
                           end
                         end
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
                     end
-                    element row
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                      end
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                    element group
                     end
                   end
                 end

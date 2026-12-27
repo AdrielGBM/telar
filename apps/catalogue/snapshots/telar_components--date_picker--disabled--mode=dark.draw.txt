@@ -97,15 +97,15 @@ element group
                       end
                     end
                     element row
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
                       element gridcell
                         element group
@@ -335,17 +335,17 @@ element group
                           end
                         end
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
                     end
                   end

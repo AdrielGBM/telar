@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::controls::date_picker::days::{DateRange, today};
 use crate::shared;
-use telar::{Binding, ControlSize, RovingGroup, Tone, focus::FocusId, memo};
+use telar::{Binding, ControlSize, Role, RovingGroup, Tone, focus::FocusId, memo};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, Iso};
 
 /// One day of a [`date_picker`](crate::date_picker)'s month: a cell a reader hears by its full date, picked with a press, Enter or Space, walked to with the date picker's keys. A day of the weeks laid out around the month that falls in another month draws nothing.
@@ -107,4 +107,4 @@ if in_month
         text "{calendar().number(i64::from(calendar().day_of_month(date)))}" color:(ink()) text_align:center
                 font_weight:(if is_today() { 600 } else { 400 }) a11y:hidden
 else
-    box min_width:(shared::control_height(size)) height:(shared::control_height(size)) a11y:hidden
+    box role:(Role::Cell) min_width:(shared::control_height(size)) height:(shared::control_height(size))

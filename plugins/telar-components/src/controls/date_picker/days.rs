@@ -169,13 +169,13 @@ impl Month {
         calendar.same_month(self.first, date)
     }
 
-    /// The six weeks laid out for the month, from the start of the week its first day falls in, so every month takes the same height: each day, and whether it falls in the month.
+    /// The weeks holding a day of the month, from the start of the week its first day falls in: each day, and whether it falls in the month.
     pub(crate) fn weeks(&self, calendar: &Calendar) -> Vec<[(Date<Iso>, bool); 7]> {
         let lead = i32::try_from(calendar.column(self.first)).unwrap_or(0);
         let start = calendar
             .step(self.first, DateStep::Days(-lead))
             .unwrap_or(self.first);
-        (0..6)
+        (0..WEEKS)
             .map(|week| {
                 std::array::from_fn(|day| {
                     let offset = i32::try_from(week * 7 + day).unwrap_or(0);
@@ -185,9 +185,18 @@ impl Month {
                     (date, self.holds(calendar, date))
                 })
             })
+            .filter(|week: &[(Date<Iso>, bool); 7]| week.iter().any(|(_, in_month)| *in_month))
             .collect()
     }
+
+    /// How many weeks' height is left blank under the month's own, so every month takes the same height.
+    pub(crate) fn spare_weeks(&self, calendar: &Calendar) -> usize {
+        WEEKS - self.weeks(calendar).len()
+    }
 }
+
+/// How many weeks a month can fall in, and the height every month takes.
+const WEEKS: usize = 6;
 
 /// How many periods a row of months or years holds.
 const ACROSS: usize = 3;

@@ -411,7 +411,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                             text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                         for weekday in calendar().weekdays().to_vec()
                                             box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
-                                                text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
+                                                text "{weekday.narrow()}" text_align:center color:(shared::muted())
                                     for week in month.weeks(&calendar())
                                         box role:row contents
                                             if week_numbers
@@ -420,6 +420,8 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                             for (date, in_month) in week
                                                 date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
                                                         algorithm:algorithm pick:(pick) out_of_reach:(out_of_reach) disabled:(unavailable()) size:size
+                                    for _ in 0..month.spare_weeks(&calendar()) * usize::from(columns)
+                                        box height:(shared::control_height(size))
                 View::Periods(periods)
                     let periods = periods.peek()
                     grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width track_node_id:period_grid autofocus:fallback

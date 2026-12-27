@@ -107,15 +107,15 @@ element group
                           text 0,10 32x12.6 "9" size=10.5 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
                         end
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
                       element gridcell
                         element group
@@ -370,17 +370,17 @@ element group
                           end
                         end
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
-                      element group
+                      element cell
                       end
                     end
                   end

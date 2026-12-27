@@ -20,7 +20,7 @@ fn a_range_runs_from_whichever_day_comes_first() {
 }
 
 #[test]
-fn a_month_is_laid_out_in_six_weeks_from_the_start_of_the_week_of_its_first_day() {
+fn a_month_is_laid_out_from_the_start_of_the_week_of_its_first_day() {
     let calendar = english();
     let march = Shown::from(&calendar, day(3, 15)).months(&calendar, 1)[0];
     let weeks = march.weeks(&calendar);
@@ -33,6 +33,17 @@ fn a_month_is_laid_out_in_six_weeks_from_the_start_of_the_week_of_its_first_day(
     assert_eq!(weeks[0][5], (day(3, 1), true));
     assert!(march.holds(&calendar, day(3, 31)));
     assert!(!march.holds(&calendar, day(2, 25)));
+    assert_eq!(march.spare_weeks(&calendar), 0);
+}
+
+#[test]
+fn a_month_of_fewer_weeks_leaves_the_height_of_the_rest_blank() {
+    let calendar = english();
+    let april = Shown::from(&calendar, day(4, 15)).months(&calendar, 1)[0];
+    let weeks = april.weeks(&calendar);
+    assert_eq!(weeks.len(), 5);
+    assert!(weeks[4].contains(&(day(4, 30), true)));
+    assert_eq!(april.spare_weeks(&calendar), 1);
 }
 
 #[test]
