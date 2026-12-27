@@ -1325,6 +1325,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the box the app's own view is drawing, set only around the call that draws it",
     ),
     (
+        "crates/ui/ui-core/src/aim.rs",
+        "LANDED",
+        "the app's own pointer state during dispatch",
+    ),
+    (
         "crates/ui/ui-core/src/pointer.rs",
         "OCCLUDED",
         "the app's own pointer state during dispatch",

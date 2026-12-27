@@ -112,7 +112,10 @@ impl Child {
 
     /// Hands `event` to the child under its own scope. A child whose node is gated shut — inert, invisible, or leaving — is withheld from it, whoever set the gate, and one sliding gets the pointer where it is drawn.
     pub(crate) fn deliver(&self, event: &Event) -> EventResult {
-        let send = |event: &Event| self.owning(|| self.item.borrow_mut().on_event(event));
+        let send = |event: &Event| {
+            crate::aim::note_landing(self.node, self.rect.as_ref(), event);
+            self.owning(|| self.item.borrow_mut().on_event(event))
+        };
         if !gate_admits(self.node) {
             return withhold(event, send);
         }

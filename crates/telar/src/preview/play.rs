@@ -7,11 +7,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use reactive_core::{OwnerId, dispose_owner, owner_scope};
+use ui_core::Reveal;
 
 use crate::{
-    AccessNode, BuildFailure, Color, Direction, Event, EventResult, IntoDestination, Key,
-    LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount, Size,
-    Text, TextStyle, Toggled, Value, focus, motion, testing,
+    AccessNode, AccessOrigin, BuildFailure, Color, Direction, Event, EventResult, IntoDestination,
+    Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount,
+    Size, Text, TextStyle, Toggled, Value, focus, motion, testing,
 };
 
 use super::a11y::{self, Severity};
@@ -21,7 +22,7 @@ use super::{ActionLog, Frame, PreviewContext, PreviewEntry, Query};
 
 /// A mounted preview a play drives: what [`PreviewEntry::play`] is handed, and what a host or a test mounts to run it.
 ///
-/// The preview is mounted the way a workshop canvas mounts it — on a surface of its own, inside an error boundary, on its page — so its focus, overlays and environment are its own and a play sees what a person would. Each action finds its target in the accessibility snapshot, as a reader would, dispatches what a person's input would, and [settles](Self::settle) before it returns. Background work started on the canvas is held until the play [finishes it](Self::finish_tasks), so a play sees the state the work leaves while it runs, then the state it leaves once done, at the same steps on every target. Each action and assertion is logged as a [`PlayStep`] with the [`Frame`] it left behind.
+/// The preview is mounted the way a workshop canvas mounts it — on a surface of its own, inside an error boundary, on its page — so its focus, overlays and environment are its own and a play sees what a person would. Each action finds its target in the accessibility snapshot, as a reader would, dispatches what a person's input would, and [settles](Self::settle) before it returns. One made with the pointer or a finger reaches its target as a hand would: it scrolls it into view first, in every scroll it sits in, aims at the middle of what of it is shown, and fails where nothing scrolls it onto the canvas or something else lies over it. Background work started on the canvas is held until the play [finishes it](Self::finish_tasks), so a play sees the state the work leaves while it runs, then the state it leaves once done, at the same steps on every target. Each action and assertion is logged as a [`PlayStep`] with the [`Frame`] it left behind.
 ///
 /// ```ignore
 /// preview!(button: ButtonProps, "Counting presses", |p| counting_button(p))
@@ -430,8 +431,8 @@ impl Play {
 
     /// Moves the pointer onto the node `query` matches, presses and releases it there.
     pub fn click(&mut self, query: Query) -> PlayResult {
-        let outcome = self.enabled_target(&query).map(|node| {
-            self.press_at(node.rect, PressCount::ONE);
+        let outcome = self.aim_enabled(&query).map(|at| {
+            self.press_at(at, PressCount::ONE);
             self.settle_now();
         });
         self.step(format!("click {query}"), outcome)
@@ -439,10 +440,10 @@ impl Play {
 
     /// Clicks the node `query` matches twice, the second press counted as the second of a run, as a double click is: what activates a row or maximizes a window. Every press a play makes carries its own count, so the second makes a double press however long the play takes between them, and a [`click`](Self::click) after a click is never one.
     pub fn double_click(&mut self, query: Query) -> PlayResult {
-        let outcome = self.enabled_target(&query).map(|node| {
-            self.press_at(node.rect, PressCount::ONE);
+        let outcome = self.aim_enabled(&query).map(|at| {
+            self.press_at(at, PressCount::ONE);
             self.settle_now();
-            self.press_at(node.rect, PressCount::TWO);
+            self.press_at(at, PressCount::TWO);
             self.settle_now();
         });
         self.step(format!("double click {query}"), outcome)
@@ -450,9 +451,7 @@ impl Play {
 
     /// Moves the pointer onto the node `query` matches, presses and releases the secondary button there: what asks for a context menu.
     pub fn secondary_click(&mut self, query: Query) -> PlayResult {
-        let outcome = self.find(&query).map(|node| {
-            let (x, y) = testing::center(node.rect);
-            self.dispatch(&testing::moved(x, y));
+        let outcome = self.aim(&query, testing::moved).map(|(x, y)| {
             for event in testing::secondary_click(x, y) {
                 self.dispatch(&event);
             }
@@ -463,8 +462,7 @@ impl Play {
 
     /// Lands a finger on the node `query` matches, holds it still for the canvas theme's `motion_long_press` on the canvas's clock, and lifts it: what asks for a context menu on touch. What the long press opens is open when the step returns, and the lift activates nothing under the finger.
     pub fn long_press(&mut self, query: Query) -> PlayResult {
-        let outcome = self.find(&query).map(|node| {
-            let (x, y) = testing::center(node.rect);
+        let outcome = self.aim(&query, testing::finger_moved).map(|(x, y)| {
             let canvas = self.canvas();
             let held = canvas.with_entered(|| crate::use_theme_tokens().motion_long_press());
             self.dispatch(&testing::finger_press(x, y));
@@ -482,14 +480,14 @@ impl Play {
     pub fn click_outside(&mut self, query: Query) -> PlayResult {
         let size = self.canvas().size();
         let outcome = self
-            .find(&query)
-            .and_then(|node| {
-                room_outside(node.rect, size).ok_or_else(|| {
+            .in_view(&query)
+            .and_then(|shown| {
+                room_outside(shown, size).ok_or_else(|| {
                     PlayError::new(format!("{query} leaves no room outside it on the canvas"))
                 })
             })
             .map(|room| {
-                self.press_at(room, PressCount::ONE);
+                self.press_at(testing::center(room), PressCount::ONE);
                 self.settle_now();
             });
         self.step(format!("click outside {query}"), outcome)
@@ -497,18 +495,13 @@ impl Play {
 
     /// Moves the pointer onto the node `query` matches.
     pub fn hover(&mut self, query: Query) -> PlayResult {
-        let outcome = self.find(&query).map(|node| {
-            let (x, y) = testing::center(node.rect);
-            self.dispatch(&testing::moved(x, y));
-            self.settle_now();
-        });
+        let outcome = self.aim(&query, testing::moved).map(|_| self.settle_now());
         self.step(format!("hover {query}"), outcome)
     }
 
     /// Moves the pointer from the middle of the node `from` matches in a straight line toward the middle of the one `toward` matches, at [`DRAG_SPEED`], and stops on the one `on` matches, midway along the stretch of the line over it: a hand heading from a menu's row into its submenu, crossing the rows between, so whatever reads where the pointer is heading sees it on its way. `on` is `toward` itself for a pointer that arrives. The canvas's clock moves with the hand, as in a [`drag`](Self::drag); a wait the move brings due runs at the next [`advance`](Self::advance). Fails where the line never crosses `on`.
     pub fn hover_toward(&mut self, from: Query, toward: Query, on: Query) -> PlayResult {
         let outcome = self.heading(&from, &toward, &on).map(|(start, stop)| {
-            self.dispatch(&testing::moved(start.0, start.1));
             self.glide(start, stop, DRAG_SPEED);
             self.settle_now();
         });
@@ -518,16 +511,19 @@ impl Play {
         )
     }
 
-    /// Where [`hover_toward`](Self::hover_toward) starts and stops.
+    /// Where [`hover_toward`](Self::hover_toward) starts and stops, with the pointer moved to where it starts.
     fn heading(
         &self,
         from: &Query,
         toward: &Query,
         on: &Query,
     ) -> Result<((f64, f64), (f64, f64)), PlayError> {
-        let start = testing::center(self.find(from)?.rect);
-        let end = testing::center(self.find(toward)?.rect);
-        let along = crossed(start, end, self.find(on)?.rect).ok_or_else(|| {
+        for query in [toward, on] {
+            self.in_view(query)?;
+        }
+        let start = self.aim(from, testing::moved)?;
+        let end = testing::center(self.in_view(toward)?);
+        let along = crossed(start, end, self.in_view(on)?).ok_or_else(|| {
             PlayError::new(format!(
                 "the line from {from} toward {toward} never crosses {on}"
             ))
@@ -548,24 +544,22 @@ impl Play {
     /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps at [`DRAG_SPEED`], and releases it there, as a person drags a thumb, a divider or a row: deliberately, so what is dragged lands where it was let go rather than being thrown on. The canvas's clock moves with the hand, so what times a gesture reads that pace; a wait it brings due runs at the next [`advance`](Self::advance).
     pub fn drag(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
         let outcome = self
-            .enabled_target(&query)
-            .map(|node| self.stroke(node.rect, (dx, dy), DRAG_SPEED));
+            .aim_enabled(&query)
+            .map(|at| self.stroke(at, (dx, dy), DRAG_SPEED));
         self.step(format!("drag {query} by ({dx}, {dy})"), outcome)
     }
 
     /// [`drag`](Self::drag) at [`FLING_SPEED`], as a person throws a panel or a list: what is thrown carries on past where it was let go.
     pub fn fling(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
         let outcome = self
-            .enabled_target(&query)
-            .map(|node| self.stroke(node.rect, (dx, dy), FLING_SPEED));
+            .aim_enabled(&query)
+            .map(|at| self.stroke(at, (dx, dy), FLING_SPEED));
         self.step(format!("fling {query} by ({dx}, {dy})"), outcome)
     }
 
-    /// A press at the middle of `rect`, a move `by` away at `speed` logical px a second, a frame of the canvas's clock or less between moves, and a release there.
-    fn stroke(&self, rect: crate::Rect, by: (f32, f32), speed: f32) {
-        let (x, y) = testing::center(rect);
+    /// A press where the pointer is, at `(x, y)`, a move `by` away at `speed` logical px a second, a frame of the canvas's clock or less between moves, and a release there.
+    fn stroke(&self, (x, y): (f64, f64), by: (f32, f32), speed: f32) {
         let (dx, dy) = (f64::from(by.0), f64::from(by.1));
-        self.dispatch(&testing::moved(x, y));
         self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
         self.glide((x, y), (x + dx, y + dy), speed);
         self.dispatch(&testing::release(x + dx, y + dy));
@@ -588,8 +582,8 @@ impl Play {
 
     /// Clicks the node `query` matches, then types `text` into it a key at a time.
     pub fn type_text(&mut self, query: Query, text: &str) -> PlayResult {
-        let outcome = self.enabled_target(&query).map(|node| {
-            self.press_at(node.rect, PressCount::ONE);
+        let outcome = self.aim_enabled(&query).map(|at| {
+            self.press_at(at, PressCount::ONE);
             for c in text.chars() {
                 self.key(Key::Char(c), ModifiersState::default());
             }
@@ -617,8 +611,8 @@ impl Play {
     /// [`click`](Self::click) with the modifiers `held` names held through the press, as [`press_with`](Self::press_with) reads them: `"Mod"` adds a row to a selection, `"Shift"` chooses the run of rows up to it.
     pub fn click_with(&mut self, query: Query, held: &str) -> PlayResult {
         let outcome = self.modifiers(held).and_then(|modifiers| {
-            let node = self.enabled_target(&query)?;
-            self.holding(modifiers, || self.press_at(node.rect, PressCount::ONE));
+            let at = self.aim_enabled(&query)?;
+            self.holding(modifiers, || self.press_at(at, PressCount::ONE));
             self.settle_now();
             Ok(())
         });
@@ -1047,13 +1041,86 @@ impl Play {
         }
     }
 
-    fn enabled_target(&self, query: &Query) -> Result<AccessNode, PlayError> {
-        let node = self.find(query)?;
-        if node.enabled {
-            Ok(node)
+    /// [`aim`](Self::aim) with the pointer at a node that takes a press.
+    fn aim_enabled(&self, query: &Query) -> Result<(f64, f64), PlayError> {
+        if self.find(query)?.enabled {
+            self.aim(query, testing::moved)
         } else {
             Err(PlayError::new(format!("{query} is disabled")))
         }
+    }
+
+    /// Where a hand meets the node `query` matches: the middle of what of it is shown once it is [in view](Self::in_view), with the move `arriving` makes already there. Where something lies over it, as a header does that stays put while rows scroll under it, it is scrolled to the middle of its view before it is refused.
+    fn aim(&self, query: &Query, arriving: fn(f64, f64) -> Event) -> Result<(f64, f64), PlayError> {
+        let mut at = testing::center(self.in_view(query)?);
+        let mut covered = self.landed_past(query, arriving(at.0, at.1))?;
+        if covered.is_some() {
+            at = testing::center(self.revealed(query, Reveal::Centered)?);
+            covered = self.landed_past(query, arriving(at.0, at.1))?;
+        }
+        match covered {
+            None => Ok(at),
+            Some(over) => Err(PlayError::new(format!(
+                "{query} is covered by {over}, which takes the pointer there"
+            ))),
+        }
+    }
+
+    /// What of the node `query` matches is shown, scrolled into view first where too little of it is for a hand to land on.
+    fn in_view(&self, query: &Query) -> Result<crate::Rect, PlayError> {
+        let node = self.find(query)?;
+        let enough = |shown: f32, whole: f32| shown >= whole.min(crate::MIN_TARGET);
+        match self.canvas().shown(&node) {
+            Some(shown)
+                if enough(shown.width, node.rect.width)
+                    && enough(shown.height, node.rect.height) =>
+            {
+                Ok(shown)
+            }
+            _ => self.revealed(query, Reveal::Nearest),
+        }
+    }
+
+    /// What of the node `query` matches is shown once every scroll it sits in has moved as `reveal` says, or why nothing of it is.
+    fn revealed(&self, query: &Query, reveal: Reveal) -> Result<crate::Rect, PlayError> {
+        self.canvas().reveal(&self.find(query)?, reveal);
+        self.settle_now();
+        let size = self.canvas().size();
+        self.canvas().shown(&self.find(query)?).ok_or_else(|| {
+            PlayError::new(format!(
+                "{query} is out of view, and no scroll brings it onto the {}×{} canvas; give the preview a `viewport` that holds it",
+                size.width, size.height
+            ))
+        })
+    }
+
+    /// Hands the canvas `arrival`, a move onto the node `query` matches, and answers what a reader calls whatever else takes the pointer there, where something does. A box no reader is told of is part of what it stands in, as the cells drawn over a field for a code are part of the field.
+    fn landed_past(&self, query: &Query, arrival: Event) -> Result<Option<String>, PlayError> {
+        crate::backend::observe_pointer(&arrival);
+        let landed = self.canvas().landing(&arrival);
+        let on = |origin: &AccessOrigin| {
+            landed
+                .iter()
+                .any(|box_| (box_.surface, box_.element) == (origin.surface, origin.element))
+        };
+        let target = self.find(query)?.origin;
+        if on(&target) {
+            return Ok(None);
+        }
+        let nodes = self.snapshot();
+        let Some(over) = nodes.iter().rposition(|node| on(&node.origin)) else {
+            return Ok(None);
+        };
+        let within = |node: usize, holder: &AccessOrigin| {
+            std::iter::successors(Some(node), |&at| nodes[at].parent)
+                .any(|at| nodes[at].origin == *holder)
+        };
+        let reached = within(over, &target)
+            || nodes
+                .iter()
+                .position(|node| node.origin == target)
+                .is_none_or(|at| within(at, &nodes[over].origin));
+        Ok((!reached).then(|| describe(&nodes[over])))
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
@@ -1061,9 +1128,8 @@ impl Play {
         self.canvas().dispatch_own(event)
     }
 
-    /// A primary press and release at the center of `rect`, with the pointer moved there first, the press counted as press `count` of a run.
-    fn press_at(&self, rect: crate::Rect, count: PressCount) {
-        let (x, y) = testing::center(rect);
+    /// A primary press and release at `(x, y)`, with the pointer moved there first, the press counted as press `count` of a run.
+    fn press_at(&self, (x, y): (f64, f64), count: PressCount) {
         self.dispatch(&testing::moved(x, y));
         self.dispatch(&testing::counted_press(x, y, count));
         self.dispatch(&testing::release(x, y));

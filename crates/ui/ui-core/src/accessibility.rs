@@ -465,7 +465,7 @@ fn name_what_is_controlled(found: &mut [Found]) {
 }
 
 /// The origin of a node read for the box at `node` itself.
-fn whole(node: NodeId) -> AccessOrigin {
+pub(crate) fn whole(node: NodeId) -> AccessOrigin {
     AccessOrigin {
         surface: None,
         element: Some(ElementId(node.into())),

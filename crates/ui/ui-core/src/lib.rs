@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod accessibility;
+mod aim;
 mod anchor_line;
 mod annotation;
 mod arrival_margin;
@@ -130,6 +131,7 @@ mod virtual_list;
 mod visual_lines;
 mod window_root;
 
+pub use aim::Reveal;
 pub use anchor_line::use_page_anchor_at;
 pub use annotation::{Accessible, Announcement, IntoDirection, IntoWords};
 #[cfg(feature = "async-assets")]

@@ -112,6 +112,170 @@ fn a_click_presses_the_control_a_reader_would_name() {
     );
 }
 
+/// Rows named by their number, forty of them in a view that shows a few, under a header that stays at its top as they scroll; each logs what the pointer does to it.
+fn scrolled_rows(p: &PreviewContext) -> Built {
+    let mut rows = vec![box_item(
+        StyledContainer::new(
+            LayoutStyle::new().height(30.0).sticky().inset_top(0.0),
+            |_| RectStyle::default(),
+            vec![label(|| String::from("Header"))],
+        )?
+        .role(Role::Heading(crate::HeadingLevel::Two)),
+    )];
+    for at in 0..40 {
+        let heard = |name: &'static str| {
+            let actions = p.actions();
+            move || actions.log(name, vec![at.to_string()])
+        };
+        let (pressed, asked, hovered, dragged) = (
+            heard("on_press"),
+            heard("on_context_menu"),
+            heard("on_hover"),
+            heard("on_drag"),
+        );
+        rows.push(box_item(
+            StyledContainer::new(
+                LayoutStyle::new().height(30.0).shrink(0.0),
+                |_| RectStyle::default(),
+                vec![label(move || format!("Row {at}"))],
+            )?
+            .stop(Role::Button)
+            .on_press(move |_| pressed())
+            .on_context_menu(move |_, _| asked())
+            .on_hover(move |over| {
+                if over {
+                    hovered();
+                }
+            })
+            .on_drag(move |_, _| dragged()),
+        ));
+    }
+    let list = Container::new(LayoutStyle::new().flex_column(), rows)?;
+    Ok(box_item(crate::LayoutScrollArea::new(
+        LayoutStyle::new().width(200.0).height(150.0),
+        box_item(list),
+    )?))
+}
+
+fn row(at: u32) -> Query {
+    by_role(Role::Button).named(format!("Row {at}"))
+}
+
+#[test]
+fn whatever_the_pointer_does_to_a_node_it_does_once_the_node_is_in_view() {
+    type Verb = fn(&mut Play, Query) -> PlayResult;
+    let verbs: [(&str, Verb); 8] = [
+        ("on_press", |play, row| play.click(row)),
+        ("on_press", |play, row| play.click_with(row, "Shift")),
+        ("on_press", |play, row| play.double_click(row)),
+        ("on_context_menu", |play, row| play.secondary_click(row)),
+        ("on_context_menu", |play, row| play.long_press(row)),
+        ("on_hover", |play, row| play.hover(row)),
+        ("on_drag", |play, row| play.drag(row, 0.0, 20.0)),
+        ("on_drag", |play, row| play.fling(row, 0.0, 20.0)),
+    ];
+    for (at, (heard, verb)) in verbs.into_iter().enumerate() {
+        let mut play = Play::mount(&entry(scrolled_rows)).unwrap();
+        verb(&mut play, row(25)).unwrap();
+        let calls = play.actions().calls();
+        let rows: Vec<&str> = calls
+            .iter()
+            .filter(|call| call.name == heard)
+            .map(|call| call.args[0].as_str())
+            .collect();
+        assert!(!rows.is_empty(), "verb {at}: {calls:?}");
+        assert!(rows.iter().all(|row| *row == "25"), "verb {at}: {calls:?}");
+    }
+}
+
+#[test]
+fn a_node_the_pointer_already_reaches_is_not_scrolled() {
+    let mut play = Play::mount(&entry(scrolled_rows)).unwrap();
+    let before = play.find(&row(2)).unwrap().rect;
+    play.click(row(2)).unwrap();
+    assert_eq!(play.find(&row(2)).unwrap().rect, before);
+}
+
+/// The nearest a view scrolls back to a row leaves it at the top, under the header that stays there.
+#[test]
+fn a_row_under_a_header_that_stays_is_scrolled_clear_of_it() {
+    let mut play = Play::mount(&entry(scrolled_rows)).unwrap();
+    play.click(row(39)).unwrap();
+    play.click(row(10)).unwrap();
+    let calls = play.actions().calls();
+    let pressed: Vec<&str> = calls
+        .iter()
+        .filter(|call| call.name == "on_press")
+        .map(|call| call.args[0].as_str())
+        .collect();
+    assert_eq!(pressed, ["39", "10"]);
+}
+
+/// A button with a panel over it, and one past the edge of the canvas.
+fn out_of_reach(p: &PreviewContext) -> Built {
+    let actions = p.actions();
+    let press = move || actions.log("on_press", Vec::new());
+    let panel = StyledContainer::new(
+        LayoutStyle::new().absolute_fill(),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Panel"))],
+    )?
+    .stop(Role::Button)
+    .on_press(|_| {});
+    let covered = Container::new(
+        LayoutStyle::new(),
+        vec![button(|| String::from("Covered"), press), box_item(panel)],
+    )?;
+    let past = Container::new(
+        LayoutStyle::new()
+            .absolute()
+            .inset_top(700.0)
+            .inset_start(0.0),
+        vec![button(|| String::from("Past the edge"), press)],
+    )?;
+    Ok(box_item(Container::new(
+        LayoutStyle::new(),
+        vec![box_item(covered), box_item(past)],
+    )?))
+}
+
+#[test]
+fn a_box_no_reader_is_told_of_does_not_cover_what_it_is_drawn_over() {
+    fn decorated(p: &PreviewContext) -> Built {
+        let actions = p.actions();
+        let field = button(
+            || String::from("Code"),
+            move || actions.log("on_press", Vec::new()),
+        );
+        let cells = StyledContainer::new(
+            LayoutStyle::new().absolute_fill(),
+            |_| RectStyle::default(),
+            Vec::new(),
+        )?;
+        Ok(box_item(Container::new(
+            LayoutStyle::new(),
+            vec![field, box_item(cells)],
+        )?))
+    }
+    let mut play = Play::mount(&entry(decorated)).unwrap();
+    play.click(by_role(Role::Button).named("Code")).unwrap();
+}
+
+#[test]
+fn a_node_the_pointer_cannot_reach_is_refused_with_why() {
+    for (name, why) in [
+        ("Covered", "covered by button \"Panel\""),
+        ("Past the edge", "no scroll brings it"),
+    ] {
+        let mut play = Play::mount(&entry(out_of_reach)).unwrap();
+        let refused = play
+            .click(by_role(Role::Button).named(name))
+            .expect_err(name);
+        assert!(refused.message.contains(why), "{refused}");
+        play.expect_action("on_press", 0).unwrap();
+    }
+}
+
 fn asks_for_a_menu(p: &PreviewContext) -> Built {
     let (asked, pressed) = (p.actions(), p.actions());
     Ok(box_item(

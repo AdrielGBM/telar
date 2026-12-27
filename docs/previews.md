@@ -291,6 +291,15 @@ before it returns. While a modal layer is open the page behind it is not in the 
 a tap that puts a dialog or a drawer away is `click_outside(by_role(Role::Dialog))`: a press in the widest room
 beside the target. An alert dialog (`Role::AlertDialog`) stays up through one.
 
+A step made with the pointer or a finger reaches its target as a hand would. It scrolls the target into view first, in
+every scroll it sits in and no further than it has to, unless enough of it already shows, and aims at the middle of the
+part that shows. It fails, saying which, where nothing scrolls the target onto the canvas, which a `viewport` that
+holds it answers, and where something else a reader is told of lies over it, once scrolling it to the middle of its view
+has not cleared it of a header that stays put. A box no reader is told of, as the cells drawn over a field for a code,
+counts as part of what it stands in. The steps of the keyboard, `press`, `press_with`, `tab` and `tab_back`, go where the focus
+is, which scrolls into view as it does for a person, and an `expect` reads the tree, where what is scrolled away
+still is.
+
 What a play reads off the canvas it reads with `within`, which runs a closure on the canvas with its locale, direction
 and theme in force rather than the host's. A component's own words, a Close button or a month's name, are found in the
 language the cell shows them: `by_role(Role::Button).named(canvas.within(|| strings::text(strings::CLOSE)))`, or

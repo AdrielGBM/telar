@@ -43,7 +43,7 @@ element group
                       element listitem
                         element group
                           matrix 1,0,0,1,8,70
-                            rect 139.58,0 7.75x15.46 fill=#171a2e40
+                            rect 124.07,0 46.53x15.46 fill=#171a2e40
                             text 0,0 279.17x15.46 "    Finished in 12.40s" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..12[weight=600 color=#0d6b26ff]
                           end
                         end
@@ -77,17 +77,17 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,139.58,101.46
+  matrix 1,0,0,1,124.07,101.46
     rect 0,0 24x24 fill=#4261edff radius=12,0,12,12
   end
 end
 element group
-  matrix 1,0,0,1,171.33,101.46
+  matrix 1,0,0,1,194.6,101.46
     rect 0,0 24x24 fill=#4261edff radius=0,12,12,12
   end
 end
 element group
-  matrix 1,0,0,1,95,40
+  matrix 1,0,0,1,99,40
     rect 0,0 145x42 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
     element button
       element group

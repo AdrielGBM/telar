@@ -7,6 +7,7 @@ element group
         element group
           element group
             element link
+              rect 323,152 74x16 fill=#ffffff0d radius=6
               element group
                 element group
                   matrix 1,0,0,1,323,152
