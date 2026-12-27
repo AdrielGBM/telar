@@ -581,7 +581,7 @@ fn an_attachment_that_goes_ends_the_read_of_its_picture() {
         }
     }
     let file = PickedFile::new("slow.png", Some(70), Arc::new(Unanswered(None.into())));
-    let mut tree = mounted(move || AttachmentProps::props().file(file).build());
+    let tree = mounted(move || AttachmentProps::props().file(file).build());
     relayout_if_dirty();
     tree.commands();
     assert_eq!(telar::running_tasks().len(), 1);
