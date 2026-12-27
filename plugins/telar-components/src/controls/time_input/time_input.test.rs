@@ -1,8 +1,9 @@
 use telar::testing::{Scoped, key_with, lay_out, route, scoped};
 use telar::{
-    AccessNode, ComponentList, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty, signal,
+    AccessNode, ComponentList, HourCycle, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty,
+    signal,
 };
-use telar_i18n::{HourCycle, Time};
+use telar_i18n::Time;
 
 use crate::{TimeInputProps, time_input};
 
@@ -259,4 +260,40 @@ fn a_time_is_unfinished_only_while_some_parts_hold_something_and_others_nothing(
     assert!(TypedTime::Partly.unfinished());
     assert!(!TypedTime::Time(at(7, 30, 0)).unfinished());
     assert!(!TypedTime::NoSuchTime.unfinished(), "wrong, not unfinished");
+}
+
+#[test]
+fn a_time_drawn_follows_the_clock_preferred_as_it_changes() {
+    let mut field = Mounted::holding("en", Some(at(16, 5, 0)));
+    assert_eq!(field.parts(), ["Hour", "Minute", "AM/PM"]);
+    assert_eq!(field.number("Hour"), Some(4.0));
+
+    telar::backend::set_system_preferences(telar::SystemPreferences {
+        regional: "hc-c24".parse().unwrap(),
+        ..telar::SystemPreferences::headless()
+    });
+    assert_eq!(field.parts(), ["Hour", "Minute"]);
+    assert_eq!(field.number("Hour"), Some(16.0));
+
+    telar::set_regional_preferences_override("hc-c12".parse().unwrap());
+    assert_eq!(field.parts(), ["Hour", "Minute", "AM/PM"]);
+    assert_eq!(field.number("Hour"), Some(4.0));
+    assert_eq!(field.period().as_deref(), Some("PM"));
+
+    telar::set_regional_preferences_override(Default::default());
+    telar::backend::set_system_preferences(telar::SystemPreferences::headless());
+    assert_eq!(field.value.peek(), Some(at(16, 5, 0)));
+}
+
+#[test]
+fn a_timetable_keeps_its_clock_whatever_the_person_prefers() {
+    let timetable = Options {
+        cycle: Some(HourCycle::Clock24),
+        ..Options::default()
+    };
+    let mut field = Mounted::build("en", Some(at(16, 5, 0)), timetable);
+    telar::set_regional_preferences_override("hc-c12".parse().unwrap());
+    let shown = (field.parts(), field.number("Hour"));
+    telar::set_regional_preferences_override(Default::default());
+    assert_eq!(shown, (vec!["Hour".into(), "Minute".into()], Some(16.0)));
 }

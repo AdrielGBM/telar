@@ -13,9 +13,9 @@ use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
 use icu_decimal::options::GroupingStrategy;
 use icu_locale_core::Locale;
-use icu_locale_core::preferences::extensions::unicode::keywords::CalendarAlgorithm;
 use writeable::TryWriteable;
 
+use telar::CalendarAlgorithm;
 use telar::i18n::Direction;
 
 use crate::locale::active_locale;
@@ -81,9 +81,9 @@ pub enum DatePiece {
     Between(String),
 }
 
-/// Dates as they are laid out and named where the user is: in the calendar the active locale prefers (Persian for `fa`, Buddhist for `th`, a Hijri one where the locale names it with `-u-ca-`) or one asked for, with its months, its first day of the week, its names and its digits.
+/// Dates as they are laid out and named where the user is: in the calendar the active locale prefers (Persian for `fa`, Buddhist for `th`) or one asked for, with its months, its first day of the week, its names and its digits. The calendar, the first day of the week and the digits are those of the regional preferences in force ([`telar::use_regional_preferences`]) where they set any, and the locale's elsewhere.
 ///
-/// Every date in and out is a [`Date<Iso>`], so what an application keeps never depends on the calendar it is shown in; only the steps through it and the names it is given do. Read with [`Calendar::current`], which follows the active locale reactively.
+/// Every date in and out is a [`Date<Iso>`], so what an application keeps never depends on the calendar it is shown in; only the steps through it and the names it is given do. Read with [`Calendar::current`], which follows the active locale and those preferences reactively.
 #[derive(Clone)]
 pub struct Calendar(Rc<Shown>);
 
@@ -110,7 +110,7 @@ telar::dropless_thread_local! {
 }
 
 impl Calendar {
-    /// The calendar of the active locale, read reactively, or with `algorithm` the one it names in its place, as a booking kept in Gregorian days asks for [`CalendarAlgorithm::Gregory`] whatever the locale prefers.
+    /// The calendar of the active locale and the regional preferences in force, read reactively, or with `algorithm` the one it names whatever they say, as a booking kept in Gregorian days asks for [`CalendarAlgorithm::Gregory`].
     pub fn current(algorithm: Option<CalendarAlgorithm>) -> Self {
         let locale = active_locale();
         SHOWN.with(|shown| {

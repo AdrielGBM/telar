@@ -2,8 +2,8 @@
 use crate::{DatePreset, DateRange, strings, today};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role};
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso, Length, format_date};
+use telar::{Align, CalendarAlgorithm, Key, NamedKey, Role};
+use telar_i18n::{Calendar, Date, DateStep, Iso, Length, format_date};
 
 fn day(month: u8, day: u8) -> Date<Iso> {
     Date::try_new_iso(2024, month, day).expect("a real date")

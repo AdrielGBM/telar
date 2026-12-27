@@ -6,10 +6,10 @@ use crate::controls::time_input::time_parts::{DIGITS, TimeParts};
 use crate::{shared, strings};
 use telar::focus::{self, Step};
 use telar::{
-    Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NodeId, NumericValue,
-    TextKind, decimal_digit,
+    Characters, ControlSize, Direction, HourCycle, Key, ModifiersState, NamedKey, NodeId,
+    NumericValue, TextKind, decimal_digit,
 };
-use telar_i18n::{Clock, HourCycle, Time, TimeField};
+use telar_i18n::{Clock, Time, TimeField};
 
 /// One numeric part of a [`time_input`](crate::time_input), its hour, its minute or its second: a spin button a reader hears by the part's name and its number, typed in digits, stepped with the arrows, and left for the next part once typed full.
 pub(crate) struct Props {

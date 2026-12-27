@@ -6568,6 +6568,7 @@ dependencies = [
 name = "telar-platform-core"
 version = "0.2.5"
 dependencies = [
+ "icu_locale_core",
  "jiff",
  "libc",
  "libloading 0.9.1",

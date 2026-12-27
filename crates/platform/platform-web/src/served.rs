@@ -1,7 +1,7 @@
 //! The inputs a prerendered page carries for the app that takes it over (`telar-state`), read with the browser's own JSON parser so a page build links no parser of its own for them.
 
 use js_sys::{Array, JSON, Object, Reflect};
-use platform_core::{ColorScheme, LocaleTag, SystemPreferences, TextScale};
+use platform_core::{ColorScheme, LocaleTag, RegionalPreferences, SystemPreferences, TextScale};
 use wasm_bindgen::{JsCast, JsValue};
 
 /// What a prerendered page says it was built from.
@@ -19,7 +19,7 @@ pub struct ServedState {
     pub signals: Vec<(String, String)>,
 }
 
-/// The state in the page's element with `id`, or `None` for a page without one or with one that cannot be read, such as one naming a color scheme no [`ColorScheme`] spells.
+/// The state in the page's element with `id`, or `None` for a page without one or with one that cannot be read, such as one naming a color scheme no [`ColorScheme`] spells or regional preferences no [`RegionalPreferences`] does.
 pub fn served_state(id: &str) -> Option<ServedState> {
     parse_served_state(&crate::dom::element_text(id)?)
 }
@@ -33,6 +33,10 @@ pub fn parse_served_state(json: &str) -> Option<ServedState> {
     let color_scheme = match preference("color_scheme") {
         Some(scheme) => Some(scheme.as_string()?.parse::<ColorScheme>().ok()?),
         None => None,
+    };
+    let regional = match preference("regional") {
+        Some(regional) => regional.as_string()?.parse::<RegionalPreferences>().ok()?,
+        None => RegionalPreferences::default(),
     };
     let locale = match field(&state, "locale").and_then(|locale| locale.as_string()) {
         Some(locale) => Some(LocaleTag::parse(&locale).ok()?),
@@ -54,6 +58,7 @@ pub fn parse_served_state(json: &str) -> Option<ServedState> {
                     )
                 })
                 .unwrap_or_default(),
+            regional,
             text_scale: TextScale::UNSCALED,
             today: None,
         },

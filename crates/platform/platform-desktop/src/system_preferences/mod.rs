@@ -6,10 +6,14 @@
 //! | Windows | winit | `SPI_GETCLIENTAREAANIMATION` | `SPI_GETHIGHCONTRAST` | `GetUserPreferredUILanguages` | `HKCU\Software\Microsoft\Accessibility` `TextScaleFactor` | `WM_SETTINGCHANGE` to a hidden listener window, winit theme change |
 //! | macOS | winit | `accessibilityDisplayShouldReduceMotion` | `accessibilityDisplayShouldIncreaseContrast` | `NSLocale.preferredLanguages` | none, so unscaled | accessibility-options and current-locale notifications, winit theme change |
 //!
+//! The regional preferences are what the person set apart from their language: on Linux what GNOME's settings say (`week-start-day`, and `clock-format` where GNOME is the desktop), then the first day and the clock of `LC_TIME`'s locale where it is another one than the messages'; on Windows and macOS each setting changed from the usual of the locale formats are in, and the first day and the clock whole where that locale is of another region than the language's.
+//!
 //! On every OS the date is the system clock's in the system time zone, read with every snapshot and again as each local day ends.
 
 #[cfg(any(test, all(target_os = "linux", feature = "system-theme")))]
 pub mod appearance;
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+mod formats;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(all(target_os = "linux", feature = "system-theme"))]
@@ -42,18 +46,32 @@ fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> Syste
     SystemPreferences {
         color_scheme: portal.color_scheme.or(winit_scheme),
         locales: platform_core::system_locales_from_env(),
+        regional: portal
+            .regional
+            .or(platform_core::system_regional_preferences_from_env()),
         today,
         ..portal
     }
 }
 
+/// Puts a setting the portal reported changed in `preferences`, taking from the environment what the portal no longer says.
+#[cfg(all(target_os = "linux", feature = "system-theme"))]
+pub fn apply(setting: appearance::AppearanceSetting, preferences: &mut SystemPreferences) {
+    setting.apply(preferences);
+    preferences.regional = preferences
+        .regional
+        .or(platform_core::system_regional_preferences_from_env());
+}
+
 #[cfg(target_os = "windows")]
 fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
+    let locales = windows::locales();
     SystemPreferences {
         color_scheme: winit_scheme,
         reduced_motion: windows::reduced_motion(),
         high_contrast: windows::high_contrast(),
-        locales: windows::locales(),
+        regional: windows::regional_preferences(locales.first()),
+        locales,
         text_scale: windows::text_scale(),
         today,
     }
@@ -61,11 +79,13 @@ fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> Syste
 
 #[cfg(target_os = "macos")]
 fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
+    let locales = macos::locales();
     SystemPreferences {
         color_scheme: winit_scheme,
         reduced_motion: macos::reduced_motion(),
         high_contrast: macos::high_contrast(),
-        locales: macos::locales(),
+        regional: macos::regional_preferences(locales.first()),
+        locales,
         text_scale: platform_core::TextScale::UNSCALED,
         today,
     }
@@ -82,6 +102,7 @@ fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> Syste
         reduced_motion: None,
         high_contrast: None,
         locales: platform_core::system_locales_from_env(),
+        regional: platform_core::system_regional_preferences_from_env(),
         text_scale: platform_core::TextScale::UNSCALED,
         today,
     }

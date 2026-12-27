@@ -1,10 +1,10 @@
-//! What the user asked every application on the system for: a color scheme, less motion, more contrast, an ordered list of languages and larger text; and the date it is where they are.
+//! What the user asked every application on the system for: a color scheme, less motion, more contrast, an ordered list of languages, larger text and how dates, times and numbers are written where they live; and the date it is where they are.
 //!
 //! Every field but the text scale can be unknown. A platform that cannot answer says so with `None` (or an empty locale list) rather than guessing, so a consumer can tell "the user wants light" from "nobody said" and keep its own default for the second. The text scale has no such gap: an unset scale and one the platform cannot read both mean text at its designed size, so a platform says [`TextScale::UNSCALED`] for either.
 
 use semantics_core::{LocaleTag, LocaleTagError};
 
-use crate::LocalDate;
+use crate::{LocalDate, RegionalPreferences};
 
 /// The light/dark preference, written `light` or `dark` wherever it is spelled out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -72,6 +72,8 @@ pub struct SystemPreferences {
     pub high_contrast: Option<bool>,
     /// Most preferred first. Empty when the platform reports none.
     pub locales: Vec<LocaleTag>,
+    /// What the user set apart from their language about how dates, times and numbers are written. A preference that says only what their language already implies is left `None`, so the active locale decides it.
+    pub regional: RegionalPreferences,
     /// What the user asked every text to be multiplied by. A platform with no such setting, or one it cannot read, says [`TextScale::UNSCALED`].
     pub text_scale: TextScale,
     /// The date it is where the user is, in their time zone; `None` when the platform cannot say. A live platform reports the next one as its local midnight passes.

@@ -1,6 +1,6 @@
 //! Locale data for Telar from ICU4X: the CLDR plural rules a catalog's plural messages are selected by, and number and date formatting that follows the active locale.
 //!
-//! `telar` selects plurals with a small built-in table and formats nothing. This crate is the opt-in battery behind both: [`install`] makes every catalog plural select by [`CldrPluralRules`], and [`format_number`] and [`format_date`] write a value the way the active locale does. Both formatters read the locale with `use_locale()`, so text built from them inside a widget's content closure re-renders on a language switch.
+//! `telar` selects plurals with a small built-in table and formats nothing. This crate is the opt-in battery behind both: [`install`] makes every catalog plural select by [`CldrPluralRules`], and [`format_number`] and [`format_date`] write a value the way the active locale does. Both formatters read the locale with `use_locale()`, so text built from them inside a widget's content closure re-renders on a language switch. Every format, a [`Calendar`] and a [`Clock`] follow the regional preferences in force too (`telar::use_regional_preferences()`): the first day of the week, the hours a clock counts, the calendar and the digits the system reports the person set, or the application did, over what the locale says.
 //!
 //! ```toml
 //! # Cargo.toml
@@ -39,7 +39,4 @@ pub use format::{format_date, format_number};
 pub use icu_calendar::{Date, Iso};
 pub use icu_datetime::input::Time;
 pub use icu_datetime::options::Length;
-pub use icu_locale_core::preferences::extensions::unicode::keywords::{
-    CalendarAlgorithm, HourCycle,
-};
 pub use plural::{CldrPluralRules, install};

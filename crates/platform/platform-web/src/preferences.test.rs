@@ -2,8 +2,9 @@
 
 #![cfg(target_arch = "wasm32")]
 
-use platform_core::{ColorScheme, TextScale};
+use platform_core::{ColorScheme, RegionalPreferences, TextScale};
 use telar_platform_web::{MediaAnswers, read_system_preferences};
+use wasm_bindgen::JsValue;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -31,6 +32,26 @@ fn the_page_reports_its_languages_in_order() {
 }
 
 #[wasm_bindgen_test]
+fn regional_preferences_are_those_the_first_language_spells_out() {
+    let reported = |languages: &[&str]| {
+        let navigator = web_sys::window().unwrap().navigator();
+        let listed: js_sys::Array = languages.iter().map(|tag| JsValue::from_str(tag)).collect();
+        let own = js_sys::Object::new();
+        js_sys::Reflect::set(&own, &"value".into(), &listed).unwrap();
+        js_sys::Reflect::set(&own, &"configurable".into(), &true.into()).unwrap();
+        js_sys::Object::define_property(&navigator, &"languages".into(), &own);
+        let preferences = read_system_preferences();
+        js_sys::Reflect::delete_property(&navigator, &"languages".into()).unwrap();
+        preferences
+    };
+    let british = reported(&["en-GB", "en-US-u-fw-sat"]);
+    assert_eq!(british.regional, RegionalPreferences::default());
+    let chosen = reported(&["en-US-u-fw-mon-hc-h23", "es"]);
+    assert_eq!(chosen.regional.to_string(), "fw-mon-hc-h23");
+    assert_eq!(chosen.locales[0], platform_core::locale_tag!("en-US"));
+}
+
+#[wasm_bindgen_test]
 fn a_modern_browser_answers_every_appearance_query() {
     let preferences = read_system_preferences();
     assert!(preferences.color_scheme.is_some());
@@ -54,8 +75,12 @@ fn the_snapshot_agrees_with_the_dark_query() {
 
 #[wasm_bindgen_test]
 fn unsupported_features_stay_unknown() {
-    let preferences =
-        MediaAnswers::default().into_preferences(Vec::new(), TextScale::UNSCALED, None);
+    let preferences = MediaAnswers::default().into_preferences(
+        Vec::new(),
+        RegionalPreferences::default(),
+        TextScale::UNSCALED,
+        None,
+    );
     assert_eq!(preferences.color_scheme, None);
     assert_eq!(preferences.reduced_motion, None);
     assert_eq!(preferences.high_contrast, None);
@@ -68,7 +93,12 @@ fn forced_colors_count_as_more_contrast() {
         forced_colors: Some(true),
         ..MediaAnswers::default()
     }
-    .into_preferences(Vec::new(), TextScale::UNSCALED, None);
+    .into_preferences(
+        Vec::new(),
+        RegionalPreferences::default(),
+        TextScale::UNSCALED,
+        None,
+    );
     assert_eq!(preferences.high_contrast, Some(true));
 
     let preferences = MediaAnswers {
@@ -76,7 +106,12 @@ fn forced_colors_count_as_more_contrast() {
         forced_colors: None,
         ..MediaAnswers::default()
     }
-    .into_preferences(Vec::new(), TextScale::UNSCALED, None);
+    .into_preferences(
+        Vec::new(),
+        RegionalPreferences::default(),
+        TextScale::UNSCALED,
+        None,
+    );
     assert_eq!(preferences.high_contrast, Some(false));
 }
 
@@ -93,13 +128,23 @@ fn a_light_or_dark_answer_names_the_scheme() {
         ..MediaAnswers::default()
     };
     assert_eq!(
-        dark.into_preferences(Vec::new(), TextScale::UNSCALED, None)
-            .color_scheme,
+        dark.into_preferences(
+            Vec::new(),
+            RegionalPreferences::default(),
+            TextScale::UNSCALED,
+            None,
+        )
+        .color_scheme,
         Some(ColorScheme::Dark)
     );
     assert_eq!(
         light
-            .into_preferences(Vec::new(), TextScale::UNSCALED, None)
+            .into_preferences(
+                Vec::new(),
+                RegionalPreferences::default(),
+                TextScale::UNSCALED,
+                None,
+            )
             .color_scheme,
         Some(ColorScheme::Light)
     );

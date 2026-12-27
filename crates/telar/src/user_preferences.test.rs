@@ -35,3 +35,28 @@ fn a_reduced_motion_override_is_brought_back_and_kept_as_it_changes() {
     preferences_core::set_reduced_motion_override(None);
     assert_eq!(services_core::stored_preference(REDUCED_MOTION_KEY), None);
 }
+
+#[test]
+fn the_apps_own_regional_preferences_are_brought_back_and_kept_as_they_change() {
+    let kept = || services_core::stored_preference(REGIONAL_KEY);
+    services_core::store_preference(REGIONAL_KEY, Some("fw-someday"));
+    follow_stored_regional_preferences();
+    assert_eq!(
+        preferences_core::peek_regional_preferences_override(),
+        Default::default(),
+        "unreadable words leave the system and the locale in charge"
+    );
+    assert_eq!(kept(), None);
+
+    services_core::store_preference(REGIONAL_KEY, Some("fw-mon"));
+    follow_stored_regional_preferences();
+    let regional = preferences_core::peek_regional_preferences_override();
+    assert_eq!(regional.first_day, Some(preferences_core::FirstDay::Mon));
+    preferences_core::set_regional_preferences_override(preferences_core::RegionalPreferences {
+        hour_cycle: Some(preferences_core::HourCycle::Clock24),
+        ..regional
+    });
+    assert_eq!(kept().as_deref(), Some("fw-mon-hc-c24"));
+    preferences_core::set_regional_preferences_override(Default::default());
+    assert_eq!(kept(), None);
+}

@@ -191,6 +191,7 @@ fn peek_system_preferences(preferences: &Preferences) -> SystemPreferences {
         reduced_motion: preferences.reduced_motion,
         high_contrast: preferences.high_contrast,
         locales: preferences.locales.clone(),
+        regional: preferences.regional,
         text_scale: TextScale::UNSCALED,
         today: None,
     }

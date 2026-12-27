@@ -1,4 +1,4 @@
-use platform_core::{ColorScheme, SystemPreferences, TextScale};
+use platform_core::{ColorScheme, FirstDay, HourCycle, SystemPreferences, TextScale};
 
 use super::*;
 
@@ -61,21 +61,13 @@ fn keys_outside_the_model_are_ignored() {
 }
 
 #[test]
-fn a_portal_that_predates_a_key_leaves_that_field_unknown() {
-    let preferences = from_settings([("color-scheme", 1)]);
-    assert_eq!(
-        preferences,
-        SystemPreferences {
-            color_scheme: Some(ColorScheme::Dark),
-            ..SystemPreferences::default()
-        }
-    );
-}
-
-#[test]
 fn a_change_signal_updates_only_its_own_field() {
-    let mut preferences =
-        from_settings([("color-scheme", 2), ("contrast", 0), ("reduced-motion", 0)]);
+    let mut preferences = SystemPreferences {
+        color_scheme: Some(ColorScheme::Light),
+        high_contrast: Some(false),
+        reduced_motion: Some(false),
+        ..SystemPreferences::default()
+    };
     AppearanceSetting::parse("reduced-motion", 1)
         .unwrap()
         .apply(&mut preferences);
@@ -93,5 +85,33 @@ fn a_text_scaling_factor_that_is_no_scale_leaves_text_at_its_designed_size() {
     assert_eq!(
         AppearanceSetting::text_scaling_factor(0.0),
         AppearanceSetting::TextScale(TextScale::UNSCALED)
+    );
+}
+
+#[test]
+fn a_week_start_left_at_its_default_says_no_day() {
+    assert_eq!(
+        AppearanceSetting::week_start_day("saturday"),
+        AppearanceSetting::FirstDay(Some(FirstDay::Sat))
+    );
+    assert_eq!(
+        AppearanceSetting::week_start_day("default"),
+        AppearanceSetting::FirstDay(None)
+    );
+}
+
+#[test]
+fn the_clock_of_the_panel_counts_twelve_hours_or_twenty_four() {
+    assert_eq!(
+        AppearanceSetting::clock_format("12h"),
+        AppearanceSetting::HourCycle(Some(HourCycle::Clock12))
+    );
+    assert_eq!(
+        AppearanceSetting::clock_format("24h"),
+        AppearanceSetting::HourCycle(Some(HourCycle::Clock24))
+    );
+    assert_eq!(
+        AppearanceSetting::clock_format("decimal"),
+        AppearanceSetting::HourCycle(None)
     );
 }

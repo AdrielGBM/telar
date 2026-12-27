@@ -11,8 +11,8 @@ use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
     date_picker, input_frame, popover, shared, strings,
 };
-use telar::{Align, NodeId};
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
+use telar::{Align, CalendarAlgorithm, NodeId};
+use telar_i18n::{Calendar, Date, DateField, Iso};
 
 /// A field a date is typed into, a part at a time, that opens a [`date_picker`](crate::date_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding its day, month and year in the order and with the marks the active locale writes a date in numbers, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it. With [`range`](Self::range) it holds a range of days instead, typed as its first and its last date, the first moving on into the last once typed full, and its picker closes once the range's last day is picked.
 ///
@@ -49,7 +49,7 @@ pub struct Props {
     /// Which days cannot be picked or typed, besides those outside [`min`](Self::min) and [`max`](Self::max): with a [`range`](Self::range), its first and last.
     #[props(some, default)]
     pub unavailable: Option<Handler<fn(Date<Iso>) -> bool>>,
-    /// The calendar the dates are typed and picked in, in place of the one the active locale prefers. `None` (the default) follows the locale.
+    /// The calendar the dates are typed and picked in, whatever the person prefers. `None` (the default) follows the regional preferences in force ([`telar::use_regional_preferences`]), or else the active locale.
     #[props(some, default)]
     pub calendar: Option<CalendarAlgorithm>,
     /// Choices the picker offers beside its days, picking a day or a range in one press, as a [`date_picker`](crate::date_picker)'s `presets` do. Empty (the default) shows none.

@@ -13,12 +13,14 @@ fn an_assumed_scheme_is_reported_as_the_platform_would() {
         reduced_motion: Some(true),
         high_contrast: None,
         locales: vec![crate::locale_tag!("es-CL")],
+        regional: "fw-mon".parse().unwrap(),
     };
     let reported = peek_system_preferences(&preferences);
     assert_eq!(reported.color_scheme, Some(ColorScheme::Dark));
     assert_eq!(reported.reduced_motion, Some(true));
     assert_eq!(reported.high_contrast, None);
     assert_eq!(reported.locales, [crate::locale_tag!("es-CL")]);
+    assert_eq!(reported.regional.to_string(), "fw-mon");
 }
 
 #[test]

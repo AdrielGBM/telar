@@ -20,3 +20,6 @@ icu_decimal = { version = "2.4", default-features = false, features = ["compiled
 icu_locale_core = { workspace = true }
 icu_plurals = { version = "2.4", default-features = false, features = ["compiled_data"] }
 writeable = "0.6"
+
+[dev-dependencies]
+telar = { workspace = true, features = ["runtime"] }

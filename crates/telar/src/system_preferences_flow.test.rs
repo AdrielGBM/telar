@@ -91,6 +91,7 @@ fn the_tree_is_built_already_knowing_the_preferences() {
         reduced_motion: Some(true),
         high_contrast: Some(false),
         locales: vec![telar::locale_tag!("es-CL"), telar::locale_tag!("en")],
+        regional: "fw-sat-hc-c12".parse().expect("regional preferences"),
         text_scale: telar::TextScale::new(1.25).expect("a scale above zero"),
         today: LocalDate::new(2031, 12, 31),
     };

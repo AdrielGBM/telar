@@ -46,6 +46,7 @@ fn declared() -> SystemPreferences {
             platform_core::locale_tag!("es"),
             platform_core::locale_tag!("en"),
         ],
+        regional: "fw-mon".parse().expect("regional preferences"),
         text_scale: TextScale::new(1.25).expect("a scale above zero"),
         today: platform_core::LocalDate::new(2031, 12, 31),
     }

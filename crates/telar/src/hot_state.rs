@@ -119,6 +119,7 @@ const THEME_MODE_KEY: &str = "@telar/theme.mode";
 const SCHEME_PREFERENCE_KEY: &str = "@telar/theme.scheme";
 const REDUCED_MOTION_OVERRIDE_KEY: &str = "@telar/motion.reduced";
 const HIGH_CONTRAST_OVERRIDE_KEY: &str = "@telar/contrast.high";
+const REGIONAL_OVERRIDE_KEY: &str = "@telar/i18n.regional";
 const LOCALE_KEY: &str = "@telar/i18n.locale";
 
 /// Serializes every registered hot signal into a JSON map. Runs inside the outgoing dylib through its `snapshot` entry, while the old tree (and thus its signals) is still alive.
@@ -152,6 +153,10 @@ pub fn hot_snapshot_json() -> String {
     }
     if let Some(high) = preferences_core::peek_high_contrast_override() {
         map.insert(HIGH_CONTRAST_OVERRIDE_KEY.to_string(), high.to_string());
+    }
+    let regional = preferences_core::peek_regional_preferences_override();
+    if regional != preferences_core::RegionalPreferences::default() {
+        map.insert(REGIONAL_OVERRIDE_KEY.to_string(), regional.to_string());
     }
     if let Some(locale) = i18n_core::peek_locale() {
         map.insert(LOCALE_KEY.to_string(), locale.to_string());
@@ -188,6 +193,12 @@ pub(crate) fn restore(map: impl IntoIterator<Item = (String, String)>) {
         .and_then(|word| word.parse().ok())
     {
         preferences_core::set_high_contrast_override(Some(high));
+    }
+    if let Some(regional) = map
+        .remove(REGIONAL_OVERRIDE_KEY)
+        .and_then(|words| words.parse().ok())
+    {
+        preferences_core::set_regional_preferences_override(regional);
     }
     if let Some(locale) = map
         .remove(LOCALE_KEY)

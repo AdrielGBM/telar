@@ -15,6 +15,9 @@ pub const LOCALE_KEY: &str = "telar.locale";
 /// The key the app's reduced-motion override is kept under (see [`set_reduced_motion_override`](crate::set_reduced_motion_override)): `true` or `false`, and absent while the app follows the system.
 pub const REDUCED_MOTION_KEY: &str = "telar.reduced_motion";
 
+/// The key the app's own regional preferences are kept under (see [`set_regional_preferences_override`](crate::set_regional_preferences_override)), as [`RegionalPreferences`](crate::RegionalPreferences) writes them: `fw-mon-hc-h23`, and absent while the app sets none.
+pub const REGIONAL_KEY: &str = "telar.regional";
+
 /// The key the renderer backend a person switched to is kept under, as `RendererChoice::as_str` writes it.
 pub const BACKEND_KEY: &str = "telar.backend";
 
@@ -80,6 +83,7 @@ pub(crate) fn follow_stored_choices() {
     }
     follow_stored_scheme();
     follow_stored_reduced_motion();
+    follow_stored_regional_preferences();
 }
 
 /// Restores the scheme a person chose, then keeps it as they change it.
@@ -108,6 +112,29 @@ pub(crate) fn follow_stored_reduced_motion() {
         let word =
             preferences_core::use_reduced_motion_override().map(|reduced| reduced.to_string());
         services_core::store_preference(REDUCED_MOTION_KEY, word.as_deref());
+    });
+}
+
+/// Restores the regional preferences the app set for itself, then keeps them as they change. Ones the store holds that cannot be read are reported and read as none.
+pub(crate) fn follow_stored_regional_preferences() {
+    let stored = services_core::stored_preference(REGIONAL_KEY).and_then(|words| {
+        words
+            .parse()
+            .inspect_err(|error| {
+                tracing::warn!("the preferences kept under `{REGIONAL_KEY}` are not read: {error}")
+            })
+            .ok()
+    });
+    if let Some(regional) = stored {
+        preferences_core::set_regional_preferences_override(regional);
+    }
+    let _scope = reactive_core::detached(reactive_core::owner_scope);
+    reactive_core::effect(|| {
+        let words = preferences_core::use_regional_preferences_override().to_string();
+        services_core::store_preference(
+            REGIONAL_KEY,
+            (!words.is_empty()).then_some(words.as_str()),
+        );
     });
 }
 

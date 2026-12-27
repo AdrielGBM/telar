@@ -130,9 +130,9 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             #[cfg(all(target_os = "linux", feature = "system-theme"))]
             UserEvent::Appearance(setting) => {
                 if let Some(window) = &self.window
-                    && let Some(preferences) = self
-                        .preferences
-                        .modify(|preferences| setting.apply(preferences))
+                    && let Some(preferences) = self.preferences.modify(|preferences| {
+                        crate::system_preferences::apply(setting, preferences)
+                    })
                 {
                     self.handler.on_event(
                         Event::SystemPreferencesChanged { preferences },
@@ -709,7 +709,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
             UserEvent::Appearance(setting) => {
                 if let Some(preferences) = self
                     .preferences
-                    .modify(|preferences| setting.apply(preferences))
+                    .modify(|preferences| crate::system_preferences::apply(setting, preferences))
                 {
                     self.broadcast_preferences(preferences);
                 }

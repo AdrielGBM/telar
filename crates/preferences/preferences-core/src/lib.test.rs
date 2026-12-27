@@ -3,6 +3,10 @@ use std::rc::Rc;
 
 use super::*;
 
+fn regional(words: &str) -> RegionalPreferences {
+    words.parse().expect("regional preferences")
+}
+
 fn dark_spanish() -> SystemPreferences {
     SystemPreferences {
         color_scheme: Some(ColorScheme::Dark),
@@ -12,6 +16,7 @@ fn dark_spanish() -> SystemPreferences {
             platform_core::locale_tag!("es-CL"),
             platform_core::locale_tag!("en"),
         ],
+        regional: regional("fw-sat-hc-h12"),
         text_scale: TextScale::new(1.5).expect("a scale above zero"),
         today: LocalDate::new(2024, 3, 15),
     }
@@ -292,4 +297,54 @@ fn a_reader_of_high_contrast_hears_every_layer() {
     set_high_contrast_override(Some(false));
     assert_eq!(runs.get(), 3, "setting the same override notifies nobody");
     set_high_contrast_override(None);
+}
+
+#[test]
+fn each_regional_preference_is_the_apps_own_else_the_systems_else_left_to_the_locale() {
+    set_system_preferences(dark_spanish());
+    assert_eq!(use_regional_preferences(), regional("fw-sat-hc-h12"));
+
+    set_regional_preferences_override(regional("fw-mon-nu-latn"));
+    assert_eq!(
+        use_regional_preferences(),
+        regional("fw-mon-hc-h12-nu-latn")
+    );
+    assert_eq!(
+        use_system_regional_preferences(),
+        regional("fw-sat-hc-h12"),
+        "the system still says what it said"
+    );
+
+    set_system_preferences(SystemPreferences {
+        regional: regional("fw-fri-hc-h23"),
+        ..dark_spanish()
+    });
+    assert_eq!(
+        use_regional_preferences(),
+        regional("fw-mon-hc-h23-nu-latn"),
+        "the app's own outlasts the system's change"
+    );
+
+    set_regional_preferences_override(RegionalPreferences::default());
+    assert_eq!(use_regional_preferences(), regional("fw-fri-hc-h23"));
+    set_system_preferences(SystemPreferences::default());
+    assert_eq!(use_regional_preferences(), RegionalPreferences::default());
+}
+
+#[test]
+fn a_reader_of_the_regional_preferences_follows_both_layers_and_nothing_else() {
+    set_system_preferences(dark_spanish());
+    let runs = count_runs(|| {
+        use_regional_preferences();
+    });
+    set_system_preferences(SystemPreferences {
+        reduced_motion: Some(true),
+        ..dark_spanish()
+    });
+    assert_eq!(runs.get(), 1, "reduced motion is not regional");
+    set_regional_preferences_override(regional("fw-mon"));
+    assert_eq!(runs.get(), 2);
+    set_system_preferences(SystemPreferences::default());
+    assert_eq!(runs.get(), 3);
+    set_regional_preferences_override(RegionalPreferences::default());
 }

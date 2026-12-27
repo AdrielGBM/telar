@@ -233,6 +233,9 @@ pub struct PrerenderSection {
     /// The system locales assumed, most preferred first.
     #[serde(default)]
     pub locales: Vec<LocaleTag>,
+    /// How the reader has dates, times and numbers written, as the keywords of a locale's `-u-` extension (`"fw-mon-hc-h23"`); each one unset is left to the page's locale.
+    #[serde(default)]
+    pub regional: platform_core::RegionalPreferences,
 }
 
 impl PrerenderSection {
@@ -257,6 +260,7 @@ impl PrerenderSection {
             } else {
                 self.locales
             },
+            regional: self.regional.or(base.regional),
         }
     }
 
@@ -267,6 +271,7 @@ impl PrerenderSection {
             reduced_motion: self.reduced_motion,
             high_contrast: self.high_contrast,
             locales: self.locales.clone(),
+            regional: self.regional,
         }
     }
 }

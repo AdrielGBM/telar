@@ -197,6 +197,7 @@ pub use i18n_core::{
     Direction, LocaleTag, LocaleTagError, locale_tag, negotiate_locale, peek_locale, set_locale,
     use_locale,
 };
+// Always on, as the locale is: a plugin that writes dates, times and numbers follows them in a build with no `runtime`.
 #[cfg(feature = "svg")]
 pub use icon_name::IconName;
 pub use licenses::icon_licenses;
@@ -211,6 +212,12 @@ pub use platform_core::{
     OutgoingDrag, Representation, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP,
     Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
     keyboard_convention, push_window_command,
+};
+pub use preferences_core::{
+    CalendarAlgorithm, Digits, FirstDay, HijriCalendarAlgorithm, HourCycle, RegionalPreferences,
+    UnknownRegionalPreferences, peek_regional_preferences_override,
+    set_regional_preferences_override, use_regional_preferences, use_regional_preferences_override,
+    use_system_regional_preferences,
 };
 // The seam for an application rendering its own GPU content: it borrows the device Telar draws with, and re-exports the `wgpu` both sides must agree on. Two `wgpu` versions in one binary are two incompatible `Device` types, and the error names neither crate.
 #[cfg(feature = "hardware")]

@@ -361,7 +361,7 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
     let root = package(
         "web_prerender",
         Some(
-            "[telar.web.prerender]\nwidth = 390\ncolor_scheme = \"dark\"\nlocales = [\"es-CL\"]\n",
+            "[telar.web.prerender]\nwidth = 390\ncolor_scheme = \"dark\"\nlocales = [\"es-CL\"]\nregional = \"fw-mon-hc-h23\"\n",
         ),
     );
     let prerender = TelarManifest::load(&root).unwrap().telar.web.prerender;
@@ -379,6 +379,7 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
     );
     assert_eq!(preferences.reduced_motion, None);
     assert_eq!(preferences.locales, [semantics_core::locale_tag!("es-CL")]);
+    assert_eq!(preferences.regional.to_string(), "fw-mon-hc-h23");
 }
 
 #[test]

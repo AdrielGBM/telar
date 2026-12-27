@@ -184,3 +184,26 @@ fn a_range_whose_last_date_comes_before_its_first_is_invalid_and_holds_none() {
         .collect();
     assert_eq!(invalid, [false, false, false, true, true, true]);
 }
+
+#[test]
+fn a_date_typed_is_written_again_in_the_calendar_and_the_digits_preferred_as_they_change() {
+    let march = Date::try_new_iso(2024, 3, 15).ok();
+    let mut field = Mounted::holding("en", march);
+    let year = |field: &mut Mounted| match field.part("Year").value {
+        Some(telar::Value::Number { reading, .. }) => reading.now(),
+        other => panic!("a year in numbers, not {other:?}"),
+    };
+    let shows = |field: &mut Mounted, text: &str| {
+        field.frame();
+        crate::test_support::find_text(&field.tree.commands(), text)
+    };
+    assert_eq!(year(&mut field), 2024.0);
+    assert!(shows(&mut field, "15"));
+
+    telar::set_regional_preferences_override("ca-buddhist-nu-deva".parse().unwrap());
+    let changed = (year(&mut field), shows(&mut field, "१५"));
+    telar::set_regional_preferences_override(Default::default());
+    assert_eq!(changed, (2567.0, true));
+    assert_eq!(field.value.peek(), march, "the date kept is the same day");
+    assert_eq!(year(&mut field), 2024.0);
+}

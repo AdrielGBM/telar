@@ -53,6 +53,7 @@ BuildFailure
 COARSE_STEP
 CachePolicy
 CacheStat
+CalendarAlgorithm
 Canceled
 Canvas
 Caret
@@ -99,6 +100,7 @@ DecorationStyle
 Delivery
 DesktopPathsProvider
 Destination
+Digits
 Direction
 DismissRegistration
 DragActions
@@ -127,6 +129,7 @@ Event
 EventResult
 FileStore
 FillRule
+FirstDay
 FitWidth
 FixedLayer
 FixedLocation
@@ -157,11 +160,13 @@ Handler
 HandlerSignature
 HasPopup
 HeadingLevel
+HijriCalendarAlgorithm
 HistoryFollower
 HistoryFollowerId
 HistorySink
 HistoryStep
 HistoryUpdate
+HourCycle
 IconName
 Image
 ImageData
@@ -305,6 +310,7 @@ Rectangle
 RedrawCheckError
 RedrawWaker
 Region
+RegionalPreferences
 RelayoutHook
 RenderNode
 RendererChoice
@@ -408,6 +414,7 @@ TuiOptions
 Unanswered
 Underline
 UnknownMode
+UnknownRegionalPreferences
 Uri
 UriError
 UriOpener
@@ -555,6 +562,7 @@ peek_locale
 peek_mode
 peek_pointer_hover
 peek_reduced_motion_override
+peek_regional_preferences_override
 peek_scheme_preference
 peek_surface_size
 peek_surface_title
@@ -617,6 +625,7 @@ set_mode_scheme
 set_page_title
 set_preference_store
 set_reduced_motion_override
+set_regional_preferences_override
 set_scheme_preference
 set_source_opener
 set_theme
@@ -665,6 +674,8 @@ use_preferred_locales
 use_primary_scroll
 use_reduced_motion
 use_reduced_motion_override
+use_regional_preferences
+use_regional_preferences_override
 use_resolved_scheme
 use_safe_area_insets
 use_scheme_preference
@@ -678,6 +689,7 @@ use_surface_width
 use_system_high_contrast
 use_system_preferences
 use_system_reduced_motion
+use_system_regional_preferences
 use_text_metrics_generation
 use_text_scale
 use_theme

@@ -1,4 +1,4 @@
-use telar::set_locale;
+use telar::{set_locale, set_regional_preferences_override};
 
 use super::*;
 
@@ -96,4 +96,17 @@ fn a_time_is_named_as_the_locale_writes_it() {
         "4:05\u{202f}PM"
     );
     assert_eq!(in_locale("de", None).time_name(time, true), "16:05:09");
+}
+
+#[test]
+fn the_hours_and_digits_are_those_preferred_over_the_locale_s_and_a_cycle_asked_for_wins() {
+    set_regional_preferences_override("hc-c24-nu-deva".parse().unwrap());
+    let clock = in_locale("en", None);
+    assert_eq!(clock.hours(), 0..=23);
+    assert_eq!(clock.number(16), "१६");
+    assert_eq!(in_locale("en", Some(HourCycle::Clock12)).hours(), 1..=12);
+
+    set_regional_preferences_override("hc-c12".parse().unwrap());
+    assert_eq!(in_locale("es", None).hours(), 1..=12);
+    set_regional_preferences_override(Default::default());
 }

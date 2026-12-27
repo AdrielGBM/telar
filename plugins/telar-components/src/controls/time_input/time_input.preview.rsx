@@ -1,8 +1,8 @@
 [logic]
 use crate::strings;
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
-use telar_i18n::{Clock, HourCycle, Time};
+use telar::{HourCycle, Key, NamedKey, Role};
+use telar_i18n::{Clock, Time};
 
 fn at(hour: u8, minute: u8) -> Time {
     Time::try_new(hour, minute, 0, 0).unwrap()

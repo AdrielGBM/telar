@@ -57,6 +57,9 @@ fn preferences() -> SystemPreferences {
             semantics_core::locale_tag!("es-CL"),
             semantics_core::locale_tag!("en"),
         ],
+        regional: "ca-persian-fw-sat-hc-h23-nu-arabext"
+            .parse()
+            .expect("regional preferences"),
         text_scale: TextScale::new(1.25).expect("a scale above zero"),
         today: LocalDate::new(2024, 2, 29),
     }

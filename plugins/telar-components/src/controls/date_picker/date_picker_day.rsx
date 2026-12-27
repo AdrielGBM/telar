@@ -3,8 +3,10 @@ use std::rc::Rc;
 
 use crate::controls::date_picker::days::{DateRange, today};
 use crate::shared;
-use telar::{Binding, ControlSize, Role, RovingGroup, Tone, focus::FocusId, memo};
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, Iso};
+use telar::{
+    Binding, CalendarAlgorithm, ControlSize, Role, RovingGroup, Tone, focus::FocusId, memo,
+};
+use telar_i18n::{Calendar, Date, Iso};
 
 /// One day of a [`date_picker`](crate::date_picker)'s month: a cell a reader hears by its full date, picked with a press, Enter or Space, walked to with the date picker's keys. A day of the weeks laid out around the month that falls in another month draws nothing.
 pub(crate) struct Props {

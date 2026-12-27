@@ -72,3 +72,44 @@ fn the_area_is_not_read_when_the_action_decides() {
         "the area is only read when the action is not enough"
     )));
 }
+
+fn formats(answers: [&str; 5]) -> String {
+    let [
+        first_day,
+        short_time,
+        calendar,
+        digit_substitution,
+        native_digits,
+    ] = answers.map(str::to_string);
+    LocaleFormats {
+        first_day,
+        short_time,
+        calendar,
+        digit_substitution,
+        native_digits,
+    }
+    .regional_preferences()
+    .to_string()
+}
+
+#[test]
+fn the_formats_of_a_locale_are_regional_preferences() {
+    assert_eq!(
+        formats(["6", "h:mm tt", "1", "1", "0123456789"]),
+        "ca-gregory-fw-sun-hc-c12-nu-latn"
+    );
+    assert_eq!(
+        formats(["5", "HH:mm", "22", "2", "۰۱۲۳۴۵۶۷۸۹"]),
+        "ca-persian-fw-sat-hc-c24-nu-arabext"
+    );
+    assert_eq!(
+        formats(["0", "HH:mm", "23", "0", "٠١٢٣٤٥٦٧٨٩"]),
+        "ca-islamic-umalqura-fw-mon-hc-c24"
+    );
+}
+
+#[test]
+fn formats_windows_does_not_answer_say_nothing() {
+    assert_eq!(formats(["", "", "", "", ""]), "");
+    assert_eq!(formats(["9", "mm", "5", "2", "abcdefghij"]), "");
+}

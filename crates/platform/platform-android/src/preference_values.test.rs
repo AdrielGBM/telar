@@ -57,3 +57,16 @@ fn the_pointer_hovers_only_with_a_mouse_and_no_touch_screen_to_point_with() {
     assert_eq!(pointer_hover(true, false), PointerHover::Unavailable);
     assert_eq!(pointer_hover(false, false), PointerHover::Unavailable);
 }
+
+#[test]
+fn regional_preferences_are_read_off_the_first_tag_under_the_clock_setting() {
+    let read = |tags, clock| regional_preferences(tags, clock).to_string();
+    assert_eq!(
+        read("en-US-u-fw-mon-mu-celsius,es-CL-u-fw-sat", None),
+        "fw-mon"
+    );
+    assert_eq!(read("en-US-u-fw-mon", Some("24")), "fw-mon-hc-c24");
+    assert_eq!(read("en-US-u-hc-h23", Some("12")), "hc-c12");
+    assert_eq!(read("en-US", None), "");
+    assert_eq!(read("", Some("")), "");
+}

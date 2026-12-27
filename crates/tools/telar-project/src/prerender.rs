@@ -17,7 +17,7 @@ pub const PRERENDER_ENV: &str = "TELAR_PRERENDER";
 pub const STATE_ELEMENT_ID: &str = "telar-state";
 
 /// The version of [`PrerenderState`] this crate writes. A client reading a state of another version builds from nothing instead of adopting the page.
-pub const STATE_VERSION: u32 = 1;
+pub const STATE_VERSION: u32 = 2;
 
 /// The surface a page is built for when the project names none in `[telar.web.prerender]`.
 pub const DEFAULT_SURFACE: (u32, u32) = (1280, 800);
@@ -142,6 +142,9 @@ pub struct Preferences {
     /// Most preferred first.
     #[serde(default)]
     pub locales: Vec<LocaleTag>,
+    /// How the reader has dates, times and numbers written, where they set it apart from their language.
+    #[serde(default)]
+    pub regional: platform_core::RegionalPreferences,
 }
 
 /// One page, as the app built it.

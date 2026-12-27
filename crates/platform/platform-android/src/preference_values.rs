@@ -1,6 +1,6 @@
 //! What Android's answers mean, kept apart from the JNI that fetches them so it can be tested off-device.
 
-use platform_core::{LocaleTag, PointerHover};
+use platform_core::{HourCycle, LocaleTag, PointerHover, RegionalPreferences};
 
 /// `LocaleList.toLanguageTags()`: BCP 47 tags joined by commas, most preferred first.
 pub(crate) fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
@@ -9,6 +9,20 @@ pub(crate) fn split_language_tags(tags: &str) -> Vec<LocaleTag> {
             .map(str::trim)
             .filter(|tag| !tag.is_empty() && *tag != "und"),
     )
+}
+
+/// What the first of `LocaleList.toLanguageTags()` carries beside its language, where the system's regional preferences are kept, under the clock set by itself: `time_12_24`, unset while it follows the locale.
+pub(crate) fn regional_preferences(tags: &str, clock: Option<&str>) -> RegionalPreferences {
+    let first = tags.split(',').next().unwrap_or_default().trim();
+    RegionalPreferences {
+        hour_cycle: match clock {
+            Some("12") => Some(HourCycle::Clock12),
+            Some("24") => Some(HourCycle::Clock24),
+            _ => None,
+        },
+        ..RegionalPreferences::default()
+    }
+    .or(RegionalPreferences::of_platform_tag(first))
 }
 
 /// The one locale `AConfiguration` carries, for a device too old for `LocaleList`.

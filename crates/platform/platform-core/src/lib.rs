@@ -35,6 +35,8 @@ pub mod location_source;
 mod logical_extent;
 pub mod loop_waker;
 pub mod primary_scroll;
+mod regional_env;
+pub mod regional_preferences;
 pub mod route;
 pub mod surface_conventions;
 pub mod system_preferences;
@@ -100,6 +102,11 @@ pub use loop_waker::{loop_waker, set_loop_waker};
 pub use primary_scroll::{
     PrimaryScroll, PrimaryScrollClaim, claim_primary_scroll, primary_scroll_offset,
     scroll_primary_to,
+};
+pub use regional_env::system_regional_preferences_from_env;
+pub use regional_preferences::{
+    CalendarAlgorithm, Digits, FirstDay, HijriCalendarAlgorithm, HourCycle, RegionalPreferences,
+    UnknownRegionalPreferences,
 };
 pub use route::Route;
 pub use semantics_core::{

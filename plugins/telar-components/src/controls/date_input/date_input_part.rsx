@@ -5,10 +5,10 @@ use crate::controls::date_input::parts::{Parts, localized, number_of, says_all};
 use crate::{shared, strings};
 use telar::focus::{self, Step};
 use telar::{
-    Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NodeId, NumericValue,
-    TextKind, decimal_digit,
+    CalendarAlgorithm, Characters, ControlSize, Direction, Key, ModifiersState, NamedKey,
+    NodeId, NumericValue, TextKind, decimal_digit,
 };
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
+use telar_i18n::{Calendar, Date, DateField, Iso};
 
 /// One part of a [`date_input`](crate::date_input), its day, its month or its year: a spin button a reader hears by the part's name and its number, typed in digits, stepped with the arrows, and left for the next part once typed full.
 pub(crate) struct Props {

@@ -10,7 +10,7 @@ use icu_locale_core::LanguageIdentifier;
 ///
 /// Two tags are the same language exactly when they are equal, so `en_us`, `EN-US` and `en-US` are one tag wherever it is compared: a catalog lookup, a negotiation, the locale an address carries. Displayed, it is the canonical spelling.
 ///
-/// What it keeps is the language identifier: language, script, region and variants. Extensions and private use (`-u-ca-buddhist`, `-x-posix`) are read past and dropped, since nothing that chooses a language reads them.
+/// What it keeps is the language identifier: language, script, region and variants. Extensions and private use (`-u-ca-buddhist`, `-x-posix`) are read past and dropped, since nothing that chooses a language reads them: the calendar, the clock, the digits and the first day of the week a person sets apart from their language are regional preferences of their own.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct LocaleTag(LanguageIdentifier);
 

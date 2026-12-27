@@ -1,8 +1,8 @@
 # System preferences
 
 The user has already told their system how they want interfaces to look: light or dark, with less motion,
-with more contrast, with larger text, in these languages, in this order. It also knows what day it is where they
-are. A Telar application reads all of that as one value, `SystemPreferences`, on every target, and follows changes
+with more contrast, with larger text, in these languages, in this order, with weeks that start on this day and a
+clock of so many hours. It also knows what day it is where they are. A Telar application reads all of that as one value, `SystemPreferences`, on every target, and follows changes
 live.
 
 ```rust
@@ -19,6 +19,7 @@ let languages = use_preferred_locales(); // ["es-CL", "es", "en"]
 | `reduced_motion` | `Option<bool>` | the platform cannot say |
 | `high_contrast` | `Option<bool>` | the platform cannot say |
 | `locales` | `Vec<LocaleTag>` (most preferred first) | empty |
+| `regional` | `RegionalPreferences`: the first day of the week, the hours a clock counts, the calendar and the digits, each an `Option` | the person set nothing apart from their language, so the active locale decides |
 | `text_scale` | `TextScale` (a finite factor above zero) | never unknown: a platform with no such setting, or one it cannot read, says `TextScale::UNSCALED` (1.0) |
 | `today` | `Option<LocalDate>` | the platform cannot say what day it is where the user is |
 
@@ -33,13 +34,15 @@ flips.
 
 | Function | Reactive | Returns |
 | --- | --- | --- |
-| `use_system_preferences()` | yes, all six fields | `SystemPreferences`, as the system reported it |
+| `use_system_preferences()` | yes, all seven fields | `SystemPreferences`, as the system reported it |
 | `use_color_scheme()` | yes | `Option<ColorScheme>` |
 | `use_reduced_motion()` | yes | `Option<bool>`, the app's override while it sets one (see [Choosing reduced motion](#choosing-reduced-motion)) |
 | `use_system_reduced_motion()` | yes | `Option<bool>`, the system's alone |
 | `use_high_contrast()` | yes | `Option<bool>`, the surface's or the app's choice while one is set (see [Choosing high contrast](#choosing-high-contrast)) |
 | `use_system_high_contrast()` | yes | `Option<bool>`, the system's alone |
 | `use_preferred_locales()` | yes | `Vec<String>` |
+| `use_regional_preferences()` | yes | `RegionalPreferences`, each the app's own while it sets one (see [Choosing regional preferences](#choosing-regional-preferences)) |
+| `use_system_regional_preferences()` | yes | `RegionalPreferences`, the system's alone |
 | `use_text_scale()` | yes | `TextScale` |
 | `use_today()` | yes | `Option<LocalDate>` (see [Today](#today)) |
 | `peek_system_preferences()` | no | `SystemPreferences` as the system reported it, for event handlers |
@@ -99,10 +102,11 @@ facade to do so.
 | Reduced motion | the motion ticker, by default | Follows `use_reduced_motion()`: the system's preference, or the app's override (see [Choosing reduced motion](#choosing-reduced-motion)). Every animation jumps to its end; scroll momentum keeps moving. `motion::follow_reduced_motion(false)` opts out. See [animations.md](animations.md#d5-one-time-scale-and-reduced-motion-zeroes-it). |
 | Locales | `follow_system_locale(available, fallback)` | Sets the active locale to what `negotiate_locale(&use_preferred_locales(), available)` picks, or `fallback` where it picks none, again whenever the list changes. An empty list leaves an active locale alone. |
 | Locales, once | `follow_location_locale(available, base)` | For an app whose address carries its locale: the system's list is negotiated only when the address the app opens at names none and the person never chose one, and is not followed after. See [docs/location.md](location.md#the-locale-in-the-location). |
+| Regional preferences | `telar-i18n`'s formats, `Calendar` and `Clock`, always | Each preference `use_regional_preferences()` sets is followed in place of the locale's, so a `date_picker` lays its weeks out from the day the person starts them on, and a `time_input` counts the hours they do. See [Choosing regional preferences](#choosing-regional-preferences). |
 | High contrast | the theme's tokens, always | Wherever `use_high_contrast()` is `Some(true)` (the system's preference, the app's override, or the surface's own; see [Choosing high contrast](#choosing-high-contrast)), `use_theme_tokens()` answers the high-contrast set derived from the theme, so every catalog component follows. An application that reads its own theme type's fields reads them as written; see [themes](themes.md#high-contrast). |
 | Text scale | the text cascade, always | Every size the cascade resolves is multiplied by it: the document's own, one a box declares, one a text's call authors, one a span names in pixels. A size in `em` follows the size it is of, and a fraction of the surface stays the surface's. A widget that sizes a box from the text around it (`measure`, a control's caption) grows with it. A style built whole in Rust (`TextStyle::new(13.0, …)`) is drawn at the size it names. |
 
-Each follower is opt-in except motion, contrast and the text scale: an application calls `follow_system_scheme` and
+Each follower is opt-in except motion, contrast, the regional preferences and the text scale: an application calls `follow_system_scheme` and
 `follow_system_locale` once at start, in its setup. Setup runs before the first snapshot arrives, which is why
 these are followers rather than one-off reads: they settle as soon as it does, and the tree is built after that.
 
@@ -175,6 +179,45 @@ What the value changes is the theme's tokens: where it is `Some(true)`, `use_the
 high-contrast set derived from the theme in force, and every catalog component draws with it (see
 [themes](themes.md#high-contrast)). An application reading `use_high_contrast()` itself is for what the tokens
 do not cover, such as a palette of its own type.
+
+### Choosing regional preferences
+
+A locale names a language, and says how dates, times and numbers are usually written in it. What a person writes some
+other way is a preference of its own: `RegionalPreferences` holds the first day of the week (`first_day`), the hours a
+clock counts (`hour_cycle`), the calendar (`calendar`) and the digits (`digits`). Each is decided apart from the others,
+by the first of these to say it:
+
+1. the app, with `set_regional_preferences_override`;
+2. the system, where the person set it apart from their language (see [the table](#where-each-target-reads-the-regional-preferences));
+3. the active locale.
+
+```rust
+use telar::{
+    FirstDay, HourCycle, RegionalPreferences, peek_regional_preferences_override,
+    set_regional_preferences_override, use_regional_preferences,
+};
+
+set_regional_preferences_override(RegionalPreferences {
+    first_day: Some(FirstDay::Mon),
+    hour_cycle: Some(HourCycle::Clock24),
+    ..RegionalPreferences::default() // the calendar and the digits stay the system's, or the locale's
+});
+set_regional_preferences_override(RegionalPreferences {
+    first_day: None, // hand the first day back, and keep the clock
+    ..peek_regional_preferences_override()
+});
+let clock = use_regional_preferences().hour_cycle; // Some(HourCycle::Clock24)
+```
+
+`telar-i18n` follows them in every format, in `Calendar` and in `Clock`, and so do `date_picker`, `date_input` and
+`time_input`, live and with nothing to pass them. A `calendar:` or `hour_cycle:` given to one of those holds whatever the
+person prefers, for a timetable read the same everywhere.
+
+A `LocaleTag` keeps no `-u-` extension, so `en-US-u-fw-mon` set as the locale is `en-US`. Written as text, the preferences
+are that extension's keywords (`fw-mon-hc-c24`), which `RegionalPreferences` parses and displays.
+
+Like the reduced-motion override, the app's own preferences are kept between sessions, under `telar.regional`, and survive a
+hot reload.
 
 ### Negotiating a locale
 
@@ -268,14 +311,41 @@ Notes on the less obvious rows:
   previews on the same snapshot. Prerendering declares its own, with no date (see [prerender](prerender.md)).
   A test with no platform declares a date through `set_system_preferences`.
 
+### Where each target reads the regional preferences
+
+A target reports what the person set apart from their language, and never what it only derives from it: the active locale
+derives as much on its own, for whichever language the app is in.
+
+| Target | First day of the week | Clock | Calendar | Digits |
+| --- | --- | --- | --- | --- |
+| Web (both renderers) | the `-u-fw-` of the first of `navigator.languages` | its `-u-hc-` | its `-u-ca-` | its `-u-nu-` |
+| Linux desktop | GNOME's `week-start-day` through the portal, else the locale of `LC_TIME` | GNOME's `clock-format` through the portal, where GNOME is the desktop, else the locale of `LC_TIME` | unknown | unknown |
+| Windows desktop | the region settings' first day | their short time | their calendar type | their digit substitution and native digits |
+| macOS desktop | the current calendar's `firstWeekday` | the pattern of an hour in the current locale, which the 24-hour switch changes | the current locale's `calendar` | its `numbers` |
+| Android | the `-u-fw-` of the first of `LocaleList` | `time_12_24`, else its `-u-hc-` | its `-u-ca-` | its `-u-nu-` |
+| Terminal | the locale of `LC_TIME`, on Linux | the same | unknown | unknown |
+| Headless | declared | declared | declared | declared |
+
+- **Linux.** `LC_TIME` counts where it names another locale than the messages' (`LC_TIME=en_GB.UTF-8` beside
+  `LANG=en_US.UTF-8`). Its first day and its clock are read from the data the GNU C library has for that locale, so
+  one that is not installed says nothing, and neither does another C library. A process's environment does not
+  change, so only GNOME's settings are followed live.
+- **Windows and macOS.** A format counts where it is not the usual one of the locale formats are in. Where that locale is of
+  another region than the first language's (English with the formats of Chile), its first day and its clock count whole.
+- **Web.** What `Intl` answers for a language's week and clock is derived from its tag alone, so it does not say what the
+  person set, and is not reported.
+- **Android.** The system announces no change of its 24-hour switch alone; the clock is read again with the next snapshot.
+
 ## For a backend author
 
 Send `Event::SystemPreferencesChanged` before the first `on_resume` of every surface, and again with a full
 snapshot whenever something changes. `platform_core::locales_from_env` and `posix_locale_to_bcp47` turn a
 POSIX environment into ordered `LocaleTag`s following gettext's precedence. A `C` locale disables
 `LANGUAGE`, as it does in gettext. A name that is no locale is left out with a warning naming the variable, as
-`platform_locales` leaves out a tag another platform reports that does not parse. A backend with no text size setting to read says `TextScale::UNSCALED` in its
-snapshot, by name, rather than leaving it to `..SystemPreferences::default()`.
+`platform_locales` leaves out a tag another platform reports that does not parse. `system_regional_preferences_from_env`
+reads the locale that environment writes times in, and `RegionalPreferences::of_platform_tag` the `-u-` extension of a
+tag. A backend with no text size setting to read says `TextScale::UNSCALED` in its snapshot, by name, rather than
+leaving it to `..SystemPreferences::default()`.
 
 A live backend also reports a new snapshot as the local date turns over. On a native system,
 `platform_core::LocalDay` (the `local-day` feature) reads the date from the system clock and time zone together

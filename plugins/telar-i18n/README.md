@@ -56,7 +56,7 @@ re-renders on a language switch. With no locale set, they use the installed cata
 where none is installed, as a translated string does.
 
 Dates are formatted in the calendar the locale prefers, as [`Calendar`](#calendars) lays them out: Persian for `fa`,
-Buddhist for `th`, one named with `-u-ca-` where the locale names it.
+Buddhist for `th`, or the one the [regional preferences](#regional-preferences) set.
 
 Relative time ("3 days ago") is not offered: ICU4X ships it only in `icu_experimental`, whose API is unstable
 across minor releases.
@@ -74,11 +74,35 @@ calendar.weekdays(); // from the first day of the week where the user is
 ```
 
 `Calendar` lays dates out and names them the way the active locale does: in the calendar it prefers (Persian for
-`fa`, Buddhist for `th`, one named with `-u-ca-` such as `ar-SA-u-ca-islamic-umalqura`), from its first day of the
-week, in its digits. `Calendar::current(Some(algorithm))` names the calendar in place of the locale's. Every date
-in and out is a `Date<Iso>`, so what an application keeps never depends on the calendar it is shown in. Week
+`fa`, Buddhist for `th`), from its first day of the week, in its digits, each of the three as the
+[regional preferences](#regional-preferences) say where they set it. `Calendar::current(Some(algorithm))` names the
+calendar whatever the locale and the preferences say. Every date in and out is a `Date<Iso>`, so what an application
+keeps never depends on the calendar it is shown in. Week
 numbers are the ISO week holding most of a row's days, since CLDR's week rules beyond the first day are not in the
 data this crate links.
+
+## Regional preferences
+
+A locale names a language, and keeps nothing of a tag's `-u-` extension. What a person sets apart from it — the first
+day of the week, a clock of twelve hours or twenty-four, the calendar, the digits — is
+`telar::use_regional_preferences()`: what the application set, else what the system reports, else nothing, which leaves
+it to the locale. Every format, `Calendar` and `Clock` here follow it, live.
+
+```rust
+use telar::{CalendarAlgorithm, FirstDay, HourCycle, RegionalPreferences, set_regional_preferences_override};
+
+set_regional_preferences_override(RegionalPreferences {
+    first_day: Some(FirstDay::Mon),
+    hour_cycle: Some(HourCycle::Clock24),
+    calendar: Some(CalendarAlgorithm::Gregory),
+    digits: None, // the system's, or the locale's
+});
+```
+
+What each system reports is in
+[docs/system-preferences.md](https://github.com/AdrielGBM/telar/blob/main/docs/system-preferences.md#choosing-regional-preferences).
+`Calendar::current(Some(..))` and `Clock::current(Some(..))` are for one calendar or clock that stays the same whatever
+anybody prefers.
 
 ## Binary size
 

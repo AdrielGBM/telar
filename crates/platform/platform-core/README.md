@@ -6,11 +6,12 @@ Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework
 language, reactive signals and a self-contained renderer.
 
 Besides windows and events it defines `SystemPreferences`: color scheme, reduced motion, high contrast,
-ordered preferred locales and text scale. Each backend sends this whole snapshot as
+ordered preferred locales, regional preferences (the first day of the week, the clock, the calendar and the digits a
+person set apart from their language) and text scale. Each backend sends this whole snapshot as
 `Event::SystemPreferencesChanged` before a surface first resumes and again whenever any field changes. Every
 field but the text scale can be unknown (`None`, or an empty locale list), and a backend never fills an
 unknown field with a guess; a text scale it cannot read is `TextScale::UNSCALED`. `locales_from_env` turns a POSIX
-environment into ordered `LocaleTag`s. See
+environment into ordered `LocaleTag`s, and `system_regional_preferences_from_env` reads the locale it sets times in. See
 [docs/system-preferences.md](https://github.com/AdrielGBM/telar/blob/main/docs/system-preferences.md) for
 where each target reads them.
 

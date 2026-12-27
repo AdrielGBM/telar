@@ -23,8 +23,9 @@ use crate::{
     DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode, HistoryStep,
     HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, LinkOpening, LocalDate, LocationFormat,
     MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource,
-    PressCount, Representation, ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion,
-    TextScale, TextSelection, TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    PressCount, RegionalPreferences, Representation, ScrollDelta, SurfaceConventions,
+    SystemPreferences, TextDeletion, TextScale, TextSelection, TextWay, WindowCommand,
+    WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -179,6 +180,21 @@ impl Wire for TextScale {
     }
 }
 
+impl Shaped for RegionalPreferences {
+    const SHAPE: u64 = fold_shape(shape_named("RegionalPreferences"), String::SHAPE);
+}
+
+impl Wire for RegionalPreferences {
+    fn put(&self, w: &mut Writer) {
+        w.str(&self.to_string());
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        String::take(r)?
+            .parse()
+            .map_err(|_| WireError::Invalid("regional preferences"))
+    }
+}
+
 impl Shaped for LocalDate {
     const SHAPE: u64 = {
         let hash = fold_shape(fold(shape_named("LocalDate"), b"year"), i32::SHAPE);
@@ -205,6 +221,7 @@ wire_struct!(SystemPreferences {
     reduced_motion,
     high_contrast,
     locales,
+    regional,
     text_scale,
     today
 });

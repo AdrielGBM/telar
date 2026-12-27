@@ -1,4 +1,4 @@
-//! The user's system preferences as reactive state: written by the runner from `Event::SystemPreferencesChanged`, read by anything that should follow them. Beside them, the reduced-motion and high-contrast choices an app makes for itself, which win over the system's while they are set, and the high-contrast choice a surface makes for itself, which wins over both on that surface.
+//! The user's system preferences as reactive state: written by the runner from `Event::SystemPreferencesChanged`, read by anything that should follow them. Beside them, the reduced-motion, high-contrast and regional choices an app makes for itself, which win over the system's while they are set, and the high-contrast choice a surface makes for itself, which wins over both on that surface.
 //!
 //! One signal per field, so a view that reads only the locales does not re-render when the color scheme flips.
 //!
@@ -7,7 +7,10 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
-pub use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
+pub use platform_core::{
+    CalendarAlgorithm, ColorScheme, Digits, FirstDay, HijriCalendarAlgorithm, HourCycle, LocalDate,
+    LocaleTag, RegionalPreferences, SystemPreferences, TextScale, UnknownRegionalPreferences,
+};
 use reactive_core::{RwSignal, detached, signal};
 
 reactive_core::dropless_thread_local! {
@@ -15,9 +18,11 @@ reactive_core::dropless_thread_local! {
     static REDUCED_MOTION: RwSignal<Option<bool>> = detached(|| signal(None));
     static HIGH_CONTRAST: RwSignal<Option<bool>> = detached(|| signal(None));
     static LOCALES: RwSignal<Vec<LocaleTag>> = detached(|| signal(Vec::new()));
+    static REGIONAL: RwSignal<RegionalPreferences> = detached(|| signal(RegionalPreferences::default()));
     static TEXT_SCALE: RwSignal<TextScale> = detached(|| signal(TextScale::UNSCALED));
     static TODAY: RwSignal<Option<LocalDate>> = detached(|| signal(None));
     static REDUCED_MOTION_OVERRIDE: RwSignal<Option<bool>> = detached(|| signal(None));
+    static REGIONAL_OVERRIDE: RwSignal<RegionalPreferences> = detached(|| signal(RegionalPreferences::default()));
 }
 
 reactive_core::surface_scoped! {
@@ -33,6 +38,7 @@ pub fn set_system_preferences(preferences: SystemPreferences) {
         reduced_motion,
         high_contrast,
         locales,
+        regional,
         text_scale,
         today,
     } = preferences;
@@ -41,6 +47,7 @@ pub fn set_system_preferences(preferences: SystemPreferences) {
         replace(&REDUCED_MOTION, reduced_motion);
         replace(&HIGH_CONTRAST, high_contrast);
         replace(&LOCALES, locales);
+        replace(&REGIONAL, regional);
         replace(&TEXT_SCALE, text_scale);
         replace(&TODAY, today);
     });
@@ -57,13 +64,14 @@ fn replace<T: Clone + PartialEq + 'static>(
     });
 }
 
-/// Reactive read of every field as the system reported it; subscribes the caller to all six.
+/// Reactive read of every field as the system reported it; subscribes the caller to all seven.
 pub fn use_system_preferences() -> SystemPreferences {
     SystemPreferences {
         color_scheme: use_color_scheme(),
         reduced_motion: use_system_reduced_motion(),
         high_contrast: use_system_high_contrast(),
         locales: use_preferred_locales(),
+        regional: use_system_regional_preferences(),
         text_scale: use_text_scale(),
         today: use_today(),
     }
@@ -76,6 +84,7 @@ pub fn peek_system_preferences() -> SystemPreferences {
         reduced_motion: REDUCED_MOTION.with(|s| s.peek()),
         high_contrast: HIGH_CONTRAST.with(|s| s.peek()),
         locales: LOCALES.with(|s| s.peek()),
+        regional: REGIONAL.with(|s| s.peek()),
         text_scale: text_scale(),
         today: today(),
     }
@@ -160,6 +169,45 @@ pub fn use_surface_high_contrast() -> Option<bool> {
 /// Most preferred first; empty where the platform reports none.
 pub fn use_preferred_locales() -> Vec<LocaleTag> {
     LOCALES.with(|s| s.get())
+}
+
+/// How dates, times and numbers are written in the app: each preference the app's own ([`peek_regional_preferences_override`]) while it sets one, else what the user set in the system, else `None`, which leaves it to the active locale.
+pub fn use_regional_preferences() -> RegionalPreferences {
+    use_regional_preferences_override().or(use_system_regional_preferences())
+}
+
+/// What the user set in the system about how dates, times and numbers are written, apart from their language. Ignores the app's [`peek_regional_preferences_override`].
+pub fn use_system_regional_preferences() -> RegionalPreferences {
+    REGIONAL.with(|s| s.get())
+}
+
+/// Fixes for this app each preference `regional` sets, whatever the system and the locale say, and leaves the rest to them; the default leaves them all. A fixed one holds until the app changes it, through every change of locale and every change the system reports meanwhile.
+///
+/// To change one and keep the others, start from the choice in force:
+///
+/// ```
+/// use telar_preferences_core::{
+///     FirstDay, RegionalPreferences, peek_regional_preferences_override,
+///     set_regional_preferences_override,
+/// };
+///
+/// set_regional_preferences_override(RegionalPreferences {
+///     first_day: Some(FirstDay::Mon),
+///     ..peek_regional_preferences_override()
+/// });
+/// ```
+pub fn set_regional_preferences_override(regional: RegionalPreferences) {
+    replace(&REGIONAL_OVERRIDE, regional);
+}
+
+/// The app's own regional preferences now, without subscribing.
+pub fn peek_regional_preferences_override() -> RegionalPreferences {
+    REGIONAL_OVERRIDE.with(|s| s.peek())
+}
+
+/// The app's own regional preferences, read reactively.
+pub fn use_regional_preferences_override() -> RegionalPreferences {
+    REGIONAL_OVERRIDE.with(|s| s.get())
 }
 
 /// What the user asked every text to be multiplied by, [`TextScale::UNSCALED`] where the platform has no such setting or cannot read it.

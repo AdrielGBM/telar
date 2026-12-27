@@ -1,8 +1,10 @@
-//! The browser's [`SystemPreferences`]: media queries for appearance, `navigator.languages` for locales, the root font size for the text scale and the browser's clock and time zone for the date, with the listeners that report changes.
+//! The browser's [`SystemPreferences`]: media queries for appearance, `navigator.languages` for locales and the regional preferences the first carries, the root font size for the text scale and the browser's clock and time zone for the date, with the listeners that report changes.
 
 use std::time::Duration;
 
-use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
+use platform_core::{
+    ColorScheme, LocalDate, LocaleTag, RegionalPreferences, SystemPreferences, TextScale,
+};
 
 use crate::dom;
 
@@ -36,6 +38,7 @@ impl MediaAnswers {
     pub fn into_preferences(
         self,
         locales: Vec<LocaleTag>,
+        regional: RegionalPreferences,
         text_scale: TextScale,
         today: Option<LocalDate>,
     ) -> SystemPreferences {
@@ -53,6 +56,7 @@ impl MediaAnswers {
             reduced_motion: self.reduced_motion,
             high_contrast,
             locales,
+            regional,
             text_scale,
             today,
         }
@@ -61,6 +65,12 @@ impl MediaAnswers {
 
 /// Everything the page can see right now.
 pub fn read() -> SystemPreferences {
+    let languages = languages();
+    // A browser derives the week and the clock of a language from its tag alone, as the active locale does, so only what a tag spells out was set by anybody.
+    let regional = languages
+        .first()
+        .map(|language| RegionalPreferences::of_platform_tag(language))
+        .unwrap_or_default();
     MediaAnswers {
         dark: matches(DARK),
         light: matches(LIGHT),
@@ -68,7 +78,12 @@ pub fn read() -> SystemPreferences {
         more_contrast: matches(MORE_CONTRAST),
         forced_colors: matches(FORCED_COLORS),
     }
-    .into_preferences(languages(), root_text_scale(), today())
+    .into_preferences(
+        platform_core::platform_locales(languages),
+        regional,
+        root_text_scale(),
+        today(),
+    )
 }
 
 // A browser that does not know a media feature parses the whole query to `not all`, which is how "unsupported" is told apart from "does not match".
@@ -95,7 +110,7 @@ pub fn media_query(query: &str) -> Option<web_sys::MediaQueryList> {
     dom::window().match_media(query).ok().flatten()
 }
 
-fn languages() -> Vec<LocaleTag> {
+fn languages() -> Vec<String> {
     let navigator = dom::window().navigator();
     let listed: Vec<String> = navigator
         .languages()
@@ -103,10 +118,10 @@ fn languages() -> Vec<LocaleTag> {
         .filter_map(|language| language.as_string())
         .filter(|language| !language.is_empty())
         .collect();
-    if !listed.is_empty() {
-        return platform_core::platform_locales(listed);
+    match listed.is_empty() {
+        true => navigator.language().into_iter().collect(),
+        false => listed,
     }
-    platform_core::platform_locales(navigator.language())
 }
 
 /// The date it is where the reader is, by the browser's clock and time zone.

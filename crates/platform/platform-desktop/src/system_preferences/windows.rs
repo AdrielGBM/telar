@@ -1,10 +1,14 @@
-//! Windows' answers: the client-area animation switch, the high-contrast flag, the text size and the user's UI languages, plus a listener for the broadcast that says one of them changed.
+//! Windows' answers: the client-area animation switch, the high-contrast flag, the text size, the user's UI languages and the formats of the region they chose, plus a listener for the broadcast that says one of them changed.
 
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use platform_core::{LocaleTag, TextScale};
+use platform_core::{LocaleTag, RegionalPreferences, TextScale};
 use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+use windows_sys::Win32::Globalization::{
+    GetLocaleInfoEx, GetUserPreferredUILanguages, LOCALE_ICALENDARTYPE, LOCALE_IDIGITSUBSTITUTION,
+    LOCALE_IFIRSTDAYOFWEEK, LOCALE_NOUSEROVERRIDE, LOCALE_SNAME, LOCALE_SNATIVEDIGITS,
+    LOCALE_SSHORTTIME, MUI_LANGUAGE_NAME,
+};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
@@ -14,7 +18,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_SETTINGCHANGE, WNDCLASSW, WS_OVERLAPPED,
 };
 
-use super::wide::{is_relevant_setting_change, split_multi_sz};
+use super::formats::set_apart;
+use super::wide::{LocaleFormats, is_relevant_setting_change, split_multi_sz};
 
 /// "Show animations in Windows" switched off is the user asking for less motion.
 pub fn reduced_motion() -> Option<bool> {
@@ -94,6 +99,46 @@ pub fn locales() -> Vec<LocaleTag> {
         return Vec::new();
     }
     platform_core::platform_locales(split_multi_sz(&buffer))
+}
+
+/// What the user set in the region settings apart from `language`, the first of their display languages.
+pub fn regional_preferences(language: Option<&LocaleTag>) -> RegionalPreferences {
+    let formats = LocaleTag::parse(&locale_info(LOCALE_SNAME)).ok();
+    set_apart(
+        formats_in_force(0),
+        formats_in_force(LOCALE_NOUSEROVERRIDE),
+        formats.as_ref(),
+        language,
+    )
+}
+
+/// The formats of the user's locale, each as they changed it, or with `LOCALE_NOUSEROVERRIDE` as the locale has it.
+fn formats_in_force(flags: u32) -> RegionalPreferences {
+    LocaleFormats {
+        first_day: locale_info(LOCALE_IFIRSTDAYOFWEEK | flags),
+        short_time: locale_info(LOCALE_SSHORTTIME | flags),
+        calendar: locale_info(LOCALE_ICALENDARTYPE | flags),
+        digit_substitution: locale_info(LOCALE_IDIGITSUBSTITUTION | flags),
+        native_digits: locale_info(LOCALE_SNATIVEDIGITS | flags),
+    }
+    .regional_preferences()
+}
+
+/// What Windows answers for `kind` in the user's locale, empty where the call fails.
+fn locale_info(kind: u32) -> String {
+    // The longest any locale has for the kinds asked here is a name, of at most 85 units.
+    let mut buffer = [0u16; 128];
+    // SAFETY: a null name asks for the user's own locale, and the length passed is the buffer's.
+    let written = unsafe {
+        GetLocaleInfoEx(
+            std::ptr::null(),
+            kind,
+            buffer.as_mut_ptr(),
+            buffer.len() as i32,
+        )
+    };
+    let length = usize::try_from(written).unwrap_or(0).saturating_sub(1);
+    String::from_utf16_lossy(&buffer[..length])
 }
 
 static ON_CHANGE: Mutex<Option<Arc<dyn Fn() + Send + Sync>>> = Mutex::new(None);

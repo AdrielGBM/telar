@@ -20,6 +20,7 @@ fn the_client_reads_the_format_the_packager_writes() {
             reduced_motion: Some(true),
             high_contrast: None,
             locales: vec![crate::locale_tag!("es-CL"), crate::locale_tag!("en")],
+            regional: "fw-sun-hc-c12".parse().unwrap(),
         },
         surface: Surface {
             width: 1280,

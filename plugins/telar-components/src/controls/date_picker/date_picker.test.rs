@@ -218,3 +218,63 @@ fn an_invalid_picker_frames_its_month_once_in_the_danger_tone() {
     let (frames, _) = danger_frames_and_days(false);
     assert!(frames.is_empty(), "no frame without an error: {frames:?}");
 }
+
+fn weekday_columns(nodes: &[AccessNode]) -> Vec<String> {
+    nodes
+        .iter()
+        .filter(|node| node.role == Role::ColumnHeader)
+        .map(|node| node.name.clone())
+        .collect()
+}
+
+#[test]
+fn a_month_drawn_is_laid_out_again_as_the_first_day_of_the_week_changes() {
+    let mut picker = Mounted::new();
+    let columns = weekday_columns(&picker.frame());
+    assert_eq!(columns.first().map(String::as_str), Some("Sunday"));
+    let column_of = |nodes: &[AccessNode], day: &str| {
+        let left = |name: &str| {
+            let node = nodes.iter().find(|node| node.name == name);
+            node.unwrap_or_else(|| panic!("a cell named {name}")).rect.x
+        };
+        let mut lefts: Vec<f32> = nodes
+            .iter()
+            .filter(|node| node.role == Role::ColumnHeader)
+            .map(|node| node.rect.x)
+            .collect();
+        lefts.sort_by(f32::total_cmp);
+        lefts
+            .iter()
+            .position(|column| (column - left(day)).abs() < 1.0)
+    };
+    let friday = "Friday, March 15, 2024";
+    assert_eq!(column_of(&picker.frame(), friday), Some(5));
+
+    telar::backend::set_system_preferences(telar::SystemPreferences {
+        regional: "fw-mon".parse().unwrap(),
+        ..telar::SystemPreferences::headless()
+    });
+    let nodes = picker.frame();
+    assert_eq!(weekday_columns(&nodes)[0], "Monday");
+    assert_eq!(column_of(&nodes, friday), Some(4));
+
+    telar::set_regional_preferences_override("fw-sat".parse().unwrap());
+    let nodes = picker.frame();
+    assert_eq!(weekday_columns(&nodes)[0], "Saturday");
+    assert_eq!(column_of(&nodes, friday), Some(6));
+
+    telar::set_regional_preferences_override(Default::default());
+    telar::backend::set_system_preferences(telar::SystemPreferences::headless());
+    assert_eq!(weekday_columns(&picker.frame())[0], "Sunday");
+}
+
+#[test]
+fn a_month_drawn_is_counted_in_the_calendar_preferred_as_it_changes() {
+    let mut picker = Mounted::new();
+    assert_eq!(Mounted::grids(&picker.frame()), ["March 2024"]);
+    telar::set_regional_preferences_override("ca-buddhist".parse().unwrap());
+    let grids = Mounted::grids(&picker.frame());
+    telar::set_regional_preferences_override(Default::default());
+    assert_eq!(grids.len(), 1);
+    assert!(grids[0].contains("2567"), "{grids:?}");
+}

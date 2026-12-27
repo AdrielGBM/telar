@@ -8,10 +8,10 @@ use crate::controls::time_input::time_parts::{TimeParts, TypedTime};
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared, strings};
-use telar::NodeId;
-use telar_i18n::{Clock, HourCycle, Time, TimeField, TimePiece};
+use telar::{HourCycle, NodeId};
+use telar_i18n::{Clock, Time, TimeField, TimePiece};
 
-/// A field a time of day is typed into, a part at a time: a framed box, as a [`text_input`](crate::text_input)'s, holding its hour, its minute, its second with [`seconds`](Self::seconds), and on a clock counting twelve hours the half of the day, in the order and with the marks the active locale writes a time in. The clock counts the hours the locale does, or those [`hour_cycle`](Self::hour_cycle) names.
+/// A field a time of day is typed into, a part at a time: a framed box, as a [`text_input`](crate::text_input)'s, holding its hour, its minute, its second with [`seconds`](Self::seconds), and on a clock counting twelve hours the half of the day, in the order and with the marks the active locale writes a time in. The clock counts the hours of the regional preferences in force ([`telar::use_regional_preferences`]), or else the locale's, or those [`hour_cycle`](Self::hour_cycle) names.
 ///
 /// Each numeric part takes digits in any script and shows them in the locale's, moves on to the next once typed full or once no digit more could fit, and steps round its range with Up and Down, from [`min`](Self::min)'s where it holds nothing, or else from the start of its range up and its end down. The half of the day is set by typing the first letter of its name, or "a" or "p", and turned with Up and Down. Left and Right walk the parts, Backspace in an empty part goes back to the one before, and the mark between two parts typed after one moves on. What it holds is a [`Time`] from midnight, `None` while the parts make none, whatever clock it is typed on.
 ///
@@ -43,7 +43,7 @@ pub struct Props {
     /// The latest time that can be typed. `None` (the default) is no limit.
     #[props(some, default)]
     pub max: Option<Time>,
-    /// The hours the clock counts, in place of those the active locale counts: [`HourCycle::Clock24`] for a timetable read the same everywhere. `None` (the default) follows the locale.
+    /// The hours the clock counts, whatever the person prefers: [`HourCycle::Clock24`] for a timetable read the same everywhere. `None` (the default) follows the regional preferences in force, or else the active locale.
     #[props(some, default)]
     pub hour_cycle: Option<HourCycle>,
     /// What sits in the frame before the parts, in the input's ink: a mark, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.

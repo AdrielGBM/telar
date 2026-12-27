@@ -17,12 +17,13 @@ cargo telar build --target web --renderer dom --prerender
 
 ```toml
 [telar.web.prerender]
-width = 1280            # the surface a page is laid out on, in CSS pixels; default shown
-height = 800            # default shown
-color_scheme = "light"  # "light" or "dark"; left out, unknown
-reduced_motion = false  # left out, unknown
-high_contrast = false   # left out, unknown
-locales = ["en"]        # the system locales assumed, most preferred first; left out, none
+width = 1280                # the surface a page is laid out on, in CSS pixels; default shown
+height = 800                # default shown
+color_scheme = "light"      # "light" or "dark"; left out, unknown
+reduced_motion = false      # left out, unknown
+high_contrast = false       # left out, unknown
+locales = ["en"]            # the system locales assumed, most preferred first; left out, none
+regional = "fw-mon-hc-h23"  # what the reader set apart from their language; left out, the page's locale decides
 ```
 
 Every key is optional. A value left out is one the page is built not knowing, which is what a browser that

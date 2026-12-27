@@ -8,9 +8,9 @@ use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
 use icu_decimal::options::GroupingStrategy;
 use icu_locale_core::Locale;
-use icu_locale_core::preferences::extensions::unicode::keywords::HourCycle;
 use writeable::{Part, Writeable};
 
+use telar::HourCycle;
 use telar::i18n::Direction;
 
 use crate::locale::active_locale;
@@ -38,9 +38,9 @@ pub enum TimePiece {
     Between(String),
 }
 
-/// Times of day as they are written where the user is: the order of their parts and the marks between them, the hours the clock counts, twelve or twenty-four as the locale or its `-u-hc-` asks, what the two halves of the day are called, and the digits.
+/// Times of day as they are written where the user is: the order of their parts and the marks between them, the hours the clock counts, what the two halves of the day are called, and the digits. Twelve hours or twenty-four, and the digits, are those of the regional preferences in force ([`telar::use_regional_preferences`]) where they set any, and the locale's elsewhere.
 ///
-/// Every time in and out is a [`Time`] counted from midnight to 23:59:59, so what an application keeps never depends on the clock it is shown on. Read with [`Clock::current`], which follows the active locale reactively.
+/// Every time in and out is a [`Time`] counted from midnight to 23:59:59, so what an application keeps never depends on the clock it is shown on. Read with [`Clock::current`], which follows the active locale and those preferences reactively.
 #[derive(Clone)]
 pub struct Clock(Rc<Kept>);
 
@@ -65,7 +65,7 @@ telar::dropless_thread_local! {
 }
 
 impl Clock {
-    /// The clock of the active locale, read reactively, or with `cycle` counting the hours it names in place of the locale's, as a timetable asks for [`HourCycle::Clock24`] wherever it is read.
+    /// The clock of the active locale and the regional preferences in force, read reactively, or with `cycle` counting the hours it names whatever they say, as a timetable asks for [`HourCycle::Clock24`] wherever it is read.
     pub fn current(cycle: Option<HourCycle>) -> Self {
         let locale = active_locale();
         SHOWN.with(|shown| {

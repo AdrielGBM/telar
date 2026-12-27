@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use crate::controls::date_picker::days::Periods;
 use crate::shared;
-use telar::{ControlSize, RovingGroup, Tone, focus::FocusId};
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, Iso};
+use telar::{CalendarAlgorithm, ControlSize, RovingGroup, Tone, focus::FocusId};
+use telar_i18n::{Calendar, Date, Iso};
 
 /// One month or year a [`date_picker`](crate::date_picker) lays out to turn its days to: a cell a reader hears by its name, picked with a press, Enter or Space, walked to with the date picker's keys.
 pub(crate) struct Props {

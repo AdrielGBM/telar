@@ -14,10 +14,10 @@ use crate::shared::row_cells::ActionCellContext;
 
 use crate::{Mark, shared, strings};
 use telar::{
-    Binding, ControlSize, GridStep, ItemCursor, LayoutError, NodeId, RovingGroup,
-    use_membership,
+    Binding, CalendarAlgorithm, ControlSize, GridStep, ItemCursor, LayoutError, NodeId,
+    RovingGroup, use_membership,
 };
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
+use telar_i18n::{Calendar, Date, DateStep, Iso};
 
 /// How far past the width a month takes the days of a picker given more room grow, before what is left goes either side of it.
 const GROWTH: f32 = 1.5;
@@ -27,7 +27,7 @@ const ONLY_ON_A_PAGE: &str = "a `date_picker` is a whole calendar, a title, the 
 
 /// A date picker: the days of a month laid out in weeks, walked with the arrows and picked with a press, Enter or Space, a day at a time or a range of them. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
-/// Its days are counted, named and laid out the way the active locale does: in the calendar it prefers, from its first day of the week, in its digits, unless [`calendar`](Self::calendar) names another. What it keeps is always a [`Date<Iso>`], whatever calendar it is shown in.
+/// Its days are counted, named and laid out the way the active locale does: in the calendar it prefers, from its first day of the week, in its digits, each as the regional preferences in force say where they set it ([`telar::use_regional_preferences`]), unless [`calendar`](Self::calendar) names another calendar. What it keeps is always a [`Date<Iso>`], whatever calendar it is shown in.
 ///
 /// Its title is a button that lays out the months of the year in place of the days, to turn them to one, and pressed again a span of twelve years; the arrows beside it turn the months, the years or the spans. Several months shown side by side wrap below each other where the width runs out.
 ///
@@ -59,7 +59,7 @@ pub struct Props {
     /// Shows each week's number of the year at its start.
     #[props(default)]
     pub week_numbers: bool,
-    /// The calendar the days are counted in, in place of the one the active locale prefers: [`CalendarAlgorithm::Gregory`] for days kept as Gregorian ones whatever the locale. `None` (the default) follows the locale.
+    /// The calendar the days are counted in, whatever the person prefers: [`CalendarAlgorithm::Gregory`] for days kept as Gregorian ones everywhere. `None` (the default) follows the regional preferences in force, or else the active locale.
     #[props(some, default)]
     pub calendar: Option<CalendarAlgorithm>,
     /// Choices beside the days that pick a day or a range in one press, "Today" or "Last 7 days", in a group a reader hears as Presets, each a toggle button pressed while what it picks is what the picker holds. Empty (the default) shows none.

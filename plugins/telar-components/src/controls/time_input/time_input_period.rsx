@@ -5,9 +5,10 @@ use crate::controls::time_input::time_parts::TimeParts;
 use crate::{shared, strings};
 use telar::focus::Step;
 use telar::{
-    Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NodeId, NumericValue,
+    Characters, ControlSize, Direction, HourCycle, Key, ModifiersState, NamedKey, NodeId,
+    NumericValue,
 };
-use telar_i18n::{Clock, HourCycle, Time, TimeField};
+use telar_i18n::{Clock, Time, TimeField};
 
 /// The period of a [`time_input`](crate::time_input) on a clock counting twelve hours, which half of the day its hour falls in: a spin button a reader hears by the part's name and the half's, set by typing the first letter of its name, or "a" or "p", and turned to the other half with the arrows.
 pub(crate) struct Props {

@@ -38,17 +38,63 @@ fn a_value_of_another_type_is_not_a_number() {
 
 #[test]
 fn the_text_scale_is_read_from_the_interface_namespace_alone() {
-    let scaled = changed_setting(INTERFACE_NAMESPACE, TEXT_SCALING_FACTOR, &Value::F64(1.25));
+    let scaled = setting_of(
+        Desktop::Gnome,
+        INTERFACE_NAMESPACE,
+        TEXT_SCALING_FACTOR,
+        &Value::F64(1.25),
+    );
     let mut preferences = SystemPreferences::default();
     scaled.expect("a text scale").apply(&mut preferences);
     assert_eq!(preferences.text_scale.get(), 1.25);
 
     assert_eq!(
-        changed_setting(APPEARANCE_NAMESPACE, TEXT_SCALING_FACTOR, &Value::F64(1.25)),
+        setting_of(
+            Desktop::Gnome,
+            APPEARANCE_NAMESPACE,
+            TEXT_SCALING_FACTOR,
+            &Value::F64(1.25)
+        ),
         None
     );
     assert_eq!(
-        changed_setting(INTERFACE_NAMESPACE, "cursor-size", &Value::F64(1.25)),
+        setting_of(
+            Desktop::Gnome,
+            INTERFACE_NAMESPACE,
+            "cursor-size",
+            &Value::F64(1.25)
+        ),
         None
     );
+}
+
+#[test]
+fn the_clock_is_read_where_the_desktop_shows_its_own_by_it() {
+    let twelve = Value::Str("12h".into());
+    let read = |desktops: &str| {
+        setting_of(
+            Desktop::named(desktops),
+            INTERFACE_NAMESPACE,
+            CLOCK_FORMAT,
+            &twelve,
+        )
+    };
+    let gnome = read("ubuntu:GNOME").expect("the panel's clock");
+    let mut preferences = SystemPreferences::default();
+    gnome.apply(&mut preferences);
+    assert_eq!(preferences.regional.to_string(), "hc-c12");
+    assert_eq!(read("Hyprland"), None);
+    assert_eq!(read(""), None);
+}
+
+#[test]
+fn the_first_day_of_the_week_is_read_from_the_calendar_namespace_alone() {
+    let monday = Value::Value(Box::new(Value::Str("monday".into())));
+    let read = |namespace| setting_of(Desktop::Other, namespace, WEEK_START_DAY, &monday);
+    let mut preferences = SystemPreferences::default();
+    read(CALENDAR_NAMESPACE)
+        .expect("a first day")
+        .apply(&mut preferences);
+    assert_eq!(preferences.regional.to_string(), "fw-mon");
+    assert_eq!(read(INTERFACE_NAMESPACE), None);
 }

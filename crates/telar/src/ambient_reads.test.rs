@@ -72,6 +72,18 @@ fn subscribing(node: NodeId) -> Vec<(&'static str, bool)> {
             "use_reduced_motion_override",
             read(crate::use_reduced_motion_override),
         ),
+        (
+            "use_regional_preferences",
+            read(crate::use_regional_preferences),
+        ),
+        (
+            "use_regional_preferences_override",
+            read(crate::use_regional_preferences_override),
+        ),
+        (
+            "use_system_regional_preferences",
+            read(crate::use_system_regional_preferences),
+        ),
         ("use_high_contrast", read(crate::use_high_contrast)),
         ("use_preferred_locales", read(crate::use_preferred_locales)),
         ("use_text_scale", read(crate::use_text_scale)),
@@ -123,6 +135,10 @@ fn peeking(node: NodeId) -> Vec<(&'static str, bool)> {
         (
             "peek_reduced_motion_override",
             read(crate::peek_reduced_motion_override),
+        ),
+        (
+            "peek_regional_preferences_override",
+            read(crate::peek_regional_preferences_override),
         ),
         (
             "peek_high_contrast_override",

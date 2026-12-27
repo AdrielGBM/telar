@@ -4,10 +4,12 @@ use android_activity::AndroidApp;
 use android_activity::ndk::configuration::{Configuration, UiModeNight};
 use jni::objects::{JObject, JString, JValue};
 use jni::{Env, JavaVM, jni_sig, jni_str};
-use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
+use platform_core::{
+    ColorScheme, LocalDate, LocaleTag, RegionalPreferences, SystemPreferences, TextScale,
+};
 
 use crate::preference_values::{
-    animator_scale_reduces_motion, configuration_locale, split_language_tags,
+    animator_scale_reduces_motion, configuration_locale, regional_preferences, split_language_tags,
 };
 
 /// Everything the device answers right now, with `today` as the date.
@@ -39,6 +41,7 @@ pub(crate) fn read(app: &AndroidApp, today: Option<LocalDate>) -> SystemPreferen
         reduced_motion: java.reduced_motion,
         high_contrast: java.high_contrast,
         locales,
+        regional: java.regional,
         text_scale: java.text_scale,
         today,
     }
@@ -49,6 +52,7 @@ struct FromJava {
     reduced_motion: Option<bool>,
     high_contrast: Option<bool>,
     locales: Vec<LocaleTag>,
+    regional: RegionalPreferences,
     text_scale: TextScale,
 }
 
@@ -65,12 +69,15 @@ fn from_java(app: &AndroidApp) -> jni::errors::Result<FromJava> {
                 &[],
             )?
             .l()?;
+        let tags = language_tags(env, &activity).unwrap_or_default();
+        let clock = clock_setting(env, &resolver).ok().flatten();
         Ok(FromJava {
             reduced_motion: animator_duration_scale(env, &resolver)
                 .ok()
                 .map(animator_scale_reduces_motion),
             high_contrast: high_text_contrast(env, &resolver).ok(),
-            locales: locale_list(env, &activity).unwrap_or_default(),
+            locales: split_language_tags(&tags),
+            regional: regional_preferences(&tags, clock.as_deref()),
             text_scale: font_scale(env, &resolver)
                 .ok()
                 .and_then(TextScale::new)
@@ -110,6 +117,24 @@ fn font_scale(env: &mut Env, resolver: &JObject) -> jni::errors::Result<f32> {
     .f()
 }
 
+/// The hours the clock was set to count, `12` or `24`, and `None` while it follows the locale.
+fn clock_setting(env: &mut Env, resolver: &JObject) -> jni::errors::Result<Option<String>> {
+    let name = env.new_string("time_12_24")?;
+    let value = env
+        .call_static_method(
+            jni_str!("android/provider/Settings$System"),
+            jni_str!("getString"),
+            jni_sig!("(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;"),
+            &[JValue::Object(resolver), JValue::Object(&name)],
+        )?
+        .l()?;
+    if value.is_null() {
+        return Ok(None);
+    }
+    let value = env.cast_local::<JString>(value)?;
+    value.try_to_string(env).map(Some)
+}
+
 // `high_text_contrast_enabled` is not in the public SDK, but `Settings.Secure` reads any key by name, and it is the switch the accessibility settings flip.
 fn high_text_contrast(env: &mut Env, resolver: &JObject) -> jni::errors::Result<bool> {
     let name = env.new_string("high_text_contrast_enabled")?;
@@ -129,7 +154,7 @@ fn high_text_contrast(env: &mut Env, resolver: &JObject) -> jni::errors::Result<
 }
 
 // `Configuration.getLocales()` is API 24; below that the call fails and the caller falls back to the configuration's single locale.
-fn locale_list(env: &mut Env, activity: &JObject) -> jni::errors::Result<Vec<LocaleTag>> {
+fn language_tags(env: &mut Env, activity: &JObject) -> jni::errors::Result<String> {
     let resources = env
         .call_method(
             activity,
@@ -163,5 +188,5 @@ fn locale_list(env: &mut Env, activity: &JObject) -> jni::errors::Result<Vec<Loc
         )?
         .l()?;
     let tags = env.cast_local::<JString>(tags)?;
-    Ok(split_language_tags(&tags.try_to_string(env)?))
+    tags.try_to_string(env)
 }

@@ -4,8 +4,8 @@ use std::rc::Rc;
 use crate::controls::date_input::date_input_part::{DateInputPartProps, date_input_part};
 use crate::controls::date_input::parts::Parts;
 use crate::shared;
-use telar::{ControlSize, NodeId};
-use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, DatePiece, Iso};
+use telar::{CalendarAlgorithm, ControlSize, NodeId};
+use telar_i18n::{Calendar, Date, DateField, DatePiece, Iso};
 
 /// One date typed a part at a time in a [`date_input`](crate::date_input), or one of the two of its range: a group a reader hears by its name, holding the date's parts in the order, the direction and with the marks the locale writes a date in numbers, rebuilt as the locale changes.
 pub(crate) struct Props {
