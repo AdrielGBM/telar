@@ -91,3 +91,18 @@ fn a_checkout_whose_telar_reads_other_formats_is_refused_naming_its_cli() {
     assert!(refused.contains("Nothing was written"), "{refused}");
     assert!(refused.contains("cargo install --path"), "{refused}");
 }
+
+/// Two drives share no root, so the path cannot be relative.
+#[cfg(windows)]
+#[test]
+fn a_checkout_on_another_drive_is_named_as_people_write_it() {
+    let project = Path::new(r"\\?\C:\apps\mine");
+    assert_eq!(
+        relative(Path::new(r"\\?\D:\telar\crates\telar"), project),
+        "D:/telar/crates/telar"
+    );
+    assert_eq!(
+        relative(Path::new(r"\\?\UNC\server\share\telar"), project),
+        "//server/share/telar"
+    );
+}

@@ -1,7 +1,7 @@
 //! Where a scaffolded project takes telar from: the registry, or a checkout on this machine.
 
 use std::collections::BTreeMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use telar_project::{
     ArtifactWriter, CargoManifest, DEVTOOLS_PACKAGE, ResolvedTelar, Tool, WORKSHOP_PACKAGE,
@@ -172,7 +172,7 @@ fn relative(dir: &Path, from: &Path) -> String {
         .take_while(|(a, b)| a == b)
         .count();
     if shared == 0 {
-        return dir.display().to_string();
+        return absolute(dir);
     }
     let up = from.components().skip(shared).map(|_| "..".to_string());
     let down = dir
@@ -180,6 +180,36 @@ fn relative(dir: &Path, from: &Path) -> String {
         .skip(shared)
         .map(|part: Component<'_>| part.as_os_str().to_string_lossy().into_owned());
     up.chain(down).collect::<Vec<_>>().join("/")
+}
+
+/// `dir`, an absolute path, `/`-separated and with the drive or the share it is on spelled as people write it, not in the `\\?\` form Windows resolves a path to.
+fn absolute(dir: &Path) -> String {
+    let mut spelled = String::new();
+    for part in dir.components() {
+        match part {
+            Component::Prefix(prefix) => match prefix.kind() {
+                Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+                    spelled.push(char::from(letter));
+                    spelled.push(':');
+                }
+                Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
+                    spelled.push_str("//");
+                    spelled.push_str(&server.to_string_lossy());
+                    spelled.push('/');
+                    spelled.push_str(&share.to_string_lossy());
+                }
+                _ => return dir.display().to_string(),
+            },
+            Component::RootDir => spelled.push('/'),
+            other => {
+                if !spelled.ends_with('/') {
+                    spelled.push('/');
+                }
+                spelled.push_str(&other.as_os_str().to_string_lossy());
+            }
+        }
+    }
+    spelled
 }
 
 #[cfg(test)]
