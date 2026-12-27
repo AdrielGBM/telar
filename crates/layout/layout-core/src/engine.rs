@@ -364,8 +364,10 @@ impl LayoutEngine {
 
     /// Resolves `style` and pushes it to taffy, then re-resolves the children whose alignment follows it.
     fn push_style(&mut self, node: NodeId, style: &LayoutStyle) {
+        let led_from = self.leading_edge_in(node);
         self.push_resolved(node, style);
-        self.refit_children(node);
+        let moved = self.leading_edge_in(node) != led_from;
+        self.refit(self.tree.flow_children(node), moved);
     }
 
     /// Resolves `style` and pushes it to taffy, placing what `resolve` cannot because it depends on the parent: the leading margin, whose physical edge follows the parent's axis, and the alignment of an item sized by its content or centering what it draws.
@@ -388,22 +390,29 @@ impl LayoutEngine {
         let Some(px) = style.logical.leading_margin else {
             return;
         };
-        let Some(host) = self
+        let edge = match self
             .tree
             .layout_parent(node)
-            .and_then(|parent| self.style_of(parent))
-        else {
-            return;
-        };
-        let edge = match (lays_in_a_row(host), leads_from_right(host)) {
-            (true, true) => &mut resolved.margin.right,
-            (true, false) => &mut resolved.margin.left,
-            (false, _) => &mut resolved.margin.top,
+            .and_then(|parent| self.leading_edge_in(parent))
+        {
+            Some(LeadingEdge::Top) => &mut resolved.margin.top,
+            Some(LeadingEdge::Left) => &mut resolved.margin.left,
+            Some(LeadingEdge::Right) => &mut resolved.margin.right,
+            None => return,
         };
         // An auto or percent margin cannot take a length on top of it without calc, which taffy is built without, so the node's own margin stands.
         if let taffy::style::ExpandedLengthPercentageAuto::Length(own) = edge.expand() {
             *edge = taffy::LengthPercentageAuto::length(own + px);
         }
+    }
+
+    /// The edge what `node` holds leads from: its own, or that of the box laying `node` out where it takes no part in layout.
+    fn leading_edge_in(&self, node: NodeId) -> Option<LeadingEdge> {
+        let host = match self.tree.passes_through(node) {
+            true => self.tree.layout_parent(node)?,
+            false => node,
+        };
+        self.style_of(host).map(LeadingEdge::of)
     }
 
     /// How `node`, built from `style`, stands across the box laying it out: as `style` says, or stretched where that box would center up and down a leaf that [centers what it draws](LayoutStyle::centers_in_its_height) itself.
@@ -428,20 +437,15 @@ impl LayoutEngine {
             .then_some(taffy::AlignSelf::STRETCH)
     }
 
-    /// Re-resolves the boxes `parent` lays out that stand by `parent`'s style.
-    fn refit_children(&mut self, parent: NodeId) {
-        self.refit(self.tree.flow_children(parent));
-    }
-
-    /// Re-resolves those of `children` that stand by the style of the box laying them out: those sized by their content, those with a leading margin, whose edge follows that box's axis, and those centering what they draw where that changed.
-    fn refit(&mut self, children: Vec<NodeId>) {
+    /// Re-resolves those of `children` that stand by the style of the box laying them out: those sized by their content, those with a leading margin where the edge it lies on may have `moved`, and those centering what they draw where that changed.
+    fn refit(&mut self, children: Vec<NodeId>, moved: bool) {
         let dependent: Vec<(NodeId, LayoutStyle)> = children
             .into_iter()
             .filter_map(|child| {
                 let style = self.styles.get(&child)?;
                 let realigned = style.logical.centers_in_its_height
                     && self.alignment_in_place(child, style) != self.tree.style(child).align_self;
-                let led = style.logical.leading_margin.is_some();
+                let led = moved && style.logical.leading_margin.is_some();
                 (style.is_content_sized() || realigned || led).then(|| (child, style.clone()))
             })
             .collect();
@@ -579,7 +583,7 @@ impl LayoutEngine {
         );
         self.note_sticky(node, &style, self.direction_of_new(&style));
         self.track(node, style);
-        self.refit_children(node);
+        self.refit(self.tree.flow_children(node), true);
         self.redirect_children(node);
         Ok(node)
     }
@@ -633,7 +637,7 @@ impl LayoutEngine {
             self.alive(child)?;
         }
         self.tree.replace_children(parent, replaced, &arriving);
-        self.refit(self.tree.in_flow(&arriving));
+        self.refit(self.tree.in_flow(&arriving), true);
         if self.tree.has_measure(parent) {
             self.redirected.extend(arriving.iter().copied());
         }
@@ -647,7 +651,7 @@ impl LayoutEngine {
         self.alive(child)?;
         self.leave_parent(child);
         self.tree.add_child(parent, child);
-        self.refit_children(parent);
+        self.refit(self.tree.in_flow(&[child]), true);
         self.redirect(child);
         if self.tree.has_measure(parent) {
             self.redirected.insert(child);
@@ -1491,19 +1495,30 @@ pub fn changed_run(before: &[NodeId], after: &[NodeId]) -> Option<(Range<usize>,
     Some((ahead..before.len() - behind, ahead..after.len() - behind))
 }
 
-/// Whether `host` lays what it holds side by side rather than one under another.
-fn lays_in_a_row(host: &taffy::Style) -> bool {
-    host.display != taffy::Display::Block
-        && matches!(
-            host.flex_direction,
-            taffy::FlexDirection::Row | taffy::FlexDirection::RowReverse
-        )
+/// The physical edge the boxes a box lays out lead from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LeadingEdge {
+    Top,
+    Left,
+    Right,
 }
 
-/// Whether `host`, laying what it holds side by side, starts from the right: a row read right to left, or one explicitly reversed.
-fn leads_from_right(host: &taffy::Style) -> bool {
-    (host.flex_direction == taffy::FlexDirection::RowReverse)
-        != (host.direction == taffy::Direction::Rtl)
+impl LeadingEdge {
+    fn of(host: &taffy::Style) -> Self {
+        let rtl = host.direction == taffy::Direction::Rtl;
+        let right = match host.flex_direction {
+            _ if host.display == taffy::Display::Block => return Self::Top,
+            taffy::FlexDirection::Column | taffy::FlexDirection::ColumnReverse => {
+                return Self::Top;
+            }
+            taffy::FlexDirection::Row => rtl,
+            taffy::FlexDirection::RowReverse => !rtl,
+        };
+        match right {
+            true => Self::Right,
+            false => Self::Left,
+        }
+    }
 }
 
 #[cfg(test)]

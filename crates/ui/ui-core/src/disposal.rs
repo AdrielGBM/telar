@@ -14,7 +14,7 @@ use reactive_core::{
     enter_surface_if_alive, owner_is_alive, owner_scope, owner_within,
 };
 
-use crate::context::{layout_generation, record_nodes, remove_node};
+use crate::context::{layout_generation, record_nodes, remove_nodes};
 
 reactive_core::dropless_thread_local! {
     static DEPTH: Cell<usize> = const { Cell::new(0) };
@@ -22,16 +22,16 @@ reactive_core::dropless_thread_local! {
 }
 
 struct Retired {
-    owner: Option<OwnerId>,
+    owners: Vec<OwnerId>,
     nodes: Vec<NodeId>,
     surface: Option<SurfaceHandle>,
     generation: u64,
 }
 
-/// Frees a child's owner and its layout nodes, once nothing is executing inside it.
-pub(crate) fn retire(owner: Option<OwnerId>, nodes: Vec<NodeId>) {
+/// Frees what `owners` built, children let go of together, and their layout nodes, once nothing is executing inside them.
+pub(crate) fn retire(owners: impl IntoIterator<Item = OwnerId>, nodes: Vec<NodeId>) {
     schedule(Retired {
-        owner,
+        owners: owners.into_iter().collect(),
         nodes,
         surface: current_surface(),
         generation: layout_generation(),
@@ -69,7 +69,7 @@ impl OwnedBuild {
 impl Drop for OwnedBuild {
     fn drop(&mut self) {
         schedule(Retired {
-            owner: Some(self.owner),
+            owners: vec![self.owner],
             nodes: std::mem::take(&mut self.roots),
             surface: self.surface,
             generation: self.generation,
@@ -88,7 +88,7 @@ pub(crate) fn assert_nothing_built_outlives_its_runtime() {
         retired
             .borrow()
             .iter()
-            .filter_map(|retired| retired.owner)
+            .flat_map(|retired| retired.owners.clone())
             .collect()
     });
     let running = live_node_builders()
@@ -161,21 +161,19 @@ impl Drop for DispatchGuard {
 /// Frees one retired child, containing a panic so the rest of a batch is still freed: a teardown that stops early leaks everything after it.
 fn free(retired: Retired, panicked: &mut Option<PanicPayload>) {
     let Retired {
-        owner,
+        owners,
         nodes,
         surface,
         generation,
     } = retired;
-    // Owner before node: a node freed first has its id back in circulation while the owner still points at it, which lands the cascade on whatever the id names next.
-    if let Some(owner) = owner {
+    // Owners before nodes: a node freed first has its id back in circulation while its owner still points at it, which lands the cascade on whatever the id names next.
+    for owner in owners {
         enter_surface(surface, || contain(panicked, || dispose_owner(owner)));
     }
     // A node id names a node only in its own surface's tree, a batch may be freed on another surface's turn, and a surface torn down first or a reset took its tree with it.
     enter_surface_if_alive(surface, || {
         if layout_generation() == generation {
-            for node in nodes {
-                contain(panicked, || remove_node(node));
-            }
+            contain(panicked, || remove_nodes(nodes));
         }
     });
 }

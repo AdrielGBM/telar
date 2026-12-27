@@ -693,3 +693,33 @@ fn a_nested_change_lays_out_nothing_past_its_container() {
     assert_eq!(boxes.rect("after"), after);
     assert_eq!(boxes.rect("inner").width, 10.0);
 }
+
+/// One change that has a region build something and then takes out the container it stands in leaves nothing of what it built.
+#[test]
+fn what_a_region_builds_as_its_container_goes_is_freed_with_the_container() {
+    reset_layout_runtime();
+    let boxes = Boxes::default();
+    let (outer, inner) = (signal(false), signal(false));
+    let nested = boxes.clone();
+    let slots = vec![when(
+        move || outer.get(),
+        move || {
+            let within = nested.clone();
+            let held = vec![when(
+                move || inner.get(),
+                move || vec![within.leaf("inner")],
+            )];
+            let held = Container::from_slots(LayoutStyle::column(), held).unwrap();
+            vec![ChildSlot::stat(box_item(held))]
+        },
+    )];
+    let page = Page::new(LayoutStyle::column(), &boxes, slots);
+    let nodes = layout_reactive::live_node_count();
+    outer.set(true);
+    reactive_core::batch(|| {
+        inner.set(true);
+        outer.set(false);
+    });
+    assert_eq!(page.drawn(), 0);
+    assert_eq!(layout_reactive::live_node_count(), nodes);
+}

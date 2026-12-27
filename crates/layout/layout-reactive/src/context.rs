@@ -988,9 +988,14 @@ pub fn detach_node(node: NodeId) {
     });
 }
 
-/// Frees `node` and every node beneath it, with their rect signals and bookkeeping. The caller must have removed it from its parent's child list (via [`set_children`]) first; a node already freed is skipped.
+/// Frees `node` and every node beneath it, with their rect signals and bookkeeping. One its parent still holds leaves it, and a node already freed is skipped.
 pub fn remove_node(node: NodeId) {
-    relinking(|rt| rt.remove_node(node))
+    remove_nodes(vec![node]);
+}
+
+/// [`remove_node`] for each of `nodes` at once, which costs one pass over the tree's links however many they are.
+pub fn remove_nodes(nodes: Vec<NodeId>) {
+    relinking(|rt| rt.remove_nodes(nodes))
 }
 
 /// How many layout nodes the active surface's runtime holds. What a test watches to see a disposal free every node it should.
@@ -1355,9 +1360,10 @@ impl LayoutRuntime {
             None => (0..0, 0..0),
             Some((replaced, arriving)) => (replaced, arriving),
         };
-        let arriving: FxHashSet<NodeId> = children[arriving].iter().copied().collect();
+        let arriving = &children[arriving];
+        let arrives: FxHashSet<NodeId> = arriving.iter().copied().collect();
         // Refused before the engine moves anything, since `link_parent` refuses the link: a child the engine listed under `parent` would hang from wherever its link still points.
-        if let Some(holder) = ancestors(parent).find(|above| arriving.contains(above)) {
+        if let Some(holder) = ancestors(parent).find(|above| arrives.contains(above)) {
             return Err(LayoutError::Engine(format!(
                 "node {holder:?} cannot hang from {parent:?}, which sits inside it"
             )));
@@ -1366,15 +1372,12 @@ impl LayoutRuntime {
             report_dead_child(&self.engine, parent, children);
             return Err(error);
         }
-        for &dropped in before[replaced]
-            .iter()
-            .filter(|old| !arriving.contains(old))
-        {
+        for &dropped in before[replaced].iter().filter(|old| !arrives.contains(old)) {
             if with_parents_ref(|p| p.get(&dropped) == Some(&parent)) {
                 unlink_parent(self, dropped);
             }
         }
-        for child in arriving {
+        for &child in arriving {
             link_parent(self, child, parent);
         }
         self.reordered.insert(parent);
@@ -1393,9 +1396,8 @@ impl LayoutRuntime {
     }
 
     /// Frees `node` and every node beneath it: taffy's own `remove` orphans the children, and nothing else would ever free them.
-    fn remove_node(&mut self, node: NodeId) {
+    fn remove_nodes(&mut self, mut pending: Vec<NodeId>) {
         let mut freed = FxHashSet::default();
-        let mut pending = vec![node];
         while let Some(at) = pending.pop() {
             if !freed.insert(at) {
                 continue;

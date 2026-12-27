@@ -2,7 +2,7 @@
 //!
 //! A container's children are a sequence of [`ChildSlot`]s, each either a fixed widget or a reactive *region*, which holds the branches that stand there now and has **no box of its own**. A branch is a sequence of slots again, so a region stands in a branch of another as it does in a container, at any depth. Whatever the nesting, the container lays out one flat run of boxes: the fixed widgets and what every region holds, in the order they are written, all of them real siblings that take the container's direction, gap and alignment as they are laid out (like the web's transparent `array.map(...)`). This is what lets a reactive `for` flow side by side inside a `row`, and what an `if` inside an `if` shows grow against the container the view wrote.
 //!
-//! A region reconciles its own branches and nothing else, and then hands the container the whole run again through [`set_children`], which touches only the boxes that changed. A holder that takes items rather than slots cannot take a region in that run: see [`slots_as_items`]. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
+//! A region reconciles its own branches and nothing else, and tells the container that what it lays out changed. Once every region that followed the same change has reconciled, the container takes the whole run again through [`set_children`], which touches only the boxes that changed, so a change every row of a long list follows costs one pass over the list. A holder that takes items rather than slots cannot take a region in that run: see [`slots_as_items`]. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -11,7 +11,9 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, signal, without_state};
+use reactive_core::{
+    OwnerId, ReadSignal, RwSignal, effect, on_cleanup, signal, untrack, without_state,
+};
 use ui_tree::{EventResult, RenderNode};
 
 use crate::context::{set_children, set_leading_margin};
@@ -379,14 +381,19 @@ impl Branch {
         plays
     }
 
-    /// Frees what the branch built once nothing is executing inside it. Its boxes are out of the container already.
-    fn dispose(&self) {
-        self.fall();
-        let mut nodes = Vec::new();
-        walk(&self.slots, 0.0, &mut |child, _, _| {
-            nodes.push(child.node())
-        });
-        retire(self.owner, nodes);
+    /// Frees what `gone` built once nothing is executing inside them, before what else followed the change that took them out can run in them.
+    fn dispose(gone: impl IntoIterator<Item = Rc<Self>>) {
+        let (mut owners, mut nodes) = (Vec::new(), Vec::new());
+        for branch in gone {
+            branch.fall();
+            walk(&branch.slots, 0.0, &mut |child, _, _| {
+                nodes.push(child.node())
+            });
+            owners.extend(branch.owner);
+        }
+        if !owners.is_empty() {
+            retire(owners, nodes);
+        }
     }
 
     /// Says to every region of the branch that it stands nowhere any more, since its effects may still run until the branch is freed.
@@ -484,11 +491,9 @@ impl Region {
         let before = self.branches.replace(branches);
         drop(building);
 
+        Branch::dispose(old.into_values().chain(strays));
         if !first && !holds_the_same(&before, &self.branches.borrow()) {
-            host.commit();
-        }
-        for branch in old.into_values().chain(strays) {
-            branch.dispose();
+            host.changed();
         }
         let departed = self.departed.take();
         if !departed.is_empty() {
@@ -512,10 +517,8 @@ impl Region {
         if gone.is_empty() {
             return;
         }
-        host.commit();
-        for branch in gone {
-            branch.dispose();
-        }
+        Branch::dispose(gone);
+        host.changed();
     }
 }
 
@@ -587,7 +590,10 @@ pub(crate) struct Host {
     node: NodeId,
     /// Empty until every slot has built, regions included.
     slots: OnceCell<Vec<Slot>>,
+    /// Moved as a region changes what it holds.
     version: RwSignal<u64>,
+    /// Whether a region holds what the container has not taken yet.
+    behind: Cell<bool>,
 }
 
 impl Host {
@@ -603,8 +609,17 @@ impl Host {
         }
     }
 
+    /// Says that a region holds other branches than it did, for the container to take them once the change under way has reached every region.
+    fn changed(&self) {
+        self.behind.set(true);
+        self.version.update(|v| *v = v.wrapping_add(1));
+    }
+
     /// Hands the container what its slots and every region among them hold now, in order. A region has no box to carry a gap, so its spacing lies on the boxes, and moves with whichever comes first.
     fn commit(&self) {
+        if !self.behind.replace(false) {
+            return;
+        }
         let mut nodes = Vec::new();
         let mut led = Vec::new();
         self.walk(&mut |child, given, lead| {
@@ -617,7 +632,6 @@ impl Host {
         for (node, lead) in led {
             set_leading_margin(node, lead);
         }
-        self.version.update(|v| *v = v.wrapping_add(1));
     }
 }
 
@@ -631,10 +645,22 @@ impl DynHost {
             node,
             slots: OnceCell::new(),
             version: signal(0),
+            behind: Cell::new(true),
         });
         let slots = stand(&host, slots);
         let _ = host.slots.set(slots);
-        host.commit();
+        effect({
+            let host = Rc::clone(&host);
+            move || {
+                host.version.get();
+                untrack(|| host.commit());
+            }
+        });
+        // A container taken out by the same change a region in it followed is freed with what it holds, and what the region built hangs from nothing until the container takes it.
+        on_cleanup({
+            let host = Rc::clone(&host);
+            move || host.commit()
+        });
         Self(host)
     }
 
