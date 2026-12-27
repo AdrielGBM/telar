@@ -405,18 +405,18 @@ impl Play {
                 let holder = focus::current();
                 (holder, holder.and_then(focus::active_descendant_state))
             });
-            let node = holder.and_then(&placed);
+            let node = holder.and_then(placed);
             // A control pointing into a list beside it, as a field over its suggestions, wears the ring itself, so only a cursor among the stop's own items is where the keyboard shows.
             let cursor = rests_on
                 .filter(|&item| holder.is_some_and(|holder| among(item, holder)))
-                .and_then(&placed);
+                .and_then(placed);
             canvas.with_entered(focus::clear);
             self.settle_now();
             let Some(mut held) = node else {
                 continue;
             };
             held.node.focused = true;
-            held.node.active_descendant = rests_on.and_then(&at).and_then(|item| snapshot[item].id);
+            held.node.active_descendant = rests_on.and_then(at).and_then(|item| snapshot[item].id);
             let stop = a11y::FocusedStop {
                 stop: held,
                 cursor,
@@ -1226,7 +1226,7 @@ fn crossed(start: (f64, f64), end: (f64, f64), rect: crate::Rect) -> Option<f64>
         enters = enters.max(a.min(b));
         leaves = leaves.min(a.max(b));
     }
-    (enters <= leaves).then(|| (enters + leaves) / 2.0)
+    (enters <= leaves).then_some((enters + leaves) / 2.0)
 }
 
 fn room_outside(rect: crate::Rect, size: Size) -> Option<crate::Rect> {

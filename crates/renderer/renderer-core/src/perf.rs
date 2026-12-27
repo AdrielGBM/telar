@@ -218,7 +218,7 @@ impl Snapshot {
 
     /// Damaged pixels over surface pixels, summed across every noted frame; `None` when none was noted.
     pub fn damaged_fraction(&self) -> Option<f64> {
-        (self.surface_px > 0).then(|| self.damaged_px as f64 / self.surface_px as f64)
+        (self.surface_px > 0).then_some(self.damaged_px as f64 / self.surface_px as f64)
     }
 
     fn summary(&self) -> String {

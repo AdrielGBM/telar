@@ -143,7 +143,7 @@ impl TextShaper {
             .and_then(|font| {
                 let metrics = font.as_swash().metrics(&[]);
                 let em = f32::from(metrics.units_per_em);
-                (em > 0.0 && metrics.stroke_size > 0.0).then(|| LineMetrics {
+                (em > 0.0 && metrics.stroke_size > 0.0).then_some(LineMetrics {
                     underline_offset: -metrics.underline_offset / em,
                     underline_thickness: metrics.stroke_size / em,
                     strikeout_offset: match metrics.strikeout_offset > 0.0 {

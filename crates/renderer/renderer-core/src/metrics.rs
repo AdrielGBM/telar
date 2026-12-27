@@ -79,7 +79,7 @@ pub trait TextMetrics: Send + Sync + 'static {
         let size_at = |target: f32, near: f32, far: f32| {
             let slope = (far - near) / FIT_PROBE_SIZE;
             (slope.is_finite() && slope > f32::EPSILON)
-                .then(|| FIT_PROBE_SIZE + (target - near) / slope)
+                .then_some(FIT_PROBE_SIZE + (target - near) / slope)
         };
         let by_width = size_at(width, near_width, far_width)?;
         let by_height = max_height.and_then(|height| size_at(height, near_height, far_height));
