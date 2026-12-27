@@ -38,6 +38,14 @@ pub enum AccessRule {
     SymbolOnlyName,
     /// A picture a reader is not told about, and not told to skip.
     UnnamedPicture,
+    /// A control that does not say the state its role is about: a box to tick with no tick to read, a slider that stands nowhere, a combobox over a list it does not name.
+    MissingState,
+    /// A set holding something it is not made of, or an item, a row or a cell outside any set.
+    Structure,
+    /// A heading more than one level deeper than the one before it.
+    HeadingOrder,
+    /// A region a reader cannot tell from another, or one of the whole surface standing inside another.
+    Landmark,
     /// Text too close in luminance to the nearest opaque fill behind it.
     Contrast,
     /// A control that is found by its edges, such as a field, a box to tick or a switch, whose edges all stand less than 3:1 from what is around them.
@@ -56,11 +64,15 @@ pub enum AccessRule {
 
 impl AccessRule {
     /// Every rule, in declaration order.
-    pub const ALL: [AccessRule; 11] = [
+    pub const ALL: [AccessRule; 15] = [
         AccessRule::UnnamedControl,
         AccessRule::UnnamedWidget,
         AccessRule::SymbolOnlyName,
         AccessRule::UnnamedPicture,
+        AccessRule::MissingState,
+        AccessRule::Structure,
+        AccessRule::HeadingOrder,
+        AccessRule::Landmark,
         AccessRule::Contrast,
         AccessRule::BoundaryContrast,
         AccessRule::TargetSize,
@@ -77,6 +89,10 @@ impl AccessRule {
             AccessRule::UnnamedWidget => "unnamed-widget",
             AccessRule::SymbolOnlyName => "symbol-only-name",
             AccessRule::UnnamedPicture => "unnamed-picture",
+            AccessRule::MissingState => "missing-state",
+            AccessRule::Structure => "structure",
+            AccessRule::HeadingOrder => "heading-order",
+            AccessRule::Landmark => "landmark",
             AccessRule::Contrast => "contrast",
             AccessRule::BoundaryContrast => "boundary-contrast",
             AccessRule::TargetSize => "target-size",
@@ -94,6 +110,10 @@ impl AccessRule {
             | AccessRule::UnnamedWidget
             | AccessRule::SymbolOnlyName
             | AccessRule::UnnamedPicture
+            | AccessRule::MissingState
+            | AccessRule::Structure
+            | AccessRule::HeadingOrder
+            | AccessRule::Landmark
             | AccessRule::Contrast
             | AccessRule::BoundaryContrast
             | AccessRule::HiddenFocusable

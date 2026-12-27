@@ -725,6 +725,10 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
             AccessRule::UnnamedWidget,
             AccessRule::BoundaryContrast,
             AccessRule::FocusIndicator,
+            AccessRule::MissingState,
+            AccessRule::Structure,
+            AccessRule::HeadingOrder,
+            AccessRule::Landmark,
         ],
     );
     put_each(

@@ -18,7 +18,7 @@ use crate::{
     Paint, Point, Rect, Role, Size, Span, Transform,
 };
 
-use super::Frame;
+use super::{Frame, structure};
 
 const OPAQUE: f32 = 0.999;
 const EPSILON: f32 = 0.5;
@@ -98,8 +98,12 @@ impl fmt::Display for Report {
 /// What takes focus, in what order, and what a reader skips are the surface's live state, which commands drawn on a raster target do not carry. A frame [captured](Frame::capture) from a canvas keeps them in its [`access`](Frame::access), so it can be checked whenever; one made from commands alone is read against the surface entered now, so call it with the frame's surface entered and before anything in it changes.
 ///
 /// - **Unnamed controls and pictures:** a control whose name is empty, and a picture (a bitmap or vector art outside every control) that is neither named nor hidden from readers.
-/// - **Unnamed widgets:** a list box, a tree, a grid, a tab list, a radio group, a dialog or a progress bar whose name is empty.
+/// - **Unnamed widgets:** a list box, a tree, a grid, a tab list, a radio group, a dialog, a progress bar or a column header whose name is empty.
 /// - **Symbol-only names:** a control activated by pressing it whose name has no letter or number in it, such as "×" or "⋯".
+/// - **Missing states:** a box to tick, a radio or a switch that does not say whether it is on, a slider or a splitter that does not say where it stands, and a combobox that does not say whether its list is showing or, while it is, which list that is.
+/// - **Structure:** something standing in a set that [is not made of it](Role::is_made_of), a rule between the items of a list among them, and an item, a row or a cell [standing in no set](Role::stands_in) of its own.
+/// - **Heading order:** a heading more than one level deeper than the one read before it. The first may be of any level.
+/// - **Landmarks:** a region a reader jumps to with the role and the name of one before it, a second main region, and a main region, a banner, a closing or a complementary one inside another region, a complementary one inside the main one aside.
 /// - **Contrast:** each run of text against the nearest opaque fill behind its center, a filled path included where its shape covers that point, with the translucent fills between them composited over it, below [`BODY_TEXT_CONTRAST`](geometry_core::BODY_TEXT_CONTRAST), or [`LARGE_TEXT_CONTRAST`](geometry_core::LARGE_TEXT_CONTRAST) for large text. A text made of several runs is judged by each, in its own ink on its own ground. Text over a picture or a gradient, and text in a disabled control, is not judged.
 /// - **Boundary contrast:** an enabled field, box to tick, switch, slider or select none of whose fills and edges stands the [`ContrastUse::ControlBoundary`] minimum from what it is drawn on, so nothing shows where it is. A control that draws nothing inside its own box is judged by the innermost box drawn around it, as a field by its frame. One drawn over a picture or a gradient is not judged, nor, as with text, one a scroll or a clip keeps out of view; one partly in view is judged by the part that shows.
 /// - **Target size:** an enabled control smaller than [`MIN_TARGET`] on a side whose 24 px circle, centered on it, reaches another target or another small target's circle, measured where a reader is told it stands: where the pointer reaches it, its drawn box and the part of its grown area it wins against the controls of its own layer, as far along each axis through its center as the pointer keeps finding it. Two small controls crowded together are each told only their own side of what lies between them, and a control a layer draws over is covered, not crowded.
@@ -130,6 +134,7 @@ pub(crate) fn check_over(
     unnamed_widgets(snapshot, &mut violations);
     symbol_only_names(snapshot, &mut violations);
     unnamed_pictures(reading, &walk, &mut violations);
+    structure::check(snapshot, &mut violations);
     contrast(snapshot, &walk, behind, &mut violations);
     boundary_contrast(snapshot, reading, &walk, behind, &mut violations);
     target_sizes(snapshot, &mut violations);
@@ -410,6 +415,7 @@ fn needs_name(role: &Role) -> bool {
             | Role::Dialog
             | Role::AlertDialog
             | Role::ProgressBar
+            | Role::ColumnHeader
     )
 }
 
@@ -1422,7 +1428,7 @@ fn distance_to_rect(x: f32, y: f32, rect: Rect) -> f32 {
     dx.hypot(dy)
 }
 
-fn describe(node: &AccessNode) -> String {
+pub(super) fn describe(node: &AccessNode) -> String {
     match node.name.trim() {
         "" => format!("an unnamed {}", node.role.as_str()),
         name => format!("{} {name:?}", node.role.as_str()),

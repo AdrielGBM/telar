@@ -356,23 +356,31 @@ the frame it left. `cargo telar test` runs it on a headless canvas.
 ## Accessibility checks
 
 Each preview and cell is checked for what would keep someone from using it, by rule: `unnamed-control`,
-`unnamed-widget`, `symbol-only-name`, `unnamed-picture`, `contrast`, `boundary-contrast`, `hidden-focusable`,
-`focus-indicator` (errors), and `target-size`, `focus-order`, `missing-lang` (warnings). An unnamed widget is a list
-box, tree, grid, tab list, radio group, dialog or progress bar with no name: give it one with `a11y_label:` or the
-component's `label`. Boundary contrast holds a field, box to tick, switch, slider or select to 3:1 against what it is
-drawn on, by its own fill or edge or by the frame drawn round it. Like text, a control is judged only where the canvas
-shows it: one a scroll or a clip keeps out of view is not judged, and one partly in view is judged by the part that
-shows. For the focus indicator each Tab stop is given focus in turn, which brings it into view in every scroll it sits
-in as Tab does, and the canvas around it compared with the same view with nothing focused, so a control far down a long
-page is judged as it is drawn on screen: the ring has to stand 3:1 from the control's fill and from what is around it,
-in one of its two bands; a list or menu is judged by the cursor on its current item, and a field pointing into a list beside it, as one over its suggestions, by its own ring. A stop that a clip still keeps out
-of view with focus on it shows nothing where the keyboard is, and is reported for it. Each stop reads only its own
-neighborhood of the two frames, and what a reader is told about the canvas is read once for the walk rather than once
-a stop, so the check of a long page grows with the number of its stops times the frame it draws, not with the square
-of the page: a page that builds only the rows its scroll shows ([virtual zones](drag-session.md#a-long-list),
-`for … virtual`) is checked in what a screenful costs. Focus goes back where it was once the check is done. The workshop's Accessibility panel shows the findings of the canvas on
-screen, and `expect_accessible()` in a play asserts there are none. A canvas with no `locale` of its own is in the
-language the app's setup chose, or else its catalog's default, in the workshop and in `cargo telar test` alike.
+`unnamed-widget`, `symbol-only-name`, `unnamed-picture`, `missing-state`, `structure`, `heading-order`, `landmark`,
+`contrast`, `boundary-contrast`, `hidden-focusable`, `focus-indicator` (errors), and `target-size`, `focus-order`,
+`missing-lang` (warnings). An unnamed widget is a list box, tree, grid, tab list, radio group, dialog, progress bar
+or column header with no name: give it one with `a11y_label:` or the component's `label`. A missing state is a box
+to tick that does not say whether it is on, a slider that does not say where it stands, or a combobox showing a list
+it does not point at. Structure holds a set to what it is made of and an item to a set of its own: a `role:list`
+holds `role:listitem`s and nothing else a reader is told, so a rule between them is hidden with `a11y:hidden`. A
+heading goes at most one level deeper than the one before it, the first at any level. Landmarks, the regions a
+reader jumps between, are told apart by their role and name, and a surface has one main region, inside no other.
+Boundary contrast holds a field, box to tick, switch, slider or select to 3:1 against what it is drawn on, by its
+own fill or edge or by the frame drawn round it. Like text, a control is judged only where the canvas shows it: one
+a scroll or a clip keeps out of view is not judged, and one partly in view is judged by the part that shows. For the
+focus indicator each Tab stop is given focus in turn, which brings it into view in every scroll it sits in as Tab
+does, and the canvas around it compared with the same view with nothing focused, so a control far down a long page
+is judged as it is drawn on screen: the ring has to stand 3:1 from the control's fill and from what is around it, in
+one of its two bands; a list or menu is judged by the cursor on its current item, and a field pointing into a list
+beside it, as one over its suggestions, by its own ring. A stop that a clip still keeps out of view with focus on it
+shows nothing where the keyboard is, and is reported for it. Each stop reads only its own neighborhood of the two
+frames, and what a reader is told about the canvas is read once for the walk rather than once a stop, so the check
+of a long page grows with the number of its stops times the frame it draws, not with the square of the page: a page
+that builds only the rows its scroll shows ([virtual zones](drag-session.md#a-long-list), `for … virtual`) is
+checked in what a screenful costs. Focus goes back where it was once the check is done. The workshop's Accessibility
+panel shows the findings of the canvas on screen, and `expect_accessible()` in a play asserts there are none. A
+canvas with no `locale` of its own is in the language the app's setup chose, or else its catalog's default, in the
+workshop and in `cargo telar test` alike.
 
 A preview that breaks a rule on purpose, such as a dense layout with small targets, says so, and the checks leave
 that rule out: `.a11y_ignore(&[Rule::TargetSize])` in Rust.

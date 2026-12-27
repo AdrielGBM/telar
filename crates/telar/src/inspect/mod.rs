@@ -4,6 +4,7 @@
 
 pub mod a11y;
 pub(crate) mod frame;
+mod structure;
 
 pub use frame::{Frame, FrameAccess};
 pub use ui_core::accessibility::{FrameReading, snapshot};

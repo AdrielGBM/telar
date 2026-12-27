@@ -456,6 +456,10 @@ wire_enum!(AccessRule {
     UnnamedWidget = 8,
     BoundaryContrast = 9,
     FocusIndicator = 10,
+    MissingState = 11,
+    Structure = 12,
+    HeadingOrder = 13,
+    Landmark = 14,
 });
 wire_struct!(AccessViolation {
     rule,
