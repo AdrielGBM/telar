@@ -20,9 +20,9 @@ let rows = signal(None::<VirtualRows<u32>>);
 [view]
 col gap:10 width:100%
     row gap:8 wrap
-        button label:"Note 40" on_press:(|_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) })
-        button label:"Note 250" on_press:(|_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) })
-        button label:"Note 399" variant:outline on_press:(|_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) })
+        button label:"Note 40" on_press:(|_| if let Some(rows) = rows.get() { rows.go_to(&40, RowAlign::Nearest, 8.0); })
+        button label:"Note 250 in the middle" on_press:(|_| if let Some(rows) = rows.get() { rows.go_to(&250, RowAlign::Center, 0.0); })
+        button label:"The last note" variant:outline on_press:(|_| if let Some(rows) = rows.get() { rows.go_to(&399, RowAlign::Start, 0.0); })
     scroll height:200 width:100% a11y_label:"Notes to bring into view"
         for note in $notes key note.id virtual estimated_height:64 overscan:96 rows:rows
             col width:100% pad_x:12 pad_y:10 gap:4 stroke:$theme.border

@@ -669,7 +669,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         if let Line::Entry(index) = line
             && self.focus_shows()
         {
-            self.places.reveal(index);
+            self.places.show(index);
         }
     }
 
@@ -692,7 +692,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             self.cursor.set(Some(stop));
         }
         if let Line::Entry(index) = to {
-            self.places.reveal(index);
+            self.places.show(index);
         }
     }
 

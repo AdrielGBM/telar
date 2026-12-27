@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ReadSignal, RowGroup, RowItem, RunMotion, RwSignal,
-    ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, ReadSignal, RowAlign, RowGroup, RowItem, RunMotion,
+    RwSignal, ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -230,9 +230,9 @@ impl RowPlaces {
         )
     }
 
-    /// Scrolls the least distance down or up that brings row `index` fully into view below the header. Worked out from where the row stands rather than from a node, because it may not be built; a measured row not yet built is followed again once it is.
-    pub(crate) fn reveal(&self, index: usize) {
-        self.rows.reveal(index, 0.0);
+    /// Scrolls the least distance down or up that brings row `index` fully into view below the header, built or not.
+    pub(crate) fn show(&self, index: usize) {
+        self.rows.go_to_index(index, RowAlign::Nearest, 0.0);
     }
 
     /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.

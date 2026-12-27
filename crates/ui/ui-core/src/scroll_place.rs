@@ -3,6 +3,7 @@
 //! Worked out once each layout pass has published, from Telar's own layout, and asked of the scroll the way any other scroll is, so every target keeps the same place: a document is asked for the offset as it is for a dragged bar, and the browser's own anchoring is turned off for Telar's boxes.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::Rect;
@@ -90,6 +91,17 @@ impl Seen {
     }
 }
 
+/// Where whoever is bringing something into a view put it, for as long as nobody else moves it.
+#[derive(Clone)]
+pub(crate) struct Heading(Rc<Cell<f32>>);
+
+impl Heading {
+    /// The view was put at `y` for what is being brought into it.
+    pub(crate) fn reach(&self, y: f32) {
+        self.0.set(y);
+    }
+}
+
 /// What one scroll keeps about where its view stays.
 pub(crate) struct ScrollPlace {
     content: Cell<Option<NodeId>>,
@@ -104,6 +116,8 @@ pub(crate) struct ScrollPlace {
     seen: Cell<Option<Seen>>,
     /// Where a list put the view ahead of the layout its change of items brings, until that layout: whether it is at the end is not known before.
     ahead: Cell<Option<f32>>,
+    /// Where the last to bring something into the view has it.
+    heading: RefCell<Option<Heading>>,
 }
 
 impl ScrollPlace {
@@ -119,6 +133,30 @@ impl ScrollPlace {
             anchor: RefCell::new(None),
             seen: Cell::new(None),
             ahead: Cell::new(None),
+            heading: RefCell::new(None),
+        }
+    }
+
+    /// Takes over from whoever was bringing something into the view, which is at `y`.
+    pub(crate) fn head(&self, y: f32) -> Heading {
+        let heading = Heading(Rc::new(Cell::new(y)));
+        *self.heading.borrow_mut() = Some(heading.clone());
+        heading
+    }
+
+    /// Whether the view, at `y`, is where `heading` has it: not once another took over or anything but the layout moved the view.
+    pub(crate) fn is_heading(&self, heading: &Heading, y: f32) -> bool {
+        let current = self.heading.borrow();
+        let holds = |current: &Heading| Rc::ptr_eq(&current.0, &heading.0);
+        current.as_ref().is_some_and(holds) && heading.0.get() == y
+    }
+
+    /// Notes that the layout moved the view from `from` to `to`, which takes nothing brought into it anywhere else.
+    pub(crate) fn laid_at(&self, from: f32, to: f32) {
+        if let Some(heading) = &*self.heading.borrow()
+            && heading.0.get() == from
+        {
+            heading.reach(to);
         }
     }
 
@@ -141,6 +179,12 @@ impl ScrollPlace {
     /// The view is asked to go to the end before it is laid out: it opens there, kept place or not.
     pub(crate) fn open_at_end(&self) {
         *self.asked.borrow_mut() = Some(OpenAt::End);
+        *self.heading.borrow_mut() = None;
+    }
+
+    /// Leaves the view where it is as it opens: something was brought into it before it was laid out.
+    pub(crate) fn forget_opening(&self) {
+        *self.asked.borrow_mut() = None;
     }
 
     /// Says whether the view follows its end at all, letting go of it where it no longer does.
@@ -183,6 +227,7 @@ impl ScrollPlace {
 
     /// Notes that `list` moved the view from `from` to `to` as its rows moved, which was no scroll of the reader's: an anchor inside it moved with them.
     pub(crate) fn carried(&self, list: NodeId, from: f32, to: f32) {
+        self.laid_at(from, to);
         let Some(seen) = self.seen.get().filter(|seen| seen.offset_y == from) else {
             return;
         };
@@ -325,6 +370,7 @@ pub(crate) fn after_layout(viewport: &ScrollViewport) {
     if place.is_following() {
         if !place.held.get() && !at_end(down, y) {
             viewport.command(x, down.end());
+            place.laid_at(y, down.end());
         }
         *place.anchor.borrow_mut() = None;
         place.seen.set(None);
@@ -342,6 +388,7 @@ pub(crate) fn after_layout(viewport: &ScrollViewport) {
         {
             if let Some(to) = place.kept_offset(down, y) {
                 viewport.command(x, to);
+                place.laid_at(y, to);
             }
             let y = viewport.peek_offset().1;
             place.stay_or_choose(viewport, Rect::new(x, y, rect.width, rect.height));

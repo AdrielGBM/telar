@@ -1,6 +1,5 @@
 //! [`VirtualList`]: a reactive list that builds only the rows inside its viewport, plus an overscan band.
 
-use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Tween;
 use platform_core::Event;
@@ -35,6 +34,11 @@ use crate::reactive_list::{Churn, ReactiveList};
 use crate::row_keys::{Occurrences, hash_key};
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
+
+mod going;
+
+pub use going::RowAlign;
+use going::{Asked, Going};
 
 /// How far the view may stand above the list and still be read as at its top: what a document rounding its offset leaves.
 const TOP_EDGE_SLACK: f32 = 1.0;
@@ -407,6 +411,9 @@ impl VirtualList {
         + 'static,
     ) -> Result<Self, LayoutError> {
         let folds = motion.folds();
+        if let Some(folds) = &folds {
+            rows.folds.get_or_init(|| Rc::clone(folds));
+        }
         let items = adopted_items(&rows, source, group, key, folds.clone());
         let slots = window_slots(&rows, overscan, items, folds.clone());
         let handle = Rc::clone(&rows);
@@ -972,8 +979,10 @@ pub(crate) struct Rows {
     measured: Option<Measured>,
     /// Bumped whenever a height or how many rows there are changes, so what is worked out from where they stand is worked out again.
     revision: RwSignal<u64>,
-    /// A row asked to be brought into view before it had been measured, and the margin it asked for.
-    pending: Cell<Option<(usize, f32)>>,
+    /// The runs of rows the list opens and shuts, when it plays them.
+    folds: OnceCell<Rc<Folds>>,
+    /// The row the view is on its way to.
+    going: RwSignal<Option<Rc<Going>>>,
     settling: Cell<bool>,
 }
 
@@ -1101,20 +1110,30 @@ impl<K> VirtualRows<K> {
         self.rows.is_measured(index)
     }
 
-    /// Scrolls the least distance that brings row `index` fully into view, leaving `margin` px at the edge it arrived from: [`ScrollViewport::reveal`] for a row that may not be built.
+    /// Scrolls to the row `key` names, built or not, so it stands where `align` says with `margin` px left between it and the edge it is brought to, then brings the scroll the list is in the same way into every scroll around that one: whole, or as far as the row where it is taller than the view around it. Neither the focus nor any selection moves.
     ///
-    /// A row not yet measured is brought to where its estimate puts it, and brought into view again once it has been built and measured, so a row taller than guessed does not end up half below the edge. In a measured list, a reveal asked for before the viewport is laid out waits for the first measurement.
+    /// The view goes no further than the content does, and stops below a [header](Self::under_header) and inside the [arrival margin](ScrollViewport::arrival_margin). A row taller than what is left shows its start, and the margin gives way where the row and it do not both fit.
+    ///
+    /// Answers `false` for a row the list does not have. One that comes into the list with the writes this is called among, in the same handler or [`batch`], is gone to as they land all the same.
+    ///
+    /// The row is held to until everything the view shows there has been measured: brought again as the rows around it are built and turn out taller or shorter than guessed, or as other rows come and go. It is let go of when the reader or the app scrolls, when another row is gone to and when the row leaves the list. Asked for before the list is laid out, it is where the view opens.
     ///
     /// Doesn't subscribe to the scroll offset, for the reason [`ScrollViewport::reveal_rect`] gives.
-    pub fn reveal(&self, index: usize, margin: f32) {
-        let rows = &self.rows;
-        if index >= self.len() {
-            rows.pending.set(None);
-            return;
-        }
-        rows.pending
-            .set((!rows.is_measured(index)).then_some((index, margin)));
-        rows.bring_into_view(index, margin);
+    pub fn go_to(&self, key: &K, align: RowAlign, margin: f32) -> bool
+    where
+        K: Hash,
+    {
+        self.ask(Asked::Key(hash_key(key)), align, margin)
+    }
+
+    /// [`go_to`](Self::go_to) for the row standing at `index`, held by its key from then on. Called among writes to the items, `index` counts the rows as those leave them.
+    pub fn go_to_index(&self, index: usize, align: RowAlign, margin: f32) -> bool {
+        self.ask(Asked::Index(index), align, margin)
+    }
+
+    fn ask(&self, row: Asked, align: RowAlign, margin: f32) -> bool {
+        self.rows.go(row, align, margin);
+        self.rows.has(row)
     }
 
     /// Keeps the rows `keys` names built wherever the view is scrolled, besides the rows on screen: what a control needs of the row it points a reader at, which has to exist for the reader to hear it, and an editor of the row it is open in. Called once for each thing that needs rows kept: every row any of them names is built, and each stops keeping its own as the owner it was made under is disposed.
@@ -1180,7 +1199,10 @@ impl<K> VirtualRows<K> {
                             (Rc::clone(&rows), Rc::clone(&named), name.clone());
                         move || {
                             let key = named.borrow().get(&name).copied();
-                            key.is_some_and(|key| rows.reveal_key_at_start(key))
+                            key.map(Asked::Key).is_some_and(|row| {
+                                rows.go(row, RowAlign::Start, 0.0);
+                                rows.has(row)
+                            })
                         }
                     };
                     let registration = register_page_anchor(&name, reveal);
@@ -1225,7 +1247,8 @@ impl Rows {
             copies: RefCell::default(),
             measured,
             revision: signal(0),
-            pending: Cell::new(None),
+            folds: OnceCell::new(),
+            going: signal(None),
             settling: Cell::new(false),
         })
     }
@@ -1293,7 +1316,6 @@ impl Rows {
             (RowHeights::Each(_), None) => unreachable!("only a measured list keeps each height"),
         }
         *self.keys.borrow_mut() = keys;
-        self.pending.set(None);
         self.moved();
     }
 
@@ -1385,12 +1407,13 @@ impl Rows {
     }
 
     /// Takes `list` for the box the rows stand in, and follows where it starts in the scroll's content: a list drawn below a heading or anything else in the same scroll finds the rows on screen from its own top, not from the content's.
-    fn stand_in(&self, list: NodeId) {
+    fn stand_in(self: &Rc<Self>, list: NodeId) {
         self.list.set(Some(list));
         let origin = self.origin;
         let Some(rect) = layout_signal(list) else {
             return;
         };
+        self.keep_going(list);
         effect(move || {
             let padding = layout_reactive::box_model(list).map_or(0.0, |list| list.padding.top);
             let top = rect.get().y + padding;
@@ -1502,7 +1525,7 @@ impl Rows {
                 self.moved();
             });
         }
-        self.follow_pending();
+        self.follow_going();
         self.follow_estimate();
     }
 
@@ -1515,7 +1538,10 @@ impl Rows {
             return;
         }
         let rows = Rc::clone(self);
-        after_settle(move || rows.retarget());
+        after_settle(move || {
+            rows.retarget();
+            rows.follow_going();
+        });
     }
 
     /// Stands every unmeasured row at the mean of the measured ones to the whole pixel, which is where layout puts a gap so the index and the layout keep agreeing, moving the offset by however far that moved the rows above the first one on screen, so that row stays put. A mean that has moved less than [`ESTIMATE_TOLERANCE`] (and a pixel) from the estimate is left, which is what keeps measuring the rows this brings on screen from nudging the estimate back and forth.
@@ -1544,26 +1570,6 @@ impl Rows {
             }
             self.moved();
         });
-        if let Some((index, margin)) = self.pending.get() {
-            self.bring_into_view(index, margin);
-        }
-    }
-
-    /// Brings a pending row into view again once the measurements landing now have all reached it.
-    fn follow_pending(self: &Rc<Self>) {
-        if self.pending.get().is_none() || self.settling.replace(true) {
-            return;
-        }
-        let rows = Rc::clone(self);
-        after_settle(move || {
-            rows.settling.set(false);
-            if let Some((index, margin)) = rows.pending.get() {
-                if rows.is_measured(index) {
-                    rows.pending.set(None);
-                }
-                rows.bring_into_view(index, margin);
-            }
-        });
     }
 
     /// The anchors in `named` whose rows stand somewhere else in the content than `placed` remembers, or in a view of another height or margin, `view`, remembering where each stands now: the ones an arrival at them has to follow.
@@ -1586,35 +1592,11 @@ impl Rows {
             .collect()
     }
 
-    /// Brings the row whose key hashes to `key` to the top of the view, below the header and the arrival margin, then the view to the top of every scroll around it. `false` while the row is not among the rows or the views have not been laid out.
-    fn reveal_key_at_start(&self, key: u64) -> bool {
-        let Some(index) = self.keys.borrow().place(key) else {
-            return false;
-        };
-        let top = self.top() + self.heights.borrow().offset_of(index) - self.covered();
-        self.viewport.reveal_top_at_start(top).is_some()
-            && crate::page_anchor::reveal(self.viewport.area())
-    }
-
-    fn bring_into_view(&self, index: usize, margin: f32) {
-        if self.viewport.rect().peek().height <= 0.0 {
-            return;
+    /// Has the runs of rows opening and shutting stand where they were going to at once: a view that moves is not one to watch them in.
+    fn settle_folds(&self) {
+        if let Some(folds) = self.folds.get() {
+            folds.settle();
         }
-        let (top, height) = {
-            let heights = self.heights.borrow();
-            (
-                self.top() + heights.offset_of(index) - self.covered(),
-                heights.height(index),
-            )
-        };
-        let (x, y) = self.viewport.peek_offset();
-        if let Some(furthest) = self.viewport.max_offset_y()
-            && y > furthest
-        {
-            self.viewport.scroll_to(x, furthest);
-        }
-        self.viewport
-            .reveal_rect(Rect::new(x, top, 0.0, height + self.covered()), margin);
     }
 }
 

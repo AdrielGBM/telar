@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::test_support::tick_at;
+use geometry_core::Rect;
 use layout_core::AvailableSpace;
 use motion_core::{Easing, tween};
 use renderer_core::RectStyle;

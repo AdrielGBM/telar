@@ -1,3 +1,4 @@
+use geometry_core::Rect;
 use layout_core::AvailableSpace;
 use platform_core::AccessNode;
 use renderer_core::RectStyle;

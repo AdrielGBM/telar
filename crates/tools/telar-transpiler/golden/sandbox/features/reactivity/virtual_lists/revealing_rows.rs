@@ -37,9 +37,9 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
 
     let __col_0 = {
         let __row_0 = {
-            let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) } }).build())?;
-            let __node_1 = button(ButtonProps::props().label("Note 250").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) } }).build())?;
-            let __node_2 = button(ButtonProps::props().label("Note 399").variant(::telar::__markup::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) } }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Note 40").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.go_to(&40, RowAlign::Nearest, 8.0); } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Note 250 in the middle").on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.go_to(&250, RowAlign::Center, 0.0); } }).build())?;
+            let __node_2 = button(ButtonProps::props().label("The last note").variant(::telar::__markup::kw::outline).on_press({ let rows = rows.clone(); move |_| if let Some(rows) = rows.get() { rows.go_to(&399, RowAlign::Start, 0.0); } }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(8.0).wrap(), children![__node_0, __node_1, __node_2])?
         };
         let __node_3 = {

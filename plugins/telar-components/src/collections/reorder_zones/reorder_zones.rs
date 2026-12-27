@@ -12,8 +12,8 @@ use telar::{
     Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, Chord,
     ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession,
     DropArea, DropAreaId, DropPlace, KeptHandler, Key, LayoutError, LayoutItem, LayoutStyle, Memo,
-    NamedKey, NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowItem,
-    RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows,
+    NamedKey, NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowAlign,
+    RowItem, RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList, VirtualRows,
     after_settle, box_item, chord_pressed, effect,
     focus::{self, FocusId, Role, SetPosition},
     layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
@@ -844,7 +844,7 @@ impl<P: Clone + 'static> Group<P> {
             Extent::Built(_) => None,
         });
         if let Some(rows) = rows {
-            rows.reveal(slot.index, 0.0);
+            rows.go_to_index(slot.index, RowAlign::Nearest, 0.0);
         }
         let group = Rc::downgrade(self);
         after_settle(move || {

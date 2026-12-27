@@ -801,7 +801,11 @@ impl ScrollCore {
     /// `peek` on both, and not for tidiness: this runs while the app is dispatching, and a reactive read here would subscribe whatever is running to an offset it is about to be told again.
     fn follow(&mut self, x: f32, y: f32) {
         // Where the content is beats where this widget was about to ask it to be: a fling is a scroll reported a frame late, and a stale request stops it dead.
-        self.commanded.set(None);
+        let asked = self.commanded.take();
+        // The surface went where it was asked to, to the pixel it rounds an offset to.
+        if asked.is_some_and(|asked| (asked.y - y).abs() <= 1.0) {
+            self.place.laid_at(self.scroll_y.peek(), y);
+        }
         self.snap.reported(x, y);
         if self.scroll_x.peek() != x {
             self.scroll_x.set(x);
@@ -1022,8 +1026,10 @@ impl ScrollCore {
         if self.scroll_x.peek() != clamped_x {
             self.scroll_x.set(clamped_x);
         }
-        if self.scroll_y.peek() != clamped_y {
+        let y = self.scroll_y.peek();
+        if y != clamped_y {
             self.scroll_y.set(clamped_y);
+            self.place.laid_at(y, clamped_y);
         }
     }
 
@@ -1409,6 +1415,25 @@ impl ScrollViewport {
         self.place.keep(list, row, self.set_y.peek());
     }
 
+    /// Takes over from whoever was bringing something into the view, from where it is now.
+    pub(crate) fn head(&self) -> crate::scroll_place::Heading {
+        self.place.head(self.set_y.peek())
+    }
+
+    /// Whether the view is where `heading` has it, as [`ScrollPlace::is_heading`](crate::scroll_place::ScrollPlace::is_heading) says.
+    pub(crate) fn is_heading(&self, heading: &crate::scroll_place::Heading) -> bool {
+        self.place.is_heading(heading, self.set_y.peek())
+    }
+
+    /// Subscribes the caller to where the view and its content are laid out, and to how far short of its edges a reveal stops.
+    pub(crate) fn follow_layout(&self) {
+        self.rect.get();
+        self.arrival.get();
+        if let Some(extent) = self.extent.get() {
+            extent.get();
+        }
+    }
+
     /// Whether the view comes to rest at snap points, which keep the item it rests at in view by themselves.
     pub(crate) fn snaps(&self) -> bool {
         self.snap.snap().is_some()
@@ -1472,20 +1497,31 @@ impl ScrollViewport {
             return None;
         }
         let margin = self.arrival.get();
-        let at_x = self.set_x.peek();
-        let to_left = item.x - margin.left;
-        let to_right = item.x + item.width - viewport.width + margin.right;
-        let x = match self.peek_direction() {
-            Direction::Ltr if to_left < at_x => to_left,
-            Direction::Ltr if to_right > at_x => to_right.min(to_left),
-            Direction::Rtl if to_right > at_x => to_right,
-            Direction::Rtl if to_left < at_x => to_left.max(to_right),
-            _ => at_x,
-        };
-        let (across, down) = self.bounds();
-        let target = (across.clamp(x), down.clamp(item.y - margin.top));
+        let target = (
+            self.across_to(item),
+            self.bounds().1.clamp(item.y - margin.top),
+        );
         self.scroll_to(target.0, target.1);
         Some(target)
+    }
+
+    /// The offset across that brings `item` into view, the least distance from where it is now, a place wider than the view shown from the side the text starts from.
+    pub(crate) fn across_to(&self, item: Rect) -> f32 {
+        let (margin, view, at) = (
+            self.arrival.peek(),
+            self.rect.peek().width,
+            self.set_x.peek(),
+        );
+        let to_left = item.x - margin.left;
+        let to_right = item.x + item.width - view + margin.right;
+        let x = match self.peek_direction() {
+            Direction::Ltr if to_left < at => to_left,
+            Direction::Ltr if to_right > at => to_right.min(to_left),
+            Direction::Rtl if to_right > at => to_right,
+            Direction::Rtl if to_left < at => to_left.max(to_right),
+            _ => at,
+        };
+        self.bounds().0.clamp(x)
     }
 
     /// Scrolls so the middle of `item` is at the middle of the view, as far as the content allows: where a strip keeps the item chosen in it, whichever way it reads. The middle is that of the view the [`arrival_margin`](Self::arrival_margin) leaves.
@@ -1520,17 +1556,6 @@ impl ScrollViewport {
         );
         self.scroll_to(target.0, target.1);
         Some(target)
-    }
-
-    /// [`reveal_at_start`](Self::reveal_at_start) down the view only, for a part of the content no node stands for that starts `top` px down it: a row a virtual list has not built. `None` before the viewport is laid out.
-    pub(crate) fn reveal_top_at_start(&self, top: f32) -> Option<f32> {
-        if self.rect.get().height <= 0.0 {
-            return None;
-        }
-        let margin = self.arrival.get();
-        let y = self.bounds().1.clamp(top - margin.top);
-        self.scroll_to(self.set_x.peek(), y);
-        Some(y)
     }
 
     /// The furthest down the view can be scrolled, from the content as last laid out, or `None` before the content and the viewport have been.
@@ -1635,6 +1660,11 @@ impl ScrollViewport {
     /// Zero unless declared ([`LayoutScrollArea::arrival_margin`], [`ScrollPage::arrival_margin`](crate::ScrollPage::arrival_margin), `scroll arrival_margin:` in a view) or, for a page, derived from the layers fixed over it.
     pub fn arrival_margin(&self) -> Insets {
         self.arrival.get()
+    }
+
+    /// [`arrival_margin`](Self::arrival_margin) without subscribing.
+    pub(crate) fn peek_arrival_margin(&self) -> Insets {
+        self.arrival.peek()
     }
 
     /// The live viewport rect; its `width`/`height` are the visible window's size.
@@ -1856,6 +1886,7 @@ impl LayoutScrollArea {
             let viewport = leaf.rect;
             let (scroll_x, scroll_y) = (scroll_x, scroll_y);
             let commanded = commanded.clone();
+            let settled = Rc::clone(&place);
             let read_as = Cell::new(None);
             effect(move || {
                 let vp = viewport.get();
@@ -1865,6 +1896,7 @@ impl LayoutScrollArea {
                 if vp.height <= 0.0 || content.height <= 0.0 {
                     return;
                 }
+                let y = scroll_y.peek();
                 if let Some((was, before)) = read_as.get().filter(|(was, _)| *was != direction) {
                     let mirrored = mirrored_across(before, vp.width);
                     let along = travels(vp, before, was).0.along(scroll_x.peek());
@@ -1879,17 +1911,19 @@ impl LayoutScrollArea {
                             down.clamp(scroll_y.peek()),
                         ),
                     );
+                    settled.laid_at(y, scroll_y.peek());
                     return;
                 }
                 read_as.set(Some((direction, content)));
                 let (across, down) = travels(vp, content, direction);
                 // `peek`, not `get`: this effect writes those signals, and reading them would re-run it for its own correction.
-                let (x, y) = (across.clamp(scroll_x.peek()), down.clamp(scroll_y.peek()));
+                let (x, to) = (across.clamp(scroll_x.peek()), down.clamp(y));
                 if scroll_x.peek() != x {
                     scroll_x.set(x);
                 }
-                if scroll_y.peek() != y {
-                    scroll_y.set(y);
+                if y != to {
+                    scroll_y.set(to);
+                    settled.laid_at(y, to);
                 }
                 if let Some(asked) = commanded.get() {
                     commanded.set(Some(ScrollTo {

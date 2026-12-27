@@ -216,7 +216,7 @@ mod measured {
             660.0,
             "a row stands below what is above the list"
         );
-        list.rows.reveal(40, 0.0);
+        list.rows.go_to_index(40, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(
             list.on_screen(40) + 20.0,
@@ -361,12 +361,12 @@ mod measured {
     }
 
     #[test]
-    fn reveal_brings_an_unbuilt_row_into_view_and_follows_it_once_measured() {
+    fn going_to_an_unbuilt_row_brings_it_into_view_and_follows_it_once_measured() {
         let heights = (0..2000).map(|at| if at == 700 { 150.0 } else { 20.0 });
         let list = Mounted::new(numbered(heights), 20.0, 40.0);
         assert!(!list.rows.is_measured(700));
 
-        list.rows.reveal(700, 0.0);
+        list.rows.go_to_index(700, RowAlign::Nearest, 0.0);
         list.settle();
 
         assert!(list.rows.is_measured(700));
@@ -384,7 +384,7 @@ mod measured {
         );
 
         let before = list.offset();
-        list.rows.reveal(700, 0.0);
+        list.rows.go_to_index(700, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(
             list.offset(),
@@ -392,7 +392,7 @@ mod measured {
             "a row already in view stays where it is"
         );
 
-        list.rows.reveal(3, 0.0);
+        list.rows.go_to_index(3, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(
             list.on_screen(3),
@@ -412,7 +412,7 @@ mod measured {
         assert_eq!(list.rows.row_at(10.0), 0, "an offset in the header");
         assert_eq!(list.rows.row_at(HEADER + 45.0), 2);
 
-        list.rows.reveal(700, 0.0);
+        list.rows.go_to_index(700, RowAlign::Nearest, 0.0);
         list.settle();
         let row = list.laid_out(700);
         assert_eq!(
@@ -421,7 +421,7 @@ mod measured {
             "brought in from above, it stops at the bottom edge"
         );
 
-        list.rows.reveal(3, 0.0);
+        list.rows.go_to_index(3, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(
             list.on_screen(3),
@@ -451,7 +451,7 @@ mod measured {
         assert_eq!(list.laid_out(0).width, WIDTH - 2.0 * PAD);
         assert_eq!(list.rows.offset_of(3), list.laid_out(3).y);
 
-        list.rows.reveal(700, 0.0);
+        list.rows.go_to_index(700, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(list.on_screen(700) + 20.0, VIEW);
         let built = list.built();
@@ -461,7 +461,7 @@ mod measured {
         });
         assert_eq!(shown.count(), 10, "header {header}: {built:?}");
 
-        list.rows.reveal(3, 0.0);
+        list.rows.go_to_index(3, RowAlign::Nearest, 0.0);
         list.settle();
         let covered = if header > 0.0 { PAD + header } else { 0.0 };
         assert_eq!(list.on_screen(3), covered);
@@ -551,7 +551,7 @@ mod measured {
         let list = Mounted::new(numbered(heights), 40.0, 400.0);
         assert_eq!(list.rows.offset_of(8), 0.0);
 
-        list.rows.reveal(11, 0.0);
+        list.rows.go_to_index(11, RowAlign::Nearest, 0.0);
         list.settle();
         assert_eq!(list.offset(), 0.0, "all of them fit in the view");
     }
@@ -576,7 +576,7 @@ mod measured {
     fn a_row_revealed_while_the_estimate_moves_still_ends_in_view() {
         let heights = (0..2000).map(|at| if at < 8 { 20.0 } else { 60.0 });
         let list = Mounted::new(numbered(heights), 20.0, 40.0);
-        list.rows.reveal(1500, 0.0);
+        list.rows.go_to_index(1500, RowAlign::Nearest, 0.0);
         list.settle();
         let row = list.laid_out(1500);
         assert_eq!(list.on_screen(1500) + row.height, VIEW);
@@ -585,7 +585,7 @@ mod measured {
     #[test]
     fn the_last_row_revealed_after_guessing_too_tall_ends_at_the_bottom_edge() {
         let list = Mounted::new(numbered(std::iter::repeat_n(20.0, 500)), 100.0, 40.0);
-        list.rows.reveal(499, 0.0);
+        list.rows.go_to_index(499, RowAlign::Nearest, 0.0);
         list.settle();
         let row = list.laid_out(499);
         assert_eq!(list.on_screen(499) + row.height, VIEW);
@@ -1692,16 +1692,16 @@ mod of_either_kind {
     fn a_row_brought_into_view_stands_whole_in_it_below_the_header() {
         for (kind, make) in KINDS {
             let list = mounted(make, 1_000, 30.0);
-            list.rows.reveal(700, 0.0);
+            list.rows.go_to_index(700, RowAlign::Nearest, 0.0);
             settle();
             assert_eq!(list.on_screen(700), VIEW - ROW, "{kind}: from above");
 
-            list.rows.reveal(3, 0.0);
+            list.rows.go_to_index(3, RowAlign::Nearest, 0.0);
             settle();
             assert_eq!(list.on_screen(3), 30.0, "{kind}: from below");
 
             let before = list.viewport.peek_offset();
-            list.rows.reveal(5, 0.0);
+            list.rows.go_to_index(5, RowAlign::Nearest, 0.0);
             settle();
             assert_eq!(list.viewport.peek_offset(), before, "{kind}: already there");
         }

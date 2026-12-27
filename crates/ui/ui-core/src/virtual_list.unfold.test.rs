@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::test_support::tick_at;
-use geometry_core::{Color, Point, Transform};
+use geometry_core::{Color, Point, Rect, Transform};
 use layout_core::AvailableSpace;
 use motion_core::{Easing, tween};
 use renderer_core::{DrawCommand, Paint, RectStyle, ShapeStyle};

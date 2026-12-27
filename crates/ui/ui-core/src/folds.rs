@@ -254,7 +254,7 @@ impl Folds {
         // A change taller than the view, every branch of a tree opened at once say, fills the view in a fraction of the motion and would keep every row it touched in the runs' books on every frame: it comes and goes at once instead.
         let band = band.filter(|(top, bottom)| !still && changed <= bottom - top);
         let Some((top, bottom)) = band else {
-            self.finish(|_| true);
+            self.settle();
             return;
         };
         let placed: HashMap<u64, usize> =
@@ -371,6 +371,11 @@ impl Folds {
         with_owner(Some(fold.owner), || {
             Mount::following(Transition::collapse(self.tween), fold.progress)
         })
+    }
+
+    /// Has every run stand where it was going to at once.
+    pub(crate) fn settle(&self) {
+        self.finish(|_| true);
     }
 
     /// Lets go every run `done` picks, its rows standing whole if it opened and gone if it shut.
