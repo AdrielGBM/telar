@@ -2,7 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_baker::{ICONS_NOTICE_FILENAME, ProblemKind, bake_package, read_icon_record};
+use telar_baker::{
+    ICONS_NOTICE_FILENAME, Origin, ProblemKind, Severity, bake_package, read_icon_record,
+};
 use telar_project::{AssetContext, TelarManifest, read_index, static_name_for_path};
 
 const VERSION: &str = "0.2.1";
@@ -320,4 +322,32 @@ fn a_manifest_that_does_not_parse_fails_the_bake_instead_of_baking_with_defaults
         "{problem:?}"
     );
     assert_eq!(problem.file, root.join("telar.toml"));
+}
+
+#[test]
+fn a_stroke_asked_of_an_icon_drawn_in_fills_is_a_warning_on_its_line() {
+    let root = package_with(
+        "stroked",
+        "baked",
+        "default_set = \"demo\"\n",
+        "[view]\ncol\n    icon name:\"demo:line\" stroke_width:1 stroke_in_pixels:true\n    icon name:\"demo:home\"\n    icon name:\"home\" stroke_in_pixels:true\n",
+    );
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
+    let [problem] = report.problems.as_slice() else {
+        panic!("one problem expected: {:?}", report.problems);
+    };
+    assert_eq!(problem.severity(), Severity::Warning);
+    assert!(
+        matches!(problem.origin(), Some(Origin::Line(5))),
+        "{problem}"
+    );
+    let said = problem.to_string();
+    assert!(
+        said.contains("`stroke_in_pixels`") && said.contains("`demo:home`"),
+        "{said}"
+    );
 }

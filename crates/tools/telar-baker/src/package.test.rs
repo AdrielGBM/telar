@@ -205,17 +205,19 @@ fn an_asset_that_does_not_decode_is_an_error_naming_it_while_the_rest_still_bake
 }
 
 #[test]
-fn a_stroke_width_on_an_svg_that_bakes_to_pixels_is_a_warning_on_its_line() {
+fn a_stroke_asked_of_artwork_that_has_none_is_a_warning_on_its_line() {
     const BLURRED: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><path d="M1 1 L9 9" stroke="#000" filter="url(#b)"/></svg>"##;
+    const STROKED: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M1 1 L9 9" stroke="currentColor"/></svg>"##;
     let root = temp_dir("bake_stroked");
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::create_dir_all(root.join("assets")).unwrap();
     std::fs::write(root.join("assets/badge.svg"), ICON_SVG).unwrap();
+    std::fs::write(root.join("assets/line.svg"), STROKED).unwrap();
     std::fs::write(root.join("assets/blurred.svg"), BLURRED).unwrap();
     let view = root.join("src/view.rsx");
     std::fs::write(
         &view,
-        "[view]\ncol\n    svg src:\"badge.svg\" stroke_width:1\n    svg src:\"blurred.svg\"\n    svg src:\"blurred.svg\" stroke_width:1\n",
+        "[view]\ncol\n    svg src:\"line.svg\" stroke_width:1\n    svg src:\"blurred.svg\"\n    svg src:\"blurred.svg\" stroke_width:1\n    svg src:\"badge.svg\" stroke_width:1\n",
     )
     .unwrap();
 
@@ -224,17 +226,19 @@ fn a_stroke_width_on_an_svg_that_bakes_to_pixels_is_a_warning_on_its_line() {
         &telar_project::ArtifactWriter::for_this_build("p", "1.0.0"),
     )
     .expect("the package has .rsx");
-    assert_eq!(report.baked, 2);
-    let [problem] = report.problems.as_slice() else {
-        panic!("one problem expected: {:?}", report.problems);
+    assert_eq!(report.baked, 3);
+    let [pixels, filled] = report.problems.as_slice() else {
+        panic!("two problems expected: {:?}", report.problems);
     };
-    assert_eq!(problem.severity(), Severity::Warning);
-    assert_eq!(problem.file, view);
-    assert!(matches!(
-        problem.origin(),
-        Some(crate::problem::Origin::Line(5))
-    ));
-    assert!(problem.to_string().contains("blurred.svg"), "{problem}");
+    for (problem, line, says) in [(pixels, 5, "as pixels"), (filled, 6, "is filled")] {
+        assert_eq!(problem.severity(), Severity::Warning);
+        assert_eq!(problem.file, view);
+        assert!(
+            matches!(problem.origin(), Some(crate::problem::Origin::Line(at)) if at == line),
+            "{problem}"
+        );
+        assert!(problem.to_string().contains(says), "{problem}");
+    }
 
     let _ = std::fs::remove_dir_all(&root);
 }

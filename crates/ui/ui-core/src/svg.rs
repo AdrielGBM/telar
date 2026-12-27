@@ -6,7 +6,7 @@ use std::sync::Arc;
 use geometry_core::{ObjectFit, Rect};
 use layout_core::{LayoutError, LayoutStyle};
 use platform_core::Event;
-use renderer_assets::SvgData;
+use renderer_assets::{ArtworkStroke, SvgData};
 use renderer_core::{BorderRadius, Color};
 use ui_tree::{Component, EventResult, NodeVec, RenderNode};
 
@@ -18,7 +18,8 @@ use crate::layout_leaf::{LayoutLeaf, PictureBox};
 pub struct Svg {
     data: Rc<dyn Fn() -> Arc<SvgData>>,
     tint: Box<dyn Fn() -> Option<Color>>,
-    stroke: Box<dyn Fn() -> Option<f32>>,
+    stroke_width: Box<dyn Fn() -> Option<f32>>,
+    stroke_in_pixels: Box<dyn Fn() -> bool>,
     fit: Box<dyn Fn() -> ObjectFit>,
     leaf: LayoutLeaf,
     picture_box: Rc<PictureBox>,
@@ -42,7 +43,8 @@ impl Svg {
         Ok(Self {
             data,
             tint: Box::new(tint_fn),
-            stroke: Box::new(|| None),
+            stroke_width: Box::new(|| None),
+            stroke_in_pixels: Box::new(|| false),
             fit: Box::new(fit_fn),
             leaf,
             picture_box,
@@ -55,9 +57,15 @@ impl Svg {
         self
     }
 
-    /// Overrides every stroked path's width, in the units the picture was drawn in: `2` is the weight a set drawn at 2 has. Reactive like `tint`: re-read on every `view()`, so a live theme change restrokes the picture. `None` keeps the picture's own widths. A picture that is drawn as pixels, for a filter, a mask, a pattern or another feature with no drawing primitive, ignores it.
+    /// Overrides every stroked path's width, in the units the picture was drawn in, or in px where [`stroke_in_pixels`](Self::stroke_in_pixels) says so: `2` is the weight a set drawn at 2 has. Reactive like `tint`: re-read on every `view()`, so a live theme change restrokes the picture. `None` keeps the picture's own widths. A picture with no stroke, for every shape of it is filled or it is drawn as pixels for a filter, a mask, a pattern or another feature with no drawing primitive, ignores it.
     pub fn stroke_width(mut self, stroke_fn: impl Fn() -> Option<f32> + 'static) -> Self {
-        self.stroke = Box::new(stroke_fn);
+        self.stroke_width = Box::new(stroke_fn);
+        self
+    }
+
+    /// Whether every stroke is as many px wide as its width says, and its dashes as long, whatever size the picture is drawn at, rather than growing with it. Reactive as [`stroke_width`](Self::stroke_width) is.
+    pub fn stroke_in_pixels(mut self, in_pixels_fn: impl Fn() -> bool + 'static) -> Self {
+        self.stroke_in_pixels = Box::new(in_pixels_fn);
         self
     }
 }
@@ -66,8 +74,12 @@ impl Component for Svg {
     fn view(&self) -> RenderNode {
         let r = self.leaf.rect.get();
         let fit = (self.fit)();
-        let commands =
-            (self.data)().commands_for(r.width, r.height, (self.tint)(), (self.stroke)(), fit);
+        let stroke = ArtworkStroke {
+            width: (self.stroke_width)(),
+            in_pixels: (self.stroke_in_pixels)(),
+            grid: None,
+        };
+        let commands = (self.data)().commands_for(r.width, r.height, (self.tint)(), stroke, fit);
         let children = NodeVec::collect(commands.iter().cloned().map(RenderNode::Primitive));
         let group = RenderNode::Group { children };
         // Cover scales the paths past the box. The renderer maps clip rects through the active matrix, so a local (0,0,w,h) clip composes with this widget's transform and any scroll.

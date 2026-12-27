@@ -5,10 +5,10 @@ use std::sync::Arc;
 use geometry_core::{ObjectFit, Point};
 
 use renderer_core::{
-    Color, DrawCommand, GradientKind, GradientStops, Paint, PathData, PathStyle, PathVerb,
+    Color, DrawCommand, GradientKind, GradientStops, Paint, PathData, PathStyle, PathVerb, Stroke,
 };
 
-use super::SvgData;
+use super::{ArtworkStroke, PixelGrid, SvgData};
 
 const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
@@ -26,10 +26,13 @@ const RADIAL: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 const STROKE_GRADIENT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="20" y2="0"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient></defs><rect x="2" y="2" width="16" height="16" fill="none" stroke="url(#g)" stroke-width="2"/></svg>"##;
 
 fn assert_rasterized(svg: &str) {
-    let cmds =
-        SvgData::from_str(svg)
-            .unwrap()
-            .commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = SvgData::from_str(svg).unwrap().commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         matches!(cmds.as_slice(), [DrawCommand::Image { .. }]),
         "expected the whole SVG as one image: {cmds:?}"
@@ -54,7 +57,13 @@ fn invalid_svg_returns_err() {
 fn solid_path_scales_and_centers() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect x="0" y="0" width="10" height="10" fill="#ff0000"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(20.0, 40.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        20.0,
+        40.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let (path, style) = only_path(&cmds);
 
     let xs: Vec<Point> = path
@@ -87,7 +96,13 @@ fn solid_path_scales_and_centers() {
 fn group_opacity_emits_balanced_layer() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><g opacity="0.5"><rect width="10" height="10" fill="#00ff00"/></g></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let pushes = cmds
         .iter()
         .filter(|c| matches!(c, DrawCommand::PushLayer { .. }))
@@ -117,7 +132,13 @@ fn linear_gradient_becomes_gradient_paint() {
         </linearGradient></defs>
         <rect width="10" height="10" fill="url(#g)"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let (_, style) = only_path(&cmds);
     match style.fill {
         Some(Paint::Gradient(g)) => match g.kind {
@@ -137,7 +158,13 @@ fn filter_falls_back_to_raster_image() {
         <defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs>
         <g filter="url(#b)"><rect width="10" height="10" fill="#ff0000"/></g></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert_eq!(
         cmds.len(),
         1,
@@ -155,7 +182,7 @@ fn filter_falls_back_to_raster_image() {
 #[test]
 fn a_radial_gradient_stretches_into_an_ellipse_under_a_wide_fill() {
     let data = SvgData::from_str(RADIAL).unwrap();
-    let cmds = data.commands_for(40.0, 20.0, None, None, ObjectFit::Fill);
+    let cmds = data.commands_for(40.0, 20.0, None, ArtworkStroke::default(), ObjectFit::Fill);
     let (_, style) = only_path(&cmds);
     let Some(Paint::Gradient(gradient)) = style.fill else {
         panic!("expected a gradient fill, got {:?}", style.fill);
@@ -180,7 +207,13 @@ fn a_radial_gradient_stretches_into_an_ellipse_under_a_wide_fill() {
 #[test]
 fn a_gradient_stroke_stays_vector() {
     let data = SvgData::from_str(STROKE_GRADIENT).unwrap();
-    let cmds = data.commands_for(20.0, 20.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        20.0,
+        20.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let (_, style) = only_path(&cmds);
     let stroke = style.stroke.as_ref().expect("stroked path");
     assert!(
@@ -253,7 +286,13 @@ fn tint_replaces_vector_paint() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect width="10" height="10" fill="#ff0000"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
     let tint = Color::rgba(0.0, 0.0, 1.0, 1.0);
-    let cmds = data.commands_for(10.0, 10.0, Some(tint), None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        Some(tint),
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let (_, style) = only_path(&cmds);
     match style.fill {
         Some(Paint::Solid(c)) => {
@@ -276,13 +315,19 @@ fn stroke_override_replaces_every_stroke_width() {
             .width
     };
 
-    let base = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let base = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         (width_of(&base) - 1.0).abs() < 1e-3,
         "own width kept: {}",
         width_of(&base)
     );
-    let thick = data.commands_for(10.0, 10.0, None, Some(4.0), ObjectFit::Contain);
+    let thick = data.commands_for(10.0, 10.0, None, widened(4.0), ObjectFit::Contain);
     assert!(
         (width_of(&thick) - 4.0).abs() < 1e-3,
         "override applied: {}",
@@ -291,11 +336,97 @@ fn stroke_override_replaces_every_stroke_width() {
     assert!(!Arc::ptr_eq(&base, &thick));
 }
 
+fn widened(width: f32) -> ArtworkStroke {
+    ArtworkStroke {
+        width: Some(width),
+        ..ArtworkStroke::default()
+    }
+}
+
+fn stroke_drawn(svg: &str, side: f32, stroke: ArtworkStroke) -> Stroke {
+    let data = SvgData::from_str(svg).unwrap();
+    let cmds = data.commands_for(side, side, None, stroke, ObjectFit::Contain);
+    only_path(&cmds).1.stroke.expect("a stroked path")
+}
+
+const HALF_SIZE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48"><path d="M2 12 L22 12" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="4 2"/></svg>"##;
+
+#[test]
+fn a_stroke_in_pixels_is_as_wide_as_its_number_at_every_size() {
+    let own = ArtworkStroke {
+        in_pixels: true,
+        ..ArtworkStroke::default()
+    };
+    let given = ArtworkStroke {
+        in_pixels: true,
+        ..widened(1.0)
+    };
+    for side in [12.0, 24.0, 96.0] {
+        let drawn = stroke_drawn(HALF_SIZE, side, own);
+        assert_eq!(drawn.width, 2.0, "its own number, at {side}");
+        assert_eq!(drawn.dash.unwrap().lengths(), &[4.0, 2.0], "at {side}");
+        assert_eq!(stroke_drawn(HALF_SIZE, side, given).width, 1.0, "at {side}");
+    }
+}
+
+#[test]
+fn a_stroke_not_in_pixels_grows_with_the_artwork() {
+    for (side, width) in [(12.0, 1.0), (24.0, 2.0), (96.0, 8.0)] {
+        assert_eq!(
+            stroke_drawn(HALF_SIZE, side, ArtworkStroke::default()).width,
+            width
+        );
+        assert_eq!(
+            stroke_drawn(HALF_SIZE, side, widened(1.0)).width,
+            width / 2.0
+        );
+    }
+}
+
+#[test]
+fn only_artwork_drawn_in_strokes_says_it_has_them() {
+    let filled = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#f00"/></svg>"##;
+    let blurred = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><filter id="b"><feGaussianBlur stdDeviation="1"/></filter></defs><path d="M1 1 L9 9" stroke="#000" filter="url(#b)"/></svg>"##;
+    for (svg, strokes) in [(HALF_SIZE, true), (filled, false), (blurred, false)] {
+        assert_eq!(SvgData::from_str(svg).unwrap().has_strokes(), strokes);
+    }
+}
+
+#[test]
+fn artwork_without_strokes_is_drawn_the_same_however_strokes_are_asked_for() {
+    let filled = SvgData::from_str(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10H3z" fill="#f00"/></svg>"##).unwrap();
+    let plain = filled.commands_for(
+        16.0,
+        16.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
+    let asked = ArtworkStroke {
+        in_pixels: true,
+        grid: Some(PixelGrid {
+            density: 1.0,
+            places: true,
+        }),
+        ..widened(3.0)
+    };
+    assert_eq!(
+        *plain,
+        *filled.commands_for(16.0, 16.0, None, asked, ObjectFit::Contain)
+    );
+}
+
 #[test]
 fn a_dashed_stroke_stays_vector_and_scales_its_pattern() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><path d="M0 5 L10 5" stroke="#000000" stroke-width="1" stroke-dasharray="1 2 3" stroke-dashoffset="1" fill="none"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(20.0, 20.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        20.0,
+        20.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     let dash = only_path(&cmds)
         .1
         .stroke
@@ -311,10 +442,28 @@ fn a_dashed_stroke_stays_vector_and_scales_its_pattern() {
 fn commands_for_is_memoized() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect width="10" height="10" fill="#ff0000"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let a = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
-    let b = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let a = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
+    let b = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(Arc::ptr_eq(&a, &b), "same args must return the same Arc");
-    let c = data.commands_for(20.0, 20.0, None, None, ObjectFit::Contain);
+    let c = data.commands_for(
+        20.0,
+        20.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         !Arc::ptr_eq(&a, &c),
         "different args must return a different Arc"
@@ -330,7 +479,13 @@ fn a_baked_vector_list_round_trips_through_every_walk() {
     let source = super::bake_to_source(svg).unwrap();
     assert!(source.contains("VectorCommand::Path"), "{source}");
 
-    let commands = baked.commands_for(20.0, 20.0, None, None, ObjectFit::Contain);
+    let commands = baked.commands_for(
+        20.0,
+        20.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         commands.iter().all(|c| matches!(
             c,
@@ -361,16 +516,16 @@ fn id_is_stable_across_instances() {
     );
 }
 
-// The baked path must reproduce the dynamic display list. Baking converts under an identity transform, so re-fitting at runtime must equal the dynamic mapping — bit-exact when the SVG's absolute transform is identity, which every SVG below satisfies, so these assert exact equality rather than an epsilon.
+// Artwork baked and artwork parsed at run time draw the same display list, whatever they are fitted to and however their strokes are drawn.
 #[cfg(feature = "dynamic-svg")]
 mod equivalence {
     use std::sync::Arc;
 
     use super::super::bake::bake;
-    use super::{ObjectFit, RADIAL, STROKE_GRADIENT, SvgData};
+    use super::{ArtworkStroke, ObjectFit, RADIAL, STROKE_GRADIENT, SvgData};
     use renderer_core::{Color, DrawCommand};
 
-    // Scales chosen so `sqrt(sx*sy) == s` exactly: the dynamic stroke width uses `sqrt(det)` while the re-fit multiplies by the geometric-mean scale, and they agree bit-for-bit only when that root is exact. The non-square aspect ratios force a non-zero offset under contain and cover, and a stretch under fill.
+    // The non-square ones force an offset under contain and cover, and a stretch under fill.
     const SIZES: &[(f32, f32)] = &[
         (20.0, 20.0),
         (20.0, 40.0),
@@ -381,8 +536,22 @@ mod equivalence {
 
     const FITS: &[ObjectFit] = &[ObjectFit::Contain, ObjectFit::Cover, ObjectFit::Fill];
 
-    /// None, the widths the picture was drawn with, and one over them.
-    const STROKES: &[Option<f32>] = &[None, Some(0.5), Some(3.0)];
+    /// The widths the picture was drawn with, ones over them, and each in pixels.
+    const STROKES: &[ArtworkStroke] = &[
+        stroked(None, false),
+        stroked(Some(0.5), false),
+        stroked(Some(3.0), false),
+        stroked(None, true),
+        stroked(Some(1.5), true),
+    ];
+
+    const fn stroked(width: Option<f32>, in_pixels: bool) -> ArtworkStroke {
+        ArtworkStroke {
+            width,
+            in_pixels,
+            grid: None,
+        }
+    }
 
     fn tints() -> [Option<Color>; 3] {
         [
@@ -397,7 +566,7 @@ mod equivalence {
         w: f32,
         h: f32,
         tint: Option<Color>,
-        stroke: Option<f32>,
+        stroke: ArtworkStroke,
         fit: ObjectFit,
     ) -> Arc<Vec<DrawCommand>> {
         SvgData::from_str(svg)
@@ -410,7 +579,7 @@ mod equivalence {
         w: f32,
         h: f32,
         tint: Option<Color>,
-        stroke: Option<f32>,
+        stroke: ArtworkStroke,
         fit: ObjectFit,
     ) -> Arc<Vec<DrawCommand>> {
         let (size, baked) = bake(svg).unwrap();
@@ -439,8 +608,8 @@ mod equivalence {
         for &(w, h) in SIZES {
             for tint in tints() {
                 for &fit in FITS {
-                    let d = dynamic(svg, w, h, tint, None, fit);
-                    let b = baked(svg, w, h, tint, None, fit);
+                    let d = dynamic(svg, w, h, tint, ArtworkStroke::default(), fit);
+                    let b = baked(svg, w, h, tint, ArtworkStroke::default(), fit);
                     assert_eq!(d.len(), 1, "dynamic raster should be one command");
                     assert_eq!(b.len(), 1, "baked raster should be one command");
                     let context = format!("({w}x{h}) tint={tint:?} fit={fit:?}");
@@ -557,7 +726,13 @@ fn runtime_svg_does_not_read_a_device_path_through_image_href() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10">
         <image href="/dev/zero" width="10" height="10"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         !cmds.iter().any(|c| matches!(c, DrawCommand::Image { .. })),
         "{cmds:?}"
@@ -578,9 +753,13 @@ fn runtime_svg_does_not_draw_a_local_file_through_image_href() {
     );
     let result = SvgData::from_str(&svg);
     std::fs::remove_file(&path).unwrap();
-    let cmds = result
-        .unwrap()
-        .commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = result.unwrap().commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(cmds.is_empty(), "local file was drawn: {cmds:?}");
 }
 
@@ -588,7 +767,13 @@ fn runtime_svg_does_not_draw_a_local_file_through_image_href() {
 fn runtime_svg_still_draws_a_data_url_image() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><image href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Crect width='10' height='10' fill='%23ff0000'/%3E%3C/svg%3E" width="10" height="10"/></svg>"##;
     let data = SvgData::from_str(svg).unwrap();
-    let cmds = data.commands_for(10.0, 10.0, None, None, ObjectFit::Contain);
+    let cmds = data.commands_for(
+        10.0,
+        10.0,
+        None,
+        ArtworkStroke::default(),
+        ObjectFit::Contain,
+    );
     assert!(
         cmds.iter().any(|c| matches!(c, DrawCommand::Image { .. })),
         "data URL image was not drawn: {cmds:?}"

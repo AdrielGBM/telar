@@ -12,13 +12,14 @@ use renderer_core::{
 use super::{Unsupported, VectorCommand};
 use std::sync::Arc;
 
-pub(super) fn convert_group(
-    group: &usvg::Group,
-    fit_ts: SkiaTransform,
-    tint: Option<Color>,
-    stroke_override: Option<f32>,
-    out: &mut Vec<VectorCommand>,
-) -> Result<(), Unsupported> {
+/// `tree` as a display list in intrinsic viewBox space, with its own colors and stroke widths.
+pub(super) fn convert(tree: &usvg::Tree) -> Result<Vec<VectorCommand>, Unsupported> {
+    let mut out = Vec::new();
+    convert_group(tree.root(), &mut out)?;
+    Ok(out)
+}
+
+fn convert_group(group: &usvg::Group, out: &mut Vec<VectorCommand>) -> Result<(), Unsupported> {
     // Compositing we cannot express as a plain opacity layer forces the whole SVG to the raster fallback.
     if group.clip_path().is_some()
         || group.mask().is_some()
@@ -36,12 +37,10 @@ pub(super) fn convert_group(
 
     for node in group.children() {
         match node {
-            usvg::Node::Group(g) => convert_group(g, fit_ts, tint, stroke_override, out)?,
-            usvg::Node::Path(p) => convert_path(p, fit_ts, tint, stroke_override, out)?,
+            usvg::Node::Group(g) => convert_group(g, out)?,
+            usvg::Node::Path(p) => convert_path(p, out)?,
             // usvg flattens <text> to a group of paths (default `text` feature).
-            usvg::Node::Text(t) => {
-                convert_group(t.flattened(), fit_ts, tint, stroke_override, out)?
-            }
+            usvg::Node::Text(t) => convert_group(t.flattened(), out)?,
             usvg::Node::Image(_) => return Err(Unsupported),
         }
     }
@@ -52,18 +51,12 @@ pub(super) fn convert_group(
     Ok(())
 }
 
-fn convert_path(
-    path: &usvg::Path,
-    fit_ts: SkiaTransform,
-    tint: Option<Color>,
-    stroke_override: Option<f32>,
-    out: &mut Vec<VectorCommand>,
-) -> Result<(), Unsupported> {
+fn convert_path(path: &usvg::Path, out: &mut Vec<VectorCommand>) -> Result<(), Unsupported> {
     if !path.is_visible() {
         return Ok(());
     }
 
-    let total = fit_ts.pre_concat(path.abs_transform());
+    let total = path.abs_transform();
 
     // Bake the full transform into the point coordinates instead of emitting a matrix: lyon (hardware backend) tessellates in path space with a fixed tolerance, so a large scale matrix would facet curves.
     let mut data = PathData::new();
@@ -84,24 +77,17 @@ fn convert_path(
 
     let mut style = PathStyle::default();
     if let Some(fill) = path.fill() {
-        style.fill = Some(convert_paint(
-            fill.paint(),
-            fill.opacity().get(),
-            &total,
-            tint,
-        )?);
+        style.fill = Some(convert_paint(fill.paint(), fill.opacity().get(), &total)?);
         style.fill_rule = match fill.rule() {
             usvg::FillRule::NonZero => FillRule::Winding,
             usvg::FillRule::EvenOdd => FillRule::EvenOdd,
         };
     }
     if let Some(stroke) = path.stroke() {
-        let paint = convert_paint(stroke.paint(), stroke.opacity().get(), &total, tint)?;
-        // An override is in the units the path was drawn in, as the width it stands in for, so it takes the same scale.
-        let width = stroke_override.unwrap_or_else(|| stroke.width().get());
+        let paint = convert_paint(stroke.paint(), stroke.opacity().get(), &total)?;
         style.stroke = Some(Stroke {
             paint,
-            width: width * scale,
+            width: stroke.width().get() * scale,
             cap: map_cap(stroke.linecap()),
             join: map_join(stroke.linejoin()),
             dash: stroke
@@ -123,16 +109,13 @@ fn convert_paint(
     paint: &usvg::Paint,
     opacity: f32,
     total: &SkiaTransform,
-    tint: Option<Color>,
 ) -> Result<Paint, Unsupported> {
-    match (paint, tint) {
-        // A pattern has its own coverage we cannot reproduce vectorially, even under a tint.
-        (usvg::Paint::Pattern(_), _) => Err(Unsupported),
-        // srcIn tint: replace the color, keep the paint's effective alpha (gradient alpha variation is approximated as flat).
-        (_, Some(tint)) => Ok(Paint::Solid(tint.with_alpha(opacity * tint.a))),
-        (usvg::Paint::Color(c), None) => Ok(Paint::Solid(color_from(*c, opacity))),
-        (usvg::Paint::LinearGradient(lg), None) => convert_linear(lg, opacity, total),
-        (usvg::Paint::RadialGradient(rg), None) => convert_radial(rg, opacity, total),
+    match paint {
+        // A pattern has its own coverage we cannot reproduce vectorially.
+        usvg::Paint::Pattern(_) => Err(Unsupported),
+        usvg::Paint::Color(c) => Ok(Paint::Solid(color_from(*c, opacity))),
+        usvg::Paint::LinearGradient(lg) => convert_linear(lg, opacity, total),
+        usvg::Paint::RadialGradient(rg) => convert_radial(rg, opacity, total),
     }
 }
 

@@ -2,6 +2,7 @@
 
 #[cfg(feature = "dynamic-svg")]
 mod bake;
+mod grid;
 #[cfg(feature = "dynamic-svg")]
 mod parse;
 #[cfg(feature = "dynamic-svg")]
@@ -23,25 +24,50 @@ use renderer_core::{
     BlendMode, Color, DrawCommand, ImageData, PathData, PathStyle, PathVerb, hash_path_style,
 };
 
-#[cfg(feature = "dynamic-svg")]
-use usvg::tiny_skia_path::Transform as SkiaTransform;
-#[cfg(feature = "dynamic-svg")]
-use vector::convert_group;
-
 #[cfg(feature = "bake")]
-pub use bake::{bake_to_source, draws_as_pixels};
+pub use bake::{NoStrokes, bake_to_source, no_strokes};
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("failed to parse SVG: {0}")]
 /// An SVG could not be parsed or converted.
 pub struct SvgError(String);
 
-// Memo key: (width bits, height bits, tint as packed rgba bits or None, stroke-width override bits or None, object-fit discriminant). f32 goes through `to_bits` so it is Eq/Hash.
-type MemoKey = (u32, u32, Option<[u32; 4]>, Option<u32>, u8);
+/// How the strokes of artwork are drawn where it is fitted. The default draws them as the artwork does, growing with it.
+///
+/// It changes nothing in artwork that has no stroke: a filled shape keeps its outline, and artwork drawn as pixels has none left to widen.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ArtworkStroke {
+    /// The width of every stroke, in the units the artwork is drawn in, or in pixels where [`in_pixels`](Self::in_pixels) says so; `None` keeps each stroke's own.
+    pub width: Option<f32>,
+    /// Whether a stroke is as many pixels wide as its width says, and its dashes as long, whatever size the artwork is drawn at.
+    pub in_pixels: bool,
+    /// The device's pixels to draw on; `None` leaves strokes at the width and place the size gives them.
+    pub grid: Option<PixelGrid>,
+}
+
+/// The pixels of the device that strokes are drawn on, each stroke a whole number of them wide.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PixelGrid {
+    /// How many of the device's pixels one unit of the box the artwork is fitted in covers.
+    pub density: f32,
+    /// Whether what the artwork draws level or upright is also moved onto whole pixels. Artwork that turns is left where it is, for it stands on them at no other angle.
+    pub places: bool,
+}
+
+/// What the display list depends on, a number by its bits.
+#[derive(PartialEq, Eq, Hash)]
+struct MemoKey {
+    size: (u32, u32),
+    tint: Option<[u32; 4]>,
+    stroke_width: Option<u32>,
+    stroke_in_pixels: bool,
+    grid: Option<(u32, bool)>,
+    fit: u8,
+}
 
 /// An SVG document that converts to the renderer's `DrawCommand`s.
 ///
-/// It is either parsed at runtime with usvg (the `dynamic-svg` path) or BAKED at build time into a display list that renders with no SVG dependency. The vector case is the common one; SVGs using features without a drawing primitive fall back to a single rasterized `DrawCommand::Image`.
+/// It is either parsed at runtime with usvg (the `dynamic-svg` path) or BAKED at build time, into the same display list, which renders with no SVG dependency. The vector case is the common one; SVGs using features without a drawing primitive fall back to a single rasterized `DrawCommand::Image`.
 pub struct SvgData {
     // Content-derived (not a counter) so rebuilding the same SVG keeps a stable id for downstream caches.
     id: u64,
@@ -51,9 +77,10 @@ pub struct SvgData {
 }
 
 enum SvgSource {
+    Converted(BakedSvg),
+    // Parsed at run time and beyond our primitives, so rasterized at each size it is drawn.
     #[cfg(feature = "dynamic-svg")]
-    Parsed(Box<usvg::Tree>),
-    Baked(BakedSvg),
+    Rasterized(Box<usvg::Tree>),
 }
 
 /// A pre-converted SVG in intrinsic viewBox space, with original colors and no letterbox fit applied. One command of a baked vector list: exactly the three shapes `vector::convert_group` produces, and no others.
@@ -126,12 +153,16 @@ impl SvgData {
     pub fn from_str(svg: &str) -> Result<Self, SvgError> {
         let tree = parse::parse(svg)?;
         let size = tree.size();
+        let source = match vector::convert(&tree) {
+            Ok(commands) => SvgSource::Converted(BakedSvg::Vector(commands)),
+            Err(Unsupported) => SvgSource::Rasterized(Box::new(tree)),
+        };
         let mut hasher = FxHasher::default();
         svg.as_bytes().hash(&mut hasher);
         Ok(Self {
             id: hasher.finish(),
             size: (size.width(), size.height()),
-            source: SvgSource::Parsed(Box::new(tree)),
+            source,
             memo: Mutex::new(FxHashMap::default()),
         })
     }
@@ -160,7 +191,7 @@ impl SvgData {
         Self {
             id: hash_baked(intrinsic, &baked),
             size: intrinsic,
-            source: SvgSource::Baked(baked),
+            source: SvgSource::Converted(baked),
             memo: Mutex::new(FxHashMap::default()),
         }
     }
@@ -175,24 +206,33 @@ impl SvgData {
         self.size
     }
 
-    /// Display list in the widget's LOCAL space (`0,0..width,height`), memoized per `(width, height, tint, stroke, fit)`.
-    ///
-    /// `stroke` overrides every stroked path's width, in the units the path was drawn in, parsed and baked artwork alike: a theme that draws every icon at one weight gives it here. Artwork that is drawn as pixels, for a feature with no drawing primitive, has no stroke left to widen and ignores it.
+    /// Whether any of it is drawn as a stroke, which is what an [`ArtworkStroke`] changes: not where every shape is filled, nor where it is drawn as pixels for a feature with no drawing primitive.
+    pub fn has_strokes(&self) -> bool {
+        match &self.source {
+            SvgSource::Converted(BakedSvg::Vector(commands)) => has_strokes(commands),
+            _ => false,
+        }
+    }
+
+    /// Display list in the widget's LOCAL space (`0,0..width,height`), memoized per what it is given. `stroke` says how every stroked path is drawn, in parsed and baked artwork alike.
     pub fn commands_for(
         &self,
         width: f32,
         height: f32,
         tint: Option<Color>,
-        stroke: Option<f32>,
+        stroke: ArtworkStroke,
         fit: ObjectFit,
     ) -> Arc<Vec<DrawCommand>> {
-        let key: MemoKey = (
-            width.to_bits(),
-            height.to_bits(),
-            tint.map(|c| [c.r.to_bits(), c.g.to_bits(), c.b.to_bits(), c.a.to_bits()]),
-            stroke.map(f32::to_bits),
-            fit_key(fit),
-        );
+        let key = MemoKey {
+            size: (width.to_bits(), height.to_bits()),
+            tint: tint.map(|c| [c.r.to_bits(), c.g.to_bits(), c.b.to_bits(), c.a.to_bits()]),
+            stroke_width: stroke.width.map(f32::to_bits),
+            stroke_in_pixels: stroke.in_pixels,
+            grid: stroke
+                .grid
+                .map(|grid| (grid.density.to_bits(), grid.places)),
+            fit: fit_key(fit),
+        };
         let mut memo = self.memo.lock().unwrap();
         if let Some(cached) = memo.get(&key) {
             return Arc::clone(cached);
@@ -211,41 +251,43 @@ impl SvgData {
         width: f32,
         height: f32,
         tint: Option<Color>,
-        stroke: Option<f32>,
+        stroke: ArtworkStroke,
         fit: ObjectFit,
     ) -> Vec<DrawCommand> {
         let (vb_w, vb_h) = self.size;
         if vb_w <= 0.0 || vb_h <= 0.0 || width <= 0.0 || height <= 0.0 {
             return Vec::new();
         }
-        // Shared by both paths so the baked re-fit reproduces the dynamic mapping bit-for-bit (see the equivalence guardrail). `contain`/`cover` give `sx == sy` (uniform, centered); `fill` gives `sx != sy` at the origin.
+        // `contain`/`cover` give `sx == sy` (uniform, centered); `fill` gives `sx != sy` at the origin.
         let (sx, sy, offset_x, offset_y) = fit_params(vb_w, vb_h, width, height, fit);
         let fitted_w = vb_w * sx;
         let fitted_h = vb_h * sy;
 
         match &self.source {
-            #[cfg(feature = "dynamic-svg")]
-            SvgSource::Parsed(tree) => {
-                let fit_ts = SkiaTransform::from_row(sx, 0.0, 0.0, sy, offset_x, offset_y);
-                let mut out = Vec::new();
-                match convert_group(tree.root(), fit_ts, tint, stroke, &mut out) {
-                    Ok(()) => out.iter().map(VectorCommand::to_draw).collect(),
-                    Err(Unsupported) => raster::raster_fallback(
-                        tree, self.size, fitted_w, fitted_h, offset_x, offset_y, tint,
-                    ),
+            SvgSource::Converted(BakedSvg::Vector(commands)) => {
+                let fitted =
+                    refit::refit_vector(commands, (sx, sy), (offset_x, offset_y), tint, stroke);
+                match stroke.grid {
+                    Some(grid) => grid::on_grid(fitted, (width, height), grid),
+                    None => fitted,
                 }
             }
-            SvgSource::Baked(baked) => match baked {
-                // Baking converts under an identity transform, so re-fitting each point by `(p.x*sx+dx, p.y*sy+dy)` reproduces the dynamic `fit_ts.pre_concat(abs)` mapping exactly (the determinant argument makes stroke widths agree too).
-                BakedSvg::Vector(cmds) => {
-                    refit::refit_vector(cmds, sx, sy, offset_x, offset_y, tint, stroke)
-                }
-                BakedSvg::Raster { image, .. } => {
-                    refit::refit_raster(image, fitted_w, fitted_h, offset_x, offset_y, tint)
-                }
-            },
+            SvgSource::Converted(BakedSvg::Raster { image, .. }) => {
+                refit::refit_raster(image, fitted_w, fitted_h, offset_x, offset_y, tint)
+            }
+            #[cfg(feature = "dynamic-svg")]
+            SvgSource::Rasterized(tree) => raster::raster_fallback(
+                tree, self.size, fitted_w, fitted_h, offset_x, offset_y, tint,
+            ),
         }
     }
+}
+
+fn has_strokes(commands: &[VectorCommand]) -> bool {
+    commands.iter().any(|command| match command {
+        VectorCommand::Path { style, .. } => style.stroke.is_some(),
+        VectorCommand::PushLayer { .. } | VectorCommand::PopLayer => false,
+    })
 }
 
 /// Maps the intrinsic viewBox into widget space for `fit`, as `(scale_x, scale_y, offset_x, offset_y)`.

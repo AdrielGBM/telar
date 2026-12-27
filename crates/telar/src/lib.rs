@@ -242,7 +242,7 @@ pub use reactive_core::{
     spawn_stream, spawn_task, threads, untrack, wait, wall_now, with_owner,
 };
 #[cfg(feature = "svg")]
-pub use renderer_assets::{SvgData, SvgError, VectorCommand};
+pub use renderer_assets::{ArtworkStroke, PixelGrid, SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]
 pub use renderer_core::{
     Autofill, BlendMode, Border, BorderKind, BorderRadius, Characters, Clamp, Color, Dash,

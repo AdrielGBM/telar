@@ -9,7 +9,7 @@
 //! This runs against `.telar/assets.rs` for real, so it needs the artifact to exist — which is what
 //! `cargo telar bake` (and every `cargo telar` subcommand that compiles) produces, and what CI runs first.
 
-use telar::{Color, ObjectFit};
+use telar::{ArtworkStroke, Color, ObjectFit};
 use telar_dynamic::SvgData;
 
 /// `static_name_for_path("badge.svg")`, which is FNV-1a over the path and so fixed by the algorithm rather
@@ -22,13 +22,14 @@ const BADGE_SOURCE: &str = include_str!("../assets/badge.svg");
 fn the_baked_svg_draws_what_the_dynamic_one_draws() {
     let baked = BADGE_SVG.get();
     let dynamic = SvgData::from_str(BADGE_SOURCE).expect("the fixture parses");
+    let stroke = ArtworkStroke::default();
 
     for (w, h) in [(24.0, 24.0), (48.0, 24.0), (24.0, 48.0)] {
         for tint in [None, Some(Color::rgba(1.0, 0.0, 0.0, 1.0))] {
             for fit in [ObjectFit::Contain, ObjectFit::Cover, ObjectFit::Fill] {
                 assert_eq!(
-                    *baked.commands_for(w, h, tint, None, fit),
-                    *dynamic.commands_for(w, h, tint, None, fit),
+                    *baked.commands_for(w, h, tint, stroke, fit),
+                    *dynamic.commands_for(w, h, tint, stroke, fit),
                     "baked != dynamic at ({w}x{h}) tint={tint:?} fit={fit:?}"
                 );
             }

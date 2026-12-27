@@ -3,9 +3,6 @@
 #[cfg(any(feature = "bake", test))]
 use std::sync::Arc;
 
-#[cfg(any(feature = "bake", test))]
-use usvg::tiny_skia_path::Transform as SkiaTransform;
-
 #[cfg(feature = "bake")]
 use crate::image::byte_string_literal;
 #[cfg(any(feature = "bake", test))]
@@ -16,16 +13,16 @@ use renderer_core::{
     PathVerb, Stroke,
 };
 
-#[cfg(feature = "bake")]
-use super::VectorCommand;
 #[cfg(any(feature = "bake", test))]
 use super::parse::parse;
 #[cfg(any(feature = "bake", test))]
 use super::raster::raster_px;
 #[cfg(any(feature = "bake", test))]
-use super::vector::convert_group;
+use super::vector::convert;
 #[cfg(any(feature = "bake", test))]
 use super::{BakedSvg, SvgError, Unsupported};
+#[cfg(feature = "bake")]
+use super::{VectorCommand, has_strokes};
 
 /// Parses `content` and converts it to a `BakedSvg`: a vector display list when every feature has a primitive, otherwise the whole document rasterized. Shared by `bake_to_source` and the equivalence tests.
 #[cfg(any(feature = "bake", test))]
@@ -34,10 +31,8 @@ pub(crate) fn bake(content: &str) -> Result<((f32, f32), BakedSvg), SvgError> {
     let size = tree.size();
     let intrinsic = (size.width(), size.height());
 
-    let mut out = Vec::new();
-    // Identity fit: baking stays in intrinsic viewBox space; the runtime re-fit applies the letterbox.
-    match convert_group(tree.root(), SkiaTransform::identity(), None, None, &mut out) {
-        Ok(()) => Ok((intrinsic, BakedSvg::Vector(out))),
+    match convert(&tree) {
+        Ok(commands) => Ok((intrinsic, BakedSvg::Vector(commands))),
         Err(Unsupported) => {
             let (image, raster_size) = rasterize(&tree, intrinsic)?;
             Ok((
@@ -76,11 +71,25 @@ pub fn bake_to_source(content: &str) -> Result<String, SvgError> {
     Ok(serialize(size, &baked))
 }
 
-/// Whether `content` bakes to pixels, for using a feature with no drawing primitive, such as a filter, a mask or a pattern: a stroke width given to it changes nothing.
+/// Why an SVG has no stroke once baked, so that nothing said of its strokes changes it.
 #[cfg(feature = "bake")]
-pub fn draws_as_pixels(content: &str) -> Result<bool, SvgError> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoStrokes {
+    /// Every shape is filled.
+    Filled,
+    /// It is drawn as pixels, for using a feature with no drawing primitive, such as a filter, a mask or a pattern.
+    Pixels,
+}
+
+/// Why `content` has no stroke once baked, or `None` where it has at least one.
+#[cfg(feature = "bake")]
+pub fn no_strokes(content: &str) -> Result<Option<NoStrokes>, SvgError> {
     let (_, baked) = bake(content)?;
-    Ok(matches!(baked, BakedSvg::Raster { .. }))
+    Ok(match baked {
+        BakedSvg::Vector(commands) if has_strokes(&commands) => None,
+        BakedSvg::Vector(_) => Some(NoStrokes::Filled),
+        BakedSvg::Raster { .. } => Some(NoStrokes::Pixels),
+    })
 }
 
 // Emits bare type names (`SvgData`, `DrawCommand`, `Point`, …) because the transpiler drops this expression into generated code that does `use telar::*`, whose facade re-exports every renderer-core / geometry-core type unqualified.

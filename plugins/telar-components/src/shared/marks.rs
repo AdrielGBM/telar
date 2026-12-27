@@ -701,7 +701,7 @@ fn icon_drawing(
         square.width,
         square.height,
         Some(ink),
-        None,
+        telar::ArtworkStroke::default(),
         ObjectFit::Contain,
     );
     let placed = RenderNode::translate(

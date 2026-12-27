@@ -49,6 +49,7 @@ pub(crate) fn collect_macro_ids(
             written: written.to_string(),
             file: file.to_path_buf(),
             line: first_line + line - 1,
+            stroke: None,
         });
     }
 }

@@ -42,6 +42,7 @@ fn literal(id: &str, line: usize) -> IdRef {
         written: format!("\"{id}\""),
         file: PathBuf::from("src/app.rsx"),
         line,
+        stroke: None,
     }
 }
 

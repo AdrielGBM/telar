@@ -1971,7 +1971,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::free("src").doc("The picture: a quoted path to an `.svg` the build bakes, or an expression yielding one, re-read when what it reads changes."),
             AttrSpec::color("color").doc("The one color the whole picture is drawn in, in place of its own, followed as it reads: how an icon takes its ink from the theme."),
             AttrSpec::num("stroke_width").doc(
-                "How wide every stroke the picture draws is, over the widths it was drawn with and in the same units. A picture using a filter, a mask, a pattern or another feature that is drawn as pixels ignores it, which the bake warns of.",
+                "How wide every stroke the picture draws is, over the widths it was drawn with and in the same units. A picture with no stroke, for every shape of it is filled or it uses a filter, a mask, a pattern or another feature that is drawn as pixels, is drawn as it is, which the bake warns of.",
             ),
             AttrSpec::keywords("fit", FIT_VALUES).doc("How the picture is scaled into its box: `contain` (the default) shows all of it, `cover` fills the box and cuts what runs past, `fill` stretches it, `contain_integer` scales it by whole numbers alone, and `tile` repeats it at its own size."),
             COPIES,

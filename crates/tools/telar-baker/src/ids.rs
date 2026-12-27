@@ -2,10 +2,32 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_parser::{RsxDocument, Value, ViewNode};
+use telar_parser::{Element, RsxDocument, Value, ViewNode};
 use telar_project::AssetKind;
 
 use crate::macro_ids::collect_macro_ids;
+
+/// What an element says of the strokes of the artwork it draws.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StrokeSetting {
+    /// The attribute that says it.
+    pub attr: String,
+    /// The 1-based line of the element.
+    pub line: usize,
+}
+
+impl StrokeSetting {
+    /// The first attribute of `el` that says how strokes are drawn.
+    pub(crate) fn of(el: &Element) -> Option<Self> {
+        el.attributes
+            .iter()
+            .find(|attr| matches!(attr.key.as_str(), "stroke_width" | "stroke_in_pixels"))
+            .map(|attr| Self {
+                attr: attr.key.clone(),
+                line: el.line,
+            })
+    }
+}
 
 /// One prop, or one macro call, that names an asset by id.
 #[derive(Clone)]
@@ -24,6 +46,8 @@ pub struct IdRef {
     pub file: PathBuf,
     /// 1-based.
     pub line: usize,
+    /// What the element says of the strokes of its artwork, where it is the kind's own component.
+    pub stroke: Option<StrokeSetting>,
 }
 
 /// Every prop of `kinds` that `doc`'s view and previews write, and every `tag!("id")` its Rust names one by — in its logic zone, its `[play]` zones and the expressions its view writes — where `tag` is the kind's component. `file` is where `doc` was read from, and `source` its text.
@@ -102,6 +126,7 @@ impl Walk<'_> {
                             written: attr.value.text().trim().to_string(),
                             file: self.file.to_path_buf(),
                             line: el.line,
+                            stroke: if carried { None } else { StrokeSetting::of(el) },
                         });
                     }
                     for attr in &el.attributes {

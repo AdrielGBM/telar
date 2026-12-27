@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use renderer_assets::NoStrokes;
 use telar_parser::{RsxDocument, ViewNode};
 use telar_project::{
     ArtifactWriter, AssetIndex, AssetKind, BakedAsset, IconsSection, IdBaking, TelarManifest,
@@ -14,7 +15,7 @@ use telar_project::{
 
 use crate::icon_dependencies::IconDependency;
 use crate::icons::{Recording, read_icon_record, resolve_with};
-use crate::ids::{IdRef, collect_id_refs};
+use crate::ids::{IdRef, StrokeSetting, collect_id_refs};
 use crate::macro_ids::{collect_macro_ids, rust_files};
 use crate::problem::{AssetRef, BakeProblem, ProblemKind, Problems};
 
@@ -156,8 +157,6 @@ pub fn bake_package_with(
         }
     }
 
-    report.problems.extend(ignored_strokes(&refs, &baked));
-
     for (kind, baking) in &id_kinds {
         if *baking == IdBaking::Required {
             for reference in id_refs
@@ -209,6 +208,26 @@ pub fn bake_package_with(
             )),
         }
     }
+
+    let mut strokes: Vec<(&Path, &StrokeSetting, String)> = Vec::new();
+    for (file, AssetUse { path, stroke, .. }) in &refs {
+        strokes.extend(stroke.as_ref().map(|set| (&**file, set, path.clone())));
+    }
+    let section = icons_section(&manifest, bakes_icons);
+    for IdRef {
+        literal,
+        stroke,
+        file,
+        ..
+    } in &icon_refs
+    {
+        if let (Some(set), Some(id)) = (stroke, literal)
+            && let Ok(id) = section.icon_id(id)
+        {
+            strokes.push((file, set, id.to_string()));
+        }
+    }
+    report.problems.extend(ignored_strokes(&strokes, &baked));
 
     let generated = match telar_project::generate_assets(&baked, writer) {
         Ok(generated) => generated,
@@ -286,27 +305,28 @@ fn bake_one(
     })
 }
 
-/// Where a view gives `stroke_width:` to an SVG that was baked to pixels, which has no stroke left to widen.
-fn ignored_strokes(refs: &[(PathBuf, AssetUse)], baked: &[BakedAsset]) -> Vec<BakeProblem> {
-    let mut pixels: BTreeMap<&str, bool> = BTreeMap::new();
+/// Each of `settings`, the file it is written in, what it says and the path or id of the artwork it says it of, whose artwork was baked with no stroke for it to change.
+fn ignored_strokes(
+    settings: &[(&Path, &StrokeSetting, String)],
+    baked: &[BakedAsset],
+) -> Vec<BakeProblem> {
+    let mut reasons: BTreeMap<&str, Option<NoStrokes>> = BTreeMap::new();
     let mut found = Vec::new();
-    for (file, AssetUse { path, stroked, .. }) in refs {
-        let Some(line) = *stroked else {
-            continue;
-        };
-        let is_pixels = *pixels.entry(path).or_insert_with(|| {
-            let asset = baked
-                .iter()
-                .find(|asset| asset.kind == AssetKind::Svg && asset.path == *path);
-            asset
-                .and_then(|asset| std::str::from_utf8(&asset.content).ok())
-                .is_some_and(|svg| renderer_assets::draws_as_pixels(svg).unwrap_or(false))
+    for (file, StrokeSetting { attr, line }, path) in settings {
+        let reason = *reasons.entry(path).or_insert_with(|| {
+            let asset = baked.iter().find(|asset| asset.path == *path)?;
+            let svg = std::str::from_utf8(&asset.content).ok()?;
+            renderer_assets::no_strokes(svg).ok().flatten()
         });
-        if is_pixels {
-            let path = path.clone();
+        if let Some(reason) = reason {
             found.push(BakeProblem::new(
-                ProblemKind::StrokeWidthIgnored { line, path },
-                file,
+                ProblemKind::StrokeIgnored {
+                    line: *line,
+                    attr: attr.clone(),
+                    path: path.clone(),
+                    reason,
+                },
+                *file,
             ));
         }
     }
@@ -320,8 +340,8 @@ pub struct AssetUse {
     pub kind: AssetKind,
     /// The path as the bake keys it, with `/` separators.
     pub path: String,
-    /// The 1-based line of the element, where it is an `svg` given a `stroke_width:`.
-    pub stroked: Option<usize>,
+    /// What the element says of the strokes of its artwork, for an `svg`.
+    pub stroke: Option<StrokeSetting>,
 }
 
 /// Every `kind.attr` reference an `.rsx` document's view (and its `[preview]` bodies) makes to a static, quoted asset path. Mirrors `telar-analyzer`'s `document_links` walk, minus the LSP-only concerns: a dynamic `src:$signal`/`src:expr` names no file to bake, so only `Value::Quoted` is collected.
@@ -341,8 +361,9 @@ fn collect_nodes(nodes: &[ViewNode], out: &mut Vec<AssetUse>) {
         match node {
             ViewNode::Element(el) => {
                 if let Some(kind) = AssetKind::for_tag(&el.tag) {
-                    let is_stroked = kind == AssetKind::Svg
-                        && el.attributes.iter().any(|attr| attr.key == "stroke_width");
+                    let stroke = (kind == AssetKind::Svg)
+                        .then(|| StrokeSetting::of(el))
+                        .flatten();
                     for attr in &el.attributes {
                         if attr.key == kind.attr() && attr.value.is_quoted() {
                             let text = attr.value.text().trim();
@@ -350,7 +371,7 @@ fn collect_nodes(nodes: &[ViewNode], out: &mut Vec<AssetUse>) {
                                 out.push(AssetUse {
                                     kind,
                                     path: text.replace('\\', "/"),
-                                    stroked: is_stroked.then_some(el.line),
+                                    stroke: stroke.clone(),
                                 });
                             }
                         }

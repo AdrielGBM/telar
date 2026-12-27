@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use i18n_core::{LocaleTag, SourceProblem};
 use icons_core::IconIdError;
+use renderer_assets::NoStrokes;
 use telar_project::{AssetContext, AssetKind, ManifestError, icon_id_message};
 
 /// Whether a build may go on from a problem. An error leaves everything else baked, so an editor keeps answering for the rest.
@@ -62,12 +63,16 @@ pub enum ProblemKind {
         /// Why the bytes were refused.
         reason: String,
     },
-    /// A `stroke_width:` is given to an SVG that is baked to pixels, where it changes nothing, which only warns.
-    StrokeWidthIgnored {
+    /// An attribute says how to draw the strokes of artwork that has none, where it changes nothing, which only warns.
+    StrokeIgnored {
         /// The line of the element.
         line: usize,
-        /// The path of the SVG as the bake keys it.
+        /// The attribute, `stroke_width` or `stroke_in_pixels`.
+        attr: String,
+        /// The path of the SVG, or the id of the icon, as the bake keys it.
         path: String,
+        /// Why the artwork has no stroke.
+        reason: NoStrokes,
     },
     /// A prop that names an asset by id holds a signal or expression, which cannot be baked.
     IdNotLiteral {
@@ -282,7 +287,7 @@ impl BakeProblem {
     /// Whether a build may go on from this problem.
     pub fn severity(&self) -> Severity {
         match self.kind {
-            ProblemKind::StrokeWidthIgnored { .. }
+            ProblemKind::StrokeIgnored { .. }
             | ProblemKind::IconSetUnlisted { .. }
             | ProblemKind::DependencyIconSetUnlisted { .. }
             | ProblemKind::DependencyIconsUnread { .. }
@@ -312,7 +317,7 @@ impl BakeProblem {
         match &self.kind {
             ProblemKind::AssetMissing { asset, .. }
             | ProblemKind::AssetUndecodable { asset, .. } => Some(Origin::Asset(asset)),
-            ProblemKind::StrokeWidthIgnored { line, .. }
+            ProblemKind::StrokeIgnored { line, .. }
             | ProblemKind::IdNotLiteral { line, .. }
             | ProblemKind::IconIdInvalid { line, .. }
             | ProblemKind::IconNotFound { line, .. }
@@ -354,10 +359,18 @@ impl fmt::Display for BakeProblem {
                 asset.kind.label(),
                 asset.path
             ),
-            ProblemKind::StrokeWidthIgnored { path, .. } => write!(
-                f,
-                "`stroke_width` changes nothing on `{path}`: it uses a filter, a mask, a pattern or another feature that is drawn as pixels, so its strokes keep the width they were drawn with"
-            ),
+            ProblemKind::StrokeIgnored {
+                attr, path, reason, ..
+            } => match reason {
+                NoStrokes::Filled => write!(
+                    f,
+                    "`{attr}` changes nothing on `{path}`: every shape of it is filled, so it has no stroke; it takes artwork drawn in strokes"
+                ),
+                NoStrokes::Pixels => write!(
+                    f,
+                    "`{attr}` changes nothing on `{path}`: it uses a filter, a mask, a pattern or another feature that is drawn as pixels, so its strokes keep the width they were drawn with"
+                ),
+            },
             ProblemKind::IdNotLiteral {
                 kind,
                 tag,
