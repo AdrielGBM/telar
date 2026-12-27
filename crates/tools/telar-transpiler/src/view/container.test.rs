@@ -1395,6 +1395,22 @@ fn an_anchored_box_is_set_by_what_it_reads_as_it_changes() {
 }
 
 #[test]
+fn an_anchored_box_writes_the_side_it_is_on_into_the_signal_it_names() {
+    let code =
+        transpiled("col track_side:side anchored:(Anchored::below(anchor))\n    text \"x\"\n");
+    assert!(code.contains("?.track_side(side.clone())?"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let alone = transpiled("col track_side:side\n    text \"x\"\n");
+    assert!(
+        alone.contains("it needs `anchored:` on the same box"),
+        "{alone}"
+    );
+    let read =
+        transpiled("col anchored:(Anchored::below(anchor)) track_side:$side\n    text \"x\"\n");
+    assert!(read.contains("write it bare"), "{read}");
+}
+
+#[test]
 fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
     let code =
         transpiled("overlay on_dismiss:(|_| open.set(false)) owned_by:anchor\n    text \"x\"\n");

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use geometry_core::{Align, Rect, Size};
 use i18n_core::Direction;
-use layout_core::{LayoutError, LayoutStyle, NodeId};
+use layout_core::{LayoutError, LayoutStyle, NodeId, Rooms};
 use platform_core::Event;
 use reactive_core::{ReadSignal, RwSignal};
 use ui_tree::{
@@ -57,6 +57,16 @@ impl Side {
         matches!(self, Self::Above | Self::Below)
     }
 
+    /// The side across the thing from this one: above for below, the end for the start.
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Above => Self::Below,
+            Self::Below => Self::Above,
+            Self::Start => Self::End,
+            Self::End => Self::Start,
+        }
+    }
+
     /// The edge this side is in a box written `direction`: its start is the left one left to right and the right one right to left.
     pub fn edge(self, direction: Direction) -> ScaffoldPlace {
         match self {
@@ -82,7 +92,7 @@ fn laid_out(node: NodeId) -> Option<Rect> {
     Some(anchor_rect(node, &laid))
 }
 
-/// Gap kept between an anchored panel and the edge it was pushed off, so a shifted bubble does not sit flush against the window.
+/// Gap kept between an anchored panel and the edge it was pushed off where nothing says another, so a shifted bubble does not sit flush against the window.
 const EDGE_MARGIN: f32 = 4.0;
 
 /// The area an anchored panel has to stay inside: the part of the surface the system leaves to the app, whatever box its root is, read reactively so a panel follows a resize and the system's bars as they come and go.
@@ -99,17 +109,21 @@ fn overlay_viewport() -> Rect {
 
 /// How a panel is set beside the thing it belongs to and kept inside the area it may occupy: one rule for every anchored panel, whether a transform moves it there (a tooltip) or it is sized to the room it has (a dropdown's list, a context menu and its submenus).
 ///
-/// A panel is placed from its anchor and then kept on screen. It **flips** to the other side when the asked-for one is too small for it and the other has more room, it is **capped** to the room on the side it ends up on — which is what makes a long list scroll instead of running off the surface — and it **shifts** along the anchor's edge when it overflows across it. Without the second half a tooltip on the rightmost button of a toolbar runs past the window, which is not a rare case but the common one. An anchor standing at the area's edge or past it, under a bar the system keeps there, say, **holds** the panel off that edge, inside the area. The anchor is never covered: a flip moves the panel to its other side, a hold only moves it further away, and a shift only slides along the edge it is already on.
+/// A panel is placed from its anchor and then kept on screen. It **flips** to the other side when the asked-for one is too small for it and the other has more room, it **turns** to another axis, one [`or`](Self::or) names, where neither of those sides holds it, it is **capped** to the room on the side it ends up on — which is what makes a long list scroll instead of running off the surface — and it **shifts** along the anchor's edge when it overflows across it. Without the second half a tooltip on the rightmost button of a toolbar runs past the window, which is not a rare case but the common one. An anchor standing at the area's edge or past it, under a bar the system keeps there, say, **holds** the panel off that edge, inside the area. The anchor is never covered: a flip moves the panel to its other side, a hold only moves it further away, and a shift only slides along the edge it is already on.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Anchoring {
     /// What the panel opens beside, as drawn: a trigger's on-screen rect, or a rect of no size at the point a context menu was asked for.
     pub anchor: Rect,
     /// Which side of the anchor the panel opens on.
     pub side: Side,
-    /// How the panel lines up along that side.
-    pub align: Align,
+    /// A side on the other axis, which the panel turns to where neither the side asked for nor the one across the anchor holds it; `None` for a panel that stays on its axis.
+    pub or: Option<Side>,
+    /// How the panel lines up along the side it opens on, whichever axis that is; `None` as that side reads: a panel above or below its anchor starts where the anchor starts, one beside it is centered on it.
+    pub align: Option<Align>,
     /// Between the anchor and the panel.
     pub gap: f32,
+    /// Between the panel and the edges of the area it stays inside: how close to one it is pushed.
+    pub edge_margin: f32,
     /// The area the panel has to stay inside: for an [`Anchored`] panel, the part of the surface it is drawn on that the system leaves to the app.
     pub viewport: Rect,
     /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`Align::Start`] and [`Align::End`] are resolved against.
@@ -117,17 +131,15 @@ pub struct Anchoring {
 }
 
 impl Anchoring {
-    /// No gap, and the alignment `side` reads as: a panel above or below its anchor starts where the anchor starts, one beside it is centered on it.
+    /// No gap, 4 logical pixels kept to the edges, no turn to another axis, and the alignment `side` reads as.
     pub fn new(anchor: Rect, side: Side, viewport: Rect, direction: Direction) -> Self {
-        let align = match side.vertical() {
-            true => Align::Start,
-            false => Align::Center,
-        };
         Self {
             anchor,
             side,
-            align,
+            or: None,
+            align: None,
             gap: 0.0,
+            edge_margin: EDGE_MARGIN,
             viewport,
             direction,
         }
@@ -141,38 +153,101 @@ impl Anchoring {
 
     /// The anchoring with the panel aligned to `align`.
     pub fn align(mut self, align: Align) -> Self {
-        self.align = align;
+        self.align = Some(align);
         self
     }
 
-    /// The largest panel [`place`](Self::place) sets down without leaving the viewport: the roomier side of the anchor along its side, the whole viewport across it.
+    /// The anchoring with the panel turned to `side`, on the other axis, where neither the side asked for nor the one across the anchor holds it, and to the one across from `side` where that holds it and `side` does not. A panel that fits nowhere goes where the most of it shows. A side on the axis the panel already opens along changes nothing, both of that axis's sides being tried first.
+    pub fn or(mut self, side: Side) -> Self {
+        self.or = Some(side);
+        self
+    }
+
+    /// The anchoring with the panel kept `margin` logical pixels from the edges of its area.
+    pub fn edge_margin(mut self, margin: f32) -> Self {
+        self.edge_margin = margin;
+        self
+    }
+
+    /// The largest panel [`place`](Self::place) sets down without leaving the viewport on the axis asked for: the roomier side of the anchor along its side, the whole viewport across it. [`rooms`](Self::rooms) is this and that of the axis it may turn to.
     ///
     /// What a panel is capped to *before* it is laid out, so it can be sized by its content and placed after. The roomier side and not the side it opens on, because that side is not known until its size is — and it does not have to be: a panel that fits where it was asked to open is no bigger than the room there, and one that does not opens on the roomier side, which is this.
     pub fn room(&self) -> Size {
-        let (after, before) = self.rooms();
+        let (after, before) = self.lengths();
         let along = after.max(before);
         match self.side.vertical() {
-            true => Size::new(across(self.viewport.width), along),
-            false => Size::new(along, across(self.viewport.height)),
+            true => Size::new(self.across(self.viewport.width), along),
+            false => Size::new(along, self.across(self.viewport.height)),
         }
     }
 
-    /// Where a panel of `size` goes and how big it may be there: the rect to draw it in, on whole pixels.
-    pub fn place(&self, size: Size) -> Rect {
-        let (after, before) = self.rooms();
-        let vertical = self.side.vertical();
-        let (along, across_size) = match vertical {
-            true => (size.height, size.width),
-            false => (size.width, size.height),
-        };
+    /// The largest panels [`place`](Self::place) sets down without leaving the viewport: [`room`](Self::room), and the same on the axis the panel may turn to.
+    pub fn rooms(&self) -> Rooms {
+        let asked = Rooms::from(self.room());
+        match self.turned() {
+            Some(turned) => asked.or(turned.room()),
+            None => asked,
+        }
+    }
+
+    /// The same anchoring on the axis the panel may turn to.
+    fn turned(&self) -> Option<Self> {
+        let side = self.or.filter(|or| or.vertical() != self.side.vertical())?;
+        Some(Self {
+            side,
+            or: None,
+            ..*self
+        })
+    }
+
+    /// The anchoring on the axis a panel of `size` opens along.
+    fn on_its_axis(&self, size: Size) -> Self {
+        self.turned()
+            .filter(|_| self.rooms().other_for(size).is_some())
+            .unwrap_or(*self)
+    }
+
+    /// Whether a panel `along` long opens past the anchor's far edge, and how long it may be there.
+    fn opens(&self, along: f32) -> (bool, f32) {
+        let (after, before) = self.lengths();
         let asked_after = self.side.after(self.direction);
         let (asked, other) = match asked_after {
             true => (after, before),
             false => (before, after),
         };
         let stays = along <= asked || asked >= other;
-        let opens_after = asked_after == stays;
-        let along = along.min(if opens_after { after } else { before });
+        match asked_after == stays {
+            true => (true, after),
+            false => (false, before),
+        }
+    }
+
+    /// The side a panel of `size` opens on, which is the one asked for wherever it holds the panel.
+    pub fn taken(&self, size: Size) -> Side {
+        let set = self.on_its_axis(size);
+        let along = match set.side.vertical() {
+            true => size.height,
+            false => size.width,
+        };
+        match set.opens(along).0 == set.side.after(set.direction) {
+            true => set.side,
+            false => set.side.opposite(),
+        }
+    }
+
+    /// Where a panel of `size` goes and how big it may be there: the rect to draw it in, on whole pixels.
+    pub fn place(&self, size: Size) -> Rect {
+        self.on_its_axis(size).set_down(size)
+    }
+
+    fn set_down(&self, size: Size) -> Rect {
+        let vertical = self.side.vertical();
+        let (along, across_size) = match vertical {
+            true => (size.height, size.width),
+            false => (size.width, size.height),
+        };
+        let (opens_after, longest) = self.opens(along);
+        let along = along.min(longest);
 
         let (a, v) = (self.anchor, self.viewport);
         let (from, to) = self.bounds();
@@ -184,9 +259,13 @@ impl Anchoring {
             true => (a.x, a.width, v.x, v.width),
             false => (a.y, a.height, v.y, v.height),
         };
-        let across_size = across_size.min(across(v_cross_extent));
+        let across_size = across_size.min(self.across(v_cross_extent));
         let leads_from_right = vertical && self.direction == Direction::Rtl;
-        let cross = match (self.align, leads_from_right) {
+        let align = self.align.unwrap_or(match vertical {
+            true => Align::Start,
+            false => Align::Center,
+        });
+        let cross = match (align, leads_from_right) {
             (Align::Start, false) => a_cross,
             (Align::Start, true) => a_cross + a_cross_extent - across_size,
             (Align::Center, _) => a_cross + (a_cross_extent - across_size) / 2.0,
@@ -195,8 +274,8 @@ impl Anchoring {
         };
         // Slid along the edge rather than clamped blindly, so a panel wider than the viewport keeps its leading edge — where its content starts — visible: the clamp applied last wins.
         let (lowest, highest) = (
-            v_cross + EDGE_MARGIN,
-            v_cross + v_cross_extent - EDGE_MARGIN - across_size,
+            v_cross + self.edge_margin,
+            v_cross + v_cross_extent - self.edge_margin - across_size,
         );
         let cross = match leads_from_right {
             false => cross.min(highest).max(lowest),
@@ -210,27 +289,12 @@ impl Anchoring {
         }
     }
 
-    /// The side of a panel [`place`](Self::place) set at `placed` that faces the anchor: its top for a panel that opened below it, its left for one that opened to its right.
-    pub fn facing(&self, placed: Rect) -> ScaffoldPlace {
-        let (anchor, panel) = (self.anchor, placed);
-        match self.side.vertical() {
-            true if panel.y + panel.height / 2.0 >= anchor.y + anchor.height / 2.0 => {
-                ScaffoldPlace::Top
-            }
-            true => ScaffoldPlace::Bottom,
-            false if panel.x + panel.width / 2.0 >= anchor.x + anchor.width / 2.0 => {
-                ScaffoldPlace::Left
-            }
-            false => ScaffoldPlace::Right,
-        }
-    }
-
     /// The room past the anchor's far edge along its side's axis (below it, or to its right) and before its near edge, each short of the gap and the edge margin.
-    fn rooms(&self) -> (f32, f32) {
+    fn lengths(&self) -> (f32, f32) {
         let (v_start, v_end) = self.extent();
         let (from, to) = self.bounds();
-        let after = v_end - EDGE_MARGIN - from;
-        let before = to - (v_start + EDGE_MARGIN);
+        let after = v_end - self.edge_margin - from;
+        let before = to - (v_start + self.edge_margin);
         (after.max(0.0), before.max(0.0))
     }
 
@@ -243,9 +307,14 @@ impl Anchoring {
         };
         let (v_start, v_end) = self.extent();
         (
-            (a_end + self.gap).max(v_start + EDGE_MARGIN),
-            (a_start - self.gap).min(v_end - EDGE_MARGIN),
+            (a_end + self.gap).max(v_start + self.edge_margin),
+            (a_start - self.gap).min(v_end - self.edge_margin),
         )
+    }
+
+    /// What a viewport `extent` across leaves a panel once the edge margin is kept on both sides.
+    fn across(&self, extent: f32) -> f32 {
+        (extent - self.edge_margin * 2.0).max(0.0)
     }
 
     /// Where the viewport starts and ends along the side's axis.
@@ -302,19 +371,23 @@ impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
 pub struct Anchored {
     target: Option<AnchorTarget>,
     side: Side,
+    or: Option<Side>,
     align: Option<Align>,
     gap: f32,
+    edge_margin: f32,
     within: Option<AnchorTarget>,
 }
 
 impl Anchored {
-    /// Beside `target` on `side`, with no gap, lined up as [`Anchoring::new`] lines a panel on that side up.
+    /// Beside `target` on `side`, with no gap, lined up as a panel on that side reads ([`Anchoring::align`](field@Anchoring::align)): with the start of a target it is above or below, centered on one it is beside.
     pub fn new(target: impl IntoAnchorTarget, side: Side) -> Self {
         Self {
             target: target.anchor_target(),
             side,
+            or: None,
             align: None,
             gap: 0.0,
+            edge_margin: EDGE_MARGIN,
             within: None,
         }
     }
@@ -335,9 +408,21 @@ impl Anchored {
         self
     }
 
-    /// The placement with the panel aligned to `align`.
+    /// The placement with the panel aligned to `align`, on whichever side it opens.
     pub fn align(mut self, align: Align) -> Self {
         self.align = Some(align);
+        self
+    }
+
+    /// The placement turned to `side`, on the other axis, where neither the side asked for nor the one across the target holds the panel: a card above a chip, `Anchored::new(chip, Side::Above).or(Side::End)`, or beside it on a bar with no room above or below. The side across from `side` is tried last, and a panel that fits on none of the four goes where the most of it shows. A side on the axis the panel already opens along changes nothing.
+    pub fn or(mut self, side: Side) -> Self {
+        self.or = Some(side);
+        self
+    }
+
+    /// The placement with the panel kept `margin` logical pixels from the edges of the area it stays inside, 4 where nothing says so: a panel of a shell's as far from the screen's edge as the shell's bars are, or flush with it at `0.0`.
+    pub fn edge_margin(mut self, margin: f32) -> Self {
+        self.edge_margin = margin;
         self
     }
 
@@ -362,17 +447,17 @@ impl Anchored {
         let viewport = area
             .and_then(|area| surface.intersect(area))
             .unwrap_or(surface);
-        let placed = Anchoring::new(anchor, self.side, viewport, direction).gap(self.gap);
-        Some(match self.align {
-            Some(align) => placed.align(align),
-            None => placed,
+        Some(Anchoring {
+            anchor,
+            side: self.side,
+            or: self.or,
+            align: self.align,
+            gap: self.gap,
+            edge_margin: self.edge_margin,
+            viewport,
+            direction,
         })
     }
-}
-
-/// What a viewport `extent` across leaves a panel once the edge margin is kept on both sides.
-fn across(extent: f32) -> f32 {
-    (extent - EDGE_MARGIN * 2.0).max(0.0)
 }
 
 /// What an overlay takes from the rest of its surface while it is up.
@@ -1110,3 +1195,7 @@ mod wheel_tests;
 #[cfg(test)]
 #[path = "overlay.autofocus.test.rs"]
 mod autofocus_tests;
+
+#[cfg(test)]
+#[path = "overlay.turning.test.rs"]
+mod turning_tests;

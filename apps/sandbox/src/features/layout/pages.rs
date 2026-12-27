@@ -83,6 +83,8 @@ pub const LAYERS: Page = Page {
             "arrival_margin_top tells a scroll how much a bar stuck over it covers, so a section a link brings into view lands below the bar instead of under it.";
         layout/layers/top_layer(TopLayerProps) "An overlay" =>
             "overlay draws its content above the whole surface and outside any clip: the layer a modal, a dropdown or a toast is built on.";
+        layout/layers/beside_a_box(BesideABoxProps) "Beside a box" =>
+            "anchored sets a box in an overlay beside another, flipping to the other side where there is no room and turning to the axis or names where neither holds it. track_side writes the side it took.";
     ],
 };
 

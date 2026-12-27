@@ -313,6 +313,7 @@ Reply
 Representation
 ResolvedScheme
 Role
+Rooms
 Route
 RouteAddress
 RovingAxis

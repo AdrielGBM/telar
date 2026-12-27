@@ -799,9 +799,18 @@ impl ViewGen<'_> {
             "where the box is set: an expression yielding an `Anchored`",
             &mut errors,
         );
+        let side_target = written_target(el, "track_side", &mut errors);
+        if side_target.is_some() && anchored.is_empty() {
+            errors.push(
+                "`track_side` writes which side of its target a box is set on: it needs `anchored:` on the same box".to_string(),
+            );
+        }
+        let track_side = side_target
+            .map(|target| format!(".track_side({target}.clone())?"))
+            .unwrap_or_default();
         let anchored = match anchored.is_empty() {
             true => anchored,
-            false => format!("{anchored}?"),
+            false => format!("{anchored}?{track_side}"),
         };
         let transitions: HashMap<String, String> = specs.into_iter().collect();
         let mut hoists: Vec<String> = Vec::new();

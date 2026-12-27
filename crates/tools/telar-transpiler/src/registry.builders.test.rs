@@ -78,7 +78,7 @@ const FROM_RUST_ONLY: &[(&str, &str)] = &[
     ),
     (
         "max_size_within",
-        "the room an anchored box has, which `anchored:` caps it to",
+        "the rooms an anchored box has, which `anchored:` caps it to",
     ),
     (
         "on_press_away",

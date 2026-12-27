@@ -8,6 +8,7 @@
 mod css;
 mod engine;
 mod error;
+mod rooms;
 mod sticky;
 mod style;
 mod track;
@@ -20,6 +21,7 @@ pub use engine::{
 };
 pub use error::LayoutError;
 pub use geometry_core::Axis;
+pub use rooms::Rooms;
 pub use style::{
     AlignItems, AvailableSpace, JustifyContent, LayoutStyle, Margin, Occupancy, SizeDimension,
 };

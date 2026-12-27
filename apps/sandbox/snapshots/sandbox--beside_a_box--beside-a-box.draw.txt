@@ -1,0 +1,62 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 16,16 360x180 fill=#ffffffff border=1 border-color=#e2e5eeff radius=12
+            element group
+              rect 96,88 36x32 fill=#3b5bdbff radius=8
+            end
+          end
+          element group
+            element button
+              rect 16,208 106x33 fill=#3b5bdb0f border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,32,208
+                  text 0,10 74.63x14.7 "In the middle" size=12.25 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 130,208 110x33 fill=#00000000 border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,146,208
+                  text 0,10 78.33x14.7 "At the bottom" size=12.25 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 248,208 88x33 fill=#00000000 border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,264,208
+                  text 0,10 56.25x14.7 "At the top" size=12.25 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 344,208 91x33 fill=#00000000 border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,359,208
+                  text 0,10 60x14.7 "At the end" size=12.25 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,140,62
+    rect 0,0 150x84 fill=#eef1f8ff border=1 border-color=#3b5bdbff radius=8
+    element group
+      matrix 1,0,0,1,53,34
+        text 0,0 44.16x16.8 "After it" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+      end
+    end
+  end
+end

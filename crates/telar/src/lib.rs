@@ -173,7 +173,7 @@ pub use geometry_core::{
 #[cfg(feature = "runtime")]
 pub use layout_core::{
     AlignItems, AvailableSpace, JustifyContent, LayoutError, LayoutStyle, Margin, MeasureInput,
-    SizeDimension, TemplateTrack,
+    Rooms, SizeDimension, TemplateTrack,
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{

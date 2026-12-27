@@ -101,6 +101,8 @@ pub struct LayoutEngine {
     scroll_contents: FxHashSet<NodeId>,
     /// Every root laid out apart from the box it was declared in, with that box: the root takes its direction from there, as a box placed over the page in CSS inherits from where it is written.
     declared_at: FxHashMap<NodeId, NodeId>,
+    /// The nodes that may be laid out in one of two rooms, which [`compute_layout`](Self::compute_layout) settles as it learns how large each asks to be.
+    choosing_room: FxHashSet<NodeId>,
     /// What the last [`walk_moved`](Self::walk_moved) of each root left behind.
     walks: FxHashMap<NodeId, RootWalk>,
     /// How many [`walk_moved`](Self::walk_moved) walks have run, which is how each numbers the nodes it reaches.
@@ -122,6 +124,7 @@ impl LayoutEngine {
             sticky: FxHashMap::default(),
             scroll_contents: FxHashSet::default(),
             declared_at: FxHashMap::default(),
+            choosing_room: FxHashSet::default(),
             walks: FxHashMap::default(),
             walks_made: 0,
         }
@@ -347,6 +350,10 @@ impl LayoutEngine {
             Some(direction) => self.directed.insert(node, direction),
             None => self.directed.remove(&node),
         };
+        match style.rooms.is_some_and(|rooms| rooms.is_choice()) {
+            true => self.choosing_room.insert(node),
+            false => self.choosing_room.remove(&node),
+        };
         self.styles.insert(node, style);
     }
 
@@ -503,6 +510,7 @@ impl LayoutEngine {
         self.directed.remove(&node);
         self.redirected.remove(&node);
         self.sticky.remove(&node);
+        self.choosing_room.remove(&node);
         self.scroll_contents.remove(&node);
         self.declared_at.remove(&node);
         self.declared_at.retain(|_, site| *site != node);
@@ -613,6 +621,9 @@ impl LayoutEngine {
             style.logical.least_extent =
                 style.logical.least_extent.or(previous.logical.least_extent);
             style.logical.direction = previous.logical.direction;
+            if style.rooms == previous.rooms {
+                style.settled_room = previous.settled_room;
+            }
         }
         let holds = style.logical.holds;
         let style = style.accepted_by(holds)?;
@@ -854,6 +865,61 @@ impl LayoutEngine {
         available_height: AvailableSpace,
     ) -> Result<(), LayoutError> {
         self.alive(root)?;
+        self.reopen_rooms();
+        self.compute(root, available_width, available_height);
+        while self.settle_rooms() {
+            self.compute(root, available_width, available_height);
+        }
+        Ok(())
+    }
+
+    /// Lets each node with a choice of rooms that has to be laid out again ask for its size anew, in the least box covering both.
+    fn reopen_rooms(&mut self) {
+        let reopened: Vec<NodeId> = self
+            .choosing_room
+            .iter()
+            .copied()
+            .filter(|&node| self.tree.is_dirty(node) && self.settled_room(node).is_some())
+            .collect();
+        for node in reopened {
+            self.lay_out_in(node, None);
+        }
+    }
+
+    /// Caps each node that turned out to fit neither of its rooms to the one it takes, answering whether any has to be laid out again for it.
+    fn settle_rooms(&mut self) -> bool {
+        let capped: Vec<(NodeId, Size)> = self
+            .choosing_room
+            .iter()
+            .filter_map(|&node| {
+                let laid_out = !self.tree.is_dirty(node) && self.settled_room(node).is_none();
+                let rooms = self.styles.get(&node)?.rooms.filter(|_| laid_out)?;
+                let size = self.tree.layout(node).size;
+                let room = rooms.capping(Size::new(size.width, size.height))?;
+                Some((node, room))
+            })
+            .collect();
+        for &(node, room) in &capped {
+            self.lay_out_in(node, Some(room));
+        }
+        !capped.is_empty()
+    }
+
+    fn settled_room(&self, node: NodeId) -> Option<Size> {
+        self.styles.get(&node)?.settled_room
+    }
+
+    fn lay_out_in(&mut self, node: NodeId, room: Option<Size>) {
+        self.mutate_style(node, |style| style.settled_room = room);
+        self.redirected.insert(node);
+    }
+
+    fn compute(
+        &mut self,
+        root: NodeId,
+        available_width: AvailableSpace,
+        available_height: AvailableSpace,
+    ) {
         self.tree.compute(
             root,
             taffy::geometry::Size {
@@ -917,7 +983,6 @@ impl LayoutEngine {
                 (output, answer.placed)
             },
         );
-        Ok(())
     }
 
     /// The content box a leaf that measures itself was laid out to, or `None` for any other node: what a document has to be told, since it cannot measure what such a leaf draws.
@@ -1564,3 +1629,7 @@ mod even_columns_tests;
 #[cfg(test)]
 #[path = "engine.holding.test.rs"]
 mod holding_tests;
+
+#[cfg(test)]
+#[path = "engine.rooms.test.rs"]
+mod rooms_tests;

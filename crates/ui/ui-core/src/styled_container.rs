@@ -352,7 +352,7 @@ impl Engagement {
 }
 
 /// Keeps `target` reading what `read` reads, writing it only when it changes.
-fn mirror(target: RwSignal<bool>, read: impl Fn() -> bool + 'static) {
+fn mirror<T: Clone + PartialEq + 'static>(target: RwSignal<T>, read: impl Fn() -> T + 'static) {
     effect(move || {
         let now = read();
         if target.peek() != now {
@@ -1079,7 +1079,7 @@ impl StyledContainer {
         self.placement = Some(placement);
     }
 
-    /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target or the max size it declares, whichever is smaller, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
+    /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target or the max size it declares, whichever is smaller, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it, or on another axis the placement names ([`Anchored::or`](crate::Anchored::or)). [`track_side`](Self::track_side) tells which side that is. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
     ///
     /// Placed by a transform rather than by layout, so it is drawn on the right side in the frame it is first laid out in: which side that is depends on how large it turns out to be, and a layout placed from that would be a frame late.
     ///
@@ -1095,7 +1095,7 @@ impl StyledContainer {
         place_item(node, move |style| {
             let style = style.absolute().inset_top(0.0).inset_start(0.0);
             match sized().anchoring(node) {
-                Some(anchoring) => style.max_size_within(anchoring.room()),
+                Some(anchoring) => style.max_size_within(anchoring.rooms()),
                 None => style,
             }
         })?;
@@ -1107,6 +1107,24 @@ impl StyledContainer {
                 Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
             })
             .holds_stroke())
+    }
+
+    /// Writes into `side` which side of its target the box is on, as [`anchored`](Self::anchored) set it: the side asked for, or the one it flipped or turned to for want of room, so the box can draw an arrow at the edge facing its target, or round the corners away from it. `None` while its target is not laid out. Written only as it changes, following the target, the surface and the box's own size.
+    ///
+    /// Refused on a box that is not `anchored` yet, which is on no side of anything.
+    pub fn track_side(self, side: RwSignal<Option<crate::Side>>) -> Result<Self, LayoutError> {
+        let Some(anchored) = self.anchored.clone() else {
+            return Err(LayoutError::Engine(
+                "`track_side` says which side of its target a box is on: set the box beside one with `anchored` first".into(),
+            ));
+        };
+        let (node, laid) = (self.node, self.rect);
+        mirror(side, move || {
+            let laid = laid.get();
+            let anchoring = anchored().anchoring(node)?;
+            Some(anchoring.taken(geometry_core::Size::new(laid.width, laid.height)))
+        });
+        Ok(self)
     }
 
     /// Paint the box with `f` while the mouse hovers it (a declarative style swap, like `Button`). Hover is mouse-only; touch never sets it, so a tap leaves no stuck hover state.
@@ -2825,8 +2843,8 @@ fn placed(
     );
     let facing = anchored.filter(|_| mount.emerges()).and_then(|anchored| {
         let anchoring = anchored().anchoring(node)?;
-        let spot = anchoring.place(geometry_core::Size::new(laid.width, laid.height));
-        Some(anchoring.facing(spot))
+        let side = anchoring.taken(geometry_core::Size::new(laid.width, laid.height));
+        Some(side.opposite().edge(anchoring.direction))
     });
     let stance = Stance {
         rect,

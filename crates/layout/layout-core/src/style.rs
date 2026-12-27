@@ -12,6 +12,7 @@ use geometry_core::{LayoutGrid, Size};
 use i18n_core::Direction;
 
 use crate::LayoutError;
+use crate::rooms::Rooms;
 use crate::sticky::StickyInsets;
 use crate::track::TemplateTrack;
 use crate::tree::Arrangement;
@@ -527,8 +528,10 @@ pub struct LayoutStyle {
     oriented: Vec<(Oriented, SizeDimension)>,
     /// The grid track lists naming a fraction of the surface, kept as written for the same reason as [`surface`](Self::surface).
     tracks: Vec<(TrackSlot, Vec<TemplateTrack>)>,
-    /// The room [`max_size_within`](Self::max_size_within) caps the box to, over the max it declares; `None` for a box capped by its own max alone.
-    room: Option<Size>,
+    /// The rooms [`max_size_within`](Self::max_size_within) caps the box to, over the max it declares; `None` for a box capped by its own max alone.
+    pub(crate) rooms: Option<Rooms>,
+    /// The one of its [`rooms`](Self::rooms) the engine laid the box out in, for a box that fits none as large as it asks to be.
+    pub(crate) settled_room: Option<Size>,
 }
 
 impl LayoutStyle {
@@ -547,7 +550,8 @@ impl LayoutStyle {
             lengths: Vec::new(),
             oriented: Vec::new(),
             tracks: Vec::new(),
-            room: None,
+            rooms: None,
+            settled_room: None,
         }
     }
 
@@ -811,7 +815,7 @@ impl LayoutStyle {
                 Part::Tracks,
                 style.grid_auto_rows != untouched.grid_auto_rows,
             ),
-            ("max_size_within", Part::Itself, self.room.is_some()),
+            ("max_size_within", Part::Itself, self.rooms.is_some()),
             ("aspect", Part::Itself, self.has_aspect()),
             ("grow", Part::Itself, style.flex_grow != untouched.flex_grow),
             (
@@ -1092,9 +1096,12 @@ impl LayoutStyle {
         self.put_oriented(Oriented::MaxCrossSize, size.into())
     }
 
-    /// Caps the box at `room` on each axis on top of the [`max_width`](Self::max_width) and [`max_height`](Self::max_height) it declares, the smaller winning; a max written as a fraction of the parent cannot be compared before layout, so the room takes its place.
-    pub fn max_size_within(mut self, room: Size) -> Self {
-        self.room = Some(room);
+    /// Caps the box at `rooms`, a [`Size`] or the [`Rooms`] it may choose from, on each axis on top of the [`max_width`](Self::max_width) and [`max_height`](Self::max_height) it declares, the smaller winning; a max written as a fraction of the parent cannot be compared before layout, so the room takes its place.
+    ///
+    /// A box with a choice is laid out as large as it asks to be in either, and again in the one it takes where neither holds it at that size.
+    pub fn max_size_within(mut self, rooms: impl Into<Rooms>) -> Self {
+        self.rooms = Some(rooms.into());
+        self.settled_room = None;
         self
     }
 
@@ -1466,7 +1473,10 @@ impl LayoutStyle {
                 slot.write(&mut style, slot.snap(d.against(surface), grid));
             }
         }
-        if let Some(room) = self.room {
+        if let Some(room) = self
+            .settled_room
+            .or_else(|| self.rooms.map(|rooms| rooms.widest()))
+        {
             style.max_size.width = at_most(style.max_size.width, grid.snap_size_x(room.width));
             style.max_size.height = at_most(style.max_size.height, grid.snap_size_y(room.height));
         }
