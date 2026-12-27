@@ -1,7 +1,4 @@
 [logic]
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use crate::display::code_view::language::CodeLanguage;
 use crate::display::code_view::listing::{
     self, CodeNote, CodeSpan, LineMark, Lines, TokenKind, Written,
@@ -11,8 +8,8 @@ use crate::shared::copy::CopyTokens;
 use crate::shared::{self, Wash};
 use crate::strings;
 use telar::{
-    Announcement, Color, ControlSize, Handler, OpenAt, SizeDimension, TextStyle, Timer, Tone,
-    measure_text, run_after, use_inherited_text_style, use_theme_tokens,
+    Announcement, AtDisposal, Color, ControlSize, Handler, OpenAt, Pace, SizeDimension,
+    TextStyle, Tone, measure_text, use_inherited_text_style, use_theme_tokens,
 };
 
 /// Monospace's share of the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size.
@@ -297,8 +294,8 @@ let headed = props.title.is_some() || props.action.is_handed();
 
 let copied = signal(false);
 let said = signal(Announcement::default());
-let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
-let copy_tokens = memo(CopyTokens::current);
+let turn_back = Pace::debounce(Reactive::of(|| CopyTokens::current().feedback()))
+    .run(AtDisposal::Cancel, move |()| copied.set(false));
 let copy = {
     let (lines, on_copy) = (lines.clone(), props.on_copy.clone());
     move |_: Press| {
@@ -309,8 +306,7 @@ let copy = {
         }
         copied.set(true);
         said.update(|said| said.say(strings::text(strings::COPIED)));
-        let feedback = untrack(|| copy_tokens.get()).feedback();
-        *reset.borrow_mut() = Some(run_after(feedback, move || copied.set(false)));
+        turn_back.call(());
     }
 };
 let copy_label = move || {

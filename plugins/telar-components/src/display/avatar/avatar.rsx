@@ -1,7 +1,5 @@
 [logic]
-use std::cell::RefCell;
 use std::f32::consts::FRAC_1_SQRT_2;
-use std::rc::Rc;
 use std::time::Duration;
 
 use crate::display::avatar::avatar_group::AvatarGroupContext;
@@ -11,10 +9,7 @@ use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::strings;
 use telar::focus::FocusId;
-use telar::{
-    ControlSize, ImageSource, Look, Rect, Timer, Tone, Variant, effect, run_after, untrack,
-    use_membership,
-};
+use telar::{ControlSize, ImageSource, Look, Rect, Tone, Variant, delayed, use_membership};
 
 /// The avatars' own tokens, which an application's theme supplies through a `#[theme(extension)]` field: an [`avatar`]'s and an [`avatar_group`](crate::avatar_group)'s.
 ///
@@ -189,19 +184,20 @@ let corner = {
     }
 };
 let source = props.src.clone();
-let waited = signal(false);
-{
-    let source = source.clone();
-    let clock: Rc<RefCell<Option<Timer>>> = Rc::default();
-    effect(move || {
-        let loading = source
-            .as_ref()
-            .is_some_and(|source| matches!(source.get(), ImageSource::Loading));
-        waited.set(false);
-        let delay = untrack(|| AvatarTokens::current().stand_in_delay());
-        clock.replace(loading.then(|| run_after(delay, move || waited.set(true))));
-    });
-}
+let waited = delayed(
+    false,
+    |loading| match loading {
+        true => AvatarTokens::current().stand_in_delay(),
+        false => Duration::ZERO,
+    },
+    {
+        let source = source.clone();
+        move || {
+            let source = source.as_ref().map(Reactive::get);
+            matches!(source, Some(ImageSource::Loading))
+        }
+    },
+);
 let face = memo({
     let source = source.clone();
     move || match source.as_ref().map(Reactive::get) {

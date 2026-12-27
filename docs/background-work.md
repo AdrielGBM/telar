@@ -366,30 +366,26 @@ a panic.
 
 `run_after(delay, callback)` runs `callback` on the UI thread once `delay` has passed, with no thread involved. Its
 handle works the other way round from a `Task`: **the wait lasts as long as the `Timer` is kept**, and dropping it
-cancels the callback. Keep it in a signal of the component, so it goes with the component, and so a new wait
-replaces the one before:
+cancels the callback. Keep it in a signal of the component, so it goes with the component. `Timer::pause` holds the
+wait and `resume` picks it up with what was left, as this notice does while the pointer rests on it:
 
 ```rsx
 [logic]
 use std::time::Duration;
 
-let copied = signal(false);
-let reset = signal(None::<Timer>);
-
-let copy = Handler::from(move |_: Press| {
-    copied.set(true);
-    reset.set(Some(run_after(Duration::from_secs(2), move || copied.set(false))));
-});
+let shown = signal(true);
+let leaving = signal(run_after(Duration::from_secs(5), move || shown.set(false)));
 
 [view]
-button label:(if $copied { "Copied" } else { "Copy" }) on_press:(copy)
+if $shown
+    box role:status pad:12 on_hover:(|over| leaving.peek_with(if over { Timer::pause } else { Timer::resume }))
+        text "Your changes are saved."
 ```
 
-A handler that only starts such a wait again at each call is a debounce, which keeps the value too and can run it as the
-component goes: see [Timing](timing.md).
+A wait each call starts again is a debounce, which keeps the value too and can run it as the component goes, as a
+"Copied" that turns back after the last press: see [Timing](timing.md).
 
-`Timer::pause` holds the wait and `resume` picks it up with what was left, as a notice does while the pointer rests
-on it. The callback runs under the component that set the wait, so work it starts belongs there too, and a panic out
+The callback runs under the component that set the wait, so work it starts belongs there too, and a panic out
 of it goes to the same boundary.
 
 ## In a preview's play

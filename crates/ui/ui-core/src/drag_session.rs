@@ -14,8 +14,8 @@ use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{Cursor, PointerButton};
 use reactive_core::{
-    OwnerId, Reactive, RwSignal, Timer, dispose_owner, effect, on_cleanup, root_scope, run_after,
-    signal, untrack,
+    AtDisposal, OwnerCell, OwnerId, Pace, Paced, Reactive, RwSignal, dispose_owner, effect,
+    on_cleanup, root_scope, signal, untrack,
 };
 
 use crate::Axis;
@@ -229,9 +229,9 @@ struct Session<P: Clone + 'static> {
     hand: RefCell<Option<Hand<P>>>,
     areas: RefCell<Vec<(DropAreaId, Rc<DropArea<P>>)>>,
     next_area: Cell<u64>,
-    hold_delay: Cell<Duration>,
+    hold_delay: OwnerCell<Duration>,
     resting: Cell<Option<(DropAreaId, usize)>>,
-    hold: RefCell<Option<Timer>>,
+    hold: Paced<(DropAreaId, usize)>,
     scroll: Rc<EdgeScroll>,
 }
 
@@ -259,14 +259,22 @@ impl<P: Clone + 'static> Default for DragSession<P> {
 impl<P: Clone + 'static> DragSession<P> {
     /// A session with no drag in progress and no areas.
     pub fn new() -> Self {
+        let hold_delay = OwnerCell::new(HOLD_DELAY);
         Self(Rc::new_cyclic(|session: &Weak<Session<P>>| Session {
             stroke: signal(None),
             hand: RefCell::new(None),
             areas: RefCell::new(Vec::new()),
             next_area: Cell::new(0),
-            hold_delay: Cell::new(HOLD_DELAY),
+            hold_delay,
             resting: Cell::new(None),
-            hold: RefCell::new(None),
+            hold: Pace::debounce(Reactive::of(move || hold_delay.get())).run(AtDisposal::Cancel, {
+                let session = Weak::clone(session);
+                move |(id, index)| {
+                    if let Some(session) = session.upgrade() {
+                        session.held(id, index);
+                    }
+                }
+            }),
             scroll: EdgeScroll::new(
                 Holding::Inside,
                 {
@@ -287,7 +295,7 @@ impl<P: Clone + 'static> DragSession<P> {
 
     /// How long the pointer rests on an item before its area hears of it. 700 ms unless set.
     pub fn hold_delay(self, delay: Duration) -> Self {
-        self.0.hold_delay.set(delay);
+        self.0.hold_delay.update(|held| *held = delay);
         self
     }
 
@@ -561,7 +569,7 @@ impl<P: Clone + 'static> Session<P> {
     /// Stops what waits on a stroke: the hold and the scroll.
     fn settle(&self) {
         self.resting.set(None);
-        self.hold.borrow_mut().take();
+        self.hold.cancel();
         self.scroll.stop();
     }
 
@@ -611,21 +619,16 @@ impl<P: Clone + 'static> Session<P> {
     }
 
     /// Starts waiting for the hold on the item the pointer now rests on, when that is another item than before.
-    fn rest(self: &Rc<Self>, resting: Option<(DropAreaId, usize)>) {
+    fn rest(&self, resting: Option<(DropAreaId, usize)>) {
         if self.resting.get() == resting {
             return;
         }
         self.resting.set(resting);
-        let timer = resting.and_then(|(id, index)| {
-            self.area_of(id)?.on_hold.as_ref()?;
-            let session = Rc::downgrade(self);
-            Some(run_after(self.hold_delay.get(), move || {
-                if let Some(session) = session.upgrade() {
-                    session.held(id, index);
-                }
-            }))
-        });
-        *self.hold.borrow_mut() = timer;
+        let hears_of_it = |id| self.area_of(id).is_some_and(|area| area.on_hold.is_some());
+        match resting.filter(|(id, _)| hears_of_it(*id)) {
+            Some(item) => self.hold.call(item),
+            None => self.hold.cancel(),
+        }
     }
 
     fn held(&self, id: DropAreaId, index: usize) {

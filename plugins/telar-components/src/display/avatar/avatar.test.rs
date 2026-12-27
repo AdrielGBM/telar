@@ -3,7 +3,8 @@ use std::time::Duration;
 use telar::testing::{Scoped, advance_time, scoped, settle_motion, texts};
 use telar::{
     AvailableSpace, Children, Color, ComponentList, ControlSize, DrawCommand, ImageData,
-    ImageSource, LayoutItem, ThemeTokens, compute_layout, relayout_if_dirty, set_theme, signal,
+    ImageSource, LayoutItem, Reactive, ThemeTokens, compute_layout, relayout_if_dirty, set_theme,
+    signal,
 };
 
 use crate::test_support::fresh_layout_runtime;
@@ -108,6 +109,21 @@ fn a_picture_still_loading_after_the_delay_shows_the_initials() {
     );
     assert!(texts(&tree).is_empty(), "{:?}", texts(&tree));
     after(&tree, delay());
+    assert_eq!(texts(&tree), ["JP"]);
+}
+
+#[test]
+fn the_initials_stay_while_another_picture_loads_in_place_of_one_still_loading() {
+    let person = signal(1);
+    let source = Reactive::of(move || {
+        person.get();
+        ImageSource::Loading
+    });
+    let tree = mounted(AvatarProps::props().label("Jun Park").src(source).build());
+    after(&tree, delay());
+    assert_eq!(texts(&tree), ["JP"]);
+    person.set(2);
+    after(&tree, Duration::ZERO);
     assert_eq!(texts(&tree), ["JP"]);
 }
 

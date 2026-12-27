@@ -11,7 +11,8 @@ pub struct Props {
 let (label, words) = (props.label, props.text);
 let copied = signal(false);
 let said = signal(Announcement::default());
-let reset = signal(None::<Timer>);
+let turn_back = Pace::debounce(Reactive::of(|| CopyTokens::current().feedback()))
+    .run(AtDisposal::Cancel, move |()| copied.set(false));
 let face = IconContent::drawn(Children::one(move || {
     copy_face(CopyFaceProps::props().copied(copied).build())
 }));
@@ -19,8 +20,7 @@ let copy = move |_: Press| {
     set_clipboard_text(&untrack(|| words.get()));
     copied.set(true);
     said.update(|said| said.say(t!("answer.copied")));
-    let feedback = untrack(CopyTokens::current).feedback();
-    reset.set(Some(run_after(feedback, move || copied.set(false))));
+    turn_back.call(());
 };
 
 [view]

@@ -3,13 +3,13 @@
 //! Every place is counted along the scroll's travel from its start toward its end, so the choices read the same in either direction: right to left the start is the highest offset across, and a place a reader sees first is still the first place.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use geometry_core::{Align, Insets, Rect};
 use i18n_core::Direction;
 use layout_core::NodeId;
-use reactive_core::{ReadSignal, RwSignal, Timer, run_after};
+use reactive_core::{AtDisposal, Pace, Paced, ReadSignal, RwSignal};
 use renderer_core::{ScrollMotion, ScrollTo};
 use theme_core::use_theme_tokens;
 
@@ -242,7 +242,7 @@ pub(crate) struct ScrollSnap {
     dragged: RwSignal<bool>,
     /// Whether a hand holds the content, a finger on the screen: until it lets go, where the view stands is the hand's.
     held: Cell<bool>,
-    resting: RefCell<Option<Timer>>,
+    resting: Paced<()>,
 }
 
 impl ScrollSnap {
@@ -253,7 +253,7 @@ impl ScrollSnap {
         viewport: ReadSignal<Rect>,
         arrival: RwSignal<Insets>,
     ) -> Rc<Self> {
-        Rc::new(Self {
+        Rc::new_cyclic(|this: &Weak<Self>| Self {
             snap: Cell::new(None),
             area,
             offsets,
@@ -272,7 +272,17 @@ impl ScrollSnap {
             gliding: Cell::new(None),
             dragged: reactive_core::signal(false),
             held: Cell::new(false),
-            resting: RefCell::new(None),
+            resting: Pace::debounce(WHEEL_REST).run(AtDisposal::Cancel, {
+                let this = Weak::clone(this);
+                move |()| {
+                    if let Some(this) = this.upgrade()
+                        && !this.held.get()
+                        && !this.settling()
+                    {
+                        this.rest_after(0.0);
+                    }
+                }
+            }),
         })
     }
 
@@ -382,7 +392,7 @@ impl ScrollSnap {
     pub(crate) fn hold(&self) {
         self.held.set(true);
         self.stop_settle();
-        self.resting.borrow_mut().take();
+        self.resting.cancel();
     }
 
     /// Stops a settle under way, for a gesture now in charge of the offset.
@@ -484,17 +494,8 @@ impl ScrollSnap {
     }
 
     /// After a turn of the wheel that reports no end of its own: the view comes to rest once the wheel has rested [`WHEEL_REST`].
-    pub(crate) fn rest_when_still(self: &Rc<Self>) {
-        let this = Rc::downgrade(self);
-        let timer = run_after(WHEEL_REST, move || {
-            if let Some(this) = this.upgrade()
-                && !this.held.get()
-                && !this.settling()
-            {
-                this.rest_after(0.0);
-            }
-        });
-        *self.resting.borrow_mut() = Some(timer);
+    pub(crate) fn rest_when_still(&self) {
+        self.resting.call(());
     }
 
     /// Takes the view to the place `index`, over the theme's pace or at once.

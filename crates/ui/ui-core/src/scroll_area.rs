@@ -13,7 +13,7 @@ use platform_core::{
     ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
     ScrollDelta,
 };
-use reactive_core::{ReadSignal, RwSignal, Timer, effect, run_after, signal};
+use reactive_core::{AtDisposal, Pace, Paced, ReadSignal, RwSignal, effect, signal};
 use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ScrollTo, ShapeStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
@@ -368,23 +368,34 @@ struct BarPresence {
     up: Rc<Cell<bool>>,
     held: Rc<Cell<bool>>,
     stays: Rc<Cell<bool>>,
-    fade: Rc<RefCell<Option<Timer>>>,
+    fade: Paced<()>,
 }
 
 impl BarPresence {
     fn new() -> Self {
+        let shown = Animated::new(0.0, tween(BARS_FADE, Easing::EaseOut));
+        let (up, held) = (Rc::new(Cell::new(false)), Rc::new(Cell::new(false)));
+        let fade = Pace::debounce(BARS_IDLE).run(AtDisposal::Cancel, {
+            let (up, held) = (Rc::clone(&up), Rc::clone(&held));
+            move |()| {
+                if !held.get() {
+                    up.set(false);
+                    shown.retarget(0.0);
+                }
+            }
+        });
         Self {
-            shown: Animated::new(0.0, tween(BARS_FADE, Easing::EaseOut)),
-            up: Rc::default(),
-            held: Rc::default(),
+            shown,
+            up,
+            held,
             stays: Rc::default(),
-            fade: Rc::default(),
+            fade,
         }
     }
 
     fn stay_up(&self) {
         self.stays.set(true);
-        self.fade.borrow_mut().take();
+        self.fade.cancel();
         self.up.set(true);
     }
 
@@ -403,17 +414,9 @@ impl BarPresence {
     fn wake(&self) {
         self.shown.retarget(1.0);
         self.up.set(true);
-        if self.stays.get() {
-            return;
+        if !self.stays.get() {
+            self.fade.call(());
         }
-        let (shown, held, up) = (self.shown, self.held.clone(), self.up.clone());
-        let fade = run_after(BARS_IDLE, move || {
-            if !held.get() {
-                up.set(false);
-                shown.retarget(0.0);
-            }
-        });
-        *self.fade.borrow_mut() = Some(fade);
     }
 
     fn hold(&self, held: bool) {

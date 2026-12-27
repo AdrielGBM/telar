@@ -13,8 +13,9 @@ use std::time::Duration;
 
 use telar::backend::{BuildOutcome, DevAction, GuestStop, OverlayResponse, interactive_rects};
 use telar::{
-    ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError, PreferenceStore,
-    Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, Timer, box_item, focus, run_after, signal,
+    AtDisposal, ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError,
+    Pace, Paced, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, box_item, focus,
+    signal,
 };
 
 use crate::inspect::{InspectSource, Inspection};
@@ -50,6 +51,8 @@ pub(crate) struct Model {
     pub folded: RwSignal<Option<String>>,
     /// Whether a rebuild loaded a moment ago.
     pub reloaded: RwSignal<bool>,
+    /// Takes [`reloaded`](Self::reloaded) back, [`RELOADED_FOR`] after the last rebuild.
+    said_reloaded: Paced<()>,
     pub panel_open: RwSignal<bool>,
     pub inspector_open: RwSignal<bool>,
     pub drawer_tab: RwSignal<DrawerTab>,
@@ -63,6 +66,7 @@ pub(crate) struct Model {
 
 impl Model {
     fn new(corner: Corner) -> Self {
+        let reloaded = signal(false);
         Self {
             reading: signal(Reading::default()),
             renderer: signal(None),
@@ -70,7 +74,9 @@ impl Model {
             app_stop: signal(None),
             building: signal(false),
             folded: signal(None),
-            reloaded: signal(false),
+            reloaded,
+            said_reloaded: Pace::debounce(RELOADED_FOR)
+                .run(AtDisposal::Cancel, move |()| reloaded.set(false)),
             panel_open: signal(false),
             inspector_open: signal(false),
             drawer_tab: signal(DrawerTab::default()),
@@ -85,7 +91,6 @@ impl Model {
 pub(crate) struct Overlay {
     canvas: SurfaceCanvas,
     model: Model,
-    reloaded_for: Option<Timer>,
     captured: bool,
     hovered: bool,
     keyboard: bool,
@@ -113,7 +118,6 @@ impl Overlay {
         Ok(Self {
             canvas,
             model,
-            reloaded_for: None,
             captured: false,
             hovered: false,
             keyboard: false,
@@ -153,20 +157,17 @@ impl Overlay {
     }
 
     /// What a build came to; one that loads while a rebuild was under way is said in the corner for a moment.
-    pub fn set_build_outcome(&mut self, outcome: BuildOutcome) {
+    pub fn set_build_outcome(&self, outcome: BuildOutcome) {
         let model = self.model;
-        let reloaded = self.canvas.with_entered(|| {
+        self.canvas.with_entered(|| {
             let rebuilt = model.building.peek() && outcome == BuildOutcome::Loaded;
             model.building.set_if_changed(false);
             model.build.set_if_changed(outcome);
-            rebuilt.then(|| {
+            if rebuilt {
                 model.reloaded.set(true);
-                run_after(RELOADED_FOR, move || model.reloaded.set(false))
-            })
-        });
-        if let Some(timer) = reloaded {
-            self.reloaded_for = Some(timer);
-        }
+                model.said_reloaded.call(());
+            }
+        })
     }
 
     pub fn set_app_stop(&self, stop: Option<GuestStop>) {

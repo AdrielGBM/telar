@@ -7,8 +7,8 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use telar::{
-    Memo, NodeId, Rect, RwSignal, Timer, effect, focus, kept, memo, on_cleanup, pointer_position,
-    run_after, signal, untrack, visible_rect,
+    Memo, NodeId, Rect, RwSignal, Timer, delayed, effect, focus, kept, memo, on_cleanup,
+    pointer_position, run_after, signal, untrack, visible_rect,
 };
 
 /// Where the pointer last stood over the rows of a component whose cursor follows it, which tells a pointer that moved from rows that scrolled under a still one.
@@ -299,27 +299,15 @@ impl HoverIntent {
         shown: Memo<bool>,
         wait: impl Fn(&HoverTokens) -> Duration + 'static,
     ) -> Memo<bool> {
-        let held = signal(false);
-        let waiting: Rc<Cell<Option<Timer>>> = Rc::default();
-        let intent = self.clone();
-        effect(move || {
-            let now = shown.get();
-            untrack(|| {
-                waiting.take();
-                if !now {
-                    if held.peek() {
-                        held.set(false);
-                    }
-                    return;
-                }
-                if held.peek() || intent.gone.get() {
-                    return;
-                }
-                waiting.set(Some(run_after(wait(&intent.tokens()), move || {
-                    held.set(true);
-                })));
-            });
-        });
+        let (timed, watched) = (self.clone(), self.clone());
+        let held = delayed(
+            false,
+            move |shown| match shown {
+                true => wait(&timed.tokens()),
+                false => Duration::ZERO,
+            },
+            move || shown.get() && !watched.gone.get(),
+        );
         memo(move || held.get())
     }
 

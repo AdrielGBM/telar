@@ -6,13 +6,13 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use telar::{MemoryStore, PreferenceStore, RwSignal, Timer, effect, hot_signal, run_after};
+use telar::{AtDisposal, MemoryStore, Pace, Paced, PreferenceStore, RwSignal, effect, hot_signal};
 
 /// The keys the workshop's state is stored under. Renaming one forgets what it held.
 pub(crate) mod keys {
@@ -121,16 +121,15 @@ fn target_store() -> Option<telar::WebStorage> {
 
 /// Where a workshop's state is read from as it opens and written to as it changes: the store [`install`] installed, or nothing.
 ///
-/// A change is written once the state has rested for [`WRITE_DELAY`], so a splitter dragged across the window writes the file once rather than on every step; what is still waiting is written when the last handle on it goes, on [`flush`](Self::flush), or, in a browser, as the page is hidden.
+/// A change is written once the state has rested for [`WRITE_DELAY`], so a splitter dragged across the window writes the file once rather than on every step; what is still waiting is written as the owner it was opened under goes, on [`flush`](Self::flush), or, in a browser, as the page is hidden.
 #[derive(Clone)]
-pub(crate) struct Keeper(Option<Rc<Kept>>);
+pub(crate) struct Keeper(Option<Kept>);
 
+#[derive(Clone)]
 struct Kept {
     store: Arc<dyn PreferenceStore>,
-    waiting: RefCell<BTreeMap<&'static str, Option<String>>>,
-    timer: RefCell<Option<Timer>>,
-    #[cfg(target_arch = "wasm32")]
-    _page_hidden: telar::PageHidden,
+    waiting: Rc<RefCell<BTreeMap<&'static str, Option<String>>>>,
+    write: Paced<()>,
 }
 
 impl Keeper {
@@ -141,13 +140,22 @@ impl Keeper {
 
     /// Keeps the state in `store`.
     pub(crate) fn in_store(store: Arc<dyn PreferenceStore>) -> Self {
-        Self(Some(Rc::new_cyclic(|_kept: &Weak<Kept>| Kept {
+        let waiting: Rc<RefCell<BTreeMap<&'static str, Option<String>>>> = Rc::default();
+        let write = Pace::debounce(WRITE_DELAY).run(AtDisposal::Run, {
+            let (store, waiting) = (Arc::clone(&store), Rc::clone(&waiting));
+            move |()| {
+                for (key, text) in waiting.take() {
+                    store.set(key, text.as_deref());
+                }
+            }
+        });
+        #[cfg(target_arch = "wasm32")]
+        flush_when_hidden(write);
+        Self(Some(Kept {
             store,
-            waiting: RefCell::default(),
-            timer: RefCell::default(),
-            #[cfg(target_arch = "wasm32")]
-            _page_hidden: flush_when_hidden(_kept.clone()),
-        })))
+            waiting,
+            write,
+        }))
     }
 
     /// A `@workshop/…` hot signal that is also kept under `key`: a hot reload restores it first, then what was kept, then `default`, and every change is kept again.
@@ -177,53 +185,24 @@ impl Keeper {
         };
         effect(move || {
             let text = signal.with(|value| serde_json::to_string(value).ok());
-            kept.wait(key, text);
+            kept.waiting.borrow_mut().insert(key, text);
+            kept.write.call(());
         });
     }
 
     /// Writes what is waiting now.
     pub(crate) fn flush(&self) {
         if let Some(kept) = &self.0 {
-            kept.flush();
+            kept.write.flush();
         }
     }
 }
 
 /// A page is reloaded or closed without dropping anything, so what is waiting is written as it goes out of view.
 #[cfg(target_arch = "wasm32")]
-fn flush_when_hidden(kept: Weak<Kept>) -> telar::PageHidden {
-    telar::PageHidden::new(move || {
-        if let Some(kept) = kept.upgrade() {
-            kept.flush();
-        }
-    })
-}
-
-impl Kept {
-    fn wait(self: &Rc<Self>, key: &'static str, text: Option<String>) {
-        self.waiting.borrow_mut().insert(key, text);
-        let kept = Rc::downgrade(self);
-        let timer = run_after(WRITE_DELAY, move || {
-            if let Some(kept) = kept.upgrade() {
-                kept.flush();
-            }
-        });
-        self.timer.replace(Some(timer));
-    }
-
-    fn flush(&self) {
-        self.timer.take();
-        let waiting = std::mem::take(&mut *self.waiting.borrow_mut());
-        for (key, text) in waiting {
-            self.store.set(key, text.as_deref());
-        }
-    }
-}
-
-impl Drop for Kept {
-    fn drop(&mut self) {
-        self.flush();
-    }
+fn flush_when_hidden(write: Paced<()>) {
+    let page_hidden = telar::PageHidden::new(move || write.flush());
+    telar::on_cleanup(move || drop(page_hidden));
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

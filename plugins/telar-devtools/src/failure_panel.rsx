@@ -1,11 +1,8 @@
 [logic]
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use telar::backend::{BuildError, NoteKind, SourceSpot};
 use telar::{
-    Announcement, ConsumedKeys, Key, NamedKey, Timer, Tone, memo, run_after,
-    set_clipboard_text, untrack,
+    Announcement, AtDisposal, ConsumedKeys, Key, NamedKey, Pace, Reactive, Tone,
+    set_clipboard_text,
 };
 use telar_components::{
     ButtonProps, CodeNote, CodeViewProps, CopyTokens, LineMark, button, code_view,
@@ -92,16 +89,15 @@ let shown = {
 let raw = signal(false);
 let copied = signal(false);
 let said = signal(Announcement::default());
-let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
-let copy_tokens = memo(CopyTokens::current);
+let turn_back = Pace::debounce(Reactive::of(|| CopyTokens::current().feedback()))
+    .run(AtDisposal::Cancel, move |()| copied.set(false));
 let copy = {
     let text = props.text.clone();
     move |_: Press| {
         set_clipboard_text(&text.get());
         copied.set(true);
         said.update(|said| said.say(strings::text(COPIED)));
-        let feedback = untrack(|| copy_tokens.get()).feedback();
-        *reset.borrow_mut() = Some(run_after(feedback, move || copied.set(false)));
+        turn_back.call(());
     }
 };
 let fold = props.on_fold.clone();

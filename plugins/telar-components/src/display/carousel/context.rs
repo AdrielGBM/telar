@@ -1,12 +1,12 @@
 //! [`CarouselContext`]: the membership a [`carousel`](crate::carousel) gives the [`carousel_item`](crate::carousel_item)s it holds, and the state both read: how long each item is, where it stands along the track, which items are in view, and the position the carousel rests at.
 
-use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    Align, Announcement, Axis, Binding, Handler, MemberId, Members, Membership, Memo, NodeId,
-    RwSignal, Timer, batch, effect, layout_signal, memo, run_after, signal, untrack,
+    Align, Announcement, AtDisposal, Axis, Binding, Handler, MemberId, Members, Membership, Memo,
+    NodeId, Pace, RwSignal, batch, effect, layout_signal, memo, signal, untrack,
     use_reduced_motion, use_surface_width, use_theme_tokens,
 };
 
@@ -181,7 +181,6 @@ pub(crate) struct Carousel {
     /// Whether the move under way is its own, which it does not announce.
     by_itself: Cell<bool>,
     said: RwSignal<Announcement>,
-    timer: RefCell<Option<Timer>>,
     handlers: Handlers,
 }
 
@@ -230,7 +229,6 @@ impl Carousel {
             engaged: signal(false),
             by_itself: Cell::new(false),
             said: signal(Announcement::default()),
-            timer: RefCell::new(None),
             handlers,
         });
         carousel.follow();
@@ -283,14 +281,17 @@ impl Carousel {
         });
         if let Some(delay) = self.handlers.autoplay {
             let this = Rc::clone(self);
+            let moving_on = Pace::debounce(delay).run(AtDisposal::Cancel, {
+                let this = Rc::clone(self);
+                move |()| this.advance()
+            });
             effect(move || {
                 let plays = this.playing.get() && !this.engaged.get() && this.count() > 1;
                 this.position.get();
-                let weak = Rc::downgrade(&this);
-                untrack(|| {
-                    *this.timer.borrow_mut() =
-                        plays.then(|| run_after(delay, move || advance(&weak)));
-                });
+                match plays {
+                    true => moving_on.call(()),
+                    false => moving_on.cancel(),
+                }
             });
         }
     }
@@ -502,23 +503,19 @@ impl Carousel {
         };
         self.said.update(|said| said.say(words));
     }
-}
 
-/// Moves the carousel `weak` holds on by itself, back to the first after the last, saying nothing of it to a reader.
-fn advance(weak: &Weak<Carousel>) {
-    let Some(carousel) = weak.upgrade() else {
-        return;
-    };
-    let count = carousel.count();
-    let position = carousel.position.peek();
-    let target = if position + 1 < count {
-        position + 1
-    } else {
-        0
-    };
-    if target != position {
-        carousel.by_itself.set(true);
-        carousel.show(target);
+    /// Moves on by itself, back to the first after the last, saying nothing of it to a reader.
+    fn advance(&self) {
+        let position = self.position.peek();
+        let target = if position + 1 < self.count() {
+            position + 1
+        } else {
+            0
+        };
+        if target != position {
+            self.by_itself.set(true);
+            self.show(target);
+        }
     }
 }
 
