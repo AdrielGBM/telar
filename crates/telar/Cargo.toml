@@ -375,12 +375,17 @@ tiny-skia = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 telar = { path = ".", features = ["preview-snapshots"] }
 telar-embed = { workspace = true, features = ["host"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 web-sys = { workspace = true, features = ["History", "Location", "Window"] }
+
+[[test]]
+name = "async_runtime"
+path = "src/async_runtime.test.rs"
 
 [[test]]
 name = "callback_props"

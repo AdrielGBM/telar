@@ -103,7 +103,7 @@ pub fn release_thread() {
     RELEASES.with(|releases| drop(std::mem::take(&mut *releases.borrow_mut())));
 }
 
-/// Runs `release` when the host unloads this copy, for what a static holds. Call it when the static goes from empty to filled. An ordinary copy keeps its statics for as long as the process runs, so there it registers nothing.
+/// Runs `release` when the host unloads this copy, a hot-reloaded or embedded library, for what a static holds: a runtime whose threads run the library's code has to stop here, before that code is unmapped. Call it when the static goes from empty to filled. It runs once every scope is disposed, so nothing a component was waiting for is still under way. An ordinary copy keeps its statics for as long as the process runs, so there it registers nothing.
 pub fn on_unload(release: fn()) {
     if LEFT_TO_HOST.load(Ordering::Relaxed) {
         unloads().push(release);

@@ -192,8 +192,72 @@ fn verify(pages: Vec<Vec<u8>>, sum: RwSignal<u64>) -> Task {
 }
 ```
 
+What giving up means depends on who is asking, and the callback runs after none of them:
+
+| The client | As its future is dropped |
+| --- | --- |
+| a browser's own, such as `fetch` behind an `AbortController` | the request is aborted |
+| one with an async runtime | its connection is closed |
+| a blocking one, inside `run_on_worker` | the call it is in goes on to its end, which the client's own timeout bounds, and the work stops at its next look at `Canceled` |
+
+A component of the library that loads or saves for you takes a future as well: `TreeLoader::new` for the children of a
+branch and `push_task` for what a toast tells of.
+
 A future is polled once a frame at most, and only when something it waits for wakes it, so keep what it does between
 two waits as short as a callback. Work that has to finish whoever is watching, such as a save, is a `spawn_task`.
+
+### A client that needs a runtime
+
+Many async clients are written for a runtime of their own, which has to be running, and known to the thread that polls
+them. Start it in `telar::app!`'s setup block, and hand it each request, to run on its own threads and be aborted when
+the future is dropped. With tokio, whose `JoinSet` aborts what it holds as it goes:
+
+```rust,ignore
+use std::future::Future;
+use std::sync::Mutex;
+
+use tokio::runtime::{Builder, Runtime};
+use tokio::task::JoinSet;
+
+static RUNTIME: Mutex<Option<Runtime>> = Mutex::new(None);
+
+/// Called from the setup block.
+pub fn start_runtime() {
+    let started = telar::threads::spawn("runtime", || {
+        Builder::new_multi_thread().worker_threads(1).enable_all().build()
+    });
+    let runtime = started.expect("a thread").join().expect("no panic").expect("a runtime");
+    *RUNTIME.lock().unwrap() = Some(runtime);
+    telar::on_unload(stop_runtime);
+}
+
+fn stop_runtime() {
+    let running = RUNTIME.lock().unwrap().take();
+    drop(running);
+}
+
+/// Answers with what `work` does, on the runtime's threads, and aborts it when dropped.
+pub async fn on_runtime<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static) -> T {
+    let runtime = RUNTIME.lock().unwrap().as_ref().expect("started").handle().clone();
+    let mut running = JoinSet::new();
+    running.spawn_on(work, &runtime);
+    running.join_next().await.expect("one task").expect("no panic")
+}
+```
+
+```rust,ignore
+spawn_future(on_runtime(client.get(url).send()), move |page| shown.set(page.ok()));
+```
+
+- **`telar::on_unload` stops it before a hot reload unmaps the library.** The runtime's threads run the library's code,
+  and would crash the application without it. It is called once what the components were waiting for is dropped, and
+  does nothing in a build that is not reloaded, whose runtime goes with the process.
+- **`telar::threads::spawn` starts it**, so its threads do not keep every reloaded library in memory (see
+  [Plugins](plugins.md)).
+- **A client whose futures are not `Send`** cannot go to those threads. Keep the UI thread inside the runtime's context
+  instead, by leaking the guard of `Handle::enter` in the setup block, and await the client directly: dropping the
+  future closes its connection just the same.
+- **A browser has no such runtime**, and its clients need none: await them directly.
 
 ## Who owns the work
 

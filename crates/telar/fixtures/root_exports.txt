@@ -549,6 +549,7 @@ new_leaf
 observe_tasks
 on_cleanup
 on_relayout
+on_unload
 open_beside
 open_overlay
 open_source
