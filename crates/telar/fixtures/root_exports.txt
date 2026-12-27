@@ -25,6 +25,7 @@ AppPathsProvider
 Application
 AreaLayout
 ArgumentLocation
+ArtworkStroke
 AsContext
 AsMembership
 AsService
@@ -189,6 +190,7 @@ InvalidStep
 ItemCursor
 Joined
 JustifyContent
+KeptChildren
 KeptHandler
 KeptTemplate
 Key
@@ -275,6 +277,7 @@ Path
 PathData
 PathStyle
 PathVerb
+PixelGrid
 Point
 PointerButton
 PointerButtons
