@@ -2,8 +2,8 @@
 
 use android_activity::AndroidApp;
 use platform_core::{
-    Event, EventHandler, KeyPairing, LocalDay, Platform, PlatformError, PointerHover,
-    SystemPreferences, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, KeyPairing, LocalDay, Platform, PlatformError,
+    PointerHover, SystemPreferences, Window, WindowConfig,
 };
 
 // `ANativeWindow_setFrameRate` is API 30+ and may live in libnativewindow.so on some OEM devices, so it is resolved at runtime to avoid a hard dlopen failure where the NDK stub does not match the runtime library.
@@ -180,6 +180,8 @@ use platform_accesskit::WindowFrame;
 pub(crate) enum UserEvent {
     /// The choreographer's vsync: time to draw the next frame.
     Frame,
+    /// The device gained a network or lost the one it had, told on a thread of the system's.
+    Connection(Connection),
     /// A screen reader asked for something, on Android's UI thread; the UI that answers is not `Send`.
     #[cfg(feature = "a11y")]
     Accessibility(AccessRequest),
@@ -245,6 +247,8 @@ struct AndroidRunner<H: EventHandler<AndroidWindow>> {
     // Whether the pointer could hover when last reported, for the same reason.
     pointer_hover: Option<PointerHover>,
     last_preferences_poll: Option<std::time::Instant>,
+    // What the system last said of the network, which every resume tells the app again.
+    connection: Connection,
     // The day the reported date was read on, so the loop wakes as it ends even with nothing else to do.
     day: Option<LocalDay>,
     #[cfg(target_os = "android")]
@@ -368,6 +372,16 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     window.request_redraw();
                 }
             }
+            UserEvent::Connection(connection) => {
+                self.connection = connection;
+                if let Some(window) = &self.window {
+                    self.handler.on_event(
+                        Event::ConnectionChanged { connection },
+                        window.now(),
+                        window,
+                    );
+                }
+            }
             #[cfg(feature = "a11y")]
             UserEvent::Accessibility(request) => {
                 if let (Some(a11y), Some(window)) = (&mut self.a11y, &self.window) {
@@ -419,6 +433,16 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 self.reread_safe_area(&window);
                 self.pointer_hover = None;
                 self.reread_pointer_hover(&window);
+                for reported in [
+                    Event::AppAttentionChanged {
+                        attention: AppAttention::Focused,
+                    },
+                    Event::ConnectionChanged {
+                        connection: self.connection,
+                    },
+                ] {
+                    self.handler.on_event(reported, window.now(), &window);
+                }
                 if !self.handler.on_resume(&window) {
                     event_loop.exit();
                     return;
@@ -434,7 +458,18 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
         }
     }
 
+    /// The app is behind another, where the system may end it without another word.
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(window) = &self.window {
+            self.handler.on_event(
+                Event::AppAttentionChanged {
+                    attention: AppAttention::Hidden,
+                },
+                window.now(),
+                window,
+            );
+        }
+        self.handler.on_leaving();
         self.handler.on_suspend();
         // On Android the native window is destroyed on suspend; drop our reference so it can be recreated on resume.
         self.window = None;
@@ -516,6 +551,12 @@ impl Platform for AndroidPlatform {
             animation_pending.clone(),
         );
 
+        let network = self.event_loop.create_proxy();
+        crate::network::watch(&self.app, move |connection| {
+            // Fails only once the loop has ended, when there is nobody left to tell.
+            let _ = network.send_event(UserEvent::Connection(connection));
+        });
+
         let mut runner = AndroidRunner {
             handler,
             window: None,
@@ -530,6 +571,7 @@ impl Platform for AndroidPlatform {
             safe_area: None,
             pointer_hover: None,
             last_preferences_poll: None,
+            connection: Connection::Unknown,
             day: None,
             #[cfg(target_os = "android")]
             choreographer,

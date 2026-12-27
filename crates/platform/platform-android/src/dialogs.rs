@@ -14,10 +14,7 @@ use jni::{Env, JavaVM, NativeMethod, jni_sig, jni_str, native_method};
 use services_core::{FileDialog, FileDialogs, PickedFile, PickedSource, Reply};
 
 use crate::dialog_requests::{Waiting, error_kind, filter_extensions, save_extension};
-use crate::intent::{string_of, with_activity};
-
-/// The activity class that answers the picker, by its Java name.
-const ACTIVITY_CLASS: &str = "dev.telar.TelarActivity";
+use crate::intent::{TELAR_ACTIVITY, string_of, telar_activity_class, with_activity};
 
 /// The type a saved document is created with when its extension names none the system knows.
 const UNKNOWN_MIME_TYPE: &str = "application/octet-stream";
@@ -51,7 +48,7 @@ impl AndroidFileDialogs {
                 java: Arc::new(java),
             })),
             Ok(None) => tracing::warn!(
-                "the activity is not a {ACTIVITY_CLASS}, so no file dialog can open; declare it as the app's activity"
+                "the activity is not a {TELAR_ACTIVITY}, so no file dialog can open; declare it as the app's activity"
             ),
             Err(error) => {
                 tracing::warn!(%error, "the activity is unreachable over JNI, so no file dialog can open");
@@ -193,21 +190,6 @@ fn strings(env: &mut Env, array: &JObjectArray<JString>) -> Result<Vec<String>> 
         .collect()
 }
 
-/// The activity's class or the ancestor of it that is `TelarActivity`; `None` when no class in its line is.
-fn activity_class<'local>(
-    env: &mut Env<'local>,
-    activity: &JObject,
-) -> Result<Option<JClass<'local>>> {
-    let mut class = Some(env.get_object_class(activity)?);
-    while let Some(current) = class {
-        if current.get_name(env)?.try_to_string(env)? == ACTIVITY_CLASS {
-            return Ok(Some(current));
-        }
-        class = env.get_superclass(&current)?;
-    }
-    Ok(None)
-}
-
 /// What the picker's documents are reached through from any thread.
 struct Java {
     vm: JavaVM,
@@ -220,7 +202,7 @@ struct Java {
 impl Java {
     /// Registers [`answered`] on `activity`'s `TelarActivity` class and keeps what its helpers need; `None` when the activity is not one.
     fn find(env: &mut Env, activity: &JObject) -> Result<Option<Self>> {
-        let Some(class) = activity_class(env, activity)? else {
+        let Some(class) = telar_activity_class(env, activity)? else {
             return Ok(None);
         };
         // SAFETY: `native_method!` checked `answered` against the signature it registers.

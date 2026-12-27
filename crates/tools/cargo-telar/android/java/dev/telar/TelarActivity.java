@@ -1,11 +1,15 @@
 package dev.telar;
 
+import android.Manifest;
 import android.app.NativeActivity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.util.Log;
@@ -17,11 +21,14 @@ import java.io.OutputStream;
 import java.util.Locale;
 
 /**
- * The activity a Telar app runs in: a native activity that also hands the native code what the system document picker answers, which a plain native activity never hears.
+ * The activity a Telar app runs in: a native activity that also hands the native code what the system document picker answers and what becomes of the network, which a plain native activity never hears.
  */
 public class TelarActivity extends NativeActivity {
     private static final String TAG = "telar";
     private static final String[] NONE = new String[0];
+
+    /** What follows the network now, or null while nothing does. */
+    private static ConnectivityManager.NetworkCallback networkCallback;
 
     /**
      * Opens the system picker for one existing document, or several when {@code multiple}, offering only {@code mimeTypes} unless it is empty. Callable from any thread; the answer arrives through {@link #answered} under {@code code}.
@@ -94,6 +101,39 @@ public class TelarActivity extends NativeActivity {
 
     /** What the picker opened under {@code code} answered: the documents' URIs, empty when the user canceled. Registered by the native code. */
     private static native void answered(int code, String[] uris);
+
+    /**
+     * Tells {@link #connected} whether the device has a network, now and again as that changes, for as long as the process lives. Whether it can: the app has to ask for ACCESS_NETWORK_STATE in its manifest.
+     */
+    public static synchronized boolean watchNetwork(Context context) {
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        if (manager == null || context.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        if (networkCallback != null) {
+            manager.unregisterNetworkCallback(networkCallback);
+        }
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                connected(true);
+            }
+
+            @Override
+            public void onLost(Network network) {
+                connected(false);
+            }
+        };
+        // The callback says nothing of a device that has no network to begin with.
+        if (manager.getActiveNetwork() == null) {
+            connected(false);
+        }
+        manager.registerDefaultNetworkCallback(networkCallback);
+        return true;
+    }
+
+    /** Whether the device has a network. Registered by the native code. */
+    private static native void connected(boolean isAvailable);
 
     /** The name the document at {@code uri} shows the user, or null where its provider gives none. */
     public static String displayName(Context context, String uri) {

@@ -1,7 +1,7 @@
 //! The address an activity was started at, and what back means when the app has nowhere left to go.
 
 use android_activity::AndroidApp;
-use jni::objects::{JObject, JString, JValue};
+use jni::objects::{JClass, JObject, JString, JValue};
 use jni::{Env, JavaVM, jni_sig, jni_str};
 use platform_core::{Location, LocationSource};
 
@@ -157,4 +157,22 @@ pub(crate) fn with_activity<T>(
         let activity = unsafe { JObject::from_raw(env, activity.cast()) };
         f(env, &activity)
     })
+}
+
+/// The activity class telar packs into every app, by its Java name.
+pub(crate) const TELAR_ACTIVITY: &str = "dev.telar.TelarActivity";
+
+/// The activity's class or the ancestor of it that is `TelarActivity`; `None` when no class in its line is.
+pub(crate) fn telar_activity_class<'local>(
+    env: &mut Env<'local>,
+    activity: &JObject,
+) -> jni::errors::Result<Option<JClass<'local>>> {
+    let mut class = Some(env.get_object_class(activity)?);
+    while let Some(current) = class {
+        if current.get_name(env)?.try_to_string(env)? == TELAR_ACTIVITY {
+            return Ok(Some(current));
+        }
+        class = env.get_superclass(&current)?;
+    }
+    Ok(None)
 }
