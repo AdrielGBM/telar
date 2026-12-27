@@ -3,13 +3,15 @@ use std::rc::Rc;
 
 use geometry_core::{Insets, Rect, Size, Transform};
 use layout_core::{LayoutStyle, SizeDimension};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{
+    Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+};
 use reactive_core::{RwSignal, detached, dispose_owner, effect, owner_scope, signal, with_owner};
 use renderer_core::{Color, RectStyle, ShapeStyle};
 use ui_tree::{EventResult, RenderNode};
 
 use super::*;
-use crate::{Container, Overlay, StyledContainer, reset_layout_runtime};
+use crate::{Container, LayoutScrollArea, Overlay, StyledContainer, reset_layout_runtime};
 
 fn press(x: f64, y: f64) -> Event {
     Event::PointerPressed {
@@ -482,4 +484,39 @@ fn styles_read_per_text(count: u32) -> f32 {
 fn a_text_of_a_long_canvas_is_styled_as_few_times_as_one_of_a_short_one() {
     reset_layout_runtime();
     assert_eq!(styles_read_per_text(200), styles_read_per_text(5));
+}
+
+#[test]
+fn an_effect_that_sizes_a_canvas_does_not_size_it_again_as_what_it_holds_scrolls() {
+    reset_layout_runtime();
+    let offset = signal(0.0);
+    let canvas = Rc::new(
+        SurfaceCanvas::new(CANVAS, || {
+            let long = Container::new(LayoutStyle::new().width(50.0).height(900.0), vec![])?;
+            let scroll = LayoutScrollArea::new_keeping(fill(), (signal(0.0), offset), |_| {
+                Ok(Box::new(long))
+            })?;
+            Ok(Box::new(scroll))
+        })
+        .unwrap(),
+    );
+    let (size, sized) = (signal(CANVAS), Rc::new(Cell::new(0)));
+    let (driven, times) = (canvas.clone(), sized.clone());
+    effect(move || {
+        driven.resize(size.get());
+        times.set(times.get() + 1);
+    });
+
+    canvas.dispatch(&Event::Scrolled {
+        delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+        x: 10.0,
+        y: 10.0,
+        delivery: Delivery::Direct,
+    });
+    canvas.relayout_if_dirty();
+    assert_eq!(offset.get(), 40.0);
+    assert_eq!(sized.get(), 1);
+
+    size.set(Size::new(80.0, 80.0));
+    assert_eq!((canvas.size(), sized.get()), (Size::new(80.0, 80.0), 2));
 }

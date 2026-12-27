@@ -13,7 +13,7 @@ use platform_core::{
     AccessNode, ConsumedKeys, Event, FocusBoundary, ImeTarget, SurfaceConventions, UriSchemes,
     WindowCommand,
 };
-use reactive_core::{RwSignal, in_surface_world, root_scope, signal};
+use reactive_core::{RwSignal, in_surface_world, root_scope, signal, untrack};
 use renderer_core::{BorderRadius, DrawCommand};
 use ui_tree::{Component, ComponentList, EventResult, RenderNode, SegmentNodeInfo};
 
@@ -205,10 +205,11 @@ impl SurfaceCanvas {
     pub fn resize(&self, size: Size) {
         self.lay_out(size);
         // Content that lays itself out on resize — a scroll viewport, a shell that repositions its panels — learns its new box the way a windowed tree does, because that is the idiom it was written to.
-        self.dispatch_tree(&Event::WindowResized {
+        let resized = Event::WindowResized {
             width: size.width.round().max(0.0) as u32,
             height: size.height.round().max(0.0) as u32,
-        });
+        };
+        untrack(|| self.dispatch_tree(&resized));
     }
 
     /// [`resize`](Self::resize) without telling the content: for a driver whose content learns its box some other way.
@@ -216,7 +217,7 @@ impl SurfaceCanvas {
         if self.size.peek() != size {
             self.size.set(size);
         }
-        self.with_entered(|| {
+        self.laying_out(|| {
             crate::set_surface_size(size);
             let _ = mark_dirty(self.root);
             let _ = compute_layout(
@@ -230,9 +231,14 @@ impl SurfaceCanvas {
 
     /// Lays out again what the tree's own reactive changes dirtied since the last pass, at the size it has — the per-frame step a runner takes for a windowed tree.
     pub fn relayout_if_dirty(&self) {
-        self.with_entered(|| {
+        self.laying_out(|| {
             crate::relayout_if_dirty();
         })
+    }
+
+    /// Runs a layout pass of the surface for whoever drives it, who follows nothing the content reads on the way: an effect sizing the canvas would size it again as that content scrolls.
+    fn laying_out(&self, pass: impl FnOnce()) {
+        untrack(|| self.with_entered(pass))
     }
 
     /// How far in from each edge the system keeps the surface for itself, as `use_safe_area_insets` reads it inside. Reactive.
