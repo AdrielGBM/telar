@@ -265,13 +265,13 @@ fn escape_shuts_the_list_and_then_puts_back_what_the_field_showed() {
     );
     focus_field();
     key(&mut tree, NamedKey::End);
-    type_in(&mut tree, "x");
+    key(&mut tree, NamedKey::Backspace);
     assert!(is_open(&tree));
     key(&mut tree, NamedKey::Escape);
     assert!(!is_open(&tree));
     assert_eq!(
         typed(&tree),
-        "Tally Monox",
+        "Tally Mon",
         "the first Escape only shuts the list"
     );
     key(&mut tree, NamedKey::Escape);
@@ -351,9 +351,9 @@ fn nothing_found_says_so_in_place_of_the_rows() {
     );
     focus_field();
     type_in(&mut tree, "zzz");
-    assert!(is_open(&tree));
-    assert!(shown(&tree).is_empty());
     assert!(telar::testing::find_text(&tree, "No typeface by that name"));
+    assert!(shown(&tree).is_empty());
+    assert!(!is_open(&tree), "no list is showing");
     assert_eq!(field(&tree).controls, None, "there is no list to point at");
 }
 

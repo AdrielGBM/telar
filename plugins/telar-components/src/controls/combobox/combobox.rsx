@@ -474,7 +474,7 @@ let input = Input::declaring(
         inherited.with_font_size_in(TextLength::Em(size.text_scale()), telar::Size::ZERO)
     },
 )?
-.combo_box(move || dropped.open.get(), opener)
+.combo_box(move || dropped.shows_list(), opener)
 .on_key(on_key)
 .consumes_keys(move || match dropped.open.get() {
     true => ConsumedKeys::TAB,
@@ -491,12 +491,7 @@ let input = Input::declaring(
         })
         .flatten()
 })
-.controls(move || {
-    let shows_any = dropped
-        .shown
-        .with(|options| options.as_ref().is_some_and(|options| options.shows_any()));
-    shows_any.then(|| dropped.list.get()).flatten()
-})
+.controls(move || dropped.controlled())
 .described(described)
 .invalid(invalid.clone())
 .required(required.clone())

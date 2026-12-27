@@ -168,6 +168,19 @@ impl<T: RowKey> Dropped<T> {
         }
     }
 
+    /// Whether the list box is on screen, which is what a combobox says it is expanded by: with a search that finds nothing, what is open shows only the words saying so.
+    pub(crate) fn shows_list(&self) -> bool {
+        self.open.get()
+            && self
+                .shown
+                .with(|options| options.as_ref().is_some_and(|options| options.shows_any()))
+    }
+
+    /// The list box while it is [on screen](Self::shows_list), which the control names as the one it controls.
+    pub(crate) fn controlled(&self) -> Option<FocusId> {
+        self.shows_list().then(|| self.list.get()).flatten()
+    }
+
     /// Has the Tab being answered move the keyboard on once the open list is shut. The caller shuts it.
     pub(crate) fn tab_on(&self) {
         self.tabbed.set(Some(Tabbed::pressed()));
@@ -499,12 +512,7 @@ pub(crate) fn list_box<T: RowKey>(
         loading,
     } = props;
     let dropped = Dropped::shut();
-    let Dropped {
-        open,
-        shown,
-        list: open_list,
-        ..
-    } = dropped;
+    let Dropped { open, shown, .. } = dropped;
     let landing = Rc::new(Cell::new(Landing::Chosen));
     let picked = Handler::from(move |key: T| {
         if let Some(on_change) = &on_change {
@@ -590,10 +598,10 @@ pub(crate) fn list_box<T: RowKey>(
             // A control, which is what makes every key above addressable; Enter and Space on a shut list fall through to the press, which opens it.
             .stop(Role::ComboBox)
             .has_popup(HasPopup::ListBox)
-            .expanded(move || open.get())
+            .expanded(move || dropped.shows_list())
             .on_key(move |key: &Key| on_key(key))
             .consumes_keys(move || trigger_keys(open.get()))
-            .controls(move || open_list.get())
+            .controls(move || dropped.controlled())
             // A select keeps the keyboard while its list is open, so it is what points a reader at the row the cursor is on.
             .active_descendant(move || {
                 open.get()
