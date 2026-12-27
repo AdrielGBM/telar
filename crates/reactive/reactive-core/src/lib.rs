@@ -8,6 +8,7 @@ mod effect;
 mod home;
 mod kept;
 mod leased;
+mod leaving;
 mod memo;
 mod owner_cell;
 mod pace;
@@ -32,6 +33,7 @@ pub use clock::{
 pub use effect::{effect, reads_state, untrack, without_state};
 pub use kept::{KEEP_GIVES, Kept};
 pub use leased::{Leased, WeakLeased};
+pub use leaving::{on_leaving, tell_leaving};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;
 pub use pace::{AtDisposal, Pace, PaceEdge, Paced, delayed};

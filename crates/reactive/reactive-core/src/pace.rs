@@ -17,7 +17,7 @@ use crate::runtime::untracked;
 use crate::timer::run_after_outlasting_surface;
 use crate::{
     IntoReactive, Kept, Reactive, ReadSignal, RwSignal, Timer, batch, effect, memo, on_cleanup,
-    signal,
+    on_leaving, signal,
 };
 
 /// Which calls of a burst run.
@@ -31,12 +31,12 @@ pub enum PaceEdge {
     Both,
 }
 
-/// What becomes of the value still waiting when the owner of a [`Paced`] is disposed.
+/// What becomes of the value still waiting when the owner of a [`Paced`] is disposed, or the application may not run again ([`on_leaving`]).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum AtDisposal {
-    /// It runs then, while every signal of that owner can still be read: for a write that must land.
+    /// It runs then, while every signal of that owner can still be read: for a write that must land. An application that does run again goes on from there, with nothing waiting.
     Run,
-    /// It is forgotten: for a state that only what is on screen shows.
+    /// It is forgotten with its owner, and left waiting by an application that may not run again: for a state that only what is on screen shows.
     Cancel,
 }
 
@@ -126,6 +126,10 @@ impl Pace {
         });
         let ending = Rc::clone(&shared);
         on_cleanup(move || ending.end());
+        if at_disposal == AtDisposal::Run {
+            let leaving = Rc::clone(&shared);
+            on_leaving(move || leaving.flush());
+        }
         Paced {
             shared: Kept::shared(shared, |held| held.downcast().expect("pace type mismatch")),
         }

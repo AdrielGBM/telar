@@ -984,6 +984,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the high-contrast choice code of this copy makes for one of its own surfaces",
     ),
     (
+        "crates/reactive/reactive-core/src/leaving.rs",
+        "REGISTRY",
+        "what the app asked to run as it leaves, which the host tells this copy of through the `leaving` entry",
+    ),
+    (
         "crates/reactive/reactive-core/src/surface_scoped.rs",
         "OVERRIDE",
         "the app's own per-surface override behind each surface-scoped value",

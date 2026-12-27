@@ -633,3 +633,26 @@ mod delayed {
         pass(TYPING * 2);
     }
 }
+
+#[test]
+fn an_application_that_may_not_run_again_runs_what_waits_to_land_and_goes_on_from_there() {
+    reset_runtime();
+    let (landed, land) = ran();
+    let (shown, show) = ran();
+    let writing = Pace::debounce(WAIT).run(AtDisposal::Run, land);
+    let showing = Pace::debounce(WAIT).run(AtDisposal::Cancel, show);
+    writing.call(1);
+    showing.call(1);
+
+    crate::tell_leaving();
+    assert_eq!(*landed.borrow(), [1]);
+    assert!(!writing.is_pending());
+    assert!(shown.borrow().is_empty() && showing.is_pending());
+
+    pass(WAIT);
+    assert_eq!(*landed.borrow(), [1], "what ran as it left runs once");
+    assert_eq!(*shown.borrow(), [1]);
+    writing.call(2);
+    pass(WAIT);
+    assert_eq!(*landed.borrow(), [1, 2]);
+}
