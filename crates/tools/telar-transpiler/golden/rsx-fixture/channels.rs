@@ -183,11 +183,11 @@ pub fn channels(props: ChannelsProps) -> Result<Box<dyn LayoutItem>, LayoutError
             {
                 let detailed = detailed.clone();
             move |count| {
-                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
-                __children.extend({
+                let mut __slots: Vec<ChildSlot> = Vec::new();
+                __slots.extend({
                     let detailed = detailed.clone();
                     let count = count.clone();
-                    ::telar::__markup::boxed_branches(LayoutStyle::new().flex_column(), 
+                    ::telar::__markup::branches(
                     {
                     let detailed = detailed.clone();
                     move || (detailed.get(), ())
@@ -208,7 +208,7 @@ pub fn channels(props: ChannelsProps) -> Result<Box<dyn LayoutItem>, LayoutError
                     },
                 )?
                 });
-                Ok(__children)
+                Ok(::telar::__markup::slots_as_items(__slots)?)
             }
             }
         ).build())?

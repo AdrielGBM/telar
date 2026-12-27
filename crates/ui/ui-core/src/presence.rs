@@ -1,7 +1,7 @@
 //! Keeping a node mounted while it leaves. A box declares how it arrives and leaves with [`StyledContainer::presence`](crate::StyledContainer::presence); a host that builds and takes out what it holds as state changes — a view's `if`, `match` and `for` regions, each row of a [`ReactiveList`](crate::ReactiveList), a [`Presence`] — opens a [`Departure`] around each build, which every box built there declares its exit to, and takes the build out only once those exits have played. A mount lives in its box's owner, so it goes when the box is disposed; the host watches departures with [`watch_exits`] and disposes each build once its exits have settled, making the animation's own settling the timer.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use geometry_core::{Rect, Transform};
@@ -372,12 +372,27 @@ struct DepartureState {
     parent: Option<Departure>,
     /// Whether what is declared here is waited on by the parent alone, not handed further out.
     stops_at_parent: bool,
-    mounts: RefCell<Vec<Mount>>,
+    mounts: RefCell<Vec<Declared>>,
     leaving: RwSignal<bool>,
     owner: Option<OwnerId>,
     /// What the build handed its host, shut to input and to readers once it first leaves.
     handed: RefCell<Vec<NodeId>>,
     hold: RefCell<Option<InputHandle>>,
+}
+
+/// A mount a departure waits on, and the departure of the build that declared it, the innermost one around its box.
+struct Declared {
+    mount: Mount,
+    by: Weak<DepartureState>,
+}
+
+impl Declared {
+    /// Whether a build that waits on the mount is on its way out.
+    fn is_leaving(&self) -> bool {
+        self.by
+            .upgrade()
+            .is_some_and(|by| Departure(by).waiting().any(Departure::is_leaving_now))
+    }
 }
 
 impl Departure {
@@ -401,16 +416,18 @@ impl Departure {
 
     /// A departure of one box that is shown and hidden in place rather than built and taken out: its own `mount`, and `node` as what it shuts to input and to readers while it leaves. Provided to nothing, so what is built under the box declares its exits to whatever host holds the box.
     pub(crate) fn of_box(node: NodeId, mount: Mount) -> Self {
-        Self(Rc::new(DepartureState {
+        let departure = Self(Rc::new(DepartureState {
             entering: false,
             parent: None,
             stops_at_parent: false,
-            mounts: RefCell::new(vec![mount]),
+            mounts: RefCell::default(),
             leaving: signal(false),
             owner: current_owner(),
             handed: RefCell::new(vec![node]),
             hold: RefCell::default(),
-        }))
+        }));
+        departure.declare(mount);
+        departure
     }
 
     /// The departure around the build running now, if a host opened one.
@@ -428,18 +445,26 @@ impl Departure {
     }
 
     pub(crate) fn declare(&self, mount: Mount) {
-        self.hold_up(mount);
-        match &self.0.parent {
-            Some(parent) if self.0.stops_at_parent => parent.hold_up(mount),
-            Some(parent) => parent.declare(mount),
-            None => {}
+        for departure in self.waiting() {
+            let mut mounts = departure.0.mounts.borrow_mut();
+            mounts.retain(|declared| declared.mount.is_alive());
+            mounts.push(Declared {
+                mount,
+                by: Rc::downgrade(&self.0),
+            });
         }
     }
 
-    fn hold_up(&self, mount: Mount) {
-        let mut mounts = self.0.mounts.borrow_mut();
-        mounts.retain(Mount::is_alive);
-        mounts.push(mount);
+    /// The departures that wait on what is declared to this one, inside out: itself and those around it, up to the holder of a layer drawn apart from the flow.
+    fn waiting(&self) -> impl Iterator<Item = &Self> {
+        let mut next = Some(self);
+        let mut at_holder = false;
+        std::iter::from_fn(move || {
+            let departure = next?;
+            next = departure.0.parent.as_ref().filter(|_| !at_holder);
+            at_holder = departure.0.stops_at_parent;
+            Some(departure)
+        })
     }
 
     /// Names `nodes` as what the build handed its host, which a pointer, Tab and a reader pass over from the moment the build starts leaving.
@@ -447,18 +472,23 @@ impl Departure {
         self.0.handed.borrow_mut().extend(nodes);
     }
 
-    fn withdraw(&self) {
+    /// Shuts what the build handed its host to input and to readers for as long as it, or a build around it, is on its way out.
+    pub(crate) fn withdraw(&self) {
         if self.0.hold.borrow().is_some() {
             return;
         }
-        let leaving = self.0.leaving;
-        let gone = move || leaving.try_get().unwrap_or(false);
+        let leaving: Rc<[RwSignal<bool>]> = self.outward().map(|around| around.0.leaving).collect();
+        let gone = move || {
+            leaving
+                .iter()
+                .any(|leaving| leaving.try_get().unwrap_or(false))
+        };
         let nodes = self.0.handed.borrow().clone();
         let input = reactive_core::with_owner(self.0.owner, || {
             let mut input = InputHandle::new();
             for &node in &nodes {
-                input.gate(node, Some(Rc::new(gone)), None);
-                crate::annotation::withdrawn_while(node, gone);
+                input.gate(node, Some(Rc::new(gone.clone())), None);
+                crate::annotation::withdrawn_while(node, gone.clone());
             }
             input
         });
@@ -485,13 +515,21 @@ impl Departure {
         }
     }
 
-    /// Takes every exit back from wherever it had got to.
+    /// Takes every exit back from wherever it had got to, but for those of what is on its way out for a reason of its own: a build inside this one that left before it, or this one inside another still leaving.
     pub(crate) fn come_back(&self) {
         if !self.is_leaving_now() {
             return;
         }
         self.0.leaving.set(false);
-        for mount in self.live_mounts() {
+        let back: Vec<Mount> = self
+            .0
+            .mounts
+            .borrow()
+            .iter()
+            .filter(|declared| declared.mount.is_alive() && !declared.is_leaving())
+            .map(|declared| declared.mount)
+            .collect();
+        for mount in back {
             mount.come_back();
         }
     }
@@ -501,9 +539,19 @@ impl Departure {
             .mounts
             .borrow()
             .iter()
-            .copied()
+            .map(|declared| declared.mount)
             .filter(Mount::is_alive)
             .collect()
+    }
+
+    /// This departure and each one around it, inside out.
+    fn outward(&self) -> impl Iterator<Item = &Self> {
+        std::iter::successors(Some(self), |departure| departure.0.parent.as_ref())
+    }
+
+    /// Whether this build, or one around it, is on its way out.
+    pub(crate) fn is_withdrawn_now(&self) -> bool {
+        self.outward().any(Self::is_leaving_now)
     }
 
     /// Reactive, and `false` once the build has been freed.

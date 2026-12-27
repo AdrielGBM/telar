@@ -3,9 +3,11 @@
 use std::hash::Hash;
 
 use layout_core::{LayoutError, LayoutStyle};
-use reactive_core::ReadSignal;
+use reactive_core::{ReadSignal, signal, without_state};
 
-use crate::child_host::{ChildSlot, branches, fragment, fragment_positional, swapped_branches};
+use crate::child_host::{
+    ChildSlot, Outgoing, fragment, fragment_branches, fragment_positional, slots_as_items,
+};
 use crate::children::Children;
 use crate::container::Container;
 use crate::keyed_values::RowItem;
@@ -292,7 +294,7 @@ impl Markup for Children {
 
 /// What a [`Children`] recipe written as markup builds into: the items its calls make, in the order the markup writes them.
 ///
-/// Where the items land decides what a reading region is. A component places its children wherever it chooses, so a region there, a loop or a reading `if` or `match`, is a box of its own that rebuilds inside itself, taken out of layout as `contents` is: what it builds is laid out by the box the component places it in, in that box's direction and with its gap, as a run of items written there is. A loop's row lands in a box made for it, so a region there reconciles straight into that box, as a region written inside a `row` or `col` does.
+/// Where the items land decides what a reading region is. A component places its children wherever it chooses, so a region there, a loop or a reading `if` or `match`, is a box of its own that rebuilds inside itself, taken out of layout as `contents` is: what it builds is laid out by the box the component places it in, in that box's direction and with its gap, as a run of items written there is. A region inside that one, in a branch or in a loop's row, has no box: it reconciles into the same one, as a region written inside a `row` or `col` does.
 pub struct ChildrenSink {
     held: Held,
     written: Written,
@@ -321,7 +323,7 @@ impl WrittenAs {
 enum Held {
     /// Content a component places itself, wherever it chooses.
     Placed(Vec<Box<dyn LayoutItem>>),
-    /// Content of one box made for it, a loop's row.
+    /// Content of a region, or of one box made for it, a windowed loop's row.
     Cell(Vec<ChildSlot>),
 }
 
@@ -353,17 +355,7 @@ impl ChildrenSink {
         }
     }
 
-    /// The items `recipe` builds for a component to place, as the slots of a region among them.
-    fn placed_slots(
-        recipe: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
-    ) -> Result<Vec<ChildSlot>, LayoutError> {
-        Ok(Self::placed(recipe)?
-            .into_iter()
-            .map(ChildSlot::stat)
-            .collect())
-    }
-
-    /// The slots `recipe` builds into the box that holds them.
+    /// The slots `recipe` builds into the region, or the box, that holds them.
     fn spliced(
         recipe: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
     ) -> Result<Vec<ChildSlot>, LayoutError> {
@@ -372,7 +364,7 @@ impl ChildrenSink {
         Ok(sink.into_slots())
     }
 
-    /// The one item a loop's row is: the item itself where its markup wrote a lone call or tag, so whatever holds the row lays out that item; otherwise a column holding everything it built, which reconciles any region written in it.
+    /// The one item a row is to a list that takes a row whole, to measure it or to move it, as a windowed one does: the item itself where its markup wrote a lone call or tag, so whatever holds the row lays out that item; otherwise a column holding everything it built, which reconciles any region written in it.
     pub fn row_item(
         recipe: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -405,13 +397,14 @@ impl ChildrenSink {
         Ok(box_item(Container::new(column, fixed)?))
     }
 
-    /// Holds the reading `region`, written as `written`, where what it builds lands: straight in the box made for it, or in a box of its own taken out of layout among items a component places, which the error refusing a placement of that box names.
+    /// Holds the reading `region`, written as `written`, where what it builds lands: straight in the region or the box around it, or in a box of its own taken out of layout among items a component places, which the error refusing a placement of that box names.
     fn region(&mut self, written: WrittenAs, region: ChildSlot) -> Result<(), LayoutError> {
         match &mut self.held {
             Held::Placed(items) => {
-                let held = Container::from_slots(LayoutStyle::new().contents(), vec![region])?;
-                layout_reactive::name_contents(held.layout_node(), written.name());
-                items.push(box_item(held));
+                for held in slots_as_items(vec![region])? {
+                    layout_reactive::name_contents(held.layout_node(), written.name());
+                    items.push(held);
+                }
             }
             Held::Cell(slots) => slots.push(region),
         }
@@ -426,22 +419,15 @@ impl ChildrenSink {
         body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let placed = matches!(self.held, Held::Placed(_));
-        let build = move |held| match placed {
-            true => Self::placed_slots(|sink| body(sink, held)),
-            false => Self::spliced(|sink| body(sink, held)),
-        };
-        let slots = match written {
-            WrittenAs::Swap => swapped_branches(source, build),
-            WrittenAs::Loop | WrittenAs::Branch => branches(source, build),
-        }?;
-        for slot in slots {
-            match slot {
-                ChildSlot::Static(item) => self.push(item),
-                region => self.region(written, region)?,
-            }
+        if let Some((_, held)) = without_state(&source) {
+            return body(self, signal(held).read_only());
         }
-        Ok(())
+        let outgoing = match written {
+            WrittenAs::Swap => Outgoing::AtOnce,
+            WrittenAs::Loop | WrittenAs::Branch => Outgoing::PlayingTheirExits,
+        };
+        let build = move |held| Self::spliced(|sink| body(sink, held));
+        self.region(written, fragment_branches(outgoing, source, build))
     }
 
     fn into_slots(self) -> Vec<ChildSlot> {
@@ -556,7 +542,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        let row = move |item: ReadSignal<T>| Self::spliced(|sink| row(sink, item));
         self.region(WrittenAs::Loop, fragment(source, key, row, gap))
     }
 }
@@ -569,7 +555,7 @@ impl MarkupPositional for ChildrenSink {
         gap: f32,
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
-        let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
+        let row = move |item: ReadSignal<T>| Self::spliced(|sink| row(sink, item));
         self.region(WrittenAs::Loop, fragment_positional(source, row, gap))
     }
 }

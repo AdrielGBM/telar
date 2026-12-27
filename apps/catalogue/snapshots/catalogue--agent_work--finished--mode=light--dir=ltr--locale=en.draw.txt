@@ -727,20 +727,18 @@ element group
                                                 element group
                                                   element group
                                                     element group
-                                                      element group
-                                                        element drawing
-                                                          matrix 1,0,0,1,116,715
-                                                            matrix 1,0,0,1,3,3
-                                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                                                            end
+                                                      element drawing
+                                                        matrix 1,0,0,1,116,715
+                                                          matrix 1,0,0,1,3,3
+                                                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                                                           end
                                                         end
                                                       end
+                                                    end
+                                                    element group
                                                       element group
-                                                        element group
-                                                          matrix 1,0,0,1,140,715
-                                                            text 0,0 230x16.8 "a drag keeps the size it began with" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                                                          end
+                                                        matrix 1,0,0,1,140,715
+                                                          text 0,0 230x16.8 "a drag keeps the size it began with" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                                         end
                                                       end
                                                     end
@@ -751,20 +749,18 @@ element group
                                                 element group
                                                   element group
                                                     element group
-                                                      element group
-                                                        element drawing
-                                                          matrix 1,0,0,1,116,749
-                                                            matrix 1,0,0,1,3,3
-                                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                                                            end
+                                                      element drawing
+                                                        matrix 1,0,0,1,116,749
+                                                          matrix 1,0,0,1,3,3
+                                                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                                                           end
                                                         end
                                                       end
+                                                    end
+                                                    element group
                                                       element group
-                                                        element group
-                                                          matrix 1,0,0,1,140,749
-                                                            text 0,0 278x16.8 "a turned frame resizes along its own edge" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                                                          end
+                                                        matrix 1,0,0,1,140,749
+                                                          text 0,0 278x16.8 "a turned frame resizes along its own edge" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                                         end
                                                       end
                                                     end
@@ -773,57 +769,55 @@ element group
                                               end
                                               element group
                                                 element group
-                                                  element group
-                                                    element button
+                                                  element button
+                                                    element group
+                                                      element group
+                                                        element drawing
+                                                          matrix 1,0,0,1,116,783
+                                                            matrix 1,0,0,1,3,3
+                                                              path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                                            end
+                                                          end
+                                                        end
+                                                      end
                                                       element group
                                                         element group
-                                                          element drawing
-                                                            matrix 1,0,0,1,116,783
-                                                              matrix 1,0,0,1,3,3
-                                                                path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
-                                                              end
-                                                            end
+                                                          matrix 1,0,0,1,140,783
+                                                            text 0,0 298.23x16.8 "a frame drawn at half a pixel is rounded once" size=14 family=sans-serif weight=400 color=#cc3342ff clamp=1 ellipsis=true wrap=none lang=en
                                                           end
                                                         end
-                                                        element group
-                                                          element group
-                                                            matrix 1,0,0,1,140,783
-                                                              text 0,0 298.23x16.8 "a frame drawn at half a pixel is rounded once" size=14 family=sans-serif weight=400 color=#cc3342ff clamp=1 ellipsis=true wrap=none lang=en
-                                                            end
-                                                          end
-                                                        end
-                                                        element group
-                                                          element drawing
-                                                            matrix 1,0,0,1,446,783
-                                                              matrix 1,0,0,1,2,5
-                                                                path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
-                                                              end
+                                                      end
+                                                      element group
+                                                        element drawing
+                                                          matrix 1,0,0,1,446,783
+                                                            matrix 1,0,0,1,2,5
+                                                              path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
                                                             end
                                                           end
                                                         end
                                                       end
                                                     end
                                                   end
+                                                end
+                                                element group
                                                   element group
                                                     element group
                                                       element group
-                                                        element group
-                                                          matrix 1,0,0,1,140,815
-                                                            text 0,0 572x15.6 "assertion failed: left is 101 px, right is 100 px" size=13 family="DejaVu Sans Mono",monospace weight=400 color=#cc3342ff lang=en
-                                                          end
+                                                        matrix 1,0,0,1,140,815
+                                                          text 0,0 572x15.6 "assertion failed: left is 101 px, right is 100 px" size=13 family="DejaVu Sans Mono",monospace weight=400 color=#cc3342ff lang=en
                                                         end
+                                                      end
+                                                      element group
                                                         element group
                                                           element group
-                                                            element group
-                                                              element button
+                                                            element button
+                                                              element group
                                                                 element group
                                                                   element group
-                                                                    element group
-                                                                      element drawing
-                                                                        matrix 1,0,0,1,722,821
-                                                                          path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
-                                                                          path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                                                        end
+                                                                    element drawing
+                                                                      matrix 1,0,0,1,722,821
+                                                                        path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                                        path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
                                                                       end
                                                                     end
                                                                   end
@@ -831,10 +825,52 @@ element group
                                                               end
                                                             end
                                                           end
-                                                          element status
+                                                        end
+                                                        element status
+                                                        end
+                                                      end
+                                                    end
+                                                    element group
+                                                      element button
+                                                        element group
+                                                          element group
+                                                          end
+                                                          element group
+                                                            element group
+                                                              matrix 1,0,0,1,164,848
+                                                                text 0,0 89x14.7 "handles::drawn" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                              end
+                                                            end
+                                                          end
+                                                          element group
+                                                            matrix 1,0,0,1,259,848
+                                                              text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                            end
                                                           end
                                                         end
                                                       end
+                                                    end
+                                                    element group
+                                                      element button
+                                                        element group
+                                                          element group
+                                                          end
+                                                          element group
+                                                            element group
+                                                              matrix 1,0,0,1,164,876
+                                                                text 0,0 170.09x14.7 "handles::tests::rounded_once" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                              end
+                                                            end
+                                                          end
+                                                          element group
+                                                            matrix 1,0,0,1,340,876
+                                                              text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                    element group
                                                       element group
                                                         element button
                                                           element group
@@ -842,66 +878,24 @@ element group
                                                             end
                                                             element group
                                                               element group
-                                                                matrix 1,0,0,1,164,848
-                                                                  text 0,0 89x14.7 "handles::drawn" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                                matrix 1,0,0,1,164,904
+                                                                  text 0,0 136.39x14.7 "2 calls in dependencies" size=12.25 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                                                                 end
                                                               end
                                                             end
                                                             element group
-                                                              matrix 1,0,0,1,259,848
-                                                                text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                                              end
-                                                            end
-                                                          end
-                                                        end
-                                                      end
-                                                      element group
-                                                        element button
-                                                          element group
-                                                            element group
-                                                            end
-                                                            element group
-                                                              element group
-                                                                matrix 1,0,0,1,164,876
-                                                                  text 0,0 170.09x14.7 "handles::tests::rounded_once" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                                                                end
-                                                              end
-                                                            end
-                                                            element group
-                                                              matrix 1,0,0,1,340,876
-                                                                text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                                              end
-                                                            end
-                                                          end
-                                                        end
-                                                      end
-                                                      element group
-                                                        element group
-                                                          element button
-                                                            element group
-                                                              element group
-                                                              end
-                                                              element group
-                                                                element group
-                                                                  matrix 1,0,0,1,164,904
-                                                                    text 0,0 136.39x14.7 "2 calls in dependencies" size=12.25 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
-                                                                  end
-                                                                end
-                                                              end
-                                                              element group
-                                                                element drawing
-                                                                  matrix 1,0,0,1,306,905
-                                                                    matrix 1,0,0,1,2,4
-                                                                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
-                                                                    end
+                                                              element drawing
+                                                                matrix 1,0,0,1,306,905
+                                                                  matrix 1,0,0,1,2,4
+                                                                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
                                                                   end
                                                                 end
                                                               end
                                                             end
                                                           end
                                                         end
-                                                        element group
-                                                        end
+                                                      end
+                                                      element group
                                                       end
                                                     end
                                                   end

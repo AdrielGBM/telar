@@ -155,6 +155,13 @@ plain values rather than readings: the arm is built again each time what the fun
 same arm matches. The same goes for `if let Some(layer) = first(layers)`. Written over a reading, `match $layers.len()`,
 the arm stays.
 
+## Where what they hold stands
+
+None of the three is a box. What one holds stands in the box written around it, in the place it is written, and so
+does what it holds through another, however deep: a `scroll grow:1` in a condition of a condition takes the room the
+column around both has left, and the column's `gap:` stands between every two boxes the rows of a loop write, two of
+one row included. To keep what a row holds together, write it in a box: a `col gap:2` under the `for`.
+
 ## In short
 
 | Written | Built again | Stays |

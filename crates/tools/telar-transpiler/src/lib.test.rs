@@ -1452,25 +1452,23 @@ fn both_virtual_heights_are_a_parse_error() {
     assert!(format!("{err}").contains("alternatives"), "{err}");
 }
 
-/// A reactive branch with several children was wrapped in a hard-coded `flex_column`, so a tab strip written as `row > if $ws > icon icon icon` stacked its icons and overflowed the 30px row it lived in. The cell now runs the way its host does.
+/// The box a view writes is the only one built, whatever conditions and loops stand in one another inside it.
 #[test]
-fn a_reactive_branch_cell_inherits_its_host_axis() {
-    let body = "\n    if $open\n        text \"a\"\n        text \"b\"\n";
-    let in_row = transpile_source(&format!("[view]\nrow{body}"), "demo", None, None).unwrap();
-    assert!(
-        in_row.rust_code.contains("LayoutStyle::new().flex_row()"),
-        "a branch inside a row lays its children out horizontally:\n{}",
-        in_row.rust_code
-    );
-
-    let in_col = transpile_source(&format!("[view]\ncol{body}"), "demo", None, None).unwrap();
-    assert!(
-        in_col
-            .rust_code
-            .contains("LayoutStyle::new().flex_column()"),
-        "and stacks them inside a column, as before:\n{}",
-        in_col.rust_code
-    );
+fn regions_in_one_another_build_no_box_of_their_own() {
+    let boxes = |view: &str| {
+        let src = format!("[logic]\nlet rows = signal(vec![1]);\n[view]\n{view}");
+        let code = transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        code.matches("Container::").count() + code.matches("ReactiveList::").count()
+    };
+    let nested = "\n    for row in $rows key *row\n        text \"a\"\n        if $open\n            match $kind\n                1\n                    text \"b\"\n                    text \"c\"\n                _\n                    text \"d\"\n";
+    for host in ["row", "col", "grid", "box", "col axis:axis"] {
+        assert_eq!(boxes(&format!("{host}{nested}")), 1, "{host}");
+    }
+    for host in ["overlay", "layer", "lazy when:$open"] {
+        assert_eq!(boxes(&format!("{host}{nested}")), 0, "{host}");
+    }
 }
 
 /// A layout prop reading a signal makes the whole style reactive: the node keeps an effect that re-resolves it, because a `LayoutStyle` is a value handed to the tree once — unlike paint, which is a closure the renderer re-runs. Without this a dragged panel width changed the signal and nothing moved.
@@ -2957,14 +2955,16 @@ fn reactive_for_without_key_with_gap_is_transparent_positional_gap_fragment() {
 }
 
 #[test]
-fn reactive_for_gap_outside_slot_host_falls_back_to_a_boxed_list() {
+fn a_reactive_for_a_holder_of_items_holds_is_the_loop_a_container_would_hold() {
     let keyed = "[logic]\nlet items = signal(vec![1i32, 2, 3]);\n[view]\noverlay\n    for n in $items key *n gap:8\n        text \"x\"\n";
     let code = transpile_source(keyed, "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("ReactiveList::new(") && code.contains(".gap((8) as f32),"),
-        "a keyed `for … gap` in an overlay falls back to the boxed keyed list:\n{code}"
+        code.contains("fragment(")
+            && code.contains("(8) as f32,")
+            && code.contains("::telar::__markup::slots_as_items(__slots)?"),
+        "a keyed `for … gap` in an overlay is the same transparent loop, held as an item:\n{code}"
     );
 
     let keyless = "[logic]\nlet items = signal(vec![1i32, 2, 3]);\n[view]\noverlay\n    for n in $items gap:8\n        text \"x\"\n";
@@ -2972,8 +2972,10 @@ fn reactive_for_gap_outside_slot_host_falls_back_to_a_boxed_list() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("ReactiveList::positional(") && code.contains(".gap((8) as f32),"),
-        "a keyless `for … gap` in an overlay falls back to the boxed positional list:\n{code}"
+        code.contains("fragment_positional(")
+            && code.contains("(8) as f32,")
+            && code.contains("::telar::__markup::slots_as_items(__slots)?"),
+        "a keyless `for … gap` in an overlay is the same transparent loop, held as an item:\n{code}"
     );
 }
 

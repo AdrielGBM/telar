@@ -349,7 +349,7 @@ pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
         };
         for (at, member) in members.iter().enumerate() {
             let (leading, trailing) = (overlap(at.checked_sub(1)), overlap(Some(at)));
-            crate::context::set_leading_margin(member.child, is_row, -leading);
+            crate::context::set_leading_margin(member.child, -leading);
             if !member.surfaces.is_empty() {
                 crate::context::set_least_extent(
                     member.child,

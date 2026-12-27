@@ -45,7 +45,8 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
             let theme = theme.clone();
             fragment_positional(
             { let todos = todos.clone(); move || todos.get() },
-            move |todo| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |todo| -> Result<Vec<ChildSlot>, LayoutError> {
+                let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __text_0 = {
                     Text::declaring(
                         { let todo = todo.clone(); move || format!("{}", todo.get().label) },
@@ -53,7 +54,8 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
                         { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
                     )?
                 };
-                Ok(box_item(__text_0))
+                __slots.push(ChildSlot::stat(box_item(__text_0)));
+                Ok(__slots)
             },
             0.0,
         )

@@ -93,7 +93,7 @@ fn a_freed_node_is_an_error_and_never_a_panic() {
     // The reads that cannot fail still have to answer without touching taffy.
     engine.set_width(ghost, Some(10.0));
     engine.set_height(ghost, None);
-    engine.set_leading_margin(ghost, true, 4.0);
+    engine.set_leading_margin(ghost, 4.0);
 
     // And the live node beside it is untouched by any of that.
     assert!(
@@ -203,7 +203,7 @@ fn a_gap_margin_follows_the_edge_its_row_leads_from() {
     let row = engine
         .new_container(LayoutStyle::new().flex_row().width(300.0), &[first, second])
         .unwrap();
-    engine.set_leading_margin(second, true, 8.0);
+    engine.set_leading_margin(second, 8.0);
     assert_eq!(
         engine.tree.style(second).margin.left,
         taffy::LengthPercentageAuto::length(8.0)

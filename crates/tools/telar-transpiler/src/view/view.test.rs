@@ -732,7 +732,7 @@ fn a_keyless_reactive_for_row_reads_its_item_signal() {
         "a keyless reactive for keys its rows on their index:\n{code}"
     );
     assert!(
-        code.contains("move |n| -> Result<Box<dyn LayoutItem>, LayoutError>"),
+        code.contains("move |n| -> Result<Vec<ChildSlot>, LayoutError>"),
         "the row closure takes the item signal under the pattern's name:\n{code}"
     );
     assert!(
@@ -895,10 +895,10 @@ fn a_match_that_swaps_lets_no_arm_play_its_exit() {
         content.contains("::telar::__markup::MarkupFlow::swapped("),
         "{content}"
     );
-    let boxed = generated(&format!("overlay\n    {arms}"));
+    let held = generated(&format!("overlay\n    {arms}"));
     assert!(
-        boxed.contains("::telar::__markup::boxed_swapped_branches("),
-        "{boxed}"
+        held.contains("::telar::__markup::swapped_branches("),
+        "{held}"
     );
 }
 
@@ -954,8 +954,8 @@ fn reactive_for_single_child_item_is_not_wrapped() {
         "a single-widget for item must not be wrapped in a collapsing flex-column cell:\n{code}"
     );
     assert!(
-        code.contains("Ok(box_item(__sbox_0))"),
-        "the item's styled box is returned bare so the row can stretch it:\n{code}"
+        code.contains("__slots.push(ChildSlot::stat(box_item(__sbox_0)));"),
+        "the item's styled box is the row's own child, so the row can stretch it:\n{code}"
     );
 }
 
@@ -2569,9 +2569,7 @@ fn every_tag_the_view_builds_is_told_from_a_component_call() {
             content_i18n: false,
         };
         let code = match make_gen().emit_element_inner(&element) {
-            ChildEmit::Simple { code, .. }
-            | ChildEmit::Dynamic { code }
-            | ChildEmit::Fragment { code, .. } => code,
+            ChildEmit::Simple { code, .. } | ChildEmit::Dynamic { code } => code,
         };
         assert!(
             !code.contains("::props()"),

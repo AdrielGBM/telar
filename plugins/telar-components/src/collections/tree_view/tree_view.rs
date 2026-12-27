@@ -1536,7 +1536,7 @@ fn label_and_detail<K: RowKey>(
     let detail = fragment_positional(
         row.reads(|row| Vec::from_iter(row.node.detail.clone())),
         |detail| {
-            Ok(box_item(Text::declaring(
+            let words = Text::declaring(
                 move || detail.with(|detail| detail.to_string()),
                 LayoutStyle::new().shrink(0.0),
                 |t| {
@@ -1548,7 +1548,8 @@ fn label_and_detail<K: RowKey>(
                         .with_color(ink)
                         .with_text_wrap(TextWrap::NoWrap)
                 },
-            )?))
+            )?;
+            Ok(vec![box_item(words)])
         },
         0.0,
     );

@@ -220,24 +220,6 @@ impl BuildPass {
         Ok(child)
     }
 
-    /// [`Self::build_child`] for a build that makes several siblings at once, a branch of a view: all of them under one owner, held by the first, since they are kept and let go together. An empty build owns nothing worth keeping, so its owner goes at once.
-    pub(crate) fn build_group(
-        &mut self,
-        build: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-    ) -> Result<Vec<Child>, LayoutError> {
-        let (children, owner) =
-            build_owned(|| build().map(|items| items.into_iter().map(make_child).collect()))?;
-        let mut children: Vec<Child> = children;
-        match children.first_mut() {
-            Some(first) => {
-                first.owner = Some(owner);
-                self.owners.push(owner);
-            }
-            None => dispose_owner(owner),
-        }
-        Ok(children)
-    }
-
     /// What `build` makes and the owner it made it under, which the caller disposes with it once the pass is kept.
     pub(crate) fn build_owned<T>(
         &mut self,
@@ -246,6 +228,12 @@ impl BuildPass {
         let (built, owner) = build_owned(build)?;
         self.owners.push(owner);
         Ok((built, owner))
+    }
+
+    /// Frees `owner` before the pass ends, for a build that made nothing worth keeping.
+    pub(crate) fn dispose_owned(&mut self, owner: OwnerId) {
+        self.owners.pop_if(|held| *held == owner);
+        dispose_owner(owner);
     }
 
     pub(crate) fn keep(mut self) {
@@ -285,20 +273,23 @@ pub(crate) fn stacking_order<C: std::borrow::Borrow<Child>>(children: &[C]) -> O
 }
 
 /// `children` in the order a target that draws them paints them: their [`stacking_order`], with every child `raised` names drawn after the rest, as a joined control hovered or holding focus is drawn over its neighbors. A document is handed them as given, which is the order it reads them in, and stacks a sticky box or a raised one over its siblings by itself.
-pub(crate) fn paint_order<'a>(children: Vec<&'a Child>, raised: &[NodeId]) -> Vec<&'a Child> {
+pub(crate) fn paint_order<C: std::borrow::Borrow<Child> + Clone>(
+    children: Vec<C>,
+    raised: &[NodeId],
+) -> Vec<C> {
     if ui_tree::element_capture() {
         return children;
     }
     let ordered = match stacking_order(&children) {
-        Some(order) => order.into_iter().map(|i| children[i]).collect(),
+        Some(order) => order.into_iter().map(|i| children[i].clone()).collect(),
         None => children,
     };
     if raised.is_empty() {
         return ordered;
     }
-    let (rest, over): (Vec<&Child>, Vec<&Child>) = ordered
+    let (rest, over): (Vec<C>, Vec<C>) = ordered
         .into_iter()
-        .partition(|child| !raised.contains(&child.node()));
+        .partition(|child| !raised.contains(&child.borrow().node()));
     rest.into_iter().chain(over).collect()
 }
 

@@ -3,6 +3,7 @@
 //! Taffy's own tree rounds every node of the root it computed and says nothing of what changed, so a pass that moved one box cost as much as the page. This one records each node whose layout taffy wrote a different value for, rounds only the subtrees holding something new, and stamps what that rounding moved, for a walk to visit those subtrees alone.
 
 use std::cell::Cell;
+use std::ops::Range;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use slotmap::{DefaultKey, SecondaryMap, SlotMap};
@@ -213,18 +214,27 @@ impl LayoutTree {
         self.reshaped(parent);
     }
 
-    /// Replaces `parent`'s children, taking each out of whichever other node held it.
-    pub(crate) fn set_children(&mut self, parent: NodeId, children: &[NodeId]) {
-        for child in std::mem::take(&mut self.node_mut(parent).children) {
+    /// Puts `arriving` in the place of the children of `parent` that `replaced` spans, taking each out of whichever other node held it.
+    pub(crate) fn replace_children(
+        &mut self,
+        parent: NodeId,
+        replaced: Range<usize>,
+        arriving: &[NodeId],
+    ) {
+        let leaving: Vec<NodeId> = self
+            .node_mut(parent)
+            .children
+            .splice(replaced, arriving.iter().copied())
+            .collect();
+        for child in leaving {
             self.node_mut(child).parent = None;
         }
-        for &child in children {
+        for &child in arriving {
             if let Some(previous) = self.node(child).parent {
                 self.remove_child(previous, child);
             }
             self.node_mut(child).parent = Some(parent);
         }
-        self.node_mut(parent).children = children.to_vec();
         self.reshaped(parent);
     }
 
@@ -260,17 +270,21 @@ impl LayoutTree {
 
     /// The boxes `node` lays out, with each box taking no part in layout replaced by what it holds.
     pub(crate) fn flow_children(&self, node: NodeId) -> Vec<NodeId> {
-        let mut flow = Vec::new();
-        self.gather_flow(node, &mut flow);
+        self.in_flow(&self.node(node).children)
+    }
+
+    /// `boxes` with each one taking no part in layout replaced by what it holds.
+    pub(crate) fn in_flow(&self, boxes: &[NodeId]) -> Vec<NodeId> {
+        let mut flow = Vec::with_capacity(boxes.len());
+        self.gather_flow(boxes, &mut flow);
         flow
     }
 
-    fn gather_flow(&self, node: NodeId, flow: &mut Vec<NodeId>) {
-        for &child in &self.node(node).children {
-            if self.passes_through(child) {
-                self.gather_flow(child, flow);
-            } else {
-                flow.push(child);
+    fn gather_flow(&self, boxes: &[NodeId], flow: &mut Vec<NodeId>) {
+        for &at in boxes {
+            match self.passes_through(at) {
+                true => self.gather_flow(&self.node(at).children, flow),
+                false => flow.push(at),
             }
         }
     }

@@ -182,14 +182,12 @@ fn table(args: Args) -> Result<Box<dyn LayoutItem>, LayoutError> {
         },
         move |cell| {
             let column = cell.peek().column;
-            arg_cell(
-                column,
-                Binding {
-                    args: args.clone(),
-                    name: cell.peek().arg.name,
-                    state: ArgView::new(cell),
-                },
-            )
+            let bound = Binding {
+                args: args.clone(),
+                name: cell.peek().arg.name,
+                state: ArgView::new(cell),
+            };
+            Ok(vec![arg_cell(column, bound)?])
         },
         0.0,
     ));

@@ -1,5 +1,7 @@
 //! The layout engine: taffy's algorithms over a tree of its own, behind an id-keyed API, plus the measure hooks and dirty tracking the reactive layer drives it with.
 
+use std::ops::Range;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use taffy::ResolveOrZero;
 
@@ -246,19 +248,14 @@ impl LayoutEngine {
                 self.redirect(root);
             }
         }
-        for child in self.tree.children(parent).to_vec() {
-            let style = self.current_style(child);
-            match style.logical.direction {
-                None => self.redirect(child),
-                // Its own direction stands, but which edge its leading margin sits on follows the parent's.
-                Some(_) if style.logical.leading_margin.is_some() => {
-                    let before = self.tree.style(child).margin;
-                    self.push_resolved(child, &style);
-                    if self.tree.style(child).margin != before {
-                        self.redirected.insert(child);
-                    }
-                }
-                Some(_) => {}
+        self.redirect_each(self.tree.children(parent).to_vec());
+    }
+
+    /// [`redirect`](Self::redirect) for each of `children` that reads no way of its own.
+    fn redirect_each(&mut self, children: Vec<NodeId>) {
+        for child in children {
+            if !self.directed.contains_key(&child) {
+                self.redirect(child);
             }
         }
     }
@@ -388,10 +385,17 @@ impl LayoutEngine {
 
     /// Adds `style`'s leading margin to the length `node` declares on the physical edge of `resolved` that leads in the box holding it.
     fn place_leading_margin(&self, node: NodeId, style: &LayoutStyle, resolved: &mut taffy::Style) {
-        let Some((is_row, px)) = style.logical.leading_margin else {
+        let Some(px) = style.logical.leading_margin else {
             return;
         };
-        let edge = match (is_row, is_row && self.leads_from_right(node)) {
+        let Some(host) = self
+            .tree
+            .layout_parent(node)
+            .and_then(|parent| self.style_of(parent))
+        else {
+            return;
+        };
+        let edge = match (lays_in_a_row(host), leads_from_right(host)) {
             (true, true) => &mut resolved.margin.right,
             (true, false) => &mut resolved.margin.left,
             (false, _) => &mut resolved.margin.top,
@@ -424,22 +428,27 @@ impl LayoutEngine {
             .then_some(taffy::AlignSelf::STRETCH)
     }
 
-    /// Re-resolves the boxes `parent` lays out whose alignment depends on `parent`'s style: those sized by their content, and those centering what they draw where that changed.
+    /// Re-resolves the boxes `parent` lays out that stand by `parent`'s style.
     fn refit_children(&mut self, parent: NodeId) {
-        let dependent: Vec<(NodeId, LayoutStyle)> = self
-            .tree
-            .flow_children(parent)
+        self.refit(self.tree.flow_children(parent));
+    }
+
+    /// Re-resolves those of `children` that stand by the style of the box laying them out: those sized by their content, those with a leading margin, whose edge follows that box's axis, and those centering what they draw where that changed.
+    fn refit(&mut self, children: Vec<NodeId>) {
+        let dependent: Vec<(NodeId, LayoutStyle)> = children
             .into_iter()
             .filter_map(|child| {
                 let style = self.styles.get(&child)?;
                 let realigned = style.logical.centers_in_its_height
                     && self.alignment_in_place(child, style) != self.tree.style(child).align_self;
-                (style.is_content_sized() || realigned).then(|| (child, style.clone()))
+                let led = style.logical.leading_margin.is_some();
+                (style.is_content_sized() || realigned || led).then(|| (child, style.clone()))
             })
             .collect();
         for (child, style) in dependent {
+            let margin = self.tree.style(child).margin;
             self.push_resolved(child, &style);
-            if style.logical.centers_in_its_height {
+            if style.logical.centers_in_its_height || self.tree.style(child).margin != margin {
                 self.redirected.insert(child);
             }
         }
@@ -612,17 +621,23 @@ impl LayoutEngine {
     }
 
     /// Replaces `parent`'s children with `children`, in order. Used by reactive lists to insert, move, and drop item nodes as their source collection changes.
+    ///
+    /// Only the run of children between the first and the last that changed is touched, so a list of many rows that gains one costs no more than a list of few does.
     pub fn set_children(&mut self, parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
         self.alive(parent)?;
-        for &child in children {
+        let Some((replaced, arriving)) = changed_run(self.tree.children(parent), children) else {
+            return Ok(());
+        };
+        let arriving = children[arriving].to_vec();
+        for &child in &arriving {
             self.alive(child)?;
         }
-        self.tree.set_children(parent, children);
-        self.refit_children(parent);
-        self.redirect_children(parent);
+        self.tree.replace_children(parent, replaced, &arriving);
+        self.refit(self.tree.in_flow(&arriving));
         if self.tree.has_measure(parent) {
-            self.redirected.extend(children.iter().copied());
+            self.redirected.extend(arriving.iter().copied());
         }
+        self.redirect_each(arriving);
         Ok(())
     }
 
@@ -668,7 +683,8 @@ impl LayoutEngine {
             )));
         }
         self.tree.mark_scroll_content(content);
-        self.tree.set_children(host, &[content]);
+        let held = 0..self.tree.children(host).len();
+        self.tree.replace_children(host, held, &[content]);
         self.scroll_contents.insert(content);
         self.redirect(content);
         Ok(())
@@ -798,22 +814,10 @@ impl LayoutEngine {
         self.sticky.contains_key(&node)
     }
 
-    /// Whether the node lays its children along the main (horizontal) axis — a flex row. A column, or any non-row node (missing / errored), is `false`. A transparent fragment reads its host's axis to know which margin edge a per-item gap sits on.
-    pub fn is_row(&self, node: NodeId) -> bool {
-        // Same guard every other read takes, and for the same reason: taffy panics on a freed key rather than reporting it, so a node removed since the caller last saw it has to be answered here.
-        if self.alive(node).is_err() {
-            return false;
-        }
-        matches!(
-            self.tree.style(node).flex_direction,
-            taffy::FlexDirection::Row | taffy::FlexDirection::RowReverse
-        )
-    }
-
-    /// Sets how far the box holding the node moves its leading edge on the host's main axis (`top` for a column; for a row, whichever horizontal edge the host lays out from): `px` added to the margin the node declares there, the other edges untouched. A transparent `for … gap:N` uses this to space its items by a gap without a container of its own, the item cell carrying the gap as a margin instead, and a joined box to overlap its controls' frames, each keeping the clearance it declares.
-    pub fn set_leading_margin(&mut self, node: NodeId, is_row: bool, px: f32) {
+    /// Sets how far the box laying the node out moves its leading edge on that box's main axis (`top` for a column; for a row, whichever horizontal edge the row is laid out from): `px` added to the margin the node declares there, the other edges untouched. The edge follows that box as its style changes or the node moves to another. A transparent `for … gap:N` uses this to space its items by a gap without a container of its own, each item carrying the gap as a margin instead, and a joined box to overlap its controls' frames, each keeping the clearance it declares.
+    pub fn set_leading_margin(&mut self, node: NodeId, px: f32) {
         self.mutate_style(node, |style| {
-            style.logical.leading_margin = Some((is_row, px));
+            style.logical.leading_margin = Some(px);
         });
     }
 
@@ -822,21 +826,6 @@ impl LayoutEngine {
         self.mutate_style(node, |style| {
             style.logical.least_extent = Some((is_row, px));
         });
-    }
-
-    /// Whether the node's host lays its children out from the right — an RTL row, or one explicitly reversed.
-    fn leads_from_right(&self, node: NodeId) -> bool {
-        if !self.live.contains(&node) {
-            return false;
-        }
-        self.tree
-            .layout_parent(node)
-            .and_then(|parent| self.style_of(parent))
-            .map(|s| {
-                (s.flex_direction == taffy::FlexDirection::RowReverse)
-                    != (s.direction == taffy::Direction::Rtl)
-            })
-            .unwrap_or(false)
     }
 
     /// Whether this node is itself out of layout flow. Says nothing about its ancestors — [`walk`](Self::walk) carries that down as it descends, and a caller asking about one node has to climb for itself.
@@ -1481,6 +1470,40 @@ impl Default for LayoutEngine {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// The run of `before` that `after` replaces and the run of `after` that replaces it, what comes ahead of each and what follows it being the same in both; `None` where nothing changed.
+pub fn changed_run(before: &[NodeId], after: &[NodeId]) -> Option<(Range<usize>, Range<usize>)> {
+    if before == after {
+        return None;
+    }
+    let ahead = before
+        .iter()
+        .zip(after)
+        .take_while(|(old, new)| old == new)
+        .count();
+    let behind = before[ahead..]
+        .iter()
+        .rev()
+        .zip(after[ahead..].iter().rev())
+        .take_while(|(old, new)| old == new)
+        .count();
+    Some((ahead..before.len() - behind, ahead..after.len() - behind))
+}
+
+/// Whether `host` lays what it holds side by side rather than one under another.
+fn lays_in_a_row(host: &taffy::Style) -> bool {
+    host.display != taffy::Display::Block
+        && matches!(
+            host.flex_direction,
+            taffy::FlexDirection::Row | taffy::FlexDirection::RowReverse
+        )
+}
+
+/// Whether `host`, laying what it holds side by side, starts from the right: a row read right to left, or one explicitly reversed.
+fn leads_from_right(host: &taffy::Style) -> bool {
+    (host.flex_direction == taffy::FlexDirection::RowReverse)
+        != (host.direction == taffy::Direction::Rtl)
 }
 
 #[cfg(test)]

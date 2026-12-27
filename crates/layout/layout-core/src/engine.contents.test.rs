@@ -151,3 +151,36 @@ fn a_hidden_row_takes_its_cells_out_of_the_grid() {
         "columns size by what is shown"
     );
 }
+
+/// The room before a box stands along the box that lays it out, whatever holds it: through one taking no part in layout, as that box changes its axis, and in another it is moved to.
+#[test]
+fn a_leading_margin_stands_along_whichever_box_lays_the_node_out() {
+    let mut engine = LayoutEngine::new();
+    let (first, second) = (cell(&mut engine, 30.0), cell(&mut engine, 30.0));
+    let held = engine
+        .new_container(LayoutStyle::new().contents(), &[first, second])
+        .unwrap();
+    engine.set_leading_margin(second, 8.0);
+    let column = engine
+        .new_container(LayoutStyle::new().flex_column(), &[held])
+        .unwrap();
+    let apart = |engine: &mut LayoutEngine, root| {
+        lay_out(engine, root, 400.0);
+        let at = rects(engine, root);
+        let (first, second) = (at[&first], at[&second]);
+        (second.x - first.x, second.y - first.y)
+    };
+    assert_eq!(apart(&mut engine, column), (0.0, 28.0));
+
+    engine
+        .set_style(column, LayoutStyle::new().flex_row())
+        .unwrap();
+    assert_eq!(apart(&mut engine, column), (38.0, 0.0), "turned into a row");
+
+    let other = engine
+        .new_container(LayoutStyle::new().flex_column(), &[])
+        .unwrap();
+    engine.set_children(column, &[]).unwrap();
+    engine.set_children(other, &[held]).unwrap();
+    assert_eq!(apart(&mut engine, other), (0.0, 28.0), "moved to a column");
+}

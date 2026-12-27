@@ -1209,15 +1209,13 @@ fn a_misspelled_axis_keyword_is_refused_with_the_spellings() {
 }
 
 #[test]
-fn a_branch_of_several_boxes_inside_an_axis_read_at_build_is_a_build_error() {
+fn a_row_of_several_boxes_runs_along_an_axis_read_at_build() {
     let src = "[logic]\nlet names = signal(vec![String::from(\"a\")]);\n[view]\ncol axis:(::telar::Axis::Horizontal)\n    for name in $names\n        text \"{name}\"\n        text \"{name}\"\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
-    assert!(
-        code.contains("lays out only what it holds directly"),
-        "{code}"
-    );
+    assert!(code.contains("fragment_positional("), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]

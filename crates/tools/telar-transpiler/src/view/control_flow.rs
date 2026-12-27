@@ -44,27 +44,13 @@ impl ViewGen<'_> {
             return self.emit_markup_region(region);
         }
         let pad = self.indent_str();
-        let (sink, slots) = self
-            .child_sinks
-            .last()
-            .and_then(|sink| sink.vec())
-            .unwrap_or(("__slots", true));
-        let branches = match region.written {
-            Region::Branch | Region::Repeat => "branches",
-            Region::Swap => "swapped_branches",
+        let opener = match region.written {
+            Region::Branch | Region::Repeat => "::telar::__markup::branches(",
+            Region::Swap => "::telar::__markup::swapped_branches(",
         };
-        let opener = match (slots, self.host_axis().call()) {
-            (true, _) => format!("::telar::__markup::{branches}("),
-            (false, Ok(axis)) => {
-                format!("::telar::__markup::boxed_{branches}(LayoutStyle::new().{axis}(), ")
-            }
-            (false, Err(why)) => {
-                format!("::telar::__markup::boxed_{branches}(compile_error!({why:?}), ")
-            }
-        };
-        let branches = self.branches_expr(region, &opener);
+        let branches = self.branches_expr(region, opener);
         ChildEmit::Dynamic {
-            code: format!("{pad}{sink}.extend({branches});"),
+            code: format!("{pad}__slots.extend({branches});"),
         }
     }
 
@@ -512,7 +498,7 @@ impl ViewGen<'_> {
         let _ = write!(code, "{pad}}}");
     }
 
-    /// A reconciled `for x in $items [key <expr>] [gap:N]`, or `for x in items key <expr>` over a value that is not a reading, whose items are worked out again whenever what it reads changes. Inside a slot host it is a transparent fragment: its items reconcile into the host's node as real siblings, flowing in its flex direction (a `for` in a `row` is horizontal), with `gap:` as a per-item margin. Elsewhere it is a boxed `ReactiveList` owning its own container node, whose items run the way the host's do.
+    /// A reconciled `for x in $items [key <expr>] [gap:N]`, or `for x in items key <expr>` over a value that is not a reading, whose items are worked out again whenever what it reads changes. It is a transparent fragment: what its rows hold reconciles into the host's node as real siblings, flowing in its flex direction (a `for` in a `row` is horizontal), with `gap:` as a margin before each row but the first.
     ///
     /// A row stays while its key is there, or, without a `key`, while its place is, and each name of the pattern binds a reading of the item the row now has, which the body reads as `$x`.
     fn emit_reactive_for(&mut self, block: &ForBlock, reading: bool) -> ChildEmit {
@@ -532,51 +518,28 @@ impl ViewGen<'_> {
                 loop_items(iterable, reading, self.theme_access)
             ),
         );
-        let gap = gap_expr.map(|gap| format!("({gap}) as f32"));
+        let gap = gap_expr.map_or_else(|| "0.0".to_string(), |gap| format!("({gap}) as f32"));
         if self.in_markup() {
-            let gap = gap.unwrap_or_else(|| "0.0".to_string());
             return self.emit_markup_each(block, &source, key_expr, &gap, &pad);
         }
-        let boxed = !self.in_slot_host();
         let var = self.next_variable_name("node");
-        let ctor = match (boxed, key_expr.is_some()) {
-            (false, true) => "fragment",
-            (false, false) => "fragment_positional",
-            (true, true) => "ReactiveList::new",
-            (true, false) => "ReactiveList::positional",
+        let ctor = match key_expr {
+            Some(_) => "fragment",
+            None => "fragment_positional",
         };
-        let row = self.emit_item_closure(block, "", &pad);
+        let row = self.emit_row_slots(block, &pad);
 
         let mut call = String::new();
         let _ = writeln!(call, "{ctor}(");
-        if boxed {
-            let axis = match self.host_axis().call() {
-                Ok(axis) => format!("LayoutStyle::new().{axis}()"),
-                Err(why) => format!("compile_error!({why:?})"),
-            };
-            let gap = gap
-                .as_ref()
-                .map_or_else(String::new, |gap| format!(".gap({gap})"));
-            let _ = writeln!(call, "{pad}    {axis}{gap},");
-        }
         let _ = writeln!(call, "{pad}    {source},");
         if let Some(key_expr) = key_expr {
             let _ = writeln!(call, "{pad}    |{pattern}| {key_expr},");
         }
         let _ = writeln!(call, "{},", row.closure);
-        match boxed {
-            true => {
-                let _ = write!(call, "{pad})?");
-            }
-            false => {
-                let gap = gap.unwrap_or_else(|| "0.0".to_string());
-                let _ = write!(call, "{pad}    {gap},\n{pad})");
-            }
-        }
-        let code = row.bound_to(&var, call, &pad);
-        match boxed {
-            true => ChildEmit::Simple { name: var, code },
-            false => ChildEmit::Fragment { name: var, code },
+        let _ = write!(call, "{pad}    {gap},\n{pad})");
+        let bound = row.bound_to(&var, call, &pad);
+        ChildEmit::Dynamic {
+            code: format!("{bound}\n{pad}__slots.push({var});"),
         }
     }
 
@@ -623,25 +586,50 @@ impl ViewGen<'_> {
         self.owning_hoisted(&snippets, row, &format!("{pad}    "))
     }
 
-    /// The `move |item| -> Result<…>` row closure a reactive `for` hands its list constructor, its item after `leading` parameters, with the clones its body reads apart for a block around the constructor.
+    /// The `move |item| -> Result<Vec<ChildSlot>, _>` closure a transparent loop builds a row with, which holds in its host whatever the row does.
+    fn emit_row_slots(&mut self, block: &ForBlock, pad: &str) -> Hoisted {
+        self.emit_row_closure(block, "", "Vec<ChildSlot>", pad, |g, body| {
+            let pad = g.indent_str();
+            let _ = writeln!(body, "{pad}let mut __slots: Vec<ChildSlot> = Vec::new();");
+            g.with_child_sink(ChildMode::Slots, |g| {
+                g.emit_branch_into_children(&block.body, body)
+            });
+            "__slots".to_string()
+        })
+    }
+
+    /// The `move |_, item| -> Result<Box<dyn LayoutItem>, _>` closure a windowed loop builds a row with: one item, which it measures and moves.
+    fn emit_row_cell(&mut self, block: &ForBlock, pad: &str) -> Hoisted {
+        self.emit_row_closure(block, "_, ", "Box<dyn LayoutItem>", pad, |g, body| {
+            let cell = g.emit_content_cell(&block.body, body);
+            format!("box_item({cell})")
+        })
+    }
+
+    /// The closure a reactive `for` hands its list constructor to build a row with, its item after `leading` parameters and `built` its type, with the clones its body reads apart for a block around the constructor. `emit` writes the row's statements and answers the expression of what it built.
     ///
     /// The body is walked with this loop's own names already bound: those are made inside the closure, so a `$rect` under `for (m, rect) in $chips` names one of them and cloning it above the closure would name a binding that does not exist there.
-    fn emit_item_closure(&mut self, block: &ForBlock, leading: &str, pad: &str) -> Hoisted {
+    fn emit_row_closure(
+        &mut self,
+        block: &ForBlock,
+        leading: &str,
+        built: &str,
+        pad: &str,
+        emit: impl FnOnce(&mut Self, &mut String) -> String,
+    ) -> Hoisted {
         let item = RowItem::of(block, self.classes);
         let mut body = String::new();
         let _ = writeln!(
             body,
-            "{pad}    move |{leading}{}| -> Result<Box<dyn LayoutItem>, LayoutError> {{",
+            "{pad}    move |{leading}{}| -> Result<{built}, LayoutError> {{",
             item.parameter
         );
         self.indent += 2;
         let ipad = self.indent_str();
         item.write_readings(&mut body, &ipad);
         let snippets = scoped_snippets(&block.body, &item.bound, self.classes);
-        let cell = self.with_loop_bindings(item.bound, |g| {
-            g.in_reactive(|g| g.emit_content_cell(&block.body, &mut body))
-        });
-        let _ = writeln!(body, "{ipad}Ok(box_item({cell}))");
+        let row = self.with_loop_bindings(item.bound, |g| g.in_reactive(|g| emit(g, &mut body)));
+        let _ = writeln!(body, "{ipad}Ok({row})");
         self.indent -= 2;
         let _ = write!(body, "{pad}    }}");
         self.owning_hoisted(&snippets, body, &format!("{pad}    "))
@@ -685,7 +673,7 @@ impl ViewGen<'_> {
         let pattern = block.pattern.trim();
         let var = self.next_variable_name("node");
 
-        let row = self.emit_item_closure(block, "_, ", &pad);
+        let row = self.emit_row_cell(block, &pad);
         let list = match key_expr {
             Some(_) => "VirtualList::new",
             None => "VirtualList::positional",
@@ -845,11 +833,9 @@ impl ViewGen<'_> {
             .map(|(_, emit)| emit);
         if let (Some(ChildEmit::Simple { name, .. }), None) = (widgets.next(), widgets.next()) {
             for emit in &emits {
-                if let ChildEmit::Simple { code: line, .. } | ChildEmit::Dynamic { code: line } =
-                    emit
-                {
-                    let _ = writeln!(code, "{line}");
-                }
+                let (ChildEmit::Simple { code: line, .. } | ChildEmit::Dynamic { code: line }) =
+                    emit;
+                let _ = writeln!(code, "{line}");
             }
             return name.clone();
         }
@@ -859,14 +845,10 @@ impl ViewGen<'_> {
         } else {
             "new"
         };
-        // Follows the host's axis, or a branch with several children inside a `row` would stack and overflow it.
-        match self.host_axis().call() {
-            Ok(axis) => format!("Container::{ctor}(LayoutStyle::new().{axis}(), {expr})?"),
-            Err(why) => format!("compile_error!({why:?})"),
-        }
+        format!("Container::{ctor}(LayoutStyle::new().flex_column(), {expr})?")
     }
 
-    /// Emits a control-flow branch's nodes, pushing each into the child accumulator in scope (its shape — `box_item` vs `ChildSlot::stat` — chosen by the current sink). A nested reactive fragment pushes as a `ChildSlot::Dynamic`.
+    /// Emits a control-flow branch's nodes, pushing each into the child accumulator in scope (its shape — `box_item` vs `ChildSlot::stat` — chosen by the current sink).
     pub(super) fn emit_branch_into_children(&mut self, nodes: &[ViewNode], code: &mut String) {
         for node in nodes {
             let emit = self.emit_node(node);
@@ -881,10 +863,6 @@ impl ViewGen<'_> {
             ChildEmit::Simple { name, code: c } => {
                 let _ = writeln!(code, "{c}");
                 self.push_static_child(code, &pad, &name);
-            }
-            ChildEmit::Fragment { name, code: c } => {
-                let _ = writeln!(code, "{c}");
-                self.push_fragment_child(code, &pad, &name);
             }
             ChildEmit::Dynamic { code: c } => {
                 let _ = writeln!(code, "{c}");

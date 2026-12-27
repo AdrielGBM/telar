@@ -89,10 +89,8 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 move |__m| {
                     ::telar::__markup::MarkupCall::call(__m, NavHostProps::props().__forward_navigator(::core::clone::Clone::clone(&guide)).__forward_transition(NavTransition::Fade).__template_page(
                             move |section| {
-                                let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();
                                 let __node_6 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
-                                __children.push(box_item(__node_6));
-                                Ok(__children)
+                                Ok(children![__node_6])
                             }
                         ).build(), nav_host)?;
                     Ok(())

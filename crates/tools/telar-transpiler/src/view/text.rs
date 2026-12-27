@@ -162,10 +162,8 @@ impl ViewGen<'_> {
             let content = self.run_content(content, el.content_start, el.content_i18n);
             let _ = writeln!(runs, "{pad}__m.say(TextRun::new({content}));");
         }
-        self.within_host(super::style_helpers::HostAxis::Row, |g| {
-            g.within_sink(super::ChildSink::Runs, |g| {
-                g.emit_branch_into_children(&el.children, &mut runs)
-            })
+        self.within_sink(super::ChildSink::Runs, |g| {
+            g.emit_branch_into_children(&el.children, &mut runs)
         });
         self.indent -= 3;
         runs
@@ -280,7 +278,7 @@ impl ViewGen<'_> {
         }
     }
 
-    /// Emits the children of a container-like element into `code` and returns the expression to pass as the constructor's children argument. The `mode` (from [`ViewGen::child_mode`]) picks the shape: [`ChildMode::Slots`] builds a `Vec<ChildSlot>` (`__slots`, for `from_slots`) when a reactive fragment is present, [`ChildMode::Vec`] a `Vec<Box<dyn LayoutItem>>` (`__children`, for `new`) for static control flow, and [`ChildMode::Literal`] a `children![...]`. The caller must have wrapped child emission in the matching [`ViewGen::with_child_sink`] so any `if`/`for` bodies pushed the same shape.
+    /// Emits the children of a container-like element into `code` and returns the expression to pass as the constructor's children argument. The `mode` (from [`ViewGen::child_mode`]) picks the shape: [`ChildMode::Slots`] builds a `Vec<ChildSlot>` (`__slots`, for `from_slots`) when a reactive fragment is present, [`ChildMode::Vec`] a `Vec<Box<dyn LayoutItem>>` (`__children`, for `new`) where a `let` or a placed run stands among them, and [`ChildMode::Literal`] a `children![...]`. The caller must have wrapped child emission in the matching [`ViewGen::with_child_sink`] so any `if`/`for` bodies pushed the same shape.
     pub(super) fn emit_children_collection(
         &self,
         code: &mut String,
@@ -303,10 +301,6 @@ impl ViewGen<'_> {
                                 "{inner_pad}__slots.push(ChildSlot::stat(box_item({name})));"
                             );
                         }
-                        ChildEmit::Fragment { name, code: c } => {
-                            let _ = writeln!(code, "{c}");
-                            let _ = writeln!(code, "{inner_pad}__slots.push({name});");
-                        }
                         ChildEmit::Dynamic { code: c } => {
                             let _ = writeln!(code, "{c}");
                         }
@@ -328,9 +322,6 @@ impl ViewGen<'_> {
                         ChildEmit::Dynamic { code: c } => {
                             let _ = writeln!(code, "{c}");
                         }
-                        ChildEmit::Fragment { code: c, .. } => {
-                            let _ = writeln!(code, "{c}");
-                        }
                     }
                 }
                 "__children".to_string()
@@ -343,13 +334,28 @@ impl ViewGen<'_> {
                             let _ = writeln!(code, "{c}");
                             names.push(name.clone());
                         }
-                        ChildEmit::Dynamic { code: c } | ChildEmit::Fragment { code: c, .. } => {
+                        ChildEmit::Dynamic { code: c } => {
                             let _ = writeln!(code, "{c}");
                         }
                     }
                 }
                 format!("children![{}]", names.join(", "))
             }
+        }
+    }
+
+    /// [`ViewGen::emit_children_collection`] for a holder that takes items rather than slots: a region among them stands in a box taken out of layout, so the holder still lays out what it holds.
+    pub(super) fn emit_item_children(
+        &self,
+        code: &mut String,
+        child_emits: &[ChildEmit],
+        inner_pad: &str,
+        mode: ChildMode,
+    ) -> String {
+        let children = self.emit_children_collection(code, child_emits, inner_pad, mode);
+        match mode {
+            ChildMode::Slots => format!("::telar::__markup::slots_as_items({children})?"),
+            ChildMode::Vec | ChildMode::Literal => children,
         }
     }
 

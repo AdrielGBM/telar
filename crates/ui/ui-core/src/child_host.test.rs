@@ -33,7 +33,12 @@ fn fragment_children_flatten_and_reconcile() {
         LayoutStyle::new().flex_row(),
         vec![
             ChildSlot::stat(leaf10()),
-            fragment(move || src.get(), |n: &u32| *n, |_n| Ok(leaf10()), 0.0),
+            fragment(
+                move || src.get(),
+                |n: &u32| *n,
+                |_n| Ok(vec![leaf10()]),
+                0.0,
+            ),
             ChildSlot::stat(leaf10()),
         ],
     )
@@ -61,7 +66,7 @@ fn a_fragment_whose_node_is_gone_reconciles_into_nothing() {
         vec![fragment(
             move || src.get(),
             |n: &u32| *n,
-            |_n| Ok(leaf10()),
+            |_n| Ok(vec![leaf10()]),
             0.0,
         )],
     )
@@ -95,7 +100,7 @@ fn fragment_items_flow_in_host_direction_between_statics() {
                 move |_n| {
                     let (node, item) = leaf10_node();
                     sink.borrow_mut().push(node);
-                    Ok(item)
+                    Ok(vec![item])
                 },
                 0.0,
             ),
@@ -162,7 +167,7 @@ fn pressing_a_fragment_chip_added_after_layout_fires_its_handler() {
                     vec![],
                 )?
                 .on_press(move |_| sink.set(id.peek()));
-                Ok(Box::new(chip) as Box<dyn LayoutItem>)
+                Ok(vec![Box::new(chip) as Box<dyn LayoutItem>])
             },
             8.0,
         )],
@@ -239,7 +244,7 @@ fn stretch_row_of_fragment_chips_fills_the_zone_height() {
                 )?;
                 let node = chip.layout_node();
                 sink.borrow_mut().push(node);
-                Ok(Box::new(chip) as Box<dyn LayoutItem>)
+                Ok(vec![Box::new(chip) as Box<dyn LayoutItem>])
             },
             8.0,
         )],
@@ -293,7 +298,7 @@ fn fragment_gap_spaces_items_along_the_row() {
             move |_n| {
                 let (node, item) = leaf10_node();
                 sink.borrow_mut().push(node);
-                Ok(item)
+                Ok(vec![item])
             },
             8.0,
         )],
@@ -338,7 +343,7 @@ fn fragment_gap_reorder_moves_gap_off_the_new_first_item() {
             move |_n| {
                 let (node, item) = leaf10_node();
                 sink.borrow_mut().push(node);
-                Ok(item)
+                Ok(vec![item])
             },
             8.0,
         )],
@@ -391,7 +396,7 @@ fn a_disposed_fragment_row_frees_every_node_beneath_it() {
         vec![fragment(
             move || src.get(),
             |n: &u32| *n,
-            move |_| nested(),
+            move |_| Ok(vec![nested()?]),
             0.0,
         )],
     )
@@ -434,7 +439,7 @@ fn an_effect_woken_by_a_fragment_build_may_change_the_same_fragment() {
                 |n: &u32| *n,
                 move |n| {
                     built.set(n.peek());
-                    Ok(leaf10())
+                    Ok(vec![leaf10()])
                 },
                 0.0,
             ),
@@ -459,7 +464,7 @@ fn a_fragment_build_that_panics_outside_a_boundary_leaves_the_host_whole() {
                 |n: &u32| *n,
                 |n| {
                     assert_ne!(n.peek(), 99, "row build failed");
-                    Ok(leaf10())
+                    Ok(vec![leaf10()])
                 },
                 0.0,
             ),
@@ -495,11 +500,12 @@ fn fragment_items_that_fail_to_build_leave_nothing_behind() {
             move || items.get(),
             |n: &u32| *n,
             |n| {
-                stateful_leaf(match n.peek() {
+                let failure = match n.peek() {
                     100.. => Failure::Panic,
                     50.. => Failure::Err,
                     _ => Failure::None,
-                })
+                };
+                Ok(vec![stateful_leaf(failure)?])
             },
             0.0,
         )],
@@ -532,7 +538,7 @@ fn fragment_duplicate_keys_keep_one_item_each_and_leak_nothing() {
         vec![fragment(
             move || items.get(),
             |n: &u32| *n,
-            |_| stateful_leaf(Failure::None),
+            |_| Ok(vec![stateful_leaf(Failure::None)?]),
             0.0,
         )],
     )
@@ -571,7 +577,7 @@ fn a_keyed_fragment_item_keeps_its_widget_and_follows_what_it_now_carries() {
                 *counter.borrow_mut() += 1;
                 let sink = Rc::clone(&sink);
                 effect(move || sink.borrow_mut().push(held.get().1));
-                Ok(leaf10())
+                Ok(vec![leaf10()])
             },
             0.0,
         )],
@@ -598,11 +604,11 @@ fn a_keyless_fragment_shows_its_items_through_a_reorder_and_an_edit_in_place() {
         vec![fragment_positional(
             move || source.get(),
             |held: ReadSignal<&'static str>| {
-                Ok(Box::new(crate::Text::new(
+                Ok(vec![Box::new(crate::Text::new(
                     move || held.get().to_string(),
                     LayoutStyle::new(),
                     || renderer_core::TextStyle::new(12.0, renderer_core::Color::BLACK),
-                )?) as Box<dyn LayoutItem>)
+                )?) as Box<dyn LayoutItem>])
             },
             0.0,
         )],
@@ -880,7 +886,7 @@ fn a_branch_is_not_built_again_by_what_it_read_while_it_was_built() {
 #[test]
 fn a_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() {
     let builds = builds_after_what_they_read_changed(|build| {
-        let build = move |_| Ok(build());
+        let build = move |_| Ok(vec![build()]);
         let run = a_new_branch_every_run();
         fragment(move || vec![run()], |run: &u32| *run, build, 0.0)
     });
@@ -900,7 +906,7 @@ fn an_edited_item_wakes_only_its_own_row_of_a_fragment() {
                 held.get();
                 counted.set(counted.get() + 1);
             });
-            Ok(leaf10())
+            Ok(vec![leaf10()])
         };
         let source = move || items.get();
         let rows = match by_key {

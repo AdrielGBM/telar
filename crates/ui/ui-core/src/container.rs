@@ -19,7 +19,7 @@ use crate::{Handler, KeptHandler};
 pub struct Container {
     node: NodeId,
     rect: ReadSignal<Rect>,
-    // Empty when `dyn_host` is set: a container holding a reactive fragment routes every child through the host so they interleave in the layout node.
+    // Empty when `dyn_host` is set: a container holding a reactive region routes every child through the host so they interleave in the layout node.
     children: TrackedChildren,
     dyn_host: Option<DynHost>,
     // Optional tap gesture so a plain row/col can be pressable; children still hit-test first.
@@ -49,14 +49,14 @@ impl Container {
         })
     }
 
-    /// A container whose children are a mix of static widgets and reactive fragments (`ChildSlot`s). The fragments reconcile into this container's own node, so their items are real siblings of the static children and inherit this container's flex direction/gap — the transparent `for`/`if` path.
+    /// A container whose children are a mix of static widgets and reactive fragments (`ChildSlot`s). The fragments reconcile into this container's own node, those standing in one another included, so their items are real siblings of the static children and inherit this container's flex direction/gap — the transparent `for`/`if` path.
     pub fn from_slots(
         layout_style: LayoutStyle,
         slots: Vec<ChildSlot>,
     ) -> Result<Self, LayoutError> {
         let node = new_container(layout_style, &[])?;
         let rect = layout_signal(node).expect("new_container always registers a signal");
-        let dyn_host = DynHost::build(node, slots)?;
+        let dyn_host = DynHost::build(node, slots);
         Ok(Container {
             node,
             rect,

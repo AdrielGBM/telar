@@ -60,29 +60,31 @@
 59	34
 60	34
 61	34
-62	35
-63	36
+62	34
+63	35
 64	36
 65	36
-66	37
+66	36
 67	37
 68	37
 69	37
 70	37
 71	37
 72	37
-73	35
+73	37
 74	35
-75	34
+75	35
 76	34
 77	34
 78	34
 79	34
-80	28
-81	28
-82	28
-83	.
-84	.
+80	34
+81	34
+82	34
+83	28
+84	28
+85	.
+86	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 503..624	1502	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
@@ -92,4 +94,4 @@
 845..878	2066	`|_| todos.update(|v| v.reverse())`
 928..933	2226	`ghost`
 944..1003	2276	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-1161..1165	3285	`todo`
+1161..1165	3342	`todo`

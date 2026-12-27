@@ -33,7 +33,7 @@ fn with_sheet(open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, layout_core::
                 )?;
                 Ok(vec![box_item(scrim)])
             })?;
-            Ok(box_item(overlay))
+            Ok(vec![box_item(overlay)])
         },
         0.0,
     );

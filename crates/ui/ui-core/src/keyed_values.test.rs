@@ -151,11 +151,11 @@ fn list(
         Held::List => box_item(ReactiveList::new(column(), source, key, row)?),
         Held::ListByPlace => box_item(ReactiveList::positional(column(), source, row)?),
         Held::Fragment => {
-            let region = fragment(source, key, row, 0.0);
+            let region = fragment(source, key, move |note| Ok(vec![row(note)?]), 0.0);
             box_item(Container::from_slots(column(), vec![region])?)
         }
         Held::FragmentByPlace => {
-            let region = fragment_positional(source, row, 0.0);
+            let region = fragment_positional(source, move |note| Ok(vec![row(note)?]), 0.0);
             box_item(Container::from_slots(column(), vec![region])?)
         }
         Held::Fixed => box_item(VirtualList::new(

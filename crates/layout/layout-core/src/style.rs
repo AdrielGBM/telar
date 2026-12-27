@@ -389,8 +389,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) height_share: Option<f32>,
     /// Set by `LayoutEngine::set_own_direction`: the direction this node and everything beneath it resolves against, in place of the one around it.
     pub(crate) direction: Option<Direction>,
-    /// Set by `LayoutEngine::set_leading_margin`; `(is_row, px)`, placed by the engine since which physical edge is "leading" depends on the parent's axis.
-    pub(crate) leading_margin: Option<(bool, f32)>,
+    /// Set by `LayoutEngine::set_leading_margin`, and placed by the engine since which physical edge is "leading" depends on the parent's axis.
+    pub(crate) leading_margin: Option<f32>,
     /// Set by `LayoutEngine::set_least_extent`; `(is_row, px)`, raising the minimum the node declares along that axis.
     pub(crate) least_extent: Option<(bool, f32)>,
     /// Set by [`LayoutStyle::bordered`]: on a surface that draws strokes in whole cells, the cell its frame needs is reserved at resolution from the padding the box actually resolved to.

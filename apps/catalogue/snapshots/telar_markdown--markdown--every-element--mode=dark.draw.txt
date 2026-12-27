@@ -56,10 +56,8 @@ element group
                   element listitem
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,20,138
-                            text 0,0 10x16.8 "1." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
-                          end
+                        matrix 1,0,0,1,20,138
+                          text 0,0 10x16.8 "1." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
                         end
                       end
                     end
@@ -78,10 +76,8 @@ element group
                   element listitem
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,17,157
-                            text 0,0 13x16.8 "2." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
-                          end
+                        matrix 1,0,0,1,17,157
+                          text 0,0 13x16.8 "2." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
                         end
                       end
                     end
@@ -99,9 +95,7 @@ element group
                             element listitem
                               element group
                                 element group
-                                  element group
-                                    rect 46,183 5x5 fill=#00000000 border=1 border-color=#ebedf5ff radius=2.5
-                                  end
+                                  rect 46,183 5x5 fill=#00000000 border=1 border-color=#ebedf5ff radius=2.5
                                 end
                               end
                               element group
@@ -119,9 +113,7 @@ element group
                             element listitem
                               element group
                                 element group
-                                  element group
-                                    rect 46,205 5x5 fill=#00000000 border=1 border-color=#ebedf5ff radius=2.5
-                                  end
+                                  rect 46,205 5x5 fill=#00000000 border=1 border-color=#ebedf5ff radius=2.5
                                 end
                               end
                               element group
@@ -144,10 +136,8 @@ element group
                   element listitem
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,17,219
-                            text 0,0 13x16.8 "3." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
-                          end
+                        matrix 1,0,0,1,17,219
+                          text 0,0 13x16.8 "3." size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none features=tnum:1 lang=en
                         end
                       end
                     end

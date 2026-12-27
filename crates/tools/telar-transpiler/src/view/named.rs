@@ -195,9 +195,8 @@ impl ViewGen<'_> {
                 let name = name.clone();
                 let mut code = format!("{pad}let {name} = {{\n{bound}\n");
                 for emit in emits {
-                    let (ChildEmit::Simple { code: line, .. }
-                    | ChildEmit::Dynamic { code: line }
-                    | ChildEmit::Fragment { code: line, .. }) = emit;
+                    let (ChildEmit::Simple { code: line, .. } | ChildEmit::Dynamic { code: line }) =
+                        emit;
                     let _ = writeln!(code, "{line}");
                 }
                 let _ = write!(code, "{pad}    {name}\n{pad}}};");

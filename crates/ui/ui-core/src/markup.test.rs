@@ -4,7 +4,6 @@ use layout_core::{LayoutError, LayoutStyle};
 use reactive_core::{ReadSignal, signal};
 
 use super::*;
-use crate::child_host::{Outgoing, fragment_branches};
 use crate::context::{NodeId, reset_layout_runtime};
 use crate::reactive_list::ReactiveList;
 use crate::scroll_area::ScrollViewport;
@@ -92,7 +91,7 @@ fn letter(at: u8) -> &'static str {
 }
 
 #[test]
-fn a_keyed_loop_builds_and_follows_the_rows_a_reactive_list_would() {
+fn what_the_rows_of_a_keyed_loop_hold_stands_in_the_box_around_the_loop() {
     reset();
     let items = signal(vec![0u8, 1]);
     let described: Children = markup(move |sink| {
@@ -110,33 +109,12 @@ fn a_keyed_loop_builds_and_follows_the_rows_a_reactive_list_would() {
             0.0,
         )
     });
-    let today = Children::new(move || {
-        let list = ReactiveList::new(
-            LayoutStyle::column(),
-            move || items.get(),
-            |at: &u8| *at,
-            |at| match at.peek() {
-                1 => Ok(box_item(Container::new(
-                    LayoutStyle::new().flex_column(),
-                    vec![box_item(named(letter(1))?), box_item(named("d")?)],
-                )?)),
-                at => Ok(box_item(named(letter(at))?)),
-            },
-        )?;
-        Ok(vec![box_item(list)])
-    });
 
     let (described_host, shape) = placed(&described);
-    let (today_host, expected) = placed(&today);
-    assert_eq!(shape, "[[a [b d]]]");
-    assert_eq!(shape, expected);
+    assert_eq!(shape, "[[a b d]]");
 
     items.set(vec![2, 1]);
-    assert_eq!(outline(described_host.layout_node()), "[[c [b d]]]");
-    assert_eq!(
-        outline(described_host.layout_node()),
-        outline(today_host.layout_node())
-    );
+    assert_eq!(outline(described_host.layout_node()), "[[c b d]]");
 }
 
 #[test]
@@ -161,8 +139,8 @@ fn a_keyless_loop_follows_its_items_as_a_positional_list_would() {
     });
 
     let (described_host, shape) = placed(&described);
-    let (today_host, expected) = placed(&today);
     assert_eq!(shape, "[[a b]]");
+    let (today_host, expected) = placed(&today);
     assert_eq!(shape, expected);
 
     items.set(vec![0, 1, 2]);
@@ -238,41 +216,12 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
             0.0,
         )
     });
-    let today = Children::new(move || {
-        let list = ReactiveList::new(
-            LayoutStyle::column(),
-            || vec![0u8],
-            |at: &u8| *at,
-            move |at| {
-                let region = fragment_branches(
-                    Outgoing::PlayingTheirExits,
-                    move || (shown.get(), shown.get()),
-                    move |shown| match shown.peek() {
-                        true => Ok(vec![ChildSlot::stat(box_item(named("b")?))]),
-                        false => Ok(Vec::new()),
-                    },
-                );
-                let slots = vec![ChildSlot::stat(box_item(named(letter(at.peek()))?)), region];
-                Ok(box_item(Container::from_slots(
-                    LayoutStyle::new().flex_column(),
-                    slots,
-                )?))
-            },
-        )?;
-        Ok(vec![box_item(list)])
-    });
 
     let (described_host, shape) = placed(&described);
-    let (today_host, expected) = placed(&today);
-    assert_eq!(shape, "[[[a b]]]");
-    assert_eq!(shape, expected);
+    assert_eq!(shape, "[[a b]]");
 
     shown.set(false);
-    assert_eq!(outline(described_host.layout_node()), "[[[a]]]");
-    assert_eq!(
-        outline(described_host.layout_node()),
-        outline(today_host.layout_node())
-    );
+    assert_eq!(outline(described_host.layout_node()), "[[a]]");
 }
 
 #[test]

@@ -254,7 +254,7 @@ fn a_gap_margin_lands_on_the_leading_edge_of_a_reversed_row_after_a_flip() {
             &[first, second],
         )
         .unwrap();
-    engine.set_leading_margin(second, true, 8.0);
+    engine.set_leading_margin(second, 8.0);
     for direction in [Direction::Rtl, Direction::Ltr, Direction::Rtl] {
         engine.set_direction(direction);
         engine.mark_dirty(row).unwrap();
@@ -277,7 +277,7 @@ fn a_leading_margin_reaches_a_document_on_the_edge_the_row_leads_from() {
         let mut engine = LayoutEngine::new();
         engine.set_direction(direction);
         let (row, _, second) = row_of_two(&mut engine);
-        engine.set_leading_margin(second, true, -2.0);
+        engine.set_leading_margin(second, -2.0);
         lay_out(&mut engine, row);
         let css = engine
             .declared_css(second, engine.surface_size(), engine.grid())
@@ -456,7 +456,7 @@ fn a_leading_margin_adds_to_the_margin_the_node_declares_on_that_edge() {
         let row = engine
             .new_container(LayoutStyle::new().flex_row().width(WIDTH), &[first, second])
             .unwrap();
-        engine.set_leading_margin(second, true, -1.0);
+        engine.set_leading_margin(second, -1.0);
         lay_out(&mut engine, row);
         assert_eq!(engine.layout(second).unwrap().x, x, "{direction:?}");
     }

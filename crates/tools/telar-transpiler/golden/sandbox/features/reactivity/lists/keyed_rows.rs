@@ -58,7 +58,8 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
             fragment(
             { let todos = todos.clone(); move || todos.get() },
             |todo| todo.id,
-            move |todo| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |todo| -> Result<Vec<ChildSlot>, LayoutError> {
+                let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __row_1 = {
                     let __sbox_0 = {
                         StyledContainer::new(LayoutStyle::new().flex_column().width(8.0).height(8.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(4.0)) }, children![])?
@@ -72,7 +73,8 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                     };
                     Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).pad_y(4.0), children![__sbox_0, __text_0])?
                 };
-                Ok(box_item(__row_1))
+                __slots.push(ChildSlot::stat(box_item(__row_1)));
+                Ok(__slots)
             },
             0.0,
         )

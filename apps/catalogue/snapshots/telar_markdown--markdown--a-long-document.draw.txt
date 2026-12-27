@@ -28,9 +28,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,86 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,86 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -48,9 +46,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,108 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                            end
+                            rect 9,108 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                           end
                         end
                         element group
@@ -87,9 +83,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,226 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,226 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -107,9 +101,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,247 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,247 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -146,9 +138,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,366 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                            end
+                            rect 9,366 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                           end
                         end
                         element group
@@ -166,9 +156,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,387 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,387 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -205,9 +193,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,505 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,505 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -225,9 +211,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,527 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,527 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -264,9 +248,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,645 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,645 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -284,9 +266,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,667 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,667 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -323,9 +303,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,785 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,785 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -343,9 +321,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,807 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                            end
+                            rect 9,807 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                           end
                         end
                         element group
@@ -382,9 +358,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,925 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,925 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -402,9 +376,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,946 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,946 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -441,9 +413,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1065 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                            end
+                            rect 9,1065 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                           end
                         end
                         element group
@@ -461,9 +431,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1086 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1086 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -500,9 +468,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1204 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1204 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -520,9 +486,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1226 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1226 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -559,9 +523,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1344 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1344 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -579,9 +541,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1366 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1366 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -618,9 +578,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1484 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1484 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -638,9 +596,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1506 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                            end
+                            rect 9,1506 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                           end
                         end
                         element group
@@ -677,9 +633,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1624 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1624 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group
@@ -697,9 +651,7 @@ element group
                       element listitem
                         element group
                           element group
-                            element group
-                              rect 9,1645 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                            end
+                            rect 9,1645 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                           end
                         end
                         element group

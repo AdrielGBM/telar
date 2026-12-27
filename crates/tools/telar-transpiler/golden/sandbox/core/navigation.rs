@@ -48,7 +48,8 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
             fragment(
             { let areas = areas.clone(); move || areas.get() },
             |area| *area,
-            move |area| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |area| -> Result<Vec<ChildSlot>, LayoutError> {
+                let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __node_1 = {
                     let __recipe_children = ::telar::__markup::markup(
                         {
@@ -75,7 +76,8 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                     );
                     sidebar_group(SidebarGroupProps::props().__follow_label({ let area = area.clone(); move || area.get().title() }).children(__recipe_children).build())?
                 };
-                Ok(box_item(__node_1))
+                __slots.push(ChildSlot::stat(box_item(__node_1)));
+                Ok(__slots)
             },
             0.0,
         )

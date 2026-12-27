@@ -5,7 +5,7 @@ use std::fmt::Write;
 use telar_parser::Element;
 
 use super::signals::{scoped_snippets, substitute_reads};
-use super::{ChildEmit, ChildMode, ViewGen, forces_child_vec};
+use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
     pub(super) fn emit_lazy(&mut self, el: &Element) -> ChildEmit {
@@ -13,12 +13,7 @@ impl ViewGen<'_> {
         let pad = self.indent_str();
         let style = self.make_layout_style("lazy", &el.attributes);
 
-        // `Lazy::new` takes a plain child vec, so a reactive region here stays a boxed `ReactiveList`.
-        let mode = if el.children.iter().any(forces_child_vec) {
-            ChildMode::Vec
-        } else {
-            ChildMode::Literal
-        };
+        let mode = Self::child_mode(&el.children);
         self.indent += 2;
         let inner_pad = self.indent_str();
         let child_emits: Vec<ChildEmit> = self.with_child_sink(mode, |g| {
@@ -52,7 +47,7 @@ impl ViewGen<'_> {
             body,
             "{pad}        move || -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {{"
         );
-        let children = self.emit_children_collection(&mut body, &child_emits, &inner_pad, mode);
+        let children = self.emit_item_children(&mut body, &child_emits, &inner_pad, mode);
         let _ = writeln!(body, "{inner_pad}Ok({children})");
         let _ = write!(body, "{pad}    }}");
 

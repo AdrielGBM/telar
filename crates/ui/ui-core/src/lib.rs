@@ -140,8 +140,8 @@ pub use border::{logical_border_radius, logical_border_widths, logical_insets};
 pub use breakpoints::{Breakpoints, breakpoint};
 pub use canvas::Canvas;
 pub use child_host::{
-    ChildSlot, boxed_branches, boxed_swapped_branches, branch_cell, branches, fragment,
-    fragment_positional, swapped_branches,
+    ChildSlot, branch_cell, branches, fragment, fragment_positional, slots_as_items,
+    swapped_branches,
 };
 pub use children::{
     Children, Context, KeptTemplate, Membership, Template, use_context, use_membership,

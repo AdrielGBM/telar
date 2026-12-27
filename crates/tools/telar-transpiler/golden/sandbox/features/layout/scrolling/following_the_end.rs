@@ -29,7 +29,8 @@ pub fn following_the_end(props: FollowingTheEndProps) -> Result<Box<dyn LayoutIt
                         fragment(
                         { let lines = lines.clone(); move || ::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(0..lines.get()))).collect::<::std::vec::Vec<_>>() },
                         |number| *number,
-                        move |number| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                        move |number| -> Result<Vec<ChildSlot>, LayoutError> {
+                            let mut __slots: Vec<ChildSlot> = Vec::new();
                             let __text_0 = {
                                 Text::declaring(
                                     { let number = number.clone(); move || format!("Exported layer {}", number.get() + 1) },
@@ -37,7 +38,8 @@ pub fn following_the_end(props: FollowingTheEndProps) -> Result<Box<dyn LayoutIt
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().ink) },
                                 )?
                             };
-                            Ok(box_item(__text_0))
+                            __slots.push(ChildSlot::stat(box_item(__text_0)));
+                            Ok(__slots)
                         },
                         0.0,
                     )

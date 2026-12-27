@@ -570,7 +570,7 @@ impl StyledContainer {
     ) -> Result<Self, LayoutError> {
         let node = new_container(layout_style, &[])?;
         let rect = layout_signal(node).expect("new_container always registers a signal");
-        let dyn_host = DynHost::build(node, slots)?;
+        let dyn_host = DynHost::build(node, slots);
         Ok(Self::assemble(
             node,
             rect,

@@ -185,43 +185,36 @@ impl ViewGen<'_> {
         let bound = binding.map_or_else(Vec::new, |binding| {
             crate::rust::arm_bindings(&binding.pattern)
         });
-        let sink = match binding {
-            Some(_) => {
-                let _ = writeln!(
-                    body,
-                    "{inner_pad}let mut __children: Vec<Box<dyn LayoutItem>> = Vec::new();"
-                );
-                ChildSink::Items
-            }
-            None => ChildSink::Markup,
-        };
         let sole_loop = match binding {
             Some(_) => None,
             None => sole_loop(nodes),
         };
         let enclosing_sole_loop = std::mem::replace(&mut self.sole_markup_loop, sole_loop);
-        // The callee decides where its children sit, so the caller's axis must not leak into them.
-        self.with_loop_bindings(bound.clone(), |g| {
-            g.in_reactive(|g| {
-                g.within_host(super::style_helpers::HostAxis::Column, |g| {
-                    g.within_sink(sink, |g| g.emit_branch_into_children(nodes, &mut body))
-                })
+        let (parameter, returned) = self.with_loop_bindings(bound.clone(), |g| {
+            g.in_reactive(|g| match binding {
+                Some(binding) => {
+                    let mode = Self::child_mode(nodes);
+                    let emits: Vec<ChildEmit> = g.with_child_sink(mode, |g| {
+                        nodes.iter().map(|node| g.emit_node(node)).collect()
+                    });
+                    let built = g.emit_item_children(&mut body, &emits, &inner_pad, mode);
+                    let marker = expr_marker(binding.start, binding.pattern.len());
+                    (
+                        format!("{marker}{}", binding.pattern),
+                        format!("Ok({built})"),
+                    )
+                }
+                None => {
+                    g.within_sink(ChildSink::Markup, |g| {
+                        g.emit_branch_into_children(nodes, &mut body)
+                    });
+                    ("__m".to_string(), "Ok(())".to_string())
+                }
             })
         });
         self.sole_markup_loop = enclosing_sole_loop;
         self.indent -= 2;
 
-        let (parameter, returned) = match binding {
-            Some(binding) => (
-                format!(
-                    "{}{}",
-                    expr_marker(binding.start, binding.pattern.len()),
-                    binding.pattern
-                ),
-                "Ok(__children)",
-            ),
-            None => ("__m".to_string(), "Ok(())"),
-        };
         let closure =
             format!("{pad}    move |{parameter}| {{\n{body}{inner_pad}{returned}\n{pad}    }}");
         let snippets = super::signals::scoped_snippets(nodes, &bound, self.classes);

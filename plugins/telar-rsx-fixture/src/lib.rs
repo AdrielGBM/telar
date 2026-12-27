@@ -14,6 +14,7 @@ pub use channels::{ChannelsProps, channels};
 pub use frame::{FrameProps, frame};
 pub use greeting_card::{GreetingCardProps, greeting_card};
 pub use marker::marker;
+pub use nesting::{NestingProps, nesting};
 pub use panes::{PanesProps, panes};
 pub use pickers::{PickersProps, pickers};
 pub use rule::{RuleProps, rule};
@@ -23,6 +24,10 @@ pub use unsaid::{UnsaidProps, unsaid};
 #[cfg(test)]
 #[path = "channels.test.rs"]
 mod channels_tests;
+
+#[cfg(test)]
+#[path = "nesting.test.rs"]
+mod nesting_tests;
 
 #[cfg(test)]
 #[path = "panes.test.rs"]

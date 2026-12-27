@@ -524,7 +524,7 @@ fn shown_while(
     let region = telar::fragment(
         move || if shown.get() { vec![()] } else { Vec::new() },
         |_| (),
-        move |_| button(props()),
+        move |_| Ok(vec![button(props())?]),
         0.0,
     );
     Ok(box_item(Container::from_slots(

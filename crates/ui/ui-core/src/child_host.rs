@@ -1,28 +1,29 @@
 //! Transparent reactive regions inside a container.
 //!
-//! A container's children are a sequence of [`ChildSlot`]s, each either a fixed widget or a reactive *fragment* — a keyed, reconciling region that has **no box of its own**. A fragment reconciles its items directly into the *host container's* layout node, so the items are real siblings of the static children: they inherit the host's flex direction, gap and alignment, resolved at layout time (like the web's transparent `array.map(...)`, which Taffy can't express via `display:contents`). This is what makes a reactive `for`/`if` flow horizontally inside a `row` without a wrapper imposing a column axis.
+//! A container's children are a sequence of [`ChildSlot`]s, each either a fixed widget or a reactive *region*, which holds the branches that stand there now and has **no box of its own**. A branch is a sequence of slots again, so a region stands in a branch of another as it does in a container, at any depth. Whatever the nesting, the container lays out one flat run of boxes: the fixed widgets and what every region holds, in the order they are written, all of them real siblings that take the container's direction, gap and alignment as they are laid out (like the web's transparent `array.map(...)`). This is what lets a reactive `for` flow side by side inside a `row`, and what an `if` inside an `if` shows grow against the container the view wrote.
 //!
-//! Reconciliation reuses the host node via [`set_children`] (which replaces all of a node's children in order), re-flattening every slot on each change — so several fragments and static siblings interleave correctly. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
+//! A region reconciles its own branches and nothing else, and then hands the container the whole run again through [`set_children`], which touches only the boxes that changed. A holder that takes items rather than slots cannot take a region in that run: see [`slots_as_items`]. Compare [`crate::reactive_list::ReactiveList`], which is the boxed, standalone variant.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal, effect, signal, without_state};
+use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, signal, without_state};
 use ui_tree::{EventResult, RenderNode};
 
-use crate::context::{container_is_row, set_children, set_leading_margin};
+use crate::context::{set_children, set_leading_margin};
+use crate::disposal::retire;
 use crate::keyed_values::{KeyedValues, RowItem};
-use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child, make_child};
+use crate::layout_item::{BuildPass, Child, LayoutItem, box_item, make_child};
 use crate::pointer::dispatch_container_event;
 use crate::presence::{Departure, watch_exits};
 use crate::row_keys::{Occurrences, hash_key, index_by_key};
 use crate::serial::Serial;
 
-/// One child position in a container: a fixed widget, or a reactive fragment (built lazily once the host node exists). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_positional`] / [`branches`].
+/// One child position in a container, or in a branch of a region: a fixed widget, or a reactive region (built once what holds it is). Produced by [`ChildSlot::stat`] / [`fragment`] / [`fragment_positional`] / [`branches`].
 pub enum ChildSlot {
     /// A widget built once, up front.
     Static(Box<dyn LayoutItem>),
@@ -43,7 +44,7 @@ impl From<Box<dyn LayoutItem>> for ChildSlot {
     }
 }
 
-/// What one branch of a view's `if`, `match` or `for` built, as the one item a reconciled region holds for it: the widget itself when the branch built one, so its parent lays it out as it would have laid out the widget; otherwise a box laid out by `style` holding them all.
+/// What a component whose root is an `if` builds of the branch taken, as the one item a component is: the widget itself when the branch built one, so its parent lays it out as it would have laid out the widget; otherwise a box laid out by `style` holding them all.
 pub fn branch_cell(
     style: LayoutStyle,
     children: Vec<impl Into<ChildSlot>>,
@@ -54,39 +55,37 @@ pub fn branch_cell(
     {
         return Ok(item);
     }
-    let fixed: Option<Vec<Box<dyn LayoutItem>>> = slots
-        .iter()
-        .all(|slot| matches!(slot, ChildSlot::Static(_)))
-        .then(|| {
-            slots
-                .drain(..)
-                .filter_map(|slot| match slot {
-                    ChildSlot::Static(item) => Some(item),
-                    ChildSlot::Dynamic(_) => None,
-                })
-                .collect()
-        });
-    Ok(match fixed {
-        Some(items) => crate::layout_item::box_item(crate::Container::new(style, items)?),
-        None => crate::layout_item::box_item(crate::Container::from_slots(style, slots)?),
-    })
+    Ok(box_item(crate::Container::from_slots(style, slots)?))
 }
 
-/// A generic-erased reactive region. Captures `source`/`key`/`build` behind one closure that, given the shared host state and this slot's index, wires the reconcile effect. Erasing here keeps [`HostState`] non-generic (a container can hold fragments over different item types). `gap` is the per-item spacing (`0.0` = none), applied as a main-axis leading margin so the region stays transparent.
+/// `slots` for a holder that takes items rather than slots, as a `lazy` or an `overlay` does: each widget as it is, and each region in a box of its own taken out of layout, as [`contents`](LayoutStyle::contents) takes one, so what the region holds is still laid out by the box holding those items.
+pub fn slots_as_items(slots: Vec<ChildSlot>) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    slots
+        .into_iter()
+        .map(|slot| match slot {
+            ChildSlot::Static(item) => Ok(item),
+            region => Ok(box_item(crate::Container::from_slots(
+                LayoutStyle::new().contents(),
+                vec![region],
+            )?)),
+        })
+        .collect()
+}
+
+/// A generic-erased reactive region. Captures `source`/`key`/`build` behind one closure that, given the container the region stands in, however deep, makes the region with its first branches built and wires what reconciles it. Erasing here keeps [`Region`] non-generic (a container can hold regions over different item types).
 pub struct FragmentSpec {
-    install: Box<dyn FnOnce(Rc<RefCell<HostState>>, usize)>,
-    gap: f32,
-    outgoing: Outgoing,
+    install: Box<dyn FnOnce(&Rc<Host>) -> Rc<Region>>,
 }
 
-/// A keyed reactive region, `for item in $items key <expr>`: `build` is handed a signal of its item, so an item that keeps its key keeps its widget and follows what it now carries, as a row of a [`ReactiveList`](crate::reactive_list::ReactiveList) does. `gap` is laid out as a main-axis leading margin between consecutive items (see `reconcile_slot`), so the region still flows transparently in the host's direction (horizontal in a `row`) instead of becoming a boxed list; pass `0.0` for none.
-pub fn fragment<Item, Key, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
+/// A keyed reactive region, `for item in $items key <expr>`: `build` is handed a signal of its item, so an item that keeps its key keeps its widgets and follows what it now carries, as a row of a [`ReactiveList`](crate::reactive_list::ReactiveList) does. What one item builds, one widget or several, or regions of its own, stands in the container itself. `gap` is laid out as a main-axis leading margin on the first box of each item but the first, so the region still flows transparently in the container's direction instead of becoming a boxed list; pass `0.0` for none.
+pub fn fragment<Item, Key, Built, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
 where
     Key: Hash + 'static,
     Item: RowItem,
+    Built: Into<ChildSlot>,
     S: Fn() -> Vec<Item> + 'static,
     K: Fn(&Item) -> Key + 'static,
-    B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
     make_held_fragment(
         source,
@@ -96,12 +95,13 @@ where
     )
 }
 
-/// A keyless reactive region, `for item in $items`: a [`fragment`] whose key is the item's index, so the item at a position keeps its widget and its signal follows whatever now sits there, through an append, a reorder or an edit in place alike. `gap` as in [`fragment`].
-pub fn fragment_positional<Item, S, B>(source: S, build: B, gap: f32) -> ChildSlot
+/// A keyless reactive region, `for item in $items`: a [`fragment`] whose key is the item's index, so the item at a position keeps its widgets and its signal follows whatever now sits there, through an append, a reorder or an edit in place alike. `gap` as in [`fragment`].
+pub fn fragment_positional<Item, Built, S, B>(source: S, build: B, gap: f32) -> ChildSlot
 where
     Item: RowItem,
+    Built: Into<ChildSlot>,
     S: Fn() -> Vec<Item> + 'static,
-    B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
     make_held_fragment(source, |_item: &Item, idx: usize| idx as u64, build, gap)
 }
@@ -118,7 +118,7 @@ pub(crate) enum Outgoing {
 
 /// A region of a view that holds one branch at a time, of an `if`, a `match` or a `for` built as a whole: `source` answers which one it is now, and what that branch holds of what it read, and `build` is handed a signal of the second. A branch is built again only when it is another, and one that stays, or that is on its way out when it is asked for again, follows what it now holds.
 ///
-/// Its children are spliced into the host as siblings of its own children, so they take its direction and gap as the same children written in place would. A branch holding a region of its own is laid out inside one box in the host's direction, since a region can only reconcile into a host's node.
+/// Its children are spliced into the container as siblings of its own children, so they take its direction and gap as the same children written in place would, and so are those of a region the branch holds.
 pub(crate) fn fragment_branches<Which, Held, S, B>(
     outgoing: Outgoing,
     source: S,
@@ -135,7 +135,7 @@ where
     make_fragment(
         move || vec![source()],
         |(which, _): &(Which, Held), _| hash_key(which),
-        move |(_, value), key, host_is_row| siblings(build(held.hold(value, key))?, host_is_row),
+        move |(_, value), key| build(held.hold(value, key)),
         move |(_, value), key| values.sync(value, key),
         0.0,
         outgoing,
@@ -181,82 +181,29 @@ where
     }
 }
 
-/// [`branches`] for a holder that takes items rather than slots, a `lazy` or an `overlay`: a region stands in a box of its own, laid out by `style`.
-pub fn boxed_branches<Which, Held>(
-    style: LayoutStyle,
-    source: impl Fn() -> (Which, Held) + 'static,
-    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
-) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>
-where
-    Which: Hash + 'static,
-    Held: RowItem,
-{
-    boxed(style, branches(source, build)?)
-}
-
-/// [`boxed_branches`] whose branches stand in for one another, as those of [`swapped_branches`] do.
-pub fn boxed_swapped_branches<Which, Held>(
-    style: LayoutStyle,
-    source: impl Fn() -> (Which, Held) + 'static,
-    build: impl Fn(ReadSignal<Held>) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
-) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>
-where
-    Which: Hash + 'static,
-    Held: RowItem,
-{
-    boxed(style, swapped_branches(source, build)?)
-}
-
-fn boxed(
-    style: LayoutStyle,
-    slots: Vec<ChildSlot>,
-) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    slots
-        .into_iter()
-        .map(|slot| branch_cell(style.clone(), vec![slot]))
-        .collect()
-}
-
-/// `slots` as the widgets a host holds side by side: themselves when every one is fixed, else one box around them laid out the way the host is.
-fn siblings(
-    slots: Vec<ChildSlot>,
-    host_is_row: bool,
-) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    if slots
-        .iter()
-        .all(|slot| matches!(slot, ChildSlot::Static(_)))
-    {
-        return Ok(slots
-            .into_iter()
-            .filter_map(|slot| match slot {
-                ChildSlot::Static(item) => Some(item),
-                ChildSlot::Dynamic(_) => None,
-            })
-            .collect());
-    }
-    let style = match host_is_row {
-        true => LayoutStyle::new().flex_row(),
-        false => LayoutStyle::new().flex_column(),
-    };
-    Ok(vec![crate::layout_item::box_item(
-        crate::Container::from_slots(style, slots)?,
-    )])
-}
-
-fn make_held_fragment<Item, S, KeyFn, B>(source: S, keyer: KeyFn, build: B, gap: f32) -> ChildSlot
+fn make_held_fragment<Item, Built, S, KeyFn, B>(
+    source: S,
+    keyer: KeyFn,
+    build: B,
+    gap: f32,
+) -> ChildSlot
 where
     Item: RowItem,
+    Built: Into<ChildSlot>,
     S: Fn() -> Vec<Item> + 'static,
     KeyFn: Fn(&Item, usize) -> u64 + 'static,
-    B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
     let values = KeyedValues::new();
     let held = values.clone();
     make_fragment(
         source,
         keyer,
-        move |item, k, _| Ok(vec![build(held.hold(item, k))?]),
-        move |item, k| values.sync(item, k),
+        move |item, key| {
+            let built = build(held.hold(item, key))?;
+            Ok(built.into_iter().map(Into::into).collect())
+        },
+        move |item, key| values.sync(item, key),
         gap,
         Outgoing::PlayingTheirExits,
     )
@@ -273,250 +220,337 @@ fn make_fragment<Item, S, B, KeyFn, Sync>(
 where
     Item: 'static,
     S: Fn() -> Vec<Item> + 'static,
-    B: Fn(Item, u64, bool) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
+    B: Fn(Item, u64) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
     KeyFn: Fn(&Item, usize) -> u64 + 'static,
     Sync: Fn(&Item, u64) + 'static,
 {
-    let install = Box::new(move |state: Rc<RefCell<HostState>>, index: usize| {
-        let started = signal(0u64);
-        let watched = Rc::clone(&state);
-        let removed = Rc::clone(&state);
+    let install = Box::new(move |host: &Rc<Host>| {
+        let region = Rc::new(Region {
+            gap,
+            outgoing,
+            branches: RefCell::default(),
+            stands: Cell::new(true),
+            reconciling: Cell::new(false),
+            departed: RefCell::default(),
+            started: signal(0),
+        });
         watch_exits(
-            move || {
-                started.get();
-                let st = watched.borrow();
-                dyn_slot(&st, index)
-                    .branches
-                    .iter()
-                    .filter(|branch| branch.departure.is_leaving_now())
-                    .map(|branch| (branch.key, branch.departure.clone()))
-                    .collect()
+            {
+                let region = Rc::clone(&region);
+                move || region.leaving()
             },
-            move |done| drop_departed(&removed, index, &done),
+            {
+                let (host, region) = (Rc::clone(host), Rc::clone(&region));
+                move |done| region.drop_departed(&host, &done)
+            },
         );
         let serial = Serial::new();
-        let initial = Cell::new(true);
-        effect(move || {
-            let items = source();
-            let entering = !initial.replace(false);
-            serial.run(items, |items| {
-                reconcile_slot(
-                    &state, index, items, entering, started, &keyer, &build, &sync,
-                )
-            });
+        let first = Cell::new(true);
+        effect({
+            let (host, region) = (Rc::clone(host), Rc::clone(&region));
+            move || {
+                let items = source();
+                let first = first.replace(false);
+                serial.run(items, |items| {
+                    region.reconcile(&host, items, first, &keyer, &build, &sync)
+                });
+            }
         });
+        region
     });
-    ChildSlot::Dynamic(FragmentSpec {
-        install,
-        gap,
-        outgoing,
-    })
+    ChildSlot::Dynamic(FragmentSpec { install })
 }
 
-/// What one key built: a group of siblings, kept and let go together, and the exits it waits on as it goes.
-#[derive(Clone)]
+/// One position of a container, or of a branch, once built.
+enum Slot {
+    Item {
+        child: Rc<Child>,
+        /// The leading margin last given to its box for the `gap` of the regions it stands in.
+        lead: Cell<f32>,
+    },
+    Region(Rc<Region>),
+}
+
+/// Builds what `slots` hold into the positions of `host`, each region with its first branches.
+fn stand(host: &Rc<Host>, slots: Vec<ChildSlot>) -> Vec<Slot> {
+    slots
+        .into_iter()
+        .map(|slot| match slot {
+            ChildSlot::Static(item) => Slot::Item {
+                child: Rc::new(make_child(item)),
+                lead: Cell::new(0.0),
+            },
+            ChildSlot::Dynamic(spec) => Slot::Region((spec.install)(host)),
+        })
+        .collect()
+}
+
+/// Hands `each` every widget of `slots` in order, those of the regions among them included, with the leading margin its box takes: `lead` for the first, and for the first widget of every branch after the first in a region, that region's gap. Answers whether there was any.
+fn walk(slots: &[Slot], lead: f32, each: &mut impl FnMut(&Rc<Child>, &Cell<f32>, f32)) -> bool {
+    let mut any = false;
+    for slot in slots {
+        let lead = if any { 0.0 } else { lead };
+        any |= match slot {
+            Slot::Item { child, lead: given } => {
+                each(child, given, lead);
+                true
+            }
+            Slot::Region(region) => {
+                let mut any = false;
+                for branch in region.branches.borrow().iter() {
+                    any |= walk(&branch.slots, if any { region.gap } else { lead }, each);
+                }
+                any
+            }
+        };
+    }
+    any
+}
+
+/// What one key built: a run of slots, kept and let go together, and the exits it waits on as it goes.
 struct Branch {
     key: u64,
-    children: Vec<Child>,
+    slots: Vec<Slot>,
+    /// What the build made belongs to it. `None` for one that built nothing, which keeps nothing alive.
+    owner: Option<OwnerId>,
     departure: Departure,
 }
 
-/// The reconciled branches of one dynamic slot, in order, those still playing their exits included (mirrors `ReactiveList`'s `ListState`). `gap` (px) is spaced between consecutive items as a main-axis leading margin — `left` when `is_row`, else `top`; both are captured once from the host when the slot is built (`0.0` gap = no margin work).
-#[derive(Default)]
-struct DynState {
-    branches: Vec<Branch>,
-    gap: f32,
-    is_row: bool,
-    outgoing: Outgoing,
-    reconciling: bool,
-    /// Branches whose exits finished while a reconcile was building, dropped once it has committed.
-    departed: Vec<u64>,
-}
-
-impl DynState {
-    fn items(&self) -> impl Iterator<Item = &Child> {
-        self.branches.iter().flat_map(|branch| &branch.children)
-    }
-}
-
-enum SlotState {
-    Static(Child),
-    Dynamic(DynState),
-}
-
-/// Shared host state: the container's layout node plus its slots in order. Never borrowed across user code: a fragment reconcile reads its slot, releases the borrow to build items, and commits them in one borrow at the end, so what a build reaches sees the last committed children and a build that panics leaves them standing.
-struct HostState {
-    node: NodeId,
-    slots: Vec<SlotState>,
-    version: RwSignal<u64>,
-}
-
-fn dyn_slot(st: &HostState, index: usize) -> &DynState {
-    match &st.slots[index] {
-        SlotState::Dynamic(dyn_state) => dyn_state,
-        SlotState::Static(_) => unreachable!("a fragment slot is never static"),
-    }
-}
-
-fn dyn_slot_mut(st: &mut HostState, index: usize) -> &mut DynState {
-    match &mut st.slots[index] {
-        SlotState::Dynamic(dyn_state) => dyn_state,
-        SlotState::Static(_) => unreachable!("a fragment slot is never static"),
-    }
-}
-
-fn flatten_nodes(slots: &[SlotState]) -> Vec<NodeId> {
-    let mut nodes = Vec::new();
-    for slot in slots {
-        match slot {
-            SlotState::Static(child) => nodes.push(child.node()),
-            SlotState::Dynamic(dyn_state) => nodes.extend(dyn_state.items().map(Child::node)),
-        }
-    }
-    nodes
-}
-
-fn collect_children(slots: &[SlotState]) -> Vec<Child> {
-    let mut out = Vec::new();
-    for slot in slots {
-        match slot {
-            SlotState::Static(child) => out.push(child.clone()),
-            SlotState::Dynamic(dyn_state) => out.extend(dyn_state.items().cloned()),
-        }
-    }
-    out
-}
-
-#[allow(clippy::too_many_arguments)]
-fn reconcile_slot<Item, KeyFn, B, Sync>(
-    state: &Rc<RefCell<HostState>>,
-    index: usize,
-    items: Vec<Item>,
-    entering: bool,
-    started: RwSignal<u64>,
-    keyer: &KeyFn,
-    build: &B,
-    sync: &Sync,
-) where
-    KeyFn: Fn(&Item, usize) -> u64,
-    B: Fn(Item, u64, bool) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-    Sync: Fn(&Item, u64),
-{
-    let (old_branches, host_is_row, outgoing) = {
-        let mut st = state.borrow_mut();
-        let dyn_state = dyn_slot_mut(&mut st, index);
-        dyn_state.reconciling = true;
-        (
-            dyn_state.branches.clone(),
-            dyn_state.is_row,
-            dyn_state.outgoing,
-        )
-    };
-    let building = Building { state, index };
-    let old_keys: Vec<u64> = old_branches.iter().map(|branch| branch.key).collect();
-
-    // Indexed by key hash so a persisting key reuses its widgets and nodes.
-    let (mut old, strays) = index_by_key(old_keys.iter().copied(), old_branches);
-    let mut occurrences = Occurrences::new();
-
-    let mut branches: Vec<Branch> = Vec::with_capacity(items.len());
-    // An item build that panics leaves the committed slot as it was, so the pass frees the items it had already built along with what the failed one left.
-    let mut pass = BuildPass::start();
-    // Turned back only once every item has built, so a pass that fails leaves a leaving branch leaving.
-    let mut returning = Vec::new();
-    for (idx, item) in items.into_iter().enumerate() {
-        let key = occurrences.identify(keyer(&item, idx));
-        // Before the reuse decision, so an item keeping its key sees the value it now carries.
-        sync(&item, key);
-        let branch = match old.remove(&key) {
-            Some(existing) => {
-                returning.push(existing.departure.clone());
-                existing
+impl Branch {
+    fn build(
+        pass: &mut BuildPass,
+        host: &Rc<Host>,
+        key: u64,
+        entering: bool,
+        build: impl FnOnce() -> Result<Vec<ChildSlot>, LayoutError>,
+    ) -> Result<Rc<Self>, LayoutError> {
+        let ((slots, departure), owner) = pass.build_owned(|| {
+            let departure = Departure::open(entering);
+            let slots = stand(host, build()?);
+            departure.hands(slots.iter().filter_map(|slot| match slot {
+                Slot::Item { child, .. } => Some(child.node()),
+                Slot::Region(_) => None,
+            }));
+            Ok((slots, departure))
+        })?;
+        let owner = match slots.is_empty() {
+            true => {
+                pass.dispose_owned(owner);
+                None
             }
-            None => {
-                let opened = RefCell::new(None);
-                let children = pass
-                    .build_group(|| {
-                        let departure = Departure::open(entering);
-                        let built = build(item, key, host_is_row)?;
-                        departure.hands(built.iter().map(|item| item.layout_node()));
-                        *opened.borrow_mut() = Some(departure);
-                        Ok(built)
-                    })
-                    .expect("fragment item build");
-                let departure = opened.into_inner().expect("the build opened its departure");
-                Branch {
-                    key,
-                    children,
-                    departure,
-                }
-            }
+            false => Some(owner),
         };
-        branches.push(branch);
-    }
-    pass.keep();
-    for departure in returning {
-        departure.come_back();
-    }
-    if outgoing == Outgoing::PlayingTheirExits
-        && keep_departures(&old_keys, &mut old, &mut branches)
-    {
-        started.update(|n| *n = n.wrapping_add(1));
+        let branch = Self {
+            key,
+            slots,
+            owner,
+            departure,
+        };
+        if branch.departure.is_withdrawn_now() {
+            branch.withdraw();
+        }
+        Ok(Rc::new(branch))
     }
 
-    let mut st = state.borrow_mut();
-    // Captured before writing back, so the gap can be re-applied as a per-item margin without re-borrowing.
-    let dyn_state = dyn_slot_mut(&mut st, index);
-    dyn_state.branches = branches;
-    let (gap, is_row) = (dyn_state.gap, dyn_state.is_row);
-    let item_nodes: Vec<NodeId> = dyn_state.items().map(Child::node).collect();
-    let departed = std::mem::take(&mut dyn_state.departed);
+    fn regions(&self) -> impl Iterator<Item = &Region> {
+        self.slots.iter().filter_map(|slot| match slot {
+            Slot::Item { .. } => None,
+            Slot::Region(region) => Some(&**region),
+        })
+    }
 
-    // Reorder, insert and drop across the whole host node, then free the nodes of items that went away.
-    let nodes = flatten_nodes(&st.slots);
-    let node = st.node;
-    let version = st.version;
-    drop(st);
-    drop(building);
-
-    let _ = set_children(node, &nodes);
-    // A `for … gap:N` has no box to carry a container gap, so the spacing lives on the items. Re-applied each reconcile, so a reordered item landing first loses its margin and one leaving the front gains it.
-    if gap != 0.0 {
-        for (i, &item) in item_nodes.iter().enumerate() {
-            set_leading_margin(item, is_row, if i == 0 { 0.0 } else { gap });
+    /// Shuts every box of the branch, those of the regions in it included, to input and to readers while it is on its way out.
+    fn withdraw(&self) {
+        self.departure.withdraw();
+        for region in self.regions() {
+            let branches = region.branches.borrow().clone();
+            for branch in branches {
+                branch.withdraw();
+            }
         }
     }
-    for branch in old.into_values().chain(strays) {
-        for child in &branch.children {
-            dispose_child(child);
+
+    /// Starts the exits of the branch, answering whether there is one to wait for.
+    fn leave(&self) -> bool {
+        let plays = self.departure.leave();
+        if plays {
+            self.withdraw();
         }
+        plays
     }
-    version.update(|v| *v = v.wrapping_add(1));
-    if !departed.is_empty() {
-        drop_departed(state, index, &departed);
+
+    /// Frees what the branch built once nothing is executing inside it. Its boxes are out of the container already.
+    fn dispose(&self) {
+        self.fall();
+        let mut nodes = Vec::new();
+        walk(&self.slots, 0.0, &mut |child, _, _| {
+            nodes.push(child.node())
+        });
+        retire(self.owner, nodes);
+    }
+
+    /// Says to every region of the branch that it stands nowhere any more, since its effects may still run until the branch is freed.
+    fn fall(&self) {
+        for region in self.regions() {
+            region.stands.set(false);
+            for branch in region.branches.borrow().iter() {
+                branch.fall();
+            }
+        }
     }
 }
 
-/// Marks a slot's reconcile as building until it drops, including by an unwind.
-struct Building<'a> {
-    state: &'a Rc<RefCell<HostState>>,
-    index: usize,
+/// The branches a region holds, in order, those still playing their exits included (mirrors `ReactiveList`'s `ListState`).
+///
+/// Its branches are never borrowed across user code: a reconcile reads them, releases the borrow to build, and commits in one borrow at the end, so what a build reaches sees the last committed children and a build that panics leaves them standing.
+pub(crate) struct Region {
+    /// The leading margin between consecutive branches, `0.0` for none.
+    gap: f32,
+    outgoing: Outgoing,
+    branches: RefCell<Vec<Rc<Branch>>>,
+    /// Whether the branch or the container it was built in still holds it.
+    stands: Cell<bool>,
+    reconciling: Cell<bool>,
+    /// Branches whose exits finished while a reconcile was building, dropped once it has committed.
+    departed: RefCell<Vec<u64>>,
+    /// Moved as an exit starts, for what waits on them to follow it.
+    started: RwSignal<u64>,
+}
+
+impl Region {
+    /// The branches on their way out. Reactive over which those are.
+    fn leaving(&self) -> Vec<(u64, Departure)> {
+        self.started.get();
+        self.branches
+            .borrow()
+            .iter()
+            .filter(|branch| branch.departure.is_leaving_now())
+            .map(|branch| (branch.key, branch.departure.clone()))
+            .collect()
+    }
+
+    /// Makes the region hold the branches of `items`. The `first` time, what the region stands in is still being built and hands its container what the region holds with the rest.
+    fn reconcile<Item>(
+        &self,
+        host: &Rc<Host>,
+        items: Vec<Item>,
+        first: bool,
+        keyer: &impl Fn(&Item, usize) -> u64,
+        build: &impl Fn(Item, u64) -> Result<Vec<ChildSlot>, LayoutError>,
+        sync: &impl Fn(&Item, u64),
+    ) {
+        if !self.stands.get() {
+            return;
+        }
+        let building = Building::open(&self.reconciling);
+        let old_branches = self.branches.borrow().clone();
+        let old_keys: Vec<u64> = old_branches.iter().map(|branch| branch.key).collect();
+
+        // Indexed by key hash so a persisting key reuses its widgets and nodes.
+        let (mut old, strays) = index_by_key(old_keys.iter().copied(), old_branches);
+        let mut occurrences = Occurrences::new();
+
+        let mut branches: Vec<Rc<Branch>> = Vec::with_capacity(items.len());
+        // An item build that panics leaves the committed branches as they were, so the pass frees the items it had already built along with what the failed one left.
+        let mut pass = BuildPass::start();
+        // Turned back only once every item has built, so a pass that fails leaves a leaving branch leaving.
+        let mut returning = Vec::new();
+        for (idx, item) in items.into_iter().enumerate() {
+            let key = occurrences.identify(keyer(&item, idx));
+            // Before the reuse decision, so an item keeping its key sees the value it now carries.
+            sync(&item, key);
+            branches.push(match old.remove(&key) {
+                Some(existing) => {
+                    returning.push(existing.departure.clone());
+                    existing
+                }
+                None => Branch::build(&mut pass, host, key, !first, || build(item, key))
+                    .expect("fragment item build"),
+            });
+        }
+        // What was built may have taken out the branch this region stands in, and what the pass made has nowhere to go.
+        if !self.stands.get() {
+            return;
+        }
+        pass.keep();
+        for departure in returning {
+            departure.come_back();
+        }
+        if self.outgoing == Outgoing::PlayingTheirExits
+            && keep_departures(&old_keys, &mut old, &mut branches)
+        {
+            self.started.update(|n| *n = n.wrapping_add(1));
+        }
+        let before = self.branches.replace(branches);
+        drop(building);
+
+        if !first && !holds_the_same(&before, &self.branches.borrow()) {
+            host.commit();
+        }
+        for branch in old.into_values().chain(strays) {
+            branch.dispose();
+        }
+        let departed = self.departed.take();
+        if !departed.is_empty() {
+            self.drop_departed(host, &departed);
+        }
+    }
+
+    /// Disposes the leaving branches among `done` whose exits have finished. Mid-reconcile it only notes them, since that reconcile is about to commit the branches as they were.
+    fn drop_departed(&self, host: &Host, done: &[u64]) {
+        if self.reconciling.get() {
+            self.departed.borrow_mut().extend_from_slice(done);
+            return;
+        }
+        let gone: Vec<Rc<Branch>> = self
+            .branches
+            .borrow_mut()
+            .extract_if(.., |branch| {
+                branch.departure.is_leaving_now() && done.contains(&branch.key)
+            })
+            .collect();
+        if gone.is_empty() {
+            return;
+        }
+        host.commit();
+        for branch in gone {
+            branch.dispose();
+        }
+    }
+}
+
+fn holds_the_same(before: &[Rc<Branch>], now: &[Rc<Branch>]) -> bool {
+    before.len() == now.len()
+        && before
+            .iter()
+            .zip(now)
+            .all(|(before, now)| Rc::ptr_eq(before, now))
+}
+
+/// Marks a region's reconcile as building until it drops, including by an unwind.
+struct Building<'a>(&'a Cell<bool>);
+
+impl<'a> Building<'a> {
+    fn open(reconciling: &'a Cell<bool>) -> Self {
+        reconciling.set(true);
+        Self(reconciling)
+    }
 }
 
 impl Drop for Building<'_> {
     fn drop(&mut self) {
-        dyn_slot_mut(&mut self.state.borrow_mut(), self.index).reconciling = false;
+        self.0.set(false);
     }
 }
 
 /// Moves each removed branch that has an exit to play out of `old` and back among `branches`, after the branch it followed, so it leaves from the place it held. Answers whether any exit started.
 fn keep_departures(
     old_keys: &[u64],
-    old: &mut HashMap<u64, Branch>,
-    branches: &mut Vec<Branch>,
+    old: &mut HashMap<u64, Rc<Branch>>,
+    branches: &mut Vec<Rc<Branch>>,
 ) -> bool {
     let present: HashSet<u64> = branches.iter().map(|branch| branch.key).collect();
-    let mut after: HashMap<Option<u64>, Vec<Branch>> = HashMap::new();
+    let mut after: HashMap<Option<u64>, Vec<Rc<Branch>>> = HashMap::new();
     let mut previous = None;
     let mut started = false;
     for &key in old_keys {
@@ -528,7 +562,7 @@ fn keep_departures(
             continue;
         };
         let already = branch.departure.is_leaving_now();
-        if !already && !branch.departure.leave() {
+        if !already && !branch.leave() {
             continue;
         }
         started |= !already;
@@ -548,101 +582,77 @@ fn keep_departures(
     started
 }
 
-/// Disposes the leaving branches among `done` whose exits have finished. Mid-reconcile it only notes them, since that reconcile is about to commit the branches as they were.
-fn drop_departed(state: &Rc<RefCell<HostState>>, index: usize, done: &[u64]) {
-    let (node, nodes, version, gone) = {
-        let mut st = state.borrow_mut();
-        let dyn_state = dyn_slot_mut(&mut st, index);
-        if dyn_state.reconciling {
-            dyn_state.departed.extend_from_slice(done);
-            return;
-        }
-        let (gone, kept): (Vec<Branch>, Vec<Branch>) = std::mem::take(&mut dyn_state.branches)
-            .into_iter()
-            .partition(|branch| branch.departure.is_leaving_now() && done.contains(&branch.key));
-        dyn_state.branches = kept;
-        (st.node, flatten_nodes(&st.slots), st.version, gone)
-    };
-    if gone.is_empty() {
-        return;
-    }
-    let _ = set_children(node, &nodes);
-    for child in gone.iter().flat_map(|branch| &branch.children) {
-        dispose_child(child);
-    }
-    version.update(|v| *v = v.wrapping_add(1));
-}
-
-/// The dynamic child store a container embeds when it holds at least one reactive fragment. Owns the slots, which the reconcile effects fill; the container delegates render/hit-test to it.
-pub(crate) struct DynHost {
-    state: Rc<RefCell<HostState>>,
+/// The container every region under it reconciles into, whatever regions it stands in: the container's layout node and its slots in order.
+pub(crate) struct Host {
+    node: NodeId,
+    /// Empty until every slot has built, regions included.
+    slots: OnceCell<Vec<Slot>>,
     version: RwSignal<u64>,
 }
 
-impl DynHost {
-    /// `node` is the already-registered container node; `slots` are its children in order. Fragments reconcile their items straight into `node`.
-    pub(crate) fn build(node: NodeId, slots: Vec<ChildSlot>) -> Result<Self, LayoutError> {
-        let version = signal(0u64);
-        let state = Rc::new(RefCell::new(HostState {
-            node,
-            slots: Vec::with_capacity(slots.len()),
-            version,
-        }));
+impl Host {
+    fn children(&self) -> Vec<Rc<Child>> {
+        let mut children = Vec::new();
+        self.walk(&mut |child, _, _| children.push(Rc::clone(child)));
+        children
+    }
 
-        // Fixed by now, since the node's style was set when it was created, so a gap fragment can capture which margin edge to space its items on once.
-        let host_is_row = container_is_row(node);
+    fn walk(&self, each: &mut impl FnMut(&Rc<Child>, &Cell<f32>, f32)) {
+        if let Some(slots) = self.slots.get() {
+            walk(slots, 0.0, each);
+        }
+    }
 
-        // In order, statics as children and dynamics as empty placeholders, so a fragment effect flattens the complete slot structure and sibling order holds.
-        let mut specs: Vec<(usize, FragmentSpec)> = Vec::new();
-        {
-            let mut st = state.borrow_mut();
-            for slot in slots {
-                let index = st.slots.len();
-                match slot {
-                    ChildSlot::Static(item) => st.slots.push(SlotState::Static(make_child(item))),
-                    ChildSlot::Dynamic(spec) => {
-                        st.slots.push(SlotState::Dynamic(DynState {
-                            gap: spec.gap,
-                            outgoing: spec.outgoing,
-                            is_row: host_is_row,
-                            ..Default::default()
-                        }));
-                        specs.push((index, spec));
-                    }
-                }
+    /// Hands the container what its slots and every region among them hold now, in order. A region has no box to carry a gap, so its spacing lies on the boxes, and moves with whichever comes first.
+    fn commit(&self) {
+        let mut nodes = Vec::new();
+        let mut led = Vec::new();
+        self.walk(&mut |child, given, lead| {
+            nodes.push(child.node());
+            if given.replace(lead) != lead {
+                led.push((child.node(), lead));
             }
+        });
+        let _ = set_children(self.node, &nodes);
+        for (node, lead) in led {
+            set_leading_margin(node, lead);
         }
+        self.version.update(|v| *v = v.wrapping_add(1));
+    }
+}
 
-        for (index, spec) in specs {
-            (spec.install)(state.clone(), index);
-        }
+/// The dynamic child store a container embeds when it holds at least one reactive region. Owns the slots, which the regions fill; the container delegates render/hit-test to it.
+pub(crate) struct DynHost(Rc<Host>);
 
-        let nodes = flatten_nodes(&state.borrow().slots);
-        let _ = set_children(node, &nodes);
-
-        Ok(Self { state, version })
+impl DynHost {
+    /// `node` is the already-registered container node; `slots` are its children in order.
+    pub(crate) fn build(node: NodeId, slots: Vec<ChildSlot>) -> Self {
+        let host = Rc::new(Host {
+            node,
+            slots: OnceCell::new(),
+            version: signal(0),
+        });
+        let slots = stand(&host, slots);
+        let _ = host.slots.set(slots);
+        host.commit();
+        Self(host)
     }
 
     /// The current children's render boundaries, in the order they are painted, those `raised` names last. Subscribes to reconciles so the container's `view()` re-emits the new/reordered set.
     pub(crate) fn child_boundaries(&self, raised: &[NodeId]) -> Vec<RenderNode> {
-        self.version.get();
-        let st = self.state.borrow();
-        let mut children = Vec::new();
-        for slot in &st.slots {
-            match slot {
-                SlotState::Static(child) => children.push(child),
-                SlotState::Dynamic(dyn_state) => children.extend(dyn_state.items()),
-            }
-        }
+        self.0.version.get();
+        let children = self.0.children();
         crate::layout_item::paint_order(children, raised)
             .into_iter()
-            .map(|c| c.segment.boundary())
+            .map(|child| child.segment.boundary())
             .collect()
     }
 
     /// Dispatch an event to the current children (cheap `Rc`-clone flatten, so hit-testing sees every live item in order).
     pub(crate) fn dispatch(&self, event: &Event) -> EventResult {
-        let mut children = collect_children(&self.state.borrow().slots);
+        let mut children = Vec::new();
+        self.0
+            .walk(&mut |child, _, _| children.push(Child::clone(child)));
         dispatch_container_event(&mut children, event)
     }
 }
@@ -650,3 +660,7 @@ impl DynHost {
 #[cfg(test)]
 #[path = "child_host.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "child_host.nested.test.rs"]
+mod nested_tests;

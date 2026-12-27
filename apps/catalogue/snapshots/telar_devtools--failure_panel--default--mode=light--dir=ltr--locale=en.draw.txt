@@ -6,7 +6,7 @@ element group
       element group
         element group
           element dialog
-            rect 16,16 597x187 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+            rect 16,16 597x211 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
             element group
               element group
                 element group
@@ -89,73 +89,71 @@ element group
               end
             end
             element scrollarea
-              clip 16,73 597x114
+              clip 16,73 597x138
                 matrix 1,0,0,1,16,73
                   element group
                     element group
-                      element group
-                        matrix 1,0,0,1,16,0
-                          text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=en
-                        end
+                      matrix 1,0,0,1,16,0
+                        text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=en
                       end
-                      element group
-                        element button
-                          element group
-                            matrix 1,0,0,1,25,16
-                              text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff wrap=none lang=en
-                            end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,25,24
+                            text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff wrap=none lang=en
                           end
                         end
                       end
-                      element section
-                        clip 16,40 565x59 radius=8
-                          rect 16,40 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
-                          element scrollarea
-                            clip 16,40 565x59
-                              matrix 1,0,0,1,16,40
-                                element list
-                                  element group
-                                    element listitem
+                    end
+                    element section
+                      clip 16,56 565x59 radius=8
+                        rect 16,56 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                        element scrollarea
+                          clip 16,56 565x59
+                            matrix 1,0,0,1,16,56
+                              element list
+                                element group
+                                  element listitem
+                                    element group
                                       element group
-                                        element group
-                                          matrix 1,0,0,1,8,8
-                                            text 0,0 14.41x14.35 "30" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
-                                          end
-                                        end
-                                      end
-                                      element group
-                                        matrix 1,0,0,1,34,8
-                                          text 0,0 519x14.35 "fn export(settings: &Settings) -> Result<(), Error> {" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                        matrix 1,0,0,1,8,8
+                                          text 0,0 14.41x14.35 "30" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
                                         end
                                       end
                                     end
-                                    element listitem
-                                      rect 0,22 565x15 fill=#c0262d21
-                                      element group
-                                        element group
-                                          matrix 1,0,0,1,8,22
-                                            text 0,0 14.41x14.35 "31" size=11.96 family=monospace weight=400 color=#515a68ff align=end wrap=none lang=en
-                                          end
-                                        end
+                                    element group
+                                      matrix 1,0,0,1,34,8
+                                        text 0,0 519x14.35 "fn export(settings: &Settings) -> Result<(), Error> {" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
                                       end
+                                    end
+                                  end
+                                  element listitem
+                                    rect 0,22 565x15 fill=#c0262d21
+                                    element group
                                       element group
-                                        matrix 1,0,0,1,34,22
-                                          text 0,0 519x14.35 "    let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en span=21..35[underline=font underline-offset=font decoration-style=wavy decoration-color=#c0262dff]
+                                        matrix 1,0,0,1,8,22
+                                          text 0,0 14.41x14.35 "31" size=11.96 family=monospace weight=400 color=#515a68ff align=end wrap=none lang=en
                                         end
                                       end
                                     end
-                                    element listitem
+                                    element group
+                                      matrix 1,0,0,1,34,22
+                                        text 0,0 519x14.35 "    let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en span=21..35[underline=font underline-offset=font decoration-style=wavy decoration-color=#c0262dff]
+                                      end
+                                    end
+                                  end
+                                  element listitem
+                                    element group
                                       element group
-                                        element group
-                                          matrix 1,0,0,1,8,37
-                                            text 0,0 14.41x14.35 "32" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
-                                          end
+                                        matrix 1,0,0,1,8,37
+                                          text 0,0 14.41x14.35 "32" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
                                         end
                                       end
-                                      element group
-                                        matrix 1,0,0,1,34,37
-                                          text 0,0 519x14.35 "    render(scale)" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
-                                        end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,34,37
+                                        text 0,0 519x14.35 "    render(scale)" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
                                       end
                                     end
                                   end
@@ -163,14 +161,14 @@ element group
                               end
                             end
                           end
-                          element status
-                          end
+                        end
+                        element status
                         end
                       end
-                      element group
-                        matrix 1,0,0,1,16,99
-                          text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=en
-                        end
+                    end
+                    element group
+                      matrix 1,0,0,1,16,123
+                        text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=en
                       end
                     end
                   end

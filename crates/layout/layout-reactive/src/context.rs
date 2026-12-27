@@ -938,14 +938,9 @@ pub fn sticky_displacement(node: NodeId) -> (f32, f32) {
     })
 }
 
-/// Whether `node` is a flex row (main axis horizontal). A transparent `for … gap:N` fragment reads its host container's axis to know which edge the per-item gap margin sits on.
-pub fn container_is_row(node: NodeId) -> bool {
-    with_runtime(|rt| rt.engine.is_row(node))
-}
-
-/// Adds `px` to the margin `node` declares on its leading main-axis edge (`left` for a row host, `top` for a column): what a transparent `for … gap:N` spaces its items with, having no container of its own, and, negative, what overlaps the frames of joined controls. Marks the node dirty and reaches a document's CSS.
-pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
-    restyle(node, |rt| rt.engine.set_leading_margin(node, is_row, px))
+/// Adds `px` to the margin `node` declares on its leading edge along the main axis of the box laying it out (`left` in a row, `top` in a column), whichever box that comes to be: what a transparent `for … gap:N` spaces its items with, having no container of its own, and, negative, what overlaps the frames of joined controls. Marks the node dirty and reaches a document's CSS.
+pub fn set_leading_margin(node: NodeId, px: f32) {
+    restyle(node, |rt| rt.engine.set_leading_margin(node, px))
 }
 
 /// Keeps `node` at least `px` long along a row, or a column where `is_row` is `false`. Marks the node dirty and reaches a document's CSS. See [`LayoutEngine::set_least_extent`](layout_core::LayoutEngine::set_least_extent).
@@ -1355,11 +1350,14 @@ impl LayoutRuntime {
     fn set_children(&mut self, parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
         let before = self.engine.children(parent);
         // A list that reconciles to the children it already had, as one following a signal that moved without changing what it shows does, lays out nothing anew.
-        if before == children && self.engine.is_alive(parent) {
-            return Ok(());
-        }
+        let (replaced, arriving) = match layout_core::changed_run(&before, children) {
+            None if self.engine.is_alive(parent) => return Ok(()),
+            None => (0..0, 0..0),
+            Some((replaced, arriving)) => (replaced, arriving),
+        };
+        let arriving: FxHashSet<NodeId> = children[arriving].iter().copied().collect();
         // Refused before the engine moves anything, since `link_parent` refuses the link: a child the engine listed under `parent` would hang from wherever its link still points.
-        if let Some(holder) = ancestors(parent).find(|above| children.contains(above)) {
+        if let Some(holder) = ancestors(parent).find(|above| arriving.contains(above)) {
             return Err(LayoutError::Engine(format!(
                 "node {holder:?} cannot hang from {parent:?}, which sits inside it"
             )));
@@ -1368,12 +1366,15 @@ impl LayoutRuntime {
             report_dead_child(&self.engine, parent, children);
             return Err(error);
         }
-        for dropped in before.into_iter().filter(|old| !children.contains(old)) {
+        for &dropped in before[replaced]
+            .iter()
+            .filter(|old| !arriving.contains(old))
+        {
             if with_parents_ref(|p| p.get(&dropped) == Some(&parent)) {
                 unlink_parent(self, dropped);
             }
         }
-        for &child in children {
+        for child in arriving {
             link_parent(self, child, parent);
         }
         self.reordered.insert(parent);

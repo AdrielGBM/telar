@@ -387,10 +387,7 @@ fn a_keyed_loop_over_a_value_outside_markup_is_a_reconciled_list() {
     let code =
         transpiled("[view]\ncol\n    for at in 0..3 key *at\n        text \"{at}\"\n").rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
-    assert!(
-        code.contains("fragment(") || code.contains("ReactiveList::new("),
-        "{code}"
-    );
+    assert!(code.contains("fragment("), "{code}");
 }
 
 /// A `virtual` loop inside markup content is handed to the sink as its window and its row, never as a list already built, so the content's type windows its rows itself.

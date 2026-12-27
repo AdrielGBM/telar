@@ -23,7 +23,6 @@ use std::fmt::Write;
 
 use telar_parser::{Element, ForBlock, StyleClass, ViewNode};
 
-use self::style_helpers::HostAxis;
 use crate::lexer::contains_ident;
 use crate::registry::ValueKind;
 use crate::theme_access::ThemeAccess;
@@ -183,17 +182,6 @@ pub(crate) enum ChildSink {
     Runs,
 }
 
-impl ChildSink {
-    /// The variable a `Vec` sink is bound to, and whether it holds `ChildSlot`s; `None` for a sink that is no `Vec`.
-    fn vec(self) -> Option<(&'static str, bool)> {
-        match self {
-            Self::Items => Some(("__children", false)),
-            Self::Slots => Some(("__slots", true)),
-            Self::Literal | Self::Markup | Self::Runs => None,
-        }
-    }
-}
-
 /// Whether a node forces its parent into slot mode: an `if`, `for` or `match` may turn out, when it is built, to read state, and then it is a transparent fragment, which only the `ChildSlot`/`from_slots` path can host.
 pub(crate) fn forces_fragment(node: &ViewNode) -> bool {
     match node {
@@ -207,10 +195,8 @@ pub(crate) fn forces_fragment(node: &ViewNode) -> bool {
 pub(crate) enum ChildEmit {
     /// A simple widget bound to `name`, pushable directly.
     Simple { name: String, code: String },
-    /// Control flow (`if`/`for`) that mutates a child vector in place.
+    /// Code that mutates a child vector in place, as control flow does.
     Dynamic { code: String },
-    /// A reactive `for`/`if` region bound to `name` as a `ChildSlot::Dynamic` (a transparent fragment that reconciles into the host container's node). Forces the parent to collect `ChildSlot`s and build via `from_slots`, so the region's items are real siblings of the static children.
-    Fragment { name: String, code: String },
 }
 
 impl ChildEmit {
@@ -222,10 +208,6 @@ impl ChildEmit {
                 code: f(code),
             },
             ChildEmit::Dynamic { code } => ChildEmit::Dynamic { code: f(code) },
-            ChildEmit::Fragment { name, code } => ChildEmit::Fragment {
-                name,
-                code: f(code),
-            },
         }
     }
 }
@@ -265,8 +247,6 @@ pub struct ViewGen<'a> {
     child_sinks: Vec<ChildSink>,
     /// How many rebuilding regions enclose the node being emitted: reactive branch and item closures, and the `Children` recipes a component call hands over. Non-zero means the code being generated may run more than once for the same content, which is what makes a one-shot `widget` reference unsound there — see [`ViewGen::in_reactive_region`].
     reactive_depth: usize,
-    /// Whether each enclosing container lays its children out horizontally. A boxed reactive region reads the top to build its own node the same way round — an `if`/`for` inside a `row` runs horizontally.
-    host_rows: Vec<HostAxis>,
     /// The in-scope binding holding the enclosing scroll's live viewport, when the node being emitted sits inside one that exposed it. `VirtualList` needs it to know which rows are on screen, and only a `scroll` can supply it — so a `virtual` loop outside one is an error rather than a surprise at runtime.
     scroll_viewport: Option<String>,
     /// The loop that is all a prop's content written as markup holds, when it is one: a `virtual` loop anywhere else stands beside something, which a holder that windows one loop as all it holds refuses.
@@ -358,7 +338,6 @@ impl<'a> ViewGen<'a> {
             transition_count: 0,
             assets,
             child_sinks: Vec::new(),
-            host_rows: Vec::new(),
             reactive_depth: 0,
             scroll_viewport: None,
             sole_markup_loop: None,
@@ -386,23 +365,6 @@ impl<'a> ViewGen<'a> {
         self.reactive_depth += 1;
         let result = emit(self);
         self.reactive_depth -= 1;
-        result
-    }
-
-    /// Which way the container the node being emitted sits directly inside lays its children out.
-    pub(super) fn host_axis(&self) -> HostAxis {
-        self.host_rows.last().copied().unwrap_or(HostAxis::Column)
-    }
-
-    /// Runs `emit` with `axis` recorded as the enclosing container's axis.
-    pub(super) fn within_host<R>(
-        &mut self,
-        axis: HostAxis,
-        emit: impl FnOnce(&mut Self) -> R,
-    ) -> R {
-        self.host_rows.push(axis);
-        let result = emit(self);
-        self.host_rows.pop();
         result
     }
 
@@ -454,18 +416,6 @@ impl<'a> ViewGen<'a> {
             }
             Some(ChildSink::Literal) | None => {}
         }
-    }
-
-    /// Emits a push of a reactive fragment `name` (a `ChildSlot::Dynamic`) into the current slot sink.
-    fn push_fragment_child(&self, code: &mut String, pad: &str, name: &str) {
-        if let Some((var, _)) = self.child_sinks.last().and_then(|sink| sink.vec()) {
-            let _ = writeln!(code, "{pad}{var}.push({name});");
-        }
-    }
-
-    /// Whether the child accumulator in scope hosts `ChildSlot`s — i.e. a reactive `for`/`if` here can be a transparent fragment. Outside a slot host (a bare root, overlay/scroll) it is boxed in a node of its own.
-    fn in_slot_host(&self) -> bool {
-        self.child_sinks.last() == Some(&ChildSink::Slots)
     }
 
     /// The child-collection mode a container/branch with these AST children needs.
@@ -607,7 +557,7 @@ impl<'a> ViewGen<'a> {
                     out.push('\n');
                     roots.push(name);
                 }
-                ChildEmit::Dynamic { code } | ChildEmit::Fragment { code, .. } => {
+                ChildEmit::Dynamic { code } => {
                     out.push_str(&code);
                     out.push('\n');
                 }

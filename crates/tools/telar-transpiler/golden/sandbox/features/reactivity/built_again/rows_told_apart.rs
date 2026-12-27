@@ -32,10 +32,12 @@ pub fn rows_told_apart(props: RowsToldApartProps) -> Result<Box<dyn LayoutItem>,
                 let __node_1 = fragment(
                     { let layers = layers.clone(); move || layers.get() },
                     |layer| *layer,
-                    move |layer| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    move |layer| -> Result<Vec<ChildSlot>, LayoutError> {
+                        let mut __slots: Vec<ChildSlot> = Vec::new();
                         let locked = signal(false);
                         let __node_2 = checkbox(CheckboxProps::props().__forward_selected(locked).__follow_label({ let layer = layer.clone(); move || format!("{} by key", layer.get()) }).build())?;
-                        Ok(box_item(__node_2))
+                        __slots.push(ChildSlot::stat(box_item(__node_2)));
+                        Ok(__slots)
                     },
                     0.0,
                 );
@@ -47,10 +49,12 @@ pub fn rows_told_apart(props: RowsToldApartProps) -> Result<Box<dyn LayoutItem>,
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __node_3 = fragment_positional(
                     { let layers = layers.clone(); move || layers.get() },
-                    move |layer| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    move |layer| -> Result<Vec<ChildSlot>, LayoutError> {
+                        let mut __slots: Vec<ChildSlot> = Vec::new();
                         let locked = signal(false);
                         let __node_4 = checkbox(CheckboxProps::props().__forward_selected(locked).__follow_label({ let layer = layer.clone(); move || format!("{} by place", layer.get()) }).build())?;
-                        Ok(box_item(__node_4))
+                        __slots.push(ChildSlot::stat(box_item(__node_4)));
+                        Ok(__slots)
                     },
                     0.0,
                 );

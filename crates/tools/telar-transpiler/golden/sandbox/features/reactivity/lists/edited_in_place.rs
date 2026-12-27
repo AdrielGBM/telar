@@ -68,8 +68,9 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     fragment(
                     { let pairs = pairs.clone(); move || pairs.get() },
                     |(id, name)| *id,
-                    move |__item| -> Result<Box<dyn LayoutItem>, LayoutError> {
+                    move |__item| -> Result<Vec<ChildSlot>, LayoutError> {
                         let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
+                        let mut __slots: Vec<ChildSlot> = Vec::new();
                         let done = signal(false);
                         let __row_2 = {
                             let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -101,7 +102,8 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                             });
                             Container::from_slots(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), __slots)?.role(::telar::Role::ListItem)
                         };
-                        Ok(box_item(__row_2))
+                        __slots.push(ChildSlot::stat(box_item(__row_2)));
+                        Ok(__slots)
                     },
                     0.0,
                 )

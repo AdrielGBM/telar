@@ -256,9 +256,7 @@ element group
                                       element listitem
                                         element group
                                           element group
-                                            element group
-                                              rect 29,125 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                                            end
+                                            rect 29,125 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                                           end
                                         end
                                         element group
@@ -278,9 +276,7 @@ element group
                                       element listitem
                                         element group
                                           element group
-                                            element group
-                                              rect 29,147 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
-                                            end
+                                            rect 29,147 5x4 fill=#171a2eff border=1 border-color=#171a2eff radius=2
                                           end
                                         end
                                         element group
@@ -300,9 +296,7 @@ element group
                                       element listitem
                                         element group
                                           element group
-                                            element group
-                                              rect 29,168 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
-                                            end
+                                            rect 29,168 5x5 fill=#171a2eff border=1 border-color=#171a2eff radius=2.5
                                           end
                                         end
                                         element group

@@ -10,7 +10,7 @@ use telar_project::naming::to_pascal_case;
 use super::signals::{
     Flag, closure_marker, emit_transition_prelude, has_paint, normalize_closure, substitute_reads,
 };
-use super::{ChildEmit, ChildMode, ViewGen, expr_marker, forces_child_vec};
+use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
 const POINTER_HANDLERS: &[&str] = &[
     "on_press",
@@ -842,13 +842,10 @@ impl ViewGen<'_> {
 
         let mode = Self::child_mode(&el.children);
 
-        let axis = super::style_helpers::container_axis(&el.tag, &el.attributes);
         self.indent += 1;
         let inner_pad = self.indent_str();
-        let child_emits: Vec<ChildEmit> = self.within_host(axis, |g| {
-            g.with_child_sink(mode, |g| {
-                el.children.iter().map(|child| g.emit_node(child)).collect()
-            })
+        let child_emits: Vec<ChildEmit> = self.with_child_sink(mode, |g| {
+            el.children.iter().map(|child| g.emit_node(child)).collect()
         });
         self.indent -= 1;
 
@@ -1004,12 +1001,7 @@ impl ViewGen<'_> {
         let pad = self.indent_str();
         let style = self.make_layout_style(tag, &el.attributes);
 
-        // The constructor takes a plain child vec, so a reactive region here stays a boxed `ReactiveList`.
-        let mode = if el.children.iter().any(forces_child_vec) {
-            ChildMode::Vec
-        } else {
-            ChildMode::Literal
-        };
+        let mode = Self::child_mode(&el.children);
         self.indent += 1;
         let inner_pad = self.indent_str();
         self.indent += 1;
@@ -1160,7 +1152,7 @@ impl ViewGen<'_> {
             let _ = writeln!(code, "{inner_pad}{bound}");
         }
         let mut built = String::from("|| {\n");
-        let children = self.emit_children_collection(&mut built, &child_emits, &build_pad, mode);
+        let children = self.emit_item_children(&mut built, &child_emits, &build_pad, mode);
         let _ = writeln!(built, "{build_pad}Ok({children})");
         let _ = write!(built, "{inner_pad}}}");
         // Handed in place where one constructor takes it, so the closure's type is the one its parameter gives it.

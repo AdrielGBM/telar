@@ -140,10 +140,12 @@ pub fn branch_kept_preview_1(__preview: &::telar::preview::PreviewContext) -> Re
         let __node_7 = fragment(
             { let layers = layers.clone(); move || ::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(listed(layers)))).collect::<::std::vec::Vec<_>>() },
             |layer| *layer,
-            move |layer| -> Result<Box<dyn LayoutItem>, LayoutError> {
+            move |layer| -> Result<Vec<ChildSlot>, LayoutError> {
+                let mut __slots: Vec<ChildSlot> = Vec::new();
                 let locked = signal(false);
                 let __node_8 = checkbox(CheckboxProps::props().__forward_selected(locked).__follow_label({ let layer = layer.clone(); move || format!("{} by key over a function", layer.get()) }).build())?;
-                Ok(box_item(__node_8))
+                __slots.push(ChildSlot::stat(box_item(__node_8)));
+                Ok(__slots)
             },
             0.0,
         );
