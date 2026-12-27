@@ -471,7 +471,7 @@ pub fn color(value: &str) -> Result<(), String> {
         return match crate::gradient::parse(kind, args) {
             Some(gradient) => gradient.stops.iter().try_for_each(|(_, stop)| color(stop)),
             None => Err(format!(
-                "`{v}` is not a gradient: write `{kind}(…)` with two or more stops, each a color, optionally followed by where it sits"
+                "`{v}` is not a gradient: write `{kind}(…)` with two or more stops separated by commas, each a color, optionally followed by where it sits"
             )),
         };
     }

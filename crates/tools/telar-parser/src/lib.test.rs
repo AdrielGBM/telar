@@ -1166,6 +1166,31 @@ fn the_words_of_a_text_in_parentheses_are_refused_with_the_string_to_write() {
 }
 
 #[test]
+fn words_a_string_cannot_hold_are_named_on_the_line_above() {
+    for (header, message, written) in [
+        (
+            r#"text (format!("{:?}", name())) bold"#,
+            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = format!("{:?}", name())` on the line above, and `text "{words}"`"#,
+            "let words = format!(\"{:?}\", name())\n    text \"{words}\" bold",
+        ),
+        (
+            r#"text (format!("{:?}", $x))"#,
+            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = memo(move || …)` on the line above, of `format!("{:?}", $x)` with `x.get()` for `$x`, and `text "{$words}"`"#,
+            "let words = memo(move || format!(\"{:?}\", x.get()))\n    text \"{$words}\"",
+        ),
+        (
+            r#"text "a" (format!("{:?}", name()))"#,
+            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = format!("{:?}", name())` on the line above, and `{words}` inside the string it has"#,
+            "let words = format!(\"{:?}\", name())\n    text \"a{words}\"",
+        ),
+    ] {
+        let error = parse_err(&format!("[view]\nbox\n    {header}\n"));
+        assert_eq!(error.message, message, "{header}");
+        parse(&format!("[view]\nbox\n    {written}\n")).expect("what it says to write is read");
+    }
+}
+
+#[test]
 fn a_text_that_has_its_string_is_not_told_to_write_one() {
     for header in ["text \"a\" (b)", "text (b) \"a\"", "text(b) \"a\""] {
         let error = parse_err(&format!("[view]\nbox\n    {header}\n"));

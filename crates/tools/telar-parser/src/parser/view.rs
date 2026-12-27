@@ -930,15 +930,36 @@ fn unnamed_parens(tag: &str, called: bool, chars: &[char], open: usize) -> Strin
         .collect();
     let has_its_string =
         parse_element_header(&around, 0, 0, &[]).is_ok_and(|element| element.content.is_some());
+    let literal: Vec<char> = inner.chars().collect();
+    let is_a_string = string_start(&literal, 0)
+        .and_then(|(at, _)| read_string_value(&literal, at))
+        .is_some_and(|(_, end, _)| end == literal.len());
+    if inner.contains('}') && !is_a_string {
+        let (named, hole) = match inner.contains('$') {
+            true => (
+                format!(
+                    "`let words = memo(move || …)` on the line above, of `{inner}` with `x.get()` for `$x`"
+                ),
+                "{$words}",
+            ),
+            false => (
+                format!("`let words = {inner}` on the line above"),
+                "{words}",
+            ),
+        };
+        let used = match has_its_string {
+            true => format!("`{hole}` inside the string it has"),
+            false => format!("`{tag} \"{hole}\"`"),
+        };
+        return format!(
+            "a `{{…}}` in the words of a `{tag}` ends at its first `}}`: write {named}, and {used}"
+        );
+    }
     if has_its_string {
         return format!(
             "a `{tag}` takes its words as one string, and this one has it: write `{interpolated}` inside that string, or name the attribute it is the value of, `key:({inner})`"
         );
     }
-    let literal: Vec<char> = inner.chars().collect();
-    let is_a_string = string_start(&literal, 0)
-        .and_then(|(at, _)| read_string_value(&literal, at))
-        .is_some_and(|(_, end, _)| end == literal.len());
     let words = match inner {
         "" => "\"…\"".to_string(),
         _ if is_a_string => inner.to_string(),

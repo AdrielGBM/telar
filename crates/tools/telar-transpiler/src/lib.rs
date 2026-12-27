@@ -96,3 +96,7 @@ pub use theme::resolve_theme_type;
 #[cfg(all(test, feature = "transpile"))]
 #[path = "lib.test.rs"]
 mod tests;
+
+#[cfg(all(test, feature = "transpile"))]
+#[path = "suggestions.test.rs"]
+mod suggestion_tests;
