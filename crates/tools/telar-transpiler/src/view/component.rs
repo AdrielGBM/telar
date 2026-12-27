@@ -506,11 +506,10 @@ impl ViewGen<'_> {
     /// - a quoted attr (`label:"text"`) becomes a string literal, a `t"…"` key a catalog lookup, and a string with `{…}` holes the closure formatting it;
     /// - a bare flag (`elevated`) or `true`/`false` becomes a `bool`;
     /// - a closure (`on_tap(|| $x += 1)`) becomes a `move` closure with `$signal`s cloned in, which the prop converts into what it holds; a callback prop's setter takes the closure itself, so its arguments are inferred from the [`Handler`](telar::Handler) it fills;
-    /// - a lone `$signal` becomes the cloned handle (`count.clone()`);
     /// - numbers become `Int`/`Float`, a hex color a `Color`;
     /// - a bare lowercase word no binding of the file is named (`size:small`) becomes that name in `telar::__markup::kw`, which is the value itself (`ControlSize::Small`);
     /// - a name (a binding, a `props` place, a path like `Variant::Ghost`) is handed over as it is, to the prop's `__forward_` setter, since the markup cannot say what it holds: a callback prop takes there a closure, a `Handler` or an `Option` of one;
-    /// - anything else is worked out by a closure handed to the prop's `__follow_` setter, so the prop's type decides whether it follows what the closure reads.
+    /// - anything else, a lone `$signal` included, is worked out by a closure handed to the prop's `__follow_` setter, so the prop's type decides whether it follows what the closure reads.
     fn component_attr_value(&self, attr: &Attr) -> PropValue {
         let v = match &attr.value {
             Value::Quoted(text) => return self.quoted_prop(text, attr.value_start),
