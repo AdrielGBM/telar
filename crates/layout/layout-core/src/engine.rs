@@ -174,8 +174,11 @@ impl LayoutEngine {
         }
     }
 
-    /// Gives `node` and everything beneath it a direction of its own, in place of the one around it, or with `None` hands them back to it. Re-resolves only the nodes whose direction this changes.
+    /// Gives `node` and everything beneath it a direction of its own, in place of the one around it, or with `None` hands them back to it. Re-resolves only the nodes whose direction this changes, and does nothing to one that has been freed.
     pub fn set_own_direction(&mut self, node: NodeId, direction: Option<Direction>) {
+        if self.alive(node).is_err() {
+            return;
+        }
         if self.styles.get(&node).map(|s| s.logical.direction) == Some(direction) {
             return;
         }

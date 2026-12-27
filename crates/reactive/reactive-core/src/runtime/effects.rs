@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::{Rc, Weak};
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::owner::{deliver_panic, end_stand_ins, still_above, truncate_scopes};
 
@@ -403,6 +403,30 @@ pub(crate) fn pull_pending_memos(id: EffectId) {
     pull.enter(id);
     while let Some(memo) = RUNTIME.with(|rt| rt.borrow_mut().next_to_run(&mut pull)) {
         run(memo, Run::Pulled);
+    }
+}
+
+/// Settles every memo a write earlier in the flush now running left stale, for code about to read some of them from where a memo cannot be computed: under a borrow its computation may want. Outside a flush there is nothing to settle.
+///
+/// A memo that is running, or whose value is lent, is left as it is, as a read of it would be.
+pub fn settle_memos() {
+    let mut tried = FxHashSet::default();
+    loop {
+        // Settling one leaves those that read it pending in turn, so the ones waiting are asked for again.
+        let stale: Vec<EffectId> = RUNTIME.with(|rt| {
+            let rt = rt.borrow();
+            let waiting = rt.memo_pending.iter().filter(|_| rt.flushing);
+            waiting
+                .map(|&(_, id)| id)
+                .filter(|&id| tried.insert(id))
+                .collect()
+        });
+        if stale.is_empty() {
+            return;
+        }
+        for memo in stale {
+            pull_pending_memos(memo);
+        }
     }
 }
 

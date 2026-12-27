@@ -461,3 +461,17 @@ fn a_leading_margin_adds_to_the_margin_the_node_declares_on_that_edge() {
         assert_eq!(engine.layout(second).unwrap().x, x, "{direction:?}");
     }
 }
+
+/// A box says what direction it reads in for as long as whoever said it lives, which may outlast the box.
+#[test]
+fn a_freed_node_takes_no_direction() {
+    let mut engine = LayoutEngine::new();
+    let child = sized(&mut engine, 50.0);
+    let row = engine
+        .new_container(LayoutStyle::new().flex_row(), &[child])
+        .unwrap();
+    engine.set_own_direction(row, Some(Direction::Rtl));
+    engine.remove(row);
+    engine.set_own_direction(row, None);
+    assert_eq!(engine.children(row), []);
+}

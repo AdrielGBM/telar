@@ -628,3 +628,36 @@ fn peeking_at_a_memo_answers_what_its_sources_give_now_and_follows_nothing() {
     assert_eq!(runs.get(), 1, "the effect that peeked is not run again");
     drop(scope);
 }
+
+/// A memo reading another is left stale only once the one it reads has settled, and code that asks for all of them settled is about to read it where nothing may be computed.
+#[test]
+fn settling_the_memos_a_flush_left_stale_leaves_none_to_compute_when_read() {
+    let scope = owner_scope();
+    let source = signal(0);
+    let asked = signal(0);
+    let doubled = memo(move || source.get() * 2);
+    let reading = Rc::new(Cell::new(false));
+    let computed_as_read = Rc::new(Cell::new(false));
+    let shown = {
+        let (reading, computed_as_read) = (Rc::clone(&reading), Rc::clone(&computed_as_read));
+        memo(move || {
+            computed_as_read.set(computed_as_read.get() || reading.get());
+            doubled.get() + 1
+        })
+    };
+    let seen = Rc::new(Cell::new(0));
+    let read = Rc::clone(&seen);
+    effect(move || {
+        source.set(asked.get());
+        crate::settle_memos();
+        reading.set(true);
+        read.set(untrack(|| shown.get()));
+        reading.set(false);
+    });
+
+    asked.set(20);
+
+    assert_eq!(seen.get(), 41);
+    assert!(!computed_as_read.get());
+    drop(scope);
+}

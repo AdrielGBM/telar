@@ -45,7 +45,7 @@ pub use runtime::{
     in_surface_world, live_cell_count, live_effect_count, live_owner_count, live_signal_count,
     on_cleanup, owner_in_force, owner_is_alive, owner_scope, owner_within, provide_context,
     reset_runtime, root_scope, set_flush_notify, set_panic_catch, set_surface_enter_hook,
-    with_context, with_current_surface, with_owner,
+    settle_memos, with_context, with_current_surface, with_owner,
 };
 pub use signal::{ReadSignal, RwSignal, signal};
 pub use surface_scoped::SurfaceScoped;

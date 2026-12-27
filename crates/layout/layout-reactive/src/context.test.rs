@@ -1804,3 +1804,40 @@ fn a_placement_on_a_box_that_never_took_part_in_layout_is_refused_and_the_last_o
     ));
     assert!(peek_hidden(group));
 }
+
+/// A crumb's words say whether it is the last of its trail, which a memo works out from where the crumbs stand, and an effect that hangs a crumb may lay the page out before the flush reaches that memo.
+#[test]
+fn a_measure_reads_a_memo_over_the_tree_that_the_tree_has_just_left_stale() {
+    reset_layout_runtime();
+    let shown = reactive_core::signal(None::<NodeId>);
+    let crumb = Rc::new(std::cell::Cell::new(None::<NodeId>));
+    let hung = {
+        let crumb = crumb.clone();
+        reactive_core::memo(move || {
+            shown.get();
+            crumb.get().is_some_and(|node| use_parent(node).is_some())
+        })
+    };
+    let measure = Box::new(move |_: layout_core::MeasureInput| {
+        (if hung.get() { 30.0 } else { 10.0 }, 16.0).into()
+    });
+    let (words, rect) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();
+    crumb.set(Some(words));
+    let page = new_container(LayoutStyle::new().flex_row(), &[]).unwrap();
+    let ready = reactive_core::signal(false);
+    reactive_core::effect(move || {
+        if !ready.get() {
+            return;
+        }
+        set_children(page, &[words]).unwrap();
+        shown.set(Some(words));
+        compute_layout(
+            page,
+            AvailableSpace::Definite(200.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+    });
+    ready.set(true);
+    assert_eq!(rect.get().width, 30.0);
+}

@@ -22,6 +22,7 @@ mod wakes;
 
 pub use cells::live_cell_count;
 pub(crate) use cells::{Slot, is_tearing_down};
+pub use effects::settle_memos;
 pub(crate) use effects::{
     force_run_effect, pull_pending_memos, reads_state, register_effect, register_memo_effect,
     reschedule_memo, run_effect, untracked,

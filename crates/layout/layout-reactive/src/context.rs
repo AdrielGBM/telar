@@ -254,6 +254,8 @@ pub fn compute_layout(
         rt.engine.set_surface_size(surface);
         rt.engine.set_grid(grid);
     });
+    // A measure reads what its leaf shows under the runtime's borrow, and a memo computed there may ask the runtime where a box stands.
+    reactive_core::settle_memos();
     let updates = with_runtime(|rt| {
         if !rt.lay_out(root, width, height)? {
             return Ok(Vec::new());
