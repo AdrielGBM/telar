@@ -356,6 +356,15 @@ fn grow(rect: Rect, by: f32) -> Rect {
     )
 }
 
+fn inside_edge(rect: Rect, [top, right, bottom, left]: [f32; 4]) -> Rect {
+    Rect::new(
+        rect.x + left,
+        rect.y + top,
+        rect.width - left - right,
+        rect.height - top - bottom,
+    )
+}
+
 fn unnamed_controls(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
     for node in snapshot {
         if node.id.is_some() && node.role.is_control() && node.name.trim().is_empty() {
@@ -583,7 +592,7 @@ fn boundary_contrast(
     }
 }
 
-/// What draws the edges of a control at `rect`: the shapes inside it, or, where it draws none of its own, the innermost shape around it, as a field's frame is drawn round the line it types into.
+/// What draws the edges of a control at `rect`: the shapes inside it, or, where it draws none of its own, the innermost frame around it, as a field's is drawn round the line it types into, with every band that frame is drawn in: a focus ring is two, one inside the other.
 fn edges_of(walk: &Walk, rect: Rect) -> Vec<&Shape> {
     let inside: Vec<&Shape> = walk
         .shape_bands
@@ -595,14 +604,27 @@ fn edges_of(walk: &Walk, rect: Rect) -> Vec<&Shape> {
     if !inside.is_empty() {
         return inside;
     }
-    walk.shape_bands
+    let mut around: Vec<&Shape> = walk
+        .shape_bands
         .crossing(rect.y, rect.y + rect.height)
         .into_iter()
         .map(|i| &walk.shapes[i])
         .filter(|shape| within(rect, shape.rect))
-        .min_by(|a, b| area(a.rect).total_cmp(&area(b.rect)))
-        .into_iter()
-        .collect()
+        .collect();
+    around.sort_by(|a, b| area(a.rect).total_cmp(&area(b.rect)));
+    let bands = around
+        .windows(2)
+        .take_while(|pair| is_next_band(pair[1], pair[0].rect))
+        .count();
+    around.truncate(bands + 1);
+    around
+}
+
+/// Whether the edge of `outer` ends where `inner` begins, on every side.
+fn is_next_band(outer: &Shape, inner: Rect) -> bool {
+    outer
+        .edge
+        .is_some_and(|edge| within(inside_edge(outer.rect, edge.widths), inner))
 }
 
 fn area(rect: Rect) -> f32 {

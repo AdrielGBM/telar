@@ -998,6 +998,33 @@ fn a_field_half_in_view_is_judged_by_the_part_that_shows() {
     assert_eq!(found(&faint, Rule::BoundaryContrast), 1, "{faint}");
 }
 
+/// A frame drawn in two bands, as a focus ring is so that one of them always shows, is judged by the better one, whichever is the inner; a frame standing further out is another box's.
+#[test]
+fn a_frame_drawn_in_two_bands_is_judged_by_both() {
+    fn frame(edge: Color, pad: f32, held: Box<dyn LayoutItem>) -> Box<dyn LayoutItem> {
+        box_item(
+            StyledContainer::new(
+                LayoutStyle::new().pad(pad),
+                move |_| RectStyle::default().with_border(Border::uniform(edge, 2.0)),
+                vec![held],
+            )
+            .unwrap(),
+        )
+    }
+    fn faint_inside(_: &PreviewContext) -> Built {
+        column(vec![frame(INK, 2.0, frame_around_field(FAINT))])
+    }
+    fn faint_outside(_: &PreviewContext) -> Built {
+        column(vec![frame(FAINT, 2.0, frame_around_field(INK))])
+    }
+    fn dark_further_out(_: &PreviewContext) -> Built {
+        column(vec![frame(INK, 12.0, frame_around_field(FAINT))])
+    }
+    assert_eq!(found(&report(faint_inside), Rule::BoundaryContrast), 0);
+    assert_eq!(found(&report(faint_outside), Rule::BoundaryContrast), 0);
+    assert_eq!(found(&report(dark_further_out), Rule::BoundaryContrast), 1);
+}
+
 #[test]
 fn a_field_that_draws_nothing_itself_is_judged_by_the_frame_around_it() {
     fn faint(_: &PreviewContext) -> Built {
