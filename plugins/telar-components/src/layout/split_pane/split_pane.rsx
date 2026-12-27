@@ -277,6 +277,7 @@ fn short_of_curves(orientation: Axis, axis: Axis, radius: f32) -> f32 {
 }
 
 /// Two panes, [`first`](Self::first) and [`second`](Self::second), divided by a splitter, dragged or stepped with the keys to resize one of them, the first unless [`sized`](Self::sized) says otherwise; the other takes the rest. A drag is undone whole by Escape. Splits nest for more panes: a sidebar beside an editor stacked over a panel is a split inside the second pane of another.
+#[props(former(direction = orientation, size = pane_size, default_size = "start the signal of `pane_size:` at it"))]
 pub struct Props {
     /// Which way the panes are laid: across (the default), the first at the inline start, or stacked, the first on top. The splitter runs the other way.
     #[props(default = Axis::Horizontal)]

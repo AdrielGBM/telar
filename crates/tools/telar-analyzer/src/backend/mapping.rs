@@ -132,8 +132,9 @@ pub(crate) fn map_rust_diagnostic(
     map: &SourceMap,
     rsx_source: &str,
     prelude: &[telar_project::PreludeEntry],
+    former: &dyn Fn(&str) -> Option<telar_project::FormerTag>,
 ) -> Option<Diagnostic> {
-    let explained = markup_error(&diag, gen_code, prelude);
+    let explained = markup_error(&diag, gen_code, prelude, former);
     diag.range = diagnostic_range(diag.range, gen_code, map, rsx_source)?;
     let at = diag.range.start.line as usize + 1;
     if let Some(advice) = telar_transpiler::reading_advice(rsx_source, at, &diag.message) {
@@ -180,6 +181,7 @@ fn markup_error(
     diag: &Diagnostic,
     gen_code: &str,
     prelude: &[telar_project::PreludeEntry],
+    former: &dyn Fn(&str) -> Option<telar_project::FormerTag>,
 ) -> Option<(MarkupPart, String)> {
     let Some(NumberOrString::String(code)) = &diag.code else {
         return None;
@@ -196,7 +198,8 @@ fn markup_error(
         }
         telar_transpiler::GeneratedSite::Glob(_) => return None,
     };
-    let message = telar_transpiler::tag_error_message(code, &site, &diag.message, prelude, &[])?;
+    let message =
+        telar_transpiler::tag_error_message(code, &site, &diag.message, prelude, former, &[])?;
     Some((part, message))
 }
 

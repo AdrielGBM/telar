@@ -31,6 +31,7 @@ impl ResizeEdges {
 }
 
 /// Content in a box of the size the user gives it, with handles on its inline-end edge and its bottom edge: dragged, or stepped with the arrow keys, Home and End once one has focus. The end handle runs on past the bottom, over the corner the two meet at, where a drag resizes both ways at once; a drag from either edge taken further than the content's other edge resizes that way too, and while it does, or while the pointer rests on the corner, both handles light, once the pointer has rested there. Every drag is a [`Transaction`](telar::Transaction) on the size, so Escape puts it back, and every key step is one of its own.
+#[props(former(size = content_size, default_size = "start the signal of `content_size:` at it", on_start = "bind `transaction:`, a `Transaction` over the size that is open while a drag is", on_end = "bind `transaction:`, a `Transaction` over the size whose `on_commit` and `on_revert` hear a drag end"))]
 pub struct Props {
     /// Size of the content in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). `None` (the default) is a resizable that keeps its own size, starting at 240 × 160.
     #[props(some, into, default)]

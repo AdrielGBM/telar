@@ -249,6 +249,7 @@ fn an_unknown_tag_reads_as_the_terminal_says_it() {
         &map,
         rsx,
         &prelude,
+        &|_| None,
     )
     .expect("the call maps to the tag's line");
 
@@ -282,7 +283,7 @@ fn a_text_attribute_on_a_call_reads_as_the_terminal_says_it() {
         ..unresolved_at(&generated, "font_size")
     };
 
-    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[]).unwrap();
+    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[], &|_| None).unwrap();
 
     assert_eq!(
         mapped.message,
@@ -303,6 +304,7 @@ fn an_error_that_is_not_at_a_tag_keeps_rust_analyzers_words() {
         &map,
         rsx,
         &[],
+        &|_| None,
     )
     .expect("the expression maps");
 
@@ -319,7 +321,7 @@ fn a_loops_name_used_for_its_value_is_told_how_to_read_it() {
         ..unresolved_at(&generated, "todo.label")
     };
 
-    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[]).unwrap();
+    let mapped = map_rust_diagnostic(diagnostic, &generated, &map, rsx, &[], &|_| None).unwrap();
 
     assert_eq!(
         mapped.message,

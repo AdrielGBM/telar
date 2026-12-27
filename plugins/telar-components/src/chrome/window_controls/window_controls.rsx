@@ -6,6 +6,7 @@ use telar::{ControlSize, Handler};
 /// A window's minimize, maximize and close buttons, in that order, as one group a reader hears as the window's, for a title bar an application draws itself.
 ///
 /// Each is a ghost [`button`](crate::button) in the ink of the bar it sits in, drawn as its mark with its name in a tooltip. Maximize follows the window: while it is maximized it draws two offset squares and is named Restore, and pressing it restores the window. Minimize and maximize ask the platform through [`telar::window`]; on a surface without a top-level window they do nothing, so a backend that cannot honor them turns them off. The group holds every stroke started on it, so a bar that [moves the window](telar::StyledContainer::moves_window) never takes a press on a button for a move.
+#[props(former(minimize = minimize_button, maximize = maximize_button, glyph = "the theme decides it", hover = "the theme decides it", hover_glyph = "the theme decides it", close_hover = "the theme decides it", close_hover_glyph = "the theme decides it", min_size = "write `size:`", style = "the theme decides it"))]
 pub struct Props {
     /// Draw the button that minimizes the window. On by default; a surface with no top-level window to minimize, such as a layer-shell panel, turns it off rather than drawing a control that does nothing.
     pub minimize_button: bool = true,

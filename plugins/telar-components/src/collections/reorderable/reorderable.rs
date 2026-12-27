@@ -13,6 +13,7 @@ use crate::shared::rows::RowKey;
 ///
 /// The widget owns the *interaction* and nothing else: the items, their identity and what happens to them stay with the caller — [`on_move`](Self::on_move) is called with the two positions and writes nothing itself.
 #[derive(Props)]
+#[props(former(count = "write what it holds in a `for` with a `key`", item = "write what it holds in a `for` with a `key`", row = orientation))]
 pub struct ReorderableProps<K: RowKey> {
     /// What the list holds, the name a reader hears it by: "Tabs", "Playlist".
     #[props(into)]

@@ -5,7 +5,9 @@ use quote::{ToTokens, format_ident, quote};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Data, DeriveInput, Expr, Fields, Ident, Type};
-use telar_project::props::{Component, Doc, PropDeclaration, argument_of, draws_on_a_layer};
+use telar_project::props::{
+    Component, Doc, FormerProp, InPlaceOf, PropDeclaration, PropsDeclaration, argument_of,
+};
 
 use crate::props_schema::{self, Control};
 
@@ -912,7 +914,9 @@ pub fn expand(
 ) -> Result<TokenStream2, syn::Error> {
     let props = collect(&input)?;
     let retyped = retyped_params(&input, &props)?;
-    let in_flow = !draws_on_a_layer(&input.attrs)?;
+    let PropsDeclaration { layer, former } = PropsDeclaration::read(&input.attrs)?;
+    check_former(&former, &props)?;
+    let in_flow = !layer;
     let (name, vis) = (&input.ident, &input.vis);
     let builder = format_ident!("{name}Builder");
     let start = format_ident!("{name}Start");
@@ -1306,6 +1310,20 @@ pub fn expand(
         }
     });
 
+    let former_setters = former.iter().map(|former| {
+        former_setters(
+            former,
+            FormerBuilder {
+                props: name,
+                vis,
+                builder: &builder,
+                declared: &declared_generics,
+                named: &generics,
+                where_clause,
+            },
+        )
+    });
+
     let moved = props.iter().map(|p| {
         let field = &p.name;
         quote! { #field: self.#field }
@@ -1368,6 +1386,8 @@ pub fn expand(
 
         #(#required_setters)*
 
+        #(#former_setters)*
+
         impl #build_declared #builder #all_set #where_clause {
             pub fn build(self) -> #name #own {
                 #name { #(#moved),* }
@@ -1393,6 +1413,110 @@ fn angled(args: impl Iterator<Item = TokenStream2>) -> TokenStream2 {
         true => quote! {},
         false => quote! { <#(#args),*> },
     }
+}
+
+/// The builder a former prop's setters are refused on.
+struct FormerBuilder<'a> {
+    props: &'a Ident,
+    vis: &'a syn::Visibility,
+    builder: &'a Ident,
+    declared: &'a TokenStream2,
+    named: &'a TokenStream2,
+    where_clause: &'a Option<syn::WhereClause>,
+}
+
+/// The setters of a prop that is gone, each behind a trait nothing implements, so a call reaching for one is refused with the trait's own words rather than with rustc's guess at a method of another name. None takes a value: rustc refuses the method before it reads the argument.
+fn former_setters(former: &FormerProp, builder: FormerBuilder<'_>) -> TokenStream2 {
+    let FormerBuilder {
+        props,
+        vis,
+        builder,
+        declared,
+        named,
+        where_clause,
+    } = builder;
+    let unwritable = format_ident!("{props}Former{}", pascal(&former.name));
+    let refusal = former
+        .refusal(&component_name(props))
+        .replace('{', "{{")
+        .replace('}', "}}");
+    let bare = former.name.unraw();
+    let setters = std::iter::once(former.name.clone()).chain(
+        ["maybe_", "__forward_", "__follow_", "__template_"]
+            .map(|prefix| format_ident!("{prefix}{bare}")),
+    );
+    let bounds = where_clause.as_ref().map(|clause| &clause.predicates);
+    // The `for<'a>` keeps rustc from proving the bound where it is written, on a builder with no parameters of its own.
+    quote! {
+        #[doc(hidden)]
+        #[diagnostic::on_unimplemented(message = #refusal, label = "no longer a prop")]
+        #vis trait #unwritable {}
+
+        impl #declared #builder #named
+        where
+            for<'a> #builder #named: #unwritable,
+            #bounds
+        {
+            #(
+                #[doc(hidden)]
+                pub fn #setters(self) -> Self {
+                    self
+                }
+            )*
+        }
+    }
+}
+
+/// The tag a call writes for the component whose props struct is `props`: `toggle_group` for `ToggleGroupProps`.
+fn component_name(props: &Ident) -> String {
+    let name = props.unraw().to_string();
+    let name = name
+        .strip_suffix("Props")
+        .filter(|name| !name.is_empty())
+        .unwrap_or(&name);
+    let mut tag = String::with_capacity(name.len() + 2);
+    for letter in name.chars() {
+        if letter.is_uppercase() && !tag.is_empty() {
+            tag.push('_');
+        }
+        tag.extend(letter.to_lowercase());
+    }
+    tag
+}
+
+/// Refuses a `former` that names a prop the struct still has, one it names twice, a replacement that is no prop, or a key a call keeps for itself, which never reached a prop.
+fn check_former(former: &[FormerProp], props: &[Prop]) -> Result<(), syn::Error> {
+    let is_prop = |name: &Ident| props.iter().any(|p| p.name.unraw() == name.unraw());
+    for (index, FormerProp { name, now }) in former.iter().enumerate() {
+        let key = name.unraw();
+        let refused = if is_prop(name) {
+            Some(format!(
+                "`{key}` is a prop of this struct, so it is no former one"
+            ))
+        } else if former[..index].iter().any(|other| other.name == *name) {
+            Some(format!("`{key}` is named twice in `former`"))
+        } else if telar_project::call_keys::kept_by_the_call(&key.to_string()).is_some() {
+            Some(format!(
+                "a component call keeps `{key}:` for itself, so it was never a prop"
+            ))
+        } else {
+            None
+        };
+        if let Some(message) = refused {
+            return Err(syn::Error::new(name.span(), message));
+        }
+        if let InPlaceOf::Prop(now) = now
+            && !is_prop(now)
+        {
+            return Err(syn::Error::new(
+                now.span(),
+                format!(
+                    "`{now}` is not a prop of this struct: for `{key}`, name the prop that took its place, or say what did in a string"
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The parameter lists the preview actions are written over: the struct's own, declared and named, and the builder's, which add the slots.

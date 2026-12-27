@@ -12,6 +12,7 @@ fn rewrite_tag_error(
         &generated_site(generated, span.0, span.1)?,
         "",
         prelude,
+        &|_| None,
         candidates,
     )
 }
@@ -126,7 +127,7 @@ fn a_call_its_holder_refuses_is_said_of_both_tags() {
         .unwrap()
         + "::telar::__markup::MarkupCall::call(".len();
     let site = generated_site(&code, at, at + SINK.len()).unwrap();
-    let rewrite = |message: &str| tag_error_message("E0277", &site, message, &[], &[]);
+    let rewrite = |message: &str| tag_error_message("E0277", &site, message, &[], &|_| None, &[]);
     assert_eq!(
         rewrite(
             "`ButtonProps` is no row of a list, a select or a menu whose rows are keyed by `u32`"
@@ -288,6 +289,7 @@ fn explained(view: &str, needle: &str, name: &str, code: &str, message: &str) ->
         &generated_site(&generated, start, start + name.len())?,
         message,
         &[],
+        &|_| None,
         &[],
     )
 }
@@ -482,4 +484,71 @@ fn an_error_on_the_props_type_lands_on_the_tags_line() {
             "{view}"
         );
     }
+}
+
+/// A tag a crate no longer has, and a built-in tag under a name it once had, are told by what is written now, on a bare tag and on one called by its path; a tag nothing ever had keeps the full account of where a tag comes from.
+#[test]
+fn a_former_tag_is_told_what_is_written_now() {
+    let told = |view: &str, tag: &str| {
+        let code = generated(view, &[]);
+        let at = code.find(&format!("{tag}(")).unwrap();
+        tag_error_message(
+            "E0425",
+            &generated_site(&code, at, at + 1).unwrap(),
+            "",
+            &[],
+            &|tag| {
+                (tag.rsplit("::").next() == Some("toggle"))
+                    .then(|| FormerTag::Written("switch".to_string()))
+            },
+            &[],
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        told("toggle", "toggle"),
+        "`toggle` is written `switch` now: `cargo telar docs switch` prints what it takes"
+    );
+    assert!(
+        told("kit::toggle", "kit::toggle").starts_with("`kit::toggle` is written `switch` now")
+    );
+    assert!(told("img src:\"cat.png\"", "img").starts_with("`img` is written `image` now"));
+    assert!(told("togle", "togle").starts_with("unknown tag `togle`"));
+}
+
+/// What a component's props say of a prop it no longer has reaches the author as it is, whatever else has an attribute of that name.
+#[test]
+fn a_former_prop_is_told_what_is_written_now() {
+    let refusal = "`font_size` of `toggle` is spelled `size`: a prop has one name";
+    assert_eq!(
+        explained(
+            "toggle font_size:12",
+            ".font_size(",
+            "font_size",
+            "E0599",
+            refusal
+        )
+        .as_deref(),
+        Some(refusal)
+    );
+}
+
+/// Children under a component that takes none are refused as children, not as the setter they became.
+#[test]
+fn children_a_component_does_not_take_are_told_as_children() {
+    let message =
+        "no method named `children` found for struct `TogglePropsBuilder` in the current scope";
+    assert_eq!(
+        explained(
+            "toggle\n    text \"On\"",
+            ".children(",
+            "children",
+            "E0599",
+            message
+        )
+        .as_deref(),
+        Some(
+            "`toggle` takes nothing nested under it but what a `slot:` of its own names: `cargo telar docs toggle` prints its slots"
+        )
+    );
 }

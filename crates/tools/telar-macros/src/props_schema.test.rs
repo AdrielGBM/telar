@@ -443,3 +443,19 @@ fn a_template_is_held_as_itself() {
     let out = expand_str("struct P { #[props(default)] row: Template<u8> }").expect("a template");
     assert!(out.contains("fn __template_row"), "{out}");
 }
+
+/// A former prop that is still one, that is named twice, that a call never handed to a prop, or whose replacement is no prop would tell a caller something false.
+#[test]
+fn a_former_prop_that_says_something_false_is_refused() {
+    let refused = |former: &str| {
+        expand_str(&format!(
+            "#[props(former({former}))] struct SwitchProps {{ #[props(default)] selected: bool }}"
+        ))
+        .expect_err(former)
+        .to_string()
+    };
+    assert!(refused("selected = \"write it\"").contains("`selected` is a prop of this struct"));
+    assert!(refused("on = selected, on = selected").contains("`on` is named twice"));
+    assert!(refused("width = selected").contains("a component call keeps `width:`"));
+    assert!(refused("on = chosen").contains("`chosen` is not a prop of this struct"));
+}

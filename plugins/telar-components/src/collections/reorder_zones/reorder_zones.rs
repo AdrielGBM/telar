@@ -1190,6 +1190,7 @@ fn rule_at(zone: &FrozenZone, index: usize, gap: f32) -> Rect {
 
 /// One container of a [`ReorderGroup`].
 #[derive(Props)]
+#[props(former(count = "write what it holds in a `for` with a `key`", item = "write what it holds in a `for` with a `key`", row = orientation))]
 pub struct ReorderZoneProps<P: Clone + 'static, K: RowKey> {
     /// The group the container belongs to, whose items are dragged within and between its containers.
     pub group: ReorderGroup<P>,

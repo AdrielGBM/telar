@@ -185,6 +185,7 @@ pub(crate) fn switch_track(
 /// Inside a [`field`](crate::field), it is described by its own description, then the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its track's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 ///
 /// In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with the grid's arrows rather than Tab and flipped by its Enter or Space ([`PartMember`](crate::PartMember)).
+#[props(former(checked = selected, color = tone))]
 pub struct Props {
     /// What the switch is called: the words drawn beside the track, and its name to assistive technology.
     #[props(into)]

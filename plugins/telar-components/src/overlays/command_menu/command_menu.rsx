@@ -53,6 +53,7 @@ impl CommandMenuTokens {
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `open` alone, as an application's shortcut opens it.
 ///
 /// A reader hears it as a dialog named by its `label`, with no title shown, the field as pointing at the row the cursor is on in the menu it controls, each row as a menu's, and the control in its trigger as one that opens a dialog, expanded while it is open.
+#[props(former(control = open, commands = "write an `item` for each", query = "the menu keeps what is typed", empty_label = "write an `empty_state slot:\"empty\"`", on_run = on_activate, color = tone))]
 pub struct Props<K: RowKey = NoKey> {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the command menu itself change.
     #[props(some, into, default)]

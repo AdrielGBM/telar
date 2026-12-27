@@ -88,6 +88,7 @@ fn radio_gap(orientation: Axis, size: ControlSize) -> f32 {
 /// In a [`toolbar`](crate::toolbar) each radio is an item of the toolbar's one stop: the arrows walk the radios and on past them without choosing any, and Enter or Space chooses the one they rest on.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, then announced invalid while there is an error, each radio not chosen drawn with its ring in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes it, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+#[props(former(items = "write a `radio` for each, with its `value:`", selected = value, on_select = on_change, color = tone, style = "write `style:` on each `radio`"))]
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value chosen, `None` inside the signal while none is. Leaving it out keeps its own state, starting with none chosen.
     #[props(some, into, default)]

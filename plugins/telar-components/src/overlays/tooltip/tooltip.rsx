@@ -55,6 +55,7 @@ impl TooltipTokens {
 /// A hint with nothing to say, no `text`, `shortcut` or `description`, is its trigger alone: no bubble, no pointer tracking, nothing a reader hears. So a control that has a hint only sometimes is written once, inside a tooltip.
 ///
 /// Where a call places the tooltip (`width:`, `grow:`, `self:stretch`) is where its trigger is laid out: the trigger fills the box the call gives it, as it would placed without a hint.
+#[props(former(color = "amend its paint with `style:`"))]
 pub struct Props {
     /// The bubble's first line, naming what the trigger does, wrapping at the bubble's maximum width. `None` (the default) names nothing, for a hint that is only a shortcut or a sentence.
     #[props(some, into, default)]

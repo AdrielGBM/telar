@@ -7,9 +7,9 @@ use serde::Serialize;
 use syn::ext::IdentExt;
 use syn::{Fields, FnArg, Item, Pat, Type, UseTree, Visibility};
 use telar_project::props::{
-    Component, Doc, PropDeclaration, argument_of, draws_on_a_layer, expr_text, type_text,
+    Component, Doc, PropDeclaration, PropsDeclaration, argument_of, expr_text, type_text,
 };
-use telar_project::{BuildFlavor, CargoManifest, ResolvedFeatures, TelarManifest};
+use telar_project::{BuildFlavor, CargoManifest, ResolvedCrates, TelarManifest};
 use telar_transpiler::PackageOptions;
 
 /// The prop a call hands its bare children through.
@@ -121,37 +121,27 @@ fn read_crates(root: &Path, crates: Vec<String>, found: &mut Found) {
     if crates.is_empty() {
         return;
     }
-    let Some(metadata) = telar_project::cargo_metadata(root, ResolvedFeatures::All) else {
+    let resolved = ResolvedCrates::of(root);
+    if !resolved.are_known() {
         found.problems.push(
             "`cargo metadata` failed, so only the project's own components are described"
                 .to_string(),
         );
         return;
-    };
+    }
     let mut read = Vec::new();
     for name in crates {
         if read.contains(&name) {
             continue;
         }
-        match crate_dir(&metadata, &name) {
-            Some(dir) => read_package(&dir, Reader::Dependent(&name), found),
+        match resolved.dir(&name) {
+            Some(dir) => read_package(dir, Reader::Dependent(&name), found),
             None => found
                 .problems
                 .push(format!("`{name}` is not among the crates cargo resolves")),
         }
         read.push(name);
     }
-}
-
-fn crate_dir(metadata: &serde_json::Value, crate_name: &str) -> Option<PathBuf> {
-    metadata["packages"].as_array()?.iter().find(|package| {
-        package["name"]
-            .as_str()
-            .is_some_and(|name| name.replace('-', "_") == crate_name)
-    })?["manifest_path"]
-        .as_str()
-        .and_then(|manifest| Path::new(manifest).parent())
-        .map(Path::to_path_buf)
 }
 
 /// Who a package's components are told to, which decides the ones there are and the path of each.
@@ -368,7 +358,7 @@ impl Sources {
                             declared.ident.to_string(),
                             Declared::of(
                                 Doc::of(&declared.attrs),
-                                draws_on_a_layer(&declared.attrs).unwrap_or(false),
+                                PropsDeclaration::read(&declared.attrs).is_ok_and(|own| own.layer),
                                 props,
                             ),
                         );

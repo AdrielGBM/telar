@@ -7,3 +7,19 @@ iconify = "icons"
 [telar.views]
 in_rust = "warn"
 widgets = ["shared::marks"]
+
+[telar.former_tags]
+command_palette = "command_menu"
+data_table = "table"
+handle = false
+icon_button = "button icon:… variant:ghost tone:ink"
+modal = "dialog"
+scrub_field = "number_input"
+search_field = "text_input"
+section = "card variant:ghost"
+stepper = "number_input"
+swatches = "toggle_group"
+tab_panel = "tab"
+text_field = "text_input"
+toggle = "switch"
+virtual_list = "list"

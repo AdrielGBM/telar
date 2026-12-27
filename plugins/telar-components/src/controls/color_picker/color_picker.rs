@@ -102,6 +102,10 @@ fn rounded() -> BorderRadius {
 ///
 /// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error, each swatch not pressed drawn with its frame in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[derive(Props)]
+#[props(former(
+    swatches = "write a `toggle_item` for each, with a `Color` as its `value:`",
+    swatch_names = "write each as the `label:` of its `toggle_item`"
+))]
 pub struct ColorPickerProps {
     /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]

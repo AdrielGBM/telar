@@ -48,6 +48,7 @@ impl SelectTokens {
 /// A reader calls it by its [`label`](Self::label) and hears the choice held as its value. A press opens and shuts the list; from the keyboard, Down, Up, Enter and Space open it on the choice held, Home and End on the first and last choice, and a character on the first choice it starts. While it is open, the arrows move the cursor without choosing, Enter, Space, Alt+Up, Tab and a tap choose, and Escape shuts it with nothing changed.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+#[props(former(selected = value, on_select = on_change, color = tone))]
 pub struct Props<T: RowKey> {
     /// The choice held, `None` inside the signal while there is none and the placeholder shows. Leaving the prop out makes the select uncontrolled: it owns a signal of its own, so it still keeps a choice, just not one the caller can read.
     #[props(some, into, default)]

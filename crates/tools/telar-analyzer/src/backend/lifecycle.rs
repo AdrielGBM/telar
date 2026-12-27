@@ -246,7 +246,14 @@ impl Backend {
 
             let mut merged = native;
             merged.extend(raw.into_iter().filter_map(|diag| {
-                super::mapping::map_rust_diagnostic(diag, &gen_text, &map, &source, &prelude)
+                super::mapping::map_rust_diagnostic(
+                    diag,
+                    &gen_text,
+                    &map,
+                    &source,
+                    &prelude,
+                    &|tag| crate::build_sync::former_tag(&rsx_path, tag, &prelude),
+                )
             }));
             outgoing.publish_diagnostics(uri, merged);
         });

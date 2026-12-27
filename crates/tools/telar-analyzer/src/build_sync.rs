@@ -13,8 +13,8 @@ use telar_baker::{BakeReport, Origin};
 use telar_diagnostics::{Severity, Span};
 use telar_parser::{RsxDocument, ViewNode};
 use telar_project::{
-    ArtifactWriter, AssetContext, AssetKind, BuildFlavor, ForeignTelar, ResolvedTelar,
-    TelarManifest, TelarSection, Tool,
+    ArtifactWriter, AssetContext, AssetKind, BuildFlavor, ForeignTelar, FormerTag, PreludeEntry,
+    ResolvedCrates, ResolvedTelar, TelarManifest, TelarSection, Tool,
 };
 use telar_transpiler::SourceMap;
 
@@ -109,11 +109,18 @@ fn transpile_target(
     })
 }
 
+/// What took the place of `tag`, which nothing the `.rsx` at `rsx_path` sees answers to, as the crates it takes its tags from say.
+pub fn former_tag(rsx_path: &Path, tag: &str, prelude: &[PreludeEntry]) -> Option<FormerTag> {
+    let root = crate_root(rsx_path)?;
+    ProjectTelar::of(&root).crates.former_tag(tag, prelude)
+}
+
 /// The `telar` a project resolves, and whether this analyzer may write for it. Not this binary's own: `telar-analyzer` is installed once per machine and answers for projects pinning any version.
 #[derive(Clone)]
 struct ProjectTelar {
     version: String,
     writer: Result<ArtifactWriter, Box<ForeignTelar>>,
+    crates: Arc<ResolvedCrates>,
 }
 
 /// When the files that decide a [`ProjectTelar`] last changed: the workspace's lockfile, and the manifest of its `telar`, which a checkout can move on without the lockfile changing.
@@ -163,18 +170,20 @@ impl ProjectTelar {
         }
         let resolved = ResolvedTelar::resolve(&workspace_root);
         let manifest = resolved.as_ref().map(|telar| telar.dir.join("Cargo.toml"));
-        let telar = Self::from_resolved(resolved);
+        let telar = Self::from_resolved(resolved, &workspace_root);
         let stamp = TelarStamp::read(&lockfile, manifest.as_deref());
         cache.insert(workspace_root, (stamp, telar.clone()));
         telar
     }
 
-    fn from_resolved(resolved: Option<ResolvedTelar>) -> Self {
+    fn from_resolved(resolved: Option<ResolvedTelar>, workspace_root: &Path) -> Self {
         let producer = telar_baker::producer(Tool::Analyzer);
+        let crates = Arc::new(ResolvedCrates::of(workspace_root));
         match resolved {
             Some(telar) => Self {
                 writer: ArtifactWriter::new(producer, &telar),
                 version: telar.version,
+                crates,
             },
             // This binary's version keeps the mirror working when cargo cannot run at all; it is wrong for a project pinning another `telar`, but so is every other answer available here.
             None => {
@@ -182,6 +191,7 @@ impl ProjectTelar {
                 Self {
                     writer: Ok(ArtifactWriter::for_this_build(producer, &version)),
                     version,
+                    crates,
                 }
             }
         }

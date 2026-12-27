@@ -349,6 +349,7 @@ pub(crate) fn rule_fill(lit: bool, divider: bool, tokens: &ResizableTokens) -> O
 }
 
 /// One edge handle of a [`resizable`](crate::resizable), for content whose size is kept elsewhere, such as a canvas its settings size or a column of a table, and laid out by its caller: [`End`](ResizeEdge::End) after the content in a row, whose height it spans; [`Bottom`](ResizeEdge::Bottom) under the content, whose width it spans. Content resized both ways hands its two handles one [`ResizeCorner`] and lays the end handle past the content's bottom, over the corner the two meet at. Every drag is a [`Transaction`] on what [`edits`](Self::edits) writes into, so Escape puts it back whole.
+#[props(former(size = content_size, on_resize = "write `edits:`, a `SizeEdit` over the size", on_start = "write `edits:`, through a `Transaction`", on_end = "write `edits:`, through a `Transaction`"))]
 pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(default)]
     /// Which edge of the content the handle sits on, and so whether it resizes the width or the height: [`ResizeEdge::End`] by default.

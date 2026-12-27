@@ -585,6 +585,17 @@ pub(crate) fn former_key(key: &str) -> Option<&'static str> {
         .or_else(|| telar_project::call_keys::former_placement_key(key))
 }
 
+/// Built-in tags once written under another name, each paired with the one name it has now.
+const FORMER_TAGS: &[(&str, &str)] = &[("img", "image")];
+
+/// What a view still writing the built-in tag `tag` under a name it once had is told, or `None` when it never was one.
+pub(crate) fn former_builtin_tag(tag: &str) -> Option<telar_project::FormerTag> {
+    FORMER_TAGS
+        .iter()
+        .find(|(former, _)| *former == tag)
+        .map(|(_, now)| telar_project::FormerTag::Written(now.to_string()))
+}
+
 /// Why `former:` names nothing, where `now:` is what it is called.
 pub(crate) fn former_key_error(former: &str, now: &str) -> String {
     format!("`{former}:` is spelled `{now}:`: a key has one name")

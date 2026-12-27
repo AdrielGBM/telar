@@ -569,3 +569,23 @@ fn a_held_handler_retypes_a_parameter_too() {
         .build();
     assert!(unset.on_pick.is_none());
 }
+
+#[derive(Props)]
+#[props(former(checked = value, count = "write its `{rows}`"))]
+struct ChoiceProps<K: Clone + 'static> {
+    value: K,
+}
+
+#[derive(Props)]
+#[props(former(checked = selected))]
+struct FlagProps {
+    #[props(default)]
+    selected: bool,
+}
+
+/// The props a struct once had leave what it takes now as it was; that a call setting one is refused with what took its place is the derive's `compile_fail` example.
+#[test]
+fn a_struct_that_names_its_former_props_still_builds() {
+    assert_eq!(ChoiceProps::props().value("small").build().value, "small");
+    assert!(FlagProps::props().selected(true).build().selected);
+}

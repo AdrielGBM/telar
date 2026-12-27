@@ -5,6 +5,8 @@ use quote::{ToTokens, quote};
 use syn::ext::IdentExt;
 use syn::{Attribute, Expr, ExprLit, FnArg, Ident, Item, ItemFn, Lit, Meta, Type};
 
+use crate::former_props::{is_no_prop, is_spelled};
+
 /// One prop as its field declares it.
 pub struct PropDeclaration {
     /// The field's name.
@@ -294,20 +296,75 @@ fn literal(expr: &Expr) -> Option<String> {
     }
 }
 
-/// Whether the struct says `#[props(layer)]`: its component draws on a layer of its own, a dialog or a notice, not where its call stands, so a call has nothing to place.
-pub fn draws_on_a_layer(attrs: &[Attribute]) -> Result<bool, syn::Error> {
-    let mut layer = false;
-    for attr in attrs.iter().filter(|attr| attr.path().is_ident("props")) {
-        attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("layer") {
-                layer = true;
-                Ok(())
-            } else {
-                Err(meta.error("the props struct's own attribute is `layer`"))
-            }
-        })?;
+/// What a props struct says of itself in its own `#[props(…)]`.
+#[derive(Default)]
+pub struct PropsDeclaration {
+    /// `#[props(layer)]`: its component draws on a layer of its own, a dialog or a notice, not where its call stands, so a call has nothing to place.
+    pub layer: bool,
+    /// `#[props(former(…))]`: the props it once had.
+    pub former: Vec<FormerProp>,
+}
+
+/// A prop a component once had, `checked = selected` in `#[props(former(…))]`, and what is written for it now.
+pub struct FormerProp {
+    /// What the prop was called.
+    pub name: Ident,
+    /// What took its place.
+    pub now: InPlaceOf,
+}
+
+/// What took the place of a prop that is gone.
+pub enum InPlaceOf {
+    /// The prop it is spelled as now.
+    Prop(Ident),
+    /// Anything else, told as what follows "`rows` is no prop of `table` any more: ".
+    Told(String),
+}
+
+impl FormerProp {
+    /// Why a call to `component` setting this prop is refused, naming what to write.
+    pub fn refusal(&self, component: &str) -> String {
+        let former = self.name.unraw().to_string();
+        match &self.now {
+            InPlaceOf::Prop(now) => format!(
+                "{}{}`: a prop has one name",
+                is_spelled(&former, component),
+                now.unraw()
+            ),
+            InPlaceOf::Told(now) => is_no_prop(&former, component) + now,
+        }
     }
-    Ok(layer)
+}
+
+impl PropsDeclaration {
+    /// Reads the attributes of a props struct.
+    pub fn read(attrs: &[Attribute]) -> Result<Self, syn::Error> {
+        let mut declared = Self::default();
+        for attr in attrs.iter().filter(|attr| attr.path().is_ident("props")) {
+            attr.parse_nested_meta(|meta| {
+                if meta.path.is_ident("layer") {
+                    declared.layer = true;
+                    Ok(())
+                } else if meta.path.is_ident("former") {
+                    meta.parse_nested_meta(|former| {
+                        let name = former.path.get_ident().cloned().ok_or_else(|| {
+                            former.error("`former` names props, as in `former(checked = selected)`")
+                        })?;
+                        let value = former.value()?;
+                        let now = match value.peek(syn::LitStr) {
+                            true => InPlaceOf::Told(value.parse::<syn::LitStr>()?.value()),
+                            false => InPlaceOf::Prop(value.call(Ident::parse_any)?),
+                        };
+                        declared.former.push(FormerProp { name, now });
+                        Ok(())
+                    })
+                } else {
+                    Err(meta.error("a props struct's own attributes are `layer` and `former`"))
+                }
+            })?;
+        }
+        Ok(declared)
+    }
 }
 
 /// The `T` of a type written by any path that ends in `name<T>`, `Option<T>` or `Template<T>`, or `None` for any other.

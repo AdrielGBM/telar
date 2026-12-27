@@ -14,6 +14,7 @@ use crate::IconName;
 
 /// Draws one icon in a square box.
 #[derive(Props)]
+#[props(former(size = icon_size))]
 pub struct IconProps {
     /// The icon, `set:name`: `name:"mdi:home"`. A bare name, `name:"home"`, is read in `[telar.icons] default_set`.
     #[props(into)]

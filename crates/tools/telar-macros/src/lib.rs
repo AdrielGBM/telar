@@ -88,6 +88,28 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// # }
 /// ```
 ///
+/// A prop that was renamed or removed is named by the struct's own `#[props(former(…))]`, so a call still setting it is told what took its place, as the error itself: `former(checked = selected)` for a prop with another name now, which has to be one of the struct's, and `former(rows = "write `table_row` children")` for anything else, told after "`rows` is no prop of `table` any more: ". The former name sets nothing:
+///
+/// ```compile_fail,E0599
+/// # extern crate self as telar;
+/// # #[macro_export] macro_rules! __previews { ($($item:tt)*) => {}; }
+/// # pub mod __markup {
+/// #     pub trait InFlow {}
+/// #     pub fn reads_state<R>(read: impl FnOnce() -> R) -> (R, bool) { (read(), false) }
+/// # }
+/// use telar_macros::Props;
+/// #[derive(Props)]
+/// #[props(former(checked = selected))]
+/// struct SwitchProps {
+///     #[props(default)]
+///     selected: bool,
+/// }
+/// # fn main() {
+/// // "`checked` of `switch` is spelled `selected`: a prop has one name"
+/// let _ = SwitchProps::props().checked(true).build();
+/// # }
+/// ```
+///
 /// Forgetting a required prop is caught where it was forgotten:
 ///
 /// ```compile_fail

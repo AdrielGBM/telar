@@ -72,6 +72,7 @@ pub(crate) fn row_tone(own: Reactive<Tone>, host: Reactive<Tone>) -> Reactive<To
 
 /// One row of a list, a select's list or a menu, declared in its host's markup: what it says, what finds it, and, in a menu, what committing it does.
 #[derive(Props)]
+#[props(former(checked = selected, radio = "write `toggle:ItemToggle::Radio`", switch = "write `toggle:ItemToggle::Switch`, its state in `selected:`", hint = detail, children = "write `label:`, and what stands around it in the `leading`, `trailing` and `action` slots"))]
 pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// What the row is named by among the rows of the list, the select or the menu holding it: what its selection, its cursor and what it reports name it by. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row of a menu whose place cannot change.
     #[props(default, retypes)]

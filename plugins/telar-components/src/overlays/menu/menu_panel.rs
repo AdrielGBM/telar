@@ -1403,6 +1403,7 @@ fn take_keyboard(within: Vec<NodeId>, keyboard: FocusId, deepest: Deepest, from_
 
 /// A row of a menu that opens another panel beside it, whose rows are this one's children.
 #[derive(Props)]
+#[props(former(hint = detail, on_select = "write `on_activate:` on the menu it is in"))]
 pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
     /// What the row is named by among the menu's rows, a `K` as an item's `key:` is: what the cursor and the path of submenus open name it by, so one written under an `if` or a `match` keeps its name as the rows before it change. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row whose place cannot change.
     #[props(default, retypes)]

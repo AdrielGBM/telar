@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use telar_project::FormerTag;
+
 use super::{
     ComponentDoc, Found, PartDoc, Reader, SlotDoc, components_of, components_of_workspace,
     read_package,
@@ -273,4 +275,33 @@ fn a_member_that_writes_no_markup_is_described_only_by_what_it_exports_to_one_th
         paths(components_of_workspace(dir.path())),
         ["desk_app::card::card", "kit::gauge"]
     );
+}
+
+#[test]
+fn a_former_tag_of_the_component_crate_is_none_of_its_components_and_its_replacement_is_one() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/telar-components");
+    let mut found = Found::default();
+    read_package(&dir, Reader::Dependent("telar_components"), &mut found);
+    let component = |tag: &str| found.components.iter().find(|it| it.name == tag);
+    let manifest = telar_project::TelarManifest::load(&dir).expect("its telar.toml loads");
+    assert!(!manifest.telar.former_tags.is_empty());
+    for (tag, former) in &manifest.telar.former_tags {
+        assert!(component(tag).is_none(), "`{tag}` is a component");
+        let FormerTag::Written(call) = former else {
+            continue;
+        };
+        let mut words = call.split_whitespace();
+        let written = words
+            .next()
+            .and_then(component)
+            .unwrap_or_else(|| panic!("`{tag}`: `{call}` calls no component"));
+        for word in words {
+            let key = word.split_once(':').map_or(word, |(key, _)| key);
+            assert!(
+                written.props.iter().any(|prop| prop.name == key),
+                "`{tag}`: `{}` has no `{key}`",
+                written.name
+            );
+        }
+    }
 }

@@ -10,6 +10,7 @@ pub const MIN_FRAME_SIZE: (f32, f32) = (180.0, 120.0);
 /// A titled, closable window frame round what it holds, for a surface drawn without the window system's decorations: a title strip over the body, with the window's controls at the strip's end. A window is resized by the window system from the frame's edges and corners; a surface the application sizes itself, from handles on the body's inline-end and bottom edges and the corner they meet at.
 ///
 /// The card is the theme's `surface`, square as a window system draws a window, and the strip its `surface_alt`; `style` and `bar_style` amend them, a floating panel rounding its card. The title and the controls are drawn in the ink of the strip.
+#[props(former(close = on_close, body = children, resize = surface_size))]
 pub struct Props {
     /// What the title strip says.
     #[props(into)]

@@ -54,6 +54,11 @@ impl AccordionContext {
 /// A stack of [`accordion_item`](crate::accordion_item)s, each a title that opens and closes what it holds beneath it, with a rule between one and the next: questions and their answers, the sections of a long form, settings grouped under headings.
 ///
 /// One item is open at a time unless the accordion is `multiple`: opening one by its header closes the one open. Every header is a stop in the tab order, and Up and Down also move focus from header to header, wrapping at either end, with Home and End going to the first and the last, passing over a disabled one.
+#[props(former(
+    title = "write an `accordion_item title:…` in it",
+    open = "write `open:` on the `accordion_item`",
+    color = "amend its paint with `style:`"
+))]
 pub struct Props {
     /// Whether several items may be open at once. Off by default: opening one closes the others.
     #[props(default)]

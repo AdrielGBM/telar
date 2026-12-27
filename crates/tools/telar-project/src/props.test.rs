@@ -1,7 +1,8 @@
 use quote::ToTokens;
 use syn::parse_quote;
 
-use super::{Component, Doc, PropDeclaration, argument_of, type_text};
+use super::{Component, Doc, PropDeclaration, PropsDeclaration, argument_of, type_text};
+use crate::refuses_a_former_prop;
 
 fn read(field: syn::Field) -> Result<PropDeclaration, syn::Error> {
     PropDeclaration::read(
@@ -107,4 +108,44 @@ fn a_component_whose_function_says_nothing_is_told_by_its_props() {
     let props = Doc::of(&card.attrs);
     let told = Doc::of_component(Some(&Component::of(&function)), &props);
     assert_eq!(told.text(), "A card, titled by `title`.");
+}
+
+fn declared_by(source: &str) -> Result<PropsDeclaration, syn::Error> {
+    PropsDeclaration::read(&syn::parse_str::<syn::ItemStruct>(source)?.attrs)
+}
+
+/// A former prop is told by what took its place: the prop it is spelled as now, or whatever else the component says.
+#[test]
+fn a_former_prop_names_what_took_its_place() {
+    let own = declared_by(
+        "#[props(layer, former(checked = selected, rows = \"write `table_row` children\"))]\nstruct TableProps;",
+    )
+    .unwrap();
+    assert!(own.layer);
+    let refusals: Vec<String> = own.former.iter().map(|f| f.refusal("table")).collect();
+    assert_eq!(
+        refusals,
+        [
+            "`checked` of `table` is spelled `selected`: a prop has one name",
+            "`rows` is no prop of `table` any more: write `table_row` children",
+        ]
+    );
+    for (refusal, key) in refusals.iter().zip(["checked", "rows"]) {
+        assert!(refuses_a_former_prop(refusal, key, "table"));
+        assert!(!refuses_a_former_prop(refusal, key, "list"));
+    }
+    assert!(!refuses_a_former_prop(
+        "no method named `checked` found for struct `TablePropsBuilder`",
+        "checked",
+        "table"
+    ));
+}
+
+#[test]
+fn a_props_struct_refuses_an_attribute_it_does_not_have() {
+    let error = declared_by("#[props(renamed(a = b))]\nstruct TableProps;")
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(error.contains("`layer` and `former`"), "{error}");
 }

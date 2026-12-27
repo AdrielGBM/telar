@@ -286,6 +286,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// While it has no nodes, the tree shows an [`empty_state`](crate::empty_state) beside it, whose title a reader hears as a status, as [`empty`](Self::empty) says.
 #[derive(Props)]
+#[props(former(selected = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", trailing = "draw it in the `row` and `action` slots", color = "the theme decides it"))]
 pub struct TreeViewProps<K: RowKey> {
     /// The nodes at the top level, each holding what is under it.
     #[props(into, default)]

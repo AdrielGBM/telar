@@ -37,6 +37,7 @@ pub struct CheckboxTokens {
 /// In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with the grid's arrows rather than Tab and ticked by its Enter or Space ([`PartMember`](crate::PartMember)).
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), its box is rounded concentric with the frame.
+#[props(former(checked = selected, color = tone))]
 pub struct Props {
     /// What the checkbox is called: the words drawn beside the box, and its name to assistive technology.
     #[props(into)]

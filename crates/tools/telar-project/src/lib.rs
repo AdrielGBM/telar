@@ -16,6 +16,8 @@ mod declared;
 mod dependencies;
 mod discovery;
 mod fonts;
+mod former_props;
+mod former_tags;
 mod handshake;
 mod icons;
 mod library;
@@ -77,6 +79,8 @@ pub use platform_core::AppId;
 pub use fonts::{
     FontDeclaration, FontDisplay, FontFormat, FontStyleDeclaration, WeightDeclaration,
 };
+pub use former_props::refuses_a_former_prop;
+pub use former_tags::{FormerTag, ResolvedCrates};
 pub use icons::{
     ICONS_NOTICE_FILENAME, IconLicensesSection, IconMode, IconsSection, UnlistedLicense,
     icon_id_message, icon_notice_file,

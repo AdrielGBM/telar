@@ -149,6 +149,7 @@ impl SliderMark {
 /// In a [`toolbar`](crate::toolbar) each thumb is an item of the toolbar's one stop: Enter or a press hands it the keyboard, its arrows with it, and Escape gives the keyboard back.
 ///
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+#[props(former(range = "write its ends as `min:` and `max:`", color = tone, track_color = "draw the track in its `track` slot"))]
 pub struct Props<T: SliderValue> {
     /// What the slider holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends. `None` (the default) is a slider that keeps its own value, its thumbs starting spread from the start of the range to its end ([`SliderValue::spread`]). Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]

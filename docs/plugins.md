@@ -127,6 +127,21 @@ but its trait bounds were not satisfied``. Props on the same side still combine 
 including `maybe_to(None)`: whether the `Option` holds a value is not known when the call is compiled, so a component that hands
 on `props.to` and `props.selected` together is refused as well, and picks one before it does. Both sides need a default.
 
+A prop that was renamed or taken away leaves its old name on the struct, with what to write now, so a call still setting it
+is refused with the answer rather than with a method that was not found:
+
+```rust
+#[derive(Props)]
+#[props(former(color = tone, compact = "write `size:small`"))]
+pub struct TagProps {
+    #[props(default)]
+    tone: Tone,
+}
+```
+
+A name alone is the prop that took its place, which the derive checks is one of this struct: `color` says it is spelled
+`tone`. A string says what to write where no one prop did. No old name sets anything, in a `[view]` or in Rust.
+
 A callback prop holds a `Handler` named by what it is called with, `Handler<fn(bool)>`, as an `Option` that stays unset
 until a caller sets it: `#[props(some, default)] on_toggle: Option<Handler<fn(bool)>>`. Its setter takes a closure,
 whose argument types Rust reads from the handler, so `TagProps::props().on_toggle(|on| …)` needs no `on: bool`. A
@@ -886,6 +901,19 @@ A library inherits nothing from a workspace `telar.toml`, because once published
 it, or there is an application's. What it declares is all it is transpiled against, and it may not declare
 `theme`: it cannot name the theme types of the applications that will depend on it.
 
+A component that was renamed or removed leaves its old tag there, in a plugin written in Rust as in one in `.rsx`, with
+what is written in its place, or `false` where nothing took it:
+
+```toml
+[telar.former_tags]
+modal = "dialog"
+section = "card variant:ghost"
+handle = false
+```
+
+An application that lists the plugin in its `prelude` and still writes `modal` is told that it is written `dialog` now, by
+`cargo telar check` and by the editor. The old tag draws nothing.
+
 ### What a library's `.rsx` reads
 
 - **`$theme.x`** is `telar::use_theme_tokens().x()`. It reads the `ThemeTokens` vocabulary described above, and
@@ -1170,4 +1198,5 @@ that dylib, so these rules follow from the old copy being unmapped (`dlclose`):
 - Thread-locals through `telar::dropless_thread_local!`, none with a destructor; no stored `&'static Catalog`.
 - Threads started with `telar::threads::spawn`, never `std::thread::spawn`.
 - Anything installed process-wide behind a function the application calls from `telar::app!`'s setup block.
+- What a release renames or removes is named by `#[props(former(…))]` and `[telar.former_tags]`.
 - For a `.rsx` library: `cargo telar package --check` passes, and `cargo telar publish --dry-run` succeeds.

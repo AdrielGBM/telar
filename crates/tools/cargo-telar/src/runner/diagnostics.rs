@@ -17,6 +17,7 @@ use telar_project::protocol::{
 };
 use telar_project::{
     EntryProblem, PreludeDeclaration, PreludeEntry, PreludeProblem, PreviewsIncludeProblem,
+    ResolvedCrates,
 };
 use telar_transpiler::{GeneratedSite, RsxSpan, SourceMap};
 
@@ -299,6 +300,7 @@ impl Projected {
 pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
     let mut origins: HashMap<PathBuf, Option<Origin>> = HashMap::new();
     let mut preludes: HashMap<PathBuf, PackagePrelude> = HashMap::new();
+    let crates = ResolvedCrates::of(workspace_root);
     let mut report = Report::default();
     let mut unwired: HashSet<String> = HashSet::new();
     let mut words = Vec::new();
@@ -375,6 +377,7 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
                     site,
                     &text,
                     &prelude.entries,
+                    &|tag| crates.former_tag(tag, &prelude.entries),
                     &candidates,
                 )?;
                 Some((site, rewritten))

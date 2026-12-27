@@ -157,6 +157,7 @@ pub struct CodeViewTokens {
 /// Its code is a block a person [selects](telar::Selectable::selectable), or part of the one around it. A line is copied as it is written, tabs included; its number, its sign and what a checker said of it are not, so all of it selected is what the copy button copies.
 ///
 /// Its actions, whatever [`action`](Self::action) holds and the copy button after it, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
+#[props(former(highlighted = "write `line_marks:`, each line with its `LineMark`", token_style = restyle_token, color = tone))]
 pub struct Props {
     /// The code, as written.
     #[props(into, default)]

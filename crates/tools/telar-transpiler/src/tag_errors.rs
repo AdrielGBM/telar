@@ -4,10 +4,10 @@
 //!
 //! The recognizer reads the generated line back in the shape [`crate::view`] emits it, through the same [`props_type`] and [`glob_import`], so the two cannot drift apart without a test noticing.
 
-use telar_project::PreludeEntry;
 use telar_project::naming::to_pascal_case;
+use telar_project::{FormerTag, PreludeEntry, refuses_a_former_prop};
 
-use crate::registry::{AttributeOwner, attribute_owner};
+use crate::registry::{AttributeOwner, attribute_owner, former_builtin_tag};
 use crate::view::props_type;
 
 /// The line, without its newline, that brings `path`'s items into every generated component file.
@@ -240,14 +240,15 @@ fn holder_of(generated: &str, line_start: usize, indent: usize) -> Option<&str> 
 
 /// A compiler error `code` at `site`, whose message rustc gave as `message`, said about the markup, or `None` when it is not one a tag explains.
 ///
-/// Of an attribute: E0599 is a prop the component does not have, and E0425 a bare word no prop takes, each explained when the key is an attribute of a built-in tag.
+/// Of an attribute: E0599 is a prop the component does not have, and E0425 a bare word no prop takes, each explained when the key is an attribute of a built-in tag; a prop the component once had already says what took its place, and children under a component that takes none are said to be that.
 ///
-/// Of a tag: E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands. E0277 is content refusing a call inside markup, which says so of the call's props, "`ButtonProps` is no row of … whose rows are keyed by `u32`", said here of the tag and of the tag whose content holds it.
+/// Of a tag, which `former` is asked about when nothing else answers to it: E0425 (the call, or the component a call inside markup hands its sink) and E0433 (its `Props` path, or a path tag's module) are how an unresolved tag arrives. E0412 never does: the call names `Props` in expression position only. E0659 is a tag two glob imports provide, and `candidates` are the paths of those imports in rustc's order; with fewer than two there is nothing to name and rustc's own wording stands. E0277 is content refusing a call inside markup, which says so of the call's props, "`ButtonProps` is no row of … whose rows are keyed by `u32`", said here of the tag and of the tag whose content holds it.
 pub fn tag_error_message(
     code: &str,
     site: &GeneratedSite<'_>,
     message: &str,
     prelude: &[PreludeEntry],
+    former: &dyn Fn(&str) -> Option<FormerTag>,
     candidates: &[String],
 ) -> Option<String> {
     let (tag, name, holder) = match site {
@@ -258,7 +259,11 @@ pub fn tag_error_message(
         GeneratedSite::Glob(_) => return None,
     };
     match code {
-        "E0425" | "E0433" => Some(unknown_tag(tag, prelude)),
+        "E0425" | "E0433" => Some(
+            former_builtin_tag(tag)
+                .or_else(|| former(tag))
+                .map_or_else(|| unknown_tag(tag, prelude), |now| now.told(tag)),
+        ),
         "E0659" => match candidates {
             [first, second, ..] => Some(clashing_tag(tag, name, first, second)),
             _ => None,
@@ -268,6 +273,9 @@ pub fn tag_error_message(
     }
 }
 
+/// The prop a call hands its bare children through.
+const CHILDREN: &str = "children";
+
 /// The key `key` on a call to `tag`, an attribute of a built-in tag that the component has no prop for (E0599), or `word`, given bare to it (E0425), which rustc refuses before it looks for the prop and which is explained whatever the key.
 fn attribute_error(
     code: &str,
@@ -276,6 +284,18 @@ fn attribute_error(
     word: Option<&str>,
     message: &str,
 ) -> Option<String> {
+    let component = tag.rsplit("::").next().unwrap_or(tag);
+    if refuses_a_former_prop(message, key, component) {
+        return Some(message.to_string());
+    }
+    let missing = code == "E0599"
+        && message.starts_with("no method")
+        && message.contains(&format!("{}Builder", type_name(&props_type(tag))));
+    if missing && word.is_none() && key == CHILDREN {
+        return Some(format!(
+            "`{tag}` takes nothing nested under it but what a `slot:` of its own names: `cargo telar docs {component}` prints its slots"
+        ));
+    }
     let Some(owner) = attribute_owner(key) else {
         return word
             .filter(|_| code == "E0425")
@@ -289,8 +309,6 @@ fn attribute_error(
     let around = !matches!(owner, AttributeOwner::Tag(_));
     match (code, word) {
         ("E0599", None) => {
-            let missing = message.starts_with("no method")
-                && message.contains(&format!("{}Builder", type_name(&props_type(tag))));
             let advice = match around {
                 true => ": set it on a box around the call",
                 false => "",

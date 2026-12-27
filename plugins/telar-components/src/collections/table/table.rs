@@ -77,6 +77,7 @@ pub struct TableSort {
 ///
 /// Every row stands at [`TableTokens::row_height`], unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 #[derive(Props)]
+#[props(former(columns = "write a `table_column` for each", rows = "write a `table_row` for each, in a `for` with a `key`", on_sort = on_sort_change, selection_mode = "bind `selection:` to a `Selection::One` or a `Selection::Many`", selected = selection, selected_rows = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", on_selection_change = on_change, empty_label = "write an `empty_state slot:\"empty\"`", color = "the theme decides it"))]
 pub struct TableProps<K: RowKey> {
     /// The columns and the rows.
     #[props(default)]

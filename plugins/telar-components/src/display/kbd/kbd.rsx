@@ -22,6 +22,7 @@ pub struct KbdTokens {
 /// A reader hears the shortcut once, as the platform writes it (`Ctrl+K, then S`), as keyboard input: text, never a stop, the caps silent. A document writes it as `<kbd>`. It is the hint a person sees; the control that runs the command says it to a reader itself, through `keyboard_shortcut`, where it can be used.
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), as in a text input's `trailing`, its caps are rounded concentric with the frame.
+#[props(former(chord = shortcut))]
 pub struct Props {
     /// The keys, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`.
     #[props(into)]

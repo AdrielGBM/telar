@@ -2,6 +2,7 @@
 //!
 //! One struct with `deny_unknown_fields` at **every** level, so a misspelled key is refused rather than read as a setting left off, and a [`load`](TelarManifest::load) that says which key it could not place.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use icons_core::{IconId, IconIdError};
@@ -11,6 +12,7 @@ use serde::Deserialize;
 
 use crate::assets::{AssetKind, IdBaking};
 use crate::fonts::FontDeclaration;
+use crate::former_tags::FormerTag;
 use crate::icons::{IconMode, IconsSection};
 use crate::prelude::PreludeEntry;
 use crate::previews::PreviewsSection;
@@ -310,6 +312,9 @@ pub struct TelarSection {
     /// Whether the package keeps its views in `.rsx`, checked by `cargo telar check`. Never inherited: the modules it names are this package's.
     #[serde(default)]
     pub views: ViewsSection,
+    /// The tags this package's components once had, each with the call written in its place, or `false` when nothing took it, so that a view of a package still writing one is told. Never inherited: they are this package's.
+    #[serde(default)]
+    pub former_tags: BTreeMap<String, FormerTag>,
 }
 
 /// The whole file.
@@ -371,6 +376,7 @@ impl TelarManifest {
         let library = own.as_ref().is_some_and(|own| own.telar.library);
         let app_id = own.as_ref().and_then(|own| own.telar.app_id.clone());
         let views = own.as_ref().map(|own| own.telar.views.clone());
+        let former_tags = own.as_ref().map(|own| own.telar.former_tags.clone());
         let inherited = Self::workspace_dir(package_root, library)
             .map(|root| Self::read(&root))
             .transpose()?
@@ -384,6 +390,7 @@ impl TelarManifest {
         manifest.telar.library = library;
         manifest.telar.app_id = app_id;
         manifest.telar.views = views.unwrap_or_default();
+        manifest.telar.former_tags = former_tags.unwrap_or_default();
         let problems: Vec<String> = manifest
             .telar
             .web
@@ -448,6 +455,7 @@ impl TelarManifest {
             .chain(manifest.telar.library_theme_problem())
             .chain(manifest.telar.library_app_id_problem())
             .chain(manifest.telar.previews.file_problems())
+            .chain(crate::former_tags::problems(&manifest.telar.former_tags))
             .collect();
         if !problems.is_empty() {
             return Err(ManifestError::Invalid {
@@ -496,6 +504,7 @@ impl TelarSection {
             // Whole rather than merged: a package naming any source of its own is declaring where all of its icons come from.
             icons: self.icons.or(base.icons),
             views: self.views,
+            former_tags: self.former_tags,
         }
     }
 
