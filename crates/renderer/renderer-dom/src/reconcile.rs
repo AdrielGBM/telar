@@ -192,6 +192,8 @@ pub struct Reconciler {
     background: String,
     /// The boxes standing in for paint the frame carries at its top level, in the order it was drawn.
     root_paint: Vec<Piece>,
+    /// Where this frame asks boxes to be scrolled, written once everything is in the document.
+    scrolls: Vec<AskedScroll>,
     /// Whether a box claimed the keyboard this frame, so a frame where none did can put it back.
     claimed_focus: bool,
     /// The one editable element the browser will type into, parked over whichever field holds the keyboard.
@@ -209,6 +211,14 @@ pub struct Reconciler {
     document_scroll: Option<crate::document_scroll::DocumentScroll>,
     /// What the page was served with inside the host before the app ran, until the first frame has taken it over.
     served: Option<crate::adopt::Served>,
+}
+
+/// A box this frame asks to be scrolled.
+struct AskedScroll {
+    key: BoxKey,
+    element: web_sys::Element,
+    primary: bool,
+    to: renderer_core::ScrollTo,
 }
 
 /// The field that holds the keyboard this frame, what it shows and where its caret is in its own box.
@@ -327,6 +337,7 @@ impl Reconciler {
             audit: audit_requested(&host),
             background: String::new(),
             root_paint: Vec::new(),
+            scrolls: Vec::new(),
             claimed_focus: false,
             entry,
             entry_target: None,
@@ -381,11 +392,28 @@ impl Reconciler {
         }
         if let Some(held) = self.document_scroll.as_ref() {
             held.arrive_within(frame.arrival_margin);
+        }
+        self.scroll_as_asked();
+        if let Some(held) = self.document_scroll.as_ref() {
             held.keep_arrival();
         }
         self.keep_the_keyboard();
         if adopting {
             self.follow_served_focus();
+        }
+    }
+
+    /// Run once everything is in the document: a browser clamps a scroll to the content as it is when the scroll is written, so one written while a box, or what it holds, is still detached is lost.
+    fn scroll_as_asked(&mut self) {
+        for asked in std::mem::take(&mut self.scrolls) {
+            match self.document_scroll.as_ref() {
+                Some(held) if asked.primary => held.scroll_as_asked(Some(asked.to)),
+                _ => {
+                    if let Some(live) = self.live.get_mut(&asked.key) {
+                        settle_scroll(&asked.element, asked.to, &mut live.gliding_to);
+                    }
+                }
+            }
         }
     }
 
@@ -640,10 +668,14 @@ impl Reconciler {
                 crate::order::arrange(&own, &wanted, |_| {});
             }
         }
-        // Last, once the box holds everything it holds this frame: a browser clamps a scroll to the content as it is when the scroll is written, and a row that arrived in the same frame as the scroll to it would otherwise be out of reach.
-        match self.document_scroll.as_ref() {
-            Some(held) if node.primary => held.scroll_as_asked(node.scroll_to),
-            _ => settle_scroll(&element, node.scroll_to, &mut live.gliding_to),
+        match node.scroll_to {
+            Some(to) => self.scrolls.push(AskedScroll {
+                key: node.key,
+                element: element.clone(),
+                primary: node.primary,
+                to,
+            }),
+            None => live.gliding_to = None,
         }
         element
     }
@@ -977,13 +1009,9 @@ pub(crate) fn truncate(parent: &web_sys::Node, keep: u32) {
 /// A glide goes over the browser's own smooth scroll, asked once for as long as the widget asks for the same place: `gliding_to` remembers it.
 fn settle_scroll(
     node: &web_sys::Element,
-    scroll_to: Option<renderer_core::ScrollTo>,
+    renderer_core::ScrollTo { x, y, motion }: renderer_core::ScrollTo,
     gliding_to: &mut Option<(f32, f32)>,
 ) {
-    let Some(renderer_core::ScrollTo { x, y, motion }) = scroll_to else {
-        *gliding_to = None;
-        return;
-    };
     // Compared before writing: an assignment that changes nothing still costs a layout flush, and this runs while the frame is being built.
     let away = |at: i32, to: f32| (at as f32 - to).abs() >= 0.5;
     match motion {

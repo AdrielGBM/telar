@@ -217,3 +217,7 @@ path = "src/selection.test.rs"
 [[test]]
 name = "scroll_padding"
 path = "src/scroll_padding.test.rs"
+
+[[test]]
+name = "arrival"
+path = "src/arrival.test.rs"

@@ -70,7 +70,7 @@ impl DocumentScroll {
         }
     }
 
-    /// Puts the document back where it was when the scroll was taken, once the frame that took it is done.
+    /// Puts the document back where it was when the scroll was taken, once the frame that took it is done, unless that frame asked for somewhere else.
     ///
     /// That frame replaces whatever the host held before the app loaded, and the browser's scroll anchoring reads new content arriving above the old as content pushed in over the reader, moving the page down by all of it.
     pub(crate) fn keep_arrival(&self) {
