@@ -15,10 +15,11 @@ use services_core::{AsMembership, Provided};
 use crate::border::logical_border_radius;
 use crate::focus::{self, FocusId};
 use crate::focus_ring::FocusRing;
+use crate::input_region::MIN_TARGET;
 
 /// The way a box that joins the controls it holds lays them, edge to edge: what the box takes with [`StyledContainer::joins`](crate::StyledContainer::joins), and what the boxes it holds may read as a membership (`children … member_of:joined`), as a rule written among them runs across the way they do.
 ///
-/// Each control the box holds is joined by its principal surface, the box it marks with [`StyledContainer::principal_surface`](crate::StyledContainer::principal_surface) (`surface:` in a view), wherever that stands inside it, so text drawn like a control is a box marked so. On each side a control meets a neighbor both corners are square, and the two frames there overlap by the narrower one's width, so one line stands between them; the control hovered, holding focus, under a cursor or turned on is drawn over its neighbors, so its whole frame and its focus ring show. A control at either end keeps the corners of that end, a hidden one gives its place up, and a joined box inside another takes the outer box's joined sides too. In a horizontal box the start side follows the writing direction, so in right-to-left text it is the right one; in a vertical box it is the top.
+/// Each control the box holds is joined by its principal surface, the box it marks with [`StyledContainer::principal_surface`](crate::StyledContainer::principal_surface) (`surface:` in a view), wherever that stands inside it, so text drawn like a control is a box marked so. On each side a control meets a neighbor both corners are square, and the two frames there overlap by the narrower one's width, so one line stands between them; the control hovered, holding focus, under a cursor or turned on is drawn over its neighbors, so its whole frame and its focus ring show. Beside what a neighbor may cover each control keeps [`MIN_TARGET`] of its own, growing where it is smaller. A control at either end keeps the corners of that end, a hidden one gives its place up, and a joined box inside another takes the outer box's joined sides too. In a horizontal box the start side follows the writing direction, so in right-to-left text it is the right one; in a vertical box it is the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Joined {
     axis: Axis,
@@ -310,7 +311,7 @@ pub(crate) fn raised_children(node: NodeId) -> Option<Vec<NodeId>> {
     )
 }
 
-/// Makes `node` a box that joins what it holds along `joined`'s axis, keeping the frames of its neighbors overlapped as they come, go and change, for as long as the owner it is made under lives.
+/// Makes `node` a box that joins what it holds along `joined`'s axis, keeping the frames of its neighbors overlapped, and each control long enough to [point at](MIN_TARGET) beside what a neighbor drawn over it covers, as they come, go and change, for as long as the owner it is made under lives.
 pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
     let members = memo(move || {
         use_children(node)
@@ -340,16 +341,22 @@ pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
             .iter()
             .map(|member| frame_of(member, joined.axis))
             .collect();
+        let is_row = joined.axis == Axis::Horizontal;
+        let overlap = |before: Option<usize>| {
+            before
+                .and_then(|before| Some(frames[before].min(*frames.get(before + 1)?)))
+                .unwrap_or(0.0)
+        };
         for (at, member) in members.iter().enumerate() {
-            let overlap = match at {
-                0 => 0.0,
-                _ => frames[at - 1].min(frames[at]),
-            };
-            crate::context::set_leading_margin(
-                member.child,
-                joined.axis == Axis::Horizontal,
-                -overlap,
-            );
+            let (leading, trailing) = (overlap(at.checked_sub(1)), overlap(Some(at)));
+            crate::context::set_leading_margin(member.child, is_row, -leading);
+            if !member.surfaces.is_empty() {
+                crate::context::set_least_extent(
+                    member.child,
+                    is_row,
+                    MIN_TARGET + leading + trailing,
+                );
+            }
         }
     });
     Registration::Group(node, token)

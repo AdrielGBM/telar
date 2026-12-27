@@ -948,6 +948,11 @@ pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
     restyle(node, |rt| rt.engine.set_leading_margin(node, is_row, px))
 }
 
+/// Keeps `node` at least `px` long along a row, or a column where `is_row` is `false`. Marks the node dirty and reaches a document's CSS. See [`LayoutEngine::set_least_extent`](layout_core::LayoutEngine::set_least_extent).
+pub fn set_least_extent(node: NodeId, is_row: bool, px: f32) {
+    restyle(node, |rt| rt.engine.set_least_extent(node, is_row, px))
+}
+
 /// Whether what the scroll container's `content` holds runs past its own box, as last laid out. See [`LayoutEngine::runs_past_its_box`](layout_core::LayoutEngine::runs_past_its_box).
 pub fn runs_past_its_box(content: NodeId) -> bool {
     with_runtime_ref(|rt| rt.engine.runs_past_its_box(content)).unwrap_or(false)

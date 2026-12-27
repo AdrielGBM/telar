@@ -1,5 +1,6 @@
 //! The style a node is laid out by, written in logical edges and resolved to taffy's physical ones.
 
+use taffy::style::ExpandedLengthPercentageAuto;
 use taffy::{
     Dimension, Display, FlexDirection, FlexWrap, GridPlacement, LengthPercentage,
     LengthPercentageAuto, Overflow, Style,
@@ -390,6 +391,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) direction: Option<Direction>,
     /// Set by `LayoutEngine::set_leading_margin`; `(is_row, px)`, placed by the engine since which physical edge is "leading" depends on the parent's axis.
     pub(crate) leading_margin: Option<(bool, f32)>,
+    /// Set by `LayoutEngine::set_least_extent`; `(is_row, px)`, raising the minimum the node declares along that axis.
+    pub(crate) least_extent: Option<(bool, f32)>,
     /// Set by [`LayoutStyle::bordered`]: on a surface that draws strokes in whole cells, the cell its frame needs is reserved at resolution from the padding the box actually resolved to.
     pub(crate) bordered: bool,
     /// Set by [`LayoutStyle::sticky`] and [`LayoutStyle::sticky_when`]. Taffy has no sticky position and would read the insets as a relative offset, so they are taken out of what it is handed whether the node sticks right now or not.
@@ -760,6 +763,7 @@ impl LayoutStyle {
             height_share: _,
             direction: _,
             leading_margin: _,
+            least_extent: _,
         } = self.logical;
         let untouched = Self::new().inner;
         let style = &self.inner;
@@ -1488,6 +1492,20 @@ impl LayoutStyle {
         }
         if let Some(min_height) = logical.min_height_override {
             style.min_size.height = LengthPercentageAuto::length(min_height);
+        }
+        if let Some((is_row, px)) = logical.least_extent {
+            let least = match is_row {
+                true => &mut style.min_size.width,
+                false => &mut style.min_size.height,
+            };
+            *least = match least.expand() {
+                ExpandedLengthPercentageAuto::Length(own) => {
+                    LengthPercentageAuto::length(own.max(px))
+                }
+                ExpandedLengthPercentageAuto::Auto => LengthPercentageAuto::length(px),
+                ExpandedLengthPercentageAuto::Percent(_)
+                | ExpandedLengthPercentageAuto::Calc(_) => *least,
+            };
         }
         let (start, end) = if direction.is_rtl() {
             (Edge::Right, Edge::Left)

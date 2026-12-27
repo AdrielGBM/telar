@@ -450,13 +450,15 @@ On each side where a control meets a neighbor its corners are square, the start 
 in a row, the right one in right-to-left text, and the top in a column. Neighbors overlap by the narrower of the two
 frames along the way they run, read from each surface's resting style, so one line stands between them, and the one
 hovered, holding focus, turned on or under a keyboard cursor is drawn over its neighbors, stacked above them in a
-document. A box that joins takes no `gap:`, which the transpiler refuses. Which sides meet is read from what is drawn
-now inside the box, not from when each control was built: a control an `if` or a `for` builds again in the middle
-stays in the middle, and one hidden or taken out makes its neighbor the first or the last. Only the outermost
-principal surface inside each child is joined, so a control drawn inside another's surface keeps its own corners, and
-a box that is no principal surface, a rule between two controls, keeps its shape and is overlapped by neither. A
-joining box inside another takes the outer one's joined sides as well, on the controls at its own ends. Content shown
-in an overlay opened from a member, and a `layer` declared inside the box, are laid out apart from it and join nothing.
+document. A control small enough to lose its 24 px to that overlap grows by it, so there is as much to point at
+beside its neighbors as alone. A box that joins takes no `gap:`, which the transpiler refuses. Which sides meet is
+read from what is drawn now inside the box, not from when each control was built: a control an `if` or a `for`
+builds again in the middle stays in the middle, and one hidden or taken out makes its neighbor the first or the
+last. Only the outermost principal surface inside each child is joined, so a control drawn inside another's surface
+keeps its own corners, and a box that is no principal surface, a rule between two controls, keeps its shape and is
+overlapped by neither. A joining box inside another takes the outer one's joined sides as well, on the controls at
+its own ends. Content shown in an overlay opened from a member, and a `layer` declared inside the box, are laid out
+apart from it and join nothing.
 
 `surface` written bare marks a box as a control's surface without amending its paint: text drawn as part of the
 shape, "https://" before an address, joins as a control does. `member_of:joined` is only for what reads the group: a

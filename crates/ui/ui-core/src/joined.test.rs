@@ -232,6 +232,23 @@ fn neighbors_overlap_by_the_narrower_of_their_frames_so_one_line_stands_between_
     assert_eq!((two.x + two.width) - three.x, 1.0);
 }
 
+/// A control as short as a pointer can do with loses the edge a neighbor drawn over it covers, so it stands that much longer.
+#[test]
+fn the_smallest_controls_keep_a_whole_target_beside_what_their_neighbors_cover() {
+    let column = three(Axis::Vertical);
+    let (one, two, three) = (
+        column.rect_of(ONE),
+        column.rect_of(TWO),
+        column.rect_of(THREE),
+    );
+    assert_eq!(two.y - one.y, crate::MIN_TARGET);
+    assert_eq!(three.y - (one.y + one.height), crate::MIN_TARGET);
+    assert_eq!(
+        (three.y + three.height) - (two.y + two.height),
+        crate::MIN_TARGET
+    );
+}
+
 #[test]
 fn a_column_overlaps_its_controls_down_the_way_it_runs() {
     let column = three(Axis::Vertical);

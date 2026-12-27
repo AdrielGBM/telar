@@ -597,6 +597,8 @@ impl LayoutEngine {
                 .logical
                 .leading_margin
                 .or(previous.logical.leading_margin);
+            style.logical.least_extent =
+                style.logical.least_extent.or(previous.logical.least_extent);
             style.logical.direction = previous.logical.direction;
         }
         let holds = style.logical.holds;
@@ -812,6 +814,13 @@ impl LayoutEngine {
     pub fn set_leading_margin(&mut self, node: NodeId, is_row: bool, px: f32) {
         self.mutate_style(node, |style| {
             style.logical.leading_margin = Some((is_row, px));
+        });
+    }
+
+    /// Keeps the node at least `px` long along a row, or a column where `is_row` is `false`, over whatever shorter minimum it declares: a joined box keeps each control it holds long enough to point at beside what its neighbors cover of it.
+    pub fn set_least_extent(&mut self, node: NodeId, is_row: bool, px: f32) {
+        self.mutate_style(node, |style| {
+            style.logical.least_extent = Some((is_row, px));
         });
     }
 
