@@ -401,16 +401,17 @@ runs at the next of those two:
 use std::time::Duration;
 
 let status = signal(String::from("Draft"));
-let clear = signal(None::<Timer>);
+let settle = Pace::debounce(Duration::from_secs(3))
+    .run(AtDisposal::Cancel, move |()| status.set(String::from("Up to date")));
 
 let save = Handler::from(move |_: Press| {
-    clear.set(None);
+    settle.cancel();
     status.set(String::from("Saving"));
     spawn_task(
         || (),
         move |()| {
             status.set(String::from("Saved"));
-            clear.set(Some(run_after(Duration::from_secs(3), move || status.set(String::from("Up to date")))));
+            settle.call(());
         },
     );
 });
