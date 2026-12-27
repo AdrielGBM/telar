@@ -1074,7 +1074,10 @@ fn the_context_menu_key_asks_for_the_cursor_row_s_menu_under_it() {
     assert_eq!(tree.selected(), None);
 }
 
-/// A tree whose `later` branch loads `children` the first time it opens, or fails to while `failing` reads true, counting the fetches and the outcomes handed back.
+/// How long a fetch of [`loading`] takes to answer.
+const FETCH: Duration = Duration::from_millis(200);
+
+/// A tree whose `later` branch fetches its children the first time it opens, or fails to while `failing` reads true, counting the fetches.
 struct Loading {
     tree: Mounted,
     items: RwSignal<Vec<Node>>,
@@ -1096,12 +1099,15 @@ fn loading() -> Loading {
         move |branch: &Node| {
             *counted.borrow_mut() += 1;
             let (id, fail) = (branch.id.clone(), fails.get());
-            move || match fail {
-                true => Err(String::from("offline")),
-                false => Ok(vec![
-                    node(format!("{id}/a"), "A"),
-                    node(format!("{id}/b"), "B"),
-                ]),
+            async move {
+                telar::wait(FETCH).await;
+                match fail {
+                    true => Err(String::from("offline")),
+                    false => Ok(vec![
+                        node(format!("{id}/a"), "A"),
+                        node(format!("{id}/b"), "B"),
+                    ]),
+                }
             }
         },
         move |id: Arc<str>, fetched: Result<Vec<Node>, String>| {
@@ -1127,14 +1133,20 @@ fn loading() -> Loading {
 
 impl Loading {
     fn come_back(&mut self) {
-        let deadline = web_time::Instant::now() + Duration::from_secs(5);
-        while self.tree.rows().iter().any(|row| row.busy) {
-            assert!(web_time::Instant::now() < deadline, "the load came back");
-            std::thread::sleep(Duration::from_millis(1));
-            drain_tasks();
-            relayout_if_dirty();
-        }
+        fetches_answer();
+        relayout_if_dirty();
+        assert!(
+            !self.tree.rows().iter().any(|row| row.busy),
+            "the load came back"
+        );
     }
+}
+
+/// Lets the fetches asked for since the last turn start and take their time.
+fn fetches_answer() {
+    drain_tasks();
+    advance_time(FETCH);
+    drain_tasks();
 }
 
 #[test]
@@ -1170,14 +1182,8 @@ fn a_load_under_way_reaches_the_application_s_tree_once_the_view_is_off_the_scre
     assert!(tree.row("Later").busy);
     drop(tree);
 
-    let loaded = || items.with(|items| items[0].child_nodes().len());
-    let deadline = web_time::Instant::now() + Duration::from_secs(5);
-    while loaded() == 0 {
-        assert!(web_time::Instant::now() < deadline, "the load came back");
-        std::thread::sleep(Duration::from_millis(1));
-        drain_tasks();
-    }
-    assert_eq!(loaded(), 2);
+    fetches_answer();
+    assert_eq!(items.with(|items| items[0].child_nodes().len()), 2);
 }
 
 #[test]
@@ -1195,7 +1201,7 @@ fn a_failed_load_shuts_the_branch_and_a_later_open_tries_again() {
     assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
 }
 
-/// A load whose work panicked, or that something canceled, hands nothing back, and its branch is not left spinning.
+/// A load that panicked, or that something canceled, hands nothing back, and its branch is not left spinning.
 #[test]
 fn a_load_that_ends_without_an_outcome_shuts_the_branch_and_a_later_open_tries_again() {
     let mut loading = loading();

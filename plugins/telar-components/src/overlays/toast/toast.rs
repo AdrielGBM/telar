@@ -1,6 +1,7 @@
 //! The notices an application posts with [`show_toast`] or [`Toasts::push`], and the queue a [`toaster`](crate::toaster) shows them from.
 
 use std::cell::{Cell, RefCell};
+use std::future::Future;
 use std::panic::Location;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -9,7 +10,7 @@ use std::time::Duration;
 use telar::focus::{self, Role};
 use telar::{
     Handler, KeptTemplate, Memo, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after,
-    signal, spawn_task,
+    signal, spawn_future,
 };
 
 use crate::shared::Intent;
@@ -227,14 +228,14 @@ impl Toasts {
         true
     }
 
-    /// Posts `loading` as a [loading](Toast::loading) notice, runs `work` on a background thread, and once it returns updates that notice where it stands: to what `done` makes of its value, in the [`Success`](Tone::Success) tone, or to what `failed` makes of its error, in the [`Danger`](Tone::Danger) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
+    /// Posts `loading` as a [loading](Toast::loading) notice, awaits `work`, [`run_on_worker`](telar::run_on_worker) around it when it blocks, and once it answers updates that notice where it stands: to what `done` makes of its value, in the [`Success`](Tone::Success) tone, or to what `failed` makes of its error, in the [`Danger`](Tone::Danger) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
     ///
     /// The work belongs to the queue, which is the application's, so leaving the page that started it neither stops it nor its notice. `done` and `failed` may then run after that page is gone: have them say it from their argument, and read or write no state of the component they are written in.
     ///
     /// ```ignore
     /// toasts().push_task(
     ///     "Uploading 3 images…",
-    ///     move || upload(images),
+    ///     run_on_worker(move |_| upload(images)),
     ///     |count| format!("{count} images uploaded"),
     ///     |error: UploadError| Toast::new(error.to_string()).titled("Upload failed"),
     /// );
@@ -243,13 +244,13 @@ impl Toasts {
     pub fn push_task<T, E, Done, Failed>(
         self,
         loading: impl Into<Toast>,
-        work: impl FnOnce() -> Result<T, E> + Send + 'static,
+        work: impl Future<Output = Result<T, E>> + 'static,
         done: impl FnOnce(T) -> Done + 'static,
         failed: impl FnOnce(E) -> Failed + 'static,
     ) -> ToastId
     where
-        T: Send + 'static,
-        E: Send + 'static,
+        T: 'static,
+        E: 'static,
         Done: Into<Toast>,
         Failed: Into<Toast>,
     {
@@ -262,7 +263,7 @@ impl Toasts {
             };
             self.update(id, said);
         };
-        detached(|| spawn_task(work, settle)).with_origin(started_at);
+        detached(|| spawn_future(work, settle)).with_origin(started_at);
         id
     }
 

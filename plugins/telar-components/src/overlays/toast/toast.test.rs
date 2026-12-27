@@ -7,7 +7,7 @@ use telar::focus::Role;
 use telar::testing::{advance_time, center, finger_tap, live_node_count, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, Handler, LayoutError,
-    LayoutItem, LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Template, Text, Tone,
+    LayoutItem, LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Template, Text, Tone, answer,
     box_item, children, dispose_owner, owner_scope, relayout_if_dirty, signal,
 };
 use web_time::Instant;
@@ -206,20 +206,10 @@ impl Mounted {
         )
     }
 
-    /// Runs what background work has delivered until `text` shows, as a runner's frames would, giving up after a while rather than hanging.
-    fn once_drawn(&mut self, text: &str) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            drain_tasks();
-            self.settle();
-            if self.shows(text) {
-                return true;
-            }
-            if Instant::now() > deadline {
-                return false;
-            }
-            std::thread::sleep(Duration::from_millis(2));
-        }
+    /// Delivers what background work answered, as a frame of the runner would.
+    fn answered(&mut self) {
+        drain_tasks();
+        self.settle();
     }
 }
 
@@ -642,19 +632,22 @@ fn show_toast_posts_to_the_one_shared_queue() {
 #[test]
 fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    let (finish, finished) = mpsc::channel::<Result<u32, String>>();
-    let (fail, failed) = mpsc::channel::<Result<u32, String>>();
-    let wait = |outcome: mpsc::Receiver<Result<u32, String>>| {
-        move || outcome.recv().expect("the test sends an outcome")
-    };
+    let (finish, finished) = answer::<Result<u32, String>>();
+    let (fail, failed) = answer::<Result<u32, String>>();
     let done = |count: u32| format!("{count} images uploaded");
     let broke = |error: String| Toast::new(error).titled("Export failed");
-    mounted
-        .queue
-        .push_task("Uploading 3 images…", wait(finished), done, broke);
-    mounted
-        .queue
-        .push_task("Exporting “Poster”…", wait(failed), done, broke);
+    mounted.queue.push_task(
+        "Uploading 3 images…",
+        async move { finished.await.unwrap() },
+        done,
+        broke,
+    );
+    mounted.queue.push_task(
+        "Exporting “Poster”…",
+        async move { failed.await.unwrap() },
+        done,
+        broke,
+    );
     mounted.settle();
     assert!(mounted.shows("Uploading 3 images…") && mounted.shows("Exporting “Poster”…"));
     mounted.after(Toast::DEFAULT_DURATION * 10);
@@ -663,16 +656,18 @@ fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
         "a loading notice keeps no clock"
     );
 
-    finish.send(Ok(3)).unwrap();
-    assert!(mounted.once_drawn("3 images uploaded"));
+    finish.send(Ok(3));
+    mounted.answered();
+    assert!(mounted.shows("3 images uploaded"));
     assert_eq!(
         mounted
             .heard("Success: 3 images uploaded")
             .map(|(_, within)| within),
         Some(Some(Role::Status))
     );
-    fail.send(Err("The disk is full.".to_string())).unwrap();
-    assert!(mounted.once_drawn("The disk is full."));
+    fail.send(Err("The disk is full.".to_string()));
+    mounted.answered();
+    assert!(mounted.shows("The disk is full."));
     assert_eq!(
         mounted
             .heard("Error: Export failed. The disk is full.")
@@ -684,20 +679,21 @@ fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
 #[test]
 fn work_posted_with_its_notice_ends_it_after_the_page_that_started_it_is_gone() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
-    let (finish, finished) = mpsc::channel::<Result<u32, String>>();
+    let (finish, finished) = answer::<Result<u32, String>>();
     let page = owner_scope();
     let left = page.id();
     mounted.queue.push_task(
         "Uploading 3 images…",
-        move || finished.recv().expect("the test sends an outcome"),
+        async move { finished.await.unwrap() },
         |count: u32| format!("{count} images uploaded"),
         |error: String| error,
     );
     drop(page);
     dispose_owner(left);
 
-    finish.send(Ok(3)).unwrap();
-    assert!(mounted.once_drawn("3 images uploaded"));
+    finish.send(Ok(3));
+    mounted.answered();
+    assert!(mounted.shows("3 images uploaded"));
 }
 
 /// A toast whose "Undo" says it is busy in a signal of its own, does what it does on another thread, writes `restored` with what comes of it and puts the notice away.

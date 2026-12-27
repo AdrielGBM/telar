@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
+use std::future::Future;
 use std::num::NonZeroU32;
 use std::panic::Location;
 use std::rc::Rc;
@@ -14,7 +15,7 @@ use telar::{
     Props, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, StyledContainer,
     Template, Text, TextLength, TextWrap, Toggled, Tone, Transform, box_item, detached, effect,
     focus::{self, ReachedBy, Role, SetPosition},
-    fragment_positional, layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_task,
+    fragment_positional, layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_future,
     use_direction_at, with_owner,
 };
 
@@ -204,7 +205,7 @@ fn subtree_ids<K: RowKey>(node: &TreeNode<K>, ids: &mut Vec<K>) {
 
 /// How a [`tree_view`] fetches the children of a node that says they are not loaded yet ([`TreeChildren::Unloaded`]), the first time it opens.
 ///
-/// `fetch` is asked, with the node, for the work that loads its children, which runs on a background thread ([`spawn_task`]) while a spinner stands in the node's chevron and a reader hears the row busy. What the work answers is handed to `loaded` with the node's key: the application's tree stays the one the view shows, so `loaded` puts the children into it, [`TreeNode::fill`] doing the rewriting, and the row shows them open. A failed load, or one whose work panicked or was canceled, leaves the tree as it was and shuts the branch again, so opening it once more tries again; `loaded` is handed the error of a failed one to say so where the application tells of its failures.
+/// `fetch` is asked, with the node, for a future of its children, awaited as [`spawn_future`] says: a request to a server, or [`run_on_worker`](telar::run_on_worker) around a read that blocks. A spinner stands in the node's chevron and a reader hears the row busy until it answers. What it answers is handed to `loaded` with the node's key: the application's tree stays the one the view shows, so `loaded` puts the children into it, [`TreeNode::fill`] doing the rewriting, and the row shows them open. A failed load, or one that panicked or was canceled, leaves the tree as it was and shuts the branch again, so opening it once more tries again; `loaded` is handed the error of a failed one to say so where the application tells of its failures.
 ///
 /// A load belongs to where the loader was made, not to the view that asked for it: one made in the application's own state still hands `loaded` what it fetched once the tree is off the screen, and one made in a component stops with that component.
 pub struct TreeLoader<K>(Rc<StartLoad<K>>);
@@ -214,7 +215,7 @@ type StartLoad<K> = dyn Fn(&TreeNode<K>, Asked<K>);
 /// What a view does with what came of a load it asked for.
 type Told<K> = dyn FnOnce(Option<&[TreeNode<K>]>);
 
-/// The view waiting for one load, told what came of it once: the children, or none where the load failed or is dropped without an outcome, its work having panicked or been canceled.
+/// The view waiting for one load, told what came of it once: the children, or none where the load failed or is dropped without an outcome, having panicked or been canceled.
 struct Asked<K>(Option<Box<Told<K>>>);
 
 impl<K> Asked<K> {
@@ -243,16 +244,16 @@ impl<K> Clone for TreeLoader<K> {
     }
 }
 
-impl<K: RowKey + Send + Sync> TreeLoader<K> {
-    /// A loader asking `fetch` for the work that loads a branch's children and handing what that work answers to `loaded`.
+impl<K: RowKey> TreeLoader<K> {
+    /// A loader asking `fetch` for a future of a branch's children and handing what it answers to `loaded`.
     #[track_caller]
-    pub fn new<W, E>(
-        fetch: impl Fn(&TreeNode<K>) -> W + 'static,
+    pub fn new<F, E>(
+        fetch: impl Fn(&TreeNode<K>) -> F + 'static,
         loaded: impl Fn(K, Result<Vec<TreeNode<K>>, E>) + 'static,
     ) -> Self
     where
-        W: FnOnce() -> Result<Vec<TreeNode<K>>, E> + Send + 'static,
-        E: Send + 'static,
+        F: Future<Output = Result<Vec<TreeNode<K>>, E>> + 'static,
+        E: 'static,
     {
         let made_at = Location::caller();
         let owner = owner_in_force();
@@ -260,12 +261,12 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
         Self(Rc::new(move |node, asked| {
             let id = node.id.clone();
             let loaded = Rc::clone(&loaded);
-            let work = fetch(node);
+            let children = fetch(node);
             let settle = move |outcome: Result<Vec<TreeNode<K>>, E>| {
                 asked.tell(outcome.as_deref().ok());
                 loaded(id, outcome);
             };
-            let start = || spawn_task(work, settle);
+            let start = || spawn_future(children, settle);
             match owner {
                 Some(_) => with_owner(owner, start),
                 None => detached(start),

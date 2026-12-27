@@ -78,7 +78,7 @@ fn libraries(items: RwSignal<Vec<TreeNode<&'static str>>>) -> TreeLoader<&'stati
     TreeLoader::new(
         |node: &TreeNode<&'static str>| {
             let id = node.id;
-            move || library(id)
+            async move { library(id) }
         },
         move |id, fetched: Result<Vec<TreeNode<&'static str>>, String>| {
             if let Ok(children) = fetched {
