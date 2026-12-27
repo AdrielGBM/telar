@@ -589,10 +589,15 @@ fn make_cased_buffer(
     rect: Rect,
     style: &TextStyle,
 ) -> Laid {
-    let laid = shape_buffer(font_system, matcher, text, spans, rect, style);
     let Some(clamp) = style.clamp else {
-        return laid;
+        return shape_buffer(font_system, matcher, text, spans, rect, style);
     };
+    // A buffer lists no line that starts below its height, and the box of a clamped text is as tall as the lines it keeps: shaped into that box, no line would seem to be left over.
+    let rect = Rect {
+        height: f32::INFINITY,
+        ..rect
+    };
+    let laid = shape_buffer(font_system, matcher, text, spans, rect, style);
     if style.text_wrap == TextWrap::NoWrap {
         return unbroken::clamp(font_system, matcher, text, spans, rect, style, clamp, laid);
     }

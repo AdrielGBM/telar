@@ -165,6 +165,41 @@ fn max_lines_cuts_the_shaped_lines_and_ellipsis_marks_the_cut() {
     );
 }
 
+#[test]
+fn a_clamped_text_ends_in_an_ellipsis_in_a_box_as_tall_as_it_measures() {
+    let mut sh = TextShaper::new();
+    let text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi";
+    let base = TextStyle::new(16.0, Color::BLACK);
+    let width = 90.0;
+    let (_, whole) = sh.measure_text(text, None, width, &base);
+    for max in 1..=3 {
+        for wrap in [TextWrap::Wrap, TextWrap::NoWrap] {
+            let style = TextStyle {
+                text_wrap: wrap,
+                ..base.clone().with_clamp(NonZeroU16::new(max).unwrap(), true)
+            };
+            let (_, height) = sh.measure_text(text, None, width, &style);
+            if wrap == TextWrap::Wrap && whole <= height {
+                return;
+            }
+            let rect = Rect::new(0.0, 0.0, width, height);
+            let laid = make_buffer(
+                &mut sh.font_system,
+                &mut sh.matcher,
+                text,
+                None,
+                rect,
+                &style,
+            );
+            let drawn: String = laid.buffer.lines.iter().map(|line| line.text()).collect();
+            assert!(
+                drawn.ends_with('\u{2026}'),
+                "{max} lines, {wrap:?}, {height} px tall: {drawn:?}"
+            );
+        }
+    }
+}
+
 // cosmic-text reports a glyph's byte offset within its own logical line, so a clamp that cuts a later paragraph has to translate it before slicing the whole text. Read as a whole-text offset, it cut inside the first paragraph, and panicked when that landed inside a multi-byte character.
 #[test]
 fn a_clamp_that_cuts_a_later_paragraph_keeps_every_earlier_paragraph_whole() {
