@@ -1,4 +1,4 @@
-//! A paragraph's direction said by a mark at its start, for a target whose bidi reads it from the first strong letter.
+//! Marks taking no room, written into a paragraph for the target that shapes it: at its start, to say its direction to a bidi that reads it from the first strong letter, and between two letters, to have them shaped apart.
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -10,23 +10,41 @@ impl<'a> CasedText<'a> {
     /// This text with each of its paragraphs, the lines its line breaks end, opened by the character `mark` picks for what the paragraph holds, if it picks one: an invisible mark taking no room, such as a right-to-left mark, that a target shaping each paragraph in the direction of its first strong letter reads first. Its spans keep their words and a press on a mark answers with the start of its paragraph. Borrowed through untouched when `mark` picks none.
     pub fn opened_by(self, mark: impl Fn(&str) -> Option<char>) -> CasedText<'a> {
         let shown: &str = &self.text;
-        let mut out = Rewritten::default();
-        let mut marked: Vec<(usize, usize)> = Vec::new();
-        for (content, whole) in paragraphs(shown) {
-            if let Some(mark) = mark(&shown[content.clone()]) {
-                out.insert(mark.encode_utf8(&mut [0; 4]), content.start..content.start);
-                marked.push((content.start, mark.len_utf8()));
-            }
-            out.copy(shown, whole);
-        }
-        if marked.is_empty() {
+        let marks: Vec<(usize, String)> = paragraphs(shown)
+            .into_iter()
+            .filter_map(|paragraph| Some((paragraph.start, mark(&shown[paragraph])?.to_string())))
+            .collect();
+        self.marked(&marks)
+    }
+
+    /// This text with `mark`, characters taking no room, written at each byte of `at`, in order: what a target puts between two letters to have them shaped apart. A press on a mark answers with the byte it stands at, and one between two spans is in neither. Borrowed through untouched when there is no place to write it.
+    pub fn parted_by(self, mark: &str, at: &[usize]) -> CasedText<'a> {
+        let marks: Vec<(usize, &str)> = at.iter().map(|&at| (at, mark)).collect();
+        self.marked(&marks)
+    }
+
+    fn marked(self, marks: &[(usize, impl AsRef<str>)]) -> CasedText<'a> {
+        if marks.is_empty() {
             return self;
         }
+        let shown: &str = &self.text;
+        let mut out = Rewritten::default();
+        let mut copied = 0;
+        for (at, mark) in marks {
+            if copied < *at {
+                out.copy(shown, copied..*at);
+            }
+            out.insert(mark.as_ref(), *at..*at);
+            copied = *at;
+        }
+        if copied < shown.len() {
+            out.copy(shown, copied..shown.len());
+        }
         let moved = |at: usize, before: fn(usize, usize) -> bool| {
-            at + marked
+            at + marks
                 .iter()
-                .filter(|&&(mark_at, _)| before(mark_at, at))
-                .map(|&(_, len)| len)
+                .filter(|(mark_at, _)| before(*mark_at, at))
+                .map(|(_, mark)| mark.as_ref().len())
                 .sum::<usize>()
         };
         let spans = self.spans.as_deref().map(|spans| {
@@ -41,11 +59,7 @@ impl<'a> CasedText<'a> {
                     .collect(),
             )
         });
-        let pieces = out
-            .pieces
-            .into_iter()
-            .map(|(rewritten, shown)| (rewritten, self.written(shown)))
-            .collect();
+        let pieces = self.pieces_through(out.pieces);
         CasedText {
             text: Cow::Owned(out.text),
             spans,
@@ -54,8 +68,8 @@ impl<'a> CasedText<'a> {
     }
 }
 
-/// Each paragraph of `text` as a shaper splits it at `\n`, `\r`, `\r\n` and `\n\r`: what it holds, and that with the line break ending it. Text ending in a line break ends with an empty paragraph.
-fn paragraphs(text: &str) -> Vec<(Range<usize>, Range<usize>)> {
+/// What each paragraph of `text` holds, as a shaper splits it at `\n`, `\r`, `\r\n` and `\n\r`. Text ending in a line break ends with an empty paragraph.
+fn paragraphs(text: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     let mut start = 0;
     while let Some(at) = text[start..].find(['\r', '\n']) {
@@ -65,10 +79,10 @@ fn paragraphs(text: &str) -> Vec<(Range<usize>, Range<usize>)> {
             true => 2,
             false => 1,
         };
-        found.push((start..end, start..end + ending));
+        found.push(start..end);
         start = end + ending;
     }
-    found.push((start..text.len(), start..text.len()));
+    found.push(start..text.len());
     found
 }
 

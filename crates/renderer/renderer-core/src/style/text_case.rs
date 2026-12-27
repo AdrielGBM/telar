@@ -102,6 +102,29 @@ impl CasedText<'_> {
             )
     }
 
+    /// The pieces of a text rewritten from this one, each stretch of it and the stretch of this text it came from, led back to the bytes this one was written in: a stretch copied across several of this text's own pieces is cut where they meet, so each letter still answers with its own byte.
+    pub(super) fn pieces_through(
+        &self,
+        rewritten: Vec<(Range<usize>, Range<usize>)>,
+    ) -> Vec<(Range<usize>, Range<usize>)> {
+        let mut led_back = Vec::with_capacity(rewritten.len() + self.pieces.len());
+        for (stretch, from) in rewritten {
+            let is_copy = !from.is_empty() && stretch.len() == from.len();
+            if !is_copy || self.pieces.is_empty() {
+                led_back.push((stretch, self.written(from)));
+                continue;
+            }
+            for (piece, _) in &self.pieces {
+                let part = piece.start.max(from.start)..piece.end.min(from.end);
+                if !part.is_empty() {
+                    let start = stretch.start + (part.start - from.start);
+                    led_back.push((start..start + part.len(), self.written(part)));
+                }
+            }
+        }
+        led_back
+    }
+
     /// The bytes of the written text the shown bytes `shown` came from: exact where nothing was rewritten, the whole of each rewritten stretch it touches where something was.
     pub(crate) fn written(&self, shown: Range<usize>) -> Range<usize> {
         let start = self.source_index(shown.start);

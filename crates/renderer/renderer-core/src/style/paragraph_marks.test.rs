@@ -65,3 +65,38 @@ fn a_recased_paragraph_still_answers_in_the_bytes_it_was_written_in() {
         "straße\n".len()
     );
 }
+
+#[test]
+fn a_mark_between_two_spans_is_in_neither_and_answers_with_the_letter_after_it() {
+    let spans = [
+        Span::new(0..2, Declared::default()),
+        Span::new(2..4, Declared::default()),
+    ];
+    let parted = CasedText::as_written("abcd", Some(&spans)).parted_by("\u{200E}", &[2]);
+    let shown: &str = &parted.text;
+    assert_eq!(shown, "ab\u{200E}cd");
+    let words: Vec<&str> = parted
+        .spans
+        .as_deref()
+        .unwrap()
+        .iter()
+        .map(|span| &shown[span.range.start as usize..span.range.end as usize])
+        .collect();
+    assert_eq!(words, vec!["ab", "cd"]);
+    assert_eq!(parted.source_index(2), 2);
+    assert_eq!(parted.source_index(shown.find('c').unwrap()), 2);
+}
+
+#[test]
+fn a_letter_answers_with_its_own_byte_through_one_mark_written_over_another() {
+    let marked = CasedText::as_written("abcd", None)
+        .opened_by(every_paragraph)
+        .parted_by("\u{200E}", &[MARK.len_utf8() + 2]);
+    let shown: &str = &marked.text;
+    assert_eq!(shown, "\u{200F}ab\u{200E}cd");
+    let answers: Vec<usize> = ['a', 'b', 'c', 'd']
+        .iter()
+        .map(|&letter| marked.source_index(shown.find(letter).unwrap()))
+        .collect();
+    assert_eq!(answers, vec![0, 1, 2, 3]);
+}

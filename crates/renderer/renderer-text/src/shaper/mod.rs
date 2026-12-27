@@ -185,8 +185,15 @@ fn text_attrs<'a>(
         attrs = attrs.font_features(features);
     }
     // Only when non-default, so unspaced text keeps cosmic-text's exact default shaping and the byte-golden. cosmic-text takes tracking in em and Telar gives it in pixels, so it is divided by the size it is shaped at.
-    if style.letter_spacing != 0.0 && style.font_size > 0.0 {
-        attrs = attrs.letter_spacing(style.letter_spacing / style.font_size);
+    let tracking = match style.font_size > 0.0 {
+        true => style.letter_spacing / style.font_size,
+        false => 0.0,
+    };
+    match style.direction {
+        Direction::Ltr if tracking == 0.0 => {}
+        Direction::Ltr => attrs = attrs.letter_spacing(tracking),
+        // cosmic-text keeps the runs it shaped by their text and attributes and not by their direction, so punctuation shaped left to right would be drawn in that order right to left too: tracking larger by the least a float can say keeps the two apart.
+        Direction::Rtl => attrs = attrs.letter_spacing(tracking.next_up()),
     }
     if style.raster != Raster::Smooth {
         attrs = attrs.cache_key_flags(raster_flags(style.raster));
@@ -236,24 +243,81 @@ fn placeholder_style(run_style: TextStyle) -> TextStyle {
     }
 }
 
-/// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]), and each of its paragraphs opened by a mark saying the style's direction where its first strong letter would say the other.
+/// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]), each of its paragraphs opened by a mark saying the style's direction where its first strong letter would say the other, and the runs of a word read right to left parted where its font changes.
 fn shown<'a>(
     text: &'a str,
     spans: Option<&'a [Span]>,
     style: &TextStyle,
 ) -> renderer_core::CasedText<'a> {
-    renderer_core::case_text(text, spans, style)
+    let opened = renderer_core::case_text(text, spans, style)
         .glued()
-        .opened_by(|paragraph| direction_mark(style.direction, paragraph))
+        .opened_by(|paragraph| direction_mark(style.direction, paragraph));
+    let changes = font_changes_in_a_word_read_right_to_left(&opened, style);
+    opened.parted_by(RUN_PARTING, &changes)
+}
+
+/// What parts two runs of a word read right to left: a left-to-right mark embedded in it, one level deeper than its letters, so each run is a stretch of its own to the bidi, between two right-to-left marks, so a comma at the end of either run still reads with the word.
+///
+/// cosmic-text shapes a word a run of one font at a time and turns its glyphs round as a whole, which puts the runs of a word read right to left in each other's place: a bold word after the comma that follows it.
+const RUN_PARTING: &str = "\u{200F}\u{202A}\u{200E}\u{202C}\u{200F}";
+
+/// Where the font changes between two letters of one word that both read right to left.
+fn font_changes_in_a_word_read_right_to_left(
+    shown: &renderer_core::CasedText<'_>,
+    style: &TextStyle,
+) -> Vec<usize> {
+    let text: &str = &shown.text;
+    let Some(spans) = shown.spans.as_deref() else {
+        return Vec::new();
+    };
+    if style.direction == Direction::Ltr && !text.contains(reads_right_to_left) {
+        return Vec::new();
+    }
+    let runs = styled_runs(text, spans, style);
+    let mut at = 0;
+    let changes: Vec<usize> = runs
+        .windows(2)
+        .filter_map(|pair| {
+            at += pair[0].text.len();
+            let is_in_a_word = !pair[0].text.ends_with(char::is_whitespace)
+                && !pair[1].text.starts_with(char::is_whitespace);
+            (is_in_a_word && font_of(&pair[0].style) != font_of(&pair[1].style)).then_some(at)
+        })
+        .collect();
+    if changes.is_empty() {
+        return changes;
+    }
+    let levels = unicode_bidi::BidiInfo::new(text, None).levels;
+    changes
+        .into_iter()
+        .filter(|&at| levels[at - 1].is_rtl() && levels[at].is_rtl())
+        .collect()
+}
+
+fn font_of(style: &TextStyle) -> (&FontFamily, u16, FontStyle) {
+    (&style.font_family, style.font_weight, style.font_style)
 }
 
 /// The mark that makes cosmic-text read `paragraph` in `direction`, which it otherwise takes from the paragraph's first strong letter, left to right where there is none; `None` where that letter already says it.
+///
+/// A paragraph read right to left is opened by it too where it starts with anything but a letter of that direction, a number above all: cosmic-text drops the first run of a line that never wraps when that run reads against the line.
 fn direction_mark(direction: Direction, paragraph: &str) -> Option<char> {
-    let found = unicode_bidi::get_base_direction(paragraph);
     match direction {
-        Direction::Ltr => (found == unicode_bidi::Direction::Rtl).then_some(LEFT_TO_RIGHT_MARK),
-        Direction::Rtl => (found != unicode_bidi::Direction::Rtl).then_some(RIGHT_TO_LEFT_MARK),
+        Direction::Ltr => (unicode_bidi::get_base_direction(paragraph)
+            == unicode_bidi::Direction::Rtl)
+            .then_some(LEFT_TO_RIGHT_MARK),
+        Direction::Rtl => {
+            (!paragraph.starts_with(reads_right_to_left)).then_some(RIGHT_TO_LEFT_MARK)
+        }
     }
+}
+
+fn reads_right_to_left(letter: char) -> bool {
+    use unicode_bidi::BidiClass;
+    matches!(
+        unicode_bidi::bidi_class(letter),
+        BidiClass::R | BidiClass::AL
+    )
 }
 
 const LEFT_TO_RIGHT_MARK: char = '\u{200E}';

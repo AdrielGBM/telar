@@ -189,11 +189,7 @@ impl<'a> CasedText<'a> {
                 });
             }
         }
-        let pieces = out
-            .pieces
-            .into_iter()
-            .map(|(rewritten, shown)| (rewritten, self.written(shown)))
-            .collect();
+        let pieces = self.pieces_through(out.pieces);
         CasedText {
             text: Cow::Owned(out.text),
             spans: Some(Cow::Owned(moved)),

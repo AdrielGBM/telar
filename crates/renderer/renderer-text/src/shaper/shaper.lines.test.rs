@@ -1,7 +1,7 @@
 //! The lines a shaped text is drawn in, as a caret walks them: grapheme clusters, in the order they are drawn, in the bytes they were written in.
 
 use super::*;
-use renderer_core::{TextCase, TextCluster, TextLine};
+use renderer_core::{Declared, Span, TextCase, TextCluster, TextLine};
 use semantics_core::Direction;
 
 const TEST_FACE: &[u8] = include_bytes!("../../test-fonts/TelarTest.ttf");
@@ -102,6 +102,64 @@ fn a_latin_line_read_right_to_left_starts_at_the_right_with_its_closing_mark_on_
     assert_eq!(written(text, &line), vec!["!", "a", "b", "c"]);
     let last = line.clusters.last().expect("four clusters");
     assert!((last.x + last.width - 400.0).abs() < 0.5, "{line:?}");
+}
+
+/// What a line that never wraps opens with is drawn whichever way it reads: a number stays at the right of the words after it, as it does in a line that wraps.
+#[test]
+fn a_number_opening_a_line_read_right_to_left_is_drawn_whether_the_line_wraps_or_not() {
+    let text = "12 \u{5d0}\u{5d1}";
+    let wrapping = style().with_direction(Direction::Rtl);
+    let unbroken = wrapping.clone().with_text_wrap(TextWrap::NoWrap);
+    for style in [wrapping, unbroken] {
+        let line = one_line(text, &style);
+        assert_eq!(
+            written(text, &line),
+            vec!["\u{5d1}", "\u{5d0}", " ", "1", "2"]
+        );
+        let last = line.clusters.last().expect("five clusters");
+        assert!((last.x + last.width - 400.0).abs() < 0.5, "{line:?}");
+    }
+}
+
+/// A word read right to left keeps its order where its font changes, in a paragraph of either direction: a bold word and the comma after it, a word half in bold.
+#[test]
+fn a_word_read_right_to_left_keeps_its_order_where_its_font_changes() {
+    let text = "\u{5d0}\u{5d1}, \u{5d2}\u{5d3}";
+    let bold = |range| {
+        let over = Declared {
+            font_weight: Some(700),
+            ..Declared::default()
+        };
+        [Span::new(range, over)]
+    };
+    for direction in [Direction::Rtl, Direction::Ltr] {
+        let style = style().with_direction(direction);
+        for spans in [bold(0..4), bold(0..2), bold(6..8)] {
+            let mut lines = TextShaper::new().laid_lines(text, Some(&spans), 400.0, &style);
+            let plain = one_line(text, &style);
+            let line = lines.remove(0);
+            assert_eq!(
+                written(text, &line),
+                written(text, &plain),
+                "{direction:?} {spans:?}"
+            );
+            assert!(ascending(&line.clusters), "{line:?}");
+        }
+    }
+}
+
+/// The same punctuation is drawn in the order its own paragraph reads, whichever paragraph was shaped first.
+#[test]
+fn punctuation_shaped_left_to_right_keeps_no_order_of_it_right_to_left() {
+    let mut shaper = TextShaper::new();
+    let mut order = |text: &str, direction| {
+        let style = style().with_direction(direction);
+        let line = shaper.laid_lines(text, None, 400.0, &style).remove(0);
+        written(text, &line).concat()
+    };
+    assert_eq!(order("a ?!", Direction::Ltr), "a ?!");
+    assert_eq!(order("\u{5d0} ?!", Direction::Rtl), "!? \u{5d0}");
+    assert_eq!(order("a ?!", Direction::Ltr), "a ?!");
 }
 
 #[test]
