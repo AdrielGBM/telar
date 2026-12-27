@@ -1,6 +1,6 @@
 //! The configuration an application starts with: its window, its fonts, its renderer and the URI schemes it goes to.
 
-use platform_core::{UriSchemes, WindowConfig};
+use platform_core::{Termination, UriSchemes, WindowConfig};
 use renderer_core::{FontAsset, FontFamily};
 
 #[derive(Clone, Default)]
@@ -16,6 +16,8 @@ pub struct AppConfig {
     pub font_family: Option<FontFamily>,
     /// The schemes this surface's external links go to and its links open: [`DEFAULT_URI_SCHEMES`](crate::DEFAULT_URI_SCHEMES) unless the app adds its own with [`UriSchemes::allowing`]. Handed to the surface as it opens, a guest's included, so a link is judged by them whichever side of a hot reload built it; see `docs/links.md`.
     pub uri_schemes: UriSchemes,
+    /// Who answers when the process is asked to end from outside, by a signal, its console closing or the session ending: the event loop unless the app leaves it to code of its own. Read from the configuration the first surface starts with, on the desktop and in a terminal; see `docs/targets.md`.
+    pub termination: Termination,
 }
 
 impl AppConfig {

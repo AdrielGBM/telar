@@ -6611,6 +6611,7 @@ dependencies = [
  "telar-platform-accesskit",
  "telar-platform-core",
  "telar-platform-network",
+ "telar-platform-termination",
  "telar-platform-winit",
  "telar-reactive-local",
  "telar-renderer-core",
@@ -6642,14 +6643,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "telar-platform-termination"
+version = "0.2.5"
+dependencies = [
+ "libc",
+ "signal-hook",
+ "telar-test-process",
+ "tracing",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "telar-platform-tui"
 version = "0.2.5"
 dependencies = [
  "crossterm",
+ "libc",
  "telar-geometry-core",
  "telar-platform-core",
  "telar-platform-network",
+ "telar-platform-termination",
  "telar-services-core",
+ "telar-test-process",
  "tracing",
 ]
 

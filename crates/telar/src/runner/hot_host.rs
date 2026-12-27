@@ -34,7 +34,7 @@ fn run_hot_reload_host_with<D: ui_tree::DevOverlay>(
     config: crate::app_config::AppConfig,
     identity: AppIdentity,
 ) {
-    let platform = super::desktop::start_desktop();
+    let platform = super::desktop::start_desktop(config.termination);
     let Ok(port) = hot_port.parse::<u16>() else {
         tracing::error!("invalid {HOT_PORT_VAR} value: {hot_port}");
         std::process::exit(1);

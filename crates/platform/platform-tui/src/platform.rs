@@ -7,18 +7,28 @@ use std::time::Duration;
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
     AppAttention, Connection, Event, EventHandler, Key, KeyboardConvention, LocalDay,
-    ModifiersState, Platform, PlatformError, PointerHover, SurfaceConventions, Window,
+    ModifiersState, Platform, PlatformError, PointerHover, SurfaceConventions, Termination, Window,
     WindowConfig,
 };
 
+use crate::input::InputReader;
 use crate::map::Mapper;
 use crate::term::{self, TerminalMode};
 use crate::window::TuiWindow;
 
-/// How long the loop waits for input before looking at the frame again when nothing is animating.
+/// How long the loop waits to be woken before looking at the frame again when nothing is animating.
 ///
-/// A terminal offers no way to interrupt a blocking read from another thread, so a reactive change with no keystroke behind it — a finished task, a timer — is picked up on the next turn rather than immediately. Long enough that an idle app costs nothing measurable, short enough that the delay is not felt.
+/// A reactive change with nothing of [`Woken`] behind it — a finished task, a timer — is picked up on the next turn rather than immediately. Long enough that an idle app costs nothing measurable, short enough that the delay is not felt.
 const IDLE_POLL: Duration = Duration::from_millis(30);
+
+/// What wakes the loop, each from a thread of its own.
+pub(crate) enum Woken {
+    Input(crossterm::event::Event),
+    InputFailed(std::io::Error),
+    Connection(Connection),
+    /// The system asked the process to end.
+    Ending,
+}
 
 /// The environment variable naming the file [`TuiPlatformConfig::reading`] keeps the plain-text reading in.
 pub const READING_ENV: &str = "TELAR_TUI_READING";
@@ -38,6 +48,8 @@ pub struct TuiPlatformConfig {
     ///
     /// A terminal screen reader reads the cells, which carry neither a name the application gave nor what it hid, so this is where those reach a reader: another terminal following the file. Read from `TELAR_TUI_READING` by default.
     pub reading: Option<PathBuf>,
+    /// Who answers when the process is asked to end by something other than a key: a signal, or the terminal closing around it.
+    pub termination: Termination,
 }
 
 impl Default for TuiPlatformConfig {
@@ -47,6 +59,7 @@ impl Default for TuiPlatformConfig {
             mouse: true,
             quit_on_ctrl_c: true,
             reading: std::env::var_os(READING_ENV).map(PathBuf::from),
+            termination: Termination::default(),
         }
     }
 }
@@ -98,6 +111,13 @@ impl Platform for TuiPlatform {
         _config: WindowConfig,
         mut handler: H,
     ) -> Result<(), PlatformError> {
+        let (wake, woken) = mpsc::channel();
+        let asked = wake.clone();
+        let watch = (self.config.termination == Termination::EndsTheLoop).then(|| {
+            platform_termination::watch(move || {
+                let _ = asked.send(Woken::Ending);
+            })
+        });
         let mode = TerminalMode::enter(self.config.mouse).map_err(|e| {
             PlatformError(format!(
                 "could not put the terminal into application mode: {e}"
@@ -116,13 +136,27 @@ impl Platform for TuiPlatform {
             mode.reports_key_releases(),
         );
 
-        let result = self.drive(&mut handler, &window, &mut mapper, mode.pointer_hover());
+        let reported = wake.clone();
+        platform_network::watch(move |connection| {
+            let _ = reported.send(Woken::Connection(connection));
+        });
+        let input = InputReader::start(wake.clone());
+
+        let result = self.drive(
+            &mut handler,
+            &window,
+            &mut mapper,
+            mode.pointer_hover(),
+            &woken,
+        );
 
         handler.on_leaving();
         // The handler owns the renderer, whose thread writes to the terminal this is about to restore. Dropping it here joins that thread first, so the last frame cannot land after the alternate screen is gone.
         handler.on_suspend();
         drop(handler);
+        drop(input);
         drop(mode);
+        drop(watch);
         result
     }
 }
@@ -134,13 +168,9 @@ impl TuiPlatform {
         window: &TuiWindow,
         mapper: &mut Mapper,
         hover: PointerHover,
+        woken: &mpsc::Receiver<Woken>,
     ) -> Result<(), PlatformError> {
         let mut day = LocalDay::now();
-        let (network, connections) = mpsc::channel();
-        platform_network::watch(move |connection| {
-            // Nobody listens any more once the loop has ended.
-            let _ = network.send(connection);
-        });
         handler.new_events();
         handler.on_event(
             Event::SystemPreferencesChanged {
@@ -169,6 +199,7 @@ impl TuiPlatform {
         }
 
         let mut events = Vec::new();
+        let mut waited_for = None;
         let mut reading = Reading::new(self.config.reading.clone());
         loop {
             handler.new_events();
@@ -183,24 +214,22 @@ impl TuiPlatform {
                 );
             }
 
-            if let Some(connection) = connections.try_iter().last() {
-                handler.on_event(
-                    Event::ConnectionChanged { connection },
-                    window.now(),
-                    window,
-                );
-            }
-
-            events.clear();
-            while crossterm::event::poll(Duration::ZERO)
-                .map_err(|e| PlatformError(format!("could not read terminal input: {e}")))?
-            {
-                let event = crossterm::event::read()
-                    .map_err(|e| PlatformError(format!("could not read terminal input: {e}")))?;
-                mapper.map(event, &mut events);
-            }
-
             let mut quit = false;
+            for woken in waited_for.take().into_iter().chain(woken.try_iter()) {
+                match woken {
+                    Woken::Input(event) => mapper.map(event, &mut events),
+                    Woken::InputFailed(e) => {
+                        return Err(PlatformError(format!("could not read terminal input: {e}")));
+                    }
+                    Woken::Connection(connection) => handler.on_event(
+                        Event::ConnectionChanged { connection },
+                        window.now(),
+                        window,
+                    ),
+                    Woken::Ending => quit = true,
+                }
+            }
+
             for event in events.drain(..) {
                 if self.config.quit_on_ctrl_c && is_ctrl_c(&event) {
                     quit = true;
@@ -229,8 +258,7 @@ impl TuiPlatform {
                 .min(IDLE_POLL);
             // A redraw asked for by a reactive flush is served on the next turn rather than waited out.
             if !window.take_redraw_request() {
-                crossterm::event::poll(wait)
-                    .map_err(|e| PlatformError(format!("could not wait on terminal input: {e}")))?;
+                waited_for = woken.recv_timeout(wait).ok();
             }
         }
     }
@@ -277,3 +305,7 @@ impl Reading {
 #[cfg(test)]
 #[path = "platform.test.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "platform.termination.test.rs"]
+mod termination_tests;

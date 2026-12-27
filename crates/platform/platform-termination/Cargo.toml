@@ -1,0 +1,24 @@
+[package]
+name = "telar-platform-termination"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Whether the system asks the process to end, for Telar's desktop and terminal platforms."
+keywords = ["telar", "signal", "shutdown", "console", "platform"]
+categories = ["os", "gui"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+tracing = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+signal-hook = "0.3.18"
+
+[dev-dependencies]
+test-process = { workspace = true }

@@ -6,6 +6,7 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod clipboard;
+mod input;
 mod map;
 mod platform;
 mod preferences;

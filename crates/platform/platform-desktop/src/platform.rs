@@ -6,7 +6,7 @@ use std::sync::Arc;
 use platform_core::{
     AppAttention, AppId, Connection, Event, EventHandler, FullscreenMode, KeyPairing,
     MultiSurfacePlatform, Platform, PlatformError, PointerHover, SurfaceId, SystemPreferences,
-    Window, WindowConfig, WindowPosition,
+    Termination, Window, WindowConfig, WindowPosition,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -43,6 +43,8 @@ enum UserEvent {
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     RereadPreferences,
     Connection(Connection),
+    // The system asked the process to end.
+    End,
     // Redraw every live surface so each one's `on_frame` runs and drains its channels, wherever the waking app's content currently lives.
     Wake,
 }
@@ -57,6 +59,7 @@ impl From<accesskit_winit::Event> for UserEvent {
 /// The single-window desktop backend.
 pub struct WinitPlatform {
     event_loop: EventLoop<UserEvent>,
+    termination: Termination,
 }
 
 impl WinitPlatform {
@@ -70,7 +73,18 @@ impl WinitPlatform {
         platform_core::set_loop_waker(std::sync::Arc::new(move || {
             let _ = wake_proxy.send_event(UserEvent::Wake);
         }));
-        Ok(Self { event_loop })
+        Ok(Self {
+            event_loop,
+            termination: Termination::default(),
+        })
+    }
+
+    /// The platform with `termination` answering when the process is asked to end from outside.
+    pub fn with_termination(self, termination: Termination) -> Self {
+        Self {
+            termination,
+            ..self
+        }
     }
 }
 
@@ -136,7 +150,7 @@ impl<H: EventHandler<WinitWindow>> WinitRunner<H> {
 }
 
 impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner<H> {
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             #[cfg(feature = "a11y")]
             UserEvent::Accessibility(event) => self.on_accessibility(event.window_event),
@@ -176,6 +190,7 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
                     );
                 }
             }
+            UserEvent::End => event_loop.exit(),
             UserEvent::Wake => {
                 if let Some(window) = &self.window {
                     window.request_redraw();
@@ -464,9 +479,14 @@ impl Platform for WinitPlatform {
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         watch_os(&self.event_loop);
         watch_network(&self.event_loop);
-        self.event_loop
+        let watch = watch_termination(self.termination, &self.event_loop);
+        let result = self
+            .event_loop
             .run_app(&mut runner)
-            .map_err(|e| PlatformError(e.to_string()))
+            .map_err(|e| PlatformError(e.to_string()));
+        drop(runner);
+        drop(watch);
+        result
     }
 }
 
@@ -475,6 +495,19 @@ fn wake_through(event_loop: &EventLoop<UserEvent>) -> Arc<dyn Fn() + Send + Sync
     let proxy = event_loop.create_proxy();
     Arc::new(move || {
         let _ = proxy.send_event(UserEvent::Wake);
+    })
+}
+
+// To be dropped once the application is gone, since the system may end the process right after.
+fn watch_termination(
+    termination: Termination,
+    event_loop: &EventLoop<UserEvent>,
+) -> Option<platform_termination::Watch> {
+    let proxy = event_loop.create_proxy();
+    (termination == Termination::EndsTheLoop).then(|| {
+        platform_termination::watch(move || {
+            let _ = proxy.send_event(UserEvent::End);
+        })
     })
 }
 
@@ -754,7 +787,7 @@ impl WinitMultiRunner {
 }
 
 impl ApplicationHandler<UserEvent> for WinitMultiRunner {
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             // Every surface carries its own adapter, so a request names the one it came from.
             #[cfg(feature = "a11y")]
@@ -802,6 +835,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
                 self.connection = connection;
                 self.broadcast(&Event::ConnectionChanged { connection });
             }
+            UserEvent::End => event_loop.exit(),
             UserEvent::Wake => {
                 // The waking app's content may now live in any surface, since a tabbed host can move it between windows.
                 for surface in self.surfaces.values() {
@@ -1014,9 +1048,14 @@ impl MultiSurfacePlatform for WinitPlatform {
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         watch_os(&self.event_loop);
         watch_network(&self.event_loop);
-        self.event_loop
+        let watch = watch_termination(self.termination, &self.event_loop);
+        let result = self
+            .event_loop
             .run_app(&mut runner)
-            .map_err(|e| PlatformError(e.to_string()))
+            .map_err(|e| PlatformError(e.to_string()));
+        drop(runner);
+        drop(watch);
+        result
     }
 }
 

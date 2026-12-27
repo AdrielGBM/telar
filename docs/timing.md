@@ -133,9 +133,9 @@ still there, as [Background work](background-work.md) says.
 
 A browser closes a page, and a phone ends a program, without disposing anything, so what is left to `AtDisposal::Run`
 runs as well when the application **may not run again**: its page is hidden or closed, its phone puts it in the
-background, its last window closes. If it does run again, the pace goes on with nothing waiting. The write has to be done
-inside the closure, as a `store_preference` is: nothing waits for work the closure starts. `on_leaving` runs a closure
-of your own then:
+background, its last window closes, or its process is [asked to end](targets.md#when-the-process-is-asked-to-end). If
+it does run again, the pace goes on with nothing waiting. The write has to be done inside the closure, as a
+`store_preference` is: nothing waits for work the closure starts. `on_leaving` runs a closure of your own then:
 
 ```rust
 use telar::{RwSignal, on_leaving, store_preference};

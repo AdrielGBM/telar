@@ -50,6 +50,8 @@ pub(super) fn split_config(config: AppConfig) -> (WindowConfig, FontSetup, UriSc
         fonts: faces,
         font_family,
         uri_schemes,
+        // Read by the entry points that build a platform which hears it.
+        termination: _,
     } = config;
     (
         window,

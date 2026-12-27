@@ -52,9 +52,11 @@ impl Drop for Withdrawal {
     }
 }
 
-/// Runs `run` each time the application may not run again: its page is hidden or closed, its phone puts it in the background, its last window closes, or its library is about to be unloaded. For a write that must land, done inside `run`: nothing waits for a [task](crate::spawn_task) it starts.
+/// Runs `run` each time the application may not run again: its page is hidden or closed, its phone puts it in the background, its last window closes, its process is asked to end, or its library is about to be unloaded. For a write that must land, done inside `run`: nothing waits for a [task](crate::spawn_task) it starts.
 ///
 /// It may run more than once, since a page that was hidden may be shown again, and never while something else of the application is running. It runs in a batch, under the owner and in the surface this was called in, follows nothing it reads, and is asked for until that owner is disposed; asked for [detached](crate::detached), it stays for good. A component that goes earlier is not leaving: [`on_cleanup`] tells of that.
+///
+/// A process on a desktop system is asked to end by a signal (SIGHUP, SIGINT or SIGTERM), its console closing or the session ending. The runner ends its event loop for it and calls this from there, never from a signal handler, unless the application's configuration leaves those to the program. A process that is killed, asked a second time, or that crashes is not told.
 ///
 /// A [`Pace`](crate::Pace) made with [`AtDisposal::Run`](crate::AtDisposal::Run) runs what it holds then by itself.
 ///

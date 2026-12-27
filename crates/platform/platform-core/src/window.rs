@@ -354,7 +354,7 @@ pub trait EventHandler<W: Window> {
     fn on_redraw(&mut self, window: &W);
     /// Releases the renderer and window but keeps the UI and its state, so a later [`on_resume`](Self::on_resume) shows it again as it was.
     fn on_suspend(&mut self) {}
-    /// The application may not run again, so what has to outlive it is written before this returns. Called by the platform as it learns of it, outside of any other call to a handler and never through the events: as a page is hidden, as a phone puts the application away, as the last window closes. Once for the application, on any of its handlers, and as often as it may be the last time.
+    /// The application may not run again, so what has to outlive it is written before this returns. Called by the platform as it learns of it, outside of any other call to a handler and never through the events: as a page is hidden, as a phone puts the application away, as the last window closes, as the process is asked to end from outside where [`Termination`](crate::Termination) has the loop answer. Once for the application, on any of its handlers, and as often as it may be the last time.
     fn on_leaving(&mut self) {}
 
     /// The window's accessibility tree as it stands, for the platform to hand to whatever is listening.

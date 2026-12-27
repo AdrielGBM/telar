@@ -19,6 +19,7 @@ members = [
     "crates/platform/platform-desktop",
     "crates/platform/platform-headless",
     "crates/platform/platform-network",
+    "crates/platform/platform-termination",
     "crates/platform/platform-tui",
     "crates/platform/platform-web",
     "crates/platform/platform-winit",
@@ -74,6 +75,7 @@ default-members = [
     "crates/platform/platform-accesskit",
     "crates/platform/platform-headless",
     "crates/platform/platform-network",
+    "crates/platform/platform-termination",
     "crates/renderer/renderer-core",
     "crates/renderer/renderer-assets",
     "crates/renderer/renderer-cache",
@@ -151,6 +153,7 @@ platform-core = { package = "telar-platform-core", path = "crates/platform/platf
 platform-desktop = { package = "telar-platform-desktop", path = "crates/platform/platform-desktop", version = "0.2.5", default-features = false }
 platform-headless = { package = "telar-platform-headless", path = "crates/platform/platform-headless", version = "0.2.5" }
 platform-network = { package = "telar-platform-network", path = "crates/platform/platform-network", version = "0.2.5" }
+platform-termination = { package = "telar-platform-termination", path = "crates/platform/platform-termination", version = "0.2.5" }
 platform-tui = { package = "telar-platform-tui", path = "crates/platform/platform-tui", version = "0.2.5" }
 platform-web = { package = "telar-platform-web", path = "crates/platform/platform-web", version = "0.2.5" }
 platform-winit = { package = "telar-platform-winit", path = "crates/platform/platform-winit", version = "0.2.5" }

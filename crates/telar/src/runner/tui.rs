@@ -54,6 +54,7 @@ pub fn run_tui_app<A: App>(config: AppConfig, options: TuiOptions, app: A, ident
         cell: options.cell,
         mouse: options.mouse,
         quit_on_ctrl_c: options.quit_on_ctrl_c,
+        termination: config.termination,
         ..TuiPlatformConfig::default()
     });
     let factory = TuiRendererFactory::new(TuiConfig {

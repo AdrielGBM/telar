@@ -40,6 +40,7 @@ pub mod regional_preferences;
 pub mod route;
 pub mod surface_conventions;
 pub mod system_preferences;
+pub mod termination;
 pub mod window;
 pub mod window_command;
 mod wire;
@@ -119,6 +120,7 @@ pub use system_preferences::{
     ColorScheme, SystemPreferences, TextScale, UnknownColorScheme, locales_from_env,
     platform_locales, posix_locale_to_bcp47, system_locales_from_env,
 };
+pub use termination::Termination;
 pub use window::{
     Cursor, EventHandler, FullscreenMode, MultiSurfacePlatform, Platform, SurfaceId,
     UnknownWindowOption, Window, WindowConfig, WindowEdge, WindowPosition, window_waker,

@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use platform_core::{PlatformError, SurfaceId};
+use platform_core::{PlatformError, SurfaceId, Termination};
 use platform_desktop::{DesktopPathsProvider, WinitPlatform, WinitWindow, request_dynamic_surface};
 use services_core::AppPathsProvider;
 use ui_tree::DevOverlay;
@@ -15,7 +15,7 @@ use crate::app_identity::AppIdentity;
 use crate::surface::{SurfaceControl, SurfaceToken};
 
 /// Installs the desktop's logging and services and opens its event loop, ending the process when there is no loop to open.
-pub(super) fn start_desktop() -> WinitPlatform {
+pub(super) fn start_desktop(termination: Termination) -> WinitPlatform {
     super::logging::install_stderr();
     #[cfg(feature = "dialogs")]
     platform_desktop::DesktopFileDialogs::install();
@@ -23,7 +23,7 @@ pub(super) fn start_desktop() -> WinitPlatform {
     platform_desktop::DesktopClipboard::install();
     platform_desktop::DesktopUriOpener::install();
     match WinitPlatform::try_new() {
-        Ok(platform) => platform,
+        Ok(platform) => platform.with_termination(termination),
         Err(e) => {
             tracing::error!("Failed to create event loop: {e}");
             // Exit non-zero so launchers and scripts see the failed startup instead of a clean exit.
@@ -45,7 +45,7 @@ fn run_desktop_with_overlay<A: App, D: DevOverlay>(
     app: A,
     identity: AppIdentity,
 ) {
-    let platform = start_desktop();
+    let platform = start_desktop(config.termination);
     let config = super::dev_window::with_dev_overrides(config);
     exit_on_error(super::generic::run_on_platform::<_, A, D>(
         platform,
@@ -123,7 +123,7 @@ pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
 
 /// Runs one app in a native window (like [`run_app`](crate::run_app)) but under the single-thread multi-surface runner — so the app can call [`open_window`] to move a live sub-app into a further top-level window that shares its one reactive runtime (e.g. a detached tab). The app may be `!Send`.
 pub fn run_multi_window_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
-    let platform = start_desktop();
+    let platform = start_desktop(config.termination);
     let window = super::resolved_window(config.window.clone(), app.window_config(), &identity);
     let config = AppConfig { window, ..config };
     let app = RefCell::new(Some(app));

@@ -292,8 +292,8 @@ let is_polling = move || {
 
 | Target | Attention | Connection | Leaving |
 | --- | --- | --- | --- |
-| Desktop | `Focused` while any window is, so going from one window to another is no change; `Hidden` once every window is minimized or covered, where the window system says so | Linux: the desktop portal. Windows and macOS: the system. `Unknown` where they do not answer | the last window closes, or the app exits |
-| Terminal | `Focused` or `Visible`, from a terminal that reports its focus; `Focused` from one that does not | the same as the desktop, on Linux with the `connection` feature and `Unknown` without it | the app exits. A terminal closed around it ends the app with no word |
+| Desktop | `Focused` while any window is, so going from one window to another is no change; `Hidden` once every window is minimized or covered, where the window system says so | Linux: the desktop portal. Windows and macOS: the system. `Unknown` where they do not answer | the last window closes, the app exits, or the process is [asked to end](#when-the-process-is-asked-to-end) |
+| Terminal | `Focused` or `Visible`, from a terminal that reports its focus; `Focused` from one that does not | the same as the desktop, on Linux with the `connection` feature and `Unknown` without it | the app exits, the terminal closes around it, or the process is [asked to end](#when-the-process-is-asked-to-end) |
 | Browser | `Focused` or `Hidden`, from the page being shown: a page is not told that the person is in another window | `navigator.onLine` | the page is hidden or closed |
 | Android | `Focused` in front, `Hidden` in the background | the system's default network, with [a permission](#permissions) | the app goes to the background |
 | Headless | `Focused`, or what the caller declares | `Unknown`, or what the caller declares | the run ends |
@@ -302,6 +302,38 @@ The `connection` feature is in `desktop`; a terminal app names it itself, becaus
 some forty crates more. A page written by `--prerender` is built `Focused` and `Online`, and hears of its visitor
 once it is taken over. An app that knows better than the system, as one that reaches its server over a wire of its own does, calls
 `remote::set_connection`. A surface embedded in another application follows its host.
+
+### When the process is asked to end
+
+A desktop or terminal app that something outside it asks to end leaves the way it does by itself: its event loop
+stops, `on_leaving` runs, the terminal is put back, and `main` goes on after the runner with nothing wrong. No code of
+the app runs in a signal handler.
+
+| System | Asked by |
+| --- | --- |
+| Linux, macOS | `SIGTERM`, `SIGINT` and `SIGHUP`: a `kill`, a service manager, Ctrl+C in the terminal a desktop app was started from, a terminal that closes |
+| macOS | the session ending, or Quit in the Dock, for an app with a window |
+| Windows | Ctrl+C, Ctrl+Break, the console closing and the session ending |
+
+In a terminal app Ctrl+C is a key and not a signal, which `TuiOptions::quit_on_ctrl_c` decides on.
+
+Asking twice does not wait: a second `SIGINT` or `SIGTERM`, or a second Ctrl+C on Windows, ends the process at once,
+so an app that is stuck can still be stopped. A second `SIGHUP` is not one, since a terminal that closes may send two.
+Keep what `on_leaving` does short: Windows gives a few seconds before it ends the process anyway.
+
+A program that handles these signals itself keeps them. On Unix, one it handles before it calls the runner is left to
+it, and so is one it was started ignoring, as `nohup` starts it. A handler put in place later, as an async runtime does,
+is told besides the event loop and does not hold it back, and Windows does not say who handles its console. For those,
+the app says so:
+
+```rust
+telar::AppConfig {
+    termination: telar::Termination::LeftToTheProgram,
+    ..telar::AppConfig::default()
+}
+```
+
+Nothing is listened for then, and `on_leaving` runs when the program ends its own loop, as with `telar::window::close()`.
 
 ## More than one target from one codebase
 

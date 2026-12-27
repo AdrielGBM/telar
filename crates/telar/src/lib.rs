@@ -212,7 +212,7 @@ pub use platform_core::{
     FocusBoundary, FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError,
     KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue, NumericValueError,
     OutgoingDrag, Representation, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP,
-    Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
+    Termination, Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
     keyboard_convention, push_window_command,
 };
 pub use preferences_core::{
