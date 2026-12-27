@@ -110,3 +110,41 @@ canvas.expect_focused(card.clone())?;
 canvas.expect_expanded(card, true)?;
 canvas.expect_text("Price")?;
 canvas.expect_accessible()?;
+
+[preview "With a mark of its own" matrix:themes]
+let advanced = signal(true)
+let history = signal(false)
+let exports = signal(false)
+col width:240 gap:8 align:start
+    collapsible open:advanced
+        button slot:"trigger" label:"Advanced" variant:outline
+            if $open
+                mark slot:"open_mark" with:open name:Mark::Dash
+            else
+                mark slot:"open_mark" with:open name:Mark::Plus
+        text "Snap to pixels"
+    collapsible open:history
+        tag slot:"trigger" label:"History" variant:outline
+            if $open
+                mark slot:"open_mark" with:open name:Mark::Eye
+            else
+                mark slot:"open_mark" with:open name:Mark::EyeStruck
+        text "Twelve versions"
+    collapsible open:exports
+        button slot:"trigger" label:"Exports" variant:outline open_mark:(Template::empty())
+        text "PNG, SVG"
+
+[play]
+let advanced = by_role(Role::Button).named("Advanced");
+let history = by_role(Role::Button).named("History");
+let exports = by_role(Role::Button).named("Exports");
+canvas.expect_expanded(advanced.clone(), true)?;
+canvas.click(advanced.clone())?;
+canvas.expect_expanded(advanced, false)?;
+canvas.click(history.clone())?;
+canvas.expect_expanded(history, true)?;
+canvas.expect_text("Twelve versions")?;
+canvas.click(exports.clone())?;
+canvas.expect_expanded(exports, true)?;
+canvas.expect_text("PNG, SVG")?;
+canvas.expect_accessible()?;

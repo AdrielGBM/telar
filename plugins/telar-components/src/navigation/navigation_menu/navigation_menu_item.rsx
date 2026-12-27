@@ -14,7 +14,7 @@ use telar::{Axis, ConsumedKeys, Key, MemberId, NamedKey, NodeId, Rect, use_direc
 
 /// One item of a [`navigation_menu`](crate::navigation_menu)'s bar: a link where it is given somewhere to go `to`, else an item that opens a panel of what it holds, its `children`.
 ///
-/// A link is drawn as its words, followed on a press or Enter, and puts away any panel of the menu showing as it is. An item that opens a panel draws its words and a chevron pointing down while the panel is shut and up while it shows, held in the theme's wash while it shows; the pointer resting on it opens the panel, as a press, Enter, Space and the arrow toward the panel do (see [`navigation_menu`](crate::navigation_menu)). A reader hears a link as a link, called by its label, and the other as a button called by its label, expanded or not, and pointing at the panel while it shows.
+/// A link is drawn as its words, followed on a press or Enter, and puts away any panel of the menu showing as it is. An item that opens a panel draws its words and a chevron pointing down while the panel is shut and up while it shows, or what its `open_mark` holds, held in the theme's wash while it shows; the pointer resting on it opens the panel, as a press, Enter, Space and the arrow toward the panel do (see [`navigation_menu`](crate::navigation_menu)). A reader hears a link as a link, called by its label, and the other as a button called by its label, expanded or not, and pointing at the panel while it shows.
 ///
 /// What the panel holds is built each time it opens, under the bar or beside it: [`navigation_menu_link`](crate::navigation_menu_link)s, links and buttons that go somewhere, which put the panel away as they are followed, and what introduces them; a navigation menu there is the panel's submenu. Built outside a navigation menu, it is refused as it builds.
 pub struct Props {
@@ -30,6 +30,9 @@ pub struct Props {
     /// Whether it cannot be used now: it takes no press, its panel does not open, it is passed over by Tab and the arrows, announced as disabled, and drawn muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
+    /// What stands in place of the mark saying the item opens a panel, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Whether the item holds its panel open, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)): written true by a press, Enter, Space or the keyboard moving into the panel, and false as the panel is put away, by the item, Escape, a press elsewhere, the keyboard leaving, a link followed, or another item's panel showing. The panel also shows while the pointer means the item, which writes nothing here. `None` (the default) keeps its own state, starting shut.
     #[props(some, into, default)]
     pub open: Option<Binding<bool>>,
@@ -216,6 +219,7 @@ let trigger = opens.map(|(opener, (hovered, moved), _)| {
         props.style.clone(),
         roving.clone(),
     );
+    let open_mark = props.open_mark;
     let trigger = Children::one(move || {
         navigation_menu_trigger(
             NavigationMenuTriggerProps::props()
@@ -228,6 +232,7 @@ let trigger = opens.map(|(opener, (hovered, moved), _)| {
                 .rect(rect)
                 .maybe_on_hover(Some(hovered))
                 .maybe_on_pointer_move(Some(moved))
+                .open_mark(open_mark)
                 .maybe_style(style)
                 .build(),
         )

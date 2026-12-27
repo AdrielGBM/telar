@@ -165,6 +165,12 @@ impl<T: 'static> Default for Template<T> {
 }
 
 impl<T: 'static> Template<T> {
+    /// A recipe handed that builds nothing: what a call gives a prop to leave out what the component draws there by itself, where handing none keeps it.
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn empty() -> Self {
+        Self::new(|_| Ok(Vec::new()))
+    }
+
     /// A recipe building what `build` makes of each value it is handed.
     #[cfg_attr(debug_assertions, track_caller)]
     pub fn new<B>(build: B) -> Self

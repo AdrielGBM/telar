@@ -9,6 +9,7 @@ pub(crate) mod collection;
 pub(crate) mod copy;
 pub(crate) mod declared_rows;
 pub(crate) mod declaring;
+pub(crate) mod disclosure_chevron;
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;

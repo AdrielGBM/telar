@@ -1,7 +1,9 @@
 [logic]
 use crate::layout::sidebar::context::{SidebarContext, SidebarFold, reveal_as_current};
 use crate::layout::sidebar::sidebar_row::{SidebarRowProps, sidebar_row};
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
+use crate::shared::disclosure_chevron::{
+    DisclosureChevronProps, disclosure_chevron, open_mark_or,
+};
 use crate::shared::trigger::{TriggerContext, TriggerMember};
 use crate::shared::{self, IconContent};
 use crate::{ButtonProps, TooltipProps, button, tooltip};
@@ -14,7 +16,7 @@ use telar::{
 ///
 /// Marked `current`, it is drawn in the theme's held wash, announced as the page shown, and brought into view in the sidebar's scroll as it becomes so. What sits in `trailing` stands at its end, a count in a [`tag`](crate::tag) a reader hears by the tag's own name; its `action`, a small [`button`](crate::button) with an icon, appears beside it while the pointer is over the item or the keyboard is inside it, and is there for the keyboard and a reader all along.
 ///
-/// Items set inside it are the level under it, indented, which it opens and shuts: a press opens and shuts them where the item goes nowhere of its own, and a chevron after its words does where it is a link. They are built as they first open, and keep their state while they are shut.
+/// Items set inside it are the level under it, indented, which it opens and shuts: a press opens and shuts them where the item goes nowhere of its own, and a chevron after its words does where it is a link; its `open_mark` replaces the chevron. They are built as they first open, and keep their state while they are shut.
 ///
 /// Every item is a stop in the tab order. The up and down arrows, Home and End move the keyboard from one shown to the next as well, round at either end, and the arrow pointing the way the line reads opens the level under an item, the other one shutting it.
 ///
@@ -58,6 +60,9 @@ pub struct Props {
     /// A control for the item itself, at its end, drawn under the pointer or the keyboard: a `button` with an icon, or a [`menu`](crate::menu) of what can be done with it. Nothing by default.
     #[props(default)]
     pub action: Children,
+    /// What stands in place of the mark saying the item opens the level under it, or what the component whose `trigger` it stands in shows, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Left out of an item that is a link, the button that opens that level is still there to press and to be heard. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// The level under it: more items.
     #[props(default)]
     pub children: Children,
@@ -152,20 +157,25 @@ let face = {
                         .then(|| Handler::<fn(Key) -> bool>::from(move |key: Key| walks(&key))),
                 )
                 .size(size)
+                .open_mark(props.open_mark)
                 .node(row)
                 .maybe_style(props.style)
                 .build(),
         )
     })
 };
-let mark = Children::one(move || {
-    disclosure_chevron(
-        DisclosureChevronProps::props()
-            .open(Reactive::of(move || shown.get()))
-            .size(ControlSize::Small)
-            .build(),
-    )
-});
+let mark = {
+    let open = Reactive::of(move || shown.get());
+    let chevron = Children::one(move || {
+        disclosure_chevron(
+            DisclosureChevronProps::props()
+                .open(open)
+                .size(ControlSize::Small)
+                .build(),
+        )
+    });
+    open_mark_or(props.open_mark, open, true, chevron)
+};
 let toggles = {
     let label = props.label.clone();
     Children::one(move || {

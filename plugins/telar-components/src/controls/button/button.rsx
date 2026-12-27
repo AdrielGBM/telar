@@ -4,9 +4,10 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::overlays::tooltip::tooltip::side_beside_items;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, IconContent, IconContentProps, Mark, MarkProps, icon_content, mark};
+use crate::shared::{
+    self, IconContent, IconContentProps, Mark, MarkBeside, MarkProps, icon_content, mark,
+};
 use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy, Role};
@@ -42,7 +43,7 @@ pub struct ButtonTokens {
 ///
 /// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own, and in one running down its tooltip stands beside it rather than below. One in a menu's trigger there opens the menu on the downward arrow while the toolbar's cursor rests on it, as it does holding focus of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
 ///
-/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. In the trigger of a [`menubar`](crate::menubar)'s menu it is one of the bar's items: heard as a menu item that opens a menu, drawing no mark, and held in the theme's wash while its menu shows when it is a ghost. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
+/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. In the trigger of a [`menubar`](crate::menubar)'s menu it is one of the bar's items: heard as a menu item that opens a menu, drawing no mark, and held in the theme's wash while its menu shows when it is a ghost. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. Its `open_mark` replaces either mark, or leaves it out. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 #[props(former(color = tone, pressed = selected))]
@@ -71,6 +72,9 @@ pub struct Props {
     /// What sits after the label, in the label's ink: an `icon`, a `kbd`.
     #[props(default)]
     pub trailing: Children,
+    /// What stands in place of the mark saying it opens something, in a component's `trigger` slot, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Drawn as an `icon`, the button has no room for a mark, its own or this. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Makes the button a toggle button bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: drawn in its variant and tone while on, and in a neutral frame while off; a soft one is framed in its tone while on as well, and a ghost one has no frame, and is held in the theme's wash while on. `None` with an `on_toggle` is a toggle that keeps its own state, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
@@ -115,8 +119,10 @@ let reach = part.reached_by(held, {
     move || !unavailable()
 });
 let hint_side = side_beside_items(part.axis().unwrap_or(Axis::Horizontal));
-let caret = !square && opener.caret();
-let chevron = !square && opener.discloses();
+let open_mark = match square {
+    true => Children::default(),
+    false => opener.mark(props.open_mark, size, MarkBeside::Control),
+};
 let answer = opener.on_key();
 let kept = opener.consumes();
 if let Some(answer) = answer.clone() {
@@ -221,7 +227,4 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
         children trailing
         if leaves() && !square
             mark name:Mark::External size:size
-        if caret
-            mark name:Mark::ChevronDown size:size
-        if chevron
-            disclosure_chevron open:(opener.is_open()) size:size
+        children open_mark

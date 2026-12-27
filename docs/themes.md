@@ -381,6 +381,9 @@ run level or upright they rest on those pixels, so a mark is as sharp on a displ
 what the icon's own weight comes to at the size it is drawn, or what `IconTokens` says for every icon, rounded, and never
 less than a pixel. An icon placed with the `icon` tag is drawn at exactly its size and weight instead.
 
+One control draws the mark that says it opens something as something else, or draws none, through its `open_mark` slot
+(see [plugins](plugins.md#controls-that-open-what-a-component-shows)).
+
 The theme is read where the mark is drawn, so switching to a theme that maps a mark, or to one that does not,
 redraws it in place.
 

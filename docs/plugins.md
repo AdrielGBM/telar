@@ -344,7 +344,8 @@ dialog title:"Export"
 The component builds it with the value, `children props.row with:node` in `.rsx`, where `in:` and `member_of:` still
 apply, or `props.row.build(node)?` in Rust; `is_handed` tells a template the call handed from none, as it does for
 `Children`, and a placeholder's indented body stands in for one not handed. A Rust caller makes one from a closure,
-`Template::new(|node: TreeNode<K>| …)`, or `Template::one` for a closure building one item.
+`Template::new(|node: TreeNode<K>| …)`, or `Template::one` for a closure building one item. `Template::empty()`
+is handed and builds nothing: what a call gives a prop to leave out what the component draws there by itself.
 
 ### Painting a box from a look
 
@@ -545,15 +546,13 @@ opener.claim(held);
 let unavailable = opener.disabled(props.disabled.clone());
 let answer = opener.on_key();
 let kept = opener.consumes();
+let open_mark = opener.mark(props.open_mark, ControlSize::Regular, MarkBeside::Control);
 let press = { let opener = opener.clone(); move || opener.press() };
 
 [view]
 row role:button track_focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
     text "{$props.label}"
-    if opener.caret()
-        mark name:Mark::ChevronDown
-    if opener.discloses()
-        disclosure_chevron open:(opener.is_open())
+    children open_mark
 ```
 
 `claim` makes the control whose focus id is written into `held` one that opens what the component shows: a reader
@@ -562,28 +561,49 @@ dialog. `press` opens or shuts it, and `is_open` says which way a mark the contr
 reads the control unavailable while the component makes its trigger so, as a disabled collapsible does, as well as
 while it says so itself. A control that holds focus of its own hands
 `on_key()` to its `on_key:` and `consumes()` to its `consumes_keys:`, so a menu opens on the downward arrow, and
-draws the mark that says it drops something while `caret()` holds. While `discloses()` holds, in a
-`collapsible`'s trigger, it draws `disclosure_chevron` after itself, the one chevron every member of a disclosure
-shares (an accordion item's header, `button`, `tag`, a `list`'s rows), pointing down while what it shows is shut and
-up while it is open; `beside:MarkBeside::Caption` draws it, as it draws a `mark`, at a caption's scale beside words
-drawn as one, as a tag's are. `opens()` says whether it stands in a trigger at
+places what `mark` builds after what it holds: the caret that says it drops something under a menu, and in a
+`collapsible`'s trigger the `disclosure_chevron` every member of a disclosure shares (an accordion item's header,
+`button`, `tag`, a `list`'s rows), pointing down while what it shows is shut and up while it is open;
+`MarkBeside::Caption` draws it at a caption's scale beside words drawn as one, as a tag's are. `opens()` says whether it
+stands in a trigger at
 all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
 In the trigger of a `menubar`'s menu the control is one of the bar's items: `role(own)` answers the `menuitem` a reader
 hears there in place of `own`, and `held()` whether its menu shows, which `button` draws as a ghost in the theme's
 wash. It joins the bar's walk as an item of a toolbar does, through the bar's `ItemCursor`, and hands that cursor
 the keys it answers with `ItemCursor::hears`, so Down opens its menu while the cursor rests on it.
 Outside a `trigger` slot the member reads as a control standing alone: a claim and a press do nothing, it is never
-open, disabled only by itself, with no keys, caret or chevron of a trigger, so a control writes one path for both. Several
+open, disabled only by itself, with no keys and no mark of a trigger, so a control writes one path for both. Several
 controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing; a claimed control
 has to be one a reader may hear opening something, so the list is a group of buttons there rather than a list box
 of options, the chosen row heard as the current one of its set (see
 [Rows that open what a trigger shows](accessibility.md#rows-that-open-what-a-trigger-shows)). Content shown
 in an overlay is built outside the membership, so a button among a menu's rows opens nothing of the menu's.
 
+`mark` takes the control's own `open_mark`, the one name of that slot on everything that draws a mark saying it opens
+something: `button`, `tag`, `card`, `list`, `breadcrumb_item`, `activity_item`, `navigation_menu_item`,
+`accordion_item`, `sidebar_group`, `sidebar_item` and `tree_view`. It is a `Template<Reactive<bool>>` built from whether
+what the control opens is open now, so a call draws one thing while it is and another while it is not, hidden from
+readers as the mark is. Handing none keeps the catalog's, and `Template::empty()` leaves it out:
+
+```rsx
+collapsible open:advanced
+    button slot:"trigger" label:"Advanced"
+        if $open
+            icon slot:"open_mark" with:open name:"lucide:minus"
+        else
+            icon slot:"open_mark" with:open name:"lucide:plus"
+    text "Snap to pixels"
+collapsible open:exports
+    button slot:"trigger" label:"Exports" open_mark:(Template::empty())
+    text "PNG, SVG"
+```
+
+To change the mark everywhere, map it in the theme instead (see [marks](themes.md#a-components-marks)).
+
 What a member holds in slots of its own is no member of the trigger: it builds each slot through
 `TriggerMember::slot`, as `button` builds its `leading` and `trailing`, `tag` its `action` and a `list` the leading,
 trailing and action of each row, so a remove button in a tag's `action` runs its own press alone, opens nothing and
-draws no caret or chevron of the trigger's:
+draws no mark of the trigger's:
 
 ```rsx
 [logic]

@@ -20,7 +20,7 @@ pub struct AccordionTokens {
 
 /// One item of an [`accordion`](crate::accordion): a [`collapsible`](crate::collapsible) whose trigger is a header holding its `title`, which a press, Enter or Space opens and closes, and which holds its `children` under the header while it is open. A rule stands above every item but the first. Built outside an accordion, it opens and closes by itself, at the regular size, its title a third-level heading.
 ///
-/// The header draws what is `leading` it, the title with its `description` quiet under it, and at its end a chevron that points down while it is shut and up while it is open; the title is underlined while the pointer is over it. A reader meets it as a heading of the accordion's `heading_level` holding the disclosure that opens the item, named by the title, described by the description, expanded or not, and pointing at what the item holds while it is open.
+/// The header draws what is `leading` it, the title with its `description` quiet under it, and at its end a chevron that points down while it is shut and up while it is open, or what its `open_mark` holds in the chevron's place; the title is underlined while the pointer is over it. A reader meets it as a heading of the accordion's `heading_level` holding the disclosure that opens the item, named by the title, described by the description, expanded or not, and pointing at what the item holds while it is open.
 pub struct Props {
     /// What the header says, and the name a reader hears it by.
     #[props(into)]
@@ -40,6 +40,9 @@ pub struct Props {
     /// What stands before the title, level with its first line: an `icon` or a `picture`. Nothing by default.
     #[props(default)]
     pub leading: Children,
+    /// What stands in place of the mark saying the item opens, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Amends the paint of the header, the item's **principal surface**. See [`telar::amend_surface`] for when a theme token or [`AccordionTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -80,6 +83,6 @@ let tokens = memo(AccordionTokens::current);
 [view]
 collapsible open:open disabled:props.disabled
     accordion_header slot:"trigger" title:props.title description:props.description heading_level:heading_level size:size
-            ruled:ruled held:header roving:roving on_open:opening leading:(props.leading.clone()) style:props.style
+            ruled:ruled held:header roving:roving on_open:opening leading:(props.leading.clone()) open_mark:props.open_mark style:props.style
     col pad_bottom:($tokens.pad_y(size))
         children props.children

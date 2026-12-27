@@ -4,9 +4,8 @@ use crate::navigation::breadcrumb::breadcrumb_gap::{BreadcrumbGapProps, breadcru
 use crate::navigation::breadcrumb::context::{
     BreadcrumbContext, Crumb, FIT_SLACK, Standing, words_width,
 };
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, Mark};
+use crate::shared::{self, Mark, MarkBeside};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Handler, LinkTarget, NodeId, Rect, use_membership};
@@ -15,7 +14,7 @@ use telar::{Handler, LinkTarget, NodeId, Rect, use_membership};
 ///
 /// With `to` it is a link to the page of its level, followed on a press or on Enter once `on_press` has run; with `on_press` alone it is a button, for a level a press goes back to that has no address, as a page of a navigation stack; with neither it is words. The last crumb is the page shown: words in the theme's strong weight, heard as the current page and pressed nowhere, whatever it is handed, and cut short with an ellipsis where the breadcrumb has no more room, its words whole in a tooltip.
 ///
-/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens what the component shows with, heard expanded while that is open and pointing at it, and under a menu opening on the downward arrow and drawing the caret after its words; the page shown set there is such a button too, heard as the current page. It goes nowhere there, so it takes no `to`. Built outside a breadcrumb, it is refused as it builds.
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens what the component shows with, heard expanded while that is open and pointing at it, and under a menu opening on the downward arrow and drawing the caret, or what its `open_mark` holds, after its words; the page shown set there is such a button too, heard as the current page. It goes nowhere there, so it takes no `to`. Built outside a breadcrumb, it is refused as it builds.
 pub struct Props {
     /// What the crumb says, and the name a reader hears it by.
     #[props(into)]
@@ -26,6 +25,9 @@ pub struct Props {
     /// Runs as it is pressed, before a link is followed, handed the [`Press`]: whether the link then opens in place or beside; alone, it makes the crumb a button. Unused while it is the last crumb, unless it stands in a trigger.
     #[props(some, default)]
     pub on_press: Option<Handler<fn(Press)>>,
+    /// What stands in place of the mark saying it opens something, in a component's `trigger` slot, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Amends the paint of the crumb, its **principal surface**, at rest and hovered.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -59,8 +61,7 @@ if let Some(answer) = answer.clone() {
     let kept = kept.clone();
     part.hears(answer, move || kept().unwrap_or_default());
 }
-let caret = opener.caret();
-let chevron = opener.discloses();
+let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let press = {
     let (opener, on_press) = (opener.clone(), props.on_press.clone());
     move |pressed: Press| {
@@ -200,10 +201,7 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
         shrink:1 min_width:0 color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style track_rect:face_rect
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words
-    if caret
-        mark name:Mark::ChevronDown size:size
-    if chevron
-        disclosure_chevron open:(opener.is_open()) size:size
+    children open_mark
     if leaves
         mark name:Mark::External size:size
 

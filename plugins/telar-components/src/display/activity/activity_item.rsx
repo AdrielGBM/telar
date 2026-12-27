@@ -1,11 +1,12 @@
 [logic]
 use crate::collections::list::list::ListTokens;
 use crate::display::activity::activity::ActivityContext;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, IconContent, IconContentProps, Mark, MarkProps, icon_content, mark};
+use crate::shared::{
+    self, IconContent, IconContentProps, Mark, MarkBeside, MarkProps, icon_content, mark,
+};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
@@ -16,7 +17,7 @@ use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
 ///
 /// Its `status` says how the work stands, in looks its words say too: a running item's label shimmers as the theme's loading placeholders move, held still where motion is reduced; a failed one's label is in the theme's error color and a pending one's muted, as a list row's state colors its label alone, so "Failed to run tests" says what the color does. A running item is a status that a reader hears as it appears and each time its label changes, with nothing round it, and it stays one once it has run, so the words it ends on, "Ran 42 tests", are heard too. An item that is a control stands instead inside a status with no name, from the start wherever its status can ever read running, so a reader hears the control once and its new name each time it changes.
 ///
-/// On its own it is words, no control and no Tab stop. With `to` it is a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds; with `on_press` it is a button, a checkpoint's "Restore to here"; either is `disabled` while what it does is unavailable. Set in the `trigger` slot of a [`collapsible`](crate::collapsible), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`popover`](crate::popover) or a [`menu`](crate::menu), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it. Under a menu it also opens on the downward arrow and draws the caret after what it holds; under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself and its label is muted, a summary the steps it opens into stand under. What its `leading` and `trailing` hold is no part of the trigger.
+/// On its own it is words, no control and no Tab stop. With `to` it is a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds; with `on_press` it is a button, a checkpoint's "Restore to here"; either is `disabled` while what it does is unavailable. Set in the `trigger` slot of a [`collapsible`](crate::collapsible), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`popover`](crate::popover) or a [`menu`](crate::menu), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it. Under a menu it also opens on the downward arrow and draws the caret after what it holds; under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself and its label is muted, a summary the steps it opens into stand under; its `open_mark` replaces either mark, or leaves it out. What its `leading` and `trailing` hold is no part of the trigger.
 pub struct Props {
     /// What the item says, on one line: the name a reader hears it by, drawn unless it has an `icon`.
     #[props(into)]
@@ -36,6 +37,9 @@ pub struct Props {
     /// What sits after the label and its detail, in the ink round the item: an `icon`, a `tag`.
     #[props(default)]
     pub trailing: Children,
+    /// What stands in place of the mark saying it opens something, in a component's `trigger` slot, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Makes the item a link to where it goes, followed on a press or on Enter once `on_press` has run: heard as a link named by its label, and named an external link, with an arrow after what it holds, where it leaves the application.
     #[props(some, into, default)]
     pub to: Option<LinkTarget>,
@@ -73,8 +77,8 @@ let press = {
     }
 };
 let leaves = props.to.as_ref().is_some_and(LinkTarget::leaves);
-let caret = opener.caret();
-let chevron = opener.discloses();
+let discloses = opener.discloses();
+let open_mark = opener.mark(props.open_mark, props.size, MarkBeside::Control);
 let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 let size = props.size;
@@ -106,7 +110,7 @@ let around_control = (pressable && may_run).then_some(Role::Status);
 }
 let ink = {
     let (status, unavailable) = (props.status.clone(), unavailable.clone());
-    move |around: Color| match (status.get(), chevron || unavailable()) {
+    move |around: Color| match (status.get(), discloses || unavailable()) {
         (WorkStatus::Done | WorkStatus::Running, true) => shared::muted(),
         (status, _) => status.ink(around),
     }
@@ -169,9 +173,6 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
     if let Some(detail) = $props.detail
         row_detail text:$detail size:size
     children trailing
-    if caret
-        mark name:Mark::ChevronDown size:size
-    if chevron
-        disclosure_chevron open:(opener.is_open()) size:size
+    children open_mark
     if leaves
         mark name:Mark::External size:size

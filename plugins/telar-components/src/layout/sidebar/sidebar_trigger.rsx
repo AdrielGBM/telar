@@ -15,7 +15,7 @@ pub struct Props {
     /// What a reader calls it, and its tooltip says. `None` (the default) uses the localized `telar_components.toggle_sidebar` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
-    /// What it draws. `None` (the default) is [`Mark::PanelStart`], or [`Mark::PanelEnd`] for a sidebar at the end.
+    /// What it draws, the whole of its face as any button's `icon` is, so it is replaced rather than left out: content of the caller's ([`IconContent::drawn`]) reads whether the sidebar is open from [`SidebarContext::is_open`]. `None` (the default) is [`Mark::PanelStart`], or [`Mark::PanelEnd`] for a sidebar at the end.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
     /// The keys its tooltip shows. `None` (the default) shows the sidebar's own shortcut; an application that binds the sidebar to keys of its own names them here.

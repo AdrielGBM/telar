@@ -1,8 +1,9 @@
 [logic]
 use crate::layout::sidebar::context::SidebarWalk;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, IconContent, IconContentProps, Mark, MarkProps, icon_content, mark};
+use crate::shared::{
+    self, IconContent, IconContentProps, Mark, MarkBeside, MarkProps, icon_content, mark,
+};
 use telar::focus::FocusId;
 use telar::{Color, ConsumedKeys, ControlSize, Key, LinkTarget, NodeId, Role, use_context};
 
@@ -31,6 +32,9 @@ pub(crate) struct Props {
     pub on_key: Option<Handler<fn(Key) -> bool>>,
     #[props(default)]
     pub size: ControlSize,
+    /// What stands in place of the mark saying it opens something.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Kept at its box.
     pub node: RwSignal<Option<NodeId>>,
     #[props(some, default)]
@@ -74,8 +78,15 @@ let leaves = {
     let to = props.to.clone();
     move || to.as_ref().is_some_and(LinkTarget::leaves)
 };
-let caret = opener.caret();
-let chevron = opener.discloses();
+// A caret is as large as the item's icon, and the chevron of the level under it smaller, as the button that opens that level is.
+let open_mark = opener.mark(
+    props.open_mark,
+    match opener.discloses() {
+        true => ControlSize::Small,
+        false => size,
+    },
+    MarkBeside::Control,
+);
 let icon = props.icon.clone();
 let pictured = icon.is_some();
 let node = props.node;
@@ -113,8 +124,5 @@ row grow:1 shrink:1 min_width:0 role:(role.clone()) to:props.to current:$props.c
                     font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
             if leaves()
                 mark name:Mark::External size:size
-            if caret
-                mark name:Mark::ChevronDown size:size
-            if chevron
-                disclosure_chevron open:(opener.is_open()) size:ControlSize::Small
+            children open_mark
             box shrink:0 width:$props.room shown:($props.room > 0.0)

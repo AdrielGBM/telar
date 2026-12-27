@@ -1,8 +1,7 @@
 [logic]
 use crate::navigation::navigation_menu::context::Entry;
-use crate::shared;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
+use crate::shared::{self, MarkBeside};
 use telar::focus::FocusId;
 use telar::{ControlSize, MemberId, NodeId, Rect, RovingGroup};
 
@@ -30,6 +29,9 @@ pub(crate) struct Props {
     /// Runs as the pointer moves over it.
     #[props(some, default)]
     pub on_pointer_move: Option<Handler>,
+    /// What stands in place of its chevron, as [`navigation_menu_item`](crate::navigation_menu_item) says.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Amends the paint of the item.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -47,6 +49,7 @@ let open = {
     let opener = opener.clone();
     memo(move || opener.is_open())
 };
+let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let unavailable = opener.disabled(Reactive::default());
 let answer = opener.on_key();
 let kept = opener.consumes();
@@ -68,4 +71,4 @@ row role:button a11y_label:$props.label current:$props.current disabled:(unavail
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
         color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style
     text "{$props.label}" font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
-    disclosure_chevron open:open size:size
+    children open_mark

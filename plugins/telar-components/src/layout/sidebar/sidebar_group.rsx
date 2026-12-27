@@ -7,7 +7,7 @@ use telar::{ControlSize, NodeId, focus};
 
 /// [`sidebar_item`](crate::sidebar_item)s under one heading: its `label`, with what counts them in `trailing`, a [`tag`](crate::tag) with a name of its own, and an `action` at its end, a small [`button`](crate::button) with an icon that adds one, say, and what it holds under both.
 ///
-/// `collapsible`, its heading is the button that opens and shuts it, its chevron after the words. In a sidebar folded to icons the heading and what stands beside it are out of sight, and an open group shows its items' icons.
+/// `collapsible`, its heading is the button that opens and shuts it, its chevron, or what its `open_mark` holds, after the words. In a sidebar folded to icons the heading and what stands beside it are out of sight, and an open group shows its items' icons.
 ///
 /// A reader hears a group named by its `label`, holding its items, and the heading of a collapsible one as a button, expanded or not and pointing at them. A `label_hidden` group is named so and draws no heading.
 pub struct Props {
@@ -38,6 +38,9 @@ pub struct Props {
     /// A control at the end of the heading: a `button` with an icon, named for what it does to the group. Nothing by default.
     #[props(default, excludes(label_hidden))]
     pub action: Children,
+    /// What stands in place of the mark saying a collapsible group opens, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Its items.
     #[props(default)]
     pub children: Children,
@@ -79,6 +82,7 @@ let heading = {
             SidebarHeadingProps::props()
                 .label(label.clone())
                 .size(size)
+                .open_mark(props.open_mark)
                 .build(),
         )
     })

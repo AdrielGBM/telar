@@ -1,8 +1,7 @@
 [logic]
 use crate::layout::sidebar::context::SidebarWalk;
-use crate::shared;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
+use crate::shared::{self, MarkBeside};
 use telar::focus::FocusId;
 use telar::{ControlSize, use_context};
 
@@ -12,6 +11,9 @@ pub(crate) struct Props {
     pub label: Reactive<String>,
     #[props(default)]
     pub size: ControlSize,
+    /// What stands in place of its chevron.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
 }
 
 let size = props.size;
@@ -23,6 +25,7 @@ let roving = use_context::<SidebarWalk>().filter(|_| opens).map(|walk| {
     let member = walk.0.claim(held, || false, || {}, ());
     (walk.0, member)
 });
+let open_mark = opener.mark(props.open_mark, ControlSize::Small, MarkBeside::Control);
 let press = {
     let opener = opener.clone();
     move |_: Press| opener.press()
@@ -44,7 +47,7 @@ if opens
     row @face role:button a11y_label:$props.label on_press:press roving:roving track_focus_id:held
             hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
         view words
-        disclosure_chevron open:(opener.is_open()) size:ControlSize::Small
+        children open_mark
 else
     row @face a11y:hidden
         view words

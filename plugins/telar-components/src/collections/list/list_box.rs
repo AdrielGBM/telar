@@ -9,8 +9,8 @@ use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, ReadSignal,
-    Rect, RectStyle, Region, RowGroup, RwSignal, Span, StyledContainer, Text, Tone, VirtualList,
-    box_item,
+    Rect, RectStyle, Region, RowGroup, RwSignal, Span, StyledContainer, Template, Text, Tone,
+    VirtualList, box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
@@ -19,7 +19,6 @@ use crate::EmptyContent;
 use crate::collections::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::hover::PointerTrail;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
@@ -43,7 +42,7 @@ const OVERSCAN: usize = 4;
 ///
 /// An option of a list box can hold nothing a reader presses, so a list with a row that does is a grid, each row a row of a cell named by its item's label. An item with a `to` holds a link in that cell: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses the row and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
 ///
-/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end, a row naming the workspace a menu switches between, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron). There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end, a row naming the workspace a menu switches between, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron), or what the list's `open_mark` holds in place of either. There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). Once a row holds an action the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
 #[derive(Props)]
@@ -70,6 +69,9 @@ pub struct ListProps<K: RowKey> {
     /// What a reader calls the list: "Layers", "Recent files".
     #[props(into)]
     pub label: Reactive<String>,
+    /// What stands in place of the mark saying each row opens something, in a component's `trigger` slot, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// What the list shows while it has no rows: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as the last row goes. Nothing written (the default) shows one titled by the localized `telar_components.nothing_to_show` message.
     #[props(default)]
     pub empty: EmptyContent,
@@ -87,6 +89,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         size,
         wrap,
         label,
+        open_mark,
         empty,
     } = props;
     empty.check()?;
@@ -112,6 +115,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         selection,
         on_activate,
         opener,
+        open_mark,
         size,
         wrap,
         label,
@@ -131,6 +135,7 @@ struct Setup<K: RowKey> {
     selection: Selection<K>,
     on_activate: Option<Handler<fn(K)>>,
     opener: TriggerMember,
+    open_mark: Template<Reactive<bool>>,
     size: ControlSize,
     wrap: bool,
     label: Reactive<String>,
@@ -196,7 +201,7 @@ fn built<K: RowKey>(
         );
         let options = Options::new(
             state,
-            Host::List(setup.opener.clone()),
+            Host::List(setup.opener.clone(), setup.open_mark),
             Reactive::default_to(|| Tone::Ink),
             shape,
         );
@@ -249,8 +254,8 @@ fn built<K: RowKey>(
 
 /// The host a list box's options are shown in, which says what a press on one does and how the row the cursor rests on is drawn.
 pub(crate) enum Host<K: 'static> {
-    /// A list, which holds the keyboard itself: a press chooses the row as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its rows is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts.
-    List(TriggerMember),
+    /// A list, which holds the keyboard itself: a press chooses the row as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its rows is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts, and draws the mark saying so or what the template builds in its place.
+    List(TriggerMember, Template<Reactive<bool>>),
     /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor goes where the mouse moves, its row wearing the pointer's wash as well as the ring.
     Dropped(Picking<K>),
 }
@@ -458,7 +463,7 @@ impl<K: RowKey> Options<K> {
         };
         if let Some(i) = at
             && self.state.choose(rows, i, gesture)
-            && let Host::List(opener) = &self.host
+            && let Host::List(opener, _) = &self.host
             && !opener.disabled(Reactive::default())()
         {
             opener.press();
@@ -605,7 +610,7 @@ impl<K: RowKey> Options<K> {
     /// Reads whether a row that is `own` disabled is unavailable: while it says so, or while the component whose `trigger` slot the list stands in makes its trigger so.
     fn disabled(&self, own: Reactive<bool>) -> Reactive<bool> {
         match &self.host {
-            Host::List(opener) => Reactive::of(opener.disabled(own)),
+            Host::List(opener, _) => Reactive::of(opener.disabled(own)),
             Host::Dropped(_) => own,
         }
     }
@@ -668,7 +673,7 @@ impl<K: RowKey> Options<K> {
         stop: &RowCell<RowId<K>>,
         row: StyledContainer,
     ) -> StyledContainer {
-        if matches!(self.host, Host::List(_)) {
+        if matches!(self.host, Host::List(..)) {
             return row;
         }
         let over = Rc::new(Cell::new(false));
@@ -706,7 +711,7 @@ impl<K: RowKey> Options<K> {
     fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn(Press) + 'static {
         let (options, id) = (self.clone(), id.clone());
         move |press| match &options.host {
-            Host::List(opener) => {
+            Host::List(opener, _) => {
                 let stop = RowCell::content(id.clone());
                 options.state.put_cursor(&stop);
                 options
@@ -746,7 +751,7 @@ impl<K: RowKey> Options<K> {
         if let Some(focus_id) = built.focus_id() {
             self.state.built().track(stop, focus_id);
         }
-        if let Host::List(opener) = &self.host {
+        if let Host::List(opener, _) = &self.host {
             opener.claim(signal(built.focus_id()));
         }
     }
@@ -977,26 +982,9 @@ impl<K: RowKey> Options<K> {
             )?);
         }
         drawn.extend(TriggerMember::slot(&trailing).build()?);
-        if let Host::List(opener) = &self.host
-            && opener.caret()
-        {
-            drawn.push(shared::drawn_mark(
-                size,
-                shared::MarkBeside::Control,
-                || Mark::ChevronDown,
-                |text| text.color,
-            )?);
-        }
-        if let Host::List(opener) = &self.host
-            && opener.discloses()
-        {
-            let opener = opener.clone();
-            drawn.push(disclosure_chevron(
-                DisclosureChevronProps::props()
-                    .open(Reactive::of(move || opener.is_open()))
-                    .size(size)
-                    .build(),
-            )?);
+        if let Host::List(opener, open_mark) = &self.host {
+            let mark = opener.mark(*open_mark, size, shared::MarkBeside::Control);
+            drawn.extend(mark.build()?);
         }
         if leaves {
             drawn.push(shared::drawn_mark(

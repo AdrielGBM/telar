@@ -2,11 +2,10 @@
 use std::rc::Rc;
 
 use crate::layout::card::card_press::{CardPressProps, card_press, washed};
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, IconContent, Mark, MarkProps, mark};
+use crate::shared::{self, IconContent, Mark, MarkBeside, MarkProps, mark};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -47,7 +46,7 @@ pub struct CardTokens {
 ///
 /// With `to` or `on_press` the whole card is pressed: a press anywhere on it that nothing inside it takes goes where `to` points or runs `on_press`, it takes the hover wash under the pointer and draws the focus ring round itself, and a reader hears one control, a link or a button named by its title and described by its description, where a card that is not pressed is a section with a heading. The controls in its `action`, its body and its footer stay pressed on their own, each its own Tab stop after the card's. A `ghost` card pressed as a whole keeps the padding of the others, so its wash and its ring stand clear of what it holds.
 ///
-/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer) or a [`collapsible`](crate::collapsible), it is pressed as a whole too and joins it as every control there does ([`TriggerMember`]): a button by its title that opens and shuts what the component shows, before its own `on_press` runs, heard expanded while that is open; under a menu it also opens on the downward arrow and draws the mark that says it drops something, and under a collapsible the [`disclosure_chevron`](crate::disclosure_chevron). What its slots hold is no part of the trigger ([`TriggerMember::slot`]).
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer) or a [`collapsible`](crate::collapsible), it is pressed as a whole too and joins it as every control there does ([`TriggerMember`]): a button by its title that opens and shuts what the component shows, before its own `on_press` runs, heard expanded while that is open; under a menu it also opens on the downward arrow and draws the mark that says it drops something, and under a collapsible the [`disclosure_chevron`](crate::disclosure_chevron), or what its `open_mark` holds in place of either. What its slots hold is no part of the trigger ([`TriggerMember::slot`]).
 pub struct Props {
     /// The card's heading, over its body, and the name a reader hears the card by: a section's, or the control's when it is pressed as a whole, which cannot be built without one. `None` (the default) draws no heading and leaves the card unnamed.
     #[props(some, into, default)]
@@ -75,6 +74,9 @@ pub struct Props {
     /// What acts on the card as a whole, a [`button`](crate::button) or a [`tag`](crate::tag), set at the end of its title and description, level with their top. Each control there is pressed on its own, even on a card pressed as a whole. Nothing by default.
     #[props(default)]
     pub action: Children,
+    /// What stands in place of the mark saying it opens something, in a component's `trigger` slot, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// A picture of what the card shows, an `image` or any box, laid edge to edge across the card's top, above its title, and cut to its top corners. Nothing by default.
     #[props(default)]
     pub cover: Children,
@@ -118,8 +120,18 @@ if pressed && props.title.is_none() {
 let unavailable = opener.disabled(props.disabled.clone());
 let answer = opener.on_key();
 let kept = opener.consumes();
-let caret = opener.caret();
-let chevron = opener.discloses();
+let open_mark = {
+    let mark = opener.mark(props.open_mark, props.size, MarkBeside::Control);
+    Children::new(move || match mark.build()? {
+        mark if mark.is_empty() => Ok(mark),
+        mark => {
+            let beside_the_words = LayoutStyle::row()
+                .shrink(0.0)
+                .align_self(AlignItems::CENTER);
+            Ok(vec![box_item(Container::new(beside_the_words, mark)?)])
+        }
+    })
+};
 let press = {
     let (opener, on_press, loading) = (
         opener.clone(),
@@ -256,12 +268,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                     text "{$description}" color:(shared::muted()) a11y:hidden
                                 else
                                     text "{$description}" color:(shared::muted())
-                        if caret
-                            row shrink:0 align_self:center
-                                mark name:Mark::ChevronDown size:size
-                        if chevron
-                            row shrink:0 align_self:center
-                                disclosure_chevron open:(opener.is_open()) size:size
+                        children open_mark
                         if props.action.is_handed()
                             row shrink:0 gap:(shared::gap_sm(size))
                                 children action

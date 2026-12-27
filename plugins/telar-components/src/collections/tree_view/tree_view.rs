@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, ChildSlot, Clip, ClippedItem,
+    Accessible, AlignItems, Border, BorderRadius, BoxText, ChildSlot, Children, Clip, ClippedItem,
     ConsumedKeys, Container, Declared, Direction, DropPlace, FocusRing, Handler, JustifyContent,
     Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy,
     Props, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, StyledContainer,
@@ -27,6 +27,7 @@ use crate::shared;
 use crate::shared::collection::{
     Collection, CollectionState, Ends, Entry, KeyboardOn, RowCell, RowPart,
 };
+use crate::shared::disclosure_chevron::open_mark_or;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
@@ -280,7 +281,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// A branch opening opens the height of the rows it shows, children loaded as it opens included, and shutting it shuts that height again, at the pace a [`collapsible`](crate::collapsible) keeps, the rows below moving along. The keyboard walks the rows at once meanwhile, a row shutting is out of reach, and a change of more rows than the view shows, every branch opened at once say, comes at once, as everything does under reduced motion.
 ///
-/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node, and at its end the control [`action`](Self::action) builds of it. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard. Handed an [`action`](Self::action), the tree is a tree grid: the row holds a cell named by its node's label, with the chevron, the checkbox and what the row draws, and the cell of the action, heard by the action's own name.
+/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, or what [`open_mark`](Self::open_mark) holds in its place, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node, and at its end the control [`action`](Self::action) builds of it. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard. Handed an [`action`](Self::action), the tree is a tree grid: the row holds a cell named by its node's label, with the chevron, the checkbox and what the row draws, and the cell of the action, heard by the action's own name.
 ///
 /// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate). In a tree grid the cursor keeps its cell from row to row: Right on a node's cell opens a shut branch and otherwise goes on to the action, Left comes back from the action and on a node's cell shuts or climbs as in a tree, Home and End go to the node's cell and the action, and Ctrl or Command with them to the first and the last row.
 ///
@@ -333,6 +334,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// What a row draws of its node after its indent, chevron and checkbox, built for each row on screen from that row's node: an icon before the label, a tag after it. Not handed (the default), a row draws its node's label and detail.
     #[props(default)]
     pub row: Template<TreeNode<K>>,
+    /// What stands in place of the mark saying a branch opens and shuts, built from whether that is open now: an `icon` that is one while it is and another while it is not (`slot:"open_mark" with:open`), set where the mark stands and hidden from readers as it is. A press where it stands opens and shuts the branch, the mark left out or not, and the spinner of a branch loading what it holds stands there all the same. Not handed (the default), the mark is the catalog's; [`Template::empty`](telar::Template::empty) leaves it out.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// A control the caller acts on a row's node with, built for each row on screen from that row's node and set at the row's end: a "Show" toggle, a remove button. A tree handed one is a tree grid, each row a row of its node's cell and its action's, and stays the one Tab stop: the arrows reach the action, which a reader hears by its own name and Enter or Space presses. It brings its own name, behavior and pointer target, the whole of its cell pressing it; a press on it neither chooses the row nor moves the cursor. Not handed (the default), a row holds none.
     #[props(default)]
     pub action: Template<TreeNode<K>>,
@@ -369,6 +373,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         select_branches,
         row,
         action,
+        open_mark,
         drag,
         wrap,
         label,
@@ -441,6 +446,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             drag,
             template: row,
             action,
+            open_mark,
         });
         if let Some(menu) = &tree.menu {
             let answering = Rc::downgrade(&tree);
@@ -725,6 +731,7 @@ struct Tree<K: RowKey> {
     drag: Option<Rc<dyn Dragging<K>>>,
     template: Template<TreeNode<K>>,
     action: Template<TreeNode<K>>,
+    open_mark: Template<Reactive<bool>>,
     columns: Rc<ActionColumns<Rc<Row<K>>>>,
 }
 
@@ -1616,16 +1623,26 @@ fn caret<K: RowKey>(
             .align(AlignItems::CENTER)
             .justify(JustifyContent::CENTER)
     };
+    let own = Children::one(move || {
+        shared::drawn_mark(size, shared::MarkBeside::Control, point.clone(), |text| {
+            text.color.faded(shared::QUIET_ALPHA)
+        })
+    });
+    let open = {
+        let (tree, id) = (tree.clone(), row.id.clone());
+        Reactive::of(move || tree.is_open(&id))
+    };
+    let mark = open_mark_or(tree.open_mark, open, true, own);
     let chevron = shared::shown_while(
         {
             let loading = loading.clone();
             move || !loading()
         },
         centered(),
-        move || {
-            shared::drawn_mark(size, shared::MarkBeside::Control, point.clone(), |text| {
-                text.color.faded(shared::QUIET_ALPHA)
-            })
+        // Handed and building nothing, the column stands empty as a leaf's does.
+        move || match mark.build()?.pop() {
+            Some(mark) => Ok(mark),
+            None => Ok(box_item(Container::new(LayoutStyle::row(), vec![])?)),
         },
     )?;
     let spinning = shared::shown_while(loading, centered(), move || {

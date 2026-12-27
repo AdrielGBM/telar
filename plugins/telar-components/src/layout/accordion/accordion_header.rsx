@@ -1,8 +1,7 @@
 [logic]
 use crate::layout::accordion::accordion_item::AccordionTokens;
-use crate::shared;
-use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
+use crate::shared::{self, MarkBeside};
 use telar::focus::FocusId;
 use telar::{Binding, ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup};
 
@@ -33,6 +32,9 @@ pub(crate) struct Props {
     /// What stands before the title.
     #[props(default)]
     pub leading: Children,
+    /// What stands in place of its chevron, as [`accordion_item`](crate::accordion_item) says.
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
     /// Amends the paint of the header.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -52,7 +54,7 @@ let open = {
     memo(move || opener.is_open())
 };
 let unavailable = opener.disabled(Reactive::default());
-let discloses = opener.discloses();
+let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let press = {
     let on_open = props.on_open.clone();
     move || {
@@ -81,5 +83,4 @@ col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_w
             if let Some(description) = $props.description
                 col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
                     text "{$description}"
-        if discloses
-            disclosure_chevron open:open size:size
+        children open_mark

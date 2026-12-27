@@ -4,9 +4,12 @@ use std::rc::Rc;
 
 use telar::focus::{self, FocusId, Role};
 use telar::{
-    Binding, Children, CloseCause, CloseRequest, ConsumedKeys, Handler, HasPopup, Key, Membership,
-    Reactive, RwSignal, effect, signal, use_membership,
+    Binding, Children, CloseCause, CloseRequest, ConsumedKeys, ControlSize, Handler, HasPopup, Key,
+    Membership, Reactive, RwSignal, Template, effect, signal, use_membership,
 };
+
+use super::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron, open_mark_or};
+use super::{Mark, MarkBeside, drawn_mark};
 
 /// The membership a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`command_menu`](crate::command_menu), a [`collapsible`](crate::collapsible) or a [`navigation_menu_item`](crate::navigation_menu_item) builds its `trigger` slot with, which a control there joins through [`TriggerMember`] alone.
 #[derive(Clone, Membership)]
@@ -166,10 +169,10 @@ impl TriggerContext {
 /// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is. In a menu bar the control is heard as one of its menu items ([`role`](Self::role)) and drawn held while its menu shows ([`held`](Self::held)).
 /// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
 /// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
-/// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it, and [`discloses`](Self::discloses) whether it draws the disclosure chevron that says it shows something in place.
+/// - **Marked.** The control draws what [`mark`](Self::mark) builds after what it holds: the mark that says it drops something under it or shows something in place, or what its caller hands it in an `open_mark` slot of its own.
 /// - **Holding.** What the control holds in slots of its own, an icon before its words or a remove button in a tag's `action`, is built through [`slot`](Self::slot), outside the trigger: a control set there opens nothing and draws no mark of the trigger's, and its press is its own alone.
 ///
-/// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys, caret or chevron of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
+/// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys and no mark of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
 #[derive(Clone)]
 pub struct TriggerMember(Option<TriggerContext>);
 
@@ -268,14 +271,38 @@ impl TriggerMember {
             .is_some_and(|TriggerContext(opener)| opener.in_bar && opener.open.get())
     }
 
-    /// Whether the control draws the mark that says it drops something under it, as it does in a menu's trigger.
-    pub fn caret(&self) -> bool {
-        self.marked() == Some(Marked::Caret)
-    }
-
-    /// Whether the control shows and hides what it opens in place, pushing what follows, as in a collapsible's trigger, and so draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself, pointing as [`is_open`](Self::is_open) says.
+    /// Whether the control shows and hides what it opens in place, pushing what follows, as in a collapsible's trigger.
     pub fn discloses(&self) -> bool {
         self.marked() == Some(Marked::Chevron)
+    }
+
+    /// The mark the control draws after what it holds to say it opens something, as large as an icon of `size` `beside` its words: a caret where that drops under it, as a menu does, the [`disclosure_chevron`](crate::disclosure_chevron) where it shows in place, and none where it is an overlay that does neither.
+    ///
+    /// `open_mark`, the control's slot of that name, stands in its place wherever the control opens anything, built from whether it is open now, in the mark's ink and on the control's first line; handed and building nothing, as [`Template::empty`] does, it leaves the mark out. Nothing at all outside a `trigger` slot. What it holds is hidden from readers, who hear whether the control is expanded, and is no part of the trigger, as [`slot`](Self::slot) says.
+    pub fn mark(
+        &self,
+        open_mark: Template<Reactive<bool>>,
+        size: ControlSize,
+        beside: MarkBeside,
+    ) -> Children {
+        let Some(marked) = self.marked() else {
+            return Children::default();
+        };
+        let open = {
+            let opener = self.clone();
+            Reactive::of(move || opener.is_open())
+        };
+        let own = match marked {
+            Marked::Nothing => Children::default(),
+            Marked::Caret => Children::one(move || {
+                drawn_mark(size, beside, || Mark::ChevronDown, |text| text.color)
+            }),
+            Marked::Chevron => Children::one(move || {
+                let chevron = DisclosureChevronProps::props().open(open).size(size);
+                disclosure_chevron(chevron.beside(beside).build())
+            }),
+        };
+        open_mark_or(open_mark, open, marked == Marked::Chevron, own)
     }
 
     /// What a control in a `trigger` slot holds in `content`, one of its own slots, built where the trigger is not in force, so a control the caller sets there is no second control that opens what the component shows. The same recipe outside a `trigger` slot.
