@@ -132,6 +132,26 @@ fn an_item_on_its_own_is_words_named_by_its_label_and_described_by_its_detail() 
 }
 
 #[test]
+fn a_detail_known_only_once_the_work_is_done_is_drawn_and_heard_from_then_on() {
+    let took = signal(None::<String>);
+    let mounted = Mounted::new(|| {
+        activity_item(
+            ActivityItemProps::props()
+                .label("Ran the export")
+                .detail(took)
+                .build(),
+        )
+    });
+    assert_eq!(mounted.heard("Ran the export").description, None);
+    let inks = mounted.inks().len();
+    took.set(Some("2.1 s".to_string()));
+    mounted.settle();
+    let heard = mounted.heard("Ran the export").description;
+    assert_eq!(heard.as_deref(), Some("2.1 s"));
+    assert_eq!(mounted.inks().len(), inks + 1);
+}
+
+#[test]
 fn an_item_drawn_as_an_icon_is_a_picture_named_by_its_label() {
     let mounted = Mounted::new(|| {
         activity_item(

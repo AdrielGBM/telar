@@ -22,8 +22,8 @@ pub struct Props {
     #[props(into)]
     pub label: Reactive<String>,
     /// Words after the label, quiet, never cut: a count, a duration, a diff stat. A reader hears them as the item's description. `None` (the default) draws none.
-    #[props(some, into, default)]
-    pub detail: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub detail: Reactive<Option<String>>,
     /// Drawn in place of the label, which a tooltip then shows and which stays its name: an icon, `set:name` (`icon:"lucide:check"`), or one of the catalog's marks.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
@@ -121,7 +121,7 @@ let read_alone = move |live: bool| match (live, pictured) {
 };
 let described = {
     let detail = props.detail.clone();
-    move || detail.as_ref().map(Reactive::get)
+    move || detail.get()
 };
 
 [style]
@@ -166,8 +166,8 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
         else
             text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_size:(size.text_scale())em
                     shimmer:(running())
-    if let Some(detail) = props.detail.clone()
-        row_detail text:detail size:size
+    if let Some(detail) = $props.detail
+        row_detail text:$detail size:size
     children trailing
     if caret
         mark name:Mark::ChevronDown size:size
