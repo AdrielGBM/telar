@@ -473,12 +473,19 @@ impl OverlaySink for OverlaySinkImpl {
 
     fn dispatch(&self, event: &Event) -> EventResult {
         let result = self.dispatch_to_content(event);
-        if self.holds != Holds::OwnBoxes || result == EventResult::Handled {
+        if self.holds == Holds::Surface {
             return result;
         }
         let Some((x, y)) = event.point().map(|(x, y)| (x as f32, y as f32)) else {
             return result;
         };
+        // A box answers the move that takes the pointer off it as well, and that one is for whatever it lands on.
+        if event.leaving().is_some() && !self.covers(x, y) {
+            return EventResult::Ignored;
+        }
+        if self.holds == Holds::Nothing || result == EventResult::Handled {
+            return result;
+        }
         if self.covers(x, y) {
             return EventResult::Handled;
         }

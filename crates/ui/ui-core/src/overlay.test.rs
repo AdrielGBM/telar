@@ -479,6 +479,52 @@ fn click_through_overlay_lets_background_tap_through() {
     );
 }
 
+/// Moves the pointer onto the panel `over` makes a layer of, then off it, and checks that each move is the hover of the box it lands on.
+fn assert_the_move_off_reaches_the_page(over: impl FnOnce(crate::StyledContainer) -> Overlay) {
+    reset_layout_runtime();
+    let hovered = |side: f32| {
+        let shown = signal(false);
+        let made = crate::StyledContainer::new(
+            LayoutStyle::new().width(side).height(side),
+            |_| renderer_core::RectStyle::default(),
+            vec![],
+        );
+        (made.unwrap().on_hover(move |on| shown.set(on)), shown)
+    };
+    let ((page, on_page), (panel, on_panel)) = (hovered(400.0), hovered(100.0));
+    let root = Container::new(
+        LayoutStyle::new().flex_column().width(400.0).height(400.0),
+        vec![Box::new(page), Box::new(over(panel))],
+    )
+    .unwrap();
+    lay_out_window(root.layout_node());
+    let mut tree = ComponentList::new(root);
+    let _ = tree.commands();
+    let mut moved = |x: f64, y: f64| {
+        let source = PointerSource::Mouse;
+        route(&mut tree, &Event::PointerMoved { x, y, source });
+        (on_page.peek(), on_panel.peek())
+    };
+    assert_eq!(moved(50.0, 50.0), (false, true));
+    assert_eq!(moved(200.0, 200.0), (true, false));
+}
+
+#[test]
+fn the_move_off_a_click_through_layer_reaches_what_it_lands_on() {
+    assert_the_move_off_reaches_the_page(|panel| {
+        Overlay::click_through(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap()
+    });
+}
+
+#[test]
+fn the_move_off_a_modeless_layer_reaches_what_it_lands_on() {
+    assert_the_move_off_reaches_the_page(|panel| {
+        let content = || Ok(vec![Box::new(panel) as Box<dyn LayoutItem>]);
+        let close = |_: CloseRequest| {};
+        Overlay::disclosed(LayoutStyle::new(), close, PressAway::Holds, content).unwrap()
+    });
+}
+
 /// `content` set below `trigger`, a gap away.
 fn anchored_below(trigger: NodeId, content: crate::StyledContainer) -> crate::StyledContainer {
     content
