@@ -122,3 +122,58 @@ fn a_play_span_comes_back_minus_the_indent_the_transpiler_added() {
         })
     );
 }
+
+/// Every name a `[logic]` line holds, wherever the transpiler copies the line to: a `use` it puts an attribute before, an item, a field of `Props` whose default it moves, a statement of the body, a signal it keeps across a reload. A name the generated line does not hold where the author's does widens to the line rather than to other text.
+#[test]
+fn a_name_on_any_logic_line_comes_back_to_itself() {
+    let rsx = "[logic]\nuse kit::{First, second_thing};\npub(crate) use kit::third as fourth;\n\nconst LIMIT: usize = ceiling();\n\n/// What it takes.\npub struct Props {\n    #[props(into)]\n    pub heading: Reactive<Caption>,\n    pub width_kept: Pixels = narrowest(),\n}\n\nlet chosen = signal(starting_at(LIMIT));\nlet shown = {\n    let inner = chosen;\n    wrapped(inner)\n};\n\n[view]\ncol\n    text \"x\"\n";
+    let document = telar_parser::parse(rsx).unwrap();
+    let imports = crate::style_import::ResolvedImports::unresolvable(&document.style);
+    for hot_reload in [false, true] {
+        let out = crate::codegen::transpile(crate::codegen::TranspileInput {
+            document: &document,
+            source: rsx,
+            component_name: "demo",
+            theme_type: None,
+            assets: None,
+            prelude: &[],
+            library: false,
+            hot_reload,
+            rsx_path: None,
+            imports: &imports,
+        })
+        .unwrap();
+        let map = SourceMap::new(out.source_map, out.expr_spans);
+        for name in [
+            "First",
+            "second_thing",
+            "third",
+            "fourth",
+            "ceiling",
+            "heading",
+            "Caption",
+            "width_kept",
+            "Pixels",
+            "starting_at",
+            "wrapped",
+        ] {
+            let at = out
+                .rust_code
+                .find(name)
+                .unwrap_or_else(|| panic!("`{name}` is not in:\n{}", out.rust_code));
+            let found = map
+                .locate(&out.rust_code, at as u32, (at + name.len()) as u32, rsx)
+                .unwrap_or_else(|| panic!("`{name}` came from no line"));
+            let RsxSpan::Exact { start, end } = found else {
+                panic!("`{name}` widened to {found:?} in:\n{}", out.rust_code);
+            };
+            assert_eq!(&rsx[start as usize..end as usize], name);
+        }
+        let renamed = out.rust_code.find("DemoProps {").unwrap() as u32;
+        assert_eq!(
+            map.locate(&out.rust_code, renamed, renamed + 9, rsx),
+            Some(RsxSpan::Line(7)),
+            "a name the author did not write"
+        );
+    }
+}

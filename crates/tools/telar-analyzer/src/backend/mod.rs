@@ -25,11 +25,11 @@ use crate::project::ProjectInfo;
 use crate::ra::Analyzer;
 use crate::rpc::OutgoingSender;
 use crate::store::Store;
-use crate::text::{ident_at, name_range};
+use crate::text::{ident_at, name_range, offset_to_position};
 use telar_transpiler::is_builtin_tag;
 
-use mapping::{full_document_range, leading_ws_utf16, map_definition_targets};
-use telar_transpiler::nth_line;
+use mapping::{full_document_range, locate, map_definition_targets};
+use telar_transpiler::{RsxSpan, nth_line};
 
 mod lifecycle;
 mod mapping;
@@ -905,15 +905,20 @@ impl Backend {
             ) {
                 continue;
             }
-            let gen_line_text = nth_line(&target.code, raw.line as usize).unwrap_or("");
-            let rsx_line_text = nth_line(&source, rsx_line as usize).unwrap_or("");
-            let delta =
-                leading_ws_utf16(gen_line_text).saturating_sub(leading_ws_utf16(rsx_line_text));
+            let at = Position {
+                line: raw.line,
+                character: raw.col,
+            };
+            let Some(RsxSpan::Exact { start, .. }) = locate(
+                &target.map,
+                Range { start: at, end: at },
+                &target.code,
+                &source,
+            ) else {
+                continue;
+            };
             out.push(InlayHint {
-                position: Position {
-                    line: rsx_line,
-                    character: raw.col.saturating_sub(delta),
-                },
+                position: offset_to_position(&source, start as usize),
                 label: InlayHintLabel::String(raw.label),
                 kind: raw.kind,
                 text_edits: None,

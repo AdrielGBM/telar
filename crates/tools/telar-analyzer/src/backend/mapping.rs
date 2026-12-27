@@ -244,7 +244,12 @@ fn reverse_map_current_file(
 }
 
 /// [`SourceMap::locate`] against an LSP range, which carries UTF-16 columns rather than the byte offsets the map is written in. A range whose start does not convert falls back to its line.
-fn locate(map: &SourceMap, gen_range: Range, gen_code: &str, rsx_source: &str) -> Option<RsxSpan> {
+pub(crate) fn locate(
+    map: &SourceMap,
+    gen_range: Range,
+    gen_code: &str,
+    rsx_source: &str,
+) -> Option<RsxSpan> {
     let Some(byte_start) =
         crate::text::byte_offset(gen_code, gen_range.start.line, gen_range.start.character)
     else {
@@ -256,14 +261,6 @@ fn locate(map: &SourceMap, gen_range: Range, gen_code: &str, rsx_source: &str) -
     let byte_end = crate::text::byte_offset(gen_code, gen_range.end.line, gen_range.end.character)
         .unwrap_or(byte_start);
     map.locate(gen_code, byte_start as u32, byte_end as u32, rsx_source)
-}
-
-/// The `n`-th line of `text` (0-based), without its trailing newline. Width (UTF-16 code units) of the leading space/tab run of `line`. Used by the inlay-hint path, which carries a bare position rather than a range and so cannot go through [`SourceMap::locate`].
-pub(crate) fn leading_ws_utf16(line: &str) -> u32 {
-    line.chars()
-        .take_while(|c| *c == ' ' || *c == '\t')
-        .map(|c| c.len_utf16() as u32)
-        .sum()
 }
 
 /// Builds the range covering all of `source`, used to replace the whole document with its formatted form. Character offsets are UTF-16 code units, per LSP.

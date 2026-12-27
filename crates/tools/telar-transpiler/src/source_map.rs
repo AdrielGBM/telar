@@ -87,7 +87,7 @@ impl SourceMap {
 
     /// Maps a byte range in the generated Rust back onto the `.rsx`.
     ///
-    /// Three outcomes, and the difference between the last two is the whole point. A verbatim `[view]` fragment maps byte for byte through its [`ExprSpan`]. A `[logic]` line maps by line plus the indentation the transpiler added, which holds because both are copied 1:1. Anything else in `[view]` widens to its line. A generated line with no origin at all — boilerplate — maps to nothing.
+    /// Three outcomes, and the difference between the last two is the whole point. A verbatim `[view]` fragment maps byte for byte through its [`ExprSpan`]. A `[logic]` line is copied under an indentation or an attribute, with a call or a name of it rewritten, so what a span covers there is found by its text and what surrounds it, and one covering text the author did not write widens to its line. Anything else in `[view]` widens to its line. A generated line with no origin at all — boilerplate — maps to nothing.
     pub fn locate(
         &self,
         generated: &str,
@@ -116,22 +116,80 @@ impl SourceMap {
             return Some(RsxSpan::Line(rsx_line));
         }
 
-        let Some(rsx_line_start) = line_start(rsx, rsx_line as usize) else {
-            return Some(RsxSpan::Line(rsx_line));
+        let exact = || {
+            let rsx_line_start = line_start(rsx, rsx_line as usize)?;
+            let line = nth_line(generated, gen_line)?;
+            let within = |offset: u32| (offset as usize - gen_line_start).min(line.len());
+            let copied = copy_of(
+                line,
+                within(gen_start)..within(gen_end.max(gen_start)),
+                nth_line(rsx, rsx_line as usize)?,
+            )?;
+            Some(RsxSpan::Exact {
+                start: (rsx_line_start + copied.at) as u32,
+                end: (rsx_line_start + copied.at + copied.len) as u32,
+            })
         };
-        // Leading whitespace is spaces and tabs, so its byte width is also its column count.
-        let delta = leading_ws(&generated[gen_line_start..])
-            .saturating_sub(leading_ws(&rsx[rsx_line_start..]));
-        let rsx_line_end = rsx_line_start + nth_line(rsx, rsx_line as usize).map_or(0, str::len);
-        let shift = |offset: u32| {
-            let column = (offset as usize).saturating_sub(gen_line_start);
-            (rsx_line_start + column.saturating_sub(delta)).min(rsx_line_end) as u32
-        };
-        Some(RsxSpan::Exact {
-            start: shift(gen_start),
-            end: shift(gen_end.max(gen_start)),
-        })
+        Some(exact().unwrap_or(RsxSpan::Line(rsx_line)))
     }
+
+    /// Where byte `offset` of a `[logic]` or `[play]` line of the `.rsx` stands in the generated Rust: on the line, of those that came from it, that holds the most of what is written around it. `None` for a line that generated none.
+    pub fn generated_offset(&self, generated: &str, rsx: &str, offset: usize) -> Option<usize> {
+        let (rsx_line, rsx_line_start) = line_at(rsx, offset as u32)?;
+        let written = nth_line(rsx, rsx_line)?;
+        let at = (offset - rsx_line_start).min(written.len());
+        let mut best: Option<(Copied, usize)> = None;
+        let mut line_start = 0;
+        for (index, line) in generated.split_inclusive('\n').enumerate() {
+            let text = line.strip_suffix('\n').unwrap_or(line);
+            if self.lines.get(index).copied().flatten() == Some(rsx_line as u32)
+                && let Some(copied) = copy_of(written, at..at, text)
+                && best
+                    .as_ref()
+                    .is_none_or(|(held, _)| copied.context > held.context)
+            {
+                best = Some((copied, line_start));
+            }
+            line_start += line.len();
+        }
+        best.map(|(copied, line_start)| line_start + copied.at)
+    }
+}
+
+/// Where a line holds text of the line it was copied from or to, and how much of what surrounds it there it holds too.
+struct Copied {
+    at: usize,
+    len: usize,
+    context: usize,
+}
+
+/// `line[range]` in `other`, the line it was copied from or to. The transpiler writes attributes and indentation before a line of `[logic]` and rewrites a call or a name inside one, so the text is found by what stands around it rather than at an offset. `None` when `other` does not hold it, or holds it twice with as much around each.
+fn copy_of(line: &str, range: std::ops::Range<usize>, other: &str) -> Option<Copied> {
+    let text = line.get(range.clone())?;
+    let (before, after) = (&line[..range.start], &line[range.end..]);
+    let shared = |at: usize| {
+        let ahead = before.bytes().rev().zip(other[..at].bytes().rev());
+        let behind = after.bytes().zip(other[at + text.len()..].bytes());
+        ahead.take_while(|(a, b)| a == b).count() + behind.take_while(|(a, b)| a == b).count()
+    };
+    let mut best: Option<Copied> = None;
+    let mut is_one = false;
+    for (at, _) in other.match_indices(text) {
+        let context = shared(at);
+        let held = best.as_ref().map(|copied| copied.context);
+        // A caret among spaces is as far from the text after it on either line.
+        if held.is_none_or(|held| context > held || text.is_empty() && context == held) {
+            is_one = true;
+            best = Some(Copied {
+                at,
+                len: text.len(),
+                context,
+            });
+        } else if held == Some(context) {
+            is_one = false;
+        }
+    }
+    best.filter(|_| is_one)
 }
 
 /// The 0-based line containing `offset`, and that line's own byte start. `None` past the end of `text`.
@@ -161,13 +219,6 @@ pub fn nth_line(text: &str, n: usize) -> Option<&str> {
     text.split_inclusive('\n')
         .nth(n)
         .map(|line| line.strip_suffix('\n').unwrap_or(line))
-}
-
-/// Byte width of the leading space/tab run at the start of `text`.
-fn leading_ws(text: &str) -> usize {
-    text.bytes()
-        .take_while(|b| *b == b' ' || *b == b'\t')
-        .count()
 }
 
 #[cfg(test)]

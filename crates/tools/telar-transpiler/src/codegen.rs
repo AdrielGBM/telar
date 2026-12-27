@@ -173,15 +173,19 @@ fn write_field(
         .iter()
         .partition(|attribute| attribute.kind == AttributeKind::Doc);
     for doc in docs {
-        lifted.injected(&written(doc));
+        lifted.injected(&written(doc), None);
     }
     let has_options = attributes
         .iter()
         .any(|attribute| matches!(attribute.kind, AttributeKind::Props { .. }));
+    let field_line = line_of(logic, field.at);
     match &field.default {
         _ if has_options => {}
-        Some(value) => lifted.injected(&format!("    #[props(default = {value})]")),
-        None if is_defaulted => lifted.injected("    #[props(default)]"),
+        Some(value) => lifted.line(
+            &format!("    #[props(default = {value})]"),
+            Some(field_line),
+        ),
+        None if is_defaulted => lifted.line("    #[props(default)]", None),
         None => {}
     }
     for attribute in attributes {
@@ -199,11 +203,11 @@ fn write_field(
             }
             _ => written(attribute),
         };
-        lifted.injected(&text);
+        lifted.injected(&text, Some(line_of(logic, attribute.at.start)));
     }
     lifted.line(
         &format!("    pub {}: {},", field.name, field.ty),
-        Some(line_of(logic, field.at)),
+        Some(field_line),
     );
 }
 
@@ -740,9 +744,9 @@ impl LiftedStruct {
         self.origins.push(origin);
     }
 
-    fn injected(&mut self, text: &str) {
-        for line in text.lines() {
-            self.line(line, None);
+    fn injected(&mut self, text: &str, origin: Option<usize>) {
+        for (offset, line) in text.lines().enumerate() {
+            self.line(line, origin.map(|first| first + offset));
         }
     }
 
