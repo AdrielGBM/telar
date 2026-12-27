@@ -57,7 +57,7 @@ element group
                         element listitem
                           element group
                             element group
-                              clip 20,71 332x40 radius=12
+                              clip 20,71 332x40
                                 element group
                                   element group
                                     element group
@@ -114,7 +114,7 @@ element group
                         element listitem
                           element group
                             element group
-                              clip 20,113 332x41 radius=12
+                              clip 20,113 332x41
                                 element group
                                   element group
                                     element group

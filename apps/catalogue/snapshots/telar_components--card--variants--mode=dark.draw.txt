@@ -14,7 +14,7 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,72,158
-                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          text 0,0 246x21 "Team sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                         end
                       end
                       element group
@@ -98,7 +98,7 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,424,158
-                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          text 0,0 246x21 "Guest sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                         end
                       end
                       element group
@@ -182,7 +182,7 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,72,324
-                          text 0,0 246x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          text 0,0 246x21 "Link sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                         end
                       end
                       element group
@@ -259,13 +259,13 @@ element group
           end
           element section
             element group
-              clip 412,312 328x142 radius=12
+              clip 412,312 328x142
                 element group
                   element group
                     element group
                       element group
                         matrix 1,0,0,1,412,312
-                          text 0,0 270x21 "Sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          text 0,0 270x21 "Print sharing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                         end
                       end
                       element group

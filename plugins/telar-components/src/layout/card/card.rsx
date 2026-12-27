@@ -192,11 +192,14 @@ let title_ink = {
     let status = props.status.clone();
     move |around: Color| status.get().ink(around)
 };
+// A ghost card draws no corner, and its words start at its very edge, where a rounded clip would cut the first letter.
+let bare = variant == Variant::Ghost && !pressed && !props.cover.is_handed();
 let inner = move || {
     let tokens = tokens.get();
     let border = border_width(&tokens);
+    let radius = if bare { 0.0 } else { tokens.radius() };
     Clip::both()
-        .rounded((tokens.radius() - border).max(0.0))
+        .rounded((radius - border).max(0.0))
         .inset(border)
 };
 

@@ -182,10 +182,12 @@ canvas.expect_accessible()?;
 col role:list a11y_label:"Recent files" width:360
     card role:listitem variant:ghost title:"Summer fair poster" description:"Edited 2 hours ago." to:(Location::root().segment("poster"))
         image @thumbnail slot:"media" src:(sunset()) alt:"" fit:cover width:56 height:40
-    separator
+    col a11y:hidden
+        separator
     card role:listitem variant:ghost title:"Brand colors" description:"Edited yesterday." to:(Location::root().segment("colors"))
         image @thumbnail slot:"media" src:(portrait(2)) alt:"" fit:cover width:56 height:40
-    separator
+    col a11y:hidden
+        separator
     card role:listitem variant:ghost title:"Export settings" description:"Edited last week." to:(Location::root().segment("export"))
         image @thumbnail slot:"media" src:(portrait(0)) alt:"" fit:cover width:56 height:40
 
@@ -251,17 +253,21 @@ canvas.expect_accessible()?;
 
 [preview "Variants" matrix:themes]
 grid cols:2 gap:24 width:680
-    for variant in [Variant::Outline, Variant::Soft, Variant::Solid, Variant::Ghost]
-        card title:"Sharing" description:"Who can open this file." variant:variant
+    for (variant, title) in [(Variant::Outline, "Team sharing"), (Variant::Soft, "Guest sharing"), (Variant::Solid, "Link sharing"), (Variant::Ghost, "Print sharing")]
+        card title:title description:"Who can open this file." variant:variant
             button slot:"action" label:"Reset" variant:ghost size:small
             checkbox label:"Anyone with the link can view" selected:(signal(true))
             checkbox label:"Members can edit" selected:(signal(false))
 
 [play]
-for index in 0..4 {
-    canvas.expect(by_role(Role::Section).named("Sharing").nth(index))?;
+for title in [
+    "Team sharing",
+    "Guest sharing",
+    "Link sharing",
+    "Print sharing",
+] {
+    canvas.expect(by_role(Role::Section).named(title))?;
 }
-canvas.expect_absent(by_role(Role::Section).named("Sharing").nth(4))?;
 canvas.expect_accessible()?;
 
 [preview "Untitled" matrix:themes]

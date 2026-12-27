@@ -57,7 +57,7 @@ element group
                         element listitem
                           element group
                             element group
-                              clip 234,305 332x41 radius=12
+                              clip 234,305 332x41
                                 element group
                                   element group
                                     element group

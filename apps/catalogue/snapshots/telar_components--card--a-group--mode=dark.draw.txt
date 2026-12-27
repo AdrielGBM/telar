@@ -44,8 +44,10 @@ element group
               end
             end
           end
-          element separator
-            rect 220,264 360x1 fill=#3d4252ff
+          element group
+            element separator
+              rect 220,264 360x1 fill=#3d4252ff
+            end
           end
           element group
             rect 220,267 360x66 border=2 border-color=#ebedf5ff radius=12
@@ -88,8 +90,10 @@ element group
               end
             end
           end
-          element separator
-            rect 220,335 360x1 fill=#3d4252ff
+          element group
+            element separator
+              rect 220,335 360x1 fill=#3d4252ff
+            end
           end
           element group
             element group
