@@ -27,7 +27,8 @@ pub mod prop_shape {
 /// What an optional prop of type `T`, taken the way `Kind` says, accepts from markup: what its setter takes, or an `Option<T>`. `Shape` only keeps the two apart, and is inferred.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a value of a `{T}` prop",
-    note = "an optional prop takes what its setter takes, or an `Option` of what it holds"
+    note = "an optional prop takes what its setter takes, or an `Option` of what it holds",
+    note = "a prop that is an enum takes the variant that holds the value, written around it: `prop:(Enum::Variant(value.into()))`"
 )]
 pub trait PropOption<T, Kind, Shape> {
     /// The value, `None` for a caller that gave none.

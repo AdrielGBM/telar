@@ -64,7 +64,8 @@ pub trait MarkupCallKeys<P, Made> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` holds no built-in tag",
     label = "a built-in tag builds an item where it stands",
-    note = "this content declares what it holds rather than building it: write a component call here, or the tag inside a component's own content"
+    note = "this content declares what it holds rather than building it: write a component call here, or the tag inside a component's own content",
+    note = "rows a caller already holds are handed on whole, with no `children` line: `children:(rows)` on the call"
 )]
 pub trait MarkupNode {
     /// Holds `item`, built by a built-in tag.
