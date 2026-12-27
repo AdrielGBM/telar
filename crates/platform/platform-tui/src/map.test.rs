@@ -175,3 +175,26 @@ fn the_menu_key_maps() {
         Some(Key::Named(NamedKey::ContextMenu))
     );
 }
+
+#[test]
+fn a_terminal_that_loses_the_keyboard_can_still_be_seen() {
+    let mut mapper = mapper();
+    assert_eq!(
+        events(&mut mapper, TermEvent::FocusLost),
+        [
+            Event::FocusChanged { is_focused: false },
+            Event::AppAttentionChanged {
+                attention: AppAttention::Visible
+            }
+        ]
+    );
+    assert_eq!(
+        events(&mut mapper, TermEvent::FocusGained),
+        [
+            Event::FocusChanged { is_focused: true },
+            Event::AppAttentionChanged {
+                attention: AppAttention::Focused
+            }
+        ]
+    );
+}

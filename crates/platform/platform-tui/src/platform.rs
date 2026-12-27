@@ -1,12 +1,14 @@
 //! The terminal's event loop.
 
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::time::Duration;
 
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
-    Event, EventHandler, Key, KeyboardConvention, LocalDay, ModifiersState, Platform,
-    PlatformError, PointerHover, SurfaceConventions, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, Key, KeyboardConvention, LocalDay,
+    ModifiersState, Platform, PlatformError, PointerHover, SurfaceConventions, Window,
+    WindowConfig,
 };
 
 use crate::map::Mapper;
@@ -116,6 +118,7 @@ impl Platform for TuiPlatform {
 
         let result = self.drive(&mut handler, &window, &mut mapper, mode.pointer_hover());
 
+        handler.on_leaving();
         // The handler owns the renderer, whose thread writes to the terminal this is about to restore. Dropping it here joins that thread first, so the last frame cannot land after the alternate screen is gone.
         handler.on_suspend();
         drop(handler);
@@ -133,6 +136,11 @@ impl TuiPlatform {
         hover: PointerHover,
     ) -> Result<(), PlatformError> {
         let mut day = LocalDay::now();
+        let (network, connections) = mpsc::channel();
+        platform_network::watch(move |connection| {
+            // Nobody listens any more once the loop has ended.
+            let _ = network.send(connection);
+        });
         handler.new_events();
         handler.on_event(
             Event::SystemPreferencesChanged {
@@ -141,7 +149,17 @@ impl TuiPlatform {
             window.now(),
             window,
         );
-        handler.on_event(Event::PointerHoverChanged { hover }, window.now(), window);
+        for reported in [
+            Event::PointerHoverChanged { hover },
+            Event::AppAttentionChanged {
+                attention: AppAttention::Focused,
+            },
+            Event::ConnectionChanged {
+                connection: Connection::Unknown,
+            },
+        ] {
+            handler.on_event(reported, window.now(), window);
+        }
         let resumed = handler.on_resume(window);
         handler.about_to_wait();
         if !resumed {
@@ -160,6 +178,14 @@ impl TuiPlatform {
                     Event::SystemPreferencesChanged {
                         preferences: crate::preferences::read(day.map(|day| day.date())),
                     },
+                    window.now(),
+                    window,
+                );
+            }
+
+            if let Some(connection) = connections.try_iter().last() {
+                handler.on_event(
+                    Event::ConnectionChanged { connection },
                     window.now(),
                     window,
                 );

@@ -6610,6 +6610,7 @@ dependencies = [
  "rfd",
  "telar-platform-accesskit",
  "telar-platform-core",
+ "telar-platform-network",
  "telar-platform-winit",
  "telar-reactive-local",
  "telar-renderer-core",
@@ -6631,12 +6632,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "telar-platform-network"
+version = "0.2.5"
+dependencies = [
+ "block2 0.6.2",
+ "telar-platform-core",
+ "windows-sys 0.101.0",
+ "zbus",
+]
+
+[[package]]
 name = "telar-platform-tui"
 version = "0.2.5"
 dependencies = [
  "crossterm",
  "telar-geometry-core",
  "telar-platform-core",
+ "telar-platform-network",
  "telar-services-core",
  "tracing",
 ]

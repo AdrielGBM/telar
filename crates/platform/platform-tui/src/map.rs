@@ -5,7 +5,8 @@ use crossterm::event::{
     MouseEventKind,
 };
 use platform_core::{
-    Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+    AppAttention, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ScrollDelta,
 };
 
 /// Where a cell sits in the logical pixel space layout works in — its center, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
@@ -106,6 +107,17 @@ pub struct Mapper {
     synthesizes_releases: bool,
 }
 
+/// The terminal is the application's one window, so it has the keyboard when the terminal does. One without it can still be seen, as far as a terminal can tell.
+fn focus(is_focused: bool, out: &mut Vec<Event>) {
+    out.push(Event::FocusChanged { is_focused });
+    out.push(Event::AppAttentionChanged {
+        attention: match is_focused {
+            true => AppAttention::Focused,
+            false => AppAttention::Visible,
+        },
+    });
+}
+
 impl Mapper {
     pub fn new(cell_width: f32, cell_height: f32, reports_key_releases: bool) -> Self {
         Self {
@@ -125,8 +137,8 @@ impl Mapper {
                 width: (cols as f32 * self.cell_width).round() as u32,
                 height: (rows as f32 * self.cell_height).round() as u32,
             }),
-            TermEvent::FocusGained => out.push(Event::FocusChanged { is_focused: true }),
-            TermEvent::FocusLost => out.push(Event::FocusChanged { is_focused: false }),
+            TermEvent::FocusGained => focus(true, out),
+            TermEvent::FocusLost => focus(false, out),
             TermEvent::Paste(text) => out.push(Event::Paste { text }),
         }
     }

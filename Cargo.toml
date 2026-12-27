@@ -18,6 +18,7 @@ members = [
     "crates/platform/platform-core",
     "crates/platform/platform-desktop",
     "crates/platform/platform-headless",
+    "crates/platform/platform-network",
     "crates/platform/platform-tui",
     "crates/platform/platform-web",
     "crates/platform/platform-winit",
@@ -72,6 +73,7 @@ default-members = [
     "crates/platform/platform-winit",
     "crates/platform/platform-accesskit",
     "crates/platform/platform-headless",
+    "crates/platform/platform-network",
     "crates/renderer/renderer-core",
     "crates/renderer/renderer-assets",
     "crates/renderer/renderer-cache",
@@ -148,6 +150,7 @@ platform-core = { package = "telar-platform-core", path = "crates/platform/platf
 # `default-features = false` so telar forwards the desktop extras through its own features: with the defaults left on, `telar/a11y` and friends would have nothing to switch.
 platform-desktop = { package = "telar-platform-desktop", path = "crates/platform/platform-desktop", version = "0.2.5", default-features = false }
 platform-headless = { package = "telar-platform-headless", path = "crates/platform/platform-headless", version = "0.2.5" }
+platform-network = { package = "telar-platform-network", path = "crates/platform/platform-network", version = "0.2.5" }
 platform-tui = { package = "telar-platform-tui", path = "crates/platform/platform-tui", version = "0.2.5" }
 platform-web = { package = "telar-platform-web", path = "crates/platform/platform-web", version = "0.2.5" }
 platform-winit = { package = "telar-platform-winit", path = "crates/platform/platform-winit", version = "0.2.5" }
@@ -193,6 +196,7 @@ ui-core = { package = "telar-ui-core", path = "crates/ui/ui-core", version = "0.
 ui-tree = { package = "telar-ui-tree", path = "crates/ui/ui-tree", version = "0.2.5" }
 wire-core = { package = "telar-wire-core", path = "crates/wire/wire-core", version = "0.2.5" }
 
+block2 = "0.6"
 bytemuck = "1.25.2"
 criterion = { version = "0.8.2", default-features = false, features = [
     "cargo_bench_support",
@@ -246,6 +250,8 @@ wide = "1.8"
 windows-sys = "0.101"
 # Only `rwh_06` is common to every backend, so each platform crate names the windowing systems it actually talks to: an Android build has no business compiling X11 and Wayland.
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
+# Held at 5 rather than 6 because `accesskit_unix` and `atspi-proxies` pin that, and a second D-Bus stack in every Linux app buys nothing.
+zbus = "5.19.0"
 
 [profile.dev]
 opt-level = 1

@@ -53,6 +53,7 @@ desktop = [
     "software",
     "a11y",
     "clipboard-wayland",
+    "connection",
     "dialogs",
     "system-theme",
 ]
@@ -165,6 +166,11 @@ clipboard = ["platform-desktop?/clipboard"]
 ## The clipboard on a Wayland session with no XWayland behind it, which X11's cannot reach. Costs
 ## `wl-clipboard-rs` and its tree; a build that knows XWayland is there can ask for plain `clipboard`.
 clipboard-wayland = ["clipboard", "platform-desktop?/clipboard-wayland"]
+
+## Whether there is a network, on Linux, read from the desktop portal over `zbus`. Only ever compiled on Linux:
+## every other system answers through an API of its own and needs no feature for it. Without it the connection of a
+## Linux build stays unknown, and what is asked is tried.
+connection = ["platform-desktop?/connection", "platform-tui?/connection"]
 
 ## Native file pickers: the XDG portal on Linux, the OS panel elsewhere.
 dialogs = ["platform-desktop?/dialogs"]

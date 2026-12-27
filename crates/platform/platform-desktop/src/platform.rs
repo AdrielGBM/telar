@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use platform_core::{
-    AppId, Event, EventHandler, FullscreenMode, KeyPairing, MultiSurfacePlatform, Platform,
-    PlatformError, PointerHover, SurfaceId, SystemPreferences, Window, WindowConfig,
-    WindowPosition,
+    AppAttention, AppId, Connection, Event, EventHandler, FullscreenMode, KeyPairing,
+    MultiSurfacePlatform, Platform, PlatformError, PointerHover, SurfaceId, SystemPreferences,
+    Window, WindowConfig, WindowPosition,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -16,12 +16,22 @@ use winit::window::{Fullscreen, WindowAttributes, WindowId, WindowLevel};
 
 use platform_winit::{DragSeat, SurfaceIntent, TouchDrag, WinitWindow, map_window_event};
 
+use crate::attention::AttentionTracker;
 use crate::system_preferences::PreferencesTracker;
 
 /// What a desktop window is told about its pointer before it first resumes: winit names no device behind the pointer, and a desktop is pointed at with a mouse or a trackpad.
 const DESKTOP_POINTER_HOVER: Event = Event::PointerHoverChanged {
     hover: PointerHover::Available,
 };
+
+/// What a desktop window is told before it first resumes, once it was told the preferences.
+fn first_reports(attention: AppAttention, connection: Connection) -> [Event; 3] {
+    [
+        DESKTOP_POINTER_HOVER,
+        Event::AppAttentionChanged { attention },
+        Event::ConnectionChanged { connection },
+    ]
+}
 
 // Winit user-event payloads injected from background threads (via EventLoopProxy) to wake the loop.
 enum UserEvent {
@@ -32,6 +42,7 @@ enum UserEvent {
     Appearance(crate::system_preferences::appearance::AppearanceSetting),
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     RereadPreferences,
+    Connection(Connection),
     // Redraw every live surface so each one's `on_frame` runs and drains its channels, wherever the waking app's content currently lives.
     Wake,
 }
@@ -78,6 +89,8 @@ struct WinitRunner<H: EventHandler<WinitWindow>> {
     // True only on `WaitUntil` timer expiry, so keepalive redraws do not fire on every event-queue drain.
     timer_has_fired: bool,
     preferences: PreferencesTracker,
+    attention: AttentionTracker<WindowId>,
+    connection: Connection,
     // Built at resume, before the window is shown, which the adapter requires. The tree behind it is assembled only while an assistive technology is attached.
     #[cfg(feature = "a11y")]
     a11y: Option<accesskit_winit::Adapter>,
@@ -153,6 +166,16 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
                     );
                 }
             }
+            UserEvent::Connection(connection) => {
+                self.connection = connection;
+                if let Some(window) = &self.window {
+                    self.handler.on_event(
+                        Event::ConnectionChanged { connection },
+                        window.now(),
+                        window,
+                    );
+                }
+            }
             UserEvent::Wake => {
                 if let Some(window) = &self.window {
                     window.request_redraw();
@@ -180,6 +203,15 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             for (_, event) in seat.dispatch() {
                 self.handler.on_event(event, window.now(), window);
             }
+        }
+        if let Some(window) = &self.window
+            && let Some(attention) = self.attention.settle()
+        {
+            self.handler.on_event(
+                Event::AppAttentionChanged { attention },
+                window.now(),
+                window,
+            );
         }
         let paced = self.handler.about_to_wait();
         // Only on timer expiry, not every drain; reactive changes call it themselves via `flush_notify`.
@@ -213,8 +245,9 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             window.now(),
             &window,
         );
-        self.handler
-            .on_event(DESKTOP_POINTER_HOVER, window.now(), &window);
+        for reported in first_reports(self.attention.settled(), self.connection) {
+            self.handler.on_event(reported, window.now(), &window);
+        }
         if !self.handler.on_resume(&window) {
             event_loop.exit();
             return;
@@ -233,7 +266,12 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
         self.window = Some(window);
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.handler.on_leaving();
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        self.attention.hear(id, &event);
         // A cheap Arc bump, so the immutable window borrow does not conflict with the mutable borrows the shared dispatcher takes.
         let Some(window) = self.window.clone() else {
             return;
@@ -412,6 +450,8 @@ impl Platform for WinitPlatform {
             keys: KeyPairing::default(),
             timer_has_fired: false,
             preferences: PreferencesTracker::default(),
+            attention: AttentionTracker::default(),
+            connection: Connection::Unknown,
             #[cfg(feature = "a11y")]
             a11y: None,
             #[cfg(feature = "a11y")]
@@ -423,6 +463,7 @@ impl Platform for WinitPlatform {
         watch_portal(&self.event_loop);
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         watch_os(&self.event_loop);
+        watch_network(&self.event_loop);
         self.event_loop
             .run_app(&mut runner)
             .map_err(|e| PlatformError(e.to_string()))
@@ -435,6 +476,13 @@ fn wake_through(event_loop: &EventLoop<UserEvent>) -> Arc<dyn Fn() + Send + Sync
     Arc::new(move || {
         let _ = proxy.send_event(UserEvent::Wake);
     })
+}
+
+fn watch_network(event_loop: &EventLoop<UserEvent>) {
+    let proxy = event_loop.create_proxy();
+    platform_network::watch(move |connection| {
+        let _ = proxy.send_event(UserEvent::Connection(connection));
+    });
 }
 
 // winit has no Linux integration for any of these, so a portal watch thread pushes each changed key back through the loop.
@@ -529,7 +577,11 @@ impl SurfaceRunner {
 }
 
 // Built under a panic guard, so a build that fails returns `false` and the caller drops it without disturbing the others. Reads the window's current size, so calling it once the compositor has configured the window keeps the layout and the render surface the same size.
-fn resume_surface(surface: &mut SurfaceRunner, preferences: SystemPreferences) -> bool {
+fn resume_surface(
+    surface: &mut SurfaceRunner,
+    preferences: SystemPreferences,
+    first_reports: [Event; 3],
+) -> bool {
     let window = surface.window.clone();
     surface.handler.new_events();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -538,9 +590,9 @@ fn resume_surface(surface: &mut SurfaceRunner, preferences: SystemPreferences) -
             window.now(),
             &window,
         );
-        surface
-            .handler
-            .on_event(DESKTOP_POINTER_HOVER, window.now(), &window);
+        for reported in first_reports {
+            surface.handler.on_event(reported, window.now(), &window);
+        }
         surface.handler.on_resume(&window)
     }));
     surface.pace = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -567,30 +619,49 @@ struct WinitMultiRunner {
     a11y_proxy: winit::event_loop::EventLoopProxy<UserEvent>,
     // True only on `WaitUntil` timer expiry, so keepalive redraws fire only on timer ticks.
     timer_has_fired: bool,
-    // One snapshot for the process: preferences belong to the user, not to a window.
+    // One snapshot for the process: preferences belong to the user, not to a window. What the system says of the application as a whole is likewise.
     preferences: PreferencesTracker,
+    attention: AttentionTracker<WindowId>,
+    connection: Connection,
 }
 
 impl WinitMultiRunner {
     // Each surface in its own batch bracket, since this is not inside a dispatch that already opened one.
-    fn broadcast_preferences(&mut self, preferences: SystemPreferences) {
+    fn broadcast(&mut self, event: &Event) {
         for surface in self.surfaces.values_mut().filter(|surface| surface.resumed) {
             surface.handler.new_events();
-            surface.handler.on_event(
-                Event::SystemPreferencesChanged {
-                    preferences: preferences.clone(),
-                },
-                surface.window.now(),
-                &surface.window,
-            );
+            surface
+                .handler
+                .on_event(event.clone(), surface.window.now(), &surface.window);
             surface.pace = surface.handler.about_to_wait();
         }
     }
 
-    fn forget_on_seat(&self, window: WindowId) {
+    fn forget_window(&mut self, window: WindowId) {
+        self.attention.forget(&window);
         if let Some(seat) = &self.seat {
             seat.detach(window);
         }
+    }
+
+    /// Lets go of a window that closed, the last of them ending the application. Never one that panicked: nothing says what state its handler is in.
+    fn close(&mut self, id: WindowId) {
+        let Some(mut removed) = self.surfaces.remove(&id) else {
+            return;
+        };
+        self.forget_window(id);
+        if self.surfaces.is_empty() {
+            removed.handler.on_leaving();
+        }
+        // `on_suspend` joins this surface's render thread, which needs the render guard to finish its last frame, so it must run before the lifecycle lock is taken or the two deadlock.
+        removed.handler.on_suspend();
+        Self::tear_down(removed);
+    }
+
+    /// Destroying a window's swapchain and its `wl_surface` must not race a sibling's render thread; the lock waits for every in-flight frame and blocks new ones for the duration. The device is shared process-wide, so this drops only a swapchain.
+    fn tear_down(surface: SurfaceRunner) {
+        let _gpu = renderer_core::gpu_sync::lifecycle_guard();
+        drop(surface);
     }
 
     // Each drag event in a bracket of its own, as a window event is, and a surface whose handler panics on one is unmounted the same way.
@@ -615,9 +686,8 @@ impl WinitMultiRunner {
                 && let Some(removed) = self.surfaces.remove(&id)
             {
                 tracing::error!(?id, "surface panicked on a drag; unmounting it");
-                seat.detach(id);
-                let _gpu = renderer_core::gpu_sync::lifecycle_guard();
-                drop(removed);
+                self.forget_window(id);
+                Self::tear_down(removed);
             }
         }
     }
@@ -670,9 +740,10 @@ impl WinitMultiRunner {
         };
         if resume_now {
             let preferences = self.preferences.current(&surface.window);
-            if !resume_surface(&mut surface, preferences) {
+            let reports = first_reports(self.attention.settled(), self.connection);
+            if !resume_surface(&mut surface, preferences, reports) {
                 tracing::error!("surface on_resume failed or panicked; skipping it");
-                self.forget_on_seat(window_id);
+                self.forget_window(window_id);
                 return;
             }
             surface.window.request_redraw();
@@ -711,7 +782,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
                     .preferences
                     .modify(|preferences| crate::system_preferences::apply(setting, preferences))
                 {
-                    self.broadcast_preferences(preferences);
+                    self.broadcast(&Event::SystemPreferencesChanged { preferences });
                 }
             }
             #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -724,8 +795,12 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
                 if let Some(window) = window
                     && let Some(preferences) = self.preferences.reread(&window)
                 {
-                    self.broadcast_preferences(preferences);
+                    self.broadcast(&Event::SystemPreferencesChanged { preferences });
                 }
+            }
+            UserEvent::Connection(connection) => {
+                self.connection = connection;
+                self.broadcast(&Event::ConnectionChanged { connection });
             }
             UserEvent::Wake => {
                 // The waking app's content may now live in any surface, since a tabbed host can move it between windows.
@@ -740,7 +815,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         // Only on a real timer expiry, not every event-queue drain.
         self.timer_has_fired = matches!(cause, StartCause::ResumeTimeReached { .. });
         if let Some(preferences) = self.preferences.roll_day() {
-            self.broadcast_preferences(preferences);
+            self.broadcast(&Event::SystemPreferencesChanged { preferences });
         }
     }
 
@@ -763,17 +838,15 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
             .map(|(&id, _)| id)
             .collect();
         for id in to_close {
-            if let Some(mut removed) = self.surfaces.remove(&id) {
-                self.forget_on_seat(id);
-                removed.handler.on_suspend();
-                // Renderer and window teardown, serialized against sibling render threads.
-                let _gpu = renderer_core::gpu_sync::lifecycle_guard();
-                drop(removed);
-            }
+            self.close(id);
         }
         if self.created && self.surfaces.is_empty() {
             event_loop.exit();
             return;
+        }
+
+        if let Some(attention) = self.attention.settle() {
+            self.broadcast(&Event::AppAttentionChanged { attention });
         }
 
         // Wake each animating surface for its own frame on a timer tick; reactive changes call `request_redraw` themselves via `flush_notify`.
@@ -808,10 +881,17 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         }
     }
 
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(surface) = self.surfaces.values_mut().next() {
+            surface.handler.on_leaving();
+        }
+    }
+
     fn window_event(&mut self, _event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(surface) = self.surfaces.get_mut(&id) else {
             return;
         };
+        self.attention.hear(id, &event);
         if !surface.resumed {
             // Only on its first non-empty `Resized`, the compositor's configure, when the window has its real size — a tiling WM overrides the requested one. Earlier events would resume at the requested size and overflow the smaller surface.
             let configured =
@@ -820,15 +900,15 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
                 return;
             }
             let preferences = self.preferences.current(&surface.window);
-            if resume_surface(surface, preferences) {
+            let reports = first_reports(self.attention.settled(), self.connection);
+            if resume_surface(surface, preferences, reports) {
                 surface.resumed = true;
                 // Fall through to dispatch this `Resized`: it carries the authoritative size, which relays the layout out even if `window.inner_size()` lagged it.
             } else {
                 // Exiting the whole loop is `about_to_wait`'s job, which runs after pending `request_dynamic_surface` requests are spawned, so a just-removed last surface cannot kill a window being born.
                 if let Some(removed) = self.surfaces.remove(&id) {
-                    self.forget_on_seat(id);
-                    let _gpu = renderer_core::gpu_sync::lifecycle_guard();
-                    drop(removed);
+                    self.forget_window(id);
+                    Self::tear_down(removed);
                 }
                 return;
             }
@@ -873,15 +953,11 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         }
         // OS close, a custom title-bar close button, or a panic: tear down just this surface.
         if panicked || close || exit_requested {
-            if let Some(mut removed) = self.surfaces.remove(&id) {
-                self.forget_on_seat(id);
-                // `on_suspend` joins this surface's render thread, which needs the render guard to finish its last frame, so it must run before the lifecycle lock is taken or the two deadlock.
-                if !panicked {
-                    removed.handler.on_suspend();
-                }
-                // Destroying this window's swapchain and its `wl_surface` must not race a sibling's render thread; the lock waits for every in-flight frame and blocks new ones for the duration. The device is shared process-wide, so this drops only a swapchain.
-                let _gpu = renderer_core::gpu_sync::lifecycle_guard();
-                drop(removed);
+            if !panicked {
+                self.close(id);
+            } else if let Some(removed) = self.surfaces.remove(&id) {
+                self.forget_window(id);
+                Self::tear_down(removed);
             }
             tracing::debug!(
                 ?id,
@@ -896,7 +972,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         if matches!(dispatched, Ok(WindowEventOutcome::PreferencesStale))
             && let Some(preferences) = self.preferences.reread(&window)
         {
-            self.broadcast_preferences(preferences);
+            self.broadcast(&Event::SystemPreferencesChanged { preferences });
         }
     }
 }
@@ -930,11 +1006,14 @@ impl MultiSurfacePlatform for WinitPlatform {
             a11y_proxy: self.event_loop.create_proxy(),
             timer_has_fired: false,
             preferences: PreferencesTracker::default(),
+            attention: AttentionTracker::default(),
+            connection: Connection::Unknown,
         };
         #[cfg(all(target_os = "linux", feature = "system-theme"))]
         watch_portal(&self.event_loop);
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         watch_os(&self.event_loop);
+        watch_network(&self.event_loop);
         self.event_loop
             .run_app(&mut runner)
             .map_err(|e| PlatformError(e.to_string()))

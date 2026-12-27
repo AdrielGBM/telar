@@ -11,15 +11,17 @@ license = { workspace = true }
 repository = { workspace = true }
 
 [features]
-# All four on, so a desktop build is as complete as it has always been. They exist to be nameable, not to be off: what changes is that `default-features = false` finally leaves something out.
-default = ["a11y", "clipboard-wayland", "dialogs", "system-theme"]
-# Screen-reader support, over AccessKit and the platform's own accessibility bus. The heaviest of the four by some way, and the last one anybody should turn off.
+# All of them on, so a desktop build is as complete as it has always been. They exist to be nameable, not to be off: what changes is that `default-features = false` finally leaves something out.
+default = ["a11y", "clipboard-wayland", "connection", "dialogs", "system-theme"]
+# Screen-reader support, over AccessKit and the platform's own accessibility bus. The heaviest of them by some way, and the last one anybody should turn off.
 a11y = ["dep:accesskit_winit", "dep:platform-accesskit"]
 # The system clipboard: X11 on Linux, the native one on Windows and macOS. Without it a paste does nothing rather than failing loudly.
 clipboard = ["dep:arboard"]
 # X11's clipboard reaches a Wayland session only through XWayland. This covers a compositor without it, at the price of `wl-clipboard-rs`; a build that knows XWayland is there can keep plain `clipboard`.
 clipboard-wayland = ["clipboard", "arboard/wayland-data-control"]
-# Native file pickers: the XDG portal on Linux, the OS panel elsewhere. The cheapest of the four to drop — a kiosk that opens no files links `rfd` for nothing.
+# Linux only: whether there is a network, asked of the desktop portal over `zbus`. Windows and macOS answer through their own system APIs and need no feature.
+connection = ["platform-network/portal"]
+# Native file pickers: the XDG portal on Linux, the OS panel elsewhere. The cheapest of them to drop — a kiosk that opens no files links `rfd` for nothing.
 dialogs = ["dep:rfd"]
 # Linux only: the freedesktop settings portal, which is where color scheme, contrast, reduced motion and, where the desktop publishes it, the text scale come from there, over `zbus`. Windows and macOS answer through their own system APIs and need no feature.
 system-theme = ["dep:zbus"]
@@ -27,6 +29,7 @@ system-theme = ["dep:zbus"]
 [dependencies]
 platform-accesskit = { workspace = true, optional = true }
 platform-core = { workspace = true, features = ["local-day"] }
+platform-network = { workspace = true }
 platform-winit = { workspace = true }
 reactive-local = { workspace = true }
 renderer-core = { workspace = true }
@@ -47,11 +50,10 @@ winit = { workspace = true, features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# Held at 5 rather than 6 because `accesskit_unix` and `atspi-proxies` pin that, and a second D-Bus stack in every Linux app buys nothing.
-zbus = { version = "5.19.0", optional = true }
+zbus = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-block2 = "0.6"
+block2 = { workspace = true }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSCalendar", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString", "block2", "NSNotification", "NSOperation", "NSURL"] }

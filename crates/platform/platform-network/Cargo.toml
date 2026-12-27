@@ -1,0 +1,27 @@
+[package]
+name = "telar-platform-network"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Whether the system has a network, for Telar's desktop and terminal platforms."
+keywords = ["telar", "network", "connectivity", "offline", "platform"]
+categories = ["os", "gui"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[features]
+# Linux only: the freedesktop network monitor portal, over `zbus`. Without it a Linux build is told nothing. Windows and macOS answer through their own system APIs and need no feature.
+portal = ["dep:zbus"]
+
+[dependencies]
+platform-core = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_LibraryLoader"] }

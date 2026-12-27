@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod attention;
 #[cfg(feature = "clipboard")]
 mod clipboard;
 #[cfg(feature = "dialogs")]
