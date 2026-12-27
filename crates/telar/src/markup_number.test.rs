@@ -31,6 +31,17 @@ fn a_whole_number_out_of_the_prop_s_range_says_so() {
 }
 
 #[test]
+fn a_whole_number_counts_from_one_where_the_prop_does() {
+    assert_eq!(NonZeroU16::from(Int(2)).get(), 2);
+}
+
+#[test]
+#[should_panic(expected = "`0` is out of range for a prop counting from 1")]
+fn none_is_no_count_for_a_prop_that_counts_from_one() {
+    let _ = NonZeroU16::from(Int(0));
+}
+
+#[test]
 fn a_reactive_prop_takes_a_markup_number_too() {
     assert_eq!(IntoReactive::<usize>::into_reactive(Int(4)).get(), 4);
     assert_eq!(IntoReactive::<f32>::into_reactive(Float(0.5)).get(), 0.5);

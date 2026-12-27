@@ -832,7 +832,10 @@ answer to something the person did (`announced`) is a live region from the momen
 each time what it says changes; a tone changed while it is shown rebuilds its words, so a notice turned to a warning
 interrupts a reader as a new alert would. Its `action` and its Close are controls of their own after its words, outside
 the region, so what is announced is the words alone; the Close is named by the localized `Close` and hides the notice,
-writing false to its bound `open` as a dialog's Close does to its `open`, then runs `on_close`.
+writing false to its bound `open` as a dialog's Close does to its `open`, then runs `on_close`. One handed
+`on_press` is pressed anywhere on it, as a `card` is, and read as one button named by those same words, inside the
+region of one that is announced. Cut to a few lines by `title_max_lines` or `message_max_lines`, it is still heard
+whole.
 
 A `telar-components` `empty_state`, what stands where there is nothing yet, is read in place: its title as a
 heading of its `heading_level` where it is a whole page, and as words otherwise, then what it describes and the

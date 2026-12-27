@@ -217,7 +217,7 @@ let inner = move || {
 
 [view]
 if pressed
-    card_press focus:held hovered:hovered disabled:(unavailable()) style:(props.style.clone())
+    card_press focus:held hovered:hovered disabled:(unavailable()) radius:($tokens.radius()) style:(props.style.clone())
         view frame
 else
     view frame

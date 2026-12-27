@@ -1,0 +1,50 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 190,194 420x77 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,202,206
+                      text 0,0 396x16.8 "Notes from the review of the summer fair poster, second round" size=14 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,202,225
+                      text 0,0 396x33.6 "The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin." size=14 family=sans-serif weight=400 color=#171a2eff clamp=2 ellipsis=true lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 190,279 420x127 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,202,291
+                      text 0,0 396x33.6 "Notes from the review of the summer fair poster, second round" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,202,326
+                      text 0,0 396x67.2 "The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,9 +1,14 @@
 [logic]
-use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content};
+use crate::feedback::notice::notice_content::{
+    MostLines, NoticeContentProps, NoticePress, notice_content,
+};
 use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
+use crate::layout::card::card_press::{CardPressProps, card_press, washed};
 use crate::shared::{self, IconContent, Intent};
 use crate::strings;
-use telar::{Binding, ControlSize, Handler, Tone};
+use std::num::NonZeroU16;
+use telar::focus::FocusId;
+use telar::{Binding, ControlSize, Handler, Rect, RectStyle, Tone, amend_surface};
 
 /// A notice's own tokens, shared by every [`notice`] and every notice of a [`toaster`](crate::toaster), which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -32,6 +37,8 @@ fn default_stripe_width() -> f32 {
 /// What its tone means is never carried by its color alone: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] and [`Tone::Danger`] draw their mark, and a reader hears their word before what it says, "Warning: Missing fonts. …"; every other tone, [`Tone::Neutral`] by default, names no intent, draws no mark and says no word, so a caller whose color means something says it in the words too.
 ///
 /// One already in the page when it is shown is a note: read in its place, as one run of words, and saying nothing on its own. One that appears in answer to something the person did, a form that failed or a save, sets `announced`, and is heard as it appears and each time what it says changes, as a toaster's notices are: a status when the reader is next quiet, or for a warning and a danger an alert, at once, over what the reader is saying.
+///
+/// With `on_press` the whole notice is pressed, one that opens what it tells of, as a [`card`](crate::card) with one is: a press anywhere on it that nothing inside it takes runs it, it takes the hover wash under the pointer and draws the focus ring round itself, and a reader hears one button named by what the notice says. Its `action` and its Close stay pressed on their own, each its own Tab stop after it.
 pub struct Props {
     /// What the notice says, under its title when it has one.
     #[props(into)]
@@ -39,6 +46,12 @@ pub struct Props {
     /// A few words standing out above the message, in the theme's strong weight. `None` (the default) draws the message alone.
     #[props(into, default)]
     pub title: Reactive<Option<String>>,
+    /// The most lines the title is drawn on, ending in an ellipsis where it is cut (`title_max_lines:1`), for words the notice does not write itself; a reader hears it whole. `None` (the default) draws all of it.
+    #[props(some, into, default)]
+    pub title_max_lines: Option<NonZeroU16>,
+    /// The most lines the message is drawn on, as `title_max_lines` is of the title. `None` (the default) draws all of it.
+    #[props(some, into, default)]
+    pub message_max_lines: Option<NonZeroU16>,
     /// Drawn at the notice's start on a tile washed in its `tone`: an icon, `set:name` (`icon:"lucide:info"`), or one of the catalog's marks. Not heard: the tone's word and what it says are. `None` (the default) draws the tone's own mark, or nothing for a tone that has none.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
@@ -51,6 +64,9 @@ pub struct Props {
     /// A control of the caller's that acts on what the notice says, a [`button`](crate::button) "Retry" or "Review": set at the end of its line, or under what it says once that leaves it no room, and a Tab stop of its own. Nothing by default.
     #[props(default)]
     pub action: Children,
+    /// Makes the whole notice a button named by what it says, run on a press anywhere on it, Enter or Space, handed the [`Press`]. `None` (the default) is words, with nothing to press but its `action` and its Close.
+    #[props(some, default)]
+    pub on_press: Option<Handler<fn(Press)>>,
     /// Whether the notice is shown, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which its Close writes false, as a [`dialog`](crate::dialog)'s `open` is. `None` (the default) keeps its own, shown until its Close is pressed. Either way the notice is drawn with a Close at its end, named by the localized `telar_components.close` message, only where `open` is bound or `on_close` is set.
     #[props(some, into, default)]
     pub open: Option<Binding<bool>>,
@@ -60,7 +76,7 @@ pub struct Props {
     /// How large the notice is drawn: its padding, text, tile, Close and the gaps between them, as [`ControlSize`] works them out. What its `action` holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Amends the paint of the notice, its **principal surface**. See [`telar::amend_surface`] for when a theme token or [`NoticeTokens`] is the right instrument instead.
+    /// Amends the paint of the notice, its **principal surface**, after the hover wash of one pressed as a whole. See [`telar::amend_surface`] for when a theme token or [`NoticeTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
@@ -84,11 +100,39 @@ let close = {
         })
     })
 };
+let most_lines = MostLines {
+    title: props.title_max_lines,
+    message: props.message_max_lines,
+};
+let hovered = signal(false);
+let held: RwSignal<Option<FocusId>> = signal(None);
+let press = props
+    .on_press
+    .clone()
+    .map(|run| NoticePress { focus: held, run });
+let pressed = press.is_some();
+let painted: Option<Handler<fn(RectStyle, Rect) -> RectStyle>> = match pressed {
+    true => {
+        let style = props.style.clone();
+        Some(Handler::from(move |rest: RectStyle, rect: Rect| {
+            amend_surface(washed(rest, hovered.get()), rect, &style)
+        }))
+    }
+    false => props.style.clone(),
+};
 
 [view]
-notice_frame tone:(props.tone.clone()) titled:($props.title.is_some()) size:size style:(props.style.clone())
+if pressed
+    card_press focus:held hovered:hovered radius:(NoticeTokens::current().radius()) style:(props.style.clone()) shown:($open)
+        view card
+else
+    view card
+
+[view "card"]
+notice_frame tone:(props.tone.clone()) titled:($props.title.is_some()) size:size style:(painted.clone())
         on_close:(close.clone()) close_label:(close_label()) shown:($open)
     match live() as shown key shown.clone()
         live
             notice_content tone:(props.tone.clone()) icon:(props.icon.clone()) title:(props.title.clone())
-                    message:(props.message.clone()) live:live action:(props.action.clone()) size:size
+                    message:(props.message.clone()) most_lines:most_lines press:(press.clone())
+                    live:live action:(props.action.clone()) size:size

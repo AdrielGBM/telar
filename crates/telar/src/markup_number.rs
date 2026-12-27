@@ -1,5 +1,7 @@
 //! The numbers a `.rsx` call writes on a component's props, before the prop says which type it wants. Markup writes `level:3` and `width:300` alike, and the transpiler cannot see the props type of a component in another file or crate. So a literal is handed over as an [`Int`] or a [`Float`], and a numeric prop's setter takes its own type or either of these through [`PropNumber`]: the prop decides, the way a Rust literal's type is decided by where it is used.
 
+use std::num::NonZeroU16;
+
 #[cfg(feature = "runtime")]
 use crate::{IntoReactive, ReactiveSource};
 
@@ -98,6 +100,22 @@ macro_rules! float_props {
             }
         }
     )*};
+}
+
+/// A count that is never none, as the lines a text is cut to.
+impl From<Int> for NonZeroU16 {
+    fn from(number: Int) -> Self {
+        u16::try_from(number.0)
+            .ok()
+            .and_then(NonZeroU16::new)
+            .unwrap_or_else(|| {
+                panic!(
+                    "`{}` is out of range for a prop counting from 1 to {}",
+                    number.0,
+                    u16::MAX
+                )
+            })
+    }
 }
 
 integer_props!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize);

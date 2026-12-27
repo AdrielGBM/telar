@@ -1,8 +1,9 @@
 use std::cell::Cell;
+use std::num::NonZeroU16;
 use std::rc::Rc;
 
 use telar::focus::Role;
-use telar::testing::{center, press, release, route};
+use telar::testing::{center, moved, press, release, route};
 use telar::{
     AccessNode, Children, Color, ComponentList, DrawCommand, Paint, Reactive, Tone,
     relayout_if_dirty, signal,
@@ -384,5 +385,143 @@ fn right_to_left_a_titled_notice_is_read_from_its_words_to_its_action_and_its_cl
             (Role::Button, "Retry".to_string()),
             (Role::Button, "Close".to_string()),
         ]
+    );
+}
+
+/// A notice whose title and message each run on for several lines at the width it is laid out in.
+fn long(title_max_lines: Option<u16>, message_max_lines: Option<u16>) -> Mounted {
+    Mounted::new(|| {
+        let notice = NoticeProps::props()
+            .title(Some("Poster ".repeat(20)))
+            .message("Saved to the team folder. ".repeat(20));
+        NoticeProps {
+            title_max_lines: title_max_lines.and_then(NonZeroU16::new),
+            message_max_lines: message_max_lines.and_then(NonZeroU16::new),
+            ..notice.build()
+        }
+    })
+}
+
+fn height_of(mounted: &Mounted, words: &str) -> f32 {
+    let text = telar::testing::drawn_text(&mounted.tree, words).expect("drawn");
+    text.rect.height
+}
+
+#[test]
+fn a_notice_cuts_its_title_and_its_message_to_the_lines_each_is_given() {
+    let whole = long(None, None);
+    let (title, message) = (height_of(&whole, "Poster"), height_of(&whole, "Saved to"));
+    drop(whole);
+    let one = long(Some(1), Some(1));
+    let line = height_of(&one, "Saved to");
+    assert!((height_of(&one, "Poster") - line).abs() <= 1.0);
+    drop(one);
+    assert!(
+        title > line * 1.5 && message > line * 3.5,
+        "{title}, {message}, {line}"
+    );
+    let cut = long(Some(1), Some(3));
+    assert!((height_of(&cut, "Poster") - line).abs() <= 1.0);
+    let message = height_of(&cut, "Saved to");
+    assert!((message - line * 3.0).abs() <= 1.0, "{message} of {line}");
+}
+
+#[test]
+fn a_reader_hears_the_whole_of_a_notice_cut_to_a_line() {
+    let said = "Saved to the team folder. ".repeat(20);
+    let mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message(said.clone())
+            .message_max_lines(NonZeroU16::MIN)
+            .build()
+    });
+    assert_eq!(mounted.read(), vec![(Role::Label, said)]);
+}
+
+/// A notice pressed as a whole, saved with an "Undo" of its own, and how often each was pressed.
+fn pressable(announced: bool) -> (Mounted, Rc<Cell<usize>>, Rc<Cell<usize>>) {
+    let (opened, undone) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+    let (open, undo) = (Rc::clone(&opened), Rc::clone(&undone));
+    let mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message("“Poster” was saved.")
+            .tone(Tone::Success)
+            .announced(announced)
+            .on_press(move |_| open.set(open.get() + 1))
+            .action(Children::one(move || {
+                let undo = Rc::clone(&undo);
+                button(
+                    ButtonProps::props()
+                        .label("Undo")
+                        .on_press(move |_| undo.set(undo.get() + 1))
+                        .build(),
+                )
+            }))
+            .build()
+    });
+    (mounted, opened, undone)
+}
+
+fn tap(mounted: &mut Mounted, (x, y): (f64, f64)) {
+    route(&mut mounted.tree, &press(x, y));
+    route(&mut mounted.tree, &release(x, y));
+    mounted.settle();
+}
+
+#[test]
+fn a_notice_with_a_press_is_one_button_named_by_what_it_says() {
+    let (mounted, _, _) = pressable(false);
+    assert_eq!(
+        mounted.read(),
+        vec![
+            (Role::Button, "Success: “Poster” was saved.".to_string()),
+            (Role::Button, "Undo".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_press_anywhere_on_a_notice_runs_it_and_one_on_its_action_only_that() {
+    let (mut mounted, opened, undone) = pressable(false);
+    tap(&mut mounted, (3.0, 3.0));
+    assert_eq!((opened.get(), undone.get()), (1, 0));
+    let undo = telar::testing::drawn_text(&mounted.tree, "Undo").expect("drawn");
+    tap(&mut mounted, center(undo.rect));
+    assert_eq!((opened.get(), undone.get()), (1, 1));
+}
+
+#[test]
+fn the_pointer_washes_a_notice_that_is_pressed_and_leaves_one_that_is_not() {
+    let fill = |mounted: &Mounted| {
+        crate::test_support::first_painted(&mounted.tree)
+            .fill
+            .expect("filled")
+            .solid_color()
+    };
+    let (mut pressed, _, _) = pressable(false);
+    let rest = fill(&pressed);
+    route(&mut pressed.tree, &moved(3.0, 3.0));
+    pressed.settle();
+    assert_ne!(fill(&pressed), rest);
+    drop(pressed);
+    let mut words = Mounted::new(|| NoticeProps::props().message("Moved to Archive").build());
+    route(&mut words.tree, &moved(3.0, 3.0));
+    words.settle();
+    assert_eq!(fill(&words), rest);
+}
+
+#[test]
+fn an_announced_notice_with_a_press_says_its_words_once_as_the_button_in_its_region() {
+    let (mounted, _, _) = pressable(true);
+    let said = mounted.read();
+    let words = "Success: “Poster” was saved.";
+    assert!(
+        said.iter().any(|(role, _)| *role == Role::Status),
+        "{said:?}"
+    );
+    assert_eq!(
+        said.iter().filter(|(_, name)| name == words).count(),
+        1,
+        "{said:?}"
     );
 }

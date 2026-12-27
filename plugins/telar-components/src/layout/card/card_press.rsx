@@ -1,10 +1,9 @@
 [logic]
-use crate::CardTokens;
 use crate::shared;
 use telar::focus::FocusId;
 use telar::{Paint, Rect, RectStyle};
 
-/// The box round a card pressed as a whole, a [`card`](crate::card) handed `to` or `on_press` or a [`control_card`](crate::control_card): a press anywhere on it that nothing inside it takes is a press on the one control the card is, it draws that control's focus ring round itself, and it writes whether the pointer rests on it, which the card's paint lays the hover wash by ([`washed`]).
+/// The box round a card pressed as a whole, a [`card`](crate::card) handed `to` or `on_press`, a [`notice`](crate::notice) handed `on_press` or a [`control_card`](crate::control_card): a press anywhere on it that nothing inside it takes is a press on the one control the card is, it draws that control's focus ring round itself, and it writes whether the pointer rests on it, which the card's paint lays the hover wash by ([`washed`]).
 pub(crate) struct Props {
     /// The id the card's control holds focus by, which the press is passed to and whose focus the box rings.
     pub focus: RwSignal<Option<FocusId>>,
@@ -13,6 +12,8 @@ pub(crate) struct Props {
     /// Whether the control is unavailable now, so the box takes no press either.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
+    /// Corner radius of the card before the caller's amendment, which the ring follows.
+    pub radius: Reactive<f32>,
     /// The caller's amendment of the card's paint, whose corner the ring follows.
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
@@ -39,8 +40,8 @@ let focus = props.focus;
 let hovered = props.hovered;
 let laid = signal(Rect::default());
 let corner = {
-    let style = props.style.clone();
-    move || shared::painted_corner(CardTokens::current().radius(), laid.get(), &style)
+    let (radius, style) = (props.radius.clone(), props.style.clone());
+    move || shared::painted_corner(radius.get(), laid.get(), &style)
 };
 
 [view]

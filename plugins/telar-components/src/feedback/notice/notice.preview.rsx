@@ -152,3 +152,34 @@ canvas.expect(by_text("Comments are on for this file."))?;
 canvas.expect_absent(by_role(Role::Status))?;
 canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect_accessible()?;
+
+[preview "Pressed as a whole" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    notice title:"Mira Okafor" message:"Can you look at the last frame of “Poster”?" icon:"lucide:users" on_press:(move |_| actions.log("open", Vec::new()))
+    notice tone:success title:"File saved" message:"Every change to “Poster” is in the cloud." on_close:(|| {}) on_press:(move |_| actions.log("open", Vec::new()))
+        button slot:"action" label:"Share" variant:outline size:small on_press:(move |_| actions.log("share", Vec::new()))
+
+[play]
+let saved = canvas.within(|| {
+    Intent::of(Tone::Success).spoken(
+        Some("File saved"),
+        "Every change to “Poster” is in the cloud.",
+    )
+});
+canvas.click(by_role(Role::Button).named("Share"))?;
+canvas.expect_action("share", 1)?;
+canvas.expect_action("open", 0)?;
+canvas.click(by_role(Role::Button).named(saved))?;
+canvas.expect_action("open", 1)?;
+canvas.expect_accessible()?;
+
+[preview "Cut to a few lines" matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    notice title:"Notes from the review of the summer fair poster, second round" title_max_lines:1 message:"The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin." message_max_lines:2
+    notice title:"Notes from the review of the summer fair poster, second round" message:"The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin."
+
+[play]
+canvas.expect(by_text(
+    "Notes from the review of the summer fair poster, second round. The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin.",
+))?;
+canvas.expect_accessible()?;
