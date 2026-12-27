@@ -59,7 +59,11 @@ fn only_the_icons_the_view_names_are_baked() {
         "baked",
         "[view]\ncol\n    icon name:\"demo:home\"\n    if true\n        icon name:\"demo:house\" icon_size:32\n    icon name:\"demo:home\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).expect("the package has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .expect("the package has .rsx");
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(
         report.problems.warnings().count(),
@@ -98,8 +102,19 @@ fn only_the_icons_the_view_names_are_baked() {
 #[test]
 fn a_rebake_with_nothing_changed_rewrites_nothing() {
     let root = package("stable", "baked", "[view]\nicon name:\"demo:star\"\n");
-    assert!(bake_package(&root, "test", VERSION).unwrap().changed);
-    let again = bake_package(&root, "test", VERSION).unwrap();
+    assert!(
+        bake_package(
+            &root,
+            &telar_project::ArtifactWriter::for_this_build("test", VERSION)
+        )
+        .unwrap()
+        .changed
+    );
+    let again = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!again.changed);
     assert_eq!(baked_icons(&root), vec!["demo:star"]);
 }
@@ -111,7 +126,11 @@ fn a_computed_id_is_an_error_naming_runtime_mode() {
         "baked",
         "[logic]\nlet which = signal(String::from(\"demo:home\"));\n\n[view]\ncol\n    icon name:\"demo:gear\"\n    icon name:$which\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };
@@ -138,7 +157,11 @@ fn a_literal_id_given_to_a_component_that_carries_icons_is_baked() {
         "baked",
         "[logic]\nlet which = signal(String::new());\n\n[view]\ncol\n    button icon:\"demo:home\" label:\"Home\"\n    button icon:$which label:\"Which\"\n    button icon:icon!(\"demo:gear\") label:\"Gear\"\n\n[preview \"Starred\"]\nbutton icon:\"demo:star\" label:\"Star\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(
         baked_icons(&root),
@@ -153,7 +176,11 @@ fn a_computed_id_is_left_for_the_runtime_when_only_literals_are_baked() {
         "both",
         "[logic]\nlet which = signal(String::new());\n\n[view]\ncol\n    icon name:\"demo:gear\"\n    icon name:$which\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(baked_icons(&root), vec!["demo:gear"]);
 }
@@ -161,13 +188,21 @@ fn a_computed_id_is_left_for_the_runtime_when_only_literals_are_baked() {
 #[test]
 fn runtime_mode_bakes_nothing_and_ships_no_notice() {
     let root = package("runtime", "baked", "[view]\nicon name:\"demo:home\"\n");
-    bake_package(&root, "test", VERSION).unwrap();
+    bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     std::fs::write(
         root.join("telar.toml"),
         "[telar.icons]\nmode = \"runtime\"\n",
     )
     .unwrap();
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert!(baked_icons(&root).is_empty());
     assert_eq!(read_icon_record(&root), Ok(None));
@@ -182,7 +217,11 @@ fn a_bare_name_bakes_under_the_default_sets_id_and_resolves_from_the_rsx() {
         "default_set = \"demo\"\n",
         "[view]\ncol\n    icon name:\"home\"\n    icon name:\"demo:star\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(baked_icons(&root), vec!["demo:home", "demo:star"]);
 
@@ -199,7 +238,11 @@ fn a_bare_name_without_a_default_set_fails_the_bake_on_its_line() {
         "baked",
         "[view]\ncol\n    icon name:\"demo:star\"\n    icon name:\"home\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };
@@ -219,7 +262,11 @@ fn the_tint_decision_is_carried_into_the_artifact() {
         "baked",
         "[view]\ncol\n    icon name:\"demo:home\"\n    icon name:\"brand:acme\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     let monochrome: Vec<(String, bool)> = read_index(&root.join(".telar"))
         .unwrap()
@@ -260,7 +307,11 @@ fn a_manifest_that_does_not_parse_fails_the_bake_instead_of_baking_with_defaults
         "iconify = \"C:\\a\\b\"\n",
         "[view]\ncol\n    icon name:\"demo:home\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).expect("a broken manifest is reported");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .expect("a broken manifest is reported");
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };

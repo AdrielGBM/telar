@@ -8,16 +8,17 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::artifact::{
-    ASSETS_INDEX_FILENAME, ASSETS_MODULE, ASSETS_SOURCE_FILENAME, ArtifactHandshake, AssetEntry,
-    AssetIndex, baked_init_expr, check_artifact, content_hash,
+    ASSETS_INDEX_FILENAME, ASSETS_MODULE, ASSETS_SOURCE_FILENAME, AssetEntry, AssetIndex,
+    baked_init_expr, check_asset_index, content_hash,
 };
 use super::{AssetKind, IdBaking};
+use crate::Unusable;
 use crate::icons::icon_id_message;
 
-/// What a package's `.telar/` had to say. `Unusable` carries the mismatch already phrased, so a caller that hits it for ten different assets writes the same explanation ten times without re-deriving it.
+/// What a package's `.telar/` had to say.
 enum ArtifactState {
     NotBaked,
-    Unusable(String),
+    Unusable(Unusable),
     Ready(AssetIndex),
 }
 
@@ -45,6 +46,27 @@ pub struct BakedId {
     pub init_expr: String,
 }
 
+/// Why the baked module cannot be wired.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnusableAssets {
+    /// Nothing was baked.
+    NotBaked,
+    /// What was baked is of no use to this build.
+    Unusable(Unusable),
+    /// The index is there and the module it describes is not.
+    ModuleMissing,
+}
+
+impl std::fmt::Display for UnusableAssets {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotBaked => write!(f, "there is no `.telar/{ASSETS_INDEX_FILENAME}`"),
+            Self::Unusable(why) => write!(f, "of `.telar/{ASSETS_INDEX_FILENAME}`, {why}"),
+            Self::ModuleMissing => write!(f, "`.telar/{ASSETS_SOURCE_FILENAME}` is missing"),
+        }
+    }
+}
+
 impl AssetContext {
     /// Reads `<package_dir>/.telar/assets.json` and runs the version handshake against `current_telar_version` — the version of `telar` whose APIs the generated module calls, which is the caller's own `env!("CARGO_PKG_VERSION")` for `telar-macros` and the project's resolved `telar` elsewhere. `telar` is the package's loaded `[telar]` table, so a `telar.toml` that does not load is the caller's to report before anything is resolved. Never fails: a missing, stale or unreadable artifact is a state every `src:"…"` reports for itself, on its own `.rsx` line, rather than a whole-project error on a project that may reference no asset at all.
     pub fn load(
@@ -53,16 +75,10 @@ impl AssetContext {
         current_telar_version: &str,
     ) -> Self {
         let telar_dir = package_dir.join(".telar");
-        let state = match check_artifact(&telar_dir, current_telar_version) {
-            Ok(ArtifactHandshake::NotBaked) => ArtifactState::NotBaked,
-            Ok(ArtifactHandshake::UpToDate(index)) => ArtifactState::Ready(index),
-            Ok(ArtifactHandshake::FormatMismatch { found, expected }) => ArtifactState::Unusable(
-                format!("it is in format {found}, and this build of telar reads format {expected}"),
-            ),
-            Ok(ArtifactHandshake::VersionMismatch { found, expected }) => ArtifactState::Unusable(
-                format!("it was baked for telar {found}, and this project builds telar {expected}"),
-            ),
-            Err(e) => ArtifactState::Unusable(format!("it could not be read: {e}")),
+        let state = match check_asset_index(&telar_dir, current_telar_version) {
+            Ok(None) => ArtifactState::NotBaked,
+            Ok(Some(index)) => ArtifactState::Ready(index),
+            Err(why) => ArtifactState::Unusable(why),
         };
         Self {
             root: telar.assets_root(package_dir),
@@ -79,6 +95,18 @@ impl AssetContext {
         match &self.state {
             ArtifactState::Ready(index) => Some(index),
             _ => None,
+        }
+    }
+
+    /// Why generated Rust that reaches into the baked module could not, or `None` when it can.
+    pub fn unusable(&self) -> Option<UnusableAssets> {
+        match &self.state {
+            ArtifactState::NotBaked => Some(UnusableAssets::NotBaked),
+            ArtifactState::Unusable(why) => Some(UnusableAssets::Unusable(why.clone())),
+            ArtifactState::Ready(_) => match self.module_file() {
+                Some(_) => None,
+                None => Some(UnusableAssets::ModuleMissing),
+            },
         }
     }
 
@@ -336,11 +364,11 @@ impl AssetContext {
         )
     }
 
-    fn unusable_message(&self, kind: AssetKind, rel: &str, why: &str) -> String {
+    fn unusable_message(&self, kind: AssetKind, rel: &str, why: &Unusable) -> String {
         format!(
-            "the baked artifact cannot be used for the {} asset `{rel}`: {why}. Run: cargo install cargo-telar --version {} && cargo telar bake",
+            "the baked artifact cannot be used for the {} asset `{rel}`: {why}. Run: {}",
             kind.label(),
-            self.telar_version
+            why.bake_command(&self.telar_version)
         )
     }
 }

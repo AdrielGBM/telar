@@ -2891,7 +2891,7 @@ fn an_asset_edited_since_the_bake_is_a_compile_error() {
 }
 
 #[test]
-fn an_artifact_baked_for_another_telar_names_both_commands() {
+fn an_asset_baked_for_another_telar_names_both_and_the_command() {
     let root = baked_package("svg_version", AssetKind::Svg, "icon.svg", b"<svg/>");
     let assets = asset_context(&root, "0.0.1-other");
     let code = transpile_source(
@@ -2904,8 +2904,7 @@ fn an_artifact_baked_for_another_telar_names_both_commands() {
     .rust_code;
 
     assert!(
-        code.contains("cargo install cargo-telar --version 0.0.1-other")
-            && code.contains("cargo telar bake"),
+        code.contains("uses telar 0.0.1-other") && code.contains("cargo telar bake"),
         "a version mismatch should name the telar the project builds, not this crate's:\n{code}"
     );
 

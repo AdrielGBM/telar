@@ -8,6 +8,12 @@ use super::super::transpile::transpile_sources;
 use super::super::watch::WatchSet;
 use super::*;
 
+const READS_NEWER: &str =
+    "[package.metadata.telar.artifact-formats]\nassets = 1000\nbuild = 1000\ncatalog = 1000\n";
+const READS_OLDER: &str =
+    "[package.metadata.telar.artifact-formats]\nassets = 1\nbuild = 1\ncatalog = 1\n";
+const DECLARES_NOTHING: &str = "";
+
 /// Two workspaces side by side: an application, and the library it takes by path, neither ever transpiled.
 struct Workspaces {
     root: tempfile::TempDir,
@@ -55,8 +61,26 @@ impl Workspaces {
 
     fn prepare(&self) -> bool {
         let sources = BuildSources::of(&self.path("app"));
-        let baked = bake_sources(&sources);
-        transpile_sources(&sources) && baked
+        sources.writer().is_ok_and(|writer| {
+            let baked = bake_sources(&sources, writer);
+            transpile_sources(&sources, writer) && baked
+        })
+    }
+
+    /// Gives the application a `telar` of its own, whose manifest declares `formats`.
+    fn takes_telar(&self, formats: &str) {
+        self.write(
+            "telar/Cargo.toml",
+            &format!(
+                "[package]\nname = \"telar\"\nversion = \"{}\"\nedition = \"2024\"\n{formats}\n[workspace]\n",
+                env!("CARGO_PKG_VERSION")
+            ),
+        );
+        self.write("telar/src/lib.rs", "");
+        self.write(
+            "app/Cargo.toml",
+            "[package]\nname = \"app\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[dependencies]\nkit = { path = \"../kit\" }\ntelar = { path = \"../telar\" }\n\n[workspace]\n",
+        );
     }
 
     fn badge(&self) -> String {
@@ -225,5 +249,20 @@ fn an_edit_to_a_library_taken_by_path_is_watched_like_the_applications() {
             super::super::watch::WatchScope::wants(&watched, &event),
             "{file}"
         );
+    }
+}
+
+/// Two projects that take one library by path share its `.telar/`, so a CLI that wrote what the `telar` beside it does not read would leave a library neither can build.
+#[test]
+fn a_cli_whose_formats_the_telar_of_the_project_does_not_read_writes_nothing() {
+    for telar in [READS_NEWER, READS_OLDER, DECLARES_NOTHING] {
+        let workspaces = Workspaces::new();
+        workspaces.takes_telar(telar);
+        let before = workspaces.kit_files();
+
+        assert!(!workspaces.prepare(), "{telar}");
+
+        assert_eq!(workspaces.kit_files(), before, "{telar}");
+        assert!(!workspaces.path("app/.telar").exists(), "{telar}");
     }
 }

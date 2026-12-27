@@ -6,7 +6,7 @@ fn main() {
         .skip(1)
         .any(|arg| arg == "--version" || arg == "-V")
     {
-        println!("telar-analyzer {}", env!("CARGO_PKG_VERSION"));
+        println!("{}", telar_baker::producer(telar_project::Tool::Analyzer));
         return;
     }
     telar_analyzer::run();

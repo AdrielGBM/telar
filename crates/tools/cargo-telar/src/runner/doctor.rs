@@ -11,6 +11,7 @@ use super::config::{
     Here, PackageError, ResolvedPackage, WEB_PROFILE_TOML, has_web_profile, missing_devtools_note,
     missing_workshop, moved_features_hint_for, resolve_package_in,
 };
+use super::sources::BuildSources;
 
 struct Doctor {
     warnings: usize,
@@ -237,6 +238,17 @@ pub(crate) fn run_doctor_cmd() -> ! {
     match telar_project::find_workspace_root(&cwd) {
         Some(root) => doc.info("workspace root", &root.display().to_string()),
         None => doc.info("workspace root", "none (standalone package)"),
+    }
+    match BuildSources::here().writer() {
+        Ok(writer) => doc.ok(
+            "cargo-telar",
+            &format!(
+                "{}, writing for telar {}",
+                writer.producer(),
+                writer.telar_version()
+            ),
+        ),
+        Err(reason) => doc.fail("cargo-telar", &reason.replace('\n', "\n      ")),
     }
     let packages: Vec<(PathBuf, Result<ResolvedPackage, PackageError>)> = checked_packages()
         .into_iter()

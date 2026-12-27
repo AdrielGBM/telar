@@ -7,11 +7,10 @@ mod context;
 
 pub use artifact::{
     ASSET_ARTIFACT_FORMAT, ASSETS_INDEX_FILENAME, ASSETS_MODULE, ASSETS_SOURCE_FILENAME,
-    ArtifactHandshake, AssetEntry, AssetIndex, BakedAsset, GeneratedAssets, baked_init_expr,
-    check_artifact, content_hash, generate_assets, read_index, static_name_for_path,
-    write_generated,
+    AssetEntry, AssetIndex, BakedAsset, GeneratedAssets, baked_init_expr, check_asset_index,
+    content_hash, generate_assets, read_index, static_name_for_path, write_generated,
 };
-pub use context::{AssetContext, BakedId};
+pub use context::{AssetContext, BakedId, UnusableAssets};
 
 use serde::{Deserialize, Serialize};
 

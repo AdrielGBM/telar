@@ -127,7 +127,9 @@ fn watch_and_rebuild(
 
         eprintln!("[cargo-telar] Rebuilding...");
         // As in the desktop loop: without it an edited asset compiles against the artifact baked at startup, which fails its hash check.
-        super::sources::prepare_rebuild();
+        if super::sources::prepare_rebuild().is_err() {
+            continue;
+        }
         match build_web_bundle(cargo_args.clone(), config.clone(), false, renderer, false) {
             Ok(_) => {
                 report_reload_poll(dist);

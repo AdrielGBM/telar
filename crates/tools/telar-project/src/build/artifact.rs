@@ -11,10 +11,10 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::BuildFlavor;
-use crate::PreludeEntry;
+use crate::{ArtifactWriter, AssetContext, PreludeEntry, Unusable, UnusableAssets};
 
-/// Bumped whenever the generated Rust changes shape in a way an older `telar-macros` cannot wire — an output path convention, a preview const's name or module, how a baked asset is read, how a component takes its props and children, how a loop hands each row its item. Any mismatch is refused with the command that rewrites it, as an artifact that no longer answers for its sources is.
-pub const BUILD_ARTIFACT_FORMAT: u32 = 45;
+/// Bumped whenever the generated Rust changes shape in a way an older `telar-macros` cannot wire — an output path convention, a preview const's name or module, how a baked asset is read, how a component takes its props and children, how a loop hands each row its item. Any mismatch is refused, by a tool before it writes and by the macro before it wires. The `Cargo.toml` of `telar` declares it too, which is where a tool reads it.
+pub const BUILD_ARTIFACT_FORMAT: u32 = 47;
 
 /// One `.rsx` the artifact was written from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,14 +37,13 @@ pub struct BuildEntry {
 pub struct BuildIndex {
     /// [`BUILD_ARTIFACT_FORMAT`] at the time this was written.
     pub format: u32,
-    /// What produced this file, for diagnostics — e.g. `"cargo-telar 0.1.8"`.
+    /// What last changed this file, the tool and the build it is — e.g. `"cargo-telar 0.2.4 (9b33dcfa4)"`.
     pub producer: String,
     /// The `telar` version the generated Rust was written against, compared the same way and for the same reason as the asset artifact's.
     pub telar_version: String,
     /// The theme type the sources were transpiled against. A build naming a different one gets different Rust for the same markup, so it cannot use this.
     pub theme: Option<String>,
-    /// The `[telar] prelude` the sources were transpiled against, as each glob's path. A different one imports a different set of crates into the same markup, so a build declaring another cannot use this. Absent in an index written before the key existed, which is the empty prelude every such transpile used.
-    #[serde(default)]
+    /// The `[telar] prelude` the sources were transpiled against, as each glob's path. A different one imports a different set of crates into the same markup, so a build declaring another cannot use this.
     pub prelude: Vec<String>,
     /// Whether any generated file reaches into the baked asset module. Wiring that module is the reader's decision, not this one's, and it declines when the asset artifact is unusable — so output that references it has to be re-produced instead, or the reference resolves to nothing and rustc reports it against generated code rather than against the `.rsx` line that named the asset.
     pub uses_assets: bool,
@@ -58,58 +57,74 @@ impl BuildIndex {
         serde_json::to_string_pretty(self).expect("BuildIndex holds only strings, bools and a Vec")
     }
 
-    /// Whether this artifact can be wired as-is for the `.rsx` currently under `src_dir`.
+    /// The index of the package, when what it describes can be wired as-is for the `.rsx` on disk now, and otherwise the first reason it cannot.
     ///
     /// Every source has to be listed and unchanged, every listed source has to still be there, and the Rust each one names has to still be on disk: a file added since the transpile has no generated Rust to wire, one deleted since would be wired to output that is about to be pruned, and output deleted by hand would be wired to nothing at all — which rustc reports against a file nobody wrote.
     ///
     /// Reading the sources to hash them is the cost of being sure, and it is the same read the macro does anyway to emit its rerun triggers.
-    pub fn answers_for(
-        &self,
-        src_dir: &Path,
-        generated_dir: &Path,
-        theme: Option<&str>,
-        prelude: &[PreludeEntry],
-        current_telar_version: &str,
-    ) -> bool {
-        if self.format != BUILD_ARTIFACT_FORMAT
-            || self.telar_version != current_telar_version
-            || self.theme.as_deref() != theme
-            || !self.was_transpiled_with(prelude)
-        {
-            return false;
+    pub fn for_build(request: &BuildRequest<'_>) -> Result<Self, StaleBuild> {
+        let index = check_build_index(request.package_dir, request.flavor, request.telar_version)
+            .map_err(StaleBuild::Unusable)?
+            .ok_or(StaleBuild::Missing)?;
+        match index.stale_for(request) {
+            Some(stale) => Err(stale),
+            None => Ok(index),
         }
-        let listed: HashMap<&str, &BuildEntry> = self
+    }
+
+    fn stale_for(&self, request: &BuildRequest<'_>) -> Option<StaleBuild> {
+        if self.theme.as_deref() != request.theme {
+            return Some(StaleBuild::Theme {
+                found: self.theme.clone(),
+                expected: request.theme.map(str::to_string),
+            });
+        }
+        let declared = request.prelude.iter().map(PreludeEntry::path);
+        if !self.prelude.iter().map(String::as_str).eq(declared.clone()) {
+            return Some(StaleBuild::Prelude {
+                found: self.prelude.clone(),
+                expected: declared.map(str::to_string).collect(),
+            });
+        }
+        let src_dir = request.package_dir.join("src");
+        let generated_dir = super::generated_dir(request.package_dir, request.flavor);
+        let mut unseen: HashMap<&str, &BuildEntry> = self
             .entries
             .iter()
             .map(|entry| (entry.source.as_str(), entry))
             .collect();
-        let sources = crate::find_rsx_files(src_dir);
-        if sources.len() != listed.len() {
-            return false;
+        for path in crate::find_rsx_files(&src_dir) {
+            let shown = || slashed(&path, &src_dir);
+            let entry = crate::relative_slashed(&path, &src_dir)
+                .and_then(|relative| unseen.remove(relative.as_str()));
+            let Some((entry, output)) = entry.zip(crate::relative_output_path(&path, &src_dir))
+            else {
+                return Some(StaleBuild::SourceAdded(shown()));
+            };
+            if !has_hash(&path, &entry.hash) {
+                return Some(StaleBuild::SourceEdited(shown()));
+            }
+            let output_file = generated_dir.join(&output);
+            if !has_hash(&output_file, &entry.output_hash) {
+                let output = format!(
+                    "{}/{}",
+                    request.flavor.dir_name(),
+                    slashed(&output_file, &generated_dir)
+                );
+                return Some(match output_file.is_file() {
+                    true => StaleBuild::OutputEdited(output),
+                    false => StaleBuild::OutputMissing(output),
+                });
+            }
         }
-        sources.iter().all(|path| {
-            let Some(relative) = crate::relative_slashed(path, src_dir) else {
-                return false;
-            };
-            let Some(entry) = listed.get(relative.as_str()) else {
-                return false;
-            };
-            let output_matches = crate::relative_output_path(path, src_dir)
-                .and_then(|rel| std::fs::read(generated_dir.join(rel)).ok())
-                .is_some_and(|bytes| crate::content_hash(&bytes) == entry.output_hash);
-            output_matches
-                && std::fs::read(path)
-                    .map(|bytes| crate::content_hash(&bytes) == entry.hash)
-                    .unwrap_or(false)
-        })
-    }
-
-    /// Whether the sources were transpiled against exactly `prelude`, in the same order.
-    pub fn was_transpiled_with(&self, prelude: &[PreludeEntry]) -> bool {
-        self.prelude
-            .iter()
-            .map(String::as_str)
-            .eq(prelude.iter().map(PreludeEntry::path))
+        if let Some(removed) = unseen.into_keys().min() {
+            return Some(StaleBuild::SourceRemoved(removed.to_string()));
+        }
+        // Output that reaches into the baked asset module is only wirable while that module is: declared against an unusable artifact it would resolve to nothing, and rustc would report it against generated code instead of the `.rsx` line that named the asset.
+        self.uses_assets
+            .then(|| request.assets.unusable())
+            .flatten()
+            .map(StaleBuild::Assets)
     }
 
     /// The entry for a `.rsx`, by its path under `src_dir`.
@@ -117,6 +132,127 @@ impl BuildIndex {
         let relative = crate::relative_slashed(rsx_path, src_dir)?;
         self.entries.iter().find(|entry| entry.source == relative)
     }
+}
+
+/// `path` as a message names it: under `base` where it can be, as it is where it cannot.
+fn slashed(path: &Path, base: &Path) -> String {
+    crate::relative_slashed(path, base).unwrap_or_else(|| path.display().to_string())
+}
+
+fn has_hash(path: &Path, hash: &str) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| crate::content_hash(&bytes) == hash)
+}
+
+/// What a build compiling a package asks of its artifact.
+#[derive(Clone, Copy)]
+pub struct BuildRequest<'a> {
+    /// The package's directory.
+    pub package_dir: &'a Path,
+    /// The shape the build compiles.
+    pub flavor: BuildFlavor,
+    /// The theme type the build names.
+    pub theme: Option<&'a str>,
+    /// The `[telar] prelude` the package declares.
+    pub prelude: &'a [PreludeEntry],
+    /// The `telar` the build uses.
+    pub telar_version: &'a str,
+    /// The package's baked assets.
+    pub assets: &'a AssetContext,
+}
+
+/// Why a package's transpiled `.rsx` cannot be compiled as it stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StaleBuild {
+    /// Nothing has transpiled the package.
+    Missing,
+    /// Whatever the sources are, this build cannot use what was written.
+    Unusable(Unusable),
+    /// It was transpiled against another theme type, which is other Rust for the same markup.
+    Theme {
+        /// The one it was transpiled against.
+        found: Option<String>,
+        /// The one the build names.
+        expected: Option<String>,
+    },
+    /// It was transpiled under another `[telar] prelude`, whose crates the generated Rust imports, in that order.
+    Prelude {
+        /// The one it was transpiled under, as each glob's path.
+        found: Vec<String>,
+        /// The one the package declares.
+        expected: Vec<String>,
+    },
+    /// This `.rsx`, under `src/`, has no Rust.
+    SourceAdded(String),
+    /// This `.rsx`, under `src/`, is gone and its Rust is not.
+    SourceRemoved(String),
+    /// This `.rsx`, under `src/`, is not the one its Rust came from.
+    SourceEdited(String),
+    /// This generated file, under `.telar/`, is gone.
+    OutputMissing(String),
+    /// This generated file, under `.telar/`, is not what the transpile wrote.
+    OutputEdited(String),
+    /// The generated Rust draws baked assets that cannot be wired.
+    Assets(UnusableAssets),
+}
+
+impl StaleBuild {
+    /// Whether another build of a tool wrote what is on disk, so running the same one again changes nothing.
+    pub fn is_foreign(&self) -> bool {
+        matches!(
+            self,
+            Self::Unusable(Unusable::Format { .. })
+                | Self::Assets(UnusableAssets::Unusable(Unusable::Format { .. }))
+        )
+    }
+}
+
+impl std::fmt::Display for StaleBuild {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Missing => f.write_str("there is none"),
+            Self::Unusable(why) => why.fmt(f),
+            Self::Theme { found, expected } => {
+                let named = |theme: &Option<String>| match theme {
+                    Some(theme) => format!("the theme `{theme}`"),
+                    None => "no theme".to_string(),
+                };
+                write!(
+                    f,
+                    "it was transpiled against {}, and this build names {}",
+                    named(found),
+                    named(expected)
+                )
+            }
+            Self::Prelude { found, expected } => write!(
+                f,
+                "telar.toml declares `prelude = {expected:?}`, and it was transpiled with `prelude = {found:?}`, so the generated code imports a different set of crates"
+            ),
+            Self::SourceAdded(source) => write!(f, "`src/{source}` was added since"),
+            Self::SourceRemoved(source) => write!(f, "`src/{source}` was removed since"),
+            Self::SourceEdited(source) => write!(f, "`src/{source}` was edited since"),
+            Self::OutputMissing(output) => {
+                write!(f, "`.telar/{output}`, which the transpile wrote, is gone")
+            }
+            Self::OutputEdited(output) => write!(
+                f,
+                "`.telar/{output}` is not what the transpile wrote: something else changed it since"
+            ),
+            Self::Assets(why) => write!(f, "it draws baked assets, and {why}"),
+        }
+    }
+}
+
+/// The index of the package's `flavor` when a build of telar `telar_version` can read it: `Ok(None)` for a package nothing has transpiled, and what is wrong with it otherwise. Whether it still answers for the sources is [`BuildIndex::for_build`]'s.
+pub fn check_build_index(
+    package_dir: &Path,
+    flavor: BuildFlavor,
+    telar_version: &str,
+) -> Result<Option<BuildIndex>, Unusable> {
+    crate::handshake::read_current_index(
+        &index_path(package_dir, flavor),
+        BUILD_ARTIFACT_FORMAT,
+        telar_version,
+    )
 }
 
 /// Reads `<package_dir>/.telar/<flavor>.json`, or `None` when nothing has transpiled this package yet.
@@ -134,11 +270,7 @@ pub fn write_build_index(
     flavor: BuildFlavor,
     index: &BuildIndex,
 ) -> std::io::Result<()> {
-    let path = index_path(package_dir, flavor);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    crate::write_if_changed_atomic(&path, &format!("{}\n", index.to_json()))
+    crate::write_index(&index_path(package_dir, flavor), &index.to_json()).map(|_| ())
 }
 
 /// Why the last `cargo telar transpile` produced nothing for a flavor, left where the macro can read it.
@@ -146,6 +278,12 @@ pub fn write_build_index(
 /// The macro carries no transpiler, so when the index no longer answers it can only say that, not why. Without this record the reason would live only in the CLI's stderr, and a build started any other way (a plain `cargo build`, the editor's own check) would be told to re-run a command that fails again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildFailure {
+    /// [`BUILD_ARTIFACT_FORMAT`] of the build that failed: another one's transpiler refuses other markup, so what it says is no news of the sources. Absent in a record written before the key existed.
+    #[serde(default)]
+    pub format: Option<u32>,
+    /// What failed, the tool and the build it is. Absent like `format`.
+    #[serde(default)]
+    pub producer: Option<String>,
     /// One entry per file refused, in the order the sources are walked.
     pub refused: Vec<Refusal>,
 }
@@ -169,6 +307,21 @@ pub struct FailedSource {
 }
 
 impl BuildFailure {
+    /// The failure of `writer` over the files `refused` names.
+    pub fn new(writer: &ArtifactWriter, refused: Vec<Refusal>) -> Self {
+        Self {
+            format: Some(BUILD_ARTIFACT_FORMAT),
+            producer: Some(writer.producer().to_string()),
+            refused,
+        }
+    }
+
+    /// What recorded this, when it was another build of a tool than the one that goes with this telar.
+    pub fn foreign_producer(&self) -> Option<&str> {
+        (self.format != Some(BUILD_ARTIFACT_FORMAT))
+            .then(|| self.producer.as_deref().unwrap_or("an older cargo-telar"))
+    }
+
     /// The refusals whose source has not changed since, which are what a build would still hit.
     pub fn standing(&self, src_dir: &Path) -> Vec<&Refusal> {
         self.refused

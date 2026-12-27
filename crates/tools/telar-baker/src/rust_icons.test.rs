@@ -65,7 +65,11 @@ fn a_crate_with_no_rsx_bakes_the_icons_its_rust_names() {
         "src/toolbar.test.rs",
         "#[test]\nfn draws() { let _ = icon!(\"demo:star\"); }\n",
     );
-    let report = bake_package(&root, "test", VERSION).expect("the crate names icons");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .expect("the crate names icons");
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
 
     assert_eq!(baked_icons(&root), ["demo:home", "demo:star"]);
@@ -91,7 +95,11 @@ fn a_crate_with_no_rsx_bakes_the_icons_its_rust_names() {
 fn a_bare_name_from_rust_is_baked_in_the_default_set() {
     let root = library("bare", "default_set = \"demo\"\n");
     write(&root, "src/lib.rs", "fn a() { icon!(\"gear\"); }\n");
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(baked_icons(&root), ["demo:gear"]);
 }
@@ -104,7 +112,11 @@ fn an_id_no_source_has_fails_the_bake_on_its_line() {
         "src/widgets/bar.rs",
         "fn a() {\n\n    icon!(\"demo:nope\");\n}\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };
@@ -126,7 +138,11 @@ fn the_rust_an_rsx_writes_names_icons_too() {
         "src/panel.rsx",
         "[logic]\nfn gear() -> telar_icons::IconName {\n    icon!(\"demo:gear\")\n}\n\n[view]\ncol\n    let home = icon!(\"demo:home\")\n    button icon:icon!(\"demo:star\") label:\"Star\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).unwrap();
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(baked_icons(&root), ["demo:gear", "demo:home", "demo:star"]);
 }
@@ -135,11 +151,19 @@ fn the_rust_an_rsx_writes_names_icons_too() {
 fn a_crate_that_stops_naming_icons_empties_its_artifact() {
     let root = library("stopped", "");
     write(&root, "src/lib.rs", "fn a() { icon!(\"demo:home\"); }\n");
-    bake_package(&root, "test", VERSION).unwrap();
+    bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert_eq!(baked_icons(&root), ["demo:home"]);
 
     write(&root, "src/lib.rs", "fn a() {}\n");
-    let report = bake_package(&root, "test", VERSION).expect("the old artifact is rewritten");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .expect("the old artifact is rewritten");
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert!(baked_icons(&root).is_empty());
     assert_eq!(read_library_icons(&root), Ok(None));
@@ -149,5 +173,11 @@ fn a_crate_that_stops_naming_icons_empties_its_artifact() {
 fn a_crate_whose_icons_resolve_at_run_time_names_nothing_to_bake() {
     let root = library("runtime", "mode = \"runtime\"\n");
     write(&root, "src/lib.rs", "fn a() { icon!(\"demo:home\"); }\n");
-    assert!(bake_package(&root, "test", VERSION).is_none());
+    assert!(
+        bake_package(
+            &root,
+            &telar_project::ArtifactWriter::for_this_build("test", VERSION)
+        )
+        .is_none()
+    );
 }

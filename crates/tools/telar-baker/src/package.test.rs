@@ -22,8 +22,11 @@ fn init_expr_round_trips_a_real_baked_entry() {
         init_expr: expected.clone(),
         monochrome: false,
     };
-    let generated =
-        telar_project::generate_assets(std::slice::from_ref(&baked), "p", "1.0.0").unwrap();
+    let generated = telar_project::generate_assets(
+        std::slice::from_ref(&baked),
+        &telar_project::ArtifactWriter::for_this_build("p", "1.0.0"),
+    )
+    .unwrap();
     let static_name = telar_project::static_name_for_path("badge.svg");
 
     assert_eq!(
@@ -73,7 +76,11 @@ fn bakes_only_the_assets_a_document_actually_references() {
     )
     .unwrap();
 
-    let report = bake_package(&root, "test-producer", "9.9.9").expect("the package has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test-producer", "9.9.9"),
+    )
+    .expect("the package has .rsx");
     assert_eq!(report.baked, 2);
     assert!(report.changed, "a first bake is always a change");
     assert_eq!(
@@ -110,7 +117,11 @@ fn a_missing_asset_file_is_an_error_naming_the_reference_and_its_expected_path()
     )
     .unwrap();
 
-    let report = bake_package(&root, "p", "1.0.0").expect("the package has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("p", "1.0.0"),
+    )
+    .expect("the package has .rsx");
     assert_eq!(report.baked, 0);
     assert_eq!(
         report.problems.warnings().count(),
@@ -144,7 +155,11 @@ fn a_package_with_no_rsx_is_left_untouched() {
     std::fs::create_dir_all(&root).unwrap();
 
     assert!(
-        bake_package(&root, "p", "1.0.0").is_none(),
+        bake_package(
+            &root,
+            &telar_project::ArtifactWriter::for_this_build("p", "1.0.0")
+        )
+        .is_none(),
         "a package with no .rsx has nothing to bake"
     );
     assert!(
@@ -167,7 +182,11 @@ fn an_asset_that_does_not_decode_is_an_error_naming_it_while_the_rest_still_bake
     )
     .unwrap();
 
-    let report = bake_package(&root, "p", "1.0.0").expect("the package has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("p", "1.0.0"),
+    )
+    .expect("the package has .rsx");
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };
@@ -200,7 +219,11 @@ fn a_stroke_width_on_an_svg_that_bakes_to_pixels_is_a_warning_on_its_line() {
     )
     .unwrap();
 
-    let report = bake_package(&root, "p", "1.0.0").expect("the package has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("p", "1.0.0"),
+    )
+    .expect("the package has .rsx");
     assert_eq!(report.baked, 2);
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);

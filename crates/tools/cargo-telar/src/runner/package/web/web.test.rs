@@ -442,7 +442,11 @@ fn a_baked_picture_ships_at_the_address_the_module_was_baked_with() {
         "[view]\nimage src:\"dot.png\" alt:\"\"\n",
     )
     .unwrap();
-    telar_baker::bake_package(&package, "test", "0.0.0").expect("the package bakes");
+    telar_baker::bake_package(
+        &package,
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .expect("the package bakes");
 
     assemble_demo(
         &out,

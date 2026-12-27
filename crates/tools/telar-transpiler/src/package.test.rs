@@ -192,6 +192,10 @@ fn every_refused_source_is_named_with_its_file_and_line() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+fn writer() -> telar_project::ArtifactWriter {
+    telar_project::ArtifactWriter::for_this_build("test", "0.0.0")
+}
+
 /// What the macro reads back: the message as printed, and the hash that lets it tell a standing failure from one the author has since fixed.
 #[test]
 fn a_failure_record_holds_for_each_source_only_while_it_is_unchanged() {
@@ -201,7 +205,7 @@ fn a_failure_record_holds_for_each_source_only_while_it_is_unchanged() {
     let src_dir = root.join("src");
 
     let errors = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
-    let failure = errors.to_build_failure(&src_dir);
+    let failure = errors.to_build_failure(&src_dir, &writer());
     let standing = |src_dir: &Path| -> Vec<String> {
         failure
             .standing(src_dir)
@@ -227,7 +231,7 @@ fn a_failure_outside_the_sources_names_no_source_and_always_applies() {
         source: std::io::Error::from(std::io::ErrorKind::NotFound),
     }]);
 
-    let failure = errors.to_build_failure(src_dir);
+    let failure = errors.to_build_failure(src_dir, &writer());
 
     assert_eq!(failure.refused[0].source, None);
     assert_eq!(failure.standing(src_dir).len(), 1);
@@ -237,15 +241,16 @@ fn a_failure_outside_the_sources_names_no_source_and_always_applies() {
 #[test]
 fn a_recorded_failure_is_forgotten_when_cleared() {
     let root = package("clear");
-    let failure = telar_project::BuildFailure {
-        refused: vec![telar_project::Refusal {
+    let failure = telar_project::BuildFailure::new(
+        &writer(),
+        vec![telar_project::Refusal {
             source: Some(telar_project::FailedSource {
                 path: "a.rsx".to_string(),
                 hash: Some("h".to_string()),
             }),
             message: "boom".to_string(),
         }],
-    };
+    );
     telar_project::write_build_failure(&root, BuildFlavor::Plain, &failure).unwrap();
     assert_eq!(
         telar_project::read_build_failure(&root, BuildFlavor::Plain),

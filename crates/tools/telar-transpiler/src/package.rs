@@ -136,10 +136,13 @@ impl PackageErrors {
     }
 
     /// The record the macro reads when no artifact can be produced, taken against the sources as they are now.
-    pub fn to_build_failure(&self, src_dir: &Path) -> telar_project::BuildFailure {
-        telar_project::BuildFailure {
-            refused: self.iter().map(|error| error.to_refusal(src_dir)).collect(),
-        }
+    pub fn to_build_failure(
+        &self,
+        src_dir: &Path,
+        writer: &telar_project::ArtifactWriter,
+    ) -> telar_project::BuildFailure {
+        let refused = self.iter().map(|error| error.to_refusal(src_dir)).collect();
+        telar_project::BuildFailure::new(writer, refused)
     }
 }
 
@@ -316,10 +319,11 @@ pub fn write_package(
 /// let telar = telar_project::TelarManifest::load(&package)?.telar;
 /// let theme = telar_transpiler::resolve_theme_type(&package, &telar);
 /// let prelude = telar.prelude();
-/// // What the macro compares the index against: the `telar` this project resolves, not this crate's own.
+/// // What the macro compares the index against: the `telar` this project resolves, not this crate's own. One that does not read what this crate writes is an error here.
 /// let workspace = telar_project::find_workspace_root(&package).unwrap_or_else(|| package.clone());
-/// let telar_version = telar_project::resolve_telar_version(&workspace).ok_or("no telar dependency")?;
-/// let assets = telar_project::AssetContext::load(&package, &telar, &telar_version);
+/// let resolved = telar_project::ResolvedTelar::resolve(&workspace).ok_or("no telar dependency")?;
+/// let writer = telar_project::ArtifactWriter::new("build.rs", &resolved)?;
+/// let assets = telar_project::AssetContext::load(&package, &telar, writer.telar_version());
 ///
 /// let flavor = telar_project::BuildFlavor::Plain;
 /// let files = telar_transpiler::transpile_package(&telar_transpiler::PackageOptions {
@@ -331,7 +335,7 @@ pub fn write_package(
 ///     flavor,
 /// })?;
 /// telar_transpiler::write_package(&files, &telar_project::generated_dir(&package, flavor))?;
-/// let index = telar_transpiler::build_index(&files, &src_dir, theme.as_deref(), prelude, "build.rs", &telar_version);
+/// let index = telar_transpiler::build_index(&files, &src_dir, theme.as_deref(), prelude, &writer);
 /// telar_project::write_build_index(&package, flavor, &index)?;
 ///
 /// for file in &files {
@@ -348,13 +352,12 @@ pub fn build_index(
     src_dir: &Path,
     theme_type: Option<&str>,
     prelude: &[PreludeEntry],
-    producer: &str,
-    telar_version: &str,
+    writer: &telar_project::ArtifactWriter,
 ) -> BuildIndex {
     BuildIndex {
         format: BUILD_ARTIFACT_FORMAT,
-        producer: producer.to_string(),
-        telar_version: telar_version.to_string(),
+        producer: writer.producer().to_string(),
+        telar_version: writer.telar_version().to_string(),
         theme: theme_type.map(str::to_string),
         prelude: prelude
             .iter()

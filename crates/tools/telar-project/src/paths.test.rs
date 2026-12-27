@@ -25,8 +25,7 @@ fn find_target_dir_honors_cargo_target_dir() {
     );
 }
 
-/// When cargo cannot be run at all, the plain workspace-relative join is the only answer left — the same
-/// fallback [`resolve_telar_version`] uses.
+/// When cargo cannot be run at all, the plain workspace-relative join is the only answer left.
 #[test]
 fn find_target_dir_falls_back_when_cargo_is_unavailable() {
     let root = Path::new("/nonexistent/workspace/for/telar-target-dir-test");
@@ -104,21 +103,6 @@ fn crate_publishes(dir: &Path) -> bool {
         .get("package")
         .and_then(|package| package.get("publish"));
     publish.and_then(toml::Value::as_bool) != Some(false)
-}
-
-#[test]
-fn the_telar_version_is_the_resolved_package_named_telar() {
-    let metadata = serde_json::json!({
-        "packages": [
-            { "name": "telar-macros", "version": "9.0.0" },
-            { "name": "telar", "version": "1.2.3" },
-        ]
-    });
-    assert_eq!(telar_version_in(&metadata).as_deref(), Some("1.2.3"));
-    assert_eq!(
-        telar_version_in(&serde_json::json!({ "packages": [] })),
-        None
-    );
 }
 
 fn members_scratch(name: &str) -> PathBuf {

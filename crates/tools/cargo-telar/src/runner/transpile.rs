@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::SystemTime;
 
-use telar_project::BuildFlavor;
+use telar_project::{ArtifactWriter, BuildFlavor};
 use telar_transpiler::PackageOptions;
 
 use super::sources::BuildSources;
@@ -54,15 +54,10 @@ pub(crate) fn outdated() -> Option<String> {
     OWN_BUILD.get()?.as_ref()?.outdated()
 }
 
-/// Transpiles the `.rsx` of every package of `sources`, in both build flavors, and says whether every one of them transpiled. A process whose executable was rebuilt since it started writes nothing and says so (see [`outdated`]).
+/// Transpiles the `.rsx` of every package of `sources`, in both build flavors, and says whether every one of them transpiled.
 ///
 /// A failure is reported here and recorded for the macro (see [`telar_project::BuildFailure`]) rather than ending the process: the watch loops call this between rebuilds and must survive a typo, and the build that follows reports the same error through the compiler.
-pub(crate) fn transpile_sources(sources: &BuildSources) -> bool {
-    if let Some(reason) = outdated() {
-        eprintln!("[cargo-telar] error: {reason}");
-        return false;
-    }
-    let producer = format!("cargo-telar {}", env!("CARGO_PKG_VERSION"));
+pub(crate) fn transpile_sources(sources: &BuildSources, writer: &ArtifactWriter) -> bool {
     for member in &sources.members {
         for warning in telar_project::orphan_test_warnings(member) {
             eprintln!("[cargo-telar] warning: {}: {warning}", member.display());
@@ -72,7 +67,7 @@ pub(crate) fn transpile_sources(sources: &BuildSources) -> bool {
     let transpiled: Vec<Transpiled> = sources
         .packages()
         .iter()
-        .map(|package| transpile_package(package, &producer, &sources.telar_version))
+        .map(|package| transpile_package(package, writer))
         .collect();
     let refused: usize = transpiled.iter().map(|package| package.refused.len()).sum();
     if refused > 0 {
@@ -106,7 +101,7 @@ impl Transpiled {
 /// Every flavor, a `[telar] library` included: the workspace's own `cargo telar dev` builds a sibling library as a dependency, which the macro wires from its Plain output whatever was asked, and a build that selects the library reads the flavor it asked for.
 ///
 /// This is the only writer of a package's generated directories, so it also sweeps them: whatever a flavor's directory holds that this run neither transpiled nor placed belongs to a `.rsx` or a module that is gone. A flavor that failed keeps its last output, which the build is refused against anyway.
-pub(super) fn transpile_package(package: &Path, producer: &str, telar_version: &str) -> Transpiled {
+pub(super) fn transpile_package(package: &Path, writer: &ArtifactWriter) -> Transpiled {
     let src_dir = package.join("src");
     let has_markup = !telar_project::find_rsx_files(&src_dir).is_empty();
     let placed = telar_project::invokes_placement_macro(&src_dir);
@@ -125,7 +120,7 @@ pub(super) fn transpile_package(package: &Path, producer: &str, telar_version: &
         }
     };
     // Loaded, never baked: the bake already ran, and a `src:"…"` the artifact cannot answer for is an error the macro puts on its own `.rsx` line rather than one this pass can act on.
-    let assets = telar_project::AssetContext::load(package, &telar, telar_version);
+    let assets = telar_project::AssetContext::load(package, &telar, writer.telar_version());
     let theme = telar_transpiler::resolve_theme_type(package, &telar);
     let prelude = telar.prelude();
     let library = telar.library;
@@ -135,59 +130,50 @@ pub(super) fn transpile_package(package: &Path, producer: &str, telar_version: &
     for flavor in BuildFlavor::ALL {
         let generated_dir = telar_project::generated_dir(package, flavor);
         let mut live: HashSet<PathBuf> = HashSet::new();
-        if has_markup {
-            let files = match telar_transpiler::transpile_package(&PackageOptions {
-                src_dir: &src_dir,
-                theme_type: theme.as_deref(),
-                assets: Some(&assets),
-                prelude,
-                library,
-                flavor,
-            }) {
-                Ok(files) => files,
-                Err(errors) => {
-                    outcome.clean = false;
-                    outcome
-                        .refused
-                        .extend(errors.iter().map(|error| error.path().to_path_buf()));
-                    let failure = errors.to_build_failure(&src_dir);
-                    for refusal in &failure.refused {
-                        if !reported.contains(&refusal.message) {
-                            eprintln!("[cargo-telar] error: {}", refusal.message);
-                            reported.push(refusal.message.clone());
-                        }
-                    }
-                    if let Err(e) = telar_project::write_build_failure(package, flavor, &failure) {
-                        eprintln!(
-                            "[cargo-telar] warning: could not record {name}'s transpile error: {e}"
-                        );
-                    }
-                    continue;
-                }
-            };
-            telar_project::clear_build_failure(package, flavor);
-            match telar_transpiler::write_package(&files, &generated_dir) {
-                Ok(written) => live.extend(written),
-                Err(e) => {
-                    eprintln!(
-                        "[cargo-telar] warning: could not write {name}'s generated Rust: {e}"
-                    );
-                    outcome.clean = false;
-                    return outcome;
-                }
-            }
-            let index = telar_transpiler::build_index(
-                &files,
-                &src_dir,
-                theme.as_deref(),
-                prelude,
-                producer,
-                telar_version,
-            );
-            if let Err(e) = telar_project::write_build_index(package, flavor, &index) {
-                eprintln!("[cargo-telar] warning: could not write {name}'s build index: {e}");
+        // Without markup there is an index all the same: the module tree is generated too, and the index is what says which build wrote it.
+        let files = match telar_transpiler::transpile_package(&PackageOptions {
+            src_dir: &src_dir,
+            theme_type: theme.as_deref(),
+            assets: Some(&assets),
+            prelude,
+            library,
+            flavor,
+        }) {
+            Ok(files) => files,
+            Err(errors) => {
                 outcome.clean = false;
+                outcome
+                    .refused
+                    .extend(errors.iter().map(|error| error.path().to_path_buf()));
+                let failure = errors.to_build_failure(&src_dir, writer);
+                for refusal in &failure.refused {
+                    if !reported.contains(&refusal.message) {
+                        eprintln!("[cargo-telar] error: {}", refusal.message);
+                        reported.push(refusal.message.clone());
+                    }
+                }
+                if let Err(e) = telar_project::write_build_failure(package, flavor, &failure) {
+                    eprintln!(
+                        "[cargo-telar] warning: could not record {name}'s transpile error: {e}"
+                    );
+                }
+                continue;
             }
+        };
+        telar_project::clear_build_failure(package, flavor);
+        match telar_transpiler::write_package(&files, &generated_dir) {
+            Ok(written) => live.extend(written),
+            Err(e) => {
+                eprintln!("[cargo-telar] warning: could not write {name}'s generated Rust: {e}");
+                outcome.clean = false;
+                return outcome;
+            }
+        }
+        let index =
+            telar_transpiler::build_index(&files, &src_dir, theme.as_deref(), prelude, writer);
+        if let Err(e) = telar_project::write_build_index(package, flavor, &index) {
+            eprintln!("[cargo-telar] warning: could not write {name}'s build index: {e}");
+            outcome.clean = false;
         }
         if placed {
             let tree = telar_project::ModuleTree::discover(

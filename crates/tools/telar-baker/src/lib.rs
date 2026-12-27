@@ -21,7 +21,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
-use telar_project::AssetKind;
+use telar_project::{AssetKind, Tool};
 
 mod catalog;
 mod icon_dependencies;
@@ -42,6 +42,14 @@ pub use package::{AssetUse, BakeReport, asset_uses, bake_package, bake_package_w
 pub use problem::{AssetRef, BakeProblem, Origin, ProblemKind, Problems, Severity};
 pub use telar_project::ICONS_NOTICE_FILENAME;
 pub use web_image::{WEB_IMAGES_DIR, WebImage, WebImageFile, web_image};
+
+/// The build this is: its version, and the commit it comes from where one is known, as in `0.2.4 (9b33dcfa4)`.
+pub const BUILD: &str = env!("TELAR_BUILD");
+
+/// How `tool`, of this build, names itself in what it writes.
+pub fn producer(tool: Tool) -> String {
+    format!("{} {BUILD}", tool.package())
+}
 
 /// Converts one registered [`AssetKind`]'s raw file bytes into the Rust source expression that reconstructs
 /// the equivalent runtime data with no baking dependency left in the compiled app.

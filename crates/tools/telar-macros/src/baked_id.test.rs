@@ -15,8 +15,11 @@ fn package(name: &str, telar_toml: &str, icons: &[&str]) -> PathBuf {
             monochrome: true,
         })
         .collect();
-    let generated =
-        telar_project::generate_assets(&assets, "test", crate::ARTIFACT_TELAR_VERSION).unwrap();
+    let generated = telar_project::generate_assets(
+        &assets,
+        &telar_project::ArtifactWriter::for_this_build("test", crate::ARTIFACT_TELAR_VERSION),
+    )
+    .unwrap();
     telar_project::write_generated(&root.join(".telar"), &generated).unwrap();
     root
 }
@@ -96,8 +99,7 @@ fn a_rebake_is_seen_by_a_process_that_outlives_it() {
             init_expr: "SvgData::from_baked_vector((24.0f32, 24.0f32), vec![])".to_string(),
             monochrome: false,
         }],
-        "test",
-        crate::ARTIFACT_TELAR_VERSION,
+        &telar_project::ArtifactWriter::for_this_build("test", crate::ARTIFACT_TELAR_VERSION),
     )
     .unwrap();
     telar_project::write_generated(&root.join(".telar"), &generated).unwrap();

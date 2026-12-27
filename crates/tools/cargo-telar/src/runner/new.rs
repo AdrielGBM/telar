@@ -169,8 +169,7 @@ fn write_all(root: &Path, files: &[(&str, String)]) {
 
 /// Leaves the freshly written project transpiled, so it checks out of the box: opened in an editor before its first `cargo telar` command it would otherwise greet its author with the error naming one. No `cargo metadata` to resolve a version against, since nothing is fetched yet and the manifest just written says which telar it takes.
 fn transpile(path: &Path, source: &TelarSource) {
-    let producer = format!("cargo-telar {}", env!("CARGO_PKG_VERSION"));
-    super::transpile::transpile_package(path, &producer, source.version());
+    super::transpile::transpile_package(path, &source.writer());
 }
 
 /// Prints the closing instructions. Shared by `new` and `init` since both leave a project in the same state once their files are on disk.

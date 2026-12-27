@@ -51,6 +51,7 @@ use library::{run_package_cmd, run_publish_cmd};
 use new::{run_init_cmd, run_new_cmd};
 use package::{build_appimage, build_deb, build_desktop_dir, build_dmg, build_nsis, build_web};
 use sources::BuildSources;
+use telar_project::ArtifactWriter;
 use test_cmd::run_test_cmd;
 use transpile::transpile_sources;
 use watch::{HotLoopOpts, HotMode, run_hot_loop, with_web_features};
@@ -84,11 +85,12 @@ pub fn run(args: Vec<String>) {
             | TelarCommand::Publish(_)
     ) {
         let sources = BuildSources::here();
-        if !bake_sources(&sources) {
+        let prepared = writer_of(&sources).filter(|writer| bake_sources(&sources, writer));
+        let Some(writer) = prepared else {
             drop(workshop);
             std::process::exit(1);
-        }
-        transpile_sources(&sources);
+        };
+        transpile_sources(&sources, writer);
     }
     match command {
         TelarCommand::New(args) => run_new_cmd(args),
@@ -99,14 +101,19 @@ pub fn run(args: Vec<String>) {
         TelarCommand::Test(args) => run_test_cmd(args),
         TelarCommand::Check(args) => run_check_cmd(args),
         TelarCommand::Bake => {
-            if !bake_sources(&BuildSources::here()) {
+            let sources = BuildSources::here();
+            let baked = writer_of(&sources).is_some_and(|writer| bake_sources(&sources, writer));
+            if !baked {
                 std::process::exit(1);
             }
         }
         TelarCommand::Transpile => {
             let sources = BuildSources::here();
-            let baked = bake_sources(&sources);
-            if !transpile_sources(&sources) || !baked {
+            let prepared = writer_of(&sources).is_some_and(|writer| {
+                let baked = bake_sources(&sources, writer);
+                transpile_sources(&sources, writer) && baked
+            });
+            if !prepared {
                 std::process::exit(1);
             }
         }
@@ -116,6 +123,14 @@ pub fn run(args: Vec<String>) {
         TelarCommand::Doctor => run_doctor_cmd(),
         TelarCommand::Fmt(args) => run_fmt_cmd(args),
     }
+}
+
+/// Who writes the artifacts of `sources`, or `None`, having said why nobody can.
+fn writer_of(sources: &BuildSources) -> Option<&ArtifactWriter> {
+    sources
+        .writer()
+        .inspect_err(|reason| eprintln!("[cargo-telar] error: {reason}"))
+        .ok()
 }
 
 // No subcommand behaves like `cargo telar dev` with default flags.

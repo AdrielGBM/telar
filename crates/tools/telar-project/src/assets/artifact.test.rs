@@ -62,8 +62,11 @@ fn static_name_is_stable_across_slash_styles() {
 #[test]
 fn generates_one_static_per_asset_with_the_right_wrapper_type() {
     let asset = svg_asset("icons/badge.svg", b"<svg/>");
-    let generated =
-        generate_assets(std::slice::from_ref(&asset), "cargo-telar 0.1.8", "0.1.8").unwrap();
+    let generated = generate_assets(
+        std::slice::from_ref(&asset),
+        &crate::ArtifactWriter::for_this_build("cargo-telar 0.1.8", "0.1.8"),
+    )
+    .unwrap();
     let name = static_name_for_path("icons/badge.svg");
 
     assert!(
@@ -95,7 +98,11 @@ fn the_generated_module_imports_telar_wholesale() {
             .to_string(),
         monochrome: false,
     };
-    let generated = generate_assets(&[asset], "test", "0.1.8").unwrap();
+    let generated = generate_assets(
+        &[asset],
+        &crate::ArtifactWriter::for_this_build("test", "0.1.8"),
+    )
+    .unwrap();
     assert!(
         generated.source.contains("use telar::*;"),
         "{}",
@@ -108,8 +115,16 @@ fn static_names_are_independent_of_entry_order() {
     let badge = svg_asset("badge.svg", b"<svg/>");
     let logo = image_asset("logo.png", b"PNGDATA");
 
-    let forward = generate_assets(&[badge.clone(), logo.clone()], "t", "0.1.8").unwrap();
-    let backward = generate_assets(&[logo, badge], "t", "0.1.8").unwrap();
+    let forward = generate_assets(
+        &[badge.clone(), logo.clone()],
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
+    )
+    .unwrap();
+    let backward = generate_assets(
+        &[logo, badge],
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
+    )
+    .unwrap();
 
     assert_eq!(forward.source, backward.source);
     assert_eq!(forward.index.entries, backward.index.entries);
@@ -119,7 +134,11 @@ fn static_names_are_independent_of_entry_order() {
 fn adding_an_asset_does_not_rename_the_others() {
     let badge = svg_asset("badge.svg", b"<svg/>");
     let logo = image_asset("logo.png", b"PNGDATA");
-    let before = generate_assets(&[badge.clone(), logo.clone()], "t", "0.1.8").unwrap();
+    let before = generate_assets(
+        &[badge.clone(), logo.clone()],
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
+    )
+    .unwrap();
     let badge_name = |g: &GeneratedAssets| {
         g.index
             .entries
@@ -140,7 +159,11 @@ fn adding_an_asset_does_not_rename_the_others() {
     };
 
     let icon = svg_asset("icon.svg", b"<svg id=\"x\"/>");
-    let after = generate_assets(&[badge, logo, icon], "t", "0.1.8").unwrap();
+    let after = generate_assets(
+        &[badge, logo, icon],
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
+    )
+    .unwrap();
 
     assert_eq!(badge_name(&before), badge_name(&after));
     assert_eq!(logo_name(&before), logo_name(&after));
@@ -151,8 +174,7 @@ fn adding_an_asset_does_not_rename_the_others() {
 fn duplicate_paths_are_rejected() {
     let err = generate_assets(
         &[svg_asset("badge.svg", b"1"), svg_asset("badge.svg", b"2")],
-        "t",
-        "0.1.8",
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
     )
     .unwrap_err();
     assert!(err.contains("badge.svg"), "{err}");
@@ -160,11 +182,14 @@ fn duplicate_paths_are_rejected() {
 
 #[test]
 fn an_index_naming_an_unknown_kind_is_refused_naming_it() {
-    let index = generate_assets(&[svg_asset("logo.svg", b"<svg/>")], "t", "0.1.8")
-        .unwrap()
-        .index
-        .to_json()
-        .replace("\"svg\"", "\"font\"");
+    let index = generate_assets(
+        &[svg_asset("logo.svg", b"<svg/>")],
+        &crate::ArtifactWriter::for_this_build("t", "0.1.8"),
+    )
+    .unwrap()
+    .index
+    .to_json()
+    .replace("\"svg\"", "\"font\"");
     let err = AssetIndex::from_json(&index).unwrap_err();
     assert!(err.contains("font"), "{err}");
 }
@@ -203,8 +228,7 @@ fn write_then_read_round_trips() {
 
     let generated = generate_assets(
         &[svg_asset("badge.svg", b"<svg/>")],
-        "cargo-telar 0.1.8",
-        "0.1.8",
+        &crate::ArtifactWriter::for_this_build("cargo-telar 0.1.8", "0.1.8"),
     )
     .unwrap();
     write_generated(&telar_dir, &generated).unwrap();
@@ -218,7 +242,7 @@ fn write_then_read_round_trips() {
 }
 
 #[test]
-fn check_artifact_of_a_never_baked_package_is_not_baked() {
+fn a_package_never_baked_has_no_index_to_check() {
     let dir = std::env::temp_dir().join(format!(
         "rsx_assets_handshake_missing_{}",
         std::process::id()
@@ -226,38 +250,34 @@ fn check_artifact_of_a_never_baked_package_is_not_baked() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    assert_eq!(
-        check_artifact(&dir, "0.1.8").unwrap(),
-        ArtifactHandshake::NotBaked
-    );
+    assert_eq!(check_asset_index(&dir, "0.1.8"), Ok(None));
 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_artifact_of_a_matching_index_is_up_to_date() {
+fn an_index_of_this_format_and_telar_is_usable() {
     let dir = std::env::temp_dir().join(format!("rsx_assets_handshake_ok_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let telar_dir = dir.join(".telar");
 
     let generated = generate_assets(
         &[svg_asset("badge.svg", b"<svg/>")],
-        "cargo-telar 0.1.8",
-        "0.1.8",
+        &crate::ArtifactWriter::for_this_build("cargo-telar 0.1.8", "0.1.8"),
     )
     .unwrap();
     write_generated(&telar_dir, &generated).unwrap();
 
     assert_eq!(
-        check_artifact(&telar_dir, "0.1.8").unwrap(),
-        ArtifactHandshake::UpToDate(generated.index)
+        check_asset_index(&telar_dir, "0.1.8"),
+        Ok(Some(generated.index))
     );
 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_artifact_reports_a_telar_version_mismatch() {
+fn an_index_baked_for_another_telar_names_both_versions() {
     let dir = std::env::temp_dir().join(format!(
         "rsx_assets_handshake_version_{}",
         std::process::id()
@@ -267,25 +287,25 @@ fn check_artifact_reports_a_telar_version_mismatch() {
 
     let generated = generate_assets(
         &[svg_asset("badge.svg", b"<svg/>")],
-        "cargo-telar 0.1.8",
-        "0.1.8",
+        &crate::ArtifactWriter::for_this_build("cargo-telar 0.1.8", "0.1.8"),
     )
     .unwrap();
     write_generated(&telar_dir, &generated).unwrap();
 
     assert_eq!(
-        check_artifact(&telar_dir, "0.2.0").unwrap(),
-        ArtifactHandshake::VersionMismatch {
+        check_asset_index(&telar_dir, "0.2.0"),
+        Err(Unusable::TelarVersion {
             found: "0.1.8".to_string(),
             expected: "0.2.0".to_string(),
-        }
+            producer: "cargo-telar 0.1.8".to_string(),
+        })
     );
 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_artifact_reports_a_format_mismatch_without_regard_to_version() {
+fn an_index_in_another_format_says_so_without_regard_to_version() {
     let dir = std::env::temp_dir().join(format!(
         "rsx_assets_handshake_format_{}",
         std::process::id()
@@ -303,18 +323,19 @@ fn check_artifact_reports_a_format_mismatch_without_regard_to_version() {
     std::fs::write(telar_dir.join(ASSETS_INDEX_FILENAME), stale_index.to_json()).unwrap();
 
     assert_eq!(
-        check_artifact(&telar_dir, "0.1.8").unwrap(),
-        ArtifactHandshake::FormatMismatch {
+        check_asset_index(&telar_dir, "0.1.8"),
+        Err(Unusable::Format {
             found: ASSET_ARTIFACT_FORMAT + 1,
             expected: ASSET_ARTIFACT_FORMAT,
-        }
+            producer: "cargo-telar 0.1.8".to_string(),
+        })
     );
 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_artifact_surfaces_a_corrupt_index_as_an_error_not_a_variant() {
+fn a_corrupt_index_is_not_a_package_never_baked() {
     let dir = std::env::temp_dir().join(format!(
         "rsx_assets_handshake_corrupt_{}",
         std::process::id()
@@ -324,8 +345,10 @@ fn check_artifact_surfaces_a_corrupt_index_as_an_error_not_a_variant() {
     std::fs::create_dir_all(&telar_dir).unwrap();
     std::fs::write(telar_dir.join(ASSETS_INDEX_FILENAME), "{ not json").unwrap();
 
-    let err = check_artifact(&telar_dir, "0.1.8").unwrap_err();
-    assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+    assert!(matches!(
+        check_asset_index(&telar_dir, "0.1.8"),
+        Err(Unusable::Unreadable(_))
+    ));
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -344,8 +367,7 @@ fn write_generated_skips_disk_io_when_content_is_unchanged() {
 
     let generated = generate_assets(
         &[svg_asset("badge.svg", b"<svg/>")],
-        "cargo-telar 0.1.8",
-        "0.1.8",
+        &crate::ArtifactWriter::for_this_build("cargo-telar 0.1.8", "0.1.8"),
     )
     .unwrap();
     write_generated(&telar_dir, &generated).unwrap();
@@ -378,7 +400,11 @@ fn a_source_that_cannot_be_replaced_leaves_no_index_claiming_its_hashes() {
     ));
     let _ = std::fs::remove_dir_all(&dir);
     let telar_dir = dir.join(".telar");
-    let old = generate_assets(&[svg_asset("badge.svg", b"<svg/>")], "p", "0.1.8").unwrap();
+    let old = generate_assets(
+        &[svg_asset("badge.svg", b"<svg/>")],
+        &crate::ArtifactWriter::for_this_build("p", "0.1.8"),
+    )
+    .unwrap();
     write_generated(&telar_dir, &old).unwrap();
 
     let source_path = telar_dir.join(ASSETS_SOURCE_FILENAME);
@@ -386,7 +412,11 @@ fn a_source_that_cannot_be_replaced_leaves_no_index_claiming_its_hashes() {
     std::fs::create_dir_all(source_path.join("blocker")).unwrap();
     let mut new_asset = svg_asset("badge.svg", b"<svg width=\"2\"/>");
     new_asset.init_expr = "SvgData::from_baked_vector(&[1])".to_string();
-    let new = generate_assets(&[new_asset], "p", "0.1.8").unwrap();
+    let new = generate_assets(
+        &[new_asset],
+        &crate::ArtifactWriter::for_this_build("p", "0.1.8"),
+    )
+    .unwrap();
 
     write_generated(&telar_dir, &new)
         .expect_err("assets.rs is a directory, so it cannot be replaced");

@@ -118,16 +118,30 @@ fn a_locale_edited_since_the_bake_is_reported_once_for_the_project() {
 }
 
 #[test]
-fn an_artifact_baked_for_another_telar_names_both_commands() {
-    let dir = probe("version");
-    write_index(&dir, &index_for(&dir, Vec::new()));
+fn a_catalog_that_cannot_be_used_says_why_and_what_replaces_it() {
+    let dir = probe("unusable");
+    let mut index = index_for(&dir, Vec::new());
+    let refused = |index: &CatalogIndex| {
+        write_index(&dir, index);
+        CatalogContext::load(&dir, "9.9.9")
+            .arg_names("anything")
+            .unwrap_err()
+    };
 
-    let err = CatalogContext::load(&dir, "9.9.9")
-        .arg_names("anything")
-        .unwrap_err();
+    let other_telar = refused(&index);
     assert!(
-        err.contains("cargo install cargo-telar --version 9.9.9"),
-        "{err}"
+        other_telar.contains("0.1.8")
+            && other_telar.contains("9.9.9")
+            && other_telar.contains("cargo telar bake"),
+        "{other_telar}"
+    );
+    assert!(!other_telar.contains("cargo install"), "{other_telar}");
+
+    index.format += 1;
+    let other_cli = refused(&index);
+    assert!(
+        other_cli.contains("test wrote it in format") && other_cli.contains("cargo install"),
+        "{other_cli}"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

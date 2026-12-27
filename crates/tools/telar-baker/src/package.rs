@@ -8,7 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use telar_parser::{RsxDocument, ViewNode};
-use telar_project::{AssetIndex, AssetKind, BakedAsset, IconsSection, IdBaking, TelarManifest};
+use telar_project::{
+    ArtifactWriter, AssetIndex, AssetKind, BakedAsset, IconsSection, IdBaking, TelarManifest,
+};
 
 use crate::icon_dependencies::IconDependency;
 use crate::icons::{Recording, read_icon_record, resolve_with};
@@ -31,11 +33,9 @@ pub struct BakeReport {
 ///
 /// That is every `src:"…"` file, and every literal id where the package bakes its kind: given to the kind's prop in `.rsx`, or named by the macro of the kind's component, `icon!("mdi:home")`, in any of the package's `.rs` files or in the Rust its `.rsx` writes. For icons, that is what `[telar.icons]` resolves, judged against its license policy and recorded beside the artifact.
 ///
-/// `telar_version` is the version of `telar` the *project* resolves — see [`telar_project::resolve_telar_version`]. Writing this binary's own version here would hand the macro a mismatch it cannot act on.
-///
 /// The icon notice keeps the icons of the crates the package is built with as the last bake that knew them recorded; [`bake_package_with`] is the bake that is told them.
-pub fn bake_package(package_dir: &Path, producer: &str, telar_version: &str) -> Option<BakeReport> {
-    bake_package_with(package_dir, producer, telar_version, None)
+pub fn bake_package(package_dir: &Path, writer: &ArtifactWriter) -> Option<BakeReport> {
+    bake_package_with(package_dir, writer, None)
 }
 
 /// [`bake_package`], told the crates the package is built with, as [`DependencyGraph::icon_dependencies`](crate::DependencyGraph::icon_dependencies) finds them, so its notice lists their icons beside its own. `None` keeps the ones the last bake recorded, for a caller that cannot ask cargo every time it bakes, such as the editor.
@@ -43,8 +43,7 @@ pub fn bake_package(package_dir: &Path, producer: &str, telar_version: &str) -> 
 /// A package that names no asset of its own still writes the notice of what the crates it is built with baked, since it ships their icons.
 pub fn bake_package_with(
     package_dir: &Path,
-    producer: &str,
-    telar_version: &str,
+    writer: &ArtifactWriter,
     dependencies: Option<&[IconDependency]>,
 ) -> Option<BakeReport> {
     let rsx_files = telar_project::find_rsx_files_in_tree(package_dir);
@@ -211,7 +210,7 @@ pub fn bake_package_with(
         }
     }
 
-    let generated = match telar_project::generate_assets(&baked, producer, telar_version) {
+    let generated = match telar_project::generate_assets(&baked, writer) {
         Ok(generated) => generated,
         Err(reason) => {
             report.problems.push(BakeProblem::new(
@@ -222,16 +221,15 @@ pub fn bake_package_with(
         }
     };
 
-    report.changed = previous_index.as_ref() != Some(&generated.index);
     report.baked = generated.index.entries.len();
-    if let Err(e) = telar_project::write_generated(&telar_dir, &generated) {
-        report.problems.push(BakeProblem::new(
+    match telar_project::write_generated(&telar_dir, &generated) {
+        Ok(changed) => report.changed = changed,
+        Err(e) => report.problems.push(BakeProblem::new(
             ProblemKind::ArtifactUnwritable {
                 error: e.to_string(),
             },
             &telar_dir,
-        ));
-        report.changed = false;
+        )),
     }
     Some(report)
 }

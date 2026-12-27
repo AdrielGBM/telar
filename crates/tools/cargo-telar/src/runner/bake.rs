@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use telar_baker::{BakeProblem, BakeReport, CatalogReport, Origin, ProblemKind, Problems};
+use telar_project::ArtifactWriter;
 
 use super::sources::BuildSources;
 
@@ -15,10 +16,8 @@ use super::sources::BuildSources;
 /// An error is printed here and left to the caller to act on: a one-off command exits on it, while a watch loop goes on to the build, whose `compile_error!` points at the `.rsx` line, and waits for the next edit.
 ///
 /// Packages bake after the packages they are built with, and each is told every crate it is built with, so its icon notice merges the records those crates' bakes leave.
-pub(crate) fn bake_sources(sources: &BuildSources) -> bool {
+pub(crate) fn bake_sources(sources: &BuildSources, writer: &ArtifactWriter) -> bool {
     let mut clean = true;
-    let telar_version = &sources.telar_version;
-    let producer = format!("cargo-telar {}", env!("CARGO_PKG_VERSION"));
     let graph_problem = sources.graph_problem.as_ref();
     if let Some(problem) = graph_problem {
         eprintln!(
@@ -49,18 +48,15 @@ pub(crate) fn bake_sources(sources: &BuildSources) -> bool {
             }
         }
         let dependencies = sources.icon_dependencies(&package);
-        if let Some(report) = telar_baker::bake_package_with(
-            &package,
-            &producer,
-            telar_version,
-            dependencies.as_deref(),
-        ) {
+        if let Some(report) =
+            telar_baker::bake_package_with(&package, writer, dependencies.as_deref())
+        {
             for line in asset_lines(&report, name, &package) {
                 eprintln!("{line}");
             }
             clean &= !report.problems.has_errors();
         }
-        match telar_baker::bake_catalog(&package, &producer, telar_version) {
+        match telar_baker::bake_catalog(&package, writer) {
             Ok(Some(report)) => {
                 for line in catalog_lines(&report, name, &package) {
                     eprintln!("{line}");

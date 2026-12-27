@@ -26,7 +26,11 @@ fn package_with_problems() -> tempfile::TempDir {
 #[test]
 fn a_bake_prints_its_warnings_what_it_baked_and_its_errors_with_their_source_lines() {
     let root = package_with_problems();
-    let report = telar_baker::bake_package(root.path(), "test", "0.0.0").unwrap();
+    let report = telar_baker::bake_package(
+        root.path(),
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap();
 
     let lines = asset_lines(&report, "app", root.path());
 
@@ -67,9 +71,12 @@ fn a_catalog_bake_prints_the_file_and_line_that_does_not_parse() {
     std::fs::create_dir_all(root.path().join("locales")).unwrap();
     std::fs::write(root.path().join("locales/en.toml"), "title = \"Settings\n").unwrap();
 
-    let report = telar_baker::bake_catalog(root.path(), "test", "0.0.0")
-        .unwrap()
-        .unwrap();
+    let report = telar_baker::bake_catalog(
+        root.path(),
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap()
+    .unwrap();
     let lines = catalog_lines(&report, "app", root.path());
 
     let [error] = lines.as_slice() else {
@@ -94,9 +101,12 @@ fn a_catalog_bake_that_changed_says_how_many_keys_it_baked() {
     )
     .unwrap();
 
-    let report = telar_baker::bake_catalog(root.path(), "test", "0.0.0")
-        .unwrap()
-        .unwrap();
+    let report = telar_baker::bake_catalog(
+        root.path(),
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap()
+    .unwrap();
 
     assert_eq!(
         catalog_lines(&report, "app", root.path()),

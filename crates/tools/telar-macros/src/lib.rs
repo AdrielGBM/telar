@@ -620,7 +620,7 @@ fn build_flavor() -> telar_project::BuildFlavor {
 
 /// The `telar` version every artifact this macro wires must have been written against: its own.
 ///
-/// Not [`telar_project::resolve_telar_version`], which asks `cargo metadata` from the package's directory. For a library unpacked from a registry that is the library's own view of the world, not the build compiling it. This macro is the copy the build compiling the package resolved, and `telar` and `telar-macros` share one version, so it answers for the consumer — and under lockstep versioning a plugin's artifact was written for that same version.
+/// Not [`telar_project::ResolvedTelar::resolve`], which asks `cargo metadata` from the package's directory. For a library unpacked from a registry that is the library's own view of the world, not the build compiling it. This macro is the copy the build compiling the package resolved, and `telar` and `telar-macros` share one version, so it answers for the consumer — and under lockstep versioning a plugin's artifact was written for that same version.
 const ARTIFACT_TELAR_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// How one expansion treats the package it compiles.
@@ -718,27 +718,6 @@ fn check_theme_agrees(
     )))
 }
 
-/// Refuses an artifact transpiled against another `[telar] prelude` than the one `telar.toml` declares now.
-///
-/// Said apart from the generic "no longer answers" because nothing in `src/` changed: the cause is a key in `telar.toml`, and a message about the sources would send the author looking in the wrong file. Reordering counts, since glob order is what the generated header spells.
-fn check_prelude_agrees(
-    index: &telar_project::BuildIndex,
-    declared: &[telar_project::PreludeEntry],
-) -> Result<(), TokenStream2> {
-    if index.was_transpiled_with(declared) {
-        return Ok(());
-    }
-    let declared: Vec<&str> = declared
-        .iter()
-        .map(telar_project::PreludeEntry::path)
-        .collect();
-    Err(refuse(format!(
-        "telar.toml declares `prelude = {declared:?}`, but this package's `.rsx` was transpiled with `prelude = {:?}`, so the generated code imports a different set of crates.\n\
-         Re-run `cargo telar transpile`, or build through `cargo telar dev`/`check`/`build`/`test`.",
-        index.prelude
-    )))
-}
-
 /// Which macro wires the package, which decides how firmly its catalog claims the process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Invocation {
@@ -806,99 +785,68 @@ struct WiredFile {
 
 /// The files to wire, taken from `cargo telar transpile`'s artifact when it still answers for the sources on disk, and refused with the reason when it does not.
 ///
-/// The artifact is never trusted on its word: [`telar_project::BuildIndex::answers_for`] re-hashes every `.rsx` before a line of it is used, so a source edited since the CLI last ran is refused rather than compiled from the output of the run before.
+/// The artifact is never trusted on its word: [`telar_project::BuildIndex::for_build`] re-hashes every `.rsx` before a line of it is used, so a source edited since the CLI last ran is refused rather than compiled from the output of the run before.
 fn wire_sources(
     package: &Package,
-    src_dir: &Path,
-    generated_dir: &Path,
     theme_type_str: Option<&str>,
     prelude: &[telar_project::PreludeEntry],
     assets: &telar_project::AssetContext,
 ) -> Result<Vec<WiredFile>, TokenStream2> {
-    // A package with no markup needs nothing produced and nothing attested to, so it never reaches for an artifact — `rsx_modules!()` in a crate that only wires an i18n catalog is exactly this.
-    if telar_project::find_rsx_files(src_dir).is_empty() {
+    let src_dir = package.dir.join("src");
+    let sources = telar_project::find_rsx_files(&src_dir);
+    // A package with no markup has nothing to attest to, so it is never asked for an artifact — `rsx_modules!()` in a crate that only wires an i18n catalog is exactly this.
+    if sources.is_empty() {
         return Ok(Vec::new());
     }
     let flavor = package.wiring.flavor;
-    let artifact = telar_project::read_build_index(&package.dir, flavor);
-    if let Some(index) = &artifact
-        && index.answers_for(
-            src_dir,
-            generated_dir,
-            theme_type_str,
-            prelude,
-            ARTIFACT_TELAR_VERSION,
-        )
-        // Output that reaches into the baked asset module is only wirable while that module is: declared against an unusable artifact it would resolve to nothing, and rustc would report it against generated code instead of the `.rsx` line that named the asset — which is the whole thing `AssetContext`'s messages exist to prevent.
-        && !(index.uses_assets && assets.module_file().is_none())
-    {
-        return Ok(telar_project::find_rsx_files(src_dir)
-            .into_iter()
-            .filter_map(|rsx_path| {
-                let rel_out = telar_project::relative_output_path(&rsx_path, src_dir)?;
-                let previews = index.entry_for(&rsx_path, src_dir)?.previews;
-                Some(WiredFile {
-                    rsx_path,
-                    rel_out,
-                    previews,
+    let stale = match telar_project::BuildIndex::for_build(&telar_project::BuildRequest {
+        package_dir: &package.dir,
+        flavor,
+        theme: theme_type_str,
+        prelude,
+        telar_version: ARTIFACT_TELAR_VERSION,
+        assets,
+    }) {
+        Ok(index) => {
+            return Ok(sources
+                .into_iter()
+                .filter_map(|rsx_path| {
+                    let rel_out = telar_project::relative_output_path(&rsx_path, &src_dir)?;
+                    let previews = index.entry_for(&rsx_path, &src_dir)?.previews;
+                    Some(WiredFile {
+                        rsx_path,
+                        rel_out,
+                        previews,
+                    })
                 })
-            })
-            .collect());
-    }
+                .collect());
+        }
+        Err(stale) => stale,
+    };
 
-    // The reason the CLI recorded outranks both generic messages: it is the one thing the macro cannot work out for itself, and "re-run the command" is a loop when the command is what failed. Only for the sources that are unchanged — an edit since may have fixed one, and once every one was edited the generic advice is true again.
+    // The reason the CLI recorded outranks what is wrong with the index it could not replace: it is the one thing the macro cannot work out for itself, and "re-run the command" is a loop when the command is what failed. Only for the sources that are unchanged — an edit since may have fixed one, and once every one was edited the index's own reason is true again.
     if let Some(failure) = telar_project::read_build_failure(&package.dir, flavor) {
-        let standing = failure.standing(src_dir);
+        let standing = failure.standing(&src_dir);
         if !standing.is_empty() {
-            return Err(refuse(format!(
-                "`cargo telar transpile` could not transpile this package.\n{}\n{}",
-                standing
-                    .iter()
-                    .map(|refusal| refusal.message.as_str())
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                telar_project::refused_count(standing.len())
-            )));
+            return Err(refuse(match failure.foreign_producer() {
+                Some(producer) => format!(
+                    "{producer} could not transpile `{}`, and it is not the build that goes with this telar, so what it refused may be right.\n{}",
+                    package.name,
+                    foreign_remedy(package)
+                ),
+                None => format!(
+                    "`cargo telar transpile` could not transpile this package.\n{}\n{}",
+                    standing
+                        .iter()
+                        .map(|refusal| refusal.message.as_str())
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    telar_project::refused_count(standing.len())
+                ),
+            }));
         }
     }
-
-    if let Some(index) = &artifact {
-        check_version_agrees(package, index)?;
-        check_prelude_agrees(index, prelude)?;
-    }
-
-    // This crate carries no transpiler on purpose, so it can only report: an absent artifact and a stale one are different facts, and only the first can mean the CLI was never installed.
-    let name = &package.name;
-    Err(refuse(
-        match (package.wiring.artifact, artifact.is_some()) {
-            (ArtifactOwner::Package, true) => format!(
-                "the transpiled `.rsx` for this package no longer answers for its sources.\n\
-             Re-run {BUILD_ROUTES}."
-            ),
-            (ArtifactOwner::Package, false) => format!(
-                "this package has no transpiled `.rsx` — it is compiled by the CLI, not by rustc.\n\
-             Run {BUILD_ROUTES}.\n\
-             {NO_CLI}"
-            ),
-            (ArtifactOwner::PathLibrary, true) => format!(
-                "`{name}` is a telar library, and its transpiled `.rsx` no longer answers for its sources.\n\
-             It is a dependency by path: re-run {BUILD_ROUTES}, here, in the package that depends on it."
-            ),
-            (ArtifactOwner::PathLibrary, false) => format!(
-                "`{name}` is a telar library, and it has no transpiled `.rsx` — it is compiled by the CLI, not by rustc.\n\
-             It is a dependency by path: run {BUILD_ROUTES}, here, in the package that depends on it.\n\
-             {NO_CLI}"
-            ),
-            (ArtifactOwner::ShippedLibrary, true) => format!(
-                "`{name}` is a telar library, and the transpiled `.rsx` it ships no longer answers for its sources: they changed after `cargo telar transpile` ran.\n\
-             Whoever packages `{name}` re-runs `cargo telar transpile` before packaging it."
-            ),
-            (ArtifactOwner::ShippedLibrary, false) => format!(
-                "`{name}` is a telar library, and its package carries no transpiled `.rsx`.\n\
-             Whoever packages `{name}` runs `cargo telar transpile` first and ships its `.telar/` directory with it."
-            ),
-        },
-    ))
+    Err(refuse_stale(package, &stale))
 }
 
 /// The commands that write a package's artifact, as an error message names them.
@@ -911,31 +859,75 @@ const NO_CLI: &str = concat!(
     "`"
 );
 
-/// Refuses an artifact written for another `telar`, saying which.
+/// Refuses a package whose transpiled `.rsx` cannot be wired: why, in the artifact's own words, and what whoever reads it can run about that.
 ///
-/// For a library cargo copied the fix is the dependency's version: the artifact ships with the package, and nothing the consumer runs rewrites it.
-fn check_version_agrees(
-    package: &Package,
-    index: &telar_project::BuildIndex,
-) -> Result<(), TokenStream2> {
-    if index.telar_version == ARTIFACT_TELAR_VERSION {
-        return Ok(());
-    }
-    let recorded = &index.telar_version;
+/// This crate carries no transpiler on purpose, so it can only report, and running the same command again is no answer to every cause: an artifact another build of the CLI wrote is rewritten as it was by that build, and one that ships with a library is nobody's here to rewrite.
+fn refuse_stale(package: &Package, stale: &telar_project::StaleBuild) -> TokenStream2 {
+    use telar_project::{StaleBuild, Unusable};
     let name = &package.name;
-    Err(refuse(match package.wiring.artifact {
+    let owner = package.wiring.artifact;
+    if *stale == StaleBuild::Missing {
+        return refuse(match owner {
+            ArtifactOwner::Package => format!(
+                "this package has no transpiled `.rsx` — it is compiled by the CLI, not by rustc.\n\
+                 Run {BUILD_ROUTES}.\n\
+                 {NO_CLI}"
+            ),
+            ArtifactOwner::PathLibrary => format!(
+                "`{name}` is a telar library, and it has no transpiled `.rsx` — it is compiled by the CLI, not by rustc.\n\
+                 It is a dependency by path: run {BUILD_ROUTES}, here, in the package that depends on it.\n\
+                 {NO_CLI}"
+            ),
+            ArtifactOwner::ShippedLibrary => format!(
+                "`{name}` is a telar library, and its package carries no transpiled `.rsx`.\n\
+                 Whoever packages `{name}` runs `cargo telar transpile` first and ships its `.telar/` directory with it."
+            ),
+        });
+    }
+    let what = match owner {
+        ArtifactOwner::Package => "the `.telar/` of this package cannot be used".to_string(),
+        ArtifactOwner::PathLibrary => {
+            format!("`{name}` is a telar library, and its `.telar/` cannot be used")
+        }
+        ArtifactOwner::ShippedLibrary => {
+            format!("`{name}` is a telar library, and the `.telar/` it ships cannot be used")
+        }
+    };
+    let for_another_telar = matches!(stale, StaleBuild::Unusable(Unusable::TelarVersion { .. }));
+    let remedy = match owner {
+        _ if stale.is_foreign() => foreign_remedy(package),
+        ArtifactOwner::Package => format!("Re-run {BUILD_ROUTES}."),
+        ArtifactOwner::PathLibrary => format!(
+            "It is a dependency by path: re-run {BUILD_ROUTES}, here, in the package that depends on it."
+        ),
+        ArtifactOwner::ShippedLibrary if for_another_telar => lockstep_remedy(name),
+        ArtifactOwner::ShippedLibrary => format!(
+            "Whoever packages `{name}` re-runs `cargo telar transpile` before packaging it."
+        ),
+    };
+    refuse(format!("{what}: {stale}.\n{remedy}"))
+}
+
+/// What replaces an artifact another build of the CLI wrote: the CLI of this telar, not the one that wrote it.
+fn foreign_remedy(package: &Package) -> String {
+    let name = &package.name;
+    let install = telar_project::Tool::Cli.install_own_command(ARTIFACT_TELAR_VERSION);
+    match package.wiring.artifact {
         ArtifactOwner::Package => format!(
-            "this package's `.rsx` was transpiled for telar {recorded}, and this build uses telar {ARTIFACT_TELAR_VERSION}.\n\
-             Re-run {BUILD_ROUTES}."
+            "Transpile it with the cargo-telar of this telar: `{install} && cargo telar transpile`."
         ),
         ArtifactOwner::PathLibrary => format!(
-            "`{name}` was transpiled for telar {recorded}, and this build compiles it with telar {ARTIFACT_TELAR_VERSION}.\n\
-             It is a dependency by path: re-run {BUILD_ROUTES}, here, in the package that depends on it."
+            "It is a dependency by path, and every project that takes `{name}` from there shares its `.telar/`: another of them may have written it. Transpile it with the cargo-telar of this telar, here, in the package that depends on it, and use that one in each: `{install} && cargo telar transpile`."
         ),
-        ArtifactOwner::ShippedLibrary => format!(
-            "`{name}` was transpiled for telar {recorded}, and this build compiles it with telar {ARTIFACT_TELAR_VERSION}. A telar library ships its transpiled `.rsx` and is versioned in lockstep with telar: depend on the release of `{name}` made for telar {ARTIFACT_TELAR_VERSION}."
-        ),
-    }))
+        ArtifactOwner::ShippedLibrary => lockstep_remedy(name),
+    }
+}
+
+/// For a library cargo copied the fix is the dependency's version: the artifact ships with the package, and nothing the consumer runs rewrites it.
+fn lockstep_remedy(name: &str) -> String {
+    format!(
+        "A telar library ships its transpiled `.rsx` and is versioned in lockstep with telar: depend on the release of `{name}` made for telar {ARTIFACT_TELAR_VERSION}."
+    )
 }
 
 /// Refuses a module tree that no longer matches the source tree. The macro writes nothing, so a Rust module added, moved or removed since the CLI last ran is something it can only report.
@@ -946,6 +938,17 @@ fn check_module_tree(
     let Some(stale) = tree.first_difference() else {
         return Ok(());
     };
+    // The tree of a package with no markup is only as good as the build that wrote it, which its index names.
+    if let Err(unusable) = telar_project::check_build_index(
+        &package.dir,
+        package.wiring.flavor,
+        ARTIFACT_TELAR_VERSION,
+    ) {
+        return Err(refuse_stale(
+            package,
+            &telar_project::StaleBuild::Unusable(unusable),
+        ));
+    }
     let shown = stale
         .strip_prefix(&package.dir)
         .unwrap_or(stale)
@@ -1028,14 +1031,7 @@ fn wire_package(
     let declared_theme = telar_project::theme_type_in_config(&manifest.telar);
     let theme_type_str = declared_theme.as_deref().or(theme_type_str);
 
-    let wired = wire_sources(
-        &package,
-        &src_dir,
-        &generated_dir,
-        theme_type_str,
-        manifest.telar.prelude(),
-        &assets,
-    )?;
+    let wired = wire_sources(&package, theme_type_str, manifest.telar.prelude(), &assets)?;
 
     let mut include_stmts = TokenStream2::new();
     let mut rerun_stmts = TokenStream2::new();

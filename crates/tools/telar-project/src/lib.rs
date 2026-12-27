@@ -16,6 +16,7 @@ mod declared;
 mod dependencies;
 mod discovery;
 mod fonts;
+mod handshake;
 mod icons;
 mod library;
 mod manifest;
@@ -42,21 +43,21 @@ mod web;
 
 pub use assets::{
     ASSET_ARTIFACT_FORMAT, ASSETS_INDEX_FILENAME, ASSETS_MODULE, ASSETS_SOURCE_FILENAME,
-    ArtifactHandshake, AssetContext, AssetEntry, AssetIndex, AssetKind, BakedAsset, BakedId,
-    ComponentAsset, GeneratedAssets, IdBaking, IdProp, UnknownAssetKind, baked_init_expr,
-    check_artifact, content_hash, generate_assets, read_index, static_name_for_path,
+    AssetContext, AssetEntry, AssetIndex, AssetKind, BakedAsset, BakedId, ComponentAsset,
+    GeneratedAssets, IdBaking, IdProp, UnknownAssetKind, UnusableAssets, baked_init_expr,
+    check_asset_index, content_hash, generate_assets, read_index, static_name_for_path,
     write_generated,
 };
 pub use build::{
-    BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFailure, BuildFlavor, BuildIndex, FailedSource,
-    Refusal, clear_build_failure, generated_dir, read_build_failure, read_build_index,
-    refused_count, write_build_failure, write_build_index,
+    BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFailure, BuildFlavor, BuildIndex, BuildRequest,
+    FailedSource, Refusal, StaleBuild, check_build_index, clear_build_failure, generated_dir,
+    read_build_failure, read_build_index, refused_count, write_build_failure, write_build_index,
 };
 pub use cargo_manifest::{CargoManifest, TargetKind};
 pub use catalog::{
     CATALOG_ARTIFACT_FORMAT, CATALOG_INDEX_FILENAME, CATALOG_SOURCE_FILENAME, CatalogContext,
     CatalogEntry, CatalogIndex, CatalogSourceFile, I18N_CATALOG_PATH, I18N_MODULE,
-    read_catalog_index,
+    check_catalog_index,
 };
 pub use declared::{DeclaredEntry, EntryProblem};
 pub use dependencies::{DEVTOOLS_PACKAGE, WORKSHOP_PACKAGE, declares_tooling_dependency};
@@ -67,6 +68,9 @@ pub use discovery::{
     is_preview_file, module_name, placement_sites, prune_stale_generated, prune_stale_sites,
     relative_output_path, rsx_module_name_problems, site_include_path, source_for_generated,
     stray_placement_files,
+};
+pub use handshake::{
+    ArtifactFormats, ArtifactWriter, ForeignTelar, ResolvedTelar, Tool, Unusable, write_index,
 };
 pub use platform_core::AppId;
 
@@ -90,8 +94,8 @@ pub use page::{
 };
 pub use paths::{
     ResolvedFeatures, cargo_metadata, find_ancestor_dir, find_package_root, find_target_dir,
-    find_telar_root, find_workspace_root, is_copied_by_cargo, resolve_telar_version,
-    telar_version_in, workspace_member_dirs, write_if_changed_atomic,
+    find_telar_root, find_workspace_root, is_copied_by_cargo, workspace_member_dirs,
+    write_if_changed_atomic,
 };
 pub use prelude::{
     PreludeDeclaration, PreludeEntry, PreludeProblem, is_plain_identifier, prelude_declarations,

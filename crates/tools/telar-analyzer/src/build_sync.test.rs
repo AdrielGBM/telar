@@ -207,14 +207,55 @@ fn a_buffer_the_transpiler_refuses_is_told_apart_from_one_with_nothing_to_mirror
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The editor writes into the directory every project taking a library by path shares, so it holds back from one whose `telar` reads something else, and says so where the author is looking.
+#[test]
+fn a_project_whose_telar_reads_other_formats_is_told_and_nothing_is_written_for_it() {
+    let root = unbaked_crate("foreign");
+    std::fs::create_dir_all(root.join("telar/src")).unwrap();
+    std::fs::write(root.join("telar/src/lib.rs"), "").unwrap();
+    std::fs::write(
+        root.join("telar/Cargo.toml"),
+        "[package]\nname = \"telar\"\nversion = \"9.9.9\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/lib.rs"), "").unwrap();
+    std::fs::write(
+        root.join("Cargo.toml"),
+        "[package]\nname = \"probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[dependencies]\ntelar = { path = \"telar\" }\n\n[workspace]\n",
+    )
+    .unwrap();
+    let source = "[view]\ncol\n    svg src:\"badge.svg\"\n";
+    let rsx = root.join("src/view.rsx");
+
+    let diagnostics = diagnostics_of(&rsx, source);
+    let synced = sync_build_file(&rsx, source, None);
+
+    let [diagnostic] = diagnostics.as_slice() else {
+        panic!("one reason expected: {diagnostics:?}");
+    };
+    assert_eq!(diagnostic.span.line, 1);
+    for part in [
+        "telar 9.9.9",
+        "cargo install telar-analyzer --version 9.9.9",
+    ] {
+        assert!(diagnostic.message.contains(part), "{}", diagnostic.message);
+    }
+    assert!(
+        synced.is_some(),
+        "the mirror is served from memory all the same"
+    );
+    assert!(!root.join(".telar").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 const BROKEN_SVG: &[u8] = b"this is not an svg";
 
 fn counting_bakes() -> (Bakes, Arc<AtomicUsize>) {
     let count = Arc::new(AtomicUsize::new(0));
     let seen = count.clone();
-    let bakes = Bakes::new(move |package_dir, version| {
+    let bakes = Bakes::new(move |package_dir, writer| {
         seen.fetch_add(1, Ordering::SeqCst);
-        telar_baker::bake_package(package_dir, "test", version)
+        telar_baker::bake_package(package_dir, writer)
     });
     (bakes, count)
 }

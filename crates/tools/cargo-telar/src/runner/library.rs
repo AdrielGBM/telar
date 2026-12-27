@@ -177,12 +177,13 @@ fn ship(
 /// Bakes and transpiles the workspace, then exits non-zero after naming every one of `libraries` whose package would not carry an artifact that answers for its sources.
 fn check_libraries(libraries: &[&Member], verb: &str) {
     let sources = BuildSources::here();
-    if !bake_sources(&sources) {
+    let writer = sources.writer().unwrap_or_else(|reason| fail(&reason));
+    if !bake_sources(&sources, writer) {
         fail(
             "the bake reported errors, so no library can ship an artifact that answers for its sources; fix the errors above and run this again",
         );
     }
-    if !transpile_sources(&sources) {
+    if !transpile_sources(&sources, writer) {
         fail(
             "the transpile failed, so no library can ship an artifact that answers for its sources; fix the errors above and run this again",
         );
@@ -190,7 +191,7 @@ fn check_libraries(libraries: &[&Member], verb: &str) {
 
     let mut ready = true;
     for library in libraries {
-        let problems = readiness(library, &sources.telar_version);
+        let problems = readiness(library, writer.telar_version());
         if problems.is_empty() {
             eprintln!("[cargo-telar] {}: ready to {verb}", library.name);
             continue;
@@ -445,54 +446,22 @@ pub(super) fn artifact_problems(package_dir: &Path, telar_version: &str) -> Vec<
 
     if !telar_project::find_rsx_files(&src_dir).is_empty() {
         let index_file = format!(".telar/{}", plain.index_filename());
-        match telar_project::read_build_index(package_dir, plain) {
-            None => problems.push(format!(
-                "there is no transpiled artifact: `{index_file}` is missing or unreadable. {RETRANSPILE}"
+        let request = telar_project::BuildRequest {
+            package_dir,
+            flavor: plain,
+            theme: theme.as_deref(),
+            prelude,
+            telar_version,
+            assets: &assets,
+        };
+        match telar_project::BuildIndex::for_build(&request) {
+            Ok(_) => {}
+            Err(telar_project::StaleBuild::Missing) => problems.push(format!(
+                "there is no transpiled artifact: `{index_file}` is missing. {RETRANSPILE}"
             )),
-            Some(index) if index.format != telar_project::BUILD_ARTIFACT_FORMAT => {
-                problems.push(format!(
-                    "`{index_file}` is in artifact format {}, and this telar reads format {}. {RETRANSPILE}",
-                    index.format,
-                    telar_project::BUILD_ARTIFACT_FORMAT
-                ))
-            }
-            Some(index) if index.telar_version != telar_version => problems.push(format!(
-                "the `.rsx` were transpiled for telar {}, and this workspace builds telar {telar_version}; a dependency is refused unless the two agree. {RETRANSPILE}",
-                index.telar_version
+            Err(stale) => problems.push(format!(
+                "the transpiled `.rsx` that `{index_file}` describes cannot be shipped: {stale}. {RETRANSPILE}"
             )),
-            Some(index) if !index.was_transpiled_with(prelude) => problems.push(format!(
-                "the `.rsx` were transpiled with `prelude = {:?}`, and telar.toml now declares {:?}. {RETRANSPILE}",
-                index.prelude,
-                prelude
-                    .iter()
-                    .map(telar_project::PreludeEntry::path)
-                    .collect::<Vec<_>>()
-            )),
-            Some(index) if index.theme.as_deref() != theme.as_deref() => problems.push(format!(
-                "the `.rsx` were transpiled against the theme {:?}, and the package now names {theme:?}. {RETRANSPILE}",
-                index.theme
-            )),
-            Some(index)
-                if !index.answers_for(
-                    &src_dir,
-                    &generated_dir,
-                    theme.as_deref(),
-                    prelude,
-                    telar_version,
-                ) =>
-            {
-                problems.push(format!(
-                    "the transpiled Rust in `.telar/{}/` no longer answers for `src/`: a `.rsx` was added, removed or edited after the transpile, or a generated file was changed. {RETRANSPILE}",
-                    plain.dir_name()
-                ))
-            }
-            Some(index) if index.uses_assets && assets.module_file().is_none() => {
-                problems.push(format!(
-                    "the transpiled Rust reaches into the baked assets, and `.telar/{}` is missing or unusable. Run `cargo telar bake` and package again.",
-                    telar_project::ASSETS_SOURCE_FILENAME
-                ))
-            }
-            Some(_) => {}
         }
     }
 
@@ -533,24 +502,14 @@ fn icon_record_problem(package_dir: &Path) -> Option<String> {
 
 fn catalog_problems(package_dir: &Path, telar_dir: &Path, telar_version: &str) -> Vec<String> {
     const REBAKE: &str = "Run `cargo telar bake` and package again.";
-    let index = match telar_project::read_catalog_index(telar_dir) {
+    match telar_project::check_catalog_index(telar_dir, telar_version) {
         Ok(None) => return Vec::new(),
-        Ok(Some(index)) => index,
-        Err(e) => {
+        Ok(Some(_)) => {}
+        Err(why) => {
             return vec![format!(
-                "the baked translation catalog cannot be read: {e}. {REBAKE}"
+                "the baked translation catalog cannot be shipped: {why}. {REBAKE}"
             )];
         }
-    };
-    if index.format != telar_project::CATALOG_ARTIFACT_FORMAT
-        || index.telar_version != telar_version
-    {
-        return vec![format!(
-            "the translation catalog was baked for telar {} in format {}, and this workspace builds telar {telar_version}, which reads format {}. {REBAKE}",
-            index.telar_version,
-            index.format,
-            telar_project::CATALOG_ARTIFACT_FORMAT
-        )];
     }
     let catalog = telar_project::CatalogContext::load(package_dir, telar_version);
     if catalog.module_file().is_none() {
@@ -564,21 +523,13 @@ fn catalog_problems(package_dir: &Path, telar_dir: &Path, telar_version: &str) -
 
 fn asset_problems(assets_root: &Path, telar_dir: &Path, telar_version: &str) -> Vec<String> {
     const REBAKE: &str = "Run `cargo telar bake` and package again.";
-    let index = match telar_project::check_artifact(telar_dir, telar_version) {
-        Ok(telar_project::ArtifactHandshake::NotBaked) => return Vec::new(),
-        Ok(telar_project::ArtifactHandshake::UpToDate(index)) => index,
-        Ok(telar_project::ArtifactHandshake::FormatMismatch { found, expected }) => {
+    let index = match telar_project::check_asset_index(telar_dir, telar_version) {
+        Ok(None) => return Vec::new(),
+        Ok(Some(index)) => index,
+        Err(why) => {
             return vec![format!(
-                "the baked assets are in format {found}, and this telar reads format {expected}. {REBAKE}"
+                "the baked assets cannot be shipped: {why}. {REBAKE}"
             )];
-        }
-        Ok(telar_project::ArtifactHandshake::VersionMismatch { found, expected }) => {
-            return vec![format!(
-                "the assets were baked for telar {found}, and this workspace builds telar {expected}. {REBAKE}"
-            )];
-        }
-        Err(e) => {
-            return vec![format!("the baked assets cannot be read: {e}. {REBAKE}")];
         }
     };
     let mut problems = Vec::new();

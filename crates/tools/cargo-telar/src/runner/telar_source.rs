@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
-use telar_project::{CargoManifest, DEVTOOLS_PACKAGE, WORKSHOP_PACKAGE};
+use telar_project::{
+    ArtifactWriter, CargoManifest, DEVTOOLS_PACKAGE, ResolvedTelar, Tool, WORKSHOP_PACKAGE,
+};
 
 /// A telar crate a scaffolded manifest depends on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,7 +39,8 @@ pub(super) enum TelarSource {
     /// The release this binary belongs to.
     Registry,
     Checkout {
-        version: String,
+        /// Who writes the project's artifacts for the checkout's `telar`.
+        writer: ArtifactWriter,
         /// Each package's directory, relative to the project's and `/`-separated.
         paths: BTreeMap<TelarPackage, String>,
     },
@@ -71,7 +74,7 @@ impl TelarSource {
             .collect();
         let project = resolved(project);
         let mut paths = BTreeMap::new();
-        let mut version = None;
+        let mut telar = None;
         for package in TelarPackage::ALL {
             let (dir, manifest) = members
                 .iter()
@@ -83,20 +86,33 @@ impl TelarSource {
                     ))
                 })?;
             if package == TelarPackage::Telar {
-                version = version_of(manifest, &workspace);
+                telar = version_of(manifest, &workspace)
+                    .map(|version| ResolvedTelar::at(dir, manifest, version));
             }
             paths.insert(package, relative(dir, &project));
         }
-        let version =
-            version.ok_or_else(|| refused("its `telar` declares no version".to_string()))?;
-        Ok(Self::Checkout { version, paths })
+        let telar = telar.ok_or_else(|| refused("its `telar` declares no version".to_string()))?;
+        let writer = ArtifactWriter::new(telar_baker::producer(Tool::Cli), &telar)
+            .map_err(|foreign| super::sources::foreign_telar(&foreign))?;
+        Ok(Self::Checkout { writer, paths })
     }
 
-    /// The telar the project resolves, which its `.rsx` is transpiled for.
+    /// Who transpiles the project for the telar it resolves.
+    pub(super) fn writer(&self) -> ArtifactWriter {
+        match self {
+            Self::Registry => ArtifactWriter::for_this_build(
+                telar_baker::producer(Tool::Cli),
+                env!("CARGO_PKG_VERSION"),
+            ),
+            Self::Checkout { writer, .. } => writer.clone(),
+        }
+    }
+
+    /// The telar the project resolves.
     pub(super) fn version(&self) -> &str {
         match self {
             Self::Registry => env!("CARGO_PKG_VERSION"),
-            Self::Checkout { version, .. } => version,
+            Self::Checkout { writer, .. } => writer.telar_version(),
         }
     }
 

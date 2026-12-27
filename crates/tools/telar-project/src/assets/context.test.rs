@@ -20,7 +20,11 @@ fn load(root: &Path) -> AssetContext {
 }
 
 fn bake(root: &Path, assets: &[BakedAsset]) {
-    let generated = generate_assets(assets, "test", VERSION).unwrap();
+    let generated = generate_assets(
+        assets,
+        &crate::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     write_generated(&root.join(".telar"), &generated).unwrap();
 }
 

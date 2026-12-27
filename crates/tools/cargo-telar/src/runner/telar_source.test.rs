@@ -59,3 +59,35 @@ fn a_directory_that_is_no_checkout_is_refused_saying_what_it_lacks() {
     let another = refused(root.path());
     assert!(another.contains("called `telar`"), "{another}");
 }
+
+/// A project scaffolded for a `telar` this binary cannot write for would not compile, and is refused before a file of it exists.
+#[test]
+fn a_checkout_whose_telar_reads_other_formats_is_refused_naming_its_cli() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |file: &str, contents: &str| {
+        let path = root.path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, contents).unwrap();
+    };
+    write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/*\", \"crates/tools/*\"]\n",
+    );
+    for package in TelarPackage::ALL {
+        let name = package.name();
+        write(
+            &format!("crates/{name}/Cargo.toml"),
+            &format!("[package]\nname = \"{name}\"\nversion = \"9.9.9\"\n"),
+        );
+    }
+    write(
+        "crates/tools/cargo-telar/Cargo.toml",
+        "[package]\nname = \"cargo-telar\"\nversion = \"9.9.9\"\n",
+    );
+
+    let refused = TelarSource::new(Some(root.path()), &root.path().join("app")).unwrap_err();
+
+    assert!(refused.contains("telar 9.9.9"), "{refused}");
+    assert!(refused.contains("Nothing was written"), "{refused}");
+    assert!(refused.contains("cargo install --path"), "{refused}");
+}

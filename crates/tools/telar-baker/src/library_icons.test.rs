@@ -49,7 +49,11 @@ fn library(name: &str) -> PathBuf {
         "src/badge.rsx",
         "[view]\nrow\n    icon name:\"demo:star\"\n    icon name:\"attrib:dot\"\n",
     );
-    let report = bake_package(&root, "test", VERSION).expect("the library has .rsx");
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .expect("the library has .rsx");
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     root
 }
@@ -107,7 +111,11 @@ fn a_library_ships_the_record_of_its_own_icons_and_an_application_does_not() {
         ),
         Some("[view]\nicon name:\"demo:home\"\n"),
     );
-    bake_package(&app, "test", VERSION).unwrap();
+    bake_package(
+        &app,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(
         !app.join(".telar")
             .join(ICONS_LIBRARY_RECORD_FILENAME)
@@ -126,7 +134,12 @@ fn the_application_notice_lists_its_own_icons_then_each_librarys() {
         ),
         Some("[view]\nicon name:\"demo:home\"\n"),
     );
-    let report = bake_package_with(&app, "test", VERSION, Some(&built_with(&library))).unwrap();
+    let report = bake_package_with(
+        &app,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(
         report.problems.warnings().count(),
@@ -156,7 +169,11 @@ fn the_application_notice_lists_its_own_icons_then_each_librarys() {
         vec!["attrib:dot", "demo:star"]
     );
 
-    let again = bake_package(&app, "test", VERSION).unwrap();
+    let again = bake_package(
+        &app,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!again.problems.has_errors(), "{:?}", again.problems);
     assert_eq!(
         notice(&app),
@@ -169,7 +186,12 @@ fn the_application_notice_lists_its_own_icons_then_each_librarys() {
 fn the_applications_policy_judges_a_librarys_sets() {
     let library = library("policy");
     let warned = application("warned", "", Some("[view]\ntext \"hi\"\n"));
-    let report = bake_package_with(&warned, "test", VERSION, Some(&built_with(&library))).unwrap();
+    let report = bake_package_with(
+        &warned,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
@@ -185,7 +207,12 @@ fn the_applications_policy_judges_a_librarys_sets() {
         "[telar.icons.licenses]\nunlisted = \"fail\"\n",
         Some("[view]\ntext \"hi\"\n"),
     );
-    let report = bake_package_with(&refused, "test", VERSION, Some(&built_with(&library))).unwrap();
+    let report = bake_package_with(
+        &refused,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
     };
@@ -199,8 +226,12 @@ fn the_applications_policy_judges_a_librarys_sets() {
         "[telar.icons.licenses]\nallow = [\"CC-BY-4.0\"]\nunlisted = \"fail\"\n",
         Some("[view]\ntext \"hi\"\n"),
     );
-    let report =
-        bake_package_with(&accepted, "test", VERSION, Some(&built_with(&library))).unwrap();
+    let report = bake_package_with(
+        &accepted,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     assert_eq!(
         report.problems.warnings().count(),
@@ -219,14 +250,31 @@ fn the_applications_policy_judges_a_librarys_sets() {
 fn an_application_without_rsx_still_ships_its_libraries_notice() {
     let library = library("no_rsx");
     let app = application("no_rsx", "", None);
-    assert!(bake_package_with(&app, "test", VERSION, Some(&[])).is_none());
-    let report = bake_package_with(&app, "test", VERSION, Some(&built_with(&library))).unwrap();
+    assert!(
+        bake_package_with(
+            &app,
+            &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+            Some(&[])
+        )
+        .is_none()
+    );
+    let report = bake_package_with(
+        &app,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     assert_eq!(report.baked, 0);
     assert!(notice(&app).contains("Icons: star"), "{}", notice(&app));
     assert!(!app.join(".telar/assets.json").exists());
 
     assert!(
-        bake_package_with(&app, "test", VERSION, Some(&[])).is_none(),
+        bake_package_with(
+            &app,
+            &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+            Some(&[])
+        )
+        .is_none(),
         "once no dependency ships an icon, nothing is left to report"
     );
     assert!(!app.join(".telar").join(ICONS_NOTICE_FILENAME).exists());
@@ -248,7 +296,12 @@ fn a_library_whose_record_does_not_answer_for_its_artifact_is_named() {
     assert!(problem.contains(ICONS_LIBRARY_RECORD_FILENAME), "{problem}");
 
     let app = application("stale", "", Some("[view]\ntext \"hi\"\n"));
-    let report = bake_package_with(&app, "test", VERSION, Some(&built_with(&library))).unwrap();
+    let report = bake_package_with(
+        &app,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+        Some(&built_with(&library)),
+    )
+    .unwrap();
     assert!(
         report.problems.iter().any(|problem| matches!(
             &problem.kind,
@@ -263,7 +316,11 @@ fn a_library_whose_record_does_not_answer_for_its_artifact_is_named() {
 fn a_library_that_stops_drawing_icons_stops_shipping_a_record() {
     let library = library("stopped");
     write(&library, "src/badge.rsx", "[view]\ntext \"no icons\"\n");
-    bake_package(&library, "test", VERSION).unwrap();
+    bake_package(
+        &library,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(
         !library
             .join(".telar")

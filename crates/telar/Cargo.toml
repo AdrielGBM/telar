@@ -18,6 +18,13 @@ repository = { workspace = true }
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
+# What a `cargo-telar` has to write for this `telar` to read it, which it asks cargo before it writes; a test holds each to its constant in `telar-project`.
+
+[package.metadata.telar.artifact-formats]
+assets = 8
+build = 47
+catalog = 2
+
 [features]
 default = ["desktop"]
 #! ## Targets

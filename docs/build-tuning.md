@@ -196,7 +196,9 @@ The same holds for the `.rsx` itself. The parser and the code generator — abou
 behind the CLI too, so `cargo telar transpile` writes `.telar/build/` and an index beside it, and the macro
 wires what it finds there instead of producing it. Every source and every generated file is re-hashed
 against that index before a line of it is used, so an artifact that has fallen behind is never quietly
-compiled.
+compiled. The refusal names what differs — a source edited, added or removed since, another theme or
+prelude, a generated file that is gone, another `telar`, another build of the CLI — and the command that fixes
+that.
 
 Every `.rsx` the transpiler refuses is reported in one run, each with its location, in the form rustc prints
 (`/path/to/src/home.rsx:12: unterminated string literal`), and the run ends with how many they are.
@@ -209,6 +211,17 @@ answers. Each is believed only while the file it names is byte-identical, and a 
 All of it lands under `.telar/`, and `cargo telar check` / `dev` / `build` / `test` / `preview` refresh it
 before they invoke cargo. A plain `cargo build` does not, and fails with a message naming the command that
 would. Add it to CI ahead of whatever compiles your app.
+
+The format of what is written belongs to a build of `telar`, and a CLI of another build may write another one
+under the same version number. So `telar` declares in its own `Cargo.toml` the formats it reads, and `cargo telar`
+and the editor's analyzer compare them with theirs before they write: when they differ, nothing is written,
+and the message says which build the CLI is, which formats that `telar` reads and how to install the CLI that goes
+with it. `cargo telar --version` prints the build, commit included, and `cargo telar doctor` says whether it is the
+one the project needs.
+
+That matters most for a library taken by path, whose `.telar/` every project that takes it shares. Projects whose
+`telar` reads the same formats can share one; projects on different ones need a checkout each, since a
+directory holds one format at a time.
 
 There is no second path inside the compiler: the macro carries no transpiler, so there is nothing there to
 fall back to. A project that will not install the CLI writes the artifact itself from a `build.rs` — `telar-transpiler`

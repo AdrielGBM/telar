@@ -11,6 +11,7 @@ use crate::runner::config::BackendArg;
 #[command(
     name = "cargo-telar",
     bin_name = "cargo telar",
+    version = telar_baker::BUILD,
     disable_help_subcommand = true
 )]
 pub(crate) struct Cli {

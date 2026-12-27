@@ -12,7 +12,10 @@ use std::time::SystemTime;
 use telar_baker::{BakeReport, Origin};
 use telar_diagnostics::{Severity, Span};
 use telar_parser::{RsxDocument, ViewNode};
-use telar_project::{AssetContext, AssetKind, BuildFlavor, TelarManifest, TelarSection};
+use telar_project::{
+    ArtifactWriter, AssetContext, AssetKind, BuildFlavor, ForeignTelar, ResolvedTelar,
+    TelarManifest, TelarSection, Tool,
+};
 use telar_transpiler::SourceMap;
 
 /// Nearest ancestor holding a `Cargo.toml` — the crate root, i.e. the macro's `CARGO_MANIFEST_DIR`. Anchored on `Cargo.toml` (not `telar.toml`) so this works in crates without an rsx config too.
@@ -73,7 +76,7 @@ fn transpile_target(
     let rel =
         telar_project::relative_output_path(rsx_path, &src_dir).ok_or(NoTarget::Unavailable)?;
     // The same artifact the macro reads, so the mirror shows the same `src:"…"` errors the build will. Loaded, never baked: this runs on the completion and hover paths too, and neither should be spawning cargo.
-    let assets = AssetContext::load(root, telar, &project_telar_version(root));
+    let assets = AssetContext::load(root, telar, &ProjectTelar::of(root).version);
     let prelude = telar.prelude().to_vec();
     // No cross-file pre-pass: the editor mirrors the build exactly, because neither needs to know what any other file declares. A component call spells names, and the callee's own type answers for them.
     let result = telar_transpiler::transpile_buffer(
@@ -106,34 +109,98 @@ fn transpile_target(
     })
 }
 
-/// The `telar` version this project resolves — what a baked artifact must be written against, and what the macro will compare it to. Not this binary's own: `telar-analyzer` is installed once per machine and answers for projects pinning any version, so `env!("CARGO_PKG_VERSION")` here would report a mismatch the project's own build never sees.
-///
-/// Cached against the lockfile's mtime, because resolving it shells out to `cargo metadata` and this is reached on every keystroke. A dependency edit changes the lockfile and re-resolves; nothing else does.
-fn project_telar_version(package_dir: &Path) -> String {
-    type VersionCache = Mutex<HashMap<PathBuf, (Option<SystemTime>, String)>>;
-    static CACHE: OnceLock<VersionCache> = OnceLock::new();
-
-    let workspace_root = telar_project::find_workspace_root(package_dir)
-        .unwrap_or_else(|| package_dir.to_path_buf());
-    let stamp = std::fs::metadata(workspace_root.join("Cargo.lock"))
-        .and_then(|meta| meta.modified())
-        .ok();
-
-    let cache = CACHE.get_or_init(Default::default);
-    let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((cached_stamp, version)) = cache.get(&workspace_root)
-        && *cached_stamp == stamp
-    {
-        return version.clone();
-    }
-    // Falling back to this binary's version keeps the mirror working when cargo cannot run at all; it is wrong for a project pinning another `telar`, but so is every other answer available here.
-    let version = telar_project::resolve_telar_version(&workspace_root)
-        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
-    cache.insert(workspace_root, (stamp, version.clone()));
-    version
+/// The `telar` a project resolves, and whether this analyzer may write for it. Not this binary's own: `telar-analyzer` is installed once per machine and answers for projects pinning any version.
+#[derive(Clone)]
+struct ProjectTelar {
+    version: String,
+    writer: Result<ArtifactWriter, Box<ForeignTelar>>,
 }
 
-type Bake = dyn Fn(&Path, &str) -> Option<BakeReport> + Send + Sync;
+/// When the files that decide a [`ProjectTelar`] last changed: the workspace's lockfile, and the manifest of its `telar`, which a checkout can move on without the lockfile changing.
+#[derive(Clone, PartialEq, Eq)]
+struct TelarStamp {
+    lockfile: Option<SystemTime>,
+    telar: Option<(PathBuf, Option<SystemTime>)>,
+}
+
+impl TelarStamp {
+    fn read(lockfile: &Path, telar: Option<&Path>) -> Self {
+        let modified = |path: &Path| {
+            std::fs::metadata(path)
+                .and_then(|meta| meta.modified())
+                .ok()
+        };
+        Self {
+            lockfile: modified(lockfile),
+            telar: telar.map(|manifest| (manifest.to_path_buf(), modified(manifest))),
+        }
+    }
+
+    fn is_current(&self, lockfile: &Path) -> bool {
+        let telar = self.telar.as_ref().map(|(manifest, _)| manifest.as_path());
+        *self == Self::read(lockfile, telar)
+    }
+}
+
+impl ProjectTelar {
+    /// Cached against [`TelarStamp`], because resolving it shells out to `cargo metadata` and this is reached on every keystroke.
+    fn of(package_dir: &Path) -> Self {
+        type Cache = Mutex<HashMap<PathBuf, (TelarStamp, ProjectTelar)>>;
+        static CACHE: OnceLock<Cache> = OnceLock::new();
+
+        let workspace_root = telar_project::find_workspace_root(package_dir)
+            .unwrap_or_else(|| package_dir.to_path_buf());
+        let lockfile = workspace_root.join("Cargo.lock");
+
+        let mut cache = CACHE
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some((stamp, telar)) = cache.get(&workspace_root)
+            && stamp.is_current(&lockfile)
+        {
+            return telar.clone();
+        }
+        let resolved = ResolvedTelar::resolve(&workspace_root);
+        let manifest = resolved.as_ref().map(|telar| telar.dir.join("Cargo.toml"));
+        let telar = Self::from_resolved(resolved);
+        let stamp = TelarStamp::read(&lockfile, manifest.as_deref());
+        cache.insert(workspace_root, (stamp, telar.clone()));
+        telar
+    }
+
+    fn from_resolved(resolved: Option<ResolvedTelar>) -> Self {
+        let producer = telar_baker::producer(Tool::Analyzer);
+        match resolved {
+            Some(telar) => Self {
+                writer: ArtifactWriter::new(producer, &telar),
+                version: telar.version,
+            },
+            // This binary's version keeps the mirror working when cargo cannot run at all; it is wrong for a project pinning another `telar`, but so is every other answer available here.
+            None => {
+                let version = env!("CARGO_PKG_VERSION").to_string();
+                Self {
+                    writer: Ok(ArtifactWriter::for_this_build(producer, &version)),
+                    version,
+                }
+            }
+        }
+    }
+}
+
+/// What a buffer of a project this analyzer must not write for says on its first line, whatever it names: its mirror is transpiled by the same foreign build.
+fn foreign_telar(foreign: &ForeignTelar) -> telar_diagnostics::Diagnostic {
+    telar_diagnostics::Diagnostic::new(
+        Severity::Warning,
+        format!(
+            "{foreign}. Nothing is baked for this project, and what the editor says of its `.rsx` may be wrong. Install the analyzer of that telar: `{}`",
+            foreign.install_command(Tool::Analyzer)
+        ),
+        Span::line(1),
+    )
+}
+
+type Bake = dyn Fn(&Path, &ArtifactWriter) -> Option<BakeReport> + Send + Sync;
 
 struct FailedBake {
     content: u64,
@@ -155,7 +222,9 @@ pub struct Bakes {
 }
 
 impl Bakes {
-    pub fn new(bake: impl Fn(&Path, &str) -> Option<BakeReport> + Send + Sync + 'static) -> Self {
+    pub fn new(
+        bake: impl Fn(&Path, &ArtifactWriter) -> Option<BakeReport> + Send + Sync + 'static,
+    ) -> Self {
         Self {
             bake: Box::new(bake),
             failed: Mutex::default(),
@@ -163,13 +232,10 @@ impl Bakes {
     }
 
     pub fn editor() -> Self {
-        let producer = format!("telar-analyzer {}", env!("CARGO_PKG_VERSION"));
-        Self::new(move |package_dir, version| {
-            telar_baker::bake_package(package_dir, &producer, version)
-        })
+        Self::new(telar_baker::bake_package)
     }
 
-    /// Bakes only when a file the buffer names is actually on disk. A `src:` pointing at nothing — a typo, or a path being typed one character at a time — is unresolvable no matter how often it is baked, and this runs on every keystroke. Returns what the bake reported, as diagnostics on the lines of `document` that caused it.
+    /// Bakes only when a file the buffer names is actually on disk. A `src:` pointing at nothing — a typo, or a path being typed one character at a time — is unresolvable no matter how often it is baked, and this runs on every keystroke. Returns what the bake reported, as diagnostics on the lines of `document` that caused it, or why this analyzer must not bake for the project.
     pub fn bake_if_unanswered(
         &self,
         rsx_path: &Path,
@@ -183,8 +249,12 @@ impl Bakes {
             return Vec::new();
         };
         let telar = manifest.telar;
-        let version = project_telar_version(&package_dir);
-        let assets = AssetContext::load(&package_dir, &telar, &version);
+        let project = ProjectTelar::of(&package_dir);
+        let writer = match &project.writer {
+            Ok(writer) => writer,
+            Err(foreign) => return vec![foreign_telar(foreign)],
+        };
+        let assets = AssetContext::load(&package_dir, &telar, &project.version);
         let assets_root = telar.assets_root(&package_dir);
         let references = asset_references(document, source);
         let bakeable: Vec<PathBuf> = references
@@ -219,7 +289,7 @@ impl Bakes {
             match remembered {
                 Some(reports) => reports,
                 None => {
-                    let Some(report) = (self.bake)(&package_dir, &version) else {
+                    let Some(report) = (self.bake)(&package_dir, writer) else {
                         return Vec::new();
                     };
                     let report = Arc::new(report);
@@ -352,11 +422,11 @@ pub fn sync_build_file(
     let GeneratedTarget {
         path, code, map, ..
     } = transpile_target(&root, &telar, rsx_path, source, theme_type).ok()?;
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
     // Written to give the file something to exist as, and never rewritten. The embedded analyzer only knows a file the loaded workspace graph carries, and a `.rsx` created in the editor has no generated Rust until something builds it; every edit after that is served by the in-memory overlay, so overwriting here would buy nothing and cost the one thing this directory has to guarantee — that what a build compiles came from what is on disk, and not from a buffer nobody has saved.
-    if !path.exists() {
+    if !path.exists() && ProjectTelar::of(&root).writer.is_ok() {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
         let _ = telar_project::write_if_changed_atomic(&path, &code);
     }
     Some((path, map))

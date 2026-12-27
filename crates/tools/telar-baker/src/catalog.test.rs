@@ -184,8 +184,11 @@ fn a_telar_toml_that_does_not_load_is_an_error_rather_than_the_default_catalog()
     );
     assert!(problem.to_string().contains("rot"), "{problem}");
     assert!(catalog_files(&root).is_err());
-    let error = bake_catalog(&root, "test", "0.0.0")
-        .expect_err("a bake against the default directories would write the wrong catalog");
+    let error = bake_catalog(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .expect_err("a bake against the default directories would write the wrong catalog");
     assert!(error.to_string().contains("rot"), "{error}");
     assert!(
         !root.join(".telar").exists(),
@@ -200,13 +203,23 @@ fn a_catalog_that_does_not_parse_is_an_error_naming_it_and_keeps_the_previous_ar
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("locales")).unwrap();
     std::fs::write(root.join("locales/en.toml"), "title = \"Settings\"\n").unwrap();
-    let baked = bake_catalog(&root, "test", "0.0.0").unwrap().unwrap();
+    let baked = bake_catalog(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap()
+    .unwrap();
     assert!(baked.problems.is_empty(), "{:?}", baked.problems);
     let artifact =
         std::fs::read_to_string(root.join(".telar").join(CATALOG_SOURCE_FILENAME)).unwrap();
 
     std::fs::write(root.join("locales/es.toml"), "title = \"Ajustes\n").unwrap();
-    let report = bake_catalog(&root, "test", "0.0.0").unwrap().unwrap();
+    let report = bake_catalog(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap()
+    .unwrap();
 
     let [problem] = report.problems.as_slice() else {
         panic!("one problem expected: {:?}", report.problems);
@@ -263,8 +276,15 @@ fn a_catalog_file_named_in_non_utf8_leaves_the_others_tracked_and_is_reported() 
     )
     .unwrap();
 
-    let report = bake_catalog(&root, "test", "0.0.0").unwrap().unwrap();
-    let index = read_catalog_index(&root.join(".telar")).unwrap().unwrap();
+    let report = bake_catalog(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", "0.0.0"),
+    )
+    .unwrap()
+    .unwrap();
+    let index = telar_project::check_catalog_index(&root.join(".telar"), "0.0.0")
+        .unwrap()
+        .unwrap();
     let tracked: Vec<&str> = index.sources.iter().map(|s| s.path.as_str()).collect();
 
     assert!(!report.problems.has_errors(), "{:?}", report.problems);

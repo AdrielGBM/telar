@@ -12,9 +12,8 @@
 //! of the `build`/`build-hot` flavor split, since it decodes no reactive-vs-hot-reload distinction of its
 //! own — both flavors reference the same `.telar/assets.rs`.
 //!
-//! [`check_artifact`] decides *whether* a `format`/`telar_version` mismatch exists and which of the two it
-//! is; it does not decide what a caller should do about it or how to phrase that for a human — that is
-//! [`crate::AssetContext`]'s job. Turning file bytes into a [`BakedAsset`] in the first place is the
+//! Whether an index on disk can be used at all is [`check_asset_index`]'s to say, and what to do when it cannot is
+//! [`crate::AssetContext`]'s. Turning file bytes into a [`BakedAsset`] in the first place is the
 //! baker's job, not this module's — this module only defines the shape both sides agree on, and reads,
 //! writes, and validates it.
 
@@ -23,12 +22,13 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::AssetKind;
+use crate::{ArtifactWriter, Unusable};
 
 /// Bumped whenever `.telar/assets.rs`'s generated source changes shape in a way older `telar`/`telar-macros`
 /// can't read (e.g. the `static`'s wrapper type, or how an entry's initializer is called), as (at 7) a baked
-/// picture's initializer unwrapping the constructor that checks its pixels fill it. This is mandatory, not discretionary: [`check_artifact`] treats any mismatch here as fatal
+/// picture's initializer unwrapping the constructor that checks its pixels fill it. This is mandatory, not discretionary: [`check_asset_index`] treats any mismatch here as fatal
 /// on its own, without even looking at `telar_version`, because a shape it can't parse makes that second
-/// comparison moot. Compared against an index's own [`AssetIndex::format`] by [`check_artifact`].
+/// comparison moot. Compared against an index's own [`AssetIndex::format`] by [`check_asset_index`].
 pub const ASSET_ARTIFACT_FORMAT: u32 = 8;
 
 /// The module every baked `static` is wired under once a macro declares `#[path = "…/assets.rs"] pub mod
@@ -70,7 +70,7 @@ pub struct AssetEntry {
 pub struct AssetIndex {
     /// [`ASSET_ARTIFACT_FORMAT`] at the time this was written.
     pub format: u32,
-    /// What produced this file, for diagnostics — e.g. `"cargo-telar 0.1.8"`. Not part of the handshake:
+    /// What last changed this file, the tool and the build it is, e.g. `"cargo-telar 0.2.4 (9b33dcfa4)"`. Not part of the handshake:
     /// that's `telar_version` below.
     pub producer: String,
     /// The `telar`/`telar-macros` version this artifact's generated source was written against
@@ -162,13 +162,11 @@ pub fn content_hash(bytes: &[u8]) -> String {
 ///
 /// Changing the shape of the source this emits — the `static`'s wrapper type, or how `init_expr` gets
 /// invoked below — requires bumping [`ASSET_ARTIFACT_FORMAT`] in the same change. Nothing here enforces
-/// that at compile time: an unbumped constant still lets [`check_artifact`] wave the new shape through as
-/// `UpToDate`, so a reader built against the old shape fails on `assets.rs` itself instead of getting the
-/// clean [`ArtifactHandshake::FormatMismatch`] it should have seen.
+/// that at compile time: an unbumped constant still lets [`check_asset_index`] wave the new shape through, so a reader built against the old shape fails on `assets.rs` itself instead of getting the
+/// clean [`Unusable::Format`] it should have seen.
 pub fn generate_assets(
     assets: &[BakedAsset],
-    producer: &str,
-    telar_version: &str,
+    writer: &ArtifactWriter,
 ) -> Result<GeneratedAssets, String> {
     let mut ordered: Vec<&BakedAsset> = assets.iter().collect();
     ordered.sort_by(|a, b| a.path.cmp(&b.path));
@@ -213,8 +211,8 @@ pub fn generate_assets(
     Ok(GeneratedAssets {
         index: AssetIndex {
             format: ASSET_ARTIFACT_FORMAT,
-            producer: producer.to_string(),
-            telar_version: telar_version.to_string(),
+            producer: writer.producer().to_string(),
+            telar_version: writer.telar_version().to_string(),
             entries,
         },
         source,
@@ -246,81 +244,24 @@ pub fn read_index(telar_dir: &Path) -> std::io::Result<Option<AssetIndex>> {
     }
 }
 
-/// What checking a package's artifact against this binary's own expectations turns up. Returned by
-/// [`check_artifact`], which folds a [`read_index`] call and the version handshake into one call so a
-/// caller matches on a single value instead of separately unwrapping an `Option` and comparing fields.
-///
-/// Deliberately keeps the not-baked, stale, and up-to-date cases apart as distinct variants rather than
-/// collapsing them into a bool or an `Option`: each demands different behavior from a caller (fall back
-/// silently, fail with instructions to re-bake, or proceed), and [`read_index`]'s `Err` already carries the
-/// fourth case — a corrupt file — so nothing here needs to re-represent it. Composing the actual diagnostic
-/// text for each variant is deliberately left to whoever calls this (macro expansion, `telar-analyzer`,
-/// `cargo-telar` each want different phrasing).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ArtifactHandshake {
-    /// No `.telar/assets.json` — the package hasn't run `cargo telar bake` yet, or bakes no assets at all.
-    NotBaked,
-    /// `index.format` doesn't match [`ASSET_ARTIFACT_FORMAT`]. Checked before `telar_version`, and reported
-    /// instead of it, because a format this binary doesn't recognize makes no promise about what
-    /// `telar_version` even means in that shape.
-    FormatMismatch {
-        /// The `format` the index on disk records.
-        found: u32,
-        /// The format this binary reads, [`ASSET_ARTIFACT_FORMAT`].
-        expected: u32,
-    },
-    /// `index.format` matches, but `index.telar_version` doesn't match the `current_telar_version` the
-    /// caller passed in. The index's own shape is fine, but the generated `assets.rs` may call `telar` APIs
-    /// (`SvgData::from_baked_vector`, `ImageData::new`, …) whose signatures moved since this was baked —
-    /// see [`AssetIndex::telar_version`] for why this check exists independently of `format`.
-    VersionMismatch {
-        /// The `telar_version` the index on disk records.
-        found: String,
-        /// The version the caller passed in.
-        expected: String,
-    },
-    /// Both checks passed. Holds the parsed index so a caller that reached this variant never has to call
-    /// [`read_index`] again to get at the entries.
-    UpToDate(AssetIndex),
-}
-
-/// Reads `<telar_dir>/assets.json` and checks it against [`ASSET_ARTIFACT_FORMAT`] and
-/// `current_telar_version`. Pass the *caller's own* `env!("CARGO_PKG_VERSION")` — not this crate's — since
-/// the comparison is only meaningful against the binary that will actually load the generated
-/// `assets.rs` (see [`AssetIndex::telar_version`]); `telar-transpiler`, `telar`, and `telar-macros` share a
-/// workspace version today, but this function makes no assumption that they always will.
-///
-/// `Err` only for a corrupt or otherwise unreadable file, propagated from [`read_index`]. The three states
-/// [`ArtifactHandshake`] distinguishes on the happy path — not baked, stale, up to date — are all `Ok`, so a
-/// caller doesn't need to unwrap a `Result` just to learn the artifact was simply never baked.
-pub fn check_artifact(
+/// `<telar_dir>/assets.json` when a build of telar `telar_version` can use it: `Ok(None)` for a package that was never baked, and what is wrong with it otherwise.
+pub fn check_asset_index(
     telar_dir: &Path,
-    current_telar_version: &str,
-) -> std::io::Result<ArtifactHandshake> {
-    let Some(index) = read_index(telar_dir)? else {
-        return Ok(ArtifactHandshake::NotBaked);
-    };
-    if index.format != ASSET_ARTIFACT_FORMAT {
-        return Ok(ArtifactHandshake::FormatMismatch {
-            found: index.format,
-            expected: ASSET_ARTIFACT_FORMAT,
-        });
-    }
-    if index.telar_version != current_telar_version {
-        return Ok(ArtifactHandshake::VersionMismatch {
-            found: index.telar_version,
-            expected: current_telar_version.to_string(),
-        });
-    }
-    Ok(ArtifactHandshake::UpToDate(index))
+    telar_version: &str,
+) -> Result<Option<AssetIndex>, Unusable> {
+    crate::handshake::read_current_index(
+        &telar_dir.join(ASSETS_INDEX_FILENAME),
+        ASSET_ARTIFACT_FORMAT,
+        telar_version,
+    )
 }
 
 /// Writes `<telar_dir>/assets.rs` and then `<telar_dir>/assets.json`, atomically and only when their content
 /// changed — same convention as the analyzer's `write_if_changed` (`telar-analyzer/src/build_sync.rs`), so
-/// a bake that changes nothing doesn't retrigger rustc or rust-analyzer's file watcher.
+/// a bake that changes nothing doesn't retrigger rustc or rust-analyzer's file watcher. Says whether anything was written.
 ///
 /// The index is the commit: while `assets.rs` is replaced there is no index at all, so a write that stops half-way, or a bake that reads in between, finds nothing to reuse and bakes afresh rather than pairing a hash with an expression baked from other bytes.
-pub fn write_generated(telar_dir: &Path, generated: &GeneratedAssets) -> std::io::Result<()> {
+pub fn write_generated(telar_dir: &Path, generated: &GeneratedAssets) -> std::io::Result<bool> {
     std::fs::create_dir_all(telar_dir)?;
     let index_path = telar_dir.join(ASSETS_INDEX_FILENAME);
     let source_path = telar_dir.join(ASSETS_SOURCE_FILENAME);
@@ -331,7 +272,7 @@ pub fn write_generated(telar_dir: &Path, generated: &GeneratedAssets) -> std::io
         }
         crate::write_if_changed_atomic(&source_path, &generated.source)?;
     }
-    crate::write_if_changed_atomic(&index_path, &format!("{}\n", generated.index.to_json()))
+    crate::write_index(&index_path, &generated.index.to_json())
 }
 
 #[cfg(test)]

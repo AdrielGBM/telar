@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use i18n_core::PluralCategory;
 use i18n_core::{CatalogModel, LocaleTag, MessageModel, PartModel};
 use telar_project::{
-    CATALOG_ARTIFACT_FORMAT, CATALOG_INDEX_FILENAME, CATALOG_SOURCE_FILENAME, CatalogEntry,
-    CatalogIndex, CatalogSourceFile, ManifestError, TelarManifest, content_hash,
-    read_catalog_index, write_if_changed_atomic,
+    ArtifactWriter, CATALOG_ARTIFACT_FORMAT, CATALOG_INDEX_FILENAME, CATALOG_SOURCE_FILENAME,
+    CatalogEntry, CatalogIndex, CatalogSourceFile, ManifestError, TelarManifest, content_hash,
+    write_if_changed_atomic, write_index,
 };
 
 use crate::problem::{BakeProblem, ProblemKind, Problems};
@@ -35,8 +35,7 @@ pub struct CatalogReport {
 /// `Err` when the package's `telar.toml` does not load, since where the catalogs are is one of its settings.
 pub fn bake_catalog(
     package_dir: &Path,
-    producer: &str,
-    telar_version: &str,
+    writer: &ArtifactWriter,
 ) -> Result<Option<CatalogReport>, ManifestError> {
     let config = I18nConfig::load(package_dir)?;
     let sources = catalog_sources(package_dir, &config);
@@ -95,34 +94,27 @@ pub fn bake_catalog(
 
     let index = CatalogIndex {
         format: CATALOG_ARTIFACT_FORMAT,
-        producer: producer.to_string(),
-        telar_version: telar_version.to_string(),
+        producer: writer.producer().to_string(),
+        telar_version: writer.telar_version().to_string(),
         entries,
         sources: source_files,
     };
     let source = model.as_ref().map(to_source).unwrap_or_default();
 
     let telar_dir = package_dir.join(".telar");
-    let previous = read_catalog_index(&telar_dir).ok().flatten();
-    report.changed = previous.as_ref() != Some(&index);
     report.keys = index.entries.len();
 
-    if let Err(e) = std::fs::create_dir_all(&telar_dir)
+    let written = std::fs::create_dir_all(&telar_dir)
         .and_then(|()| write_if_changed_atomic(&telar_dir.join(CATALOG_SOURCE_FILENAME), &source))
-        .and_then(|()| {
-            write_if_changed_atomic(
-                &telar_dir.join(CATALOG_INDEX_FILENAME),
-                &format!("{}\n", index.to_json()),
-            )
-        })
-    {
-        report.problems.push(BakeProblem::new(
+        .and_then(|()| write_index(&telar_dir.join(CATALOG_INDEX_FILENAME), &index.to_json()));
+    match written {
+        Ok(changed) => report.changed = changed,
+        Err(e) => report.problems.push(BakeProblem::new(
             ProblemKind::ArtifactUnwritable {
                 error: e.to_string(),
             },
             &telar_dir,
-        ));
-        report.changed = false;
+        )),
     }
     Ok(Some(report))
 }

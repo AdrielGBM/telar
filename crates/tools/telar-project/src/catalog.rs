@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::Unusable;
 use crate::assets::content_hash;
 
 /// Bumped when `.telar/i18n.rs`'s generated source changes shape in a way an older `telar` cannot read. Independent of the asset artifact's own format: the two are written by the same command but consumed by different code, and coupling their versions would force a re-bake of one for a change to the other.
@@ -46,7 +47,7 @@ pub struct CatalogSourceFile {
 pub struct CatalogIndex {
     /// [`CATALOG_ARTIFACT_FORMAT`] at the time this was written.
     pub format: u32,
-    /// What produced this file, for diagnostics, such as `"cargo-telar 0.1.8"`.
+    /// What last changed this file, the tool and the build it is, such as `"cargo-telar 0.2.4 (9b33dcfa4)"`.
     pub producer: String,
     /// The `telar` version the generated source was written against — see [`crate::AssetIndex::telar_version`], which this mirrors exactly.
     pub telar_version: String,
@@ -62,28 +63,24 @@ impl CatalogIndex {
         serde_json::to_string_pretty(self)
             .expect("CatalogIndex holds only strings and Vecs of them")
     }
-
-    /// `Err` describes a malformed index; a version mismatch is not decided here.
-    pub fn from_json(text: &str) -> Result<Self, String> {
-        serde_json::from_str(text).map_err(|e| format!("malformed catalog index: {e}"))
-    }
 }
 
-/// Reads `<telar_dir>/i18n.json`. `Ok(None)` when the file does not exist. A malformed file is `Err`, not `Ok(None)`: "never baked" and "baked something unreadable" want different reactions, so they must not look the same.
-pub fn read_catalog_index(telar_dir: &Path) -> std::io::Result<Option<CatalogIndex>> {
-    match std::fs::read_to_string(telar_dir.join(CATALOG_INDEX_FILENAME)) {
-        Ok(json) => CatalogIndex::from_json(&json)
-            .map(Some)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
-    }
+/// `<telar_dir>/i18n.json` when a build of telar `telar_version` can use it: `Ok(None)` for a package that was never baked, and what is wrong with it otherwise.
+pub fn check_catalog_index(
+    telar_dir: &Path,
+    telar_version: &str,
+) -> Result<Option<CatalogIndex>, Unusable> {
+    crate::handshake::read_current_index(
+        &telar_dir.join(CATALOG_INDEX_FILENAME),
+        CATALOG_ARTIFACT_FORMAT,
+        telar_version,
+    )
 }
 
-/// What a package's `.telar/` had to say about its catalog. `Unusable` carries the mismatch already phrased, so a crate with three hundred `t!` calls does not re-derive it three hundred times.
+/// What a package's `.telar/` had to say about its catalog.
 enum CatalogState {
     NotBaked,
-    Unusable(String),
+    Unusable(Unusable),
     Ready(CatalogIndex),
 }
 
@@ -99,22 +96,10 @@ impl CatalogContext {
     /// Reads `<package_dir>/.telar/i18n.json` and checks it against this build's format and `current_telar_version`. Never fails: a package with no `t!` in it must not be broken by an artifact it never consults, so every problem is reported by the call site that runs into it.
     pub fn load(package_dir: &Path, current_telar_version: &str) -> Self {
         let telar_dir = package_dir.join(".telar");
-        let state = match read_catalog_index(&telar_dir) {
+        let state = match check_catalog_index(&telar_dir, current_telar_version) {
             Ok(None) => CatalogState::NotBaked,
-            Ok(Some(index)) if index.format != CATALOG_ARTIFACT_FORMAT => {
-                CatalogState::Unusable(format!(
-                    "it is in format {}, and this build of telar reads format {CATALOG_ARTIFACT_FORMAT}",
-                    index.format
-                ))
-            }
-            Ok(Some(index)) if index.telar_version != current_telar_version => {
-                CatalogState::Unusable(format!(
-                    "it was baked for telar {}, and this project builds telar {current_telar_version}",
-                    index.telar_version
-                ))
-            }
             Ok(Some(index)) => CatalogState::Ready(index),
-            Err(e) => CatalogState::Unusable(format!("it could not be read: {e}")),
+            Err(why) => CatalogState::Unusable(why),
         };
         Self {
             package_dir: package_dir.to_path_buf(),
@@ -209,10 +194,10 @@ impl CatalogContext {
         )
     }
 
-    fn unusable_message(&self, why: &str) -> String {
+    fn unusable_message(&self, why: &Unusable) -> String {
         format!(
-            "rsx: the baked translation catalog cannot be used: {why}. Run: cargo install cargo-telar --version {} && cargo telar bake",
-            self.telar_version
+            "rsx: the baked translation catalog cannot be used: {why}. Run: {}",
+            why.bake_command(&self.telar_version)
         )
     }
 }

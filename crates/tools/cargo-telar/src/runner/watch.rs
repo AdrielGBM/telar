@@ -707,15 +707,13 @@ fn watch_and_hot_reload(
 
         if pending_rebuild && last_event.elapsed() >= DEBOUNCE {
             pending_rebuild = false;
-            if let Some(reason) = super::transpile::outdated() {
-                eprintln!("[cargo-telar] error: {reason}");
-                channel.notify_build_failed(BuildReport::from_text(reason));
-                continue;
-            }
             eprintln!("[cargo-telar] Change detected, rebuilding...");
             channel.notify_building();
             // `super::run` prepares once, before the loop starts. Every rebuild after that invokes cargo directly, so without this an edited asset compiles against the artifact from startup — and since the macro checks its hash, that is a build failure rather than a stale drawing.
-            super::sources::prepare_rebuild();
+            if let Err(reason) = super::sources::prepare_rebuild() {
+                channel.notify_build_failed(BuildReport::from_text(reason));
+                continue;
+            }
             let mut cmd = Command::new("cargo");
             cmd.args(&build_args)
                 .envs(envs.iter().map(|(k, v)| (k.as_str(), v.as_str())));
@@ -761,13 +759,16 @@ fn watch_and_run(
     let envs = || envs.iter().map(|(k, v)| (k.as_str(), v.as_str()));
     loop {
         eprintln!("[cargo-telar] Starting...");
-        super::sources::prepare_rebuild();
-        let mut build = Command::new("cargo");
-        build.args(&build_args).envs(envs());
-        let binary = match artifacts::build_binary(&mut build, package) {
+        let built = super::sources::prepare_rebuild().and_then(|()| {
+            let mut build = Command::new("cargo");
+            build.args(&build_args).envs(envs());
+            artifacts::build_binary(&mut build, package)
+                .inspect_err(|e| eprintln!("[cargo-telar] {e}"))
+        });
+        let binary = match built {
             Ok(binary) => binary,
-            Err(e) => {
-                eprintln!("[cargo-telar] {e} Watching for changes...");
+            Err(_) => {
+                eprintln!("[cargo-telar] Watching for changes...");
                 changes.wait();
                 changes.settle(DEBOUNCE);
                 continue;
@@ -1065,7 +1066,7 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
             None => {
                 eprintln!("[cargo-telar] Initial build failed. Watching for changes...");
                 rebuild_until_built(&changes, || {
-                    super::sources::prepare_rebuild();
+                    super::sources::prepare_rebuild().ok()?;
                     build_app()
                 })
             }

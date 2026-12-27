@@ -89,14 +89,7 @@ fn wire_as(
         name: "kit".to_string(),
         wiring: super::Wiring { flavor, artifact },
     };
-    super::wire_sources(
-        &package,
-        &root.join("src"),
-        &telar_project::generated_dir(root, flavor),
-        None,
-        prelude,
-        &assets,
-    )
+    super::wire_sources(&package, None, prelude, &assets)
 }
 
 fn oops() -> telar_project::BuildFailure {
@@ -107,9 +100,10 @@ fn oops() -> telar_project::BuildFailure {
         }),
         message: format!("src/{file}:{line}: unterminated string literal"),
     };
-    telar_project::BuildFailure {
-        refused: vec![refusal("home.rsx", 2), refusal("list.rsx", 2)],
-    }
+    telar_project::BuildFailure::new(
+        &telar_project::ArtifactWriter::for_this_build("test", super::ARTIFACT_TELAR_VERSION),
+        vec![refusal("home.rsx", 2), refusal("list.rsx", 2)],
+    )
 }
 
 /// The macro has no transpiler, so the reason the CLI could not produce the artifact is the only thing that can tell the author what is wrong with their markup — "re-run the command" is a loop when the command is what failed.
@@ -129,7 +123,7 @@ fn a_recorded_transpile_error_is_what_the_build_reports() {
         ),
         "{message}"
     );
-    assert!(!message.contains("no longer answers"), "{message}");
+    assert!(!message.contains("cannot be used"), "{message}");
 
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -224,8 +218,63 @@ fn an_artifact_transpiled_under_another_prelude_is_refused_naming_both() {
     }
 }
 
+/// Nothing in the package changed: another CLI wrote it, so blaming the sources would send the author looking at files that are right.
 #[test]
-fn a_source_edited_under_the_same_prelude_gets_the_generic_message() {
+fn what_another_cli_refused_is_not_laid_on_the_sources() {
+    let root = package("foreign_refusal");
+    std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"new markup\"\n").unwrap();
+    let hash = telar_project::content_hash(&std::fs::read(root.join("src/home.rsx")).unwrap());
+    let from_an_older_cli = format!(
+        r#"{{"refused": [{{"message": "src/home.rsx:2: oops", "source": {{"path": "home.rsx", "hash": "{hash}"}}}}]}}"#
+    );
+    std::fs::create_dir_all(root.join(".telar")).unwrap();
+    std::fs::write(root.join(".telar/build.failure.json"), from_an_older_cli).unwrap();
+
+    let message = wire(&root).err().unwrap().to_string();
+    let _ = std::fs::remove_dir_all(&root);
+
+    assert!(message.contains("an older cargo-telar"), "{message}");
+    assert!(message.contains("cargo install"), "{message}");
+    assert!(!message.contains("oops"), "{message}");
+}
+
+#[test]
+fn an_artifact_another_cli_wrote_names_the_format_the_writer_and_the_cli_to_install() {
+    let root = transpiled_under("another_cli", &[]);
+    let mut index = telar_project::read_build_index(&root, BuildFlavor::Plain).unwrap();
+    index.format -= 1;
+    index.producer = "cargo-telar 0.2.4 (0123abcde)".to_string();
+    telar_project::write_build_index(&root, BuildFlavor::Plain, &index).unwrap();
+
+    let refused = |artifact| wire_as(&root, &[], artifact).err().unwrap().to_string();
+    let as_package = refused(ArtifactOwner::Package);
+    let by_path = refused(ArtifactOwner::PathLibrary);
+    let shipped = refused(ArtifactOwner::ShippedLibrary);
+    let _ = std::fs::remove_dir_all(&root);
+
+    for message in [&as_package, &by_path, &shipped] {
+        assert!(
+            message.contains(&format!("format {}", index.format))
+                && message.contains(&format!("format {}", telar_project::BUILD_ARTIFACT_FORMAT)),
+            "{message}"
+        );
+        assert!(
+            message.contains("cargo-telar 0.2.4 (0123abcde)"),
+            "{message}"
+        );
+        assert!(!message.contains("sources"), "{message}");
+    }
+    for message in [&as_package, &by_path] {
+        assert!(
+            message.contains("cargo install --path") && message.contains("cargo telar transpile"),
+            "{message}"
+        );
+    }
+    assert!(!shipped.contains("cargo install"), "{shipped}");
+}
+
+#[test]
+fn a_source_edited_since_is_named_and_the_prelude_that_agrees_is_not() {
     let root = transpiled_under("prelude_same_edited", &["telar_components"]);
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"b\"\n").unwrap();
     let message = wire_with(&root, &entries(&["telar_components"]))
@@ -233,7 +282,11 @@ fn a_source_edited_under_the_same_prelude_gets_the_generic_message() {
         .unwrap()
         .to_string();
     let _ = std::fs::remove_dir_all(&root);
-    assert!(message.contains("no longer answers"), "{message}");
+    assert!(
+        message.contains("`src/home.rsx` was edited since"),
+        "{message}"
+    );
+    assert!(message.contains("cargo telar transpile"), "{message}");
     assert!(!message.contains("prelude"), "{message}");
 }
 
@@ -284,7 +337,7 @@ fn a_library_artifact_for_another_telar_names_both_versions() {
     let _ = std::fs::remove_dir_all(&root);
 
     assert!(
-        as_dependency.contains("`kit` was transpiled for telar 0.0.1-other"),
+        as_dependency.contains("`kit`") && as_dependency.contains("for telar 0.0.1-other"),
         "{as_dependency}"
     );
     assert!(
@@ -296,14 +349,12 @@ fn a_library_artifact_for_another_telar_names_both_versions() {
         "{as_dependency}"
     );
     assert!(
-        by_path.contains("`kit` was transpiled for telar 0.0.1-other")
+        by_path.contains("`kit`")
+            && by_path.contains("for telar 0.0.1-other")
             && by_path.contains("cargo telar transpile"),
         "{by_path}"
     );
-    assert!(
-        as_package.contains("transpiled for telar 0.0.1-other"),
-        "{as_package}"
-    );
+    assert!(as_package.contains("for telar 0.0.1-other"), "{as_package}");
     assert!(as_package.contains("cargo telar transpile"), "{as_package}");
 }
 

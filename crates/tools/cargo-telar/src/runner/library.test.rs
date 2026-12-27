@@ -32,7 +32,13 @@ fn write(dir: &Path, file: &str, content: &str) {
 
 fn transpiled(name: &str) -> Member {
     let library = library(name);
-    assert!(transpile_package(&library.dir, "test", VERSION).clean);
+    assert!(
+        transpile_package(
+            &library.dir,
+            &telar_project::ArtifactWriter::for_this_build("test", VERSION)
+        )
+        .clean
+    );
     library
 }
 
@@ -75,7 +81,7 @@ fn a_source_edited_after_the_transpile_is_reported() {
     let problems = artifact_problems(&library.dir, VERSION);
     let _ = std::fs::remove_dir_all(&library.dir);
     assert!(
-        joined(&problems).contains("no longer answers for `src/`"),
+        joined(&problems).contains("`src/badge.rsx` was edited since"),
         "{}",
         joined(&problems)
     );
@@ -102,7 +108,7 @@ fn an_artifact_written_for_another_telar_is_reported_with_both_versions() {
     let _ = std::fs::remove_dir_all(&library.dir);
     let text = joined(&problems);
     assert!(
-        text.contains("transpiled for telar 1.0.0") && text.contains("builds telar 2.0.0"),
+        text.contains("for telar 1.0.0") && text.contains("uses telar 2.0.0"),
         "{text}"
     );
 }
@@ -497,7 +503,11 @@ fn icon_library(name: &str) -> Member {
         "src/badge.rsx",
         "[view]\nicon name:\"demo:star\"\n",
     );
-    let report = telar_baker::bake_package(&library.dir, "test", VERSION).unwrap();
+    let report = telar_baker::bake_package(
+        &library.dir,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
     assert!(!report.problems.has_errors(), "{:?}", report.problems);
     library
 }
