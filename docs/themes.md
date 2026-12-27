@@ -360,7 +360,6 @@ let marks = MarkTokens::from([
 ]);
 ```
 
-
 - **Baked with the theme.** Name each icon with `telar::icon!`: `cargo telar bake` finds it in the theme's Rust and
   bakes it through the crate's `[telar.icons]`, so an id it cannot resolve is a compile error on the literal. An
   id handed over any other way is left to a runtime source, and the mark stays the catalog's until one answers for it.
