@@ -34,8 +34,8 @@ const AXE: &str = include_str!(env!(
 
 /// What the audit runs: the rules a WCAG 2.2 AA review checks, and the best practices beside them, shared with the audit of the exported workshop (`cargo-telar/src/workshop_audit.test.rs`).
 ///
-/// `region` asks that a whole page sit inside landmarks, and the fixture is one fragment of a page rather than a page.
-const OPTIONS: &str = include_str!("../../../crates/renderer/renderer-dom/axe.json");
+/// `region` asks that a whole page sit inside landmarks, and the fixture is one fragment of a page rather than a page. `target-size` lets through a target set among the words of a sentence, which the guideline exempts and the rule recognizes only in a plain inline link.
+const AUDIT: &str = include_str!("../../../crates/renderer/renderer-dom/axe.json");
 
 const WIDTH: f32 = 640.0;
 const HEIGHT: f32 = 900.0;
@@ -313,7 +313,13 @@ fn mount() {
     telar::backend::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
     telar::testing::set_element_capture(true);
     telar::backend::set_surface_size(Size::new(WIDTH, HEIGHT));
-    let mut tree = ComponentList::new(WindowRoot::new(controls().expect("the page builds")));
+    let page = page_of(controls().expect("the page builds"));
+    PAGE.with(|kept| *kept.borrow_mut() = Some(page));
+}
+
+/// `content` as a page of its own in the document, not drawn yet.
+fn page_of(content: Box<dyn LayoutItem>) -> Page {
+    let mut tree = ComponentList::new(WindowRoot::new(content));
     tree.on_event(&Event::WindowResized {
         width: WIDTH as u32,
         height: HEIGHT as u32,
@@ -329,28 +335,28 @@ fn mount() {
         .append_child(host.as_ref())
         .expect("the host went into the page");
     let renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
-    PAGE.with(|page| {
-        *page.borrow_mut() = Some(Page {
-            host,
-            tree,
-            renderer,
-        })
-    });
+    Page {
+        host,
+        tree,
+        renderer,
+    }
 }
 
 /// Draws the page as it stands now, with whatever focus the test gave it.
 fn render() -> web_sys::HtmlElement {
     mount();
     telar::relayout_if_dirty();
-    PAGE.with(|page| {
-        let mut page = page.borrow_mut();
-        let page = page.as_mut().expect("mounted");
-        let frame = page.tree.commands().clone();
-        page.renderer
+    PAGE.with(|page| page.borrow_mut().as_mut().expect("mounted").draw())
+}
+
+impl Page {
+    fn draw(&mut self) -> web_sys::HtmlElement {
+        let frame = self.tree.commands().clone();
+        self.renderer
             .render_frame(&frame, None)
             .expect("the frame reconciled");
-        page.host.clone()
-    })
+        self.host.clone()
+    }
 }
 
 fn focusable(role: Role) -> focus::Exposed {
@@ -374,19 +380,30 @@ fn axe() -> JsValue {
         .expect("a head")
         .append_child(&script)
         .expect("axe went into the page");
-    js_sys::Reflect::get(&window, &"axe".into()).expect("axe defined itself")
+    let axe = js_sys::Reflect::get(&window, &"axe".into()).expect("axe defined itself");
+    method(&axe, "configure")
+        .call1(&axe, &audit_part("configure"))
+        .expect("axe took its configuration");
+    axe
+}
+
+fn method(axe: &JsValue, name: &str) -> js_sys::Function {
+    js_sys::Reflect::get(axe, &name.into())
+        .expect("a member of axe")
+        .dyn_into()
+        .unwrap_or_else(|_| panic!("axe.{name} is a function"))
+}
+
+fn audit_part(name: &str) -> JsValue {
+    let audit = js_sys::JSON::parse(AUDIT).expect("renderer-dom/axe.json is JSON");
+    js_sys::Reflect::get(&audit, &name.into()).expect("a part of the audit")
 }
 
 /// Every violation axe finds under `host`, one paragraph each, naming the rule, the element and what is wrong with it.
 async fn violations(host: &web_sys::HtmlElement) -> String {
     let axe = axe();
-    let run: js_sys::Function = js_sys::Reflect::get(&axe, &"run".into())
-        .expect("axe.run")
-        .dyn_into()
-        .expect("axe.run is a function");
-    let options = js_sys::JSON::parse(OPTIONS).expect("the options are JSON");
-    let promise: js_sys::Promise = run
-        .call2(&axe, host, &options)
+    let promise: js_sys::Promise = method(&axe, "run")
+        .call2(&axe, host, &audit_part("run"))
         .expect("axe ran")
         .dyn_into()
         .expect("axe.run answers with a promise");
@@ -433,6 +450,70 @@ async fn focus_on_a_field_or_a_button_adds_no_violations() {
     let host = render();
     assert_clean(&host, "with the button focused").await;
     focus::clear();
+}
+
+/// A text of 16 px whose words are `said`, each followed by a link in a box of its own, shorter than a pointer needs.
+fn sentence(said: &[&'static str]) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let mut runs = Vec::new();
+    for &words in said {
+        runs.push(TextRun::new(move || words.to_string()));
+        runs.push(TextRun::holding(link("source", || {
+            Location::root().segment("source")
+        })?));
+    }
+    let text = Text::runs(runs, LayoutStyle::new(), |_| ink())?;
+    Ok(box_item(text))
+}
+
+/// What the audit finds in `content` alone, on a page of its own.
+async fn found_in(content: Vec<Box<dyn LayoutItem>>) -> String {
+    mount();
+    let content = Container::new(LayoutStyle::new().flex_column(), content).expect("a column");
+    let mut page = page_of(box_item(content));
+    telar::relayout_if_dirty();
+    let host = page.draw();
+    let found = violations(&host).await;
+    host.remove();
+    found
+}
+
+/// The guideline exempts a target in a sentence, whose size the height of the line constrains, and nothing else that is small: links one under the other, whether each is a box or the whole of a text, have to be as large as any target, and so have two in one box among the words.
+#[wasm_bindgen_test]
+async fn only_a_target_in_a_sentence_may_be_smaller_than_a_pointer_needs() {
+    let small = |name| link(name, || Location::root().segment("source")).expect("a link");
+    let spoken = ["The bridge opened in 1931 ", " and the road in 1930 "];
+
+    let in_a_sentence = found_in(vec![
+        sentence(&spoken).expect("a sentence"),
+        sentence(&spoken).expect("a sentence"),
+    ]);
+    assert_eq!(in_a_sentence.await, "");
+
+    let stacked = found_in(vec![small("One"), small("Two")]).await;
+    assert!(stacked.contains("target-size"), "{stacked}");
+
+    let wordless = found_in(vec![
+        sentence(&[""]).expect("a text"),
+        sentence(&[""]).expect("a text"),
+    ]);
+    let wordless = wordless.await;
+    assert!(wordless.contains("target-size"), "{wordless}");
+
+    let pair = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![small("One"), small("Two")],
+    )
+    .expect("a column");
+    let text = Text::runs(
+        vec![
+            TextRun::new(|| "The bridge opened in 1931 ".to_string()),
+            TextRun::holding(pair),
+        ],
+        LayoutStyle::new(),
+        |_| ink(),
+    );
+    let paired = found_in(vec![box_item(text.expect("a sentence"))]).await;
+    assert!(paired.contains("target-size"), "{paired}");
 }
 
 fn computed(element: &web_sys::Element, property: &str) -> String {

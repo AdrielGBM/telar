@@ -6,6 +6,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -22,7 +24,11 @@ const SITE_VAR: &str = "TELAR_WORKSHOP_SITE";
 /// Narrows the audit to the pages whose address, query included, contains its value.
 const ONLY_VAR: &str = "TELAR_WORKSHOP_AUDIT_ONLY";
 
-const AXE_OPTIONS: &str = include_str!("../../../renderer/renderer-dom/axe.json");
+/// How axe is configured and what it is asked to run, shared with the audit of the widgets.
+const AXE_AUDIT: &str = include_str!("../../../renderer/renderer-dom/axe.json");
+
+/// The memory one browser is given, in kilobytes: its processes take some 700 MB with the app compiled and a page of it drawn, and the tallest pages take more.
+const BROWSER_MEMORY: usize = 1024 * 1024;
 
 /// Asks each page to draw as a document whatever the browser offers: pixels on a canvas give axe nothing to read.
 const AS_DOCUMENT: &str = "telar-renderer=dom";
@@ -63,12 +69,13 @@ const check = () => {
 check();
 "#;
 
-/// Puts axe-core into the page, as `audit.test.rs` does: a script element carrying its source.
+/// Puts axe-core into the page and configures it, as `audit.test.rs` does: a script element carrying its source.
 const INJECT: &str = r#"
 if (window.axe === undefined) {
   const script = document.createElement("script");
   script.textContent = arguments[0];
   document.head.appendChild(script);
+  window.axe?.configure(arguments[1]);
 }
 return typeof window.axe;
 "#;
@@ -123,14 +130,44 @@ fn every_preview_page_of_the_exported_workshop_passes_axe() {
 
     let origin = serve(site.clone());
     let driver = Driver::start();
-    let session = driver.session();
-    let mut reports = Vec::new();
-    for (done, audit) in audits.iter().enumerate() {
-        eprintln!("[{}/{}] {}", done + 1, audits.len(), audit.address);
-        if let Err(report) = session.audit(&origin, audit, &axe) {
-            reports.push(format!("{}\n{report}", audit.address));
-        }
-    }
+    let browsers = browsers().min(audits.len());
+    let next = AtomicUsize::new(0);
+    let started = Instant::now();
+    let mut found: Vec<(usize, String)> = std::thread::scope(|scope| {
+        let working: Vec<_> = (0..browsers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let session = driver.session();
+                    let mut found = Vec::new();
+                    loop {
+                        let at = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(audit) = audits.get(at) else {
+                            return found;
+                        };
+                        eprintln!("[{}/{}] {}", at + 1, audits.len(), audit.address);
+                        if let Err(report) = session.audit(&origin, audit, &axe) {
+                            found.push((at, format!("{}\n{report}", audit.address)));
+                        }
+                    }
+                })
+            })
+            .collect();
+        working
+            .into_iter()
+            .flat_map(|browser| {
+                browser
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    });
+    eprintln!(
+        "audited {} pages in {:.0?} with {browsers} browsers",
+        audits.len(),
+        started.elapsed()
+    );
+    found.sort();
+    let reports: Vec<String> = found.into_iter().map(|(_, report)| report).collect();
     assert!(
         reports.is_empty(),
         "axe found problems on {} of the {} pages audited in {}:\n\n{}",
@@ -139,6 +176,27 @@ fn every_preview_page_of_the_exported_workshop_passes_axe() {
         site.display(),
         reports.join("\n\n")
     );
+}
+
+/// As many browsers as the machine has cores for and memory free for now, one at least.
+fn browsers() -> usize {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
+    let room = free_memory().map_or(cores, |free| free / BROWSER_MEMORY);
+    cores.min(room).max(1)
+}
+
+/// The kilobytes a new program could take without the machine swapping, where the system says it as a file.
+fn free_memory() -> Option<usize> {
+    let memory = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let available = memory
+        .lines()
+        .find_map(|line| line.strip_prefix("MemAvailable:"))?;
+    available
+        .trim()
+        .trim_end_matches("kB")
+        .trim_end()
+        .parse()
+        .ok()
 }
 
 struct Audit {
@@ -155,13 +213,17 @@ enum Scope {
 
 impl Scope {
     fn options(&self) -> Value {
-        let mut options: Value =
-            serde_json::from_str(AXE_OPTIONS).expect("renderer-dom/axe.json is JSON");
+        let mut options = axe_audit("run");
         if let Scope::Page = self {
             options["rules"]["region"]["enabled"] = Value::Bool(true);
         }
         options
     }
+}
+
+fn axe_audit(part: &str) -> Value {
+    let mut audit: Value = serde_json::from_str(AXE_AUDIT).expect("renderer-dom/axe.json is JSON");
+    audit[part].take()
 }
 
 #[derive(Deserialize)]
@@ -262,7 +324,7 @@ fn preview_pages(site: &Path) -> Vec<String> {
     pages
 }
 
-/// Serves `site` as a static host would, on a loopback port, and answers with its origin. An address no file answers gets the site's `404.html`.
+/// Serves `site` as a static host would, on a loopback port, and answers with its origin. An address no file answers gets the site's `404.html`. Nothing is written to the site while it is audited, so a browser may keep all it is sent, and compiles the app once rather than once a page.
 fn serve(site: PathBuf) -> String {
     let listener =
         TcpListener::bind(("127.0.0.1", 0)).expect("a loopback port to serve the site on");
@@ -299,7 +361,7 @@ fn answer(mut stream: TcpStream, site: &Path) {
     };
     let body = std::fs::read(&file).unwrap_or_default();
     let head = format!(
-        "HTTP/1.1 {status}\r\ncontent-type: {}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\ncontent-type: {}\r\ncontent-length: {}\r\ncache-control: max-age=86400\r\nconnection: close\r\n\r\n",
         media_type(&file),
         body.len()
     );
@@ -328,6 +390,7 @@ fn media_type(file: &Path) -> &'static str {
 struct Driver {
     process: Child,
     client: Client,
+    opening: Mutex<()>,
 }
 
 impl Driver {
@@ -351,6 +414,7 @@ impl Driver {
         let driver = Self {
             process,
             client: Client::new(format!("http://127.0.0.1:{port}")),
+            opening: Mutex::new(()),
         };
         let deadline = Instant::now() + Duration::from_secs(20);
         while driver
@@ -370,7 +434,11 @@ impl Driver {
     }
 
     /// A headless Chrome that prefers reduced motion, under which a looping animation stops rather than keeping the app from ever going idle: an app that loops on regardless fails the audit.
-    fn session(&self) -> Session<'_> {
+    ///
+    /// Each is opened on its own, over a connection it keeps: the driver resets those past the few it lets wait at once.
+    fn session(&self) -> Session {
+        let _opening = self.opening.lock().unwrap_or_else(PoisonError::into_inner);
+        let client = Client::new(self.client.origin.clone());
         let capabilities = json!({
             "capabilities": {
                 "alwaysMatch": {
@@ -382,8 +450,7 @@ impl Driver {
                 }
             }
         });
-        let created = self
-            .client
+        let created = client
             .send("POST", "/session", Some(capabilities))
             .unwrap_or_else(|e| panic!("chromedriver opened no browser: {e}"));
         let id = created["sessionId"]
@@ -391,7 +458,7 @@ impl Driver {
             .expect("a new session names itself")
             .to_string();
         let session = Session {
-            client: &self.client,
+            client,
             path: format!("/session/{id}"),
         };
         let wait = SETTLE_LIMIT + Duration::from_secs(60);
@@ -414,12 +481,12 @@ impl Drop for Driver {
 }
 
 /// One browser, driven over WebDriver, closed when dropped.
-struct Session<'a> {
-    client: &'a Client,
+struct Session {
+    client: Client,
     path: String,
 }
 
-impl Session<'_> {
+impl Session {
     fn send(&self, method: &str, path: &str, body: Value) -> Result<Value, String> {
         self.client
             .send(method, &format!("{}{path}", self.path), Some(body))
@@ -446,7 +513,7 @@ impl Session<'_> {
         let loaded = self.send(
             "POST",
             "/execute/sync",
-            json!({ "script": INJECT, "args": [axe] }),
+            json!({ "script": INJECT, "args": [axe, axe_audit("configure")] }),
         )?;
         if loaded != "object" {
             return Err(format!("  axe-core did not load into the page ({loaded})"));
@@ -495,7 +562,7 @@ impl Session<'_> {
     }
 }
 
-impl Drop for Session<'_> {
+impl Drop for Session {
     fn drop(&mut self) {
         let _ = self.client.send("DELETE", &self.path, None);
     }

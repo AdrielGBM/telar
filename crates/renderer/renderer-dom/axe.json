@@ -1,5 +1,21 @@
 {
-    "runOnly": { "type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
-    "rules": { "region": { "enabled": false } },
-    "resultTypes": ["violations"]
+    "configure": {
+        "checks": [{
+            "id": "target-in-a-sentence",
+            "evaluate": "function (target) { const box = target.closest('[data-telar-held]'); if (box === null || box.querySelectorAll('[data-telar-focus]').length > 1) return false; const sentence = box.parentElement.cloneNode(true); sentence.querySelectorAll('[data-telar-held], a').forEach((other) => other.remove()); return /[\\p{L}\\p{N}]/u.test(sentence.textContent); }",
+            "metadata": {
+                "impact": "serious",
+                "messages": {
+                    "pass": "Target stands in a sentence, whose line height constrains its size",
+                    "fail": "Target does not stand among the words of a sentence"
+                }
+            }
+        }],
+        "rules": [{ "id": "target-size", "any": ["target-size", "target-offset", "target-in-a-sentence"] }]
+    },
+    "run": {
+        "runOnly": { "type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+        "rules": { "region": { "enabled": false } },
+        "resultTypes": ["violations"]
+    }
 }

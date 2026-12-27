@@ -466,15 +466,17 @@ components are also tested through `apps/catalogue`, an application that include
 
 ### Auditing the exported workshop
 
-`cargo telar test` checks the frame a preview draws. What a browser makes of the document the web target writes
-is checked separately, on the [exported workshop](#exporting-the-workshop): an ignored test in `cargo-telar`
-serves the export on a loopback port, opens every `preview/<id>` and `matrix/<id>` page in headless Chrome with
-`?chrome=0`, and runs [axe-core](https://github.com/dequelabs/axe-core) over the canvas. It also audits the
-workshop's own chrome once, as a whole page, so its landmarks are checked too. The rules are WCAG 2.2 A/AA plus
-best practices, read from `crates/renderer/renderer-dom/axe.json`, the same file
-`plugins/telar-components/src/audit.test.rs` uses; `region` is off for the canvas, which is a fragment of a page,
-and on for the chrome. CI's `workshop-audit` job runs it on `apps/catalogue` and keeps the export as the
-`catalogue-site` artifact. Inside the dev shell, which provides Chrome, `CHROMEDRIVER` and `TELAR_AXE_CORE`, run:
+`cargo telar test` checks the frame a preview draws. What a browser makes of the document the web target writes is
+checked separately, on the [exported workshop](#exporting-the-workshop): an ignored test in `cargo-telar` serves the
+export on a loopback port, opens every `preview/<id>` and `matrix/<id>` page in headless Chrome with `?chrome=0`,
+and runs [axe-core](https://github.com/dequelabs/axe-core) over the canvas. It also audits the workshop's own chrome
+once, as a whole page, so its landmarks are checked too. The rules are WCAG 2.2 A/AA plus best practices, read from
+`crates/renderer/renderer-dom/axe.json`, the same file `plugins/telar-components/src/audit.test.rs` uses. A target
+standing alone among the words of a sentence is not asked for its size (`target-size`), since the guideline exempts
+what the height of a line constrains and the rule recognizes only the plainest links there. `region` is off for the
+canvas, which is a fragment of a page, and on for the chrome. CI's `workshop-audit` job runs it on `apps/catalogue`
+and keeps the export as the `catalogue-site` artifact. Inside the dev shell, which provides Chrome, `CHROMEDRIVER`
+and `TELAR_AXE_CORE`, run:
 
 ```sh
 cargo telar preview -p catalogue --export target/tmp/catalogue-export --target web
@@ -487,11 +489,11 @@ the pages whose address contains it, such as `button--default`. A failure lists 
 breaks, the elements that break it and why. A page that never settles is reported too, with what its console
 logged.
 
-The audit waits for each page to settle before it looks. The browser platform keeps a `data-telar-idle`
-attribute on the app's host while its loop has no frame coming, and the audit waits until that attribute has
-stayed there for a moment and every font has loaded. A browser test of your own can wait the same way. The
-browser is asked for reduced motion, which stops looping animations, so an animation that keeps running anyway
-fails the audit.
+Several browsers take the pages in turn, as many as the machine has cores and free memory for. The audit waits for
+each page to settle before it looks. The browser platform keeps a `data-telar-idle` attribute on the app's host
+while its loop has no frame coming, and the audit waits until that attribute has stayed there for a moment and every
+font has loaded. A browser test of your own can wait the same way. The browser is asked for reduced motion, which
+stops looping animations, so an animation that keeps running anyway fails the audit.
 
 ## Previews across crates
 
