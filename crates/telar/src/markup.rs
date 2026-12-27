@@ -2,11 +2,13 @@
 
 #[cfg(feature = "runtime")]
 pub mod kw;
+#[cfg(feature = "runtime")]
 mod markup_declared;
 mod markup_number;
 mod markup_option;
 mod markup_placement;
 
+#[cfg(feature = "runtime")]
 pub use markup_declared::{
     DeclaringIf, Handed, HandsItself, Said, SaysItself, follow_declared, follow_or_default,
 };
