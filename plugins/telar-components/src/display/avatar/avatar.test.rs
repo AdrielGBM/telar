@@ -412,3 +412,17 @@ fn content_of_the_caller_s_fills_an_avatar_of_any_size() {
         assert!(texts(&tree).is_empty());
     }
 }
+
+#[test]
+fn a_wider_avatar_is_as_tall_as_it_is_wide_the_first_time_it_is_laid_out() {
+    fresh_layout_runtime();
+    let _tree = scoped(|| {
+        let avatar = avatar(named("Ada Lovelace")).unwrap();
+        let node = avatar.layout_node();
+        place_item(node, |style| style.width(96.0)).unwrap();
+        compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
+        let laid = telar::use_absolute_rect(node).unwrap();
+        assert_eq!((laid.width, laid.height), (96.0, 96.0));
+        ComponentList::new(avatar)
+    });
+}

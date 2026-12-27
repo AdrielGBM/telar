@@ -265,7 +265,7 @@ let mark_inset = {
 [view]
 row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
         track_focus_id:held reached_by:reach on_press:(press.clone()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
-        track_rect:laid width:(shared::control_height(size)) height:(across()) shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
+        track_rect:laid width:(shared::control_height(size)) aspect:1 shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
     row align:center justify:center width:100% height:100% clip a11y:hidden
             fill:(fill.fill($text.ink)) color:(fill.ink($text.ink)) radius:(corner()) surface:props.style
             font_size:(side() * INITIALS_SHARE) font_weight:$theme.font_weight_strong
