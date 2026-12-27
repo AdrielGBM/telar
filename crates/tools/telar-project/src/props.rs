@@ -19,7 +19,7 @@ pub struct PropDeclaration {
     pub some: bool,
     /// `#[props(retypes)]`: setting this prop changes the type parameter with a default that its type names to the type of the value set.
     pub retypes: bool,
-    /// `#[props(doc = …)]`, or else the field's doc comment, as [`Doc::told`] tells it.
+    /// `#[props(doc = …)]`, or else the field's doc comment, as `Doc::told` tells it.
     pub doc: Doc,
     /// `#[props(control = …)]`, as written.
     pub control: Option<Expr>,
@@ -160,7 +160,7 @@ impl Doc {
         }])
     }
 
-    /// What a component says of itself, as [`Self::told`] tells it: the doc of the function a call names it by, or that of its props struct where the function has none.
+    /// What a component says of itself, as `Self::told` tells it: the doc of the function a call names it by, or that of its props struct where the function has none.
     pub fn of_component(function: Option<&Component>, props: &Self) -> Self {
         match function.filter(|function| !function.doc.0.is_empty()) {
             Some(function) => function.doc.told(function.props.as_ref()),

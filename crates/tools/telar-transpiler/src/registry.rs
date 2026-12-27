@@ -1283,7 +1283,7 @@ pub enum Flow {
     Reading,
 }
 
-/// What a `$` read in the value of an attribute the box is given ([`Flow::Reading`]) comes to.
+/// What a `$` read in the value of an attribute the box is given (`Flow::Reading`) comes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StateRead {
     /// The box takes the value again as the state changes.
