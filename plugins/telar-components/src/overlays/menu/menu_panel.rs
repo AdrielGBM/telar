@@ -962,14 +962,11 @@ impl<K: RowKey> Menu<K> {
         ticked: Option<Binding<bool>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let tick = match ticked {
-            Some(on) => vec![shared::drawn_mark(
+            Some(on) => vec![shared::drawn_mark_while(
                 size,
                 shared::MarkBeside::Control,
-                || shared::Mark::Check,
-                move |text| match on.get() {
-                    true => text.color,
-                    false => Color::TRANSPARENT.into(),
-                },
+                move || on.get().then_some(shared::Mark::Check),
+                |text| text.color,
             )?],
             None => Vec::new(),
         };

@@ -226,7 +226,7 @@ The rules every catalog component follows, and a control of an application's own
 | Frames | A frame that is the control's shape — a checkbox's box, a radio's ring, an off switch's track, an outline button or a thumb — is `border_width_strong`; the frame of a field — a text input's, a number input's, a select's — is `border_width`. Whatever tells a control from the page while it is at rest — a field's frame, an unchecked box, an unselected radio or filter, an off switch, an unpressed toggle button — is drawn in `control_border`, which WCAG holds to 3:1, and a selection control takes its own color once it is on. A decorative hairline — a chip, a key cap, a panel's edge, a divider — is `border_width` in `border`, which nothing has to be seen through and may stay faint. |
 | Thumbs | A knob, a thumb or the ring round one is `thumb_on(fill)` over what it sits on: the theme's `thumb` wherever that stands out from the fill at 3:1, else the ink that reads on it. A toggle's knob, a slider's thumb, a handle and a color picker's thumbs all take it. |
 | Washes | A pointer resting on a control or a row lays `hover_wash` over it, the selected row or a control held open `held_wash`, a press `pressed_wash`. A filled control cannot take a wash over its own fill, so it darkens instead: `hovered_fill`, `pressed_fill`. A soft surface is its color at a wash's strength. |
-| Marks | A caret, a disclosure, a sort, a close, a tick, a magnifying glass, an external link's arrow or a window control is a `mark`, an icon sized from `icon_size`, never a text glyph a face may not carry. A theme may draw any of them as an icon of its own instead (see [marks](#a-components-marks)). |
+| Marks | A caret, a disclosure, a sort, a close, a tick, a magnifying glass, an external link's arrow or a window control is a `mark`, an icon sized from `icon_size`, never a text glyph a face may not carry. A theme may draw any of them as an icon or a drawing of its own instead (see [marks](#a-components-marks)). |
 
 ## A component's own tokens
 
@@ -328,9 +328,9 @@ box radius:$tokens.radius() { … }
 The marks the catalog draws — a check, a dash, the chevrons of a select, a menu, an accordion or a tree, a close, a
 magnifying glass, an external link's arrow, the window controls, a spinner's arc, the sign before a notice of
 each tone — are icons of the [Lucide](https://lucide.dev) set, baked with the catalog. A theme draws any of them as an
-icon of its own instead with `telar_components::MarkTokens`, a map from the closed set of `telar_components::Mark` to
-the icons it stands for, supplied as a `#[theme(extension)]` field. Every component showing a mark it maps changes
-together, and every mark it leaves out stays the catalog's:
+icon or a drawing of its own instead with `telar_components::MarkTokens`, a map from the closed set of
+`telar_components::Mark` to what stands for each, supplied as a `#[theme(extension)]` field. Every component showing a
+mark it maps changes together, and every mark it leaves out stays the catalog's:
 
 ```rust
 use telar_components::{Mark, MarkTokens};
@@ -349,16 +349,32 @@ let marks = MarkTokens::from([
 ]);
 ```
 
+A mark is mapped to anything a control takes as its `icon`, an `IconContent`: an icon, another of the catalog's marks,
+or content of the application's own, for drawings that change as it runs, such as ones its user edits:
+
+```rust
+let marks = MarkTokens::from([
+    (Mark::Close, telar::icon!("app:cross").into()),
+    (Mark::Retry, Mark::Arc.into()),
+    (Mark::Check, IconContent::drawn(Children::one(move || pixels(tick)))),
+]);
+```
+
+
 - **Baked with the theme.** Name each icon with `telar::icon!`: `cargo telar bake` finds it in the theme's Rust and
   bakes it through the crate's `[telar.icons]`, so an id it cannot resolve is a compile error on the literal. An
   id handed over any other way is left to a runtime source, and the mark stays the catalog's until one answers for it.
-- **In the mark's place.** An icon stands where the catalog's own would, at the same size, so mapping a mark moves
-  nothing around it. It is inked as the mark is, a silhouette in the color the component works out for it: a
-  checkbox's check reads on its fill.
-- **Left to right.** Name an icon as it reads left to right. `ChevronForward`, `ChevronBack`, `External`,
-  `PanelStart` and `PanelEnd` point along the line and draw their icon mirrored in a right-to-left region.
-- **Still a mark.** A spinner turns the icon its arc maps to, and a reader hears no more of an icon than of a mark:
-  the control it sits in has the name.
+- **In the mark's place.** Whatever stands for a mark stands where the catalog's own would, centered in the same square,
+  so mapping a mark moves nothing around it. An icon is inked as the mark is, a silhouette in the color the component
+  works out for it: a checkbox's check reads on its fill.
+- **Drawn as it runs.** Content is built wherever the mark stands and follows what it reads, a signal of the pixels a
+  person paints included. The mark's ink is the ink of the text around it (`$text.ink`), for content that is to be inked
+  as the mark is, and `width:100% height:100%` fills its square, at whatever size the control draws it. It takes no
+  press, and it draws no mark mapped to itself.
+- **Left to right.** Name an icon, and draw content, as it reads left to right. `ChevronForward`, `ChevronBack`,
+  `External`, `PanelStart` and `PanelEnd` point along the line and are shown mirrored in a right-to-left region.
+- **Still a mark.** A spinner turns whatever its arc maps to, and a reader hears no more of it than of a mark: the
+  control it sits in has the name.
 
 A mark's strokes, the catalog's own or an icon's, are drawn a whole number of the surface's pixels wide, and where they
 run level or upright they rest on those pixels, so a mark is as sharp on a display at a scale of 1 as at 2. How wide is

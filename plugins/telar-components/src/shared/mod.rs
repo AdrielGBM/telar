@@ -41,6 +41,7 @@ use telar::{
 };
 
 pub(crate) use intent::Intent;
+pub(crate) use marks::drawn_mark_while;
 pub use marks::{Mark, MarkBeside, MarkTokens, drawn_mark};
 pub use telar::MIN_TARGET;
 
@@ -545,7 +546,7 @@ pub struct MarkProps {
     pub beside: MarkBeside,
 }
 
-/// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as the icon the theme maps the mark to where [`MarkTokens`] names one.
+/// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as what the theme maps the mark to where [`MarkTokens`] says so.
 pub fn mark(props: MarkProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let MarkProps { name, size, beside } = props;
     drawn_mark(size, beside, move || name.get(), |text| text.color)
@@ -554,9 +555,9 @@ pub fn mark(props: MarkProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 /// What [`fitted_mark`] draws.
 #[derive(telar::Props)]
 pub(crate) struct FittedMarkProps {
-    /// Which of the catalog's marks it draws, redrawn in place when what it reads changes.
+    /// Which of the catalog's marks it draws, redrawn in place when what it reads changes, its box standing empty while it reads `None`.
     #[props(into)]
-    pub name: Reactive<Mark>,
+    pub name: Reactive<Option<Mark>>,
 }
 
 /// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn as large as an icon, as [`mark`] is.
@@ -641,7 +642,7 @@ pub(crate) fn icon_content(props: IconContentProps) -> Result<Box<dyn LayoutItem
     match icon {
         IconContent::Icon(icon) => drawn(icon, size),
         IconContent::Mark(shape) => {
-            marks::mark_at(move || size.side(), move || shape, |text| text.color)
+            marks::mark_at(move || size.side(), move || Some(shape), |text| text.color)
         }
         IconContent::Drawn(content) => centered(content),
     }

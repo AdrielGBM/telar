@@ -26,7 +26,7 @@ use crate::layout_item::{Child, LayoutItem, build_owned, make_child};
 ///
 /// The default is no recipe at all, which is what a component's children prop holds when its caller handed it none: it builds nothing, and [`is_handed`](Self::is_handed) tells it apart from a recipe the caller wrote, without building either.
 ///
-/// A `Copy` handle: the recipe is kept by the owner active when it was made and goes with it, after which building it panics.
+/// A `Copy` handle: the recipe is kept by the owner active when it was made and goes with it, after which building it panics; what may outlive that owner holds what [`keep`](Self::keep) gives.
 #[derive(Clone, Copy, Default)]
 pub struct Children(Option<Kept<Recipe>>);
 
@@ -53,14 +53,22 @@ impl Children {
     /// Builds the children under the current owner, so they see the theme and contexts in force where this is called. What a `children` placeholder runs where it stands, once per placement.
     #[track_caller]
     pub fn build(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-        match self.0 {
-            Some(recipe) => recipe.open(
-                format_args!("children"),
-                "built",
-                "children made under one that lives as long",
-            )(),
+        match self.recipe("built") {
+            Some(recipe) => recipe(),
             None => Ok(Vec::new()),
         }
+    }
+
+    /// The recipe itself, for whoever may outlive the owner this handle goes with, as a theme does: taken while that owner is alive.
+    #[track_caller]
+    pub fn keep(self) -> KeptChildren {
+        KeptChildren(self.recipe("kept"))
+    }
+
+    #[track_caller]
+    fn recipe(&self, used: &str) -> Option<Rc<Recipe>> {
+        self.0
+            .map(|recipe| recipe.open(format_args!("children"), used, KEEP_GIVES))
     }
 
     /// Whether the call handed a recipe, which a `children` placeholder with a body of its own places in that body's stead. A recipe that turns out to build nothing still counts: the call said what goes there.
@@ -106,6 +114,27 @@ impl Children {
                 None => held.build(),
             }
         })
+    }
+}
+
+/// What [`Children::keep`] gives: the recipe itself, for whoever may outlive the owner the children go with.
+#[derive(Clone)]
+pub struct KeptChildren(Option<Rc<Recipe>>);
+
+impl KeptChildren {
+    /// What [`Children::build`] builds.
+    pub fn build(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        match &self.0 {
+            Some(recipe) => recipe(),
+            None => Ok(Vec::new()),
+        }
+    }
+}
+
+impl From<Children> for KeptChildren {
+    #[track_caller]
+    fn from(children: Children) -> Self {
+        children.keep()
     }
 }
 

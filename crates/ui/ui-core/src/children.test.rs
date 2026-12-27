@@ -89,6 +89,17 @@ fn a_kept_template_is_built_after_the_owner_it_went_with_is_gone() {
     assert_eq!(kept.build(10.0).unwrap().len(), 1);
 }
 
+#[test]
+fn kept_children_are_built_after_the_owner_they_went_with_is_gone() {
+    reset_layout_runtime();
+    let scope = owner_scope();
+    let children = Children::one(|| Ok(box_item(Container::new(LayoutStyle::new(), vec![])?)));
+    let kept = children.keep();
+    dispose_owner(scope.id());
+    drop(scope);
+    assert_eq!(kept.build().unwrap().len(), 1);
+}
+
 /// The context closes with the build. A widget made afterwards is not inside that menu, and must not find it lying around.
 #[test]
 fn the_context_does_not_outlive_the_build_that_opened_it() {

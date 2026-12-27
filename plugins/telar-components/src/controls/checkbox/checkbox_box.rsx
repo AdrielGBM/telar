@@ -62,11 +62,18 @@ fn box_frame(
     }
 }
 
-fn mark_ink(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color {
-    match (lit, disabled) {
-        (true, false) => look.ink(around),
-        (true, true) => shared::muted(),
-        (false, _) => Color::TRANSPARENT,
+fn mark_ink(look: &ToneLook, around: Color, disabled: bool) -> Color {
+    match disabled {
+        true => shared::muted(),
+        false => look.ink(around),
+    }
+}
+
+fn mark_of(state: Toggled) -> Option<Mark> {
+    match state {
+        Toggled::On => Some(Mark::Check),
+        Toggled::Mixed => Some(Mark::Dash),
+        Toggled::Off => None,
     }
 }
 
@@ -82,10 +89,6 @@ let framed = use_membership::<FramedContext>();
 [view]
 row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
         fill:(box_fill(&look, $text.ink, lit(), $props.disabled)) stroke:(box_frame(&look, $text.ink, lit(), $props.disabled, $props.invalid))
-        color:(mark_ink(&look, $text.ink, lit(), $props.disabled))
+        color:(mark_ink(&look, $text.ink, $props.disabled))
         stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(size), $tokens.size(size))) surface:props.style
-    // The mark is always laid out and only inked while lit, so toggling never reflows.
-    if $props.state == Toggled::Mixed
-        fitted_mark name:Mark::Dash width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
-    else
-        fitted_mark name:Mark::Check width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
+    fitted_mark name:(mark_of($props.state)) width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))

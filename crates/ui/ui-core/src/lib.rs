@@ -145,7 +145,8 @@ pub use child_host::{
     swapped_branches,
 };
 pub use children::{
-    Children, Context, KeptTemplate, Membership, Template, use_context, use_membership,
+    Children, Context, KeptChildren, KeptTemplate, Membership, Template, use_context,
+    use_membership,
 };
 pub use container::Container;
 pub use context::{

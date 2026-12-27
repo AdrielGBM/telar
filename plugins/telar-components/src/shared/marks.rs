@@ -5,14 +5,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, ArtworkStroke, Color, Component, ControlSize, Direction, EventResult, IconName,
-    LayoutError, LayoutItem, LayoutLeaf, LayoutStyle, NodeId, ObjectFit, Paint, PixelGrid, Rect,
-    RenderNode, Role, SvgData, TextStyle, Transform, box_item, style_follows, use_direction_at,
-    use_inherited_text_style, use_surface_scale_factor,
+    Accessible, AlignItems, ArtworkStroke, Color, Component, ControlSize, Declared, Direction,
+    EventResult, IconName, JustifyContent, KeptChildren, LayoutError, LayoutItem, LayoutLeaf,
+    LayoutStyle, NodeId, ObjectFit, Paint, PixelGrid, Rect, RectStyle, Region, RenderNode, Role,
+    RwSignal, SizeDimension, StyledContainer, SvgData, TextStyle, Transform, box_item,
+    layout_signal, signal, style_follows, use_direction_at, use_inherited_text_style,
+    use_surface_scale_factor,
 };
 use telar_icons::IconTokens;
 
-use super::{CAPTION_RATIO, icon_size};
+use super::{CAPTION_RATIO, IconContent, icon_size};
 
 /// A mark a control wears where a text glyph would depend on a face carrying it. `ChevronForward` is toward the end of the line and `ChevronBack` toward its start, so both turn round in a right-to-left region.
 ///
@@ -169,7 +171,7 @@ impl MarkBeside {
     }
 }
 
-/// The icons a theme draws the catalog's marks as in place of the catalog's own, which an application's theme supplies through a `#[theme(extension)]` field: every component showing a mark it maps changes together, and every mark it leaves out stays the catalog's.
+/// What a theme draws the catalog's marks as in place of the catalog's own, which an application's theme supplies through a `#[theme(extension)]` field: every component showing a mark it maps changes together, and every mark it leaves out stays the catalog's.
 ///
 /// ```ignore
 /// use telar_components::{Mark, MarkTokens};
@@ -189,29 +191,76 @@ impl MarkBeside {
 ///
 /// Name each icon with `telar::icon!`, so `cargo telar bake` finds it in the theme's source and bakes it with the application; an id handed over any other way is left to a runtime source, and the mark stays the catalog's until one answers for it.
 ///
-/// A mapped icon stands where the catalog's own would, so mapping a mark moves nothing around it, its strokes fitted to whole pixels as the catalog's are; it is inked as the mark is, a silhouette in the color the component works out for it, whatever colors its set gives it. Name it as it reads left to right: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`], [`Mark::PanelStart`], [`Mark::PanelEnd`]) draw it mirrored there. It turns with a spinner as its arc does, and a reader hears no more of it than of the mark: the control it sits in has the name.
+/// A mark is mapped to anything a control takes as its `icon`: an [`IconContent`], or what converts into one. An icon and another of the catalog's marks have their strokes fitted to whole pixels as the catalog's are, and are inked as the mark is, a silhouette in the color the component works out for it, whatever colors a set gives an icon. Content of the application's own, for drawings that change as it runs, is [`IconContent::drawn`], built wherever the mark stands: it reads what it is drawn from as anything on a page does, a signal included, takes the mark's ink from the text around it, and draws in colors of its own where it says so:
+///
+/// ```ignore
+/// let marks = MarkTokens::from([
+///     (Mark::Check, IconContent::drawn(Children::one(move || tick_of(pixels)))),
+///     (Mark::Close, telar::icon!("app:cross").into()),
+/// ]);
+/// ```
+///
+/// Whatever it is, it stands centered in the square the catalog's own would, so mapping a mark moves nothing around it; content that is to fill that square is as wide and as tall as what holds it. Draw it as it reads left to right, as content is laid out there whatever the region: the marks that turn round in a right-to-left region ([`Mark::ChevronForward`], [`Mark::ChevronBack`], [`Mark::External`], [`Mark::PanelStart`], [`Mark::PanelEnd`]) show it mirrored. It turns with a spinner as its arc does, takes no press, and a reader hears no more of it than of the mark: the control it sits in has the name.
 #[derive(Clone, Default, telar::ComponentTokens)]
 pub struct MarkTokens {
-    icons: Rc<BTreeMap<Mark, IconName>>,
+    drawn_as: Rc<BTreeMap<Mark, DrawnAs>>,
+}
+
+#[derive(Clone)]
+enum DrawnAs {
+    Icon(IconName),
+    Mark(Mark),
+    Content(Content),
+}
+
+/// The recipe of a mark's content, the same one as itself alone. Kept, since a theme may outlive the owner it was made under.
+#[derive(Clone)]
+struct Content(Rc<KeptChildren>);
+
+impl PartialEq for Content {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl From<IconContent> for DrawnAs {
+    fn from(content: IconContent) -> Self {
+        match content {
+            IconContent::Icon(icon) => Self::Icon(icon),
+            IconContent::Mark(mark) => Self::Mark(mark),
+            IconContent::Drawn(content) => Self::Content(Content(Rc::new(content.keep()))),
+        }
+    }
 }
 
 impl MarkTokens {
-    /// The icon `mark` is drawn as, `None` for a mark left the catalog's.
-    pub fn icon(&self, mark: Mark) -> Option<&IconName> {
-        self.icons.get(&mark)
+    /// Whether the theme draws `mark` as something of its own rather than leaving it the catalog's.
+    pub fn maps(&self, mark: Mark) -> bool {
+        self.drawn_as.contains_key(&mark)
+    }
+
+    fn content(&self, mark: Mark) -> Option<Content> {
+        match self.drawn_as.get(&mark)? {
+            DrawnAs::Content(content) => Some(content.clone()),
+            DrawnAs::Icon(_) | DrawnAs::Mark(_) => None,
+        }
     }
 }
 
-impl<const N: usize> From<[(Mark, IconName); N]> for MarkTokens {
-    fn from(icons: [(Mark, IconName); N]) -> Self {
-        icons.into_iter().collect()
+impl<T: Into<IconContent>, const N: usize> From<[(Mark, T); N]> for MarkTokens {
+    fn from(marks: [(Mark, T); N]) -> Self {
+        marks.into_iter().collect()
     }
 }
 
-impl FromIterator<(Mark, IconName)> for MarkTokens {
-    fn from_iter<I: IntoIterator<Item = (Mark, IconName)>>(icons: I) -> Self {
+impl<T: Into<IconContent>> FromIterator<(Mark, T)> for MarkTokens {
+    fn from_iter<I: IntoIterator<Item = (Mark, T)>>(marks: I) -> Self {
+        let drawn_as = marks
+            .into_iter()
+            .map(|(mark, content)| (mark, content.into().into()))
+            .collect();
         Self {
-            icons: Rc::new(icons.into_iter().collect()),
+            drawn_as: Rc::new(drawn_as),
         }
     }
 }
@@ -233,12 +282,30 @@ fn square_in(room: Rect) -> Rect {
     )
 }
 
-/// The icon `shape` is drawn as: the theme's, or the catalog's own where the theme maps none or nothing has answered for it yet.
-fn artwork_of(shape: Mark) -> Option<Arc<SvgData>> {
-    MarkTokens::current()
-        .icon(shape)
-        .and_then(telar_icons::artwork)
-        .or_else(|| telar_icons::artwork(&shape.icon()))
+/// What stands for a mark where it is drawn.
+enum Standing {
+    /// An icon's artwork, and whether it points along the line.
+    Artwork(Arc<SvgData>, bool),
+    /// Content of the theme's.
+    Content,
+}
+
+/// What `shape` is drawn as: what the theme maps it to, or the catalog's own where the theme maps it to nothing or nothing has answered for its icon yet.
+fn standing_for(shape: Mark) -> Option<Standing> {
+    let own = || telar_icons::artwork(&shape.icon());
+    let (artwork, follows) = match MarkTokens::current().drawn_as.get(&shape) {
+        Some(DrawnAs::Content(_)) => return Some(Standing::Content),
+        Some(DrawnAs::Icon(icon)) => (telar_icons::artwork(icon).or_else(own), false),
+        Some(DrawnAs::Mark(other)) => (
+            telar_icons::artwork(&other.icon()),
+            other.follows_the_line(),
+        ),
+        None => (own(), false),
+    };
+    Some(Standing::Artwork(
+        artwork?,
+        follows || shape.follows_the_line(),
+    ))
 }
 
 /// How the strokes of `shape` are drawn: as wide as the theme draws every icon's, in whole pixels of the surface.
@@ -254,36 +321,109 @@ fn strokes_of(shape: Mark) -> ArtworkStroke {
     }
 }
 
-/// One mark in a leaf of its own, its icon read on each paint, so a theme that maps it, or stops, redraws it where it stands.
-struct MarkLeaf {
-    leaf: LayoutLeaf,
-    shape: Box<dyn Fn() -> Mark>,
-    ink: Box<dyn Fn(&TextStyle) -> Paint>,
+/// `rect` turned round from left to right.
+fn mirrored(rect: Rect) -> Transform {
+    Transform::scale_around(
+        -1.0,
+        1.0,
+        rect.x + rect.width / 2.0,
+        rect.y + rect.height / 2.0,
+    )
 }
 
-impl MarkLeaf {
-    /// A mark filling the box `style` lays it out in.
+type Shape = Rc<dyn Fn() -> Option<Mark>>;
+type Ink = Rc<dyn Fn(&TextStyle) -> Paint>;
+
+/// One mark in a box of its own, what it is drawn as read on each paint, so a theme that maps it, or stops, redraws it where it stands: an icon is painted by the box, and content of the theme's is built in it.
+struct MarkBox {
+    leaf: LayoutLeaf,
+    content: Region,
+    shape: Shape,
+    ink: Ink,
+}
+
+impl MarkBox {
+    /// The mark `shape` reads, filling the box `style` lays it out in, and nothing in that box while it reads none.
     fn laid_out(
         style: LayoutStyle,
-        shape: impl Fn() -> Mark + 'static,
+        shape: impl Fn() -> Option<Mark> + 'static,
         ink: impl Fn(&TextStyle) -> Paint + 'static,
     ) -> Result<Self, LayoutError> {
+        let shape: Shape = Rc::new(shape);
+        let ink: Ink = Rc::new(ink);
+        let place = signal(None::<NodeId>);
+        let content = Region::when(
+            style,
+            {
+                let shape = Rc::clone(&shape);
+                move || MarkTokens::current().content(shape()?)
+            },
+            {
+                let (shape, ink) = (Rc::clone(&shape), Rc::clone(&ink));
+                move |content: Content| content_in(place, &content, &shape, &ink)
+            },
+        )?;
+        let node = content.layout_node();
+        place.set(Some(node));
+        let rect = layout_signal(node).expect("a region has a node laid out");
         Ok(Self {
-            leaf: LayoutLeaf::register(style)?,
-            shape: Box::new(shape),
-            ink: Box::new(ink),
+            leaf: LayoutLeaf { node, rect },
+            content,
+            shape,
+            ink,
         })
     }
 }
 
-impl Component for MarkLeaf {
+/// `content` centered in the mark's box, laid out left to right in the mark's ink, and turned round where the mark points along a line read right to left.
+fn content_in(
+    place: RwSignal<Option<NodeId>>,
+    content: &Content,
+    shape: &Shape,
+    ink: &Ink,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let turns_round = {
+        let shape = Rc::clone(shape);
+        move || {
+            shape().is_some_and(Mark::follows_the_line)
+                && place.get().is_some_and(|at| use_direction_at(at).is_rtl())
+        }
+    };
+    let ink = Rc::clone(ink);
+    let centered = StyledContainer::new(
+        LayoutStyle::row()
+            .align(AlignItems::CENTER)
+            .justify(JustifyContent::CENTER)
+            .width(SizeDimension::Percent(1.0))
+            .height(SizeDimension::Percent(1.0)),
+        |_| RectStyle::default(),
+        content.0.build()?,
+    )?
+    .dir(Direction::Ltr)
+    .declaring(move || match place.get() {
+        Some(at) => {
+            Declared::default().with_color(ink(&use_inherited_text_style(at)).solid_color())
+        }
+        None => Declared::default(),
+    })
+    .transform(move |rect| turns_round().then(|| mirrored(rect)));
+    Ok(box_item(centered))
+}
+
+impl Component for MarkBox {
     fn view(&self) -> RenderNode {
-        let rect = self.leaf.rect.get();
-        let square = square_in(rect);
+        let square = square_in(self.leaf.rect.get());
         let shape = (self.shape)();
         // A collapsed box draws nothing, rather than over whatever made room for it.
-        let Some(artwork) = artwork_of(shape).filter(|_| square.width > 0.0) else {
+        let Some((shape, standing)) = shape
+            .filter(|_| square.width > 0.0)
+            .and_then(|shape| Some((shape, standing_for(shape)?)))
+        else {
             return RenderNode::Empty;
+        };
+        let (artwork, follows) = match standing {
+            Standing::Content => return self.content.view(),
+            Standing::Artwork(artwork, follows) => (artwork, follows),
         };
         let ink: Color = (self.ink)(&use_inherited_text_style(self.leaf.node)).solid_color();
         let commands = artwork.commands_for(
@@ -300,18 +440,8 @@ impl Component for MarkLeaf {
                 commands.iter().cloned().map(RenderNode::Primitive),
             )],
         );
-        let is_mirrored =
-            shape.follows_the_line() && use_direction_at(self.leaf.node) == Direction::Rtl;
-        let drawing = match is_mirrored {
-            true => RenderNode::transform_with(
-                Transform::scale_around(
-                    -1.0,
-                    1.0,
-                    square.x + square.width / 2.0,
-                    square.y + square.height / 2.0,
-                ),
-                [placed],
-            ),
+        let drawing = match follows && use_direction_at(self.leaf.node).is_rtl() {
+            true => RenderNode::transform_with(mirrored(square), [placed]),
             false => placed,
         };
         self.leaf.at_layout_position_as(Role::Drawing, drawing)
@@ -326,17 +456,27 @@ impl Component for MarkLeaf {
     }
 }
 
-impl LayoutItem for MarkLeaf {
+impl LayoutItem for MarkBox {
     fn layout_node(&self) -> NodeId {
         self.leaf.node
     }
 }
 
-/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it: its icon, or the one the theme in force maps it to ([`MarkTokens`]), as large as an icon at `size`, at the share of it the words it stands `beside` take. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
+/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it: its icon, or what the theme in force maps it to ([`MarkTokens`]), as large as an icon at `size`, at the share of it the words it stands `beside` take. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
 pub fn drawn_mark(
     size: ControlSize,
     beside: MarkBeside,
     shape: impl Fn() -> Mark + 'static,
+    ink: impl Fn(&TextStyle) -> Paint + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    drawn_mark_while(size, beside, move || Some(shape()), ink)
+}
+
+/// A [`drawn_mark`] whose square stands empty while `shape` reads none, so what shows and hides it moves nothing around it: a row's tick, seen while the row is on.
+pub(crate) fn drawn_mark_while(
+    size: ControlSize,
+    beside: MarkBeside,
+    shape: impl Fn() -> Option<Mark> + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     mark_at(move || beside.icon_size(size), shape, ink)
@@ -345,20 +485,20 @@ pub fn drawn_mark(
 /// A [`drawn_mark`] sized from the icon size `icon` reads, followed as it changes: for a mark standing in running text, whose size is the text's.
 pub(crate) fn mark_at(
     icon: impl Fn() -> f32 + 'static,
-    shape: impl Fn() -> Mark + 'static,
+    shape: impl Fn() -> Option<Mark> + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let drawn = MarkLeaf::laid_out(mark_box(icon()), shape, ink)?.a11y_hidden();
+    let drawn = MarkBox::laid_out(mark_box(icon()), shape, ink)?.a11y_hidden();
     style_follows(drawn.layout_node(), move || mark_box(icon()));
     Ok(box_item(drawn))
 }
 
-/// A mark filling the box it is laid out in, which its caller sizes, rather than one as large as an icon.
+/// A mark filling the box it is laid out in, which its caller sizes, rather than one as large as an icon; the box stands empty while `shape` reads none.
 pub(crate) fn filling_mark(
-    shape: impl Fn() -> Mark + 'static,
+    shape: impl Fn() -> Option<Mark> + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let drawn = MarkLeaf::laid_out(LayoutStyle::new().shrink(0.0), shape, ink)?.a11y_hidden();
+    let drawn = MarkBox::laid_out(LayoutStyle::new().shrink(0.0), shape, ink)?.a11y_hidden();
     Ok(box_item(drawn))
 }
 

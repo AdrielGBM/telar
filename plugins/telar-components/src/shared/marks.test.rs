@@ -1,5 +1,7 @@
 use telar::testing::Scoped;
-use telar::{AlignItems, ComponentList, Container, DrawCommand, PathVerb, Point, signal};
+use telar::{
+    AlignItems, Canvas, Children, ComponentList, Container, DrawCommand, PathVerb, Point, signal,
+};
 
 use super::*;
 use crate::shared::{MarkProps, mark};
@@ -16,6 +18,51 @@ impl telar::ThemeTokens for Marked {
 
 fn mapping(icons: impl IntoIterator<Item = (Mark, IconName)>) -> Marked {
     Marked(icons.into_iter().collect())
+}
+
+/// What the application draws a mark as in these tests, no color of the catalog's.
+const OWN: Color = Color::rgb(1.0, 0.0, 1.0);
+
+/// A theme drawing `mark` as content of the application's: a box `width` by `height`, before one of a third of its width in the text's ink.
+fn drawing(mark: Mark, width: f32, height: f32) -> Marked {
+    let block = move |width: f32, own: bool| {
+        Canvas::declaring(
+            LayoutStyle::new().width(width).height(height).shrink(0.0),
+            move |rect, text| {
+                let ink = if own { OWN } else { text.color.solid_color() };
+                RenderNode::rect(rect, RectStyle::filled(ink, 0.0))
+            },
+        )
+        .map(box_item)
+    };
+    let content = Children::one(move || {
+        let row = Container::new(
+            LayoutStyle::row(),
+            vec![block(width, true)?, block(width / 3.0, false)?],
+        )?;
+        Ok(box_item(row))
+    });
+    Marked(MarkTokens::from([(mark, IconContent::drawn(content))]))
+}
+
+/// Where `tree` fills a box with `color`.
+fn filled(tree: &ComponentList, color: Color) -> Vec<Rect> {
+    let mut found = Vec::new();
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let DrawCommand::Rect { rect, style } = command
+            && style.fill.as_ref().map(|fill| fill.solid_color()) == Some(color)
+        {
+            let at = matrix.apply(Point::new(rect.x, rect.y));
+            let to = matrix.apply(Point::new(rect.x + rect.width, rect.y + rect.height));
+            found.push(Rect::new(
+                at.x.min(to.x),
+                at.y.min(to.y),
+                (to.x - at.x).abs(),
+                (to.y - at.y).abs(),
+            ));
+        }
+    });
+    found
 }
 
 /// A theme that draws a check as the catalog draws a dash, so one is told from the other.
@@ -176,22 +223,136 @@ fn a_mark_follows_the_theme_mapping_it_and_letting_it_go() {
 }
 
 #[test]
-fn a_mapped_mark_is_inked_as_the_catalogs_and_unseen_where_it_is() {
+fn a_mapped_mark_is_inked_as_the_catalogs() {
     let inks = |tree: &ComponentList| crate::test_support::icon_inks(&tree.commands());
     let own = inks(&shown_under(mapping([]), checked_box));
     let mapped = inks(&shown_under(check_as_an_icon(), checked_box));
     assert!(!own.is_empty());
     assert_eq!(mapped, own);
+}
 
-    let unchecked = inks(&shown_under(check_as_an_icon(), || {
-        checkbox(CheckboxProps::props().label("Snap to grid").build()).unwrap()
-    }));
-    assert!(
-        unchecked
-            .iter()
-            .all(|ink| ink.solid_color() == Color::TRANSPARENT),
-        "an unchecked box shows no check: {unchecked:?}"
+#[test]
+fn an_unchecked_box_shows_no_check_whatever_it_is_drawn_as() {
+    for theme in [
+        mapping([]),
+        check_as_an_icon(),
+        drawing(Mark::Check, 6.0, 4.0),
+    ] {
+        let selected = signal(false);
+        let tree = shown_under(theme, || {
+            checkbox(
+                CheckboxProps::props()
+                    .label("Snap to grid")
+                    .selected(selected)
+                    .build(),
+            )
+            .unwrap()
+        });
+        let shows =
+            |tree: &ComponentList| !outline(tree).is_empty() || !filled(tree, OWN).is_empty();
+        assert!(!shows(&tree));
+        selected.set(true);
+        telar::relayout_if_dirty();
+        assert!(shows(&tree), "and shows it once it is checked");
+    }
+}
+
+#[test]
+fn a_mark_is_drawn_as_the_applications_content_in_its_square_and_its_ink() {
+    let tree = shown_under(drawing(Mark::Close, 6.0, 4.0), || lone(Mark::Close));
+    assert!(outline(&tree).is_empty(), "the catalog's own is gone");
+    let side = icon_size(ControlSize::Regular);
+    let own = filled(&tree, OWN);
+    assert_eq!(own.len(), 1);
+    assert_eq!((own[0].width, own[0].height), (6.0, 4.0));
+    assert_eq!(
+        own[0].x,
+        (side - 8.0) / 2.0,
+        "centered with what follows it"
     );
+    let ink = telar::use_theme_tokens().ink();
+    assert_eq!(filled(&tree, ink)[0].x, own[0].x + 6.0);
+    drop(tree);
+    assert_eq!(
+        words_after(drawing(Mark::Close, 6.0, 4.0), Mark::Close),
+        side,
+        "and moves nothing around it"
+    );
+}
+
+#[test]
+fn content_of_the_applications_changes_with_what_it_reads() {
+    let on = signal(false);
+    let content = Children::one(move || {
+        Canvas::new(
+            LayoutStyle::new().width(8.0).height(8.0),
+            move |rect| match on.get() {
+                true => RenderNode::rect(rect, RectStyle::filled(OWN, 0.0)),
+                false => RenderNode::Empty,
+            },
+        )
+        .map(box_item)
+    });
+    let theme = Marked(MarkTokens::from([(Mark::Arc, IconContent::drawn(content))]));
+    let tree = shown_under(theme, || lone(Mark::Arc));
+    assert!(filled(&tree, OWN).is_empty());
+    on.set(true);
+    assert_eq!(filled(&tree, OWN).len(), 1);
+}
+
+#[test]
+fn content_of_the_applications_outlives_where_its_theme_was_made() {
+    crate::test_support::fresh_layout_runtime();
+    drop(telar::testing::scoped(|| {
+        telar::set_theme(drawing(Mark::Close, 6.0, 4.0));
+        ComponentList::new(lone(Mark::Check))
+    }));
+    let tree = shown(|| lone(Mark::Close));
+    assert_eq!(filled(&tree, OWN).len(), 1);
+}
+
+#[test]
+fn a_mark_changes_between_an_icon_and_content_with_the_theme() {
+    let tree = shown_under(mapping([]), || lone(Mark::Close));
+    let own = outline(&tree);
+
+    telar::set_theme(drawing(Mark::Close, 6.0, 4.0));
+    telar::relayout_if_dirty();
+    assert!(outline(&tree).is_empty());
+    assert_eq!(filled(&tree, OWN).len(), 1);
+
+    telar::set_theme(mapping([]));
+    assert_eq!(outline(&tree), own);
+    assert!(filled(&tree, OWN).is_empty());
+}
+
+#[test]
+fn content_along_the_line_is_mirrored_right_to_left_and_across_it_is_not() {
+    let order = |mark: Mark, direction: Direction| {
+        telar::set_direction(direction);
+        let tree = shown_under(drawing(mark, 6.0, 4.0), move || lone(mark));
+        let ink = telar::use_theme_tokens().ink();
+        let is_first = filled(&tree, OWN)[0].x < filled(&tree, ink)[0].x;
+        telar::set_direction(Direction::Ltr);
+        is_first
+    };
+    for mark in [Mark::ChevronForward, Mark::Check] {
+        assert!(order(mark, Direction::Ltr), "{mark:?} as it was drawn");
+    }
+    assert!(!order(Mark::ChevronForward, Direction::Rtl), "turned round");
+    assert!(order(Mark::Check, Direction::Rtl), "the same either way");
+}
+
+#[test]
+fn a_mark_drawn_as_another_of_the_catalogs_is_that_one() {
+    let dash = outline(&shown_under(mapping([]), || lone(Mark::Dash)));
+    let theme = Marked(MarkTokens::from([(Mark::Check, Mark::Dash)]));
+    assert_eq!(outline(&shown_under(theme, || lone(Mark::Check))), dash);
+    let swapped = Marked(MarkTokens::from([
+        (Mark::Check, Mark::Dash),
+        (Mark::Dash, Mark::Check),
+    ]));
+    assert_eq!(outline(&shown_under(swapped, || lone(Mark::Check))), dash);
 }
 
 fn forward_in(direction: Direction, theme: Marked) -> Vec<Point> {
@@ -235,9 +396,14 @@ fn a_mark_across_the_line_is_the_same_either_way() {
 #[test]
 fn a_mapped_mark_stays_unheard() {
     let drawn = heard(&shown_under(mapping([]), checked_box));
-    let mapped = heard(&shown_under(check_as_an_icon(), checked_box));
     assert!(drawn.contains(&(Role::CheckBox, "Snap to grid".to_string())));
-    assert_eq!(mapped, drawn);
+    let said = Children::one(|| {
+        telar::Text::declaring(|| "Yes".to_string(), LayoutStyle::new(), |text| text).map(box_item)
+    });
+    let words = Marked(MarkTokens::from([(Mark::Check, IconContent::drawn(said))]));
+    for theme in [check_as_an_icon(), words] {
+        assert_eq!(heard(&shown_under(theme, checked_box)), drawn);
+    }
 }
 
 #[test]
@@ -268,14 +434,32 @@ fn a_spinner_turns_the_icon_its_arc_is_mapped_to() {
 }
 
 #[test]
-fn a_mark_a_theme_maps_twice_takes_the_last_icon() {
-    let tokens = MarkTokens::from([
+fn a_spinner_turns_the_content_its_arc_is_mapped_to() {
+    let tree = shown_under(drawing(Mark::Arc, 6.0, 4.0), || {
+        let props = SpinnerProps::props().label("Saving").label_hidden(true);
+        spinner(props.build()).unwrap()
+    });
+    telar::motion::tick();
+    let before = filled(&tree, OWN);
+    telar::testing::advance_clock(std::time::Duration::from_millis(225));
+    telar::motion::tick();
+    let after = filled(&tree, OWN);
+    assert_eq!((before[0].width, before[0].height), (6.0, 4.0));
+    assert!(
+        (after[0].width - 4.0).abs() < 0.01 && (after[0].height - 6.0).abs() < 0.01,
+        "a quarter turned: {after:?}"
+    );
+}
+
+#[test]
+fn a_mark_a_theme_maps_twice_takes_the_last() {
+    let theme = mapping([
         (Mark::Close, telar::icon!("lucide:x")),
         (Mark::Close, telar::icon!("lucide:minus")),
     ]);
-    let icon = tokens.icon(Mark::Close).map(IconName::id);
-    assert_eq!(icon.as_deref(), Some("lucide:minus"));
-    assert!(tokens.icon(Mark::Check).is_none());
+    assert!(theme.0.maps(Mark::Close) && !theme.0.maps(Mark::Check));
+    let dash = outline(&shown_under(mapping([]), || lone(Mark::Dash)));
+    assert_eq!(outline(&shown_under(theme, || lone(Mark::Close))), dash);
 }
 
 /// Where the words after `shape` start, laid out in a row with them.
