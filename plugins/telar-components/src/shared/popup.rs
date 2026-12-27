@@ -2,14 +2,14 @@
 
 use crate::shared;
 use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
-use std::cell::{OnceCell, RefCell};
+use std::cell::OnceCell;
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
     AlignItems, Anchored, CloseRequest, ConsumedKeys, Container, ControlSize, Handler,
     JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId,
-    Paint, PressAway, Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item,
-    children, effect,
+    OwnerCell, Paint, PressAway, Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer,
+    box_item, children, effect,
     focus::{FocusId, Role},
     layout_signal, memo, signal,
 };
@@ -430,14 +430,14 @@ fn edge(
         },
         |text| text.color.faded(shared::QUIET_ALPHA),
     )?;
-    let ticking: Rc<RefCell<Option<Timer>>> = Rc::default();
+    let ticking = OwnerCell::new(None::<Timer>);
     let view = view.clone();
     let hover = move |resting: bool| {
         let started = resting.then(|| {
-            let (view, ticking) = (view.clone(), Rc::clone(&ticking));
+            let view = view.clone();
             telar::run_after(EDGE_TICK, move || scroll_toward(view, end, ticking))
         });
-        *ticking.borrow_mut() = started;
+        ticking.update(|ticking| *ticking = started);
     };
     Ok(StyledContainer::new(
         strip(),
@@ -452,8 +452,8 @@ fn edge(
     .on_hover(hover))
 }
 
-/// Scrolls `view` a step toward `end`, and again a tick later until it gets there or `ticking` is emptied.
-fn scroll_toward(view: ScrollViewport, end: End, ticking: Rc<RefCell<Option<Timer>>>) {
+/// Scrolls `view` a step toward `end`, and again a tick later until it gets there or `ticking` is emptied, which it is as the list goes.
+fn scroll_toward(view: ScrollViewport, end: End, ticking: OwnerCell<Option<Timer>>) {
     let (x, y) = view.peek_offset();
     let max = view.max_offset_y().unwrap_or(0.0);
     let next = match end {
@@ -465,9 +465,7 @@ fn scroll_toward(view: ScrollViewport, end: End, ticking: Rc<RefCell<Option<Time
         End::Top => next > 0.0,
         End::Bottom => next < max,
     };
-    let again = more.then(|| {
-        let (view, ticking) = (view.clone(), Rc::clone(&ticking));
-        telar::run_after(EDGE_TICK, move || scroll_toward(view, end, ticking))
-    });
-    *ticking.borrow_mut() = again;
+    let again =
+        more.then(|| telar::run_after(EDGE_TICK, move || scroll_toward(view, end, ticking)));
+    ticking.update(|ticking| *ticking = again);
 }

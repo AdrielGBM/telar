@@ -1092,6 +1092,32 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     assert_eq!(drawn(Role::Option)[0], resting, "moving off stopped it");
 }
 
+/// A list put away while the pointer rests on its end leaves nothing scrolling it behind.
+#[test]
+fn a_list_closed_with_the_pointer_on_its_end_scrolls_no_further() {
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(signal(Some(0u32)))
+            .children(numbered(200))
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    let list = drawn(Role::ListBox)[0];
+    let (x, bottom) = (list.x + list.width / 2.0, list.y + list.height - 2.0);
+    route(&mut tree, &telar::testing::moved(x, bottom));
+    telar::testing::advance_time(std::time::Duration::from_millis(20));
+    settle(&tree);
+    assert!(telar::backend::next_timer_due().is_some(), "it scrolls");
+
+    key(&mut tree, NamedKey::Escape);
+    telar::testing::settle_motion();
+    settle(&tree);
+    assert!(!is_open());
+    assert_eq!(telar::backend::next_timer_due(), None);
+}
+
 /// A press away closes the list as the button goes down, as a menu's does, without waiting for the release.
 #[test]
 fn a_press_away_closes_the_list_as_it_goes_down() {
