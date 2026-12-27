@@ -6,13 +6,13 @@
   "gate": "brotli",
   "threshold_percent": 20,
   "baseline": {
-    "raw_bytes": 1357371,
-    "brotli_bytes": 439134,
-    "gzip_bytes": 561525
+    "raw_bytes": 2337930,
+    "brotli_bytes": 747414,
+    "gzip_bytes": 987201
   },
-  "recorded_at": "2026-11-14",
+  "recorded_at": "2026-12-27",
   "recorded_with": {
-    "wasm_bindgen": "0.2.127",
+    "wasm_bindgen": "0.2.130",
     "binaryen": "version_133"
   },
   "artifact": "asset-manifest.json[\"app_bg.wasm\"]"
