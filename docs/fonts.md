@@ -13,7 +13,7 @@ italic file is two entries naming the same family.
 [[telar.fonts]]
 family = "Display"                    # what text asks for; required
 src = "assets/fonts/Display.ttf"      # relative to the package root; required
-weight = [100, 900]                   # one weight, or [min, max]; default: the wght axis, else 400
+weight = [100, 900]                   # one weight, or [min, max]; default: the wght axis, else the file's own
 style = "normal"                      # normal | italic | oblique; default normal
 axes = { wght = [100, 900], opsz = [14, 32] }  # the variation axes the face offers
 display = "swap"                      # web only: auto | block | swap | fallback | optional; default swap
@@ -23,6 +23,9 @@ size_adjust = 1.05                    # web only: scales the glyphs, written as 
 - **`family` is authoritative**, as it is in CSS: it need not match the family the file declares. Native
   shapers register the face under the declared family first and keep the file's own names after it, so the
   same name works on every target.
+- **The weights are the file's** unless the declaration says others: every one along the `wght` axis of a
+  variable file, the one a static file gives itself. A `weight` (or a `wght` among the `axes`) takes their
+  place on every target: a variable file declared at `weight = 400` is drawn at 400 alone.
 - **Use `.ttf` or `.otf`** to reach every target. `.woff` and `.woff2` only reach a document: nothing but a
   browser unpacks them, so native builds skip them and a canvas build logs that it cannot use them.
 - **Axes are what the face offers.** They are carried to the runtime (`FontAsset::axes`); text places itself
@@ -30,15 +33,16 @@ size_adjust = 1.05                    # web only: scales the glyphs, written as 
   uses them to choose a face.
 - Every key is checked when the manifest is read: an unknown key, a weight outside 1–1000 or backwards, an
   axis tag that is not four characters, a range that runs backwards, a non-positive `size_adjust` and an
-  unknown file extension are all errors naming the entry.
+  unknown file extension are all errors naming the entry. A page build also refuses a file whose weights are
+  neither declared nor readable.
 - A package that declares any face replaces the workspace's list whole instead of merging it.
 
 ## What each target does
 
 | Target | What happens |
 | --- | --- |
-| web-dom | The packaging copies each file to `fonts/<name>-<hash>.<ext>`, lists it in `asset-manifest.json`, and writes an `@font-face` (with `font-display`, `size-adjust` when declared, `font-stretch` from a `wdth` axis) and a `<link rel="preload" as="font" crossorigin>` into `%telar.fonts%`. When the page's `document.fonts` reports `loadingdone`, the measurer forgets its cached line boxes and layout measures every text again, once. |
-| web canvas | The same page. At startup the app fetches every font preload carrying `data-telar-family` (from the cache the preload filled) and adds each face to its shaper as it lands. |
+| web-dom | The packaging copies each file to `fonts/<name>-<hash>.<ext>`, lists it in `asset-manifest.json`, and writes an `@font-face` (with `font-weight` as declared or as read from the file, `font-display`, `size-adjust` when declared, `font-stretch` from a `wdth` axis) and a `<link rel="preload" as="font" crossorigin>` into `%telar.fonts%`. When the page's `document.fonts` reports `loadingdone`, the measurer forgets its cached line boxes and layout measures every text again, once. |
+| web canvas | The same page. At startup the app fetches every font preload carrying `data-telar-family` (from the cache the preload filled) and adds each face to its shaper as it lands, at the weights and slant its `data-telar-weight` and `data-telar-style` say. |
 | desktop, Android | `telar::app!` embeds each TTF/OTF file with `include_bytes!` and adds it to `AppConfig::fonts`, so the binary finds its faces wherever it runs. An application can also ship a file beside the executable itself: `FontAsset::file("fonts/Display.ttf")` resolves a relative path against the executable's directory. |
 | TUI | Ignored: a cell has no typeface to choose. Nothing is embedded, since a terminal build shapes no glyphs. |
 | headless | Like desktop, when it shapes glyphs. |
@@ -100,7 +104,8 @@ one drawn, at the nearest weight it has, by the rules of CSS Fonts:
 - asked for 400 to 500, the next heavier up to 500, then the nearest lighter, then heavier than 500;
 - asked for less than 400, the nearest lighter, then heavier; for more than 500, the nearest heavier, then
   lighter;
-- a variable face takes the weight asked for, clamped to the range of its `wght` axis.
+- a variable face takes the weight asked for, clamped to the weights it is declared at, or to the range of its
+  `wght` axis where its declaration says none.
 
 The slant is matched before the weight: in a family with an upright bold and a regular italic, a bold italic
 is the regular italic.
@@ -158,10 +163,12 @@ let natural = memo(move || {
 ```rust
 let config = telar::AppConfig::default().with_fonts([
     telar::FontAsset::embedded(include_bytes!("../assets/fonts/Display.ttf"))
-        .named("Display")
-        .with_weight(telar::FontWeight::range(100, 900)?),
+        .named("Display"),
 ]);
 ```
+
+`FontAsset::with_weight` says the weights the face covers in place of those its file has, as `weight` does in the
+manifest.
 
 Loading a face does not make it the default: `AppConfig::font_family` names the family text shapes in where
 nothing names one; see [The default family](#the-default-family).

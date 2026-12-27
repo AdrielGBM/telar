@@ -94,7 +94,8 @@ pub use manifest::{
 };
 pub use orphan_tests::orphan_test_warnings;
 pub use page::{
-    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
+    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FONT_STYLE_ATTRIBUTE, FONT_WEIGHT_ATTRIBUTE,
+    HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
 };
 pub use paths::{
     ResolvedFeatures, cargo_metadata, find_ancestor_dir, find_package_root, find_target_dir,

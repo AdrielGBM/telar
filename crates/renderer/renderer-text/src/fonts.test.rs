@@ -104,19 +104,19 @@ fn the_database_only_grows_and_every_shaper_takes_a_face_that_arrives() {
 
 #[test]
 fn a_file_that_is_not_there_loads_nothing_rather_than_failing() {
-    let mut db = fontdb::Database::new();
-    assert!(load_asset(&mut db, &FontAsset::file("/nonexistent/face.ttf")).is_empty());
+    let mut database = FaceDatabase::default();
+    assert!(load_asset(&mut database, &FontAsset::file("/nonexistent/face.ttf")).is_empty());
 }
 
 #[test]
 fn a_declared_family_style_and_weight_are_what_the_face_answers_to() {
-    let mut db = fontdb::Database::new();
+    let mut database = FaceDatabase::default();
     let asset = FontAsset::embedded(TEST_FACE)
         .named("Display")
         .with_style(renderer_core::FontStyle::Italic)
         .with_weight(FontWeight::fixed(700).unwrap());
-    let ids = load_asset(&mut db, &asset);
-    let face = db.face(ids[0]).unwrap();
+    let ids = load_asset(&mut database, &asset);
+    let face = database.db.face(ids[0]).unwrap();
     assert_eq!(face.families[0].0, "Display");
     assert!(face.families.iter().any(|(name, _)| name == "Telar Test"));
     assert_eq!(face.style, fontdb::Style::Italic);
@@ -125,7 +125,7 @@ fn a_declared_family_style_and_weight_are_what_the_face_answers_to() {
 
 #[test]
 fn families_are_listed_sorted_once_each_without_the_ones_a_platform_hides() {
-    let mut db = fontdb::Database::new();
+    let mut database = FaceDatabase::default();
     for (family, weight) in [
         ("Display", 400),
         (".LastResort", 400),
@@ -134,13 +134,13 @@ fn families_are_listed_sorted_once_each_without_the_ones_a_platform_hides() {
         ("  ", 400),
     ] {
         load_asset(
-            &mut db,
+            &mut database,
             &FontAsset::embedded(TEST_FACE)
                 .named(family)
                 .with_weight(FontWeight::fixed(weight).unwrap()),
         );
     }
-    assert_eq!(listed_families(&db), ["Alpha", "Display"]);
+    assert_eq!(listed_families(&database.db), ["Alpha", "Display"]);
 }
 
 #[test]

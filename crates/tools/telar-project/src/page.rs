@@ -11,6 +11,12 @@ pub const ASSETS_META_NAME: &str = "telar-assets";
 /// What a font preload carries to name the family its face answers to.
 pub const FONT_FAMILY_ATTRIBUTE: &str = "data-telar-family";
 
+/// What a font preload carries to say the weights its face covers, as `font-weight` in its `@font-face` does.
+pub const FONT_WEIGHT_ATTRIBUTE: &str = "data-telar-weight";
+
+/// What a font preload carries to say the slant its face is drawn with, as `font-style` in its `@font-face` does.
+pub const FONT_STYLE_ATTRIBUTE: &str = "data-telar-style";
+
 /// The page setting saying how the app draws, whose values are [`PageRenderer`]'s.
 pub const RENDERER_SETTING: &str = "renderer";
 

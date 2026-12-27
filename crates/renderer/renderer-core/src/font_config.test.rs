@@ -36,10 +36,10 @@ fn the_builder_records_what_the_declaration_said() {
         .with_style(FontStyle::Italic)
         .with_axis(FontAxis::new(*b"wght", 100.0, 900.0));
     assert_eq!(asset.family.as_deref(), Some("Telar Test"));
-    assert_eq!(asset.weight, FontWeight::range(100, 900).unwrap());
+    assert_eq!(asset.weight, Some(FontWeight::range(100, 900).unwrap()));
     assert_eq!(asset.style, FontStyle::Italic);
     assert_eq!(asset.axes, vec![FontAxis::new(*b"wght", 100.0, 900.0)]);
-    assert_eq!(FontAsset::file("a.ttf").weight, FontWeight::default());
+    assert_eq!(FontAsset::file("a.ttf").weight, None);
 }
 
 #[test]
@@ -57,4 +57,18 @@ fn a_valid_weight_reads_back_its_bounds() {
     let weight = FontWeight::range(1, 1000).unwrap();
     assert_eq!((weight.min(), weight.max()), (1, 1000));
     assert_eq!(FontWeight::fixed(700).unwrap().min(), 700);
+}
+
+#[test]
+fn a_weight_reads_back_from_its_css() {
+    for (weight, css) in [
+        (FontWeight::fixed(700).unwrap(), "700"),
+        (FontWeight::range(100, 900).unwrap(), "100 900"),
+    ] {
+        assert_eq!(weight.to_css(), css);
+        assert_eq!(FontWeight::from_css(css), Some(weight));
+    }
+    for wrong in ["", "bold", "900 100", "0", "100 400 900"] {
+        assert_eq!(FontWeight::from_css(wrong), None, "{wrong:?}");
+    }
 }

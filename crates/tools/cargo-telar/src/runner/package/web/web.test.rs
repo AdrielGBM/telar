@@ -333,23 +333,26 @@ fn declared(toml: &str) -> Vec<FontDeclaration> {
         .fonts
 }
 
+const VARIABLE_FACE: &[u8] =
+    include_bytes!("../../../../../../renderer/renderer-text/test-fonts/TelarTest.ttf");
+
 #[test]
 fn a_declared_font_ships_hashed_with_its_face_rule_and_preload() {
     let (package, out) = project("fonts");
     std::fs::create_dir_all(package.join("assets/fonts")).unwrap();
-    std::fs::write(package.join("assets/fonts/Display.ttf"), b"\0\x01\0\0 face").unwrap();
+    std::fs::write(package.join("assets/fonts/Display.ttf"), VARIABLE_FACE).unwrap();
     let fonts = declared(
         r#"
         [[telar.fonts]]
         family = "Display"
         src = "assets/fonts/Display.ttf"
-        axes = { wght = [100, 900] }
         size_adjust = 1.05
 
         [[telar.fonts]]
         family = "Display"
         src = "assets/fonts/Display.ttf"
         style = "oblique"
+        weight = 400
         "#,
     );
     assemble_demo(
@@ -375,11 +378,16 @@ fn a_declared_font_ships_hashed_with_its_face_rule_and_preload() {
         "one preload for the module and one for the face, which two rules share: {page}"
     );
     assert!(page.contains(&format!(
-        r#"<link rel="preload" href="/{hashed}" as="font" type="font/ttf" crossorigin data-telar-family="Display" />"#
+        r#"<link rel="preload" href="/{hashed}" as="font" type="font/ttf" crossorigin data-telar-family="Display" data-telar-weight="100 900" data-telar-style="normal" />"#
     )));
     assert_eq!(page.matches("@font-face").count(), 2);
     assert!(page.contains(&format!(r#"src: url("/{hashed}") format("truetype");"#)));
-    assert!(page.contains("font-weight: 100 900;"));
+    assert_eq!(
+        page.matches("font-weight: 100 900;").count(),
+        1,
+        "every weight the file has where the declaration says none: {page}"
+    );
+    assert_eq!(page.matches("font-weight: 400;").count(), 1, "{page}");
     assert!(page.contains("font-display: swap;"));
     assert!(page.contains("size-adjust: 105%;"));
     assert!(page.contains("font-style: oblique;"));
@@ -396,7 +404,7 @@ fn a_template_without_a_place_for_declared_fonts_is_refused() {
     std::fs::create_dir_all(package.join("web")).unwrap();
     std::fs::write(package.join("web/index.html"), "%telar.bootstrap%\n").unwrap();
     std::fs::write(package.join("a.ttf"), b"face").unwrap();
-    let fonts = declared("[[telar.fonts]]\nfamily = \"A\"\nsrc = \"a.ttf\"\n");
+    let fonts = declared("[[telar.fonts]]\nfamily = \"A\"\nsrc = \"a.ttf\"\nweight = 400\n");
     let error = assemble_demo(
         &out,
         &package,
@@ -408,6 +416,32 @@ fn a_template_without_a_place_for_declared_fonts_is_refused() {
     .unwrap_err();
     assert!(error.contains("%telar.fonts%"), "{error}");
     cleanup(&package);
+}
+
+#[test]
+fn a_font_whose_weights_are_neither_declared_nor_readable_is_an_error_naming_it() {
+    let assembled = |name: &str, extra: &str| {
+        let (package, out) = project(name);
+        std::fs::write(package.join("broken.ttf"), b"face").unwrap();
+        let assembled = assemble_demo(
+            &out,
+            &package,
+            &WebSection::default(),
+            &declared(&format!(
+                "[[telar.fonts]]\nfamily = \"Broken\"\nsrc = \"broken.ttf\"\n{extra}"
+            )),
+            WebRenderer::Dom,
+            &i18n_core::locale_tag!("en"),
+        );
+        cleanup(&package);
+        assembled
+    };
+    let error = assembled("fonts_unreadable", "").unwrap_err();
+    assert!(
+        error.contains("Broken") && error.contains("broken.ttf") && error.contains("`weight`"),
+        "{error}"
+    );
+    assembled("fonts_unread", "weight = 400").expect("a declared weight needs nothing read");
 }
 
 #[test]

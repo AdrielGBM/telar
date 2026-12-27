@@ -21,7 +21,7 @@ cosmic-text = { version = "0.19.0", features = ["shape-run-cache"] }
 etagere = "0.3.1"
 lru = { workspace = true }
 rustc-hash = { workspace = true }
-skrifa = "0.50"
+skrifa = { workspace = true }
 sys-locale = "0.3.2"
 tiny-skia = { workspace = true }
 tracing = { workspace = true }

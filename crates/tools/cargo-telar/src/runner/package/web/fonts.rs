@@ -3,10 +3,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use renderer_core::css_string;
+use renderer_core::{FontWeight, css_string};
 use telar_project::FontDeclaration;
 
 use super::assets::Assets;
+use super::font_weights::weights_in;
 use super::media::media_type;
 use super::page::{Page, PageFont};
 
@@ -22,7 +23,7 @@ pub(crate) fn declare_fonts(
     package_root: &Path,
     fonts: &[FontDeclaration],
 ) -> Result<(), String> {
-    let mut emitted: BTreeMap<String, (String, String)> = BTreeMap::new();
+    let mut emitted: BTreeMap<String, Emitted> = BTreeMap::new();
     for font in fonts {
         let path = font.path(package_root);
         let file_name = path
@@ -30,12 +31,12 @@ pub(crate) fn declare_fonts(
             .map(|name| name.to_string_lossy().to_string())
             .ok_or_else(|| format!("the font {:?} names no file", font.family))?;
         let logical = format!("{FONTS_DIR}/{file_name}");
-        let (hashed, preload) = match emitted.get(&logical) {
-            Some((src, hashed)) if *src == font.src => (hashed.clone(), None),
-            Some((src, _)) => {
+        let (file, preload) = match emitted.get(&logical) {
+            Some(file) if file.src == font.src => (file.clone(), None),
+            Some(file) => {
                 return Err(format!(
-                    "the fonts `{src}` and `{}` share the file name `{file_name}`; rename one",
-                    font.src
+                    "the fonts `{}` and `{}` share the file name `{file_name}`; rename one",
+                    file.src, font.src
                 ));
             }
             None => {
@@ -46,33 +47,52 @@ pub(crate) fn declare_fonts(
                         path.display()
                     )
                 })?;
-                let hashed = assets.emit(&logical, &bytes)?;
-                emitted.insert(logical, (font.src.clone(), hashed.clone()));
-                (hashed, Some(media_type(&path).to_string()))
+                let file = Emitted {
+                    src: font.src.clone(),
+                    hashed: assets.emit(&logical, &bytes)?,
+                    weight: weights_in(&bytes),
+                };
+                emitted.insert(logical, file.clone());
+                (file, Some(media_type(&path).to_string()))
             }
         };
+        let weight = font
+            .weight()
+            .expect("checked when the manifest was read")
+            .or(file.weight)
+            .ok_or_else(|| {
+                format!(
+                    "could not read which weights the font {:?} at {} has: it is no font file, or a broken one; if a browser reads it, declare its `weight`",
+                    font.family,
+                    path.display()
+                )
+            })?;
         page.fonts.push(PageFont {
             declaration: font.clone(),
-            path: hashed,
+            weight,
+            path: file.hashed,
             preload,
         });
     }
     Ok(())
 }
 
-/// One `@font-face` rule.
-pub(crate) fn font_face(font: &FontDeclaration, url: &str) -> String {
-    let weight = font.weight().expect("checked when the manifest was read");
-    let (min, max) = (weight.min(), weight.max());
-    let weight = match min == max {
-        true => min.to_string(),
-        false => format!("{min} {max}"),
-    };
+/// A face file already in the output, and the weights it has when it could be read.
+#[derive(Clone)]
+struct Emitted {
+    src: String,
+    hashed: String,
+    weight: Option<FontWeight>,
+}
+
+/// One `@font-face` rule, for a face that covers `weight`.
+pub(crate) fn font_face(font: &FontDeclaration, weight: FontWeight, url: &str) -> String {
     let mut rule = format!(
-        "@font-face {{\n  font-family: {};\n  src: url({}) format(\"{}\");\n  font-weight: {weight};\n  font-style: {};\n",
+        "@font-face {{\n  font-family: {};\n  src: url({}) format(\"{}\");\n  font-weight: {};\n  font-style: {};\n",
         css_string(&font.family),
         css_string(url),
         font.format().css_name(),
+        weight.to_css(),
         font.style.as_str(),
     );
     if let Some((low, high)) = font.stretch_range() {

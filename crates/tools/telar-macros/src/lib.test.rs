@@ -44,6 +44,13 @@ fn declaration(family: &str, src: &str) -> telar_project::FontDeclaration {
 }
 
 #[test]
+fn a_face_declared_without_weights_leaves_them_to_its_file() {
+    let font = declaration("Display", "Display.ttf");
+    let tokens = font_asset_tokens(&font, std::path::Path::new("/pkg/Display.ttf")).to_string();
+    assert!(!tokens.contains("with_weight"), "{tokens}");
+}
+
+#[test]
 fn a_family_shipped_only_as_woff_is_reported_once_for_a_native_shaper() {
     let fonts = [
         declaration("Web", "a.woff2"),

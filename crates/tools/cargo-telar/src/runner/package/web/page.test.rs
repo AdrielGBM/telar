@@ -1,3 +1,4 @@
+use renderer_core::FontWeight;
 use telar_project::{HOST_ELEMENT_ID, RENDERER_SETTING};
 
 use super::*;
@@ -25,6 +26,7 @@ fn face(path: &str, preload: bool) -> PageFont {
         .telar
         .fonts
         .remove(0),
+        weight: FontWeight::range(100, 900).unwrap(),
         path: path.to_string(),
         preload: preload.then(|| "font/woff2".to_string()),
     }
@@ -107,7 +109,7 @@ fn every_fed_marker_lands_where_the_template_puts_it() {
     assert!(html.contains(r#"<meta name="description" content="Hola" />"#));
     assert!(html.contains(r#"<link rel="canonical" href="https://example.com/es/" />"#));
     assert!(html.contains(
-        r#"<link rel="preload" href="/fonts/a-0123.woff2" as="font" type="font/woff2" crossorigin data-telar-family="A" />"#
+        r#"<link rel="preload" href="/fonts/a-0123.woff2" as="font" type="font/woff2" crossorigin data-telar-family="A" data-telar-weight="100 900" data-telar-style="normal" />"#
     ));
     assert!(html.contains(r#"src: url("/fonts/a-0123.woff2") format("woff2");"#));
     assert!(html.contains(
@@ -135,7 +137,9 @@ fn the_built_in_page_names_everything_the_app_looks_up_as_the_app_spells_it() {
             PageRenderer::Dom.as_str()
         ),
         format!(r#"<meta name="{ASSETS_META_NAME}" content="/" />"#),
-        format!(r#" {FONT_FAMILY_ATTRIBUTE}="A" />"#),
+        format!(r#" {FONT_FAMILY_ATTRIBUTE}="A""#),
+        format!(r#" {FONT_WEIGHT_ATTRIBUTE}="100 900""#),
+        format!(r#" {FONT_STYLE_ATTRIBUTE}="normal""#),
         format!(r#"<script type="application/json" id="{STATE_ELEMENT_ID}">"#),
     ] {
         assert!(html.contains(&name), "the page writes {name}:\n{html}");

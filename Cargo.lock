@@ -880,6 +880,7 @@ dependencies = [
  "notify 9.0.1",
  "serde",
  "serde_json",
+ "skrifa 0.50.0",
  "socket2",
  "syn 3.0.10",
  "telar-baker",

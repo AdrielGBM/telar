@@ -162,7 +162,11 @@ fn start<A: App>(
                     return;
                 }
             };
-            renderer_web::load_page_fonts(telar_project::FONT_FAMILY_ATTRIBUTE);
+            renderer_web::load_page_fonts(&renderer_web::FaceAttributes {
+                family: telar_project::FONT_FAMILY_ATTRIBUTE,
+                weight: telar_project::FONT_WEIGHT_ATTRIBUTE,
+                style: telar_project::FONT_STYLE_ATTRIBUTE,
+            });
             crate::runner::run_with_platform_and_renderer::<_, _, A, ()>(
                 described::DescribedCanvas::new(platform, canvas.clone()),
                 WebGpuRendererFactory::new(canvas),

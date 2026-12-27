@@ -16,7 +16,7 @@ pub struct FontDeclaration {
     pub family: String,
     /// The file, relative to the package root: `.ttf` or `.otf` for every target, `.woff`/`.woff2` for a document only.
     pub src: String,
-    /// One weight, or `[min, max]` for a variable face. Defaults to the `wght` axis when one is declared, else 400.
+    /// One weight, or `[min, max]` for a variable face. Defaults to the `wght` axis when one is declared, else to the weights the file has.
     pub weight: Option<WeightDeclaration>,
     /// The slant of the face, `normal` when unset.
     #[serde(default)]
@@ -147,15 +147,16 @@ impl FontDeclaration {
         FontFormat::of(&self.src).expect("checked when the manifest was read")
     }
 
-    /// The weights the face covers, or why they are not a valid range.
-    pub fn weight(&self) -> Result<FontWeight, WeightRangeError> {
+    /// The weights the face is declared to cover, or why they are not a valid range. `None` leaves them to the file; see [`FontAsset::weight`](renderer_core::FontAsset::weight).
+    pub fn weight(&self) -> Result<Option<FontWeight>, WeightRangeError> {
         match self.weight {
-            Some(WeightDeclaration::Fixed(weight)) => FontWeight::fixed(weight),
-            Some(WeightDeclaration::Range([min, max])) => FontWeight::range(min, max),
-            None => match self.axes.get("wght") {
-                Some([min, max]) => FontWeight::range(*min as u16, *max as u16),
-                None => Ok(FontWeight::default()),
-            },
+            Some(WeightDeclaration::Fixed(weight)) => FontWeight::fixed(weight).map(Some),
+            Some(WeightDeclaration::Range([min, max])) => FontWeight::range(min, max).map(Some),
+            None => self
+                .axes
+                .get("wght")
+                .map(|[min, max]| FontWeight::range(*min as u16, *max as u16))
+                .transpose(),
         }
     }
 

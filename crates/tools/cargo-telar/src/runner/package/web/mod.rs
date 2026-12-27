@@ -17,6 +17,7 @@ use crate::runner::config::{
 mod addresses;
 mod assets;
 mod cloudflare;
+mod font_weights;
 mod fonts;
 mod images;
 mod media;

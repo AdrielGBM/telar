@@ -5,9 +5,11 @@
 use std::fmt;
 
 use i18n_core::{Direction, LocaleTag, locale_tag};
+use renderer_core::FontWeight;
 use renderer_dom::escape_html;
 use telar_project::{
-    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FontDeclaration, PageRenderer, STATE_ELEMENT_ID,
+    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FONT_STYLE_ATTRIBUTE, FONT_WEIGHT_ATTRIBUTE,
+    FontDeclaration, PageRenderer, STATE_ELEMENT_ID,
 };
 
 use super::fonts::font_face;
@@ -200,6 +202,8 @@ pub(crate) struct Bootstrap {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PageFont {
     pub(crate) declaration: FontDeclaration,
+    /// The weights the face covers, declared or read from its file.
+    pub(crate) weight: FontWeight,
     pub(crate) path: String,
     pub(crate) preload: Option<String>,
 }
@@ -356,14 +360,16 @@ impl Page {
                 let media_type = font.preload.as_ref()?;
                 Some(
                     HeadTag::font_preload(self.url(&font.path), media_type.clone())
-                        .attr(FONT_FAMILY_ATTRIBUTE, font.declaration.family.clone()),
+                        .attr(FONT_FAMILY_ATTRIBUTE, font.declaration.family.clone())
+                        .attr(FONT_WEIGHT_ATTRIBUTE, font.weight.to_css())
+                        .attr(FONT_STYLE_ATTRIBUTE, font.declaration.style.as_str()),
                 )
             })
             .collect();
         let faces: String = self
             .fonts
             .iter()
-            .map(|font| font_face(&font.declaration, &self.url(&font.path)))
+            .map(|font| font_face(&font.declaration, font.weight, &self.url(&font.path)))
             .collect();
         let mut parts = vec![lines(&preloads)];
         if !faces.is_empty() {

@@ -11,6 +11,7 @@ use renderer_core::{
     FontAsset, FontConfig, FontHost, FontSource, FontSources, FontStyle, FontWeight,
     GenericFamilies,
 };
+use rustc_hash::FxHashMap;
 
 /// The faces every shaper in this process shapes and measures in.
 ///
@@ -20,15 +21,24 @@ use renderer_core::{
 pub struct Fonts {
     locale: String,
     /// As loaded, before any family is routed to `sans-serif` — see [`Fonts::font_system`].
-    db: fontdb::Database,
+    database: FaceDatabase,
     /// Everything every configuration so far has named, not the last one alone: what is already here is what a later one does not have to load.
     sources: FaceSources,
     families: Vec<String>,
     /// Which [`faces_generation`] this database holds.
     faces: u64,
-    /// [`Fonts::family_names`], read out of `db` the first time it is asked for.
+    /// [`Fonts::family_names`], read out of `database` the first time it is asked for.
     listed: OnceLock<Vec<String>>,
 }
+
+/// The faces read so far, and the weights each one declared with any covers, which `fontdb` has no place for.
+#[derive(Clone, Default)]
+struct FaceDatabase {
+    db: fontdb::Database,
+    weights: DeclaredWeights,
+}
+
+pub(crate) type DeclaredWeights = Arc<FxHashMap<fontdb::ID, FontWeight>>;
 
 impl Fonts {
     /// A `FontSystem` over these faces, routing the default face to the first of the families the configuration that installed them named.
@@ -40,7 +50,7 @@ impl Fonts {
     ///
     /// A clone of the loaded database rather than a second scan, because `fontdb` holds every face as a path or a shared buffer, so what is copied is the index and not the fonts. Routed in the copy rather than the stored database, so a configuration naming a family nothing has falls back to what a fresh load would leave rather than to whichever family the configuration before it chose.
     pub(crate) fn font_system_routed(&self, families: &[String]) -> FontSystem {
-        let mut db = self.db.clone();
+        let mut db = self.database.db.clone();
         for name in families {
             if db
                 .query(&fontdb::Query {
@@ -64,11 +74,16 @@ impl Fonts {
         self.faces
     }
 
+    pub(crate) fn declared_weights(&self) -> DeclaredWeights {
+        self.database.weights.clone()
+    }
+
     /// Every family these faces answer to, sorted and each once: the name each face gives first, which is the one a declared face was registered under, leaving out the dot-prefixed faces a platform keeps for itself (`.LastResort`, `.SF NS`).
     ///
     /// Read from this database once, on first asking: the faces never change under a `Fonts`, and a face that arrives makes a new one.
     pub fn family_names(&self) -> &[String] {
-        self.listed.get_or_init(|| listed_families(&self.db))
+        self.listed
+            .get_or_init(|| listed_families(&self.database.db))
     }
 
     /// What these faces were loaded from and how they resolve each generic family, for [`install_sources`] to load again in another copy of this crate.
@@ -78,7 +93,7 @@ impl Fonts {
             dirs: self.sources.dirs.clone(),
             faces: self.sources.faces.clone(),
             sans_serif_family_candidates: self.families.clone(),
-            generic_families: generic_families(&self.db),
+            generic_families: generic_families(&self.database.db),
         }
     }
 }
@@ -316,18 +331,18 @@ fn install_sources_into(
         faces,
     };
     let loaded = add_into(slot, generation, wanted, Some(sans_serif_family_candidates));
-    if generic_families(&loaded.db) == generic {
+    if generic_families(&loaded.database.db) == generic {
         return loaded;
     }
-    let mut db = loaded.db.clone();
-    resolve_generic_families(&mut db, &generic);
+    let mut database = loaded.database.clone();
+    resolve_generic_families(&mut database.db, &generic);
     // A generic family resolving to another face changes what a shaper already built sets text in, as a face arriving does.
     let faces = generation.fetch_add(1, Ordering::AcqRel) + 1;
     replace(
         slot,
         Fonts {
             locale: loaded.locale.clone(),
-            db,
+            database,
             sources: loaded.sources.clone(),
             families: loaded.families.clone(),
             faces,
@@ -400,6 +415,7 @@ fn install_only_into(
         return Ok(fonts);
     }
     let first = fonts
+        .database
         .db
         .faces()
         .find_map(|face| face.families.first())
@@ -424,12 +440,12 @@ fn add_into(
     families: Option<Vec<String>>,
 ) -> Arc<Fonts> {
     let Some(loaded) = slot.as_ref().cloned() else {
-        let (locale, db) = wanted.load();
+        let (locale, database) = wanted.load();
         return replace(
             slot,
             Fonts {
                 locale,
-                db,
+                database,
                 sources: wanted,
                 families: families.unwrap_or_default(),
                 faces: generation.load(Ordering::Acquire),
@@ -447,7 +463,7 @@ fn add_into(
             slot,
             Fonts {
                 locale: loaded.locale.clone(),
-                db: loaded.db.clone(),
+                database: loaded.database.clone(),
                 sources: loaded.sources.clone(),
                 families,
                 faces: loaded.faces,
@@ -455,8 +471,8 @@ fn add_into(
             },
         );
     }
-    let mut db = loaded.db.clone();
-    missing.load_into(&mut db);
+    let mut database = loaded.database.clone();
+    missing.load_into(&mut database);
     let mut sources = loaded.sources.clone();
     sources.absorb(missing);
     // Text measured before this may have been measured in a fallback for a family that has a face now.
@@ -465,7 +481,7 @@ fn add_into(
         slot,
         Fonts {
             locale: loaded.locale.clone(),
-            db,
+            database,
             sources,
             families,
             faces,
@@ -489,12 +505,12 @@ pub fn installed() -> Arc<Fonts> {
         return fonts.clone();
     }
     let sources = FaceSources::platform();
-    let (locale, db) = sources.load();
+    let (locale, database) = sources.load();
     replace(
         &mut slot,
         Fonts {
             locale,
-            db,
+            database,
             sources,
             families: Vec::new(),
             faces: faces_generation(),
@@ -587,27 +603,30 @@ impl FaceSources {
         self.faces.extend(more.faces);
     }
 
-    fn load(&self) -> (String, fontdb::Database) {
-        let db = if self.system_scan && self.dirs.is_empty() && self.faces.is_empty() {
+    fn load(&self) -> (String, FaceDatabase) {
+        let database = if self.system_scan && self.dirs.is_empty() && self.faces.is_empty() {
             // cosmic-text's own default database, taken from a `FontSystem` rather than rebuilt here: a hand-rolled copy of its system scan and generic-family choices would drift from every other consumer's.
-            FontSystem::new().into_locale_and_db().1
+            FaceDatabase {
+                db: FontSystem::new().into_locale_and_db().1,
+                ..FaceDatabase::default()
+            }
         } else {
-            let mut db = fontdb::Database::new();
-            self.load_into(&mut db);
-            db
+            let mut database = FaceDatabase::default();
+            self.load_into(&mut database);
+            database
         };
-        (database_locale(), db)
+        (database_locale(), database)
     }
 
-    fn load_into(&self, db: &mut fontdb::Database) {
+    fn load_into(&self, database: &mut FaceDatabase) {
         if self.system_scan {
-            db.load_system_fonts();
+            database.db.load_system_fonts();
         }
         for dir in &self.dirs {
-            db.load_fonts_dir(dir);
+            database.db.load_fonts_dir(dir);
         }
         for face in &self.faces {
-            load_asset(db, face);
+            load_asset(database, face);
         }
     }
 }
@@ -616,7 +635,8 @@ fn database_locale() -> String {
     sys_locale::get_locale().unwrap_or_else(|| "en-US".to_string())
 }
 
-fn load_asset(db: &mut fontdb::Database, asset: &FontAsset) -> Vec<fontdb::ID> {
+fn load_asset(database: &mut FaceDatabase, asset: &FontAsset) -> Vec<fontdb::ID> {
+    let FaceDatabase { db, weights } = database;
     let (source, file) = match &asset.source {
         FontSource::Static(bytes) => (fontdb::Source::Binary(Arc::new(*bytes)), None),
         FontSource::Shared(bytes) => (fontdb::Source::Binary(Arc::new(bytes.clone())), None),
@@ -644,32 +664,40 @@ fn load_asset(db: &mut fontdb::Database, asset: &FontAsset) -> Vec<fontdb::ID> {
         };
         tracing::warn!("{name} holds no font face a shaper can read");
     }
-    let Some(family) = &asset.family else {
+    if asset.family.is_none() && asset.weight.is_none() {
         return ids;
-    };
+    }
     ids.into_iter()
         .filter_map(|id| {
             let mut info = db.face(id)?.clone();
             db.remove_face(id);
-            declare(&mut info, asset, family);
-            Some(db.push_face_info(info))
+            declare(&mut info, asset);
+            let id = db.push_face_info(info);
+            if let Some(weight) = asset.weight {
+                Arc::make_mut(weights).insert(id, weight);
+            }
+            Some(id)
         })
         .collect()
 }
 
 /// Makes the face answer to what its declaration says, the way an `@font-face` rule does: its family first, its own names after it so nothing asking for those loses it, and the declared slant and weight as what a query matches against.
-fn declare(info: &mut fontdb::FaceInfo, asset: &FontAsset, family: &str) {
-    info.families.retain(|(name, _)| name != family);
-    info.families.insert(
-        0,
-        (family.to_string(), fontdb::Language::English_UnitedStates),
-    );
-    info.style = match asset.style {
-        FontStyle::Normal => fontdb::Style::Normal,
-        FontStyle::Italic => fontdb::Style::Italic,
-        FontStyle::Oblique => fontdb::Style::Oblique,
-    };
-    info.weight = fontdb::Weight(info.weight.0.clamp(asset.weight.min(), asset.weight.max()));
+fn declare(info: &mut fontdb::FaceInfo, asset: &FontAsset) {
+    if let Some(family) = &asset.family {
+        info.families.retain(|(name, _)| **name != **family);
+        info.families.insert(
+            0,
+            (family.to_string(), fontdb::Language::English_UnitedStates),
+        );
+        info.style = match asset.style {
+            FontStyle::Normal => fontdb::Style::Normal,
+            FontStyle::Italic => fontdb::Style::Italic,
+            FontStyle::Oblique => fontdb::Style::Oblique,
+        };
+    }
+    if let Some(weight) = asset.weight {
+        info.weight = fontdb::Weight(info.weight.0.clamp(weight.min(), weight.max()));
+    }
 }
 
 #[cfg(test)]

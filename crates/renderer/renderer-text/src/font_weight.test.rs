@@ -17,6 +17,7 @@ use write_fonts::read::{FontRef, TableProvider};
 use write_fonts::tables::cmap::Cmap;
 use write_fonts::tables::fvar::Fvar;
 use write_fonts::tables::head::Head;
+use write_fonts::tables::os2::Os2;
 use write_fonts::tables::post::Post;
 use write_fonts::types::{Fixed, GlyphId, NameId, Tag};
 
@@ -35,6 +36,8 @@ struct Drawn {
     em: u16,
     /// The weights its axis runs over, or none for a face of one weight.
     axis: Option<(f64, f64)>,
+    /// The weight the file gives itself.
+    own_weight: u16,
     fixed_pitch: bool,
     /// Whether it lacks [`LACKED`], holding the letters of [`TEXT`] alone.
     letters_only: bool,
@@ -47,6 +50,7 @@ impl Drawn {
         Self {
             em,
             axis: None,
+            own_weight: 400,
             fixed_pitch: false,
             letters_only: false,
             characters: &[],
@@ -62,6 +66,10 @@ impl Drawn {
             letters_only: true,
             ..self
         }
+    }
+
+    const fn weighing(self, own_weight: u16) -> Self {
+        Self { own_weight, ..self }
     }
 
     const fn fixed_pitch(self) -> Self {
@@ -91,6 +99,9 @@ impl Drawn {
         let mut builder = FontBuilder::new();
         builder.add_table(&head).unwrap();
         builder.add_table(&post).unwrap();
+        let mut os2: Os2 = font.os2().unwrap().to_owned_table();
+        os2.us_weight_class = self.own_weight;
+        builder.add_table(&os2).unwrap();
         if let Some((min, max)) = self.axis {
             let mut fvar: Fvar = font.fvar().unwrap().to_owned_table();
             for axis in &mut fvar.axis_instance_arrays.axes {
@@ -156,6 +167,16 @@ fn face(family: &str, weight: u16, style: FontStyle, drawn: Drawn) -> FontAsset 
         .with_style(style)
 }
 
+/// A face whose declaration says nothing of its weights.
+fn unsaid(family: &str, drawn: Drawn) -> FontAsset {
+    FontAsset::bytes(drawn.bytes()).named(family)
+}
+
+/// A variable face over every weight, declared at `weight` alone.
+fn narrowed(family: &str, em: u16, weight: FontWeight) -> FontAsset {
+    unsaid(family, Drawn::at(em).variable(100.0, 900.0)).with_weight(weight)
+}
+
 /// The family this platform's glyphs fall back to first.
 fn fallback_family() -> &'static str {
     PlatformFallback.common_fallback()[0]
@@ -215,6 +236,13 @@ fn shaper() -> TextShaper {
                 Drawn::at(6400).only(&[('\u{4e01}', 'W')]),
             ),
             face("Half", 700, upright, Drawn::at(6600).only(&[('W', 'W')])),
+            unsaid("Whole", Drawn::at(EM).variable(100.0, 900.0)),
+            unsaid("Own", Drawn::at(4000)),
+            unsaid("Own", Drawn::at(4100).weighing(700)),
+            narrowed("One", EM, FontWeight::fixed(400).unwrap()),
+            narrowed("Some", EM, FontWeight::range(300, 500).unwrap()),
+            narrowed("Halves", 4200, FontWeight::range(100, 500).unwrap()),
+            narrowed("Halves", 4300, FontWeight::range(600, 900).unwrap()),
             face("Stranger", 100, upright, Drawn::at(10_000)),
             face("Stranger", 500, upright, Drawn::at(11_000)),
             face("Stranger", 600, upright, Drawn::at(12_000)),
@@ -331,6 +359,62 @@ fn a_variable_face_takes_the_weight_clamped_to_its_range() {
     assert_eq!(at(100), lightest);
     assert_eq!(at(700), heaviest);
     assert_eq!(at(900), heaviest);
+}
+
+#[test]
+fn a_file_declared_without_weights_is_drawn_at_each_one_it_has() {
+    let mut shaper = shaper();
+    let mut last = 0.0;
+    for weight in [100, 300, 400, 700, 900] {
+        let drawn = width(&mut shaper, TEXT, &named("Whole", weight));
+        assert!(drawn > last, "{drawn} at {weight} after {last}");
+        last = drawn;
+    }
+    assert_eq!(em_of(&mut shaper, TEXT, &named("Own", 400)), 4000);
+    assert_eq!(em_of(&mut shaper, TEXT, &named("Own", 700)), 4100);
+}
+
+#[test]
+fn a_variable_file_is_drawn_only_at_the_weights_it_is_declared_at() {
+    let mut shaper = shaper();
+    let mut at = |family, weight| width(&mut shaper, TEXT, &named(family, weight));
+    let whole = |at: &mut dyn FnMut(&'static str, u16) -> f32, weight| at("Whole", weight);
+    for weight in [100, 400, 500, 700, 900] {
+        assert_eq!(at("One", weight), whole(&mut at, 400), "at {weight}");
+    }
+    for (asked, drawn) in [(100, 300), (300, 300), (450, 450), (500, 500), (900, 500)] {
+        assert_eq!(at("Some", asked), whole(&mut at, drawn), "at {asked}");
+    }
+}
+
+#[test]
+fn a_variable_file_never_takes_the_weights_declared_for_another() {
+    let mut shaper = shaper();
+    let mut drawn = |weight| {
+        let own = width(&mut shaper, TEXT, &named("Halves", weight));
+        let whole = width(&mut shaper, TEXT, &named("Whole", weight));
+        (whole * f32::from(EM) / own / 10.0).round() as u16 * 10
+    };
+    for (asked, em) in [
+        (100, 4200),
+        (400, 4200),
+        (500, 4200),
+        (600, 4300),
+        (900, 4300),
+    ] {
+        assert_eq!(drawn(asked), em, "at {asked}");
+    }
+}
+
+#[test]
+fn an_axis_setting_goes_past_the_weights_declared_but_not_past_the_axis() {
+    let mut shaper = shaper();
+    let set = |family, wght| {
+        named(family, 400).with_font_variations(FontVariations::new().with("wght", wght))
+    };
+    let heaviest = width(&mut shaper, TEXT, &named("Whole", 900));
+    assert_eq!(width(&mut shaper, TEXT, &set("One", 900.0)), heaviest);
+    assert_eq!(width(&mut shaper, TEXT, &set("One", 1000.0)), heaviest);
 }
 
 #[test]

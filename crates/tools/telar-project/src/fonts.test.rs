@@ -42,7 +42,7 @@ fn every_key_of_a_face_round_trips() {
     );
     assert_eq!(fonts.len(), 2);
     let display = &fonts[0];
-    assert_eq!(display.weight(), FontWeight::range(100, 900));
+    assert_eq!(display.weight(), FontWeight::range(100, 900).map(Some));
     assert_eq!(display.style, FontStyleDeclaration::Italic);
     assert_eq!(display.stretch_range(), Some((75.0, 125.0)));
     assert_eq!(display.display, FontDisplay::Optional);
@@ -55,19 +55,19 @@ fn every_key_of_a_face_round_trips() {
     assert!(display.problems().is_empty());
 
     let mono = &fonts[1];
-    assert_eq!(mono.weight(), FontWeight::fixed(500));
+    assert_eq!(mono.weight(), FontWeight::fixed(500).map(Some));
     assert_eq!(mono.style, FontStyleDeclaration::Normal);
     assert_eq!(mono.display, FontDisplay::Swap);
     assert!(!mono.format().is_sfnt());
 }
 
 #[test]
-fn the_weight_defaults_to_the_wght_axis_and_then_to_regular() {
+fn the_weight_defaults_to_the_wght_axis_and_then_to_the_file() {
     assert_eq!(
         declared("axes = { wght = [300, 700] }").weight(),
-        FontWeight::range(300, 700)
+        FontWeight::range(300, 700).map(Some)
     );
-    assert_eq!(declared("").weight(), FontWeight::fixed(400));
+    assert_eq!(declared("").weight(), Ok(None));
 }
 
 #[test]

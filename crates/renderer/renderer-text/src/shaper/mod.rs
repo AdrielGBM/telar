@@ -706,7 +706,7 @@ impl TextShaper {
             colr_font_cache: Cache::new(limits::FONT_FILE, |font| font.0.len()),
             blank_glyphs: FxHashSet::default(),
             font_metrics_cache: None,
-            matcher: FaceMatcher::default(),
+            matcher: FaceMatcher::new(fonts.declared_weights()),
             line_metrics: rustc_hash::FxHashMap::default(),
         }
     }
@@ -805,7 +805,7 @@ impl TextShaper {
         self.has_colr_cache.clear();
         self.blank_glyphs.clear();
         self.font_metrics_cache = None;
-        self.matcher.clear();
+        self.matcher = FaceMatcher::new(fonts.declared_weights());
         self.line_metrics.clear();
     }
 }

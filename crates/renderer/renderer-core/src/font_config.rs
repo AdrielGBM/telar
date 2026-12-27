@@ -55,8 +55,8 @@ pub struct FontAsset {
     pub source: FontSource,
     /// The family text asks for this face by. `None` keeps the family the file declares; `Some` makes this name authoritative, as `font-family` in an `@font-face` is.
     pub family: Option<Arc<str>>,
-    /// The weights the face covers.
-    pub weight: FontWeight,
+    /// The weights the face covers. `None` for those its file has: every one along the `wght` axis of a variable file, the one it gives itself for any other. `Some` makes these the only ones it is drawn at, as `font-weight` in an `@font-face` does.
+    pub weight: Option<FontWeight>,
     /// The slant the face is drawn with: upright, italic or oblique.
     pub style: FontStyle,
     /// The variation axes the face offers, as declared. Carried so a style can later animate them; nothing reads them to pick a face.
@@ -68,7 +68,7 @@ impl FontAsset {
         Self {
             source,
             family: None,
-            weight: FontWeight::default(),
+            weight: None,
             style: FontStyle::Normal,
             axes: Vec::new(),
         }
@@ -95,9 +95,9 @@ impl FontAsset {
         self
     }
 
-    /// Sets the weights the face covers, which default to 400.
+    /// Sets the weights the face covers in place of those its file has; see [`weight`](Self::weight).
     pub fn with_weight(mut self, weight: FontWeight) -> Self {
-        self.weight = weight;
+        self.weight = Some(weight);
         self
     }
 
@@ -193,11 +193,24 @@ impl FontWeight {
     pub const fn max(self) -> u16 {
         self.max
     }
-}
 
-impl Default for FontWeight {
-    fn default() -> Self {
-        Self { min: 400, max: 400 }
+    /// The weights as `font-weight` in an `@font-face` spells them: `700`, or `100 900` for a range.
+    pub fn to_css(self) -> String {
+        match self.min == self.max {
+            true => self.min.to_string(),
+            false => format!("{} {}", self.min, self.max),
+        }
+    }
+
+    /// The weights `css` spells, as [`to_css`](Self::to_css) writes them; `None` for anything else.
+    pub fn from_css(css: &str) -> Option<Self> {
+        let mut bounds = css.split_ascii_whitespace().map(str::parse);
+        let min = bounds.next()?.ok()?;
+        let max = bounds.next().unwrap_or(Ok(min)).ok()?;
+        match bounds.next() {
+            Some(_) => None,
+            None => Self::range(min, max).ok(),
+        }
     }
 }
 

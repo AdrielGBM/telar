@@ -12,6 +12,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use skrifa::MetadataProvider;
 
 use super::cosmic_style;
+use crate::fonts::DeclaredWeights;
 
 /// What a style asks of a family's faces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -41,19 +42,22 @@ impl Wanted {
 }
 
 /// The families and weights the font database answers with, each worked out once. Unbounded, since each table is bounded by the families and styles an application names and the glyphs its families lack, not by how often it shapes.
-#[derive(Default)]
 pub(super) struct FaceMatcher {
+    declared: DeclaredWeights,
     installed: FxHashMap<Arc<str>, bool>,
     weights: FxHashMap<(FontFamily, Wanted), Weight>,
     fallbacks: FxHashMap<(FontFamily, FontStyle), FxHashMap<Box<str>, Option<FontFamily>>>,
 }
 
 impl FaceMatcher {
-    /// Forgets every answer, for a database that has other faces now.
-    pub(super) fn clear(&mut self) {
-        self.installed.clear();
-        self.weights.clear();
-        self.fallbacks.clear();
+    /// A matcher over a database whose faces are declared to cover `declared`, knowing no answer yet: one with other faces needs another matcher.
+    pub(super) fn new(declared: DeclaredWeights) -> Self {
+        Self {
+            declared,
+            installed: FxHashMap::default(),
+            weights: FxHashMap::default(),
+            fallbacks: FxHashMap::default(),
+        }
     }
 
     /// The first member of `family` that has a face, whatever its weight, or the default where none has: what a document does with a `font-family` list. `SystemUi` has no face of its own in a font database, so it is the default family too.
@@ -105,7 +109,8 @@ impl FaceMatcher {
         }
         let cosmic = cosmic_family(family);
         let database = font_system.db();
-        let weight = match nearest_weight(database, database.family_name(&cosmic), wanted) {
+        let name = database.family_name(&cosmic);
+        let weight = match nearest_weight(database, &self.declared, name, wanted) {
             Some(weight) => weight,
             None if wanted.is_regular() => Weight::NORMAL,
             None => match self.fallback(family, "x", wanted.style, font_system) {
@@ -259,7 +264,12 @@ fn regular_fallback(
 }
 
 /// The weight `family` draws `wanted` at, or `None` when it has no face: its width is matched first, then its slant, then its weight, a variable face taking the weight clamped to its range.
-fn nearest_weight(database: &Database, family: &str, wanted: Wanted) -> Option<Weight> {
+fn nearest_weight(
+    database: &Database,
+    declared: &DeclaredWeights,
+    family: &str,
+    wanted: Wanted,
+) -> Option<Weight> {
     let preferred = |weight| {
         database
             .query(&Query {
@@ -272,28 +282,58 @@ fn nearest_weight(database: &Database, family: &str, wanted: Wanted) -> Option<W
     };
     let shape = preferred(wanted.weight)?;
     let (candidates, others): (Vec<_>, Vec<_>) = faces_of(database, family)
-        .map(|face| (face, weights_of(database, face)))
+        .map(|face| (face, Weights::of(database, declared, face)))
         .partition(|(face, _)| face.stretch == shape.stretch && face.style == shape.style);
-    let (weights, matched) = candidates
-        .iter()
-        .map(|(_, weights)| (weights, clamp(wanted.weight, weights)))
-        .min_by_key(|(_, weight)| distance(wanted.weight, *weight))?;
-    let drawn = match wanted.axis {
-        Some(axis) if weights.start() != weights.end() => clamp(axis, weights),
-        _ => matched,
-    };
-    // cosmic-text prefers the face whose nominal weight is nearest, and passes over the slant when that one does not reach `drawn`, so the preferred face is taken at its own weight where a face of another slant would win.
+    let (face, weights) = candidates.iter().min_by_key(|(_, weights)| {
+        distance(wanted.weight, clamp(wanted.weight, &weights.covered))
+    })?;
+    let drawn = weights.drawn_at(wanted);
+    // cosmic-text prefers the face whose nominal weight is nearest, whatever weights it is declared at, and passes over the slant when that one cannot be drawn at `drawn`, so the preferred face is taken at its own weight where the wrong one would win.
     let front = preferred(drawn)?;
-    let reached = weights_of(database, front).contains(&drawn);
-    let strays = others.iter().any(|(_, weights)| weights.contains(&drawn));
-    Some(match !reached && strays {
+    let front_weights = candidates
+        .iter()
+        .find(|(face, _)| face.id == front.id)
+        .map(|(_, weights)| weights)?;
+    let astray = match front_weights.drawable.contains(&drawn) {
+        true => front.id != face.id && !front_weights.covered.contains(&drawn),
+        false => others
+            .iter()
+            .any(|(_, weights)| weights.drawable.contains(&drawn)),
+    };
+    Some(match astray {
         true => front.weight,
         false => Weight(drawn),
     })
 }
 
-/// The weights `face` can be drawn at: its axis's range for a variable face, its own for any other.
-fn weights_of(database: &Database, face: &FaceInfo) -> RangeInclusive<u16> {
+/// The weights of one face.
+struct Weights {
+    /// Those it is matched by: the ones it is declared at, or else the ones its file has.
+    covered: RangeInclusive<u16>,
+    /// Those its file can be drawn at: its axis's range for a variable face, its own weight for any other.
+    drawable: RangeInclusive<u16>,
+}
+
+impl Weights {
+    fn of(database: &Database, declared: &DeclaredWeights, face: &FaceInfo) -> Self {
+        let drawable = drawable_weights(database, face);
+        Self {
+            covered: declared
+                .get(&face.id)
+                .map_or_else(|| drawable.clone(), |weight| weight.min()..=weight.max()),
+            drawable,
+        }
+    }
+
+    fn drawn_at(&self, wanted: Wanted) -> u16 {
+        let asked = wanted
+            .axis
+            .unwrap_or_else(|| clamp(wanted.weight, &self.covered));
+        clamp(asked, &self.drawable)
+    }
+}
+
+fn drawable_weights(database: &Database, face: &FaceInfo) -> RangeInclusive<u16> {
     database
         .with_face_data(face.id, |data, index| {
             let font = skrifa::FontRef::from_index(data, index).ok()?;

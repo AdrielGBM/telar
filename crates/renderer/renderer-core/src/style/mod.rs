@@ -87,6 +87,25 @@ pub enum FontStyle {
     Oblique,
 }
 
+impl FontStyle {
+    /// Every slant, in a fixed order.
+    pub const ALL: [Self; 3] = [Self::Normal, Self::Italic, Self::Oblique];
+
+    /// The keyword CSS `font-style` names the slant by.
+    pub const fn css_name(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Italic => "italic",
+            Self::Oblique => "oblique",
+        }
+    }
+
+    /// The slant the CSS keyword `name` names, as [`css_name`](Self::css_name) spells it; `None` for any other word.
+    pub fn from_css_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|style| style.css_name() == name)
+    }
+}
+
 /// Whether text wraps into its box or keeps one line whatever width it is given.
 ///
 /// [`NoWrap`](Self::NoWrap) is what a label in a toolbar, a status bar or a table cell wants: it is a *name*, and a name broken across two lines to fit a column reads as two things. Wrapping is right for prose and wrong for everything that is really a token, so it belongs to the style rather than the box — the same text is a label in one place and a paragraph in another.
