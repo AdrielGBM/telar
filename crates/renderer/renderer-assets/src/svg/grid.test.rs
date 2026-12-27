@@ -84,8 +84,8 @@ fn level_and_upright_strokes_cover_whole_pixels() {
 fn what_mirrors_across_the_middle_still_does() {
     for side in SIZES {
         for density in DENSITIES {
-            let (forward, _) = drawn(r#"<path d="m9 18l6-6l-6-6"/>"#, side, density, true);
-            let (back, _) = drawn(r#"<path d="m15 18l-6-6l6-6"/>"#, side, density, true);
+            let (forward, _) = drawn(r#"<path d="M5 5v14h6"/>"#, side, density, true);
+            let (back, _) = drawn(r#"<path d="M19 5v14h-6"/>"#, side, density, true);
             let middle = drawn(r#"<path d="M12 5v14"/>"#, side, density, true).0[0].x;
             for (a, b) in forward.iter().zip(&back) {
                 assert!((a.x - middle + b.x - middle).abs() < 0.01, "{a:?} {b:?}");
@@ -93,6 +93,29 @@ fn what_mirrors_across_the_middle_still_does() {
             }
         }
     }
+}
+
+#[test]
+fn a_mark_of_diagonal_strokes_runs_from_pixel_to_pixel() {
+    let check = r#"<path d="M20 6L9 17l-5-5"/>"#;
+    let caret = r#"<path d="m6 9l6 6l6-6"/>"#;
+    for (paths, falling, rising) in [(check, 1, 0), (caret, 0, 1)] {
+        for side in SIZES {
+            for density in DENSITIES {
+                let (corners, _) = drawn(paths, side, density, true);
+                let (falls, rises) = (corners[falling], corners[rising]);
+                assert!(
+                    is_whole(falls.x - falls.y) && is_whole(rises.x + rises.y),
+                    "{corners:?} at {side} x{density}"
+                );
+            }
+        }
+    }
+    let (caret, _) = drawn(caret, 12.0, 1.0, true);
+    assert!(
+        is_whole(caret[1].x - 0.5) && is_whole(caret[1].y - 0.5),
+        "its point fills one pixel: {caret:?}"
+    );
 }
 
 #[test]

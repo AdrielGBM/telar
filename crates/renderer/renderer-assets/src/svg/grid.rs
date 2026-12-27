@@ -26,20 +26,15 @@ pub(super) fn on_grid(
     else {
         return commands;
     };
-    let stands = grid.places.then(|| {
-        let whole = whole_width(drawn, grid.density);
-        let anchors = anchors(&commands, size, drawn);
-        [
-            Axis::new(anchors.x, size.0, whole, grid.density),
-            Axis::new(anchors.y, size.1, whole, grid.density),
-        ]
-    });
+    let stands = grid
+        .places
+        .then(|| Placement::new(&commands, size, drawn, grid.density));
     commands
         .into_iter()
         .map(|command| match command {
             DrawCommand::Path { data, style } => DrawCommand::Path {
                 data: match &stands {
-                    Some([x, y]) => Arc::new(moved(&data, |p| Point::new(x.at(p.x), y.at(p.y)))),
+                    Some(placement) => Arc::new(moved(&data, |p| placement.of(p))),
                     None => data,
                 },
                 style: match &style.stroke {
@@ -70,6 +65,79 @@ fn whole_width(width: f32, density: f32) -> f32 {
     (width * density).round().max(1.0)
 }
 
+/// Where each point of the artwork stands on the pixels.
+struct Placement {
+    x: Axis,
+    y: Axis,
+    shift: Point,
+}
+
+impl Placement {
+    fn new(commands: &[DrawCommand], size: (f32, f32), stroke: f32, density: f32) -> Self {
+        let parts = stroked_parts(commands);
+        let whole = whole_width(stroke, density);
+        let anchors = anchors(&parts, stroke);
+        let is_free = anchors.x.is_empty() && anchors.y.is_empty();
+        let mut placement = Self {
+            x: Axis::new(anchors.x, size.0, whole, density),
+            y: Axis::new(anchors.y, size.1, whole, density),
+            shift: Point::new(0.0, 0.0),
+        };
+        if is_free {
+            placement.shift = diagonal_shift(&parts, &placement, whole, density);
+        }
+        placement
+    }
+
+    fn of(&self, p: Point) -> Point {
+        Point::new(self.x.at(p.x) + self.shift.x, self.y.at(p.y) + self.shift.y)
+    }
+}
+
+/// How far to move artwork whose only straight runs are diagonal ones, as a check's and a chevron's are, for the longest of each slope to run from pixel to pixel rather than between two. Of the ways to do it, the one that leaves the ends of its runs nearest to where a stroke covers whole pixels.
+fn diagonal_shift(parts: &[Vec<Segment>], placed: &Placement, stroke: f32, density: f32) -> Point {
+    let straight = || parts.iter().flatten().filter(|segment| !segment.curved);
+    let off = |rises: bool| {
+        let longest = straight()
+            .filter(|segment| segment.is_diagonal(rises))
+            .max_by(|a, b| a.span().total_cmp(&b.span()))?;
+        let at = placed.of(longest.from);
+        let line = match rises {
+            true => at.x + at.y,
+            false => at.x - at.y,
+        } * density;
+        Some(line - (line + NOISE).floor())
+    };
+    let (rising, falling) = (off(true), off(false));
+    let ways = |off: Option<f32>| match off {
+        Some(off) if off.abs() > 2.0 * NOISE => vec![-off, 1.0 - off],
+        _ => vec![0.0],
+    };
+    let rests = |at: f32| {
+        let from_edge = at * density - stroke / 2.0;
+        (from_edge - from_edge.round()).abs()
+    };
+    let unrest = |shift: Point| -> f32 {
+        straight()
+            .flat_map(|segment| [segment.from, segment.to])
+            .map(|end| {
+                let end = placed.of(end);
+                rests(end.x + shift.x) + rests(end.y + shift.y)
+            })
+            .sum::<f32>()
+            + (shift.x.abs() + shift.y.abs()) * density * NOISE
+    };
+    let falling = ways(falling);
+    ways(rising)
+        .into_iter()
+        .flat_map(|rise| falling.iter().map(move |fall| (rise, *fall)))
+        .map(|(rise, fall)| {
+            Point::new((rise + fall) / 2.0 / density, (rise - fall) / 2.0 / density)
+        })
+        .min_by(|a, b| unrest(*a).total_cmp(&unrest(*b)))
+        .expect("each slope has at least one way to move")
+}
+
 /// Where the artwork wants a pixel's edge along each axis.
 #[derive(Default)]
 struct Anchors {
@@ -77,23 +145,12 @@ struct Anchors {
     y: Vec<f32>,
 }
 
-/// The middle of the box and, from the strokes, the lines each level or upright run follows, the middle of each part no larger than a dot, and the sides of each round, each passed over where it nearly repeats one before it.
-fn anchors(commands: &[DrawCommand], size: (f32, f32), stroke: f32) -> Anchors {
-    let mut found = Anchors {
-        x: vec![size.0 / 2.0],
-        y: vec![size.1 / 2.0],
-    };
-    let parts: Vec<Vec<Segment>> = commands
-        .iter()
-        .filter_map(|command| match command {
-            DrawCommand::Path { data, style } if style.stroke.is_some() => Some(parts(data)),
-            _ => None,
-        })
-        .flatten()
-        .collect();
+/// The lines each level or upright run of `parts` follows, the middle of each part no larger than a dot, and the sides of each round, each passed over where it nearly repeats one before it.
+fn anchors(parts: &[Vec<Segment>], stroke: f32) -> Anchors {
+    let mut found = Anchors::default();
     let mut rounds = Anchors::default();
     let mut runs = Anchors::default();
-    for part in &parts {
+    for part in parts {
         let dot = |of: fn(&Point) -> f32| {
             let ends = || part.iter().flat_map(|s| [of(&s.from), of(&s.to)]);
             let (low, high) = (
@@ -152,6 +209,18 @@ impl Segment {
         }
     }
 
+    /// How far it runs across.
+    fn span(&self) -> f32 {
+        (self.to.x - self.from.x).abs()
+    }
+
+    /// Whether it runs at half a right angle, up to the right where `rises` and down to it otherwise.
+    fn is_diagonal(&self, rises: bool) -> bool {
+        let (across, down) = (self.to.x - self.from.x, self.to.y - self.from.y);
+        let along = if rises { across + down } else { across - down };
+        across != 0.0 && along.abs() <= across.abs() * SQUARENESS
+    }
+
     fn upright_at(&self) -> impl Iterator<Item = f32> {
         [(self.leaves, self.from.x), (self.arrives, self.to.x)]
             .into_iter()
@@ -165,6 +234,18 @@ impl Segment {
             .filter(|(way, _)| way.x != 0.0 && way.y.abs() <= way.x.abs() * SQUARENESS)
             .map(|(_, at)| at)
     }
+}
+
+/// The separate lines the strokes of `commands` draw.
+fn stroked_parts(commands: &[DrawCommand]) -> Vec<Vec<Segment>> {
+    commands
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { data, style } if style.stroke.is_some() => Some(parts(data)),
+            _ => None,
+        })
+        .flatten()
+        .collect()
 }
 
 /// The separate lines `data` draws, each as its segments, the one that closes it among them.
@@ -216,9 +297,12 @@ fn moved(data: &PathData, to: impl Fn(Point) -> Point) -> PathData {
 struct Axis(Vec<(f32, f32)>);
 
 impl Axis {
-    /// An axis `length` long whose `anchors` stand a whole number of pixels from its middle, so what mirrors across it still does, the middle where a stroke `stroke` pixels wide covers whole ones.
+    /// An axis `length` long whose middle and `anchors` stand a whole number of pixels from its middle, so what mirrors across it still does, the middle where a stroke `stroke` pixels wide covers whole ones.
     fn new(mut anchors: Vec<f32>, length: f32, stroke: f32, density: f32) -> Self {
         let middle = length / 2.0;
+        // One too near the middle would be drawn onto the same pixel as it.
+        anchors.retain(|at| (at - middle).abs() * density > stroke / 4.0);
+        anchors.push(middle);
         let half = stroke / 2.0;
         let stood = (middle * density - half + NOISE).round() + half;
         anchors.sort_by(f32::total_cmp);
