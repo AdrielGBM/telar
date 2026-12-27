@@ -12,8 +12,8 @@ element group
                 rect 202,228 32x32 fill=#995c0514 radius=10
                 element drawing
                   matrix 1,0,0,1,210,236
-                    matrix 1,0,0,1,1,1
-                      path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#995c05ff cap=round join=round
+                    matrix 1,0,0,1,0,0
+                      path M14.99,12.25 L9.65,3.17 C9.42,2.76 8.97,2.5 8.49,2.5 C8.01,2.5 7.57,2.76 7.33,3.17 L2,12.25 C1.76,12.72 1.76,13.29 2,13.76 C2.24,14.22 2.69,14.5 3.17,14.5 L13.83,14.5 C14.31,14.5 14.75,14.21 14.99,13.75 C15.22,13.29 15.22,12.71 14.99,12.25 M8.5,6.5 L8.5,9.1 M8.5,11.5 L8.51,11.5 stroke=1 stroke-color=#995c05ff cap=round join=round
                     end
                   end
                 end
@@ -46,8 +46,8 @@ element group
                 rect 202,292 32x32 fill=#995c0514 radius=10
                 element drawing
                   matrix 1,0,0,1,210,300
-                    matrix 1,0,0,1,1,1
-                      path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#995c05ff cap=round join=round
+                    matrix 1,0,0,1,0,0
+                      path M14.99,12.25 L9.65,3.17 C9.42,2.76 8.97,2.5 8.49,2.5 C8.01,2.5 7.57,2.76 7.33,3.17 L2,12.25 C1.76,12.72 1.76,13.29 2,13.76 C2.24,14.22 2.69,14.5 3.17,14.5 L13.83,14.5 C14.31,14.5 14.75,14.21 14.99,13.75 C15.22,13.29 15.22,12.71 14.99,12.25 M8.5,6.5 L8.5,9.1 M8.5,11.5 L8.51,11.5 stroke=1 stroke-color=#995c05ff cap=round join=round
                     end
                   end
                 end

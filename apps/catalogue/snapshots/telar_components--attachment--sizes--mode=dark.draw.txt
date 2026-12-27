@@ -19,8 +19,10 @@ element group
                               rect 249,198 24x24 fill=#ebedf51a radius=10
                               element drawing
                                 matrix 1,0,0,1,255,204
-                                  matrix 1,0,0,1,1,1
-                                    path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,0,0
+                                    path M2.5,1.5 L10.39,1.5 C11,1.5 11.5,1.95 11.5,2.5 L11.5,10.39 C11.5,11 11,11.5 10.39,11.5 L2.5,11.5 C1.95,11.5 1.5,11 1.5,10.39 L1.5,2.5 C1.5,1.95 1.95,1.5 2.5,1.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                    path M5.83,4.5 C5.83,5.24 5.24,5.83 4.5,5.83 C3.95,5.83 3.5,5.24 3.5,4.5 C3.5,3.95 3.95,3.5 4.5,3.5 C5.24,3.5 5.83,3.95 5.83,4.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                    path M11.5,8.17 L9.79,6.44 C9.35,5.92 8.65,5.92 8.21,6.44 L3,11.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                   end
                                 end
                               end
@@ -47,8 +49,8 @@ element group
                               element button
                                 element drawing
                                   matrix 1,0,0,1,533,204
-                                    matrix 1,0,0,1,2,2
-                                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,0,0
+                                      path M9.5,3.5 L3.5,9.5 M3.5,3.5 L9.5,9.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                     end
                                   end
                                 end
@@ -77,8 +79,10 @@ element group
                               rect 252,272 32x32 fill=#ebedf51a radius=10
                               element drawing
                                 matrix 1,0,0,1,260,280
-                                  matrix 1,0,0,1,1,1
-                                    path M0,0 L14,0 L14,14 L0,14 Z M0,11.9 L5.32,6.3 L8.4,9.52 L10.5,7.7 L14,10.92 M10.78,4.2 C10.78,4.9 10.22,5.46 9.52,5.46 C8.82,5.46 8.26,4.9 8.26,4.2 C8.26,3.5 8.82,2.94 9.52,2.94 C10.22,2.94 10.78,3.5 10.78,4.2 Z stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,0,0
+                                    path M3.83,2.5 L13.17,2.5 C13.9,2.5 14.5,3.1 14.5,3.83 L14.5,13.17 C14.5,13.9 13.9,14.5 13.17,14.5 L3.83,14.5 C3.1,14.5 2.5,13.9 2.5,13.17 L2.5,3.83 C2.5,3.1 3.1,2.5 3.83,2.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                    path M7.83,6.5 C7.83,7.24 7.24,7.83 6.5,7.83 C5.76,7.83 5.17,7.24 5.17,6.5 C5.17,5.76 5.76,5.17 6.5,5.17 C7.24,5.17 7.83,5.76 7.83,6.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                    path M14.5,10.5 L12.44,8.44 C11.92,7.92 11.08,7.92 10.56,8.44 L4.5,14.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                   end
                                 end
                               end
@@ -105,8 +109,8 @@ element group
                               element button
                                 element drawing
                                   matrix 1,0,0,1,524,280
-                                    matrix 1,0,0,1,3,3
-                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,0,0
+                                      path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                     end
                                   end
                                 end
@@ -135,8 +139,10 @@ element group
                               rect 255,353 40x40 fill=#ebedf51a radius=10
                               element drawing
                                 matrix 1,0,0,1,265,363
-                                  matrix 1,0,0,1,1,1
-                                    path M0,0 L18,0 L18,18 L0,18 Z M0,15.3 L6.84,8.1 L10.8,12.24 L13.5,9.9 L18,14.04 M13.86,5.4 C13.86,6.29 13.13,7.02 12.24,7.02 C11.35,7.02 10.62,6.29 10.62,5.4 C10.62,4.51 11.35,3.78 12.24,3.78 C13.13,3.78 13.86,4.51 13.86,5.4 Z stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,0,0
+                                    path M3.67,2 L16.22,2 C17.2,2 18,2.75 18,3.67 L18,16.22 C18,17.2 17.2,18 16.22,18 L3.67,18 C2.75,18 2,17.2 2,16.22 L2,3.67 C2,2.75 2.75,2 3.67,2 Z stroke=2 stroke-color=#ebedf5ff cap=round join=round
+                                    path M9,7 C9,8.1 8.1,9 7,9 C6.08,9 5.33,8.1 5.33,7 C5.33,6.08 6.08,5.33 7,5.33 C8.1,5.33 9,6.08 9,7 Z stroke=2 stroke-color=#ebedf5ff cap=round join=round
+                                    path M18,12.67 L15.26,9.91 C14.56,9.13 13.44,9.13 12.74,9.91 L4.5,18 stroke=2 stroke-color=#ebedf5ff cap=round join=round
                                   end
                                 end
                               end
@@ -163,8 +169,8 @@ element group
                               element button
                                 element drawing
                                   matrix 1,0,0,1,515,363
-                                    matrix 1,0,0,1,4,4
-                                      path M0,0 L12,12 M12,0 L0,12 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,0,0
+                                      path M15,5 L5,15 M5,5 L15,15 stroke=2 stroke-color=#ebedf5ff cap=round join=round
                                     end
                                   end
                                 end

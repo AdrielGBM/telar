@@ -11,9 +11,9 @@ element group
                 element group
                   rect 345,256 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element drawing
-                    matrix 1,0,0,1,349,260
+                    matrix 1,0,0,1,347,258
                       matrix 1,0,0,1,0,0
-                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
                       end
                     end
                   end
@@ -36,9 +36,9 @@ element group
                 element group
                   rect 345,292 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element drawing
-                    matrix 1,0,0,1,349,296
+                    matrix 1,0,0,1,347,294
                       matrix 1,0,0,1,0,0
-                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
                       end
                     end
                   end
@@ -61,9 +61,9 @@ element group
                 element group
                   rect 345,328 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                   element drawing
-                    matrix 1,0,0,1,349,332
+                    matrix 1,0,0,1,347,330
                       matrix 1,0,0,1,0,0
-                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
                       end
                     end
                   end

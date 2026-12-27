@@ -13,9 +13,9 @@ element group
                   element group
                     rect 28,36 16x16 fill=#2663ebff border=1.5 border-color=#00000000 radius=2.4
                     element drawing
-                      matrix 1,0,0,1,32,40
-                        matrix 1,0,0,1,-2.67,-2.67
-                          path M11.11,3.33 L5,9.44 L2.22,6.67 stroke=1.11 stroke-color=#ffffffff cap=round join=round
+                      matrix 1,0,0,1,30,38
+                        matrix 1,0,0,1,0,0
+                          path M6.26,1.65 C6.31,1.56 6.4,1.5 6.5,1.5 C6.6,1.5 6.69,1.56 6.74,1.65 L7.89,3.99 C8.05,4.3 8.34,4.52 8.69,4.57 L11.27,4.94 C11.37,4.96 11.46,5.03 11.49,5.13 C11.52,5.22 11.49,5.33 11.42,5.4 L9.55,7.22 C9.3,7.46 9.19,7.81 9.25,8.16 L9.69,10.73 C9.71,10.82 9.66,10.93 9.58,10.99 C9.5,11.05 9.39,11.05 9.3,11.01 L6.99,9.79 C6.68,9.63 6.32,9.63 6.01,9.79 L3.7,11.01 C3.61,11.05 3.5,11.04 3.42,10.99 C3.34,10.93 3.3,10.82 3.31,10.73 L3.75,8.16 C3.81,7.81 3.7,7.46 3.45,7.22 L1.58,5.4 C1.51,5.33 1.48,5.22 1.51,5.13 C1.54,5.03 1.63,4.96 1.73,4.94 L4.31,4.57 C4.65,4.52 4.95,4.3 5.11,3.99 Z stroke=1 stroke-color=#ffffffff cap=round join=round
                         end
                       end
                     end
@@ -38,9 +38,9 @@ element group
                   element group
                     rect 144,36 16x16 fill=#2663ebff border=1.5 border-color=#00000000 radius=2.4
                     element drawing
-                      matrix 1,0,0,1,148,40
-                        matrix 1,0,0,1,-2.67,-2.67
-                          path M2.78,6.67 L10.56,6.67 stroke=1.11 stroke-color=#ffffffff cap=round join=round
+                      matrix 1,0,0,1,146,38
+                        matrix 1,0,0,1,0,0
+                          path M3,6.5 L10,6.5 stroke=1 stroke-color=#ffffffff cap=round join=round
                         end
                       end
                     end
@@ -66,7 +66,7 @@ element group
                   element drawing
                     matrix 1,0,0,1,36,73
                       matrix 1,0,0,1,0,0
-                        path M11.67,3.5 L5.25,9.92 L2.33,7 stroke=1.17 stroke-color=#ffffffff cap=round join=round
+                        path M7.22,1.68 C7.28,1.57 7.38,1.5 7.5,1.5 C7.62,1.5 7.72,1.57 7.78,1.68 L9.12,4.48 C9.3,4.86 9.65,5.12 10.06,5.18 L13.07,5.63 C13.18,5.65 13.28,5.74 13.32,5.85 C13.35,5.97 13.32,6.09 13.24,6.18 L11.06,8.34 C10.77,8.62 10.64,9.03 10.7,9.43 L11.22,12.43 C11.24,12.55 11.19,12.66 11.1,12.73 C11,12.8 10.87,12.81 10.77,12.76 L8.08,11.34 C7.71,11.15 7.28,11.15 6.92,11.34 L4.23,12.76 C4.13,12.81 4,12.8 3.9,12.73 C3.81,12.66 3.76,12.55 3.78,12.43 L4.3,9.43 C4.36,9.03 4.23,8.62 3.94,8.34 L1.76,6.18 C1.68,6.09 1.64,5.97 1.68,5.85 C1.72,5.73 1.81,5.65 1.93,5.63 L4.94,5.18 C5.35,5.12 5.7,4.86 5.88,4.48 Z stroke=1 stroke-color=#ffffffff cap=round join=round
                       end
                     end
                   end
@@ -117,7 +117,7 @@ element group
                 element drawing
                   matrix 1,0,0,1,186,108
                     matrix 1,0,0,1,0,0
-                      path M4,6 L8,10 L12,6 stroke=1.33 stroke-color=#262633b3 cap=round join=round
+                      path M3.83,8.5 L13.17,8.5 M8.5,3.83 L8.5,13.17 stroke=1 stroke-color=#262633b3 cap=round join=round
                     end
                   end
                 end
@@ -139,7 +139,7 @@ element group
                     element drawing
                       matrix 1,0,0,1,90,150
                         matrix 1,0,0,1,0,0
-                          path M12,10 L8,6 L4,10 stroke=1.33 stroke-color=#262633b3 cap=round join=round
+                          path M3.83,8.5 L13.17,8.5 stroke=1 stroke-color=#262633b3 cap=round join=round
                         end
                       end
                     end
@@ -171,7 +171,7 @@ element group
                     element drawing
                       matrix 1,0,0,1,90,210
                         matrix 1,0,0,1,0,0
-                          path M4,6 L8,10 L12,6 stroke=1.33 stroke-color=#262633b3 cap=round join=round
+                          path M3.83,8.5 L13.17,8.5 M8.5,3.83 L8.5,13.17 stroke=1 stroke-color=#262633b3 cap=round join=round
                         end
                       end
                     end
@@ -197,8 +197,8 @@ element group
                   element drawing
                     matrix 1,0,0,1,36,275
                       matrix 1,0,0,1,0,0
-                        path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#262633ff cap=round join=round
-                        path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#262633ff cap=round join=round
+                        path M13.5,7.5 C13.5,10.94 10.94,13.5 7.5,13.5 C4.74,13.5 2.5,10.94 2.5,7.5 C2.5,4.74 4.74,2.5 7.5,2.5 C10.94,2.5 13.5,4.74 13.5,7.5 Z stroke=1 stroke-color=#262633ff cap=round join=round
+                        path M14.83,14.83 L11.82,11.82 M7.5,5.63 L7.5,9.93 M5.63,7.5 L9.93,7.5 stroke=1 stroke-color=#262633ff cap=round join=round
                       end
                     end
                   end
@@ -218,7 +218,7 @@ element group
                           element drawing
                             matrix 1,0,0,1,307,277
                               matrix 1,0,0,1,0,0
-                                path M9,3 L3,9 M3,3 L9,9 stroke=1 stroke-color=#262633ff cap=round join=round
+                                path M5.5,6 L5.5,9 M7.5,6 L7.5,9 M10.5,3.5 L10.5,10.5 C10.5,11.05 9.9,11.5 9.17,11.5 L3.83,11.5 C3.1,11.5 2.5,11.05 2.5,10.5 L2.5,3.5 M1.5,3.5 L11.5,3.5 M4.5,3.5 L4.5,2.5 C4.5,1.95 4.95,1.5 5.5,1.5 L7.5,1.5 C8.05,1.5 8.5,1.95 8.5,2.5 L8.5,3.5 stroke=1 stroke-color=#262633ff cap=round join=round
                               end
                             end
                           end
@@ -242,7 +242,8 @@ element group
               element drawing
                 matrix 1,0,0,1,141,307
                   matrix 1,0,0,1,0,0
-                    path M10,2 L14,2 L14,6 M6.67,9.33 L14,2 M12,8.67 L12,12.67 C12,13.4 11.4,14 10.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,5.33 C2,4.6 2.6,4 3.33,4 L7.33,4 stroke=1.33 stroke-color=#305cd7ff cap=round join=round
+                    path M7,5.5 L14.17,5.5 C14.9,5.5 15.5,6.17 15.5,7 L15.5,14.17 C15.5,14.9 14.9,15.5 14.17,15.5 L7,15.5 C6.17,15.5 5.5,14.9 5.5,14.17 L5.5,7 C5.5,6.17 6.17,5.5 7,5.5 Z stroke=1 stroke-color=#305cd7ff cap=round join=round
+                    path M2.83,11.5 C2.1,11.5 1.5,10.83 1.5,10 L1.5,2.83 C1.5,2.1 2.1,1.5 2.83,1.5 L10,1.5 C10.83,1.5 11.5,2.1 11.5,2.83 stroke=1 stroke-color=#305cd7ff cap=round join=round
                   end
                 end
               end

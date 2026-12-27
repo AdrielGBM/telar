@@ -97,8 +97,8 @@ element group
                         element button
                           element drawing
                             matrix 1,0,0,1,224,386
-                              matrix 1,0,0,1,5,2
-                                path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
+                              matrix 1,0,0,1,0,0
+                                path M10.5,12.5 L6.5,8.5 L10.5,4.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                               end
                             end
                           end
@@ -119,8 +119,8 @@ element group
                           end
                           element drawing
                             matrix 1,0,0,1,560,386
-                              matrix 1,0,0,1,5,2
-                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#0d0f1fff
+                              matrix 1,0,0,1,0,0
+                                path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
                               end
                             end
                           end

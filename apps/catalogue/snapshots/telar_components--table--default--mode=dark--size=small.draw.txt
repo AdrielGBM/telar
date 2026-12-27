@@ -494,8 +494,8 @@ element group
                             element group
                               element drawing
                                 matrix 1,0,0,1,44,8
-                                  matrix 1,0,0,1,2,4
-                                    path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,0,0
+                                    path M9.5,7.5 L6.5,4.5 L3.5,7.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                   end
                                 end
                               end

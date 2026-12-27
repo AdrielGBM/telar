@@ -35,9 +35,9 @@ element group
                   element group
                     rect 16,82 16x16 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=2.4
                     element drawing
-                      matrix 1,0,0,1,23,89
+                      matrix 1,0,0,1,20,86
                         matrix 1,0,0,1,0,0
-                          path M0,1.1 L0.76,1.9 L2,0.2 stroke=1.5 stroke-color=#ffffffff
+                          path M7.17,2.83 L3.5,6.5 L1.83,4.83 stroke=1 stroke-color=#ffffffff cap=round join=round
                         end
                       end
                     end

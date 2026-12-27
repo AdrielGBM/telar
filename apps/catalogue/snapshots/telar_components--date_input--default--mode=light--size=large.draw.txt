@@ -61,8 +61,10 @@ element group
                           element button
                             element drawing
                               matrix 1,0,0,1,540,303
-                                matrix 1,0,0,1,4,4
-                                  path M0,1.8 L12,1.8 L12,12 L0,12 Z M0,4.8 L12,4.8 M3.6,0 L3.6,3.3 M8.4,0 L8.4,3.3 stroke=1.5 stroke-color=#171a2eff
+                                matrix 1,0,0,1,0,0
+                                  path M7,1.75 L7,4.09 M13,1.75 L13,4.09 stroke=2 stroke-color=#171a2eff cap=round join=round
+                                  path M4,2.58 L16,2.58 C17.1,2.58 18,3.29 18,4.09 L18,16.22 C18,17.2 17.1,18 16,18 L4,18 C2.9,18 2,17.2 2,16.22 L2,4.09 C2,3.29 2.9,2.58 4,2.58 Z stroke=2 stroke-color=#171a2eff cap=round join=round
+                                  path M2,7 L18,7 stroke=2 stroke-color=#171a2eff cap=round join=round
                                 end
                               end
                             end

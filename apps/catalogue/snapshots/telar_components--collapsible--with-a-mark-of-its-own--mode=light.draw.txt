@@ -1,0 +1,87 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 280,231 111x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                element group
+                  matrix 1,0,0,1,292,231
+                    text 0,8 67x16.8 "Advanced" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                  end
+                end
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,363,239
+                        matrix 1,0,0,1,0,0
+                          path M3.83,8.5 L13.17,8.5 M8.5,3.83 L8.5,13.17 stroke=1 stroke-color=#4059d8b3 cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+              end
+            end
+            element group
+              element group
+                rect 280,271 107x24 fill=#00000000 border=1 border-color=#4261edff radius=6
+                element button
+                  element group
+                    matrix 1,0,0,1,288,271
+                      text 0,5 40.28x14.28 "History" size=11.9 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                    end
+                  end
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,332,275
+                          matrix 1,0,0,1,0,0
+                            path M1.87,8.73 C1.82,8.58 1.82,8.42 1.87,8.27 C2.98,5.47 5.6,3.5 8.5,3.5 C11.4,3.5 14.02,5.47 15.13,8.27 C15.18,8.42 15.18,8.58 15.13,8.73 C14.02,11.53 11.4,13.5 8.5,13.5 C5.6,13.5 2.98,11.53 1.87,8.73 stroke=1 stroke-color=#4059d8b3 cap=round join=round
+                            path M10.5,8.5 C10.5,9.6 9.6,10.5 8.5,10.5 C7.4,10.5 6.5,9.6 6.5,8.5 C6.5,7.4 7.4,6.5 8.5,6.5 C9.6,6.5 10.5,7.4 10.5,8.5 Z stroke=1 stroke-color=#4059d8b3 cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,280,295
+                    text 0,0 107x16.8 "Twelve versions" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+            element group
+              element button
+                rect 280,320 74x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+                element group
+                  matrix 1,0,0,1,292,320
+                    text 0,8 50.36x16.8 "Exports" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,280,352
+                    text 0,0 74.36x16.8 "PNG, SVG" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

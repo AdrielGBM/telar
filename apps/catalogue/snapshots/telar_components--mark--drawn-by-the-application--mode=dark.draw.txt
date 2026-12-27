@@ -1,0 +1,238 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 16,16 357x136 fill=#17171cff radius=6
+            element group
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 28,36 16x16 fill=#6b9effff border=1.5 border-color=#00000000 radius=2.4
+                      element group
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,30,38
+                              rect 1.5,1.5 1.5x1.5 fill=#0a0f24ff
+                              rect 3,1.5 1.5x1.5 fill=#0a0f24ff
+                              rect 7.5,1.5 1.5x1.5 fill=#0a0f24ff
+                              rect 9,1.5 1.5x1.5 fill=#0a0f24ff
+                              rect 0,3 1.5x1.5 fill=#0a0f24ff
+                              rect 1.5,3 1.5x1.5 fill=#0a0f24ff
+                              rect 3,3 1.5x1.5 fill=#0a0f24ff
+                              rect 4.5,3 1.5x1.5 fill=#0a0f24ff
+                              rect 6,3 1.5x1.5 fill=#0a0f24ff
+                              rect 7.5,3 1.5x1.5 fill=#0a0f24ff
+                              rect 9,3 1.5x1.5 fill=#0a0f24ff
+                              rect 10.5,3 1.5x1.5 fill=#0a0f24ff
+                              rect 0,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 1.5,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 3,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 4.5,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 6,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 7.5,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 9,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 10.5,4.5 1.5x1.5 fill=#0a0f24ff
+                              rect 1.5,6 1.5x1.5 fill=#0a0f24ff
+                              rect 3,6 1.5x1.5 fill=#0a0f24ff
+                              rect 4.5,6 1.5x1.5 fill=#0a0f24ff
+                              rect 6,6 1.5x1.5 fill=#0a0f24ff
+                              rect 7.5,6 1.5x1.5 fill=#0a0f24ff
+                              rect 9,6 1.5x1.5 fill=#0a0f24ff
+                              rect 3,7.5 1.5x1.5 fill=#0a0f24ff
+                              rect 4.5,7.5 1.5x1.5 fill=#0a0f24ff
+                              rect 6,7.5 1.5x1.5 fill=#0a0f24ff
+                              rect 7.5,7.5 1.5x1.5 fill=#0a0f24ff
+                              rect 4.5,9 1.5x1.5 fill=#0a0f24ff
+                              rect 6,9 1.5x1.5 fill=#0a0f24ff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,52,28
+                          text 0,8 80.36x16.8 "Snap to grid" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element checkbox
+                element group
+                  element group
+                    element group
+                      rect 144,36 16x16 fill=#17171cff border=1.5 border-color=#7c7c88ff radius=2.4
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,168,28
+                          text 0,8 105.08x16.8 "Export all layers" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                rect 285,32 76x24 fill=#6b9effff border=1 border-color=#00000000 radius=2.4
+                element button
+                  element group
+                    element group
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,293,37
+                            rect 1.75,1.75 1.75x1.75 fill=#0a0f24ff
+                            rect 3.5,1.75 1.75x1.75 fill=#0a0f24ff
+                            rect 8.75,1.75 1.75x1.75 fill=#0a0f24ff
+                            rect 10.5,1.75 1.75x1.75 fill=#0a0f24ff
+                            rect 0,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 1.75,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 3.5,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 5.25,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 7,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 8.75,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 10.5,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 12.25,3.5 1.75x1.75 fill=#0a0f24ff
+                            rect 0,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 1.75,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 3.5,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 5.25,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 7,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 8.75,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 10.5,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 12.25,5.25 1.75x1.75 fill=#0a0f24ff
+                            rect 1.75,7 1.75x1.75 fill=#0a0f24ff
+                            rect 3.5,7 1.75x1.75 fill=#0a0f24ff
+                            rect 5.25,7 1.75x1.75 fill=#0a0f24ff
+                            rect 7,7 1.75x1.75 fill=#0a0f24ff
+                            rect 8.75,7 1.75x1.75 fill=#0a0f24ff
+                            rect 10.5,7 1.75x1.75 fill=#0a0f24ff
+                            rect 3.5,8.75 1.75x1.75 fill=#0a0f24ff
+                            rect 5.25,8.75 1.75x1.75 fill=#0a0f24ff
+                            rect 7,8.75 1.75x1.75 fill=#0a0f24ff
+                            rect 8.75,8.75 1.75x1.75 fill=#0a0f24ff
+                            rect 5.25,10.5 1.75x1.75 fill=#0a0f24ff
+                            rect 7,10.5 1.75x1.75 fill=#0a0f24ff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,311,32
+                      text 0,5 42x14.28 "Frames" size=11.9 family=sans-serif weight=400 color=#0a0f24ff wrap=none lang=en
+                    end
+                  end
+                end
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                rect 28,68 182x32 fill=#80808c1a border=1 border-color=#7c7c88ff radius=4
+                element group
+                  element group
+                    element combobox
+                      element group
+                        clip 40,-1000000 30x2000000
+                          matrix 1,0,0,1,40,68
+                            text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#fafaffff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,186,76
+                            rect 0,4 2x2 fill=#fafaffb3
+                            rect 14,4 2x2 fill=#fafaffb3
+                            rect 0,6 2x2 fill=#fafaffb3
+                            rect 2,6 2x2 fill=#fafaffb3
+                            rect 12,6 2x2 fill=#fafaffb3
+                            rect 14,6 2x2 fill=#fafaffb3
+                            rect 2,8 2x2 fill=#fafaffb3
+                            rect 4,8 2x2 fill=#fafaffb3
+                            rect 10,8 2x2 fill=#fafaffb3
+                            rect 12,8 2x2 fill=#fafaffb3
+                            rect 4,10 2x2 fill=#fafaffb3
+                            rect 6,10 2x2 fill=#fafaffb3
+                            rect 8,10 2x2 fill=#fafaffb3
+                            rect 10,10 2x2 fill=#fafaffb3
+                            rect 6,12 2x2 fill=#fafaffb3
+                            rect 8,12 2x2 fill=#fafaffb3
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element progressbar
+                element group
+                  matrix 1,0,0,1,0,0
+                    element group
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,222,76
+                            rect 6,0 2x2 fill=#fafaffff
+                            rect 8,0 2x2 fill=#fafaffff
+                            rect 6,2 2x2 fill=#fafaffff
+                            rect 8,2 2x2 fill=#fafaffff
+                            rect 12,2 2x2 fill=#fafaffff
+                            rect 12,4 2x2 fill=#fafaffff
+                            rect 0,6 2x2 fill=#fafaffff
+                            rect 14,6 2x2 fill=#fafaffff
+                            rect 0,8 2x2 fill=#fafaffff
+                            rect 14,8 2x2 fill=#fafaffff
+                            rect 2,10 2x2 fill=#fafaffff
+                            rect 2,12 2x2 fill=#fafaffff
+                            rect 6,12 2x2 fill=#fafaffff
+                            rect 8,12 2x2 fill=#fafaffff
+                            rect 6,14 2x2 fill=#fafaffff
+                            rect 8,14 2x2 fill=#fafaffff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,242,76
+                    text 0,0 75.45x16.8 "Exporting…" size=14 family=sans-serif weight=400 color=#fafaffff lang=en
+                  end
+                end
+              end
+            end
+            element button
+              rect 28,108 187x32 fill=#6b9eff0f border=1.5 border-color=#6b9effff radius=4
+              element group
+                matrix 1,0,0,1,40,108
+                  text 0,8 163.17x16.8 "Draw a heart for a check" size=14 family=sans-serif weight=400 color=#6b9effff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

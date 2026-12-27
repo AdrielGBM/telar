@@ -10,8 +10,8 @@ element group
               element button
                 element drawing
                   matrix 1,0,0,1,370,294
-                    matrix 1,0,0,1,2,2
-                      path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,0,0
+                      path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                     end
                   end
                 end
@@ -24,8 +24,8 @@ element group
                 element group
                   element drawing
                     matrix 1,0,0,1,394,294
-                      matrix 1,0,0,1,2,2
-                        path M0,0 L8,0 L8,8 L0,8 Z stroke=1.5 stroke-color=#171a2eff
+                      matrix 1,0,0,1,0,0
+                        path M2.61,1.5 L10.39,1.5 C11,1.5 11.5,2 11.5,2.61 L11.5,10.39 C11.5,11 11,11.5 10.39,11.5 L2.61,11.5 C2,11.5 1.5,11 1.5,10.39 L1.5,2.61 C1.5,2 2,1.5 2.61,1.5 Z stroke=1 stroke-color=#171a2eff cap=round join=round
                       end
                     end
                   end
@@ -39,8 +39,8 @@ element group
                 rect 412,288 24x24 fill=#0000000a border=1.5 border-color=#00000000 radius=10
                 element drawing
                   matrix 1,0,0,1,418,294
-                    matrix 1,0,0,1,2,2
-                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,0,0
+                      path M9.5,3.5 L3.5,9.5 M3.5,3.5 L9.5,9.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                     end
                   end
                 end
