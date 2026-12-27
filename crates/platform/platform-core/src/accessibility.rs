@@ -9,9 +9,9 @@ use semantics_core::{Direction, ElementId, LocaleTag, SurfaceKey};
 
 /// The vocabulary itself lives a layer down, where a renderer can reach it too: the desktop announcing a checkbox and a document drawing one have to be describing the same box.
 pub use semantics_core::{
-    Axis, CurrentKind, HasPopup, HeadingLevel, LayerMark, Link, Live, Modal, NumericValue,
-    NumericValueError, Positioning, Role, SetPosition, SortDirection, ToggleKind, Toggled,
-    Utterance, Value,
+    Axis, CurrentKind, Fact, HasPopup, HeadingLevel, LayerMark, Link, Live, Modal, Needed,
+    NumericValue, NumericValueError, Positioning, Role, SetPosition, SortDirection, ToggleKind,
+    Toggled, Utterance, Value,
 };
 
 /// An opaque focus identity, one per focusable widget, as the surface that registered the widget numbers it.
@@ -161,6 +161,21 @@ pub struct AccessNode {
 }
 
 impl AccessNode {
+    /// The node without whatever its role [cannot say](Role::takes), which no platform is told: an axis on a plain group, a sort on a cell.
+    pub fn kept_to_its_role(self) -> Self {
+        let takes = |fact| self.role.takes(fact);
+        Self {
+            active_descendant: self.active_descendant.filter(|_| takes(Fact::Cursor)),
+            expanded: self.expanded.filter(|_| takes(Fact::Expanded)),
+            multiselectable: self.multiselectable && takes(Fact::Multiselectable),
+            orientation: self.orientation.filter(|_| takes(Fact::Orientation)),
+            sort: self.sort.filter(|_| takes(Fact::Sort)),
+            required: self.required && takes(Fact::Required),
+            readonly: self.readonly && takes(Fact::ReadOnly),
+            ..self
+        }
+    }
+
     /// Whether the node is expanded, however its role carries it: the `expanded` of a tree row or of what opens a popup, or the on/off state of a role whose state is expanded, a disclosure. `None` for a node that neither expands nor collapses.
     pub fn is_expanded(&self) -> Option<bool> {
         match self.role.toggle_kind() {

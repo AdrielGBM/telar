@@ -439,7 +439,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     let surfaces = nested_surfaces(commands);
     let (nodes, anchors) = arrange(found, &reading, &reading.surfaces_in);
     SurfaceTree {
-        nodes,
+        nodes: nodes
+            .into_iter()
+            .map(AccessNode::kept_to_its_role)
+            .collect(),
         nested: surfaces.into_iter().zip(anchors).collect(),
     }
 }
@@ -564,7 +567,7 @@ fn holds_what_is_inside(role: &Role) -> bool {
     !matches!(role, Role::Label | Role::KeyboardInput | Role::Drawing)
 }
 
-/// Whether a box given no name is still a node for the nodes inside it, as the element a document makes of it is: a tab list around its tabs, a dialog around what it asks, a landmark around its region. A plain group is scaffolding, a heading is named by what it holds (see [`is_named_by_content`]), and a section or a form with no name is no landmark.
+/// Whether a box given no name is still a node for the nodes inside it, as the element a document makes of it is: a tab list around its tabs, an item of a list around what it holds, a dialog around what it asks, a landmark around its region. A plain group is scaffolding, a heading is named by what it holds (see [`is_named_by_content`]), and a section or a form with no name is no landmark.
 fn holds_structure(role: &Role) -> bool {
     matches!(
         role,
@@ -584,6 +587,7 @@ fn holds_structure(role: &Role) -> bool {
             | Role::Toolbar
             | Role::MenuBar
             | Role::List
+            | Role::ListItem
             | Role::Dialog
             | Role::AlertDialog
             | Role::Status
@@ -599,7 +603,7 @@ fn holds_structure(role: &Role) -> bool {
     )
 }
 
-/// Whether a box given no name is a node for the nodes inside it because the application said what it is, as a component call's `role:` does: a role said on purpose is never scaffolding, so a list item, a section or a form said that way is read as one wherever a document makes it one, unlike a plain wrapper the widget gave that role. A plain group says nothing, said or not.
+/// Whether a box given no name is a node for the nodes inside it because the application said what it is, as a component call's `role:` does: a role said on purpose is never scaffolding, so a section or a form said that way is read as one wherever a document makes it one, unlike a plain wrapper the widget gave that role. A plain group says nothing, said or not.
 fn said_as_structure(role: &Role, said: Option<&Role>) -> bool {
     said == Some(role) && *role != Role::Group && role.is_annotatable()
 }
@@ -679,9 +683,12 @@ fn said_by_a_range(value: Option<&Value>) -> String {
     }
 }
 
-/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, and a rule that one part ends there. A live region is there before it says anything, since a reader hears only what changes in a region it already knows.
+/// Whether a box given no name and no reading still tells a reader something by its role alone, as the element a document makes of it does: a progress bar with no reading says work is under way, a rule that one part ends there, and a blank cell that its row has one there, so the cells after it are read under their own columns. A live region is there before it says anything, since a reader hears only what changes in a region it already knows.
 fn speaks_by_role(role: &Role) -> bool {
-    matches!(role, Role::ProgressBar | Role::Separator) || role.live().is_some()
+    matches!(
+        role,
+        Role::ProgressBar | Role::Separator | Role::Cell | Role::GridCell | Role::ColumnHeader
+    ) || role.live().is_some()
 }
 
 /// Whether `command` draws part of a picture: a bitmap or a path wherever it is drawn, and anything painted inside a [drawing](Role::Drawing), its words included, which are read as its name or, while it has none, not at all.
@@ -2048,7 +2055,7 @@ impl NestedSurface {
         crate::foreign_surface::source(self.surface)
     }
 
-    /// A node read inside the surface, as the frame around it shows it: at its place in the frame, with its id and the ones it names as its active descendant and as what it controls made distinct from every id of the frame's own. An id of a foreign surface that names a surface nested in it no frame here draws any longer names nothing.
+    /// A node read inside the surface, as the frame around it shows it: at its place in the frame, as [part of that screen](Role::inside_another_screen), with its id and the ones it names as its active descendant and as what it controls made distinct from every id of the frame's own. An id of a foreign surface that names a surface nested in it no frame here draws any longer names nothing.
     pub fn place(&self, node: AccessNode) -> AccessNode {
         AccessNode {
             rect: self.place_rect(node.rect),
@@ -2061,6 +2068,7 @@ impl NestedSurface {
             id: node.id.and_then(|id| self.qualify(id)),
             active_descendant: node.active_descendant.and_then(|id| self.qualify(id)),
             controls: node.controls.and_then(|id| self.qualify(id)),
+            role: node.role.inside_another_screen(),
             ..node
         }
     }

@@ -1221,12 +1221,11 @@ fn text_clipped_to_nothing_is_not_announced() {
     assert_eq!(names, ["Shown", "Unclipped"]);
 }
 
-#[test]
-fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
-    let key = |n: u64| SurfaceKey(std::num::NonZeroU64::new(n).unwrap());
-    let node = AccessNode {
+/// A node of `role` that says nothing.
+fn blank_node(role: Role) -> AccessNode {
+    AccessNode {
         role_description: None,
-        id: Some(AccessId::own(focus::FocusId(3))),
+        id: None,
         origin: platform_core::AccessOrigin {
             surface: None,
             element: None,
@@ -1234,8 +1233,8 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
             nth: 0,
         },
         parent: None,
-        role: Role::Button,
-        name: "Inside".to_string(),
+        role,
+        name: String::new(),
         rect: rect(0.0, 0.0, 10.0, 10.0),
         focused: false,
         enabled: true,
@@ -1265,6 +1264,16 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         supports: Default::default(),
         utterance: None,
         silent: false,
+    }
+}
+
+#[test]
+fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
+    let key = |n: u64| SurfaceKey(std::num::NonZeroU64::new(n).unwrap());
+    let node = AccessNode {
+        id: Some(AccessId::own(focus::FocusId(3))),
+        name: "Inside".to_string(),
+        ..blank_node(Role::Button)
     };
     let nested = |surface| NestedSurface {
         surface,
@@ -1281,6 +1290,23 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         Some(inside),
         "a surface nested deeper keeps its own key in the id"
     );
+}
+
+/// A plain box says nothing of the axis it was told, and a rule says its own: a reader's platform is told what a role takes and nothing else, whatever the box was built with.
+#[test]
+fn a_node_is_told_only_what_its_role_takes() {
+    let node = |role| AccessNode {
+        orientation: Some(platform_core::Axis::Vertical),
+        multiselectable: true,
+        required: true,
+        ..blank_node(role)
+    };
+    let group = node(Role::NamedGroup).kept_to_its_role();
+    assert_eq!(group.orientation, None);
+    assert!(!group.multiselectable && !group.required);
+    let list = node(Role::ListBox).kept_to_its_role();
+    assert_eq!(list.orientation, Some(platform_core::Axis::Vertical));
+    assert!(list.multiselectable && list.required);
 }
 
 /// While a modal layer is up a reader keeps to it, as Tab does: the page's text under it is not read, the layer's is, and a dialog in it is modal, one that asks for an answer as much as any other. The control it was opened from is still read by what it draws, and closing the layer gives the page back.
@@ -1585,12 +1611,12 @@ fn an_unnamed_box_that_says_where_it_sits_is_read_for_its_place() {
     }
 }
 
-/// An unnamed box is a node only for a place its role says: one that says no place, or a place its role does not take, has nothing a reader would hear, so a list of plain wrappers does not fill the reading with empty items.
+/// An unnamed box that says a place its role does not take has nothing a reader would hear, while an item is read as one around what it holds, named or not, as the document a list becomes says it: a list holding its buttons with no items between has nothing to count.
 #[test]
-fn an_unnamed_box_with_no_place_to_say_is_not_read() {
+fn an_unnamed_item_is_read_and_a_plain_box_told_a_place_is_not() {
     reset_layout_runtime();
     focus::clear();
-    let unplaced = Container::new(LayoutStyle::new(), vec![box_item(letter("A"))])
+    let item = Container::new(LayoutStyle::new(), vec![box_item(letter("A"))])
         .unwrap()
         .role(Role::ListItem);
     let unroled = StyledContainer::new(
@@ -1602,7 +1628,7 @@ fn an_unnamed_box_with_no_place_to_say_is_not_read() {
     .positioned(placed(2, 3));
     let root = Container::new(
         LayoutStyle::new().flex_column(),
-        vec![box_item(unplaced), box_item(unroled)],
+        vec![box_item(item), box_item(unroled)],
     )
     .unwrap();
 
@@ -1611,7 +1637,11 @@ fn an_unnamed_box_with_no_place_to_say_is_not_read() {
         .iter()
         .map(|n| (n.role.clone(), n.name.as_str()))
         .collect();
-    assert_eq!(read, [(Role::Label, "A"), (Role::Label, "B")]);
+    assert_eq!(
+        read,
+        [(Role::ListItem, ""), (Role::Label, "A"), (Role::Label, "B")]
+    );
+    assert_eq!(nodes[1].parent, Some(0));
 }
 
 /// A placed box a reader is told to skip is skipped with everything in it, as any other box is.

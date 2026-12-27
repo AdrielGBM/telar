@@ -2306,6 +2306,41 @@ fn a_modal_layer_makes_the_page_under_it_inert() {
     assert_eq!(attribute(dialog, "aria-modal").as_deref(), Some("true"));
 }
 
+/// The control a layer was opened from keeps every box it is in out of `inert`, the scroll around it too, which nobody can scroll while the layer covers it.
+#[test]
+fn a_scroll_around_what_opened_a_modal_layer_holds_still_until_it_closes() {
+    let page = |layer: Option<Semantics>| {
+        let mut scroll = Element::new(
+            ElementId(1),
+            Semantics::of(Role::ScrollArea),
+            "",
+            Rect::new(0.0, 0.0, 200.0, 100.0),
+        );
+        scroll.scrolls = true;
+        let mut commands = vec![
+            DrawCommand::PushElement {
+                element: Arc::new(scroll),
+            },
+            DrawCommand::PushClip {
+                rect: Rect::new(0.0, 0.0, 200.0, 100.0),
+                radius: renderer_core::BorderRadius::zero(),
+            },
+            open(2, Semantics::of(Role::Button)),
+            DrawCommand::PopElement,
+            DrawCommand::PopClip,
+            DrawCommand::PopElement,
+        ];
+        if let Some(layer) = layer {
+            commands.extend([open(10, layer), DrawCommand::PopElement]);
+        }
+        let frame = describe_frame(&commands, None, &mut Fixed, false);
+        roots(&frame)[0].style.clone()
+    };
+    assert!(page(None).ends_with("overflow:auto;"), "{}", page(None));
+    let shut_out = page(Some(modal_layer(10, Some(2))));
+    assert!(shut_out.ends_with("overflow:hidden;"), "{shut_out}");
+}
+
 /// A dialog that asks for an answer is said to be one, and to be modal as any dialog in a modal layer is.
 #[test]
 fn an_alert_dialog_in_a_modal_layer_says_what_it_is_and_that_it_is_modal() {
@@ -3037,4 +3072,243 @@ fn a_silent_box_turns_its_announcements_off() {
     };
     assert_eq!(live(Role::Group).as_deref(), Some("off"));
     assert_eq!(live(Role::Log).as_deref(), Some("off"));
+}
+
+/// The ARIA roles each attribute may stand on, as the specification lists them, kept apart from the table the document is written by so one checks the other.
+const ALLOWED_ON: [(&str, &[&str]); 9] = [
+    (
+        "aria-orientation",
+        &[
+            "combobox",
+            "listbox",
+            "menu",
+            "menubar",
+            "radiogroup",
+            "scrollbar",
+            "separator",
+            "slider",
+            "tablist",
+            "toolbar",
+            "tree",
+            "treegrid",
+        ],
+    ),
+    (
+        "aria-expanded",
+        &[
+            "button",
+            "checkbox",
+            "columnheader",
+            "combobox",
+            "gridcell",
+            "link",
+            "listbox",
+            "menuitem",
+            "menuitemcheckbox",
+            "menuitemradio",
+            "row",
+            "switch",
+            "tab",
+            "treeitem",
+        ],
+    ),
+    (
+        "aria-multiselectable",
+        &["grid", "listbox", "tablist", "tree", "treegrid"],
+    ),
+    ("aria-sort", &["columnheader"]),
+    (
+        "aria-required",
+        &[
+            "checkbox",
+            "combobox",
+            "gridcell",
+            "listbox",
+            "radiogroup",
+            "spinbutton",
+            "switch",
+            "textbox",
+            "tree",
+            "treegrid",
+        ],
+    ),
+    (
+        "aria-readonly",
+        &[
+            "checkbox",
+            "combobox",
+            "grid",
+            "gridcell",
+            "listbox",
+            "menuitemcheckbox",
+            "menuitemradio",
+            "radiogroup",
+            "slider",
+            "spinbutton",
+            "switch",
+            "textbox",
+            "treegrid",
+        ],
+    ),
+    (
+        "aria-activedescendant",
+        &[
+            "combobox",
+            "grid",
+            "group",
+            "listbox",
+            "menu",
+            "menubar",
+            "radiogroup",
+            "row",
+            "spinbutton",
+            "tablist",
+            "textbox",
+            "toolbar",
+            "tree",
+            "treegrid",
+        ],
+    ),
+    (
+        "aria-valuenow",
+        &["progressbar", "separator", "slider", "spinbutton"],
+    ),
+    (
+        "aria-valuetext",
+        &["progressbar", "separator", "slider", "spinbutton"],
+    ),
+];
+
+/// The ARIA role a browser gives an element of a tag that carries no `role`, for the tags a role is written as.
+fn role_of_tag(tag: &str) -> &'static str {
+    match tag {
+        "button" => "button",
+        "a" => "link",
+        "header" => "banner",
+        "nav" => "navigation",
+        "main" => "main",
+        "aside" => "complementary",
+        "footer" => "contentinfo",
+        "article" => "article",
+        "section" => "region",
+        "form" => "form",
+        "search" => "search",
+        "img" => "img",
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => "heading",
+        _ => "generic",
+    }
+}
+
+#[test]
+fn a_box_told_everything_writes_only_what_its_role_may_carry() {
+    let everything = |role: Role| Semantics {
+        orientation: Some(Axis::Vertical),
+        expanded: Some(true),
+        multiselectable: true,
+        sort: Some(SortDirection::Ascending),
+        required: true,
+        readonly: true,
+        active_descendant: Some(ElementId(9)),
+        value: Some(Value::from(NumericValue::new(0.0..=2.0, 1.0).unwrap())),
+        label: Some("Named".into()),
+        ..Semantics::of(role)
+    };
+    let names = [
+        "group",
+        "banner",
+        "navigation",
+        "main",
+        "complementary",
+        "contentinfo",
+        "article",
+        "section",
+        "form",
+        "search",
+        "namedgroup",
+        "h2",
+        "list",
+        "listitem",
+        "scrollarea",
+        "drawing",
+        "dialog",
+        "alertdialog",
+        "button",
+        "link",
+        "checkbox",
+        "radiogroup",
+        "radio",
+        "switch",
+        "tablist",
+        "tab",
+        "tabpanel",
+        "menu",
+        "menubar",
+        "menuitem",
+        "menuitemcheckbox",
+        "menuitemradio",
+        "listbox",
+        "option",
+        "slider",
+        "spinbutton",
+        "textbox",
+        "multilinetextbox",
+        "combobox",
+        "disclosure",
+        "progressbar",
+        "tree",
+        "treeitem",
+        "treegrid",
+        "grid",
+        "table",
+        "row",
+        "rowgroup",
+        "gridcell",
+        "cell",
+        "columnheader",
+        "toolbar",
+        "splitter",
+        "status",
+        "log",
+        "alert",
+        "separator",
+        "label",
+        "keyboardinput",
+    ];
+    let roles = names
+        .into_iter()
+        .map(|name| Role::parse(name).unwrap())
+        .chain([Role::EditableComboBox, Role::TreeRow]);
+    for role in roles {
+        let frame = describe_frame(
+            &[open(1, everything(role.clone())), DrawCommand::PopElement],
+            None,
+            &mut Fixed,
+            false,
+        );
+        let node = only_box(&frame);
+        let written = node.described.attributes(node.key);
+        let carried = |name: &str| {
+            written
+                .iter()
+                .find(|(written, _)| *written == name)
+                .and_then(|(_, value)| value.as_deref())
+        };
+        let aria = carried("role").unwrap_or(role_of_tag(node.tag));
+        for (attribute, allowed) in ALLOWED_ON {
+            assert!(
+                carried(attribute).is_none() || allowed.contains(&aria),
+                "{role:?} is written as `{aria}`, which may not carry `{attribute}`"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_main_region_of_a_surface_drawn_in_another_is_a_section_there() {
+    let screen = vec![open(1, Semantics::of(Role::Main)), DrawCommand::PopElement];
+    let alone = describe_frame(&screen, None, &mut Fixed, false);
+    assert_eq!(only_box(&alone).tag, "main");
+    let inside = describe_frame(&framed(screen), None, &mut Fixed, false);
+    let holder = only_box(&inside);
+    assert_eq!(children(holder)[0].tag, "section");
 }

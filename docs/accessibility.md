@@ -764,7 +764,7 @@ already has them.
 
 | Target | While a modal layer is up |
 | --- | --- |
-| Browser, document (`web-dom`) | `inert` on every box of the surface beside the layer, the control it was opened from and the live regions, written as high up as it can go: the page's outermost box, or the boxes beside the path down to them. Inside a live region only its controls go inert. A `dialog` or an `alertdialog` inside the layer says `aria-modal="true"`. Both go when it closes. A layer in a surface drawn inside a frame shuts out only that surface, since each surface holds its own keyboard. |
+| Browser, document (`web-dom`) | `inert` on every box of the surface beside the layer, the control it was opened from and the live regions, written as high up as it can go: the page's outermost box, or the boxes beside the path down to them. Inside a live region only its controls go inert. A scrolling box on that path, which cannot be inert, stops scrolling where it is (`overflow:hidden`). A `dialog` or an `alertdialog` inside the layer says `aria-modal="true"`. Both go when it closes. A layer in a surface drawn inside a frame shuts out only that surface, since each surface holds its own keyboard. |
 | Desktop | The controls behind it were already left out of the AccessKit tree; the text and the named boxes behind it are left out too, but for those inside a live region, and a dialog inside it, an alert dialog (AccessKit `AlertDialog`) as much as any other, is AccessKit `modal`. |
 | Terminal | The reading is the same snapshot, so what is behind it is not in the reading, but for what a live region says. |
 

@@ -15,7 +15,7 @@ use std::sync::Arc;
 use geometry_core::{Insets, Rect, Transform};
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
 use platform_core::{
-    AccessId, AccessNode, Axis, Destination, Direction, HasPopup, HeadingLevel, NumericValue,
+    AccessId, AccessNode, Axis, Destination, Direction, Fact, HasPopup, HeadingLevel, NumericValue,
     Positioning, SetPosition, SortDirection,
 };
 use renderer_core::{
@@ -384,6 +384,23 @@ pub(crate) struct Described {
 }
 
 impl Described {
+    /// This without whatever a box of `role` [cannot say](Role::takes): an attribute its element may not carry.
+    fn kept_to(self, role: &Role) -> Self {
+        Self {
+            descendant_box: self.descendant_box.filter(|_| role.takes(Fact::Cursor)),
+            active_descendant: self.active_descendant.filter(|_| role.takes(Fact::Cursor)),
+            expanded: self.expanded.filter(|_| role.takes(Fact::Expanded)),
+            multiselectable: self.multiselectable && role.takes(Fact::Multiselectable),
+            orientation: self.orientation.filter(|_| role.takes(Fact::Orientation)),
+            sort: self.sort.filter(|_| role.takes(Fact::Sort)),
+            required: self.required && role.takes(Fact::Required),
+            readonly: self.readonly && role.takes(Fact::ReadOnly),
+            value: self.value.filter(|_| role.takes(Fact::Range)),
+            value_text: self.value_text.filter(|_| role.takes(Fact::Range)),
+            ..self
+        }
+    }
+
     /// Every attribute this speaks for, in the order an element is given them, with `None` for one the element has to be without. Removing matters as much as setting: a box that stops being a link keeps sending the reader somewhere until the `href` goes.
     pub(crate) fn attributes(&self, key: BoxKey) -> Vec<(&'static str, Option<String>)> {
         // An `<img>` is named by its `alt`, and an empty one is how it says it is decoration.
@@ -946,7 +963,7 @@ fn controlling(nodes: &[Node], found: &mut Vec<Controlling>) {
     }
 }
 
-/// Makes inert whatever the topmost modal layer of each surface shuts out, as Telar's focus shuts Tab out of it: everything the surface draws but the layer, the control it was opened from and every live region, which stay with every box they are in, the rest taking `inert` as high up as it can; only the controls inside a live region go inert. A dialog inside the layer says it is modal.
+/// Makes inert whatever the topmost modal layer of each surface shuts out, as Telar's focus shuts Tab out of it: everything the surface draws but the layer, the control it was opened from and every live region, which stay with every box they are in, the rest taking `inert` as high up as it can; only the controls inside a live region go inert, and what scrolls around any of these [holds still](hold_still). A dialog inside the layer says it is modal.
 ///
 /// The topmost layer is the last drawn, which is the one the keyboard is held in: a list a field inside a dialog opened shuts the dialog out too.
 fn shut_out_behind_modal_layers(roots: &mut [Node]) {
@@ -1025,7 +1042,8 @@ fn shut_out(
         }
         match &mut node.content {
             Content::Children { children, .. } if holds_any(children, kept) => {
-                shut_out(children, kept, in_layer)
+                shut_out(children, kept, in_layer);
+                hold_still(node);
             }
             _ => node.described.inert = true,
         }
@@ -1037,8 +1055,16 @@ fn announces(node: &BoxNode) -> bool {
     node.described.live.is_some_and(|live| live != "off")
 }
 
+/// Keeps a box a modal layer shuts out, and that is not inert for what it holds, from scrolling: no key reaches it and the layer covers it, so a document would offer a scroll nobody can use. It stays where it was scrolled to.
+fn hold_still(node: &mut BoxNode) {
+    if node.scrolls {
+        paint::declare(&mut node.style, "overflow", "hidden");
+    }
+}
+
 /// Makes inert the controls inside a live region a modal layer shuts out, and nothing else of it: what it says is still announced, and what it offers is out of reach with the rest of the page.
 fn shut_out_stops(node: &mut BoxNode) {
+    hold_still(node);
     let Content::Children { children, .. } = &mut node.content else {
         return;
     };
@@ -1536,9 +1562,13 @@ impl Walk<'_> {
     }
 
     fn push(&mut self, element: &Element) {
+        let role = match self.surfaces.is_empty() {
+            true => element.semantics.role.clone(),
+            false => element.semantics.role.clone().inside_another_screen(),
+        };
         let tag = match element.picture {
             Some(_) => "img",
-            None => tag_of(&element.semantics.role),
+            None => tag_of(&role),
         };
         let key = self.key(element.id.0);
         let fixed = element.fixed_at.map(|at| match at {
@@ -1555,7 +1585,7 @@ impl Walk<'_> {
             self.surface.hold_document_scroll(element.id);
         }
         let scrolls = element.scrolls && !primary;
-        let drawing = matches!(element.semantics.role, Role::Drawing) && element.picture.is_none();
+        let drawing = role == Role::Drawing && element.picture.is_none();
         let mut style = String::new();
         if let Some(picture) = &element.picture {
             paint::declare(&mut style, "display", "block");
@@ -1571,7 +1601,7 @@ impl Walk<'_> {
             // An `<svg>` is inline by default, reserving a descender's worth of space under it that the box it stands in never asked for. The declarations follow, so a box that wants another display still gets it.
             paint::declare(&mut style, "display", "block");
         }
-        if element.semantics.role.is_control() {
+        if role.is_control() {
             style.push_str(UNSELECTABLE);
         }
         style.push_str(&element.layout);
@@ -1649,12 +1679,12 @@ impl Walk<'_> {
         let mut node = BoxNode {
             key,
             tag,
-            role: element.semantics.role.clone(),
+            described: describe(element, &role, tag, self.links()),
+            role,
             layer: element.semantics.layer,
             scrolls,
             primary,
             style: String::new(),
-            described: describe(element, tag, self.links()),
             spoken: None,
             utterance: element.semantics.utterance,
             picture: element
@@ -2126,18 +2156,17 @@ fn piece(painted: Painted) -> PaintNode {
 /// Says what the box is, in whatever way the element it became does not already say it.
 ///
 /// A `<nav>` needs no `role="navigation"` — it *is* one, and duplicating it is noise a reader has to step over. Only the roles with no element of their own carry the attribute.
-fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Described {
+fn describe(element: &Element, role: &Role, tag: &'static str, links: SurfaceLinks) -> Described {
     let semantics = &element.semantics;
     let label = semantics.label.as_deref();
-    let role = element_role(&semantics.role, tag, label.is_some());
     let picture = tag == "img";
-    let decoration = !semantics.hidden && is_decoration(&semantics.role, label.is_some(), picture);
+    let decoration = !semantics.hidden && is_decoration(role, label.is_some(), picture);
     let hidden = semantics.hidden || decoration;
     // An `<a>` without an `href` is no link, which is what a disabled one has to be.
-    let link = semantics.role.link().filter(|_| !semantics.disabled);
+    let link = role.link().filter(|_| !semantics.disabled);
     let destination = link.and_then(|link| link.destination.as_ref());
     Described {
-        role,
+        role: element_role(role, tag, label.is_some()),
         label: label.map(str::to_string),
         description: semantics.description.as_deref().map(str::to_string),
         link: destination.map(platform_core::address_of),
@@ -2159,26 +2188,25 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         live: semantics.aria_live(),
         toggled: semantics
             .toggled
-            .and_then(|state| Some((semantics.role.toggle_kind()?, state))),
+            .and_then(|state| Some((role.toggle_kind()?, state))),
         current: semantics
             .current_kind()
-            .filter(|_| link.is_some() || semantics.role.link().is_none()),
+            .filter(|_| link.is_some() || role.link().is_none()),
         value: semantics.value.as_ref().and_then(Value::reading),
         value_text: semantics
             .value
             .as_ref()
             .and_then(Value::text)
-            .filter(|_| semantics.role.is_range())
             .map(str::to_string),
         orientation: semantics.orientation,
         expanded: semantics.expanded,
-        checked: semantics.checked.filter(|_| semantics.role.checks_apart()),
+        checked: semantics.checked.filter(|_| role.checks_apart()),
         has_popup: semantics.has_popup,
         keyboard_shortcut: semantics.keyboard_shortcut.as_deref().map(str::to_string),
         role_description: semantics.role_description.as_deref().map(str::to_string),
         position: semantics
             .position
-            .and_then(|position| Some((semantics.role.positioning()?, position))),
+            .and_then(|position| Some((role.positioning()?, position))),
         row_count: None,
         sort: semantics.sort,
         multiselectable: semantics.multiselectable,
@@ -2189,7 +2217,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         described_box: semantics.described_by,
         controls: None,
         is_controlled: false,
-        names_controlled: semantics.role.names_what_it_controls(semantics.has_popup),
+        names_controlled: role.names_what_it_controls(semantics.has_popup),
         labeled_by: None,
         is_labeling: false,
         disabled: semantics.disabled,
@@ -2199,10 +2227,11 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         busy: semantics.busy,
         focused: semantics.focused,
         focused_run: element.links.and_then(|links| links.focused),
-        control: semantics.role.is_control(),
+        control: role.is_control(),
         focusable: semantics.focusable,
         picture,
     }
+    .kept_to(role)
 }
 
 /// What a node of an accessibility snapshot is, as the attributes that say so, for an element that stands in for the node rather than draws it: the words [`describe`] gives a box of the same role and state.
@@ -2249,7 +2278,6 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
             .value
             .as_ref()
             .and_then(Value::text)
-            .filter(|_| node.role.is_range())
             .map(str::to_string),
         orientation: node.orientation,
         expanded: node.expanded,
@@ -2284,6 +2312,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         focusable: None,
         picture: false,
     }
+    .kept_to(&node.role)
 }
 
 /// The words an element standing for a node holds as its own text rather than in an attribute: static text is named by what it says, and a field or a select is read by the text inside it as its value, as a document reads one.
