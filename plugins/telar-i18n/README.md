@@ -13,7 +13,7 @@ against the same public API an application's own code uses.
 
 ```toml
 # Cargo.toml
-telar-i18n = "0.2.4"
+telar-i18n = "0.2.5"
 ```
 
 ## Plural rules

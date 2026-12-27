@@ -8,7 +8,7 @@ pays for it.
 
 ```toml
 [dependencies]
-telar-grammars = "0.2.4"
+telar-grammars = "0.2.5"
 ```
 
 ```rsx

@@ -6,7 +6,7 @@
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-components = { version = "0.2.4", features = ["icons"] }
+//! telar-components = { version = "0.2.5", features = ["icons"] }
 //!
 //! # telar.toml
 //! [telar]

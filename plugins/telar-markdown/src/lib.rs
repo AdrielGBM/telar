@@ -28,7 +28,7 @@
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-markdown = "0.2.4"
+//! telar-markdown = "0.2.5"
 //!
 //! # telar.toml
 //! [telar]

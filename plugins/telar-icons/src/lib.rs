@@ -4,7 +4,7 @@
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-icons = "0.2.4"
+//! telar-icons = "0.2.5"
 //!
 //! # telar.toml
 //! [telar]
