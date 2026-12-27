@@ -94,8 +94,8 @@ name = "title"
 path = "src/title.test.rs"
 
 [[test]]
-name = "page_hidden"
-path = "src/page_hidden.test.rs"
+name = "lifecycle"
+path = "src/lifecycle.test.rs"
 
 [[test]]
 name = "idle"

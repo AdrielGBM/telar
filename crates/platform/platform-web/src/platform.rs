@@ -5,7 +5,7 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Delivery, Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError,
+    Connection, Delivery, Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError,
     PointerSource, PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
@@ -25,6 +25,8 @@ reactive_local::dropless_thread_local! {
     static FRAME: ManuallyDrop<RefCell<Frame>> = const { ManuallyDrop::new(RefCell::new(Frame { scheduled: false, callback: None, timeout: None, wake: None, host: None, idle: false })) };
     // The pointer that went down and where, until it travels far enough to be a drag or comes back up.
     static PRESSED: std::cell::Cell<Option<(i32, f32, f32)>> = const { std::cell::Cell::new(None) };
+    // Whether the page went while a turn was running, whose end the app is told of it at.
+    static LEAVING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     // The safe area last reported, so a resize that leaves it where it was reports nothing.
     static SAFE_AREA: std::cell::Cell<Option<geometry_core::Insets>> = const { std::cell::Cell::new(None) };
     // The key each physical key (its DOM `code`) went down as, so its `keyup` names that key whatever the layout reads it as by then.
@@ -82,6 +84,7 @@ trait PageHandler {
     fn about_to_wait(&mut self) -> Option<web_time::Instant>;
     fn take_exit_request(&mut self) -> bool;
     fn on_suspend(&mut self);
+    fn on_leaving(&mut self);
 }
 
 impl<H: EventHandler<WebWindow>> PageHandler for H {
@@ -107,6 +110,10 @@ impl<H: EventHandler<WebWindow>> PageHandler for H {
 
     fn on_suspend(&mut self) {
         EventHandler::on_suspend(self);
+    }
+
+    fn on_leaving(&mut self) {
+        EventHandler::on_leaving(self);
     }
 }
 
@@ -298,13 +305,19 @@ impl Platform for WebPlatform {
             window.now(),
             &window,
         );
-        handler.on_event(
+        for reported in [
             Event::PointerHoverChanged {
                 hover: crate::hover::read(),
             },
-            window.now(),
-            &window,
-        );
+            Event::AppAttentionChanged {
+                attention: crate::lifecycle::read_attention(),
+            },
+            Event::ConnectionChanged {
+                connection: crate::lifecycle::read_connection(),
+            },
+        ] {
+            handler.on_event(reported, window.now(), &window);
+        }
         let resumed = handler.on_resume(&window);
         handler.about_to_wait();
         if !resumed {
@@ -313,6 +326,7 @@ impl Platform for WebPlatform {
             ));
         }
 
+        LEAVING.set(false);
         APP.with(|app| {
             *app.borrow_mut() = Some(App {
                 handler: Box::new(handler),
@@ -524,7 +538,57 @@ fn install_listeners(
         }));
     }
 
+    listeners.push(listen(
+        &dom::document().into(),
+        "visibilitychange",
+        true,
+        |event| {
+            push_attention(&event);
+            if dom::document().hidden() {
+                leave();
+            }
+        },
+    ));
+    // A page the browser kept and shows again tells of it here, and in some browsers only here.
+    listeners.push(listen(&viewport, "pageshow", true, |event| {
+        push_attention(&event)
+    }));
+    listeners.push(listen(&viewport, "pagehide", true, |_| leave()));
+    for (name, connection) in [
+        ("online", Connection::Online),
+        ("offline", Connection::Offline),
+    ] {
+        listeners.push(listen(&viewport, name, true, move |event| {
+            push(
+                [Event::ConnectionChanged { connection }],
+                crate::time::event_instant(&event),
+            )
+        }));
+    }
+
     listeners
+}
+
+fn push_attention(event: &web_sys::Event) {
+    push(
+        [Event::AppAttentionChanged {
+            attention: crate::lifecycle::read_attention(),
+        }],
+        crate::time::event_instant(event),
+    );
+}
+
+/// Tells the app the page may not run again, now rather than in the next turn, which a hidden page may never be given. What is queued is heard first, so what a person did last is in what the app writes.
+fn leave() {
+    if QUEUE.with(|queue| !queue.borrow().is_empty()) {
+        turn();
+    }
+    let Some(mut app) = APP.with(|app| app.borrow_mut().take()) else {
+        LEAVING.set(true);
+        return;
+    };
+    app.handler.on_leaving();
+    APP.with(|slot| *slot.borrow_mut() = Some(app));
 }
 
 fn push_preferences(event: &web_sys::Event) {
@@ -840,10 +904,14 @@ fn turn() {
         .min();
 
     if app.handler.take_exit_request() {
+        app.handler.on_leaving();
         app.handler.on_suspend();
         return;
     }
 
+    if LEAVING.take() {
+        app.handler.on_leaving();
+    }
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     if let Some(wait) = next_turn {
         request_turn_after(wait);
