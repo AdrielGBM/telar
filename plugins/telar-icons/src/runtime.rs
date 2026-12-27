@@ -18,6 +18,15 @@ pub(crate) fn resolve(id: &str) -> Option<Glyph> {
     None
 }
 
+/// Says once that `id`, given a width or a unit for its strokes, has none for it to change.
+pub(crate) fn warn_no_strokes(id: &str) {
+    warn_once(&format!("{id} strokes"), || {
+        format!(
+            "icon `{id}` is given how to draw its strokes, but every shape of it is filled or it is drawn as pixels, so it is drawn as it is"
+        )
+    });
+}
+
 /// Logs `message` the first time `id` is the subject of one, so a frame that redraws a missing icon sixty times a second says it once.
 fn warn_once(id: &str, message: impl FnOnce() -> String) {
     use std::collections::HashSet;

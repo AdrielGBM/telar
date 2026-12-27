@@ -47,6 +47,32 @@ decided when the icon is resolved, baked or at run time:
 `color:` tints a palette icon too, as a silhouette: the renderer tints flat, drawing every paint of the artwork in
 the one color, so an icon mixing `currentColor` with fixed colors is not partly recolored.
 
+`stroke_width:` sets the width of every stroke of an icon drawn in them, in the units its set draws it in: in a set
+drawn at 2 in a box of 24, `stroke_width:1` is half the weight at any `icon_size`. `stroke_in_pixels:true` reads that
+width, or the icon's own when none is given, in px instead: the stroke keeps it whatever size the icon is drawn at.
+
+```rsx
+icon name:"lucide:settings" icon_size:16 stroke_width:1 stroke_in_pixels:true
+```
+
+A theme sets both once for every icon by supplying `IconTokens` as an extension, and an icon that sets its own is drawn
+with it instead:
+
+```rust
+#[derive(ThemeTokens)]
+pub struct AppTheme {
+    // …
+    #[theme(extension)]
+    pub icons: telar_icons::IconTokens,
+}
+
+let icons = telar_icons::IconTokens { stroke_width: Some(1.5), stroke_in_pixels: Some(true) };
+```
+
+An icon drawn in filled shapes, or one drawn as pixels for a filter or a mask, has no stroke to change and is drawn as
+it is: the bake warns on the line that sets either on a literal id, and an id only known as the application runs says
+so once in its log. A theme's own width warns of nothing, since it is for the icons that have one.
+
 ## Bare names
 
 An id names its set unless `default_set` names the one a bare name is read in:

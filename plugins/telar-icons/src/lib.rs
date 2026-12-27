@@ -27,6 +27,12 @@
 //!
 //! [`icon()`] draws one icon in a square box of `icon_size` px, the theme's `icon_size` when unset. A monochrome icon takes the color of the text around it from the cascade, so it follows a `color:` on its row, a theme switch and a hover state like the text beside it; `color:` sets one instead. Which icons are monochrome is Iconify's answer, decided when the icon is resolved: every icon of a set whose `info` declares `palette: false`, none of a set that declares `palette: true` — so a brand logo drawn in one color keeps it — and, for a set that declares neither, such as a folder of your own SVGs, an icon that paints in `currentColor`. Draw your own monochrome artwork in `currentColor`. A palette icon keeps its own colors unless `color:` is given, which draws it as a silhouette: the renderer tints flat, every paint of the artwork in the one color, so it never maps only the `currentColor` parts. It is decoration to a screen reader, skipped, unless `a11y_label:` names it, which makes it a picture by that name: name the icon that is the only thing saying something, such as a button with no text.
 //!
+//! `stroke_width:` widens or thins the strokes of an icon drawn in them, in the units its set draws it in, and `stroke_in_pixels:true` reads that width in px instead, the same at any `icon_size`. A theme sets both once for every icon with [`IconTokens`], supplied as a `#[theme(extension)]` field. An icon drawn in filled shapes, or as pixels, has no stroke to change: it is drawn as it is, and the bake warns on the line that sets one of the two on it.
+//!
+//! ```rsx
+//! icon name:"lucide:settings" icon_size:16 stroke_width:1 stroke_in_pixels:true
+//! ```
+//!
 //! A widget that draws an icon into a shape of its own, rather than placing the tag, reads the artwork an id stands for with [`artwork()`] and tints and fits it itself: the catalog's drawn marks do, where a theme maps one to an icon.
 //!
 //! # Baked by default
@@ -88,7 +94,7 @@ mod icon;
 mod licenses;
 mod runtime;
 
-pub use icon::{IconProps, artwork, icon};
+pub use icon::{IconProps, IconTokens, artwork, icon};
 pub use licenses::licenses;
 #[cfg(feature = "runtime")]
 pub use runtime::RuntimeIcons;

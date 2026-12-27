@@ -236,3 +236,116 @@ fn the_artwork_of_a_baked_id_is_what_the_bake_stored() {
 fn an_id_nothing_resolves_has_no_artwork() {
     assert!(artwork(&IconName::from("demo:unbaked")).is_none());
 }
+
+const STROKED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 12h14"/></svg>"#;
+
+#[derive(Clone, telar::ThemeTokens)]
+#[theme(default(
+    on_primary,
+    radius,
+    spacing,
+    icon_size,
+    muted,
+    scrollbar,
+    ink,
+    surface,
+    surface_alt,
+    border,
+    success,
+    warning,
+    error,
+    on_error,
+    info,
+    highlight_low,
+    highlight_med,
+    highlight_high
+))]
+struct IconTheme {
+    primary: Color,
+    #[theme(extension)]
+    icons: IconTokens,
+}
+
+/// The width of the one stroke `props` draws.
+fn stroke_drawn(props: IconProps) -> f32 {
+    let laid = lay_out(icon(props).unwrap(), Color::RED);
+    let widths: Vec<f32> = laid
+        .tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { style, .. } => Some(style.stroke?.width),
+            _ => None,
+        })
+        .collect();
+    let [width] = widths.as_slice() else {
+        panic!("one stroke expected: {widths:?}");
+    };
+    *width
+}
+
+#[test]
+fn a_stroke_width_is_in_the_units_the_icon_is_drawn_in() {
+    reset_layout_runtime();
+    let of = |size: f32| IconProps::props().name(baked(STROKED)).icon_size(size);
+    assert_eq!(stroke_drawn(of(12.0).build()), 1.0);
+    assert_eq!(stroke_drawn(of(12.0).stroke_width(1.0).build()), 0.5);
+    assert_eq!(stroke_drawn(of(48.0).stroke_width(1.0).build()), 2.0);
+}
+
+#[test]
+fn a_stroke_in_pixels_keeps_its_width_at_every_size() {
+    reset_layout_runtime();
+    for size in [12.0, 24.0, 48.0] {
+        let of = || {
+            IconProps::props()
+                .name(baked(STROKED))
+                .icon_size(size)
+                .stroke_in_pixels(true)
+        };
+        assert_eq!(stroke_drawn(of().build()), 2.0, "its own, at {size}");
+        assert_eq!(
+            stroke_drawn(of().stroke_width(1.5).build()),
+            1.5,
+            "at {size}"
+        );
+    }
+}
+
+#[test]
+fn a_theme_draws_every_icon_with_its_stroke_and_an_icon_with_its_own() {
+    reset_layout_runtime();
+    telar::set_theme(IconTheme {
+        primary: Color::RED,
+        icons: IconTokens {
+            stroke_width: Some(1.0),
+            stroke_in_pixels: Some(true),
+        },
+    });
+    let of = || IconProps::props().name(baked(STROKED)).icon_size(48.0);
+    assert_eq!(stroke_drawn(of().build()), 1.0);
+    assert_eq!(stroke_drawn(of().stroke_width(3.0).build()), 3.0);
+    assert_eq!(stroke_drawn(of().stroke_in_pixels(false).build()), 2.0);
+}
+
+#[test]
+fn a_stroke_width_leaves_an_icon_drawn_in_fills_as_it_is() {
+    reset_layout_runtime();
+    let drawn = |props: IconProps| {
+        let laid = lay_out(icon(props).unwrap(), Color::RED);
+        let commands = laid.tree.commands();
+        let paths = commands
+            .iter()
+            .filter(|command| matches!(command, DrawCommand::Path { .. }));
+        paths.cloned().collect::<Vec<_>>()
+    };
+    let plain = drawn(IconProps::props().name(baked(MONOTONE)).build());
+    let asked = drawn(
+        IconProps::props()
+            .name(baked(MONOTONE))
+            .stroke_width(4.0)
+            .build(),
+    );
+    assert_eq!(plain.len(), 1);
+    assert_eq!(plain, asked);
+}
