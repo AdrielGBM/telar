@@ -45,9 +45,9 @@ element group
                       element group
                         element group
                           element group
-                            rect 16,39 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                            rect 16,52 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                             element drawing
-                              matrix 1,0,0,1,20,43
+                              matrix 1,0,0,1,20,56
                                 matrix 1,0,0,1,0,0
                                   path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
                                 end
@@ -62,7 +62,7 @@ element group
                     element group
                       element group
                         element group
-                          matrix 1,0,0,1,40,38
+                          matrix 1,0,0,1,40,50
                             text 0,0 119x16.8 "Sign the builds" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..15[]
                           end
                         end

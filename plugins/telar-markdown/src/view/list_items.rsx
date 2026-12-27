@@ -7,7 +7,7 @@ use std::rc::Rc;
 use telar::{Binding, BorderRadius, ControlSize};
 use telar_components::{CheckboxProps, checkbox, metrics};
 
-/// The items of a list, each after its mark: a number, a bullet, or the box to tick of a task.
+/// The items of a list, each after its mark: a number, a bullet, or the box to tick of a task, whose item then stands as tall as the box's control, so one is never pressed for the next.
 pub(crate) struct Props {
     /// The number of the first, for a list that is numbered.
     #[props(into)]
@@ -54,6 +54,7 @@ let mark_width = {
         None => FIGURE + POINT,
     })
 };
+let ticks = drawing.on_task.is_some();
 let tick = {
     let on_task = drawing.on_task;
     move |task: Option<TaskMarker>| {
@@ -66,11 +67,11 @@ let tick = {
 [view]
 col role:list align:stretch min_width:0 gap:(if $loose { $tokens.gap() } else { $tokens.item_gap() })
     for (index, item) in $items key item.id
-        row role:listitem positioned:(place(depth, $index, items.with(Vec::len))) align:start min_width:0 gap:(metrics::gap_md(ControlSize::Regular))
+        row role:listitem min_height:(if $item.task.is_some() && ticks { metrics::control_height(ControlSize::Regular) } else { 0.0 }) positioned:(place(depth, $index, items.with(Vec::len))) align:start min_width:0 gap:(metrics::gap_md(ControlSize::Regular))
             if $item.task.is_some()
                 row height:1lh align:center shrink:0
                     checkbox label:(first_words(&$item.blocks).unwrap_or_else(|| strings::text(strings::TASK))) label_hidden:true
-                            selected:(ticked(move || item.get().task)) disabled:(drawing.on_task.is_none())
+                            selected:(ticked(move || item.get().task)) disabled:(!ticks)
                             on_toggle:(move |_| tick(item.peek().task))
             else if let Some(first) = $first
                 row min_width:($mark_width)em justify:end shrink:0 a11y:hidden selectable:false
