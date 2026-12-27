@@ -34,6 +34,5 @@ fn vs_main(
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if apply_clip_sdf(in.world_pos) { discard; }
-    return textureSample(image_texture, image_sampler, in.uv);
+    return textureSample(image_texture, image_sampler, in.uv) * clip_coverage(in.world_pos);
 }

@@ -45,7 +45,6 @@ fn vs_main(in: VertexInput) -> VertexOutput {
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if apply_clip_sdf(in.world_pos) { discard; }
     let fd = fill_data[in.fill_index];
     let grad_colors = array<vec4<f32>, 8>(
         fd.grad_colors_0,
@@ -74,5 +73,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         discard;
     }
     // Premultiplied output required by PREMULTIPLIED_ALPHA_BLENDING.
-    return vec4<f32>(color.rgb * color.a, color.a);
+    return vec4<f32>(color.rgb * color.a, color.a) * clip_coverage(in.world_pos);
 }

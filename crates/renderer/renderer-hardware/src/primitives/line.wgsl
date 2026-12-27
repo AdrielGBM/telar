@@ -142,10 +142,9 @@ fn line_coverage(in: VertexOutput) -> f32 {
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if apply_clip_sdf(in.screen_pos) { discard; }
     let color = line_paint(in);
     let alpha = line_coverage(in) * color.a;
     if alpha < 0.001 { discard; }
     // Premultiplied output required by PREMULTIPLIED_ALPHA_BLENDING.
-    return vec4<f32>(color.rgb * alpha, alpha);
+    return vec4<f32>(color.rgb * alpha, alpha) * clip_coverage(in.screen_pos);
 }

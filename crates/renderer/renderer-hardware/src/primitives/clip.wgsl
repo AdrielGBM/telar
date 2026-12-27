@@ -19,10 +19,10 @@ fn sdf_clip_rounded_rect(world_pos: vec2<f32>, rect: vec4<f32>, radius: f32) -> 
     return length(max(p, vec2<f32>(0.0))) + min(max(p.x, p.y), 0.0) - radius;
 }
 
-// Whether the fragment falls outside the rounded clip in force, to be discarded.
-fn apply_clip_sdf(world_pos: vec2<f32>) -> bool {
+// How much of the fragment the rounded clip in force lets through: 1 inside, 0 outside, antialiased across the edge.
+fn clip_coverage(world_pos: vec2<f32>) -> f32 {
     if clip.radius > 0.0 {
-        return sdf_clip_rounded_rect(world_pos, clip.rect, clip.radius) > 0.5;
+        return smoothstep(0.5, -0.5, sdf_clip_rounded_rect(world_pos, clip.rect, clip.radius));
     }
-    return false;
+    return 1.0;
 }

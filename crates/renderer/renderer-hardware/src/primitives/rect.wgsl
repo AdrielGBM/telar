@@ -135,7 +135,6 @@ fn sdf_rounded_rect(p: vec2<f32>, b: vec2<f32>, radii: vec4<f32>) -> f32 {
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if apply_clip_sdf(in.world_pos) { discard; }
     let inst = instances[in.instance_index];
 
     let a = inst.transform_abcd.x;
@@ -272,5 +271,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // PREMULTIPLIED_ALPHA_BLENDING expects rgb already multiplied by alpha, or AA edges and shadow falloff leak full-brightness color.
     let final_rgb = main_rgb * main_a + shadow_rgb * shadow_a * (1.0 - main_a);
-    return vec4<f32>(final_rgb, final_a);
+    return vec4<f32>(final_rgb, final_a) * clip_coverage(in.world_pos);
 }

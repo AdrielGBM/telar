@@ -1238,6 +1238,79 @@ fn a_rounded_clip_keeps_its_corners_after_a_layer_inside_it() {
     gpu.assert_matches(&drawn_in_software(W, H, &cmds, clear), "the clip");
 }
 
+/// Whatever a rounded clip cuts, each primitive drawing in a pipeline of its own, is cut along a smooth edge, and nothing shows past it.
+#[test]
+fn a_rounded_clip_cuts_everything_along_a_smooth_edge() {
+    const W: u32 = 120;
+    const H: u32 = 120;
+    let clear = Color::WHITE;
+    let ink = Color::from_rgb_u8(40, 60, 220);
+    let all = Rect::new(0.0, 0.0, W as f32, H as f32);
+    let picture = ImageData::from_premultiplied(ink.to_rgba8().repeat(4), 2, 2)
+        .expect("the pixels fill the picture");
+    let contents = [
+        ("a box", filled(0.0, 0.0, W as f32, H as f32, ink)),
+        (
+            "a path",
+            DrawCommand::Path {
+                data: Arc::new(
+                    PathData::new()
+                        .move_to(Point::new(0.0, 0.0))
+                        .line_to(Point::new(W as f32, 0.0))
+                        .line_to(Point::new(W as f32, H as f32))
+                        .line_to(Point::new(0.0, H as f32))
+                        .close(),
+                ),
+                style: Arc::new(PathStyle {
+                    fill: Some(Paint::Solid(ink)),
+                    ..Default::default()
+                }),
+            },
+        ),
+        (
+            "a line",
+            DrawCommand::Line {
+                p1: Point::new(0.0, 60.0),
+                p2: Point::new(W as f32, 60.0),
+                style: Arc::new(Stroke::new(ink, 160.0)),
+            },
+        ),
+        (
+            "a picture",
+            DrawCommand::Image {
+                data: Arc::new(picture),
+                rect: all,
+                raster: Raster::Pixel,
+                fill: ImageFill::Stretch,
+            },
+        ),
+    ];
+    for (what, content) in contents {
+        let cmds = vec![
+            DrawCommand::PushClip {
+                rect: Rect::new(10.0, 10.0, 100.0, 100.0),
+                radius: BorderRadius::all(40.0),
+            },
+            content,
+            DrawCommand::PopClip,
+        ];
+        let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+            return;
+        };
+        let software = drawn_in_software(W, H, &cmds, clear);
+        let worst = gpu
+            .pixels
+            .iter()
+            .zip(&software.pixels)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max();
+        assert!(
+            worst < Some(48),
+            "{what}: a pixel is {worst:?} levels of 255 away from the software backend's"
+        );
+    }
+}
+
 /// `PushLayer::backdrop_blur` is a CSS blur radius and the blur pass takes a sigma, so the backdrop path has to convert between them — as the shadow path already does inside `ShadowLayout::compute`, and as the damage padding around a backdrop layer does in `renderer-core`. Painting the raw radius as a sigma spread the blur twice as far as the region repainted for it.
 ///
 /// An empty backdrop layer over the whole surface blurs the whole framebuffer and composites it back at full opacity, so the frame becomes its own blur and a hard white/black edge turns into the blur's step response. The thresholds bracket a sigma of 12 — radius 24 converted — against the 24 a raw radius would give: a Gaussian step edge reads `0.5 * erfc(d / (sigma * sqrt(2)))` at distance `d`, which is ~94/255 four pixels in either way, and ~0/255 thirty-six pixels in at sigma 12 against ~17/255 at sigma 24.
