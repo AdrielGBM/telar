@@ -270,6 +270,20 @@ for title in [
 }
 canvas.expect_accessible()?;
 
+[preview "Spaced and titled its own way" matrix:themes]
+col gap:24 width:360
+    card title:"Storage" title_scale:2.0 pad:28 gap:20 description:"42 GB of 100 GB in use."
+        checkbox label:"Keep every version" selected:(signal(true))
+        checkbox label:"Empty the trash each month" selected:(signal(false))
+    card title:"Backups" title_scale:1.0 pad:8 gap:4 description:"The last one ran on Monday."
+        checkbox label:"Back up over Wi-Fi alone" selected:(signal(true))
+        checkbox label:"Keep one of each month" selected:(signal(false))
+
+[play]
+canvas.expect(by_role(Role::Section).named("Storage"))?;
+canvas.expect(by_role(Role::Section).named("Backups"))?;
+canvas.expect_accessible()?;
+
 [preview "Untitled" matrix:themes]
 card width:320
     text "Version history keeps every save for 30 days."

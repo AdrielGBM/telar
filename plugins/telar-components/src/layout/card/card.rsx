@@ -56,6 +56,9 @@ pub struct Props {
     /// What the title is to a reader: the heading of the section the card is (the default), or plain words, the card no section, for what holds it to say what it is. A card pressed as a whole is a control named by its title either way.
     #[props(default)]
     pub title_kind: CardTitle,
+    /// How large the title is drawn, times the text around it, whatever its `heading_level`, which a reader hears unchanged: `title_scale:1.0` for a small tile that is still a section of the page. `None` (the default) is the size a [`heading`](crate::heading) of its level has ([`metrics::heading_scale`](crate::metrics::heading_scale)).
+    #[props(some, default)]
+    pub title_scale: Option<f32>,
     /// What the card is about, in a sentence, drawn quiet under its title, and what a reader hears the control described by when it is pressed as a whole. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
@@ -98,6 +101,12 @@ pub struct Props {
     /// Whether a card pressed as a whole is at work on its last press: a spinner in place of its icon or media, or before its title where it has neither, no press taken, and a reader told it is busy; it keeps its focus. Cannot be set with `to`: a link goes where it points rather than waiting on its press.
     #[props(into, default)]
     pub loading: Reactive<bool>,
+    /// Space between this card's frame and what it holds, and round its footer, in logical px, a `ghost` card's too. `None` (the default) is [`CardTokens::pad`] at the card's size, and none on a `ghost` card not pressed as a whole.
+    #[props(some, default)]
+    pub pad: Option<f32>,
+    /// Space between the rows this card holds, and between its title and the first of them, in logical px. `None` (the default) is [`metrics::gap_md`](crate::metrics::gap_md) between the rows and the closer [`metrics::gap_sm`](crate::metrics::gap_sm) under the title, at the card's size.
+    #[props(some, default)]
+    pub gap: Option<f32>,
     /// How large the card is drawn: its padding, the space between what it holds and its icon's tile, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and what it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -174,14 +183,22 @@ let fill = move || match variant {
     Variant::Solid | Variant::Soft => shared::surface_alt(),
     Variant::Outline | Variant::Ghost => Color::TRANSPARENT,
 };
-let pad = move |tokens: &CardTokens| match (variant, pressed) {
-    (Variant::Ghost, false) => 0.0,
-    _ => tokens.pad(size),
+let own_pad = props.pad;
+let pad = move |tokens: &CardTokens| match (own_pad, variant, pressed) {
+    (Some(pad), _, _) => pad,
+    (None, Variant::Ghost, false) => 0.0,
+    (None, _, _) => tokens.pad(size),
 };
+let gap = props.gap;
+let under_title = move || gap.unwrap_or_else(|| shared::gap_sm(size));
+let between_rows = move || gap.unwrap_or_else(|| shared::gap_md(size));
 let border_width = move |tokens: &CardTokens| if framed { tokens.border_width() } else { 0.0 };
 let tokens = memo(CardTokens::current);
 let heading_level = props.heading_level;
 let outlined = props.title_kind == CardTitle::Heading;
+let title_scale = props
+    .title_scale
+    .unwrap_or_else(|| shared::heading_scale(heading_level));
 let region = (props.title.is_some() && !pressed && outlined).then_some(Role::Section);
 let name = {
     let (title, named) = (props.title.clone(), region.is_some());
@@ -230,7 +247,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
             col
                 children cover
         if bodied
-            col grow:1 gap:(shared::gap_sm(size)) pad:(pad(&$tokens))
+            col grow:1 gap:(under_title()) pad:(pad(&$tokens))
                 if headed
                     row align:start gap:(shared::gap_md(size))
                         if let Some(icon) = props.icon.clone()
@@ -256,13 +273,13 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
                                             color:(if unavailable() { shared::muted() } else { title_ink($text.ink) })
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
-                                        text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
+                                        text "{$title}" font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
                                         if leaves()
                                             mark name:Mark::External size:size
                                 else if outlined
-                                    heading text:title level:heading_level shimmer:(running())
+                                    text "{$title}" role:(Role::Heading(heading_level)) font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
                                 else
-                                    text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
+                                    text "{$title}" font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
                             if let Some(description) = $props.description
                                 if pressed
                                     text "{$description}" color:(shared::muted()) a11y:hidden
@@ -273,7 +290,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                             row shrink:0 gap:(shared::gap_sm(size))
                                 children action
                 if props.children.is_handed()
-                    col gap:(shared::gap_md(size))
+                    col gap:(between_rows())
                         children body
         if props.footer.is_handed()
             row justify:end align:center wrap gap:(shared::gap_md(size)) pad:(pad(&$tokens))

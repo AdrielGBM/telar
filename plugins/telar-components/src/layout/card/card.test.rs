@@ -1,4 +1,5 @@
-use telar::{Children, ComponentList, DrawCommand, Role};
+use telar::testing::{Scoped, lay_out, scoped};
+use telar::{Children, ComponentList, DrawCommand, HeadingLevel, Role, Variant};
 
 use crate::{ButtonProps, CardProps, CardTitle, CardTokens, button, card};
 
@@ -19,7 +20,7 @@ fn mounted() -> ComponentList {
     crate::test_support::fresh_layout_runtime();
     let content = Children::one(|| button(ButtonProps::props().label("Upgrade").build()));
     let item = card(CardProps::props().children(content).build()).unwrap();
-    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    lay_out(item.layout_node(), 300.0, 200.0);
     ComponentList::new(item)
 }
 
@@ -37,7 +38,7 @@ fn a_titled_card_is_a_section_named_by_its_title() {
     crate::test_support::fresh_layout_runtime();
     let content = Children::one(|| button(ButtonProps::props().label("Upgrade").build()));
     let item = card(CardProps::props().title("Plan").children(content).build()).unwrap();
-    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    lay_out(item.layout_node(), 300.0, 200.0);
     let tree = ComponentList::new(item);
     let nodes = telar::inspect::snapshot(&tree.commands());
     let read: Vec<(Role, &str, Option<usize>)> = nodes
@@ -68,7 +69,7 @@ fn a_card_with_a_plain_title_is_no_section_and_its_title_no_heading() {
             .build(),
     )
     .unwrap();
-    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    lay_out(item.layout_node(), 300.0, 200.0);
     let tree = ComponentList::new(item);
     let nodes = telar::inspect::snapshot(&tree.commands());
     let read: Vec<(Role, &str)> = nodes
@@ -92,7 +93,7 @@ fn a_card_s_title_takes_the_heading_level_it_is_given() {
             .build(),
     )
     .unwrap();
-    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    lay_out(item.layout_node(), 300.0, 200.0);
     let tree = ComponentList::new(item);
     let nodes = telar::inspect::snapshot(&tree.commands());
     let headings: Vec<(Role, &str)> = nodes
@@ -133,7 +134,7 @@ fn a_call_can_make_a_titled_card_an_article() {
     let item = card(CardProps::props().title("Release notes").build())
         .unwrap()
         .a11y_role(Role::Article);
-    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    lay_out(item.layout_node(), 300.0, 200.0);
     let tree = ComponentList::new(item);
     let nodes = telar::inspect::snapshot(&tree.commands());
     assert_eq!(nodes[0].role, Role::Article, "{nodes:?}");
@@ -141,7 +142,7 @@ fn a_call_can_make_a_titled_card_an_article() {
 }
 
 fn read_controls(item: Box<dyn telar::LayoutItem>) -> Vec<(Role, String)> {
-    telar::testing::lay_out(item.layout_node(), 320.0, 240.0);
+    lay_out(item.layout_node(), 320.0, 240.0);
     let tree = ComponentList::new(item);
     telar::inspect::snapshot(&tree.commands())
         .into_iter()
@@ -238,7 +239,7 @@ fn the_hover_wash_is_laid_over_a_card_s_fill_and_stands_alone_where_it_has_none(
 fn read_title(props: CardProps) -> telar::AccessNode {
     crate::test_support::fresh_layout_runtime();
     let item = card(props).unwrap();
-    telar::testing::lay_out(item.layout_node(), 320.0, 240.0);
+    lay_out(item.layout_node(), 320.0, 240.0);
     let tree = ComponentList::new(item);
     telar::inspect::snapshot(&tree.commands())
         .into_iter()
@@ -288,7 +289,7 @@ fn tile_sides(
     crate::test_support::fresh_layout_runtime();
     let tree = telar::testing::scoped(|| {
         let item = build().unwrap();
-        telar::testing::lay_out(item.layout_node(), 400.0, 400.0);
+        lay_out(item.layout_node(), 400.0, 400.0);
         ComponentList::new(item)
     });
     tree.commands()
@@ -344,4 +345,67 @@ fn a_theme_s_tile_sets_the_icon_of_a_card_a_control_card_and_an_empty_state_alik
     });
     assert!(control.contains(&44.0), "{control:?}");
     telar::set_theme(Tiled(crate::TileTokens::default()));
+}
+
+/// A titled card holding two buttons, laid out 300 px wide.
+fn two_rows(amend: impl FnOnce(CardProps) -> CardProps) -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    let rows = Children::new(|| {
+        ["Undo", "Redo"]
+            .into_iter()
+            .map(|label| button(ButtonProps::props().label(label).build()))
+            .collect()
+    });
+    let props = amend(CardProps::props().title("Edits").children(rows).build());
+    scoped(|| {
+        let item = card(props).unwrap();
+        lay_out(item.layout_node(), 300.0, 300.0);
+        ComponentList::new(item)
+    })
+}
+
+fn heard(tree: &ComponentList, name: &str, role: Role) -> telar::Rect {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.name == name && node.role == role)
+        .unwrap_or_else(|| panic!("nothing named {name:?}"))
+        .rect
+}
+
+#[test]
+fn a_card_stands_what_it_holds_as_far_in_and_apart_as_it_says() {
+    for variant in [Variant::Outline, Variant::Ghost] {
+        let tree = two_rows(|props| CardProps {
+            pad: Some(30.0),
+            gap: Some(20.0),
+            variant,
+            ..props
+        });
+        let title = heard(&tree, "Edits", Role::Heading(HeadingLevel::Three));
+        let (undo, redo) = (
+            heard(&tree, "Undo", Role::Button),
+            heard(&tree, "Redo", Role::Button),
+        );
+        assert_eq!((title.x, title.y), (30.0, 30.0), "{variant:?}");
+        assert_eq!(undo.y - title.y - title.height, 20.0, "{variant:?}");
+        assert_eq!(redo.y - undo.y - undo.height, 20.0, "{variant:?}");
+    }
+}
+
+#[test]
+fn a_title_scale_draws_the_title_larger_and_leaves_its_heading_level() {
+    let level = Role::Heading(HeadingLevel::Three);
+    let plain = two_rows(|props| props);
+    let by_level = heard(&plain, "Edits", level.clone());
+    drop(plain);
+    let scaled = two_rows(|props| CardProps {
+        title_scale: Some(2.5),
+        ..props
+    });
+    let larger = heard(&scaled, "Edits", level);
+    let drawn_twice_as_tall = larger.height / by_level.height;
+    assert!(
+        (drawn_twice_as_tall - 2.0).abs() < 0.1,
+        "{drawn_twice_as_tall}"
+    );
 }

@@ -1,0 +1,148 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element section
+            rect 220,118 360x214 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+            element group
+              clip 221,119 358x212 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,248,146
+                          text 0,0 304x33.6 "Storage" size=28 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,248,184
+                          text 0,0 304x16.8 "42 GB of 100 GB in use." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 248,228 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                            element drawing
+                              matrix 1,0,0,1,250,230
+                                matrix 1,0,0,1,0,0
+                                  path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,272,220
+                                text 0,8 127.11x16.8 "Keep every version" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 248,280 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,272,272
+                                text 0,8 186.36x16.8 "Empty the trash each month" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element section
+            rect 220,356 360x126 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+            element group
+              clip 221,357 358x124 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,228,364
+                          text 0,0 344x16.8 "Backups" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,228,385
+                          text 0,0 344x16.8 "The last one ran on Monday." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 228,414 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                            element drawing
+                              matrix 1,0,0,1,230,416
+                                matrix 1,0,0,1,0,0
+                                  path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#0d0f1fff cap=round join=round
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,252,406
+                                text 0,8 166x16.8 "Back up over Wi-Fi alone" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element checkbox
+                      element group
+                        element group
+                          element group
+                            rect 228,450 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,252,442
+                                text 0,8 162.14x16.8 "Keep one of each month" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
