@@ -1,5 +1,5 @@
 [logic]
-use crate::LabelPlacement;
+use crate::{LabelColumn, LabelPlacement, metrics};
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
@@ -202,3 +202,22 @@ canvas.click(by_role(Role::Label).named("Hidden layers"))?;
 canvas.expect_toggled(hidden.clone(), true)?;
 canvas.click(hidden.clone())?;
 canvas.expect_toggled(hidden, false)?;
+
+[preview "Groups sharing a label column" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+col gap:(metrics::gap_lg(ControlSize::Regular)) width:420
+    let column = LabelColumn::new()
+    field_group label:"Canvas" label_column:column
+        number_input label:"Grid" label_placement:(LabelPlacement::Beside) value:(signal(8.0))
+        switch label:"Snap to it" label_placement:(LabelPlacement::Beside) selected:(signal(true))
+    field_group label:"Export" label_column:column
+        select label:"Format" label_placement:(LabelPlacement::Beside) value:(signal(Some("png")))
+            option value:"png" label:"PNG"
+            option value:"svg" label:"SVG"
+        switch label:"Embed the color profile" label_placement:(LabelPlacement::Beside) selected:(signal(true))
+
+[play]
+canvas.expect(by_role(Role::NamedGroup).named("Canvas"))?;
+canvas.expect(by_role(Role::SpinButton).named("Grid"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Export"))?;
+canvas.expect(by_role(Role::Switch).named("Embed the color profile"))?;
+canvas.expect_accessible()?;

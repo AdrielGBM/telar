@@ -364,6 +364,7 @@ pub use forms::field::context::{FieldContext, MissingValue};
 pub use forms::field::field::{FieldProps, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
+pub use forms::field_group::label_column::LabelColumn;
 pub use forms::form::context::FormContext;
 pub use forms::form::form::{FormProps, form};
 pub use forms::steps::context::{StepStatus, StepsProgress};

@@ -1,11 +1,12 @@
 use telar::{
-    Axis, Children, ComponentList, DrawCommand, LayoutItem, Role, focus, relayout_if_dirty, signal,
+    Axis, Children, ComponentList, Direction, DrawCommand, LayoutItem, Reactive, Role, focus,
+    relayout_if_dirty, signal,
 };
 
 use crate::{
-    CheckboxProps, FieldGroupProps, LabelPlacement, RadioGroupProps, RadioProps, SwitchProps,
-    ToggleGroupProps, ToggleItemProps, checkbox, field_group, radio, radio_group, switch,
-    toggle_group, toggle_item,
+    CheckboxProps, FieldGroupProps, LabelColumn, LabelPlacement, RadioGroupProps, RadioProps,
+    SwitchProps, ToggleGroupProps, ToggleItemProps, checkbox, field_group, radio, radio_group,
+    switch, toggle_group, toggle_item,
 };
 
 fn group_of(props: FieldGroupProps, labels: &'static [&'static str]) -> ComponentList {
@@ -324,4 +325,88 @@ fn a_switch_and_a_checkbox_are_named_and_described_by_texts_drawn_apart_from_the
         checkbox.description.as_deref(),
         Some("Drawn as if they were shown")
     );
+}
+
+/// Two groups one under the other, the first of a checkbox under a short label and the second of a switch under a long one, both handed `column`.
+fn two_groups(
+    column: Option<LabelColumn>,
+    direction: Direction,
+    wide: telar::RwSignal<bool>,
+) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_direction(direction);
+    telar::testing::scoped(|| {
+        let short = Children::one(|| {
+            checkbox(
+                CheckboxProps::props()
+                    .label("Grid")
+                    .label_placement(LabelPlacement::Beside)
+                    .build(),
+            )
+        });
+        let long = Children::one(move || {
+            switch(
+                SwitchProps::props()
+                    .label(Reactive::of(move || match wide.get() {
+                        true => "Embed the color profile in every file".to_string(),
+                        false => "Embed the color profile".to_string(),
+                    }))
+                    .label_placement(LabelPlacement::Beside)
+                    .build(),
+            )
+        });
+        let group = |label: &'static str, members| FieldGroupProps {
+            label_column: column,
+            ..FieldGroupProps::props()
+                .label(label)
+                .children(members)
+                .build()
+        };
+        let page = telar::StyledContainer::new(
+            telar::LayoutStyle::column(),
+            |_| telar::RectStyle::default(),
+            vec![
+                field_group(group("Canvas", short)).unwrap(),
+                field_group(group("Export", long)).unwrap(),
+            ],
+        )
+        .unwrap();
+        telar::testing::lay_out(page.layout_node(), 400.0, 300.0);
+        relayout_if_dirty();
+        ComponentList::new(page)
+    })
+}
+
+/// How far in from the start edge the control of `role` stands.
+fn from_the_start(role: Role, direction: Direction) -> f32 {
+    let drawn = crate::test_support::drawn(role)[0];
+    match direction {
+        Direction::Ltr => drawn.x,
+        Direction::Rtl => 400.0 - drawn.x - drawn.width,
+    }
+}
+
+#[test]
+fn groups_handed_the_same_label_column_start_their_controls_at_one_place_in_either_direction() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let wide = signal(false);
+        let tree = two_groups(Some(LabelColumn::new()), direction, wide);
+        let shared = from_the_start(Role::Switch, direction);
+        assert_eq!(from_the_start(Role::CheckBox, direction), shared);
+        wide.set(true);
+        relayout_if_dirty();
+        relayout_if_dirty();
+        let widened = from_the_start(Role::Switch, direction);
+        assert!(widened > shared, "{widened} against {shared}");
+        assert_eq!(from_the_start(Role::CheckBox, direction), widened);
+        drop(tree);
+    }
+    telar::set_direction(Direction::Ltr);
+}
+
+#[test]
+fn groups_handed_no_label_column_line_up_their_own_labels_alone() {
+    let ltr = Direction::Ltr;
+    let _tree = two_groups(None, ltr, signal(false));
+    assert!(from_the_start(Role::CheckBox, ltr) < from_the_start(Role::Switch, ltr));
 }

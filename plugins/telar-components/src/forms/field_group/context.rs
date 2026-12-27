@@ -1,15 +1,15 @@
 //! [`FieldGroupContext`]: the membership a [`field_group`](crate::field_group) gives the controls it holds, which each reads through a [`FieldMember`](crate::FieldMember), and a group inside it reads to know how deep it stands.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::{Membership, Reactive, RwSignal, on_cleanup, signal};
+use telar::{Membership, Reactive};
 
+use crate::forms::field_group::label_column::LabelColumn;
 use crate::forms::form::context::HeldValues;
 
 /// The membership a [`field_group`](crate::field_group) gives the controls it holds, which each reads through a [`FieldMember`](crate::FieldMember) as it builds.
 ///
-/// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group, so the controls line up.
+/// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group's [`LabelColumn`], so the controls line up.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a member holds no members of the group.
 #[derive(Clone, Membership)]
@@ -18,8 +18,7 @@ pub struct FieldGroupContext {
     around: Option<Rc<FieldGroupContext>>,
     held: HeldValues,
     depth: usize,
-    labels: RwSignal<Vec<(usize, Reactive<f32>)>>,
-    next_label: Rc<Cell<usize>>,
+    labels: LabelColumn,
 }
 
 impl FieldGroupContext {
@@ -31,9 +30,13 @@ impl FieldGroupContext {
             around: around.map(Rc::new),
             held: HeldValues::new(),
             depth,
-            labels: signal(Vec::new()),
-            next_label: Rc::default(),
+            labels: LabelColumn::new(),
         }
+    }
+
+    /// The same group with the labels beside its members' controls in `labels`, a column other groups may share, in place of one of its own.
+    pub fn with_label_column(self, labels: LabelColumn) -> Self {
+        Self { labels, ..self }
     }
 
     /// Whether the group disables its members now.
@@ -56,23 +59,8 @@ impl FieldGroupContext {
         self.depth
     }
 
-    /// Says the width a member's label beside its control takes on its own, read as it changes, so the controls of the group stand in one column: each such label takes [`label_column`](Self::label_column). Said by a member being built, and withdrawn when it is cleaned up.
-    pub(crate) fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
-        let id = self.next_label.get();
-        self.next_label.set(id + 1);
-        self.labels
-            .update(|labels| labels.push((id, Reactive::of(width))));
-        let labels = self.labels;
-        on_cleanup(move || labels.update(|labels| labels.retain(|(at, _)| *at != id)));
-    }
-
-    /// The width every label beside its control in the group takes: the widest of them on its own.
-    pub(crate) fn label_column(&self) -> f32 {
-        self.labels.with(|labels| {
-            labels
-                .iter()
-                .map(|(_, width)| width.get())
-                .fold(0.0, f32::max)
-        })
+    /// The column the labels beside its members' controls stand in, the group's own or the one it was handed.
+    pub(crate) fn labels(&self) -> &LabelColumn {
+        &self.labels
     }
 }

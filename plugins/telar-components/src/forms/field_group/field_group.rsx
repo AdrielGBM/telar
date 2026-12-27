@@ -1,6 +1,7 @@
 [logic]
 use crate::forms::field::context::said_together;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field_group::label_column::LabelColumn;
 use crate::forms::form::context::ErrorsShown;
 use crate::shared;
 use crate::strings;
@@ -40,6 +41,9 @@ pub struct Props {
     /// The way the members run: one under the other (`vertical`, the default), or side by side from the inline start, wrapping onto a further line where the width runs out (`horizontal`).
     #[props(default = Axis::Vertical)]
     pub orientation: Axis,
+    /// The column the labels beside its members' controls stand in (`label_placement:(LabelPlacement::Beside)`), each as wide as the widest there: the groups of a page handed the same [`LabelColumn`] start their controls at one place. `None` (the default) is one of the group's own, for its members alone.
+    #[props(some, default)]
+    pub label_column: Option<LabelColumn>,
     /// How large the legend and the texts are drawn, and the space between the members: the size of the controls the group holds.
     #[props(default)]
     pub size: ControlSize,
@@ -58,6 +62,10 @@ let group = FieldGroupContext::new(
     props.disabled.clone(),
     use_membership::<FieldGroupContext>(),
 );
+let group = match props.label_column {
+    Some(column) => group.with_label_column(column),
+    None => group,
+};
 let node: RwSignal<Option<NodeId>> = signal(None);
 let shown_errors = {
     let error = props.error.clone();

@@ -1,0 +1,209 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element namedgroup
+            element group
+              element group
+                matrix 1,0,0,1,547,201
+                  text 0,0 63.16x21 "Canvas" size=17.5 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,586,234
+                            text 0,1 24x14.28 "Grid" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      rect 303,226 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                      element group
+                        element group
+                          element group
+                            element group
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,449,236
+                                      matrix 1,0,0,1,0,0
+                                        path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element spinbutton
+                          matrix 1,0,0,1,335,226
+                            clip 0,0 104x32
+                              text 0,8 104x16.8 "8" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,313,236
+                                      matrix 1,0,0,1,0,0
+                                        path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,557,270
+                            text 0,1 53.02x14.28 "Snap to it" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element switch
+                        element group
+                          element group
+                            element group
+                              rect 435,268 36x20 fill=#4261edff radius=10
+                              element group
+                                matrix 1,0,0,1,-16,0
+                                  rect 453,270 16x16 fill=#ffffffff radius=8
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element status
+              end
+            end
+          end
+          element namedgroup
+            element group
+              element group
+                matrix 1,0,0,1,554,306
+                  text 0,0 56x21 "Export" size=17.5 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,571,339
+                            text 0,1 39.36x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      rect 289,331 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                      element group
+                        element group
+                          element combobox
+                            element group
+                              clip 429,-1000000 30x2000000
+                                matrix 1,0,0,1,429,331
+                                  text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                            end
+                          end
+                        end
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,297,339
+                              matrix 1,0,0,1,0,0
+                                path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,479,375
+                            text 0,1 131.25x14.28 "Embed the color profile" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element switch
+                        element group
+                          element group
+                            element group
+                              rect 435,373 36x20 fill=#4261edff radius=10
+                              element group
+                                matrix 1,0,0,1,-16,0
+                                  rect 453,375 16x16 fill=#ffffffff radius=8
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element status
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -160,17 +160,17 @@ impl FieldMember {
         }
     }
 
-    /// Says the width a caption beside its control takes on its own, read as it changes, so the controls of the group stand in one column. Withdrawn when the caption is cleaned up; nothing outside a group.
+    /// Says the width a caption beside its control takes on its own, read as it changes, so the controls of the group, and of every group in the same [`LabelColumn`](crate::LabelColumn), stand in one column. Withdrawn when the caption is cleaned up; nothing outside a group.
     pub fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
         if let Some(group) = &self.group {
-            group.lines_up_label(width);
+            group.labels().lines_up(width);
         }
     }
 
-    /// Reads the width every caption beside its control in the group takes, the widest of them on its own, or `0` outside a group.
+    /// Reads the width every caption beside its control in the group's column takes, the widest of them on its own, or `0` outside a group.
     pub fn label_column(&self) -> impl Fn() -> f32 + Clone + 'static {
         let group = self.group.clone();
-        move || group.as_ref().map_or(0.0, FieldGroupContext::label_column)
+        move || group.as_ref().map_or(0.0, |group| group.labels().width())
     }
 
     /// What the control holds in `content`, one of its own slots or the controls it is made of, built where the field around it is not in force: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker, and a checkbox in a text input's `footer` tells the field nothing of what it holds. The group around it still disables them. The same recipe outside a field.
