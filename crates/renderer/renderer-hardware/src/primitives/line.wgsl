@@ -121,35 +121,31 @@ fn line_paint(in: VertexOutput) -> vec4<f32> {
     return sample_gradient(t, grad_positions, grad_colors, inst.grad_stop_count);
 }
 
-@fragment
-fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    if apply_clip_sdf(in.screen_pos) { discard; }
-    let color = line_paint(in);
+/// How much of the line, whatever its color, covers this fragment.
+fn line_coverage(in: VertexOutput) -> f32 {
+    if in.cap > 0.5 && in.cap < 1.5 {
+        let dist = sdf_segment(in.screen_pos, in.p1, in.p2);
+        return smoothstep(in.half_width + AA, in.half_width - AA, dist);
+    }
     let ab = in.p2 - in.p1;
     let len = length(ab);
     let dir = ab / max(len, 0.0001);
     let ap = in.screen_pos - in.p1;
     let along = dot(ap, dir);
-    let lateral = abs(dot(ap, vec2<f32>(-dir.y, dir.x)));
-
-    if in.cap < 0.5 {
-        if along < 0.0 || along > len {
-            discard;
-        }
-        let mask = smoothstep(in.half_width + AA, in.half_width - AA, lateral) * color.a;
-        if mask < 0.001 { discard; }
-        return vec4<f32>(color.rgb, mask);
-    } else if in.cap < 1.5 {
-        let dist = sdf_segment(in.screen_pos, in.p1, in.p2);
-        let mask = smoothstep(in.half_width + AA, in.half_width - AA, dist) * color.a;
-        if mask < 0.001 { discard; }
-        return vec4<f32>(color.rgb, mask);
-    } else {
-        if along < -in.half_width || along > len + in.half_width {
-            discard;
-        }
-        let mask = smoothstep(in.half_width + AA, in.half_width - AA, lateral) * color.a;
-        if mask < 0.001 { discard; }
-        return vec4<f32>(color.rgb, mask);
+    let past_the_end = select(in.half_width, 0.0, in.cap < 0.5);
+    if along < -past_the_end || along > len + past_the_end {
+        return 0.0;
     }
+    let lateral = abs(dot(ap, vec2<f32>(-dir.y, dir.x)));
+    return smoothstep(in.half_width + AA, in.half_width - AA, lateral);
+}
+
+@fragment
+fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+    if apply_clip_sdf(in.screen_pos) { discard; }
+    let color = line_paint(in);
+    let alpha = line_coverage(in) * color.a;
+    if alpha < 0.001 { discard; }
+    // Premultiplied output required by PREMULTIPLIED_ALPHA_BLENDING.
+    return vec4<f32>(color.rgb * alpha, alpha);
 }

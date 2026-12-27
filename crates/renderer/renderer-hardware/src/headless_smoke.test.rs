@@ -217,6 +217,32 @@ fn a_gradient_line_varies_along_its_length() {
     );
 }
 
+/// A stroke is blended by its alpha, over its body and along its soft edge alike.
+#[test]
+fn a_translucent_line_shows_what_is_behind_it_on_the_gpu() {
+    const W: u32 = 64;
+    const H: u32 = 32;
+    let clear = Color::WHITE;
+    let cmds = vec![DrawCommand::Line {
+        p1: Point::new(8.0, 16.0),
+        p2: Point::new(56.0, 16.0),
+        style: Arc::new(Stroke::new(
+            Color::from_rgb_u8(204, 0, 0).with_alpha(0.5),
+            10.0,
+        )),
+    }];
+    let Some(gpu) = drawn_on_the_gpu(W, H, &cmds, clear) else {
+        return;
+    };
+    let software = drawn_in_software(W, H, &cmds, clear);
+
+    let (drawn, expected) = (gpu.rgb(32, 16), software.rgb(32, 16));
+    assert!(
+        drawn.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 2),
+        "half of the white behind shows through: {drawn:?}, {expected:?} in software"
+    );
+}
+
 /// lyon strokes solid lines, so a dashed path and a dashed line both reach the GPU already cut into their dashes.
 #[test]
 fn a_dashed_stroke_leaves_its_gaps_on_the_gpu() {
